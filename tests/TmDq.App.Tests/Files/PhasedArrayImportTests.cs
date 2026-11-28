@@ -161,8 +161,7 @@ public sealed class PhasedArrayImportTests
         Assert.Equal("Stream 30 C", PlotViewModel.LegendLabel(vm.Plot.Series[^1]));
         Assert.Equal(new[] { "H", "V", "C", "4" }, Enumerable.Range(0, 4).Select(PlotViewModel.PolarizationLabel));
 
-        // An antenna's stream keeps its unit's name: the name box is shown but cannot be changed, and OK renames nothing even
-        // were it typed in.
+        // An antenna's unit keeps its name (the dialog does not show its name box), and OK renames nothing even were it typed in.
         Assert.False(unit.CanRename);
         Assert.Equal("SCU1", unit.Name);
         unit.Name = "Other";
@@ -170,6 +169,76 @@ public sealed class PhasedArrayImportTests
         string[] before = vm.Plot.Series.Select(s => s.Name).ToArray();
         customize.Apply();
         Assert.Equal(before, vm.Plot.Series.Select(s => s.Name));
+    }
+
+    [Fact]
+    public async Task EachOfAnAntennasStreamsIsRenamedOnItsOwnAndItsPolarizationsFollow()
+    {
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(Sample);
+        var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+        ReceiverGroup[] streams = customize.SnrStreams.Single().Receivers.OrderBy(r => r.Index).ToArray();
+        Assert.All(streams, s => Assert.True(s.CanRename));
+        Assert.Equal("Stream 1", streams[0].Name);   // the log's own name, as the legend shows it
+        streams[0].Name = "  Pod A  ";
+        streams[1].Name = "   ";                    // emptied: keeps its name
+        streams[2].Name = "Stream 3";               // unchanged
+        Assert.True(streams[0].IsRenamed);
+        Assert.False(streams[1].IsRenamed);
+        Assert.False(streams[2].IsRenamed);
+        string[] before = vm.Plot.Series.Select(s => s.Name).ToArray();
+
+        customize.Apply();
+
+        // Stream 1's three polarizations take the name, trimmed, each keeping its letter; the legend reads it.
+        PlotSeries[] first = vm.Plot.Series.Where(s => s.ReceiverIndex == streams[0].Index).OrderBy(s => s.ChannelIndex).ToArray();
+        Assert.Equal(new[] { "Pod A H", "Pod A V", "Pod A C" }, first.Select(s => s.Name));
+        Assert.Equal("Pod A C", PlotViewModel.LegendLabel(first[2]));
+        // Every other series as it was, in its place.
+        Assert.Equal(before.Skip(3), vm.Plot.Series.Skip(3).Select(s => s.Name));
+        Assert.Equal("Stream 2 C", vm.Plot.Series.Single(s => s.ReceiverIndex == streams[1].Index && s.ChannelIndex == 2).Name);
+        // The dialog opened again shows the name given, under the stream's own label.
+        ReceiverGroup again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts()).SnrStreams.Single().Receivers.Single(r => r.Index == streams[0].Index);
+        Assert.Equal(("Stream 1", "Pod A"), (again.Label, again.Name));
+        // A recording's receiver is not renamed on its own: its series' names are what its CSV columns read back by.
+        Assert.All(new CustomizeViewModel(AroundTheChartSupport.Mixed(), new NoPlotPrompts()).SnrStreams.SelectMany(s => s.Receivers),
+                   r => Assert.False(r.CanRename));
+    }
+
+    [Fact]
+    public async Task InALogOfSeveralUnitsAStreamIsRenamedInItsUnitOnly()
+    {
+        string path = TempFiles.NewPath("two-units", ".csv");
+        var text = new StringBuilder("Time, Name, Polarity, Stream 1, Stream 2\r\n");
+        for (int i = 0; i < 5; i++)
+        {
+            string time = Noon.AddSeconds(i).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+            foreach (string unitName in new[] { "SCU1", "SCU2" })
+                foreach (string polarity in new[] { "HPol", "VPol", "Comb" })
+                    text.Append(CultureInfo.InvariantCulture, $"{time}, {unitName}, {polarity}, {i}.0, {i + 1}.0\r\n");
+        }
+        File.WriteAllText(path, text.ToString());
+        try
+        {
+            var vm = new MainWindowViewModel();
+            await vm.ImportCsvAsync(path);
+            Assert.Contains(vm.Plot.Series, s => s.Name == "SCU2 Stream 1 H");   // a unit's name leads its series' in such a log
+            var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+            SnrStreamGroup second = customize.SnrStreams.Single(u => u.Label.EndsWith("SCU2", StringComparison.Ordinal));
+            ReceiverGroup stream = second.Receivers.Single(r => r.Label == "Stream 1");
+            Assert.Equal("Stream 1", stream.Name);
+            stream.Name = "Pod B";
+
+            customize.Apply();
+
+            Assert.Equal(new[] { "SCU2 Pod B H", "SCU2 Pod B V", "SCU2 Pod B C" },
+                         vm.Plot.Series.Where(s => s.Name.Contains("Pod B", StringComparison.Ordinal)).Select(s => s.Name));
+            Assert.Contains(vm.Plot.Series, s => s.Name == "SCU1 Stream 1 H");   // the other unit's stream 1 keeps its name
+        }
+        finally
+        {
+            TempFiles.Delete(path);
+        }
     }
 
     [Fact]

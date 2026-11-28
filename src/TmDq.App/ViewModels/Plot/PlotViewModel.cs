@@ -926,6 +926,43 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>The name of a phased array antenna's stream (US10.0) as its series carry it: "Stream 3" of "Stream 3 H" (the
+    /// log's own name for it), of "SCU1 Stream 3 H" in a log of several units, or the name it was given
+    /// (<see cref="RenameAntennaStream"/>). The series' whole name when it has not that shape.</summary>
+    public string AntennaStreamName(PlotSeries s) => SplitAntennaName(s) is { } parts ? parts.Stream : s.Name;
+
+    /// <summary>
+    /// Renames a phased array antenna's stream (US10.0): each polarization of <paramref name="sourceId"/>'s unit
+    /// <paramref name="streamOrder"/>, stream <paramref name="receiverIndex"/>, keeps its unit's name (in a log of several units)
+    /// and its polarization letter and takes <paramref name="name"/> (trimmed) as its stream's, so the legend reads
+    /// "&lt;name&gt; H". The log is never exported, so the name goes no further. Nothing for an empty name, a recording's series,
+    /// or a name without the shape.
+    /// </summary>
+    public void RenameAntennaStream(int sourceId, int streamOrder, int receiverIndex, string name)
+    {
+        string given = name.Trim();
+        if (given.Length == 0) return;
+        foreach (PlotSeries s in _series)
+        {
+            if (!s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;
+            if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;
+        }
+    }
+
+    // An antenna series' name as the core's log reader makes it: the unit's name and a space when the log holds several units
+    // (each unit's series carry it as their StreamLabel), the stream's name, then a space and the polarization letter.
+    private (string Lead, string Stream, string Polarization)? SplitAntennaName(PlotSeries s)
+    {
+        if (!s.IsPhasedArray) return null;
+        bool severalUnits = _series.Where(x => x.IsPhasedArray && x.SourceId == s.SourceId).Select(x => x.StreamLabel).Distinct().Skip(1).Any();
+        string lead = severalUnits ? s.StreamLabel + " " : string.Empty;
+        string polarization = " " + PolarizationLabel(s.ChannelIndex);
+        string name = s.Name;
+        if (name.Length <= lead.Length + polarization.Length || !name.StartsWith(lead, StringComparison.Ordinal) ||
+            !name.EndsWith(polarization, StringComparison.Ordinal)) return null;
+        return (lead, name[lead.Length..^polarization.Length], polarization);
+    }
+
     /// <summary>Recolours a series, and a Frame Sync Lock stream's other metric with it.</summary>
     public void RecolorSeries(int id, Color color)
     {
@@ -937,11 +974,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
                 if (IsSibling(s, sibling)) sibling.Color = color;
     }
 
-    /// <summary>Whether Auto-Color has anything to colour: a series drawn now.</summary>
+    /// <summary>Whether Auto Color has anything to colour: a series drawn now.</summary>
     public bool CanAutoColor => _series.Any(EffectiveVisible);
 
     /// <summary>
-    /// Auto-Color Visible Series: gives each unit of colour that has a series drawn now (<see cref="EffectiveVisible"/>) the
+    /// Auto Color: gives each unit of colour that has a series drawn now (<see cref="EffectiveVisible"/>) the
     /// next hue of <see cref="PlotColors.AutoColorHues"/>, in plot order, so the units shown are as different as the palette
     /// allows. A unit is what Customize View colours as one: a recording's Frame Sync Lock stream (its lock and missed-frames
     /// series, the one not shown too) or a Receiver SNR receiver or antenna channel (its combined channel the hue, its others
@@ -979,7 +1016,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Reset Colors: every series, shown or not, takes the colour a plot of these series is first given
     /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries})"/>, in plot order), whatever the user, Customize View, a template
-    /// or Auto-Color gave it; a stream added after takes the next colour from there. One refresh.
+    /// or Auto Color gave it; a stream added after takes the next colour from there. One refresh.
     /// </summary>
     public void ResetColors()
     {

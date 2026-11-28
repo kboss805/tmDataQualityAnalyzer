@@ -13,7 +13,7 @@ using static TmDq.App.Tests.AroundTheChartSupport;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// The context menu's Auto-Color Visible Series and Reset Colors... (US4.0): the hues Auto-Color gives out and their order
+/// The context menu's Auto Color and Reset Colors... (US4.0): the hues Auto Color gives out and their order
 /// (<see cref="PlotColors.AutoColorHues"/>), what it colours as one (<see cref="PlotViewModel.AutoColorVisible"/>), and
 /// Reset Colors, which asks and gives every series its first colour again (<see cref="PlotCommands.ResetColorsAsync"/>).
 /// </summary>
@@ -142,7 +142,7 @@ public sealed class AutoColorTests
     public void TwoRecordingsStreamsOfOneNumberAreTwoUnitsAndOnlyTheRecordingShownIsColoured()
     {
         // Stacked recordings: each one's stream 5 is first given the same colour (the colour goes by stream number), and
-        // Auto-Color tells them apart.
+        // Auto Color tells them apart.
         double[] x = { 0, 1 }, y = { 90, 91 };
         var plot = new PlotViewModel();
         plot.SetSeries(new[]
@@ -205,7 +205,7 @@ public sealed class AutoColorTests
         foreach (PlotSeries s in plot.Series) plot.SetSeriesVisibleQuiet(s.Id, false);
         plot.CommitAppearance();
         Assert.False(commands.AutoColorCommand.CanExecute(null));
-        Assert.True(autoTold > 0, "Auto-Color is not told that what is drawn changed");
+        Assert.True(autoTold > 0, "Auto Color is not told that what is drawn changed");
         Assert.True(resetTold > 0, "Reset Colors is not told that the plot changed");
     }
 

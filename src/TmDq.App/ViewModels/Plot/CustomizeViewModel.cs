@@ -64,7 +64,8 @@ public sealed class CustomizeViewModel : ObservableObject
             // as the antenna's: "Stream n" with H, V and C, and the unit's name for the group, not CH, RCVR, L, R and C.
             bool phasedArray = stream.First().IsPhasedArray;
             List<ReceiverGroup> receivers = stream.GroupBy(s => s.ReceiverIndex).OrderBy(g => g.Key)
-                .Select(r => new ReceiverGroup(r.Key, r.OrderBy(s => s.ChannelIndex).Select(s => new ChannelItem(this, s)).ToList(), phasedArray))
+                .Select(r => new ReceiverGroup(r.Key, r.OrderBy(s => s.ChannelIndex).Select(s => new ChannelItem(this, s)).ToList(), phasedArray,
+                                               phasedArray ? plot.AntennaStreamName(r.First()) : string.Empty))
                 .ToList();
             // The receivers in two columns, the first taking the odd one.
             int split = (receivers.Count + 1) / 2;
@@ -179,7 +180,12 @@ public sealed class CustomizeViewModel : ObservableObject
             }
         }
         foreach (SnrStreamGroup stream in SnrStreams)
+        {
             if (stream.IsRenamed) _plot.RenameSnrStream(stream.SourceId, stream.StreamOrder, stream.Name);
+            // An antenna's streams one by one (its unit keeps its name).
+            foreach (ReceiverGroup antennaStream in stream.Receivers.Where(r => r.IsRenamed))
+                _plot.RenameAntennaStream(stream.SourceId, stream.StreamOrder, antennaStream.Index, antennaStream.Name);
+        }
         foreach (ReceiverGroup receiver in SnrStreams.SelectMany(s => s.Receivers))
         {
             if (receiver.PendingColor is null) continue;
@@ -283,12 +289,18 @@ public sealed class ReceiverGroup : ObservableObject
     private bool _isExpanded;
 
     private readonly bool _phasedArray;
+    private readonly string _originalName;
+    private string _name;
 
-    internal ReceiverGroup(int index, IReadOnlyList<ChannelItem> channels, bool phasedArray)
+    /// <param name="name">An antenna stream's name as its series carry it (<see cref="PlotViewModel.AntennaStreamName"/>); a
+    /// recording's receiver has none of its own (its stream is renamed as a whole, <see cref="SnrStreamGroup"/>).</param>
+    internal ReceiverGroup(int index, IReadOnlyList<ChannelItem> channels, bool phasedArray, string name)
     {
         Index = index;
         Channels = channels;
         _phasedArray = phasedArray;
+        _originalName = name;
+        _name = name;
         foreach (ChannelItem ch in channels) ch.Group = this;
         PickColorCommand = new AsyncRelayCommand(PickColorAsync, () => Channels.Count > 0);
     }
@@ -297,6 +309,16 @@ public sealed class ReceiverGroup : ObservableObject
 
     /// <summary>"RCVR n" for a receiver, "Stream n" for a channel of a phased array antenna (US10.0).</summary>
     public string Label => string.Create(CultureInfo.InvariantCulture, $"{(_phasedArray ? "Stream" : "RCVR")} {Index}");
+
+    /// <summary>Whether the group can be renamed: an antenna's stream can, its three polarizations together; a recording's
+    /// receiver cannot (its series' names are what its CSV columns read back by).</summary>
+    public bool CanRename => _phasedArray;
+
+    /// <summary>An antenna stream's name, as its legend rows carry it; what OK gives it when changed.</summary>
+    public string Name { get => _name; set => SetProperty(ref _name, value); }
+
+    /// <summary>Whether OK renames the stream: it can be, and its name, trimmed, is another and not empty.</summary>
+    public bool IsRenamed => CanRename && Name.Trim() is { Length: > 0 } given && given != _originalName;
 
     public IReadOnlyList<ChannelItem> Channels { get; }
 

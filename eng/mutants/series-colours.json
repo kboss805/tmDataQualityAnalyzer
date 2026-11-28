@@ -153,7 +153,7 @@
       "new": ".Where(h => h != AutoColorExcluded || true)",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "Auto-Color gives out the gold, which does not read on the light theme's white"
+      "note": "Auto Color gives out the gold, which does not read on the light theme's white"
     },
     {
       "id": "A2",
@@ -243,7 +243,7 @@
       "new": "CommitAppearance();",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "Auto-Color with nothing drawn still refreshes the chart"
+      "note": "Auto Color with nothing drawn still refreshes the chart"
     },
     {
       "id": "A12",
@@ -252,7 +252,7 @@
       "new": "public bool CanAutoColor => _series.Count > 0;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "Auto-Color is offered with every series hidden"
+      "note": "Auto Color is offered with every series hidden"
     },
     {
       "id": "A13",
@@ -288,7 +288,7 @@
       "new": "new RelayCommand(_plot.AutoColorVisible, hasData);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "the menu offers Auto-Color with every series hidden"
+      "note": "the menu offers Auto Color with every series hidden"
     },
     {
       "id": "A17",
@@ -297,7 +297,7 @@
       "new": "ClearPlotCommand, ResetColorsCommand,",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "the menu's Auto-Color is never told when it can run or no longer can"
+      "note": "the menu's Auto Color is never told when it can run or no longer can"
     },
     {
       "id": "A18",
@@ -306,7 +306,33 @@
       "new": "Command=\"{Binding ResetColorsCommand}\"",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartViewTests"],
       "expect": "caught",
-      "note": "the menu's Auto-Color item runs Reset Colors"
+      "note": "the menu's Auto Color item runs Reset Colors"
+    },
+    {
+      "id": "A19",
+      "file": "src/TmDq.App/Views/Plot/PlotView.axaml",
+      "old": "<MenuItem Header=\"Manual Override...\" Command=\"{Binding CustomizeCommand}\" />",
+      "new": "<MenuItem Header=\"Manual Override...\" Command=\"{Binding ResetColorsCommand}\" />",
+      "args": [
+        "-stopOnFail",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "Customize View's Manual Override runs Reset Colors instead of opening the dialog"
+    },
+    {
+      "id": "A20",
+      "file": "src/TmDq.App/Views/Plot/PlotView.axaml",
+      "old": "<MenuItem Header=\"Customize View\" IsEnabled=\"{Binding HasData}\">",
+      "new": "<MenuItem Header=\"Customize View\">",
+      "args": [
+        "-stopOnFail",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the Customize View submenu opens on an empty plot"
     }
   ]
 }
