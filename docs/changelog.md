@@ -12,6 +12,13 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+#### US6.0 says where Export proposes to write; so does the manual
+
+#418 made Export propose the folder it last wrote to this session (then the folder last opened, then the application's
+folder), and no criterion or manual line said so: US6.0 gains one, held by
+`ExportImportTests.ExportProposesTheFolderItLastWroteToForTheRestOfTheSession`, and the manual's Import & export section
+says where the dialog starts and that Export's folder is kept for the session only. Docs only; no code changed.
+
 #### Customize View: a Receiver SNR stream's name beside the stream chosen (US4.0)
 
 The **Stream name** box (#418) sat on a line of its own under **Telemetry Stream Group**, and nothing tied it to the stream
