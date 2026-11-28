@@ -54,6 +54,7 @@ or the first MSI release as still to come.
 **Checked:** the mutation check, four new mutants all CAUGHT (`hand-written-properties` SA11 and SA12 on the empty and untrimmed name, `processing-flow` RF1 on the case of a recent file, `crash-report` K17 on a text that throws; K17 first came back COMPILE, its `e is null` test making `e` nullable to the compiler, and was rewritten); the kept mutants this moved re-anchored (`antenna-overlay` O7/O8 on
 `ShiftTimes`, `series-colours` A8 and `hand-written-properties` SA7 on `ChannelColor`, `channel-info` C2 on `trackNumber`)
 and re-run: all five CAUGHT. Baselines: native 579 (1 skipped) and managed 439 / 0 / 1 unchanged; app **937 passed** / 0 failed, 34 not run, `Total: 971` (two new tests).
+
 #### CI's GitHub actions on Node 24
 
 `ci.yml`'s actions were on their v4 majors, which run on Node 20, which GitHub is retiring for actions:
