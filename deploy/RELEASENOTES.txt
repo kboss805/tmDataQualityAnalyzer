@@ -1,3 +1,63 @@
+tmDataQualityAnalyzer v3.6.0 - What's New
+=================================
+
+  Installing over v3.5.x replaces it and keeps your settings files and
+  window preferences. Choose the same "for all users" or "only for me" as
+  you did before, so that it is replaced rather than installed beside.
+  If you have a version older than v3.5.0 installed with its setup.exe,
+  please read the v3.5.0 notes below.
+
+  New:
+
+  - Auto Color (right-click the plot, Customize View > Auto Color) gives
+    the streams shown the most different colors the palette has, so a plot
+    of a few streams is easy to tell apart. Every color it gives reads on
+    both the light and the dark theme. Hidden series keep their colors.
+
+  - Reset Colors (Customize View > Reset Colors...) gives every series the
+    color it had when it was first plotted, after asking.
+
+  - A recording's Receiver SNR stream can be renamed in Customize View: pick
+    it in Telemetry Stream Group and type its new name in Stream name, on
+    the same line. The legend and the exported CSV columns use the name.
+
+  - Each stream of an AV phased array antenna's log (Stream 1, Stream 2,
+    ...) can be renamed in Customize View, in the box beside its color. Its
+    H, V and C series follow: Stream 1 renamed Pod A draws as Pod A H,
+    Pod A V and Pod A C.
+
+  Changed:
+
+  - Customize View on the right-click menu is now a submenu: Manual
+    Override... opens the Customize View dialog, then Auto Color and Reset
+    Colors... The dialog is wider, so a stream's full name fits.
+
+  - A Receiver SNR receiver is recolored as one, from the swatch beside it
+    in Customize View: its C takes the color, and L and R lighter shades of
+    it. The menu on each channel (Rename series, Change color) is gone.
+
+  - Opening a recording or importing a file while you are zoomed in keeps
+    the part of the plot you were looking at. It used to zoom back out to
+    the whole time span. Not zoomed in, the plot still shows everything.
+
+  - Export proposes the folder you last exported to in this session, then,
+    as before, the folder you last opened a file from.
+
+  Fixed:
+
+  - Emptying a Frame Sync Lock stream's name in Customize View and pressing
+    OK no longer leaves its series without a name: the name it had is kept.
+    A name is used without spaces around it.
+
+  - Recent Files lists a file once even when it was opened with its name
+    spelled in different capitals (from a dialog, then dragged in).
+
+  - The user manual says where Export starts, how to rename a stream, and
+    no longer mentions a right-click menu on a channel.
+
+  Everything else is as in v3.5.1, below.
+
+
 tmDataQualityAnalyzer v3.5.1 - What's New
 =================================
 
