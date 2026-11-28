@@ -319,6 +319,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] The user specifies the image filename and location via the export dialog.
 - [x] The movable legends are rendered into the exported image at their on-plot positions.
 - [x] A single export dialog lets the user select any combination of image, data, and log exports and run them in one action.
+- [x] The export dialog proposes the folder Export last wrote a file to in this session (the first file an export writes names it); until an export has written one, the folder of the last recording opened, CSV imported or template used; and failing that, the application's own folder. The export folder is not remembered between sessions, so a new session starts again from the folder last opened (`ExportImportTests.ExportProposesTheFolderItLastWroteToForTheRestOfTheSession`).
 
 ### US6.1: Export the plotted data to a CSV file — Complete
 
