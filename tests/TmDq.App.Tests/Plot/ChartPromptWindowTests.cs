@@ -1,9 +1,12 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -254,6 +257,50 @@ public sealed class ChartPromptWindowTests
         Dispatcher.UIThread.RunJobs();
         Assert.Same(c.SnrStreams[1], c.SelectedSnrStream);
         Assert.Single(w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>());
+        // A recording's receiver has no name of its own: its stream is renamed as a whole, in the box above.
+        Assert.True(w.FindControl<TextBox>("SnrStreamName")!.IsVisible);
+        Assert.All(w.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "AntennaStreamName"), t => Assert.False(t.IsVisible));
+        w.Close();
+        owner.Close();
+    }
+
+    [AvaloniaFact]
+    public void AnAntennasStreamsAreEachNamedInTheirOwnGroupAndTheUnitsBoxIsNotShown()
+    {
+        Window owner = Owner();
+        var plot = new PlotViewModel();
+        Assert.True(plot.LoadCsv(Repo.Recording("av_snr_log.csv")));
+        var c = new CustomizeViewModel(plot, new FakePrompts());
+        var w = new CustomizeViewWindow { DataContext = c };
+        _ = w.ShowDialog<bool>(owner);
+        Dispatcher.UIThread.RunJobs();
+        w.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+
+        // The unit keeps its name, so its box is not offered at all (it was shown and could not be changed).
+        Assert.False(w.FindControl<TextBox>("SnrStreamName")!.IsVisible);
+        // Each stream's group has its name box beside its colour, holding the stream's name.
+        Expander group = w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>().First();
+        TextBox name = ((StackPanel)group.Header!).Children.OfType<TextBox>().Single();
+        Assert.True(name.IsVisible);
+        Assert.Equal("Stream 1", name.Text);
+        Assert.Equal("Name of Stream 1", Avalonia.Automation.AutomationProperties.GetName(name));
+
+        // Typing in it, a space included, names the stream and does not open or close the group.
+        bool expanded = group.IsExpanded;
+        name.Focus();
+        name.Text = string.Empty;
+        foreach (char ch in "Pod A")
+        {
+            Key key = ch == ' ' ? Key.Space : Enum.Parse<Key>(char.ToUpperInvariant(ch).ToString());
+            w.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, ch.ToString());
+            w.KeyTextInput(ch.ToString());
+            w.KeyRelease(key, RawInputModifiers.None, PhysicalKey.None, ch.ToString());
+        }
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Pod A", name.Text);
+        Assert.Equal(expanded, group.IsExpanded);
+        Assert.Equal("Pod A", c.SnrStreams[0].Receivers.Single(r => r.Index == 1).Name);
         w.Close();
         owner.Close();
     }

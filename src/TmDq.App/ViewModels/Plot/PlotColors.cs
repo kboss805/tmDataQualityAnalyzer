@@ -46,14 +46,14 @@ public static class PlotColors
     public const int CombinedChannelIndex = 2;
 
     /// <summary>
-    /// The hue <see cref="StreamHues"/> holds that Auto-Color never gives out: the gold, 1.8 to 1 on the light theme's white,
+    /// The hue <see cref="StreamHues"/> holds that Auto Color never gives out: the gold, 1.8 to 1 on the light theme's white,
     /// below the 2.0 the chart draws a series at there (<c>ChartPalette.MinSeriesContrast</c>), so the chart would draw it
     /// darker than the gold it was given. Every other hue is at least 2.0 on both themes' backgrounds (<c>PlotTests</c>).
     /// </summary>
     public static readonly Color AutoColorExcluded = Color.FromRgb(230, 190, 0);
 
     /// <summary>
-    /// The hues Auto-Color gives out (<see cref="AutoHue"/>), in the order it gives them: <see cref="StreamHues"/> less
+    /// The hues Auto Color gives out (<see cref="AutoHue"/>), in the order it gives them: <see cref="StreamHues"/> less
     /// <see cref="AutoColorExcluded"/>, the red first, then each time the hue farthest from all those already taken (its
     /// least distance to them the greatest, in OKLab, where a distance reads as the same difference anywhere on the wheel; a
     /// tie to the hue earlier in the palette). However many units it colours, they are the first that many of these, so a
@@ -61,7 +61,7 @@ public static class PlotColors
     /// </summary>
     public static readonly IReadOnlyList<Color> AutoColorHues = FarthestFirst(StreamHues.Where(h => h != AutoColorExcluded).ToList());
 
-    /// <summary>The hue Auto-Color gives its <paramref name="unit"/>-th unit (counted from 0): <see cref="AutoColorHues"/> in
+    /// <summary>The hue Auto Color gives its <paramref name="unit"/>-th unit (counted from 0): <see cref="AutoColorHues"/> in
     /// order, the 15th unit the first's again, so two units of one hue are as far apart in the list as the palette allows.</summary>
     public static Color AutoHue(int unit) => AutoColorHues[unit % AutoColorHues.Count];
 
@@ -167,7 +167,7 @@ public static class PlotColors
     };
 
     /// <summary>The colour of a receiver's channel when the receiver's colour is <paramref name="receiverHue"/>: the combined
-    /// channel the hue itself, the others its lighter shades (<see cref="Weakness"/>). First drawn, Auto-Color and a receiver's
+    /// channel the hue itself, the others its lighter shades (<see cref="Weakness"/>). First drawn, Auto Color and a receiver's
     /// swatch in Customize View all colour a receiver by it.</summary>
     public static Color ChannelColor(Color receiverHue, int channelIndex) => Shade(receiverHue, Weakness(channelIndex));
 

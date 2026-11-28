@@ -12,6 +12,31 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+#### Customize View is a submenu (Manual Override, Auto Color, Reset Colors); an antenna's streams are renamed one by one (US4.0, US10.0)
+
+**The plot's context menu**, at the user's request: **Customize View** is now a submenu of the three ways to change how the
+series look: **Manual Override...** (the Customize View dialog, as the menu's "Customize View..." opened it), **Auto Color**
+(was "Auto-Color Visible Series", #420) and **Reset Colors...**. The submenu waits for data as X Axis and Y Axes do. The
+dialog keeps its title.
+
+**An AV phased array antenna's streams can be renamed**, which the user could not find how to do: the only name box was
+the unit's, shown and locked (an antenna's unit keeps its name, #418). Each stream's group on the Receiver SNR tab now has
+a name box beside its colour, as a Frame Sync Lock row has (`ReceiverGroup.Name`, `CanRename` for an antenna's stream only).
+On OK its three series take the name, each keeping its polarization letter, and in a log of several units its unit's name:
+`Stream 1 H` becomes `Pod A H`, `SCU2 Stream 1 H` becomes `SCU2 Pod B H` (`PlotViewModel.RenameAntennaStream`,
+`AntennaStreamName`). The name is trimmed and an empty one renames nothing. Nothing of the log is exported, so the name is
+the legend's and the dialog's only. A recording's receiver gets no box: its series' names are what its CSV columns read back
+by, and its stream is renamed as a whole. The unit's locked box is no longer shown for an antenna. A space typed in a stream's
+box does not open or close its group (the box sits in the group's header; checked by typing). The manual's menu section and
+its antenna section say how; its colour figure's caption no longer names a channel's right-click menu (gone since #418).
+
+**Checked:** `ChartViewTests` (the submenu's items, their commands, each waiting for data), `PhasedArrayImportTests` (a
+stream renamed with its polarizations, the others as they were, an emptied box; a log of two units), `ChartPromptWindowTests`
+(an antenna's boxes shown and the unit's not, typing into one; a recording's receivers without one). The mutation check:
+`phased-array-import` R1-R8 and `series-colours` A19, A20 all CAUGHT (R3 first came back COMPILE, CA1822 on a constant property, and was rewritten). The context-menu figures (`Main Context Menu`,
+`Y Axes Submenu`, `walk-batch-03-plot-file-menu`) and the antenna's Customize View (`walk-csv-03-customize`) re-rendered and
+looked at. App **940 passed** / 0 failed, 34 not run, `Total: 974` (three new tests; was 937 / 971).
+
 #### US6.0 says where Export proposes to write; so does the manual
 
 #418 made Export propose the folder it last wrote to this session (then the folder last opened, then the application's

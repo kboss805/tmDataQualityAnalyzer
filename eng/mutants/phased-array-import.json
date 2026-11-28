@@ -81,6 +81,78 @@
       "new": "",
       "expect": "caught",
       "note": "this application's own export is not recognized"
+    },
+    {
+      "id": "R1",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "                _plot.RenameAntennaStream(stream.SourceId, stream.StreamOrder, antennaStream.Index, antennaStream.Name);",
+      "new": "                _ = antennaStream;",
+      "expect": "caught",
+      "note": "OK does not rename an antenna's stream"
+    },
+    {
+      "id": "R2",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "    public bool IsRenamed => CanRename && Name.Trim() is { Length: > 0 } given && given != _originalName;",
+      "new": "    public bool IsRenamed => CanRename && Name.Trim() is { } given && given != _originalName;",
+      "expect": "caught",
+      "note": "an emptied antenna stream name box renames its stream to nothing"
+    },
+    {
+      "id": "R3",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "    public bool CanRename => _phasedArray;",
+      "new": "    public bool CanRename => _phasedArray || Index >= 0;",
+      "expect": "caught",
+      "note": "a recording's receiver offers a rename its CSV columns cannot take"
+    },
+    {
+      "id": "R4",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        string lead = severalUnits ? s.StreamLabel + \" \" : string.Empty;",
+      "new": "        string lead = string.Empty;",
+      "expect": "caught",
+      "note": "in a log of several units the unit's name is taken for part of the stream's, and lost on a rename"
+    },
+    {
+      "id": "R5",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;",
+      "new": "            if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given;",
+      "expect": "caught",
+      "note": "a renamed antenna stream's three series lose their polarization letters"
+    },
+    {
+      "id": "R6",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
+      "new": "s.StreamOrder != streamOrder) continue;",
+      "expect": "caught",
+      "note": "renaming one antenna stream renames every stream of its unit"
+    },
+    {
+      "id": "R7",
+      "file": "src/TmDq.App/Views/Plot/CustomizeViewWindow.axaml",
+      "old": "Text=\"{Binding Name}\" IsVisible=\"{Binding CanRename}\"",
+      "new": "Text=\"{Binding Name}\" IsVisible=\"True\"",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartPromptWindowTests"
+      ],
+      "expect": "caught",
+      "note": "a recording's receiver shows a name box"
+    },
+    {
+      "id": "R8",
+      "file": "src/TmDq.App/Views/Plot/CustomizeViewWindow.axaml",
+      "old": "FallbackValue=''}\"\n                     IsVisible=\"{Binding SelectedSnrStream.CanRename, FallbackValue=False}\"",
+      "new": "FallbackValue=''}\"\n                     IsEnabled=\"{Binding SelectedSnrStream.CanRename, FallbackValue=False}\"",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartPromptWindowTests"
+      ],
+      "expect": "caught",
+      "note": "an antenna's unit shows the name box it cannot use (as before)"
     }
   ]
 }

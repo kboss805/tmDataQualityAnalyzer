@@ -160,7 +160,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// imported CSV, the title and the view with them (<see cref="ClearPlotAsync"/>).</summary>
     public IAsyncRelayCommand ClearPlotCommand { get; }
 
-    /// <summary>Auto-Color Visible Series: the units drawn now take the most different hues of the palette
+    /// <summary>Auto Color: the units drawn now take the most different hues of the palette
     /// (<see cref="PlotViewModel.AutoColorVisible"/>). Available while a series is drawn; it asks nothing.</summary>
     public IRelayCommand AutoColorCommand { get; }
 
@@ -209,13 +209,13 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     private static readonly string[] ResetColorsChoices = { "Every series on the plot" };
 
     /// <summary>Reset Colors...: asks as Remove File does, its one entry chosen (a colour is set again in a moment, so Enter may
-    /// confirm), since it replaces colours the user, Customize View, a template or Auto-Color set; on OK every series, shown or
+    /// confirm), since it replaces colours the user, Customize View, a template or Auto Color set; on OK every series, shown or
     /// not, takes the colour it was first given (<see cref="PlotViewModel.ResetColors"/>). Cancel changes nothing.</summary>
     public async Task ResetColorsAsync()
     {
         if (!_plot.HasData) return;
         int? chosen = await _prompts.ChooseAsync("Reset Colors",
-            "Give every series its first colour again? Colours set in Customize View, by a template or by Auto-Color are replaced.",
+            "Give every series its first colour again? Colours set in Customize View, by a template or by Auto Color are replaced.",
             ResetColorsChoices, 0);
         if (chosen is 0) _plot.ResetColors();
     }
