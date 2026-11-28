@@ -12,6 +12,21 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+#### Customize View: a Receiver SNR stream's name beside the stream chosen (US4.0)
+
+The **Stream name** box (#418) sat on a line of its own under **Telemetry Stream Group**, and nothing tied it to the stream
+picked: the user did not find how to rename an SNR stream. It is now on the dropdown's line, after it (the dropdown three
+fifths of the line, the box two fifths), so it reads as the name of the stream chosen. To give both room the dialog is
+**820 px** wide (was 560; its minimum 680, was 500). Measured in a headless render: the dropdown 261 px and the box 174 px
+at 760 px clipped a real title (`CH-16 AGC STEP CALS 800K`, the PRN-AGC recording's) in the box; at 820 the figures show it
+whole in both. The Frame Sync Lock tab's rows stretch with the width. The user manual now says how to rename an SNR stream
+(choose it, then type in the box beside it), and US4.0's criterion says where the box is.
+
+**Checked:** `ChartPromptWindowTests` holds the box on the stream's line and after it; the mutation check,
+`hand-written-properties` SA13 (the box put over the dropdown) CAUGHT. The three Customize View figures
+(`walk-cust-01-lock-tab`, `walk-cust-02-snr-tree`, `walk-csv-03-customize`) re-rendered and looked at. App 937 passed / 0
+failed, 34 not run, `Total: 971` (unchanged).
+
 #### The pre-release sweep: three small fixes, duplication folded, dead code and stale text removed
 
 A read-only review of the whole tree before the release (the core, the binding, the app's models and views, the tests and
