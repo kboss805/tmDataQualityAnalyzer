@@ -259,6 +259,90 @@
       "new": "        foreach (PlotSeries s in _series.OrderBy(x => LegendLabel(x), StringComparer.Ordinal))\n        {\n            if (!EffectiveVisible(s)) continue;\n            if (s.Metric == MetricType.FrameSyncLock && _lockAxisView != LockAxisView.LockPercent) continue;",
       "expect": "caught",
       "note": "the legend is put in name order: a renamed stream moves from its recording's place"
+    },
+    {
+      "id": "KZ1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTimeWindow.cs",
+      "old": "        if (!IsZoomed)\n        {\n            ShowSpan(xMax);",
+      "new": "        if (!IsZoomed || xMax >= 0.0)\n        {\n            ShowSpan(xMax);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "data added zooms the window back out to the whole span"
+    },
+    {
+      "id": "KZ2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTimeWindow.cs",
+      "old": "        double min = Math.Clamp(ViewMin + moved, 0.0, xMax);",
+      "new": "        double min = Math.Clamp(ViewMin, 0.0, xMax);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "a kept window's start stays in the old elapsed seconds when the data moves later"
+    },
+    {
+      "id": "KZ3",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTimeWindow.cs",
+      "old": "        ViewMax = Math.Clamp(ViewMax + moved, min, xMax);",
+      "new": "        ViewMax = Math.Clamp(ViewMax, min, xMax);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "a kept window's end stays in the old elapsed seconds when the data moves later"
+    },
+    {
+      "id": "KZ4",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        _window.ShowAdded(SpanOf(_series), Math.Max(0.0, shift));",
+      "new": "        _window.ShowAdded(SpanOf(_series), 0.0);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "a recording that starts earlier leaves the kept window on other times"
+    },
+    {
+      "id": "KZ5",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (added) _window.ShowAdded(SpanOf(_series), moved);",
+      "new": "        if (added) _window.ShowSpan(SpanOf(_series));",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "a CSV or log imported beside what is shown zooms back out"
+    },
+    {
+      "id": "KZ6",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "                moved = -start;\n",
+      "new": "",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "a log that starts earlier leaves the kept window on other times"
     }
   ]
 }

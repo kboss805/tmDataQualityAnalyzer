@@ -228,6 +228,60 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
+    public async Task ARecordingAddedWhileZoomedInKeepsTheWindowOnTheSameTimesAndOtherwiseShowsTheWholeSpan()
+    {
+        // Zoomed in on part of what is shown, a recording added must not take the window away (US4.1).
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(Prn);
+        double span = vm.Plot.XViewMax;
+        vm.Plot.SetXViewByUser(span * 0.25, span * 0.5);
+        await vm.LoadAsync(Second);   // the same times: elapsed zero stays where it was
+        Assert.Equal((span * 0.25, span * 0.5), (vm.Plot.XViewMin, vm.Plot.XViewMax));
+        Assert.True(vm.Plot.IsZoomed);
+
+        // Not zoomed, the window takes in the whole span with what was added, as before.
+        var whole = new MainWindowViewModel();
+        await whole.LoadAsync(Prn);
+        await whole.LoadAsync(Second);
+        Assert.False(whole.Plot.IsZoomed);
+        Assert.Equal(0.0, whole.Plot.XViewMin);
+    }
+
+    [AvaloniaFact]
+    public async Task ARecordingThatStartsEarlierMovesAKeptWindowWithTheTimesItShowed()
+    {
+        // A recording that starts before everything shown moves every series later by the difference: a window kept for the user
+        // moves with them, so it still shows the same clock times. An export a day later stands for the later data, as above.
+        string csv = TempFiles.NewPath("later-export-kept", ".csv");
+        try
+        {
+            var maker = new MainWindowViewModel();
+            await maker.LoadAsync(Prn);
+            Assert.True(maker.Plot.ExportCsv(csv));
+            string later = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
+                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 1:D3}:{m.Groups[2].Value}",
+                System.Text.RegularExpressions.RegexOptions.Multiline);
+            File.WriteAllText(csv, later);
+
+            var vm = new MainWindowViewModel();
+            await vm.ImportCsvAsync(csv);
+            double span = vm.Plot.XViewMax;
+            vm.Plot.SetXViewByUser(span * 0.25, span * 0.5);
+
+            await vm.LoadAsync(Prn);
+
+            double moved = vm.Plot.XViewMin - span * 0.25;
+            Assert.Equal(86400.0, moved, 0);                                          // a day later, the export snapped to its grid
+            Assert.Equal(span * 0.25, vm.Plot.XViewMax - vm.Plot.XViewMin, 6);       // the same width
+            Assert.True(vm.Plot.IsZoomed);
+        }
+        finally
+        {
+            TempFiles.Delete(csv);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task APlotClearedWhileConfigureStreamsIsUpIsWhereTheRecordingStarts()
     {
         // The plot's menu stays live while a recording opens, so Clear Plot can empty the plot under it: the run then starts

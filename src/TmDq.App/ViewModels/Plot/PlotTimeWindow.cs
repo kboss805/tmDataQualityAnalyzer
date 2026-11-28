@@ -48,6 +48,27 @@ internal sealed class PlotTimeWindow
         ViewMax = xMax;
     }
 
+    /// <summary>
+    /// Data was added and now ends at <paramref name="xMax"/> (US4.1): a window the user zoomed to stays on the times it
+    /// showed, so what was being looked at is not taken away; one that showed the whole span grows to the whole of the new
+    /// one (<see cref="ShowSpan"/>). <paramref name="moved"/> is how much later every series' elapsed time now is (a
+    /// recording or log that starts earlier than everything shown moves elapsed zero earlier): the kept window moves with it,
+    /// held inside the data. Called before the span changes, so whether the window was zoomed is read as it was. No notice:
+    /// the caller tells the chart.
+    /// </summary>
+    public void ShowAdded(double xMax, double moved)
+    {
+        if (!IsZoomed)
+        {
+            ShowSpan(xMax);
+            return;
+        }
+        XMax = xMax;
+        double min = Math.Clamp(ViewMin + moved, 0.0, xMax);
+        ViewMin = min;
+        ViewMax = Math.Clamp(ViewMax + moved, min, xMax);
+    }
+
     /// <summary>Shows <paramref name="min"/> to <paramref name="max"/> as given, with no history and no notice.</summary>
     public void Show(double min, double max)
     {
