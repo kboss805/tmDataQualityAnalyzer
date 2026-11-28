@@ -334,6 +334,40 @@ public sealed class PhasedArrayImportTests
     }
 
     [Fact]
+    public async Task ALogAddedWhileZoomedInKeepsTheWindowOnTheSameTimes()
+    {
+        string first = WriteLog("zoom-first", Noon, 60);                     // 19:00:00 to 19:00:59
+        string later = WriteLog("zoom-later", Noon.AddSeconds(10), 10);       // inside it: elapsed zero stays
+        string earlier = WriteLog("zoom-earlier", Noon.AddSeconds(-30), 10);  // before it: everything moves 30 s later
+        try
+        {
+            (MainWindowViewModel vm, _) = NewWindow();
+            await vm.ImportCsvAsync(first);
+            vm.Plot.SetXViewByUser(10.0, 20.0);   // the ten seconds the user is looking at
+
+            await vm.ImportCsvAsync(later);
+            Assert.Equal((10.0, 20.0), (vm.Plot.XViewMin, vm.Plot.XViewMax));   // not taken back out to the whole span
+
+            await vm.ImportCsvAsync(earlier);
+            Assert.Equal((40.0, 50.0), (vm.Plot.XViewMin, vm.Plot.XViewMax));   // the same clock times, now 30 s later
+            Assert.Equal("317:19:00:10", vm.Plot.FormatTime(vm.Plot.XViewMin));
+            Assert.Equal(89.0, vm.Plot.XMax, 6);
+
+            // Not zoomed in, a log added widens the window to the whole span, as it always did.
+            (MainWindowViewModel whole, _) = NewWindow();
+            await whole.ImportCsvAsync(later);
+            await whole.ImportCsvAsync(first);
+            Assert.Equal((0.0, 59.0), (whole.Plot.XViewMin, whole.Plot.XViewMax));
+        }
+        finally
+        {
+            TempFiles.Delete(first);
+            TempFiles.Delete(later);
+            TempFiles.Delete(earlier);
+        }
+    }
+
+    [Fact]
     public async Task ALogImportedAfterAnotherIsAddedBesideItAndPlacedByTheClock()
     {
         string first = WriteLog("first", Noon, 20);                    // 19:00:00 to 19:00:19

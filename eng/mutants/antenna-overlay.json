@@ -93,8 +93,8 @@
     {
       "id": "O12",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "_window.ShowSpan(added ? SpanOf(_series) : data.XMax);",
-      "new": "_window.ShowSpan(data.XMax);",
+      "old": "if (added) _window.ShowAdded(SpanOf(_series), moved);",
+      "new": "if (added) _window.ShowAdded(data.XMax, moved);",
       "expect": "caught",
       "note": "the view takes in the log alone, not what it joined"
     },

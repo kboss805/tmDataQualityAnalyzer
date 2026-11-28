@@ -12,6 +12,21 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+#### Adding data keeps a zoom (US4.1)
+
+At the user's request: zoomed in on ten minutes of an hour's recording, opening or importing a ten-minute one beside it
+took the window back out to the whole span. Every path that adds data (`AddStream` for a recording, `ShowCsv` for a CSV or
+an antenna's log added beside what is shown) ended in `PlotTimeWindow.ShowSpan`. They now end in `ShowAdded`: a window
+narrower than the whole span stays on the clock times it showed, and when what is added starts earlier than everything
+shown (every series then moves later by the difference) it moves by the same seconds, held inside the data; a window that
+showed the whole span grows to the new one, as before. A CSV that replaces the plot, `SetSeries` and Clear Plot still show
+the whole span. The zoom history is kept or cleared as before.
+
+**Checked:** `OpenStacksTests` (a recording added while zoomed keeps the window, and one not zoomed shows the whole span; a
+recording that starts a day earlier moves the kept window by that day, its width kept), `PhasedArrayImportTests` (a log
+added inside the window keeps it; one 30 s earlier moves it 30 s, on the same clock times; not zoomed, the whole span). The
+mutation check, `plot-zoom-and-legend` KZ1-KZ6: all CAUGHT (KZ1 first came back COMPILE, `if (true)` leaving unreachable code, and was rewritten); `antenna-overlay` O12 re-anchored on the new call (the window taking in the log alone) and CAUGHT. App **943 passed** / 0 failed, 34 not run, `Total: 977` (three new tests; was 940 / 974).
+
 #### Customize View is a submenu (Manual Override, Auto Color, Reset Colors); an antenna's streams are renamed one by one (US4.0, US10.0)
 
 **The plot's context menu**, at the user's request: **Customize View** is now a submenu of the three ways to change how the

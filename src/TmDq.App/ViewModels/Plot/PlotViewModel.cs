@@ -125,7 +125,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Adds a finished stream's series (the core's <c>buildStreamSeries</c>), as v2.x added them: a
     /// stream processed again replaces its earlier series; the shared time base moves earlier for a source that starts
-    /// earlier (every existing series shifting right with it); the series keep job order; the whole span is shown.
+    /// earlier (every existing series shifting right with it); the series keep job order; the whole span is shown, unless
+    /// the user had zoomed in, when the window stays on the times it showed (<see cref="PlotTimeWindow.ShowAdded"/>).
     /// </summary>
     public void AddStream(StreamResult result)
     {
@@ -193,7 +194,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _series.Clear();
         _series.AddRange(ordered);
 
-        _window.ShowSpan(SpanOf(_series));
+        _window.ShowAdded(SpanOf(_series), Math.Max(0.0, shift));
 
         // Only the stream just added is coloured: the others keep the colours they have, which the user, Customize View or a
         // template may have given them (a batch's earlier files, a recording added beside another).
@@ -307,6 +308,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         int? sourceId = null;
         Dictionary<int, int>? sourceMap = null;
         double shift = 0.0;
+        double moved = 0.0;   // how much later what was shown now sits, when the file starts before it
         if (added)
         {
             // By the clock, as the axis labels it (day of year and time of day): the log's first sample comes this many
@@ -321,6 +323,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             }
             if (start < 0.0)
             {
+                moved = -start;
                 ShiftTimes(-start);
                 // The base moves earlier by the same seconds, so a recording added next is placed against the log's clock.
                 if (!_clockOnly) _timeBase.Adopt(_timeBase.Info.BaseAbsSeconds + start, hasSeries: true);
@@ -363,7 +366,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _series.AddRange(imported);
         // A file of one recording is named for it in Plot File and Remove File; one that holds several (a batch's export) keeps "Source N".
         if (!added && sourceLabel is not null && imported.Select(s => s.SourceId).Distinct().ToList() is [int only]) SetSourceLabel(only, sourceLabel);
-        _window.ShowSpan(added ? SpanOf(_series) : data.XMax);
+        // Added beside what was shown, a window the user zoomed to stays on its times; a file that replaces the plot shows its span.
+        if (added) _window.ShowAdded(SpanOf(_series), moved);
+        else _window.ShowSpan(data.XMax);
         PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colours
         ComputeSnrRange();
         SeriesChanged?.Invoke(this, EventArgs.Empty);
