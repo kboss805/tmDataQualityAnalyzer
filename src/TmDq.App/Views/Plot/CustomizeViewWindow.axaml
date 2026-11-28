@@ -6,7 +6,7 @@
         x:Class="TmDq.App.Views.Plot.CustomizeViewWindow"
         x:DataType="plot:CustomizeViewModel"
         Title="{x:Static plot:CustomizeViewModel.Title}"
-        Width="560" Height="480" MinWidth="500" MinHeight="400"
+        Width="820" Height="480" MinWidth="680" MinHeight="400"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
@@ -82,15 +82,14 @@
       </TabItem>
       <TabItem Header="Receiver SNR Streams">
         <DockPanel Margin="0,8,0,0">
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <!-- The stream chosen, then its name beside it, so the box plainly renames the stream picked: its series' name (the
+               legend and the CSV columns carry it); an antenna's is its unit's and stays. -->
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,3*,Auto,2*" ColumnSpacing="8">
             <TextBlock Text="Telemetry Stream Group:" VerticalAlignment="Center" />
             <ComboBox x:Name="SnrStream" AutomationProperties.Name="Telemetry Stream Group" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding SnrStreams}"
                       SelectedItem="{Binding SelectedSnrStream}" IsEnabled="{Binding HasSnrStreams}" />
-          </Grid>
-          <!-- The stream's name: its series' (the legend and the CSV columns carry it); an antenna's is its unit's and stays. -->
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,8,0,0">
-            <TextBlock Text="Stream name:" VerticalAlignment="Center" />
-            <TextBox x:Name="SnrStreamName" Grid.Column="1" Text="{Binding SelectedSnrStream.Name, FallbackValue=''}"
+            <TextBlock Grid.Column="2" Text="Stream name:" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <TextBox x:Name="SnrStreamName" Grid.Column="3" Text="{Binding SelectedSnrStream.Name, FallbackValue=''}"
                      IsEnabled="{Binding SelectedSnrStream.CanRename, FallbackValue=False}"
                      ToolTip.Tip="Rename this stream's series (the legend and the exported CSV columns use the name)"
                      AutomationProperties.Name="Stream name" />

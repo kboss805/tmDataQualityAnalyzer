@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
@@ -216,6 +217,11 @@ public sealed class ChartPromptWindowTests
         TextBox name = w.FindControl<TextBox>("SnrStreamName")!;
         Assert.Equal("CH-01 2250.5MHZ AGC", name.Text);
         Assert.True(name.IsEnabled);
+        // The box is on the stream's line, after the stream chosen, so it plainly renames that stream (it sat on a line of its
+        // own below, and was not found).
+        Rect streamAt = Frames.InWindow(stream, w), nameAt = Frames.InWindow(name, w);
+        Assert.Equal(streamAt.Y, nameAt.Y);
+        Assert.True(nameAt.X > streamAt.Right, $"the name box at {nameAt} is not after the stream at {streamAt}");
         name.Text = "Aircraft A";
         Assert.Equal("Aircraft A", c.SnrStreams[0].Name);
         // A receiver's header: its box and its colour's swatch.

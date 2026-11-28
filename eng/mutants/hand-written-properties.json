@@ -300,6 +300,18 @@
       ],
       "expect": "caught",
       "note": "a Frame Sync stream's name is given with its spaces, and one of spaces only renames it"
+    },
+    {
+      "id": "SA13",
+      "file": "src/TmDq.App/Views/Plot/CustomizeViewWindow.axaml",
+      "old": "            <TextBox x:Name=\"SnrStreamName\" Grid.Column=\"3\"",
+      "new": "            <TextBox x:Name=\"SnrStreamName\" Grid.Column=\"1\"",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartPromptWindowTests"
+      ],
+      "expect": "caught",
+      "note": "the Stream name box is not after the stream chosen on its line (here: over it)"
     }
   ]
 }
