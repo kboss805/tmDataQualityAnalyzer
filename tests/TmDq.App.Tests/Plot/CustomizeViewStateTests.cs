@@ -252,12 +252,56 @@ public sealed class CustomizeViewStateTests
         Assert.Equal("CH40 L_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(11)!));   // its neighbor, left alone
         Assert.Equal("CH 40 — Pod", new CustomizeViewModel(plot, new FakePrompts()).SnrStreams[0].Label);
 
-        // A name without the shape (a hand-made one, an antenna's) renames nothing and reads as it did.
-        PlotSeries odd = PlotFixtures.Snr(0, "long", 7, 0, 2, 0, X3, X3);
+        // A name without the id lead (an older export's "Ch 13 L_RCVR2", a hand-made one) reads the same way, the channel after the
+        // last space, so its stream is named in the dialog and renamed all the same; an antenna's series are not SNR streams.
+        PlotSeries odd = PlotFixtures.Snr(0, "Ch 13 L_RCVR2", 7, 0, 2, 0, X3, X3);
         Assert.Equal("CH7 L_RCVR2", PlotViewModel.LegendLabel(odd));
         plot.SetSeries(new[] { odd });
+        Assert.Equal("Ch 13", new CustomizeViewModel(plot, new FakePrompts()).SnrStreams[0].Name);
         plot.RenameSnrStream(0, 7, "New");
-        Assert.Equal("long", plot.Series[0].Name);
+        Assert.Equal("New L_RCVR2", plot.Series[0].Name);
+        Assert.Equal("New L_RCVR2", PlotViewModel.LegendLabel(plot.Series[0]));
+        // A name that is only a channel keeps it, after the stream put before it.
+        PlotSeries bare = PlotFixtures.Snr(0, "L_RCVR3", 8, 0, 3, 0, X3, X3);
+        plot.SetSeries(new[] { bare });
+        plot.RenameSnrStream(0, 8, "Pod");
+        Assert.Equal("Pod L_RCVR3", plot.Series[0].Name);
+    }
+
+    [Fact]
+    public void AReceiverOfAnSnrFileIsNamedOnItsOwnAndOnlyTheLegendCarriesTheName()
+    {
+        // Like an antenna's stream, a receiver has a name box of its own, whatever the file: its L, R and C follow in the legend. The
+        // series' own names, which the CSV columns read back by, are left as they are.
+        PlotViewModel plot = Mixed();
+        string[] names = plot.Series.Select(s => s.Name).ToArray();
+        var c = new CustomizeViewModel(plot, new FakePrompts());
+        ReceiverGroup receiver = c.SnrStreams[0].LeftReceivers[0];   // CH 40's receiver 1
+        Assert.True(receiver.CanRename);
+        Assert.Equal(("RCVR 1", "RCVR 1"), (receiver.Label, receiver.Name));
+        Assert.False(receiver.IsRenamed);
+        receiver.Name = "  Pod A  ";
+        c.SnrStreams[0].LeftReceivers[1].Name = "   ";   // emptied: nothing
+        Assert.True(receiver.IsRenamed);
+        Assert.False(c.SnrStreams[0].LeftReceivers[1].IsRenamed);
+
+        c.Apply();
+
+        Assert.Equal(names, plot.Series.Select(s => s.Name));
+        Assert.Equal(new[] { "CH40 C_Pod A", "CH40 L_Pod A", "CH40 R_Pod A" },
+                     new[] { 10, 11, 12 }.Select(id => PlotViewModel.LegendLabel(plot.SeriesById(id)!)));
+        Assert.Equal("CH40 C_RCVR2", PlotViewModel.LegendLabel(plot.SeriesById(13)!));     // the next receiver, left alone
+        Assert.Equal("CH41 L_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(19)!));     // another stream's receiver 1
+        // The dialog opened again shows the name given, under the receiver's own label; its own name gives the legend's back.
+        var again = new CustomizeViewModel(plot, new FakePrompts());
+        ReceiverGroup named = again.SnrStreams[0].LeftReceivers[0];
+        Assert.Equal(("RCVR 1", "Pod A"), (named.Label, named.Name));
+        Assert.False(named.IsRenamed);
+        named.Name = "RCVR 1";
+        Assert.True(named.IsRenamed);
+        again.Apply();
+        Assert.Equal("CH40 C_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(10)!));
+        Assert.Equal(names, plot.Series.Select(s => s.Name));
     }
 
     [Fact]

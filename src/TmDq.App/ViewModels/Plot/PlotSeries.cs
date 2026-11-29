@@ -34,6 +34,11 @@ public sealed class PlotSeries
     public int StreamSequence { get; init; }
     public int SourceId { get; init; }
 
+    /// <summary>The name a recording's receiver was given in Customize View, in place of "RCVR&lt;n&gt;" in the legend; null until it is
+    /// given one. Kept apart from <see cref="Name"/>: the CSV column's name is what the file reads back by (its <c>_RCVR&lt;n&gt;</c>),
+    /// so a receiver's name is the plot's and the dialog's only, as an antenna's stream names are.</summary>
+    public string? ReceiverName { get; set; }
+
     /// <summary>Whether the series is a phased array antenna's (US10.0): its channels are the antenna's, its three polarizations are
     /// H, V and C, and it is never exported (the third party's system writes that log).</summary>
     public bool IsPhasedArray { get; init; }

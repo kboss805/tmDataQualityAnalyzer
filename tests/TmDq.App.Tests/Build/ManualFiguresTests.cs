@@ -719,6 +719,7 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(new[] { false, false, true }, first.Channels.Select(c => c.IsChecked));
         Assert.Null(first.IsChecked);
         Assert.True(snrView.SelectedSnrStream!.CanRename);   // Stream name, beside the stream list, renames it
+        Assert.All(snrView.SelectedSnrStream.Receivers, r => Assert.True(r.CanRename));   // and a box beside each receiver's color, its own
         window = new CustomizeViewWindow { DataContext = snrView };
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));

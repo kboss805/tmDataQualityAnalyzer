@@ -200,9 +200,10 @@ public sealed class PhasedArrayImportTests
         // The dialog opened again shows the name given, under the stream's own label.
         ReceiverGroup again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts()).SnrStreams.Single().Receivers.Single(r => r.Index == streams[0].Index);
         Assert.Equal(("Stream 1", "Pod A"), (again.Label, again.Name));
-        // A recording's receiver is not renamed on its own: its series' names are what its CSV columns read back by.
+        // A recording's receivers are named on their own too (the same box), in the legend only: the series' names are what its CSV
+        // columns read back by.
         Assert.All(new CustomizeViewModel(AroundTheChartSupport.Mixed(), new NoPlotPrompts()).SnrStreams.SelectMany(s => s.Receivers),
-                   r => Assert.False(r.CanRename));
+                   r => Assert.True(r.CanRename));
     }
 
     [Fact]

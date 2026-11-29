@@ -3,7 +3,7 @@
 Windows desktop app for analyzing data quality of IRIG 106 Chapter 10 PCM telemetry: per-stream **Frame Sync
 Lock** stats and **Receiver AGC/SNR**, plotted vs. time. **Avalonia 12 on .NET 10** (`src/TmDq.App`, MVVM) over a
 C++20 single-reader / parallel-worker processing core built as `tmdq_core.dll` (`src/core/`: `include/`, `src/` and the C ABI in `abi/`).
-v3.0.0 replaced the v2.x application; `docs/changelog.md` records the move. **Current version: 3.6.0.**
+v3.0.0 replaced the v2.x application; `docs/changelog.md` records the move. **Current version: 3.6.1.**
 
 > **Full reference:** `docs/guide.md` is the canonical, detailed guide (user stories, architecture,
 > conventions, test catalog); `docs/changelog.md` is the history (every release, every step of the move
@@ -62,7 +62,7 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **945 passed / 0 failed / 0 skipped**, and **34 not run**: the soak's explicit cases (xunit's `Total: 979` counts them, so
+  app suite. Green baseline **946 passed / 0 failed / 0 skipped**, and **34 not run**: the soak's explicit cases (xunit's `Total: 980` counts them, so
   passed is the total less 34).
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a

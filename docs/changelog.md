@@ -10,7 +10,35 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
+
+The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling
+made American (#430), the manual's figures and words checked against what v3.6.0 changed (#431), and the repository's
+housekeeping (#428, #432), and, found while the release was being cut, the naming of Receiver SNR receivers. Two behaviors
+fixed, one thing added, one word changed; nothing in the processing core.
+
+- **Every SNR file's receivers are named in Customize View, and its stream name works whatever its columns look like.** Reported on an imported classic Receiver SNR CSV: it had the one Stream name box and no names for its receivers, as
+  an AV antenna's log has for its streams, and the box took a name and changed nothing. Two causes. **Receivers:** only an
+  antenna's streams were renameable, because a recording's series names are what its CSV columns read back by (their
+  `_RCVR<n>`). A receiver's name is now `PlotSeries.ReceiverName`, apart from the series' name: the legend reads
+  `CH26 C_Pod A` in place of `CH26 C_RCVR1`, the dialog shows it in the box beside the receiver's color (`ReceiverGroup.CanRename`
+  is true for every group, `IsPhasedArray` says which kind), OK gives it through `PlotViewModel.RenameReceiver` (an antenna's
+  stream still through `RenameAntennaStream`), and giving a receiver its own name back ("RCVR 1") takes the name away. Nothing
+  about it is exported, so a CSV still reads back as it did. **Stream name:** `SplitSnrName` read only a name shaped
+  `<id> - <stream> <channel>` (what this application writes); an older export's `Ch 13 L_RCVR1` has no id, so
+  `RenameSnrStream` found nothing to change and the dialog showed an empty name. A name without the lead is now split at its
+  last space as the core's import splits it (and a name that is only a channel keeps it), so the stream reads and renames the
+  same for every SNR file. The method is non-nullable now; `SnrStreamName` falls back to the TMATS label only when the name
+  holds no stream. The manual's Customize View text, the Receiver SNR figure's caption and the walkthrough say it; the figure
+  is re-rendered (a name box beside each receiver); `RenameableGroup`'s doc and the `ReceiverName` box (it was
+  `AntennaStreamName`) are renamed for what they are now. **Checked:** the new
+  `CustomizeViewStateTests.AReceiverOfAnSnrFileIsNamedOnItsOwnAndOnlyTheLegendCarriesTheName` (the `Mixed()` plot), a legacy-name
+  case in `AStreamNamedByATemplateIsShownByThatName` (which asserted the old behavior) and the window test's box beside each
+  receiver; mutants R9-R17 (a new list section in `phased-array-import.json`: the legend ignoring the name, the name reaching
+  every receiver or every stream, the default not clearing it, OK not giving it, the two fallbacks of the split, the empty box,
+  the dialog forgetting it) all CAUGHT, and I6, R1, R3, R7 and SA12 re-anchored and CAUGHT (R3's and R7's meaning turned round:
+  a recording's receiver is offered the box). **Baseline moved:** the app suite is one test more, 946 passed / 0 failed,
+  `Total: 980` with the 34 not run.
 
 - **GitHub's language bar counts the code, not the manual.** The compiled-in manual (`assets/usermanual.html`, 2.9 MB with its
   figures inlined) outweighed the C++ and C# together, so GitHub showed the repository as mostly HTML. `.gitattributes` now

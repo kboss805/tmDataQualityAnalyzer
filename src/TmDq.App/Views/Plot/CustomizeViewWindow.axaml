@@ -45,9 +45,9 @@
             <Button Classes="swatch" Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
                     Command="{Binding PickColorCommand}" ToolTip.Tip="Change the receiver's color (its channels follow, lighter)"
                     AutomationProperties.Name="{Binding Label, StringFormat=Change the color of {0}}" />
-            <!-- An antenna's stream (US10.0) is named here, beside its color, as a Frame Sync Lock row is: its H, V and C together. -->
-            <TextBox x:Name="AntennaStreamName" Text="{Binding Name}" IsVisible="{Binding CanRename}" Width="150" VerticalAlignment="Center"
-                     ToolTip.Tip="Rename this stream (its H, V and C series)"
+            <!-- A receiver, or an antenna's stream (US10.0), is named here, beside its color, as a Frame Sync Lock row is: all its channels together. -->
+            <TextBox x:Name="ReceiverName" Text="{Binding Name}" IsVisible="{Binding CanRename}" Width="150" VerticalAlignment="Center"
+                     ToolTip.Tip="{Binding RenameTip}"
                      AutomationProperties.Name="{Binding Label, StringFormat=Name of {0}}" />
           </StackPanel>
         </Expander.Header>
@@ -99,8 +99,8 @@
       <TabItem Header="Receiver SNR Streams">
         <DockPanel Margin="0,8,0,0">
           <!-- The stream chosen, then its name beside it, so the box plainly renames the stream picked: its series' name (the
-               legend and the CSV columns carry it). An antenna's unit keeps its name, so for it the box is not shown: its streams
-               are named one by one, each in its own group below. -->
+               legend and the CSV columns carry it). An antenna's unit keeps its name, so for it the box is not shown. Each receiver
+               (or antenna stream) is named in its own group below. -->
           <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,3*,Auto,2*" ColumnSpacing="8">
             <TextBlock Text="Telemetry Stream Group:" VerticalAlignment="Center" />
             <ComboBox x:Name="SnrStream" AutomationProperties.Name="Telemetry Stream Group" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding SnrStreams}"
