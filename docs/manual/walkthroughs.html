@@ -187,7 +187,7 @@ misconfigured is a large sync count with almost no frames.</p>
 
 <h3>Step 4 — Read the plot</h3>
 
-{{FIG:FrameSync Perctentage Plot with Legend.png|Lock % over time. These streams hold near 100% and drop vertically to zero at loss of lock — the cliffs are the events worth investigating.|Frame sync lock percentage plot with two streams near 100 percent, one dropping to zero}}
+{{FIG:FrameSync Percentage Plot with Legend.png|Lock % over time. These streams hold near 100% and drop vertically to zero at loss of lock — the cliffs are the events worth investigating.|Frame sync lock percentage plot with two streams near 100 percent, one dropping to zero}}
 
 <p>The left axis is the percentage of each averaging window in which the stream held lock.
 There is no right-hand axis here because this recording carries no receiver data — an axis
@@ -278,7 +278,7 @@ fades, and whether channels that should track each other actually do.</p>
 <h3>Step 5 &mdash; Narrow it down</h3>
 
 <p>A fully populated receiver frame carries forty-eight channels, which is far more than can
-be read at once. Right-click the chart and choose <strong>Customize View&hellip;</strong> to
+be read at once. Right-click the chart and choose <strong>Customize View &rarr; Manual Override&hellip;</strong> to
 show only what you care about.</p>
 
 {{FIG:walk-cust-02-snr-tree.png|The Receiver SNR tab groups channels by receiver, so a whole receiver can be shown or hidden in one click. Here one receiver is expanded with only its combined channel (C) selected, which is how a plot opens.|Customize View dialog showing the receiver tree with one group partially checked}}
@@ -292,7 +292,7 @@ Clicking it selects or clears the whole group.</p>
 
 <p>The color swatch beside a receiver changes its color: its combined channel (C) takes the
 color you pick, and its L and R take two lighter shades of it, so the three still read as one
-receiver. <strong>Stream name</strong>, under the stream list, renames the stream shown: the
+receiver. <strong>Stream name</strong>, beside the stream list, renames the stream shown: the
 legend then shows the name in place of <code>CH26</code> (<code>Aircraft A C_RCVR1</code>), and an
 exported CSV uses it in each of the stream's column headers, which keep their channel number and
 receiver and stay in the recording's order, so the file still reads back as Receiver SNR. Nothing
