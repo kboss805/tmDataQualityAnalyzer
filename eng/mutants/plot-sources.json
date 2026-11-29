@@ -191,29 +191,29 @@
     {
       "id": "CO1",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(added, _lockColours);",
-      "new": "        PlotColors.Assign(_series, _lockColours);",
-      "args": [ "-method", "TmDq.App.Tests.TemplateBatchTests.ReusingTheTemplatesLooksKeepsEveryFilesNamesAndColoursNotOnlyTheLasts", "-method", "TmDq.App.Tests.OpenStacksTests.OpeningASecondRecordingLeavesTheColoursShownAndColoursTheNewOneAsItWouldBeAlone" ],
+      "old": "        PlotColors.Assign(added, _lockColors);",
+      "new": "        PlotColors.Assign(_series, _lockColors);",
+      "args": [ "-method", "TmDq.App.Tests.TemplateBatchTests.ReusingTheTemplatesLooksKeepsEveryFilesNamesAndColorsNotOnlyTheLasts", "-method", "TmDq.App.Tests.OpenStacksTests.OpeningASecondRecordingLeavesTheColorsShownAndColorsTheNewOneAsItWouldBeAlone" ],
       "expect": "caught",
-      "note": "each stream a run adds colours every series again: a batch's earlier files lose the template's colours, a recording added the user's"
+      "note": "each stream a run adds colors every series again: a batch's earlier files lose the template's colors, a recording added the user's"
     },
     {
       "id": "CO2",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(imported, _lockColours);",
-      "new": "        PlotColors.Assign(_series, _lockColours);",
+      "old": "        PlotColors.Assign(imported, _lockColors);",
+      "new": "        PlotColors.Assign(_series, _lockColors);",
       "args": [ "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-stopOnFail" ],
       "expect": "caught",
-      "note": "an antenna's log joined to the plot colours what was shown again"
+      "note": "an antenna's log joined to the plot colors what was shown again"
     },
     {
       "id": "CO3",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        _series.Clear();\r\n        _lockColours.Clear();\r\n        _window.Clear();",
+      "old": "        _series.Clear();\r\n        _lockColors.Clear();\r\n        _window.Clear();",
       "new": "        _series.Clear();\r\n        _window.Clear();",
-      "args": [ "-method", "TmDq.App.Tests.TemplateBatchTests.ABatchColoursItsStreamsAfreshNotAfterThoseOfThePlotItReplaced" ],
+      "args": [ "-method", "TmDq.App.Tests.TemplateBatchTests.ABatchColorsItsStreamsAfreshNotAfterThoseOfThePlotItReplaced" ],
       "expect": "caught",
-      "note": "a plot started again keeps the colours given before, so its first stream takes the next colour rather than the first"
+      "note": "a plot started again keeps the colors given before, so its first stream takes the next color rather than the first"
     },
     {
       "id": "CV1",
@@ -222,7 +222,7 @@
       "new": "plot.Series.Where(s => s.IsLeftAxis)\r\n                     .GroupBy(s => (Source: 0, Stream: s.StreamOrder))",
       "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
       "expect": "caught",
-      "note": "two recordings' CH 5 are one Frame Sync Lock row, which renames and recolours the first recording's only"
+      "note": "two recordings' CH 5 are one Frame Sync Lock row, which renames and recolors the first recording's only"
     },
     {
       "id": "CV2",

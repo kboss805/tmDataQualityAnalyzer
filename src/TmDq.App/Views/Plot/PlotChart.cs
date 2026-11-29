@@ -105,7 +105,7 @@ public sealed class PlotChart : Control
         };
     }
 
-    /// <summary>The colours of the theme in use.</summary>
+    /// <summary>The colors of the theme in use.</summary>
     public ChartPalette Palette => ChartPalette.For(ActualThemeVariant);
 
     public PlotViewModel? Plot
@@ -384,7 +384,7 @@ public sealed class PlotChart : Control
         bool hasData = vm?.HasData == true;
         bool leftVisible = vm?.LeftAxisVisible ?? true, rightVisible = vm?.RightAxisVisible ?? false;
 
-        // The title, centred above the plot.
+        // The title, centered above the plot.
         FormattedText title = Text(vm?.Title ?? PlotViewModel.DefaultTitle, Palette.Title, bold: true);
         dc.DrawText(title, new Point((size.Width - title.Width) / 2, OuterMargin / 2));
 
@@ -460,7 +460,7 @@ public sealed class PlotChart : Control
         }
         SeriesGeometry g = cached.Geometry;
         bool draft = draftLine > 0.0;
-        Color color = Palette.SeriesColor(s.Color);   // the light theme draws a pale colour darker
+        Color color = Palette.SeriesColor(s.Color);   // the light theme draws a pale color darker
 
         // The band first, so the mean line reads on top of it. Outlined as well as filled: its edges are the columns'
         // extremes, and stroking them keeps a one-sample excursion sharp. A draft keeps the outline and drops the fill,
@@ -578,9 +578,9 @@ public sealed class PlotChart : Control
         if (rightVisible) DrawVertical(dc, Text(PlotViewModel.SnrAxisLabel, Palette.Foreground), size.Width - OuterMargin, area);
     }
 
-    private static void DrawVertical(DrawingContext dc, FormattedText text, double centreX, Rect area)
+    private static void DrawVertical(DrawingContext dc, FormattedText text, double centerX, Rect area)
     {
-        Matrix m = Matrix.CreateRotation(-Math.PI / 2) * Matrix.CreateTranslation(centreX, area.Center.Y);
+        Matrix m = Matrix.CreateRotation(-Math.PI / 2) * Matrix.CreateTranslation(centerX, area.Center.Y);
         using (dc.PushTransform(m))
         {
             dc.DrawText(text, new Point(-text.Width / 2, -text.Height / 2));
@@ -615,7 +615,7 @@ public sealed class PlotChart : Control
         base.OnPointerWheelChanged(e);
         PlotViewModel? vm = Plot;
         if (vm?.HasData != true || e.Delta.Y == 0 || !ChartGeometry.UsableRange(vm.XViewMin, vm.XViewMax)) return;
-        // About the cursor, not the centre: the time under the pointer stays put.
+        // About the cursor, not the center: the time under the pointer stays put.
         double anchor = PixelToX(e.GetPosition(this).X);
         double factor = e.Delta.Y > 0 ? PlotViewModel.WheelZoomFactor : 1.0 / PlotViewModel.WheelZoomFactor;
         if (vm.WindowZoomedAbout(anchor, factor) is not (double lower, double upper)) return;

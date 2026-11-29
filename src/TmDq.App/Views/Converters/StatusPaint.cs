@@ -19,17 +19,17 @@ public enum StatusLevel
 }
 
 /// <summary>
-/// The one place a status becomes a colour. A view model says what the state is (a match, a calibration's status, a log
+/// The one place a status becomes a color. A view model says what the state is (a match, a calibration's status, a log
 /// line's level); this says which of Fluent's status tokens (<c>SystemFillColorSuccess</c>, ...) paints it, so every
-/// status in the application, the log's and the dialogs', is the same colour, in each theme.
+/// status in the application, the log's and the dialogs', is the same color, in each theme.
 /// </summary>
 public static class StatusPaint
 {
-    /// <summary>Paints a text with its status colour, following the theme: <c>v:Status.Level="{Binding ...}"</c>.</summary>
+    /// <summary>Paints a text with its status color, following the theme: <c>v:Status.Level="{Binding ...}"</c>.</summary>
     public static readonly AttachedProperty<StatusLevel?> LevelProperty =
         AvaloniaProperty.RegisterAttached<TextBlock, StatusLevel?>("Level", typeof(StatusPaint));
 
-    /// <summary>A status line's level (the log's levels: information has no colour of its own) as a status.</summary>
+    /// <summary>A status line's level (the log's levels: information has no color of its own) as a status.</summary>
     public static readonly IValueConverter OfLog = new FuncValueConverter<LogLevel, StatusLevel?>(l => LogView.StatusOf(l));
 
     /// <summary>The mark before a status line: a tick for a success, a warning sign, a cross for an error.</summary>

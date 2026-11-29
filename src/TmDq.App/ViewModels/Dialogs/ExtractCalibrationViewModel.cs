@@ -14,7 +14,7 @@ using TmDq.Core;
 
 namespace TmDq.App.ViewModels.Dialogs;
 
-/// <summary>How a line of the dialog reads, which decides its mark and its colour.</summary>
+/// <summary>How a line of the dialog reads, which decides its mark and its color.</summary>
 public enum CalibrationStatusKind
 {
     Pending,
@@ -31,7 +31,7 @@ public enum CalibrationStatusKind
 /// least one channel calibrated; it gives the profiles, the two files, the clips and the report.
 /// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Each extraction's cancellation source is disposed when the next replaces it; the last holds no handle (no timer, no wait handle is asked of it), is cancelled when the dialog closes (CancelExtraction), and goes with the dialog.")]
+    Justification = "Each extraction's cancellation source is disposed when the next replaces it; the last holds no handle (no timer, no wait handle is asked of it), is canceled when the dialog closes (CancelExtraction), and goes with the dialog.")]
 public sealed class ExtractCalibrationViewModel : DialogViewModel
 {
     public const string Title = "Extract Calibration";
@@ -52,7 +52,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     private IReadOnlyList<ChannelInfo> _calPcm = Array.Empty<ChannelInfo>(), _calTime = Array.Empty<ChannelInfo>();
     private int _calPcmIndex = -1, _calTimeIndex = -1;
     private int _loadVersion;   // the latest recording chosen: an earlier one whose channels arrive late is dropped
-    // The latest extraction asked for: an earlier one still waiting or running is cancelled, and its result dropped.
+    // The latest extraction asked for: an earlier one still waiting or running is canceled, and its result dropped.
     private int _extractVersion;
     private CancellationTokenSource? _extractCancel;
     // The extraction running, which the next one waits out before it starts: never two at once, nor two progress dialogs.
@@ -92,7 +92,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     /// again, so a value typed digit by digit is extracted once, when the typing stops.</summary>
     public static readonly TimeSpan ClipSettleTime = TimeSpan.FromMilliseconds(600);
 
-    /// <summary>The wait after a typed clip (<see cref="ClipSettleTime"/>), cancelled by the next keystroke; a test stands in
+    /// <summary>The wait after a typed clip (<see cref="ClipSettleTime"/>), canceled by the next keystroke; a test stands in
     /// with one it ends itself.</summary>
     public Func<CancellationToken, Task> ClipSettle { get; set; } = token => Task.Delay(ClipSettleTime, token);
 
@@ -391,7 +391,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     /// Extracts with what the dialog holds: nothing until a calibration
     /// recording is chosen; a word to choose a valid step file first; otherwise the extraction, its outcome in the
     /// recording's status line and OK available once a channel calibrated. Only the latest asked for counts: one still
-    /// waiting or running is cancelled and its result dropped, and the new one starts once it has stopped, so there is
+    /// waiting or running is canceled and its result dropped, and the new one starts once it has stopped, so there is
     /// never more than one at a time. After a clip typed into its box (<paramref name="afterTyping"/>) it waits
     /// <see cref="ClipSettle"/> first, which the next keystroke cuts short. The task never fails: whatever goes wrong is
     /// said in the recording's status line.
@@ -416,7 +416,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         return run;
     }
 
-    /// <summary>The dialog is closing: an extraction waiting for the typing to stop, or running, is cancelled and its result
+    /// <summary>The dialog is closing: an extraction waiting for the typing to stop, or running, is canceled and its result
     /// dropped. The dialog's host calls it once the window has closed, however it was closed.</summary>
     public void CancelExtraction()
     {
@@ -431,7 +431,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         try
         {
             if (afterTyping) await ClipSettle(cancel);
-            // The one before is cancelled already; it is waited out, so that its progress dialog has gone before this one's
+            // The one before is canceled already; it is waited out, so that its progress dialog has gone before this one's
             // comes up (the dialog shows one at a time).
             try
             {

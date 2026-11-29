@@ -2,7 +2,7 @@ namespace TmDq.Core.Tests;
 
 /// <summary>
 /// The core's own answers for series construction: streamKeyOf and buildStreamSeries over the step_cal streams
-/// (a lock stream labelled "Ch 26 \u00e9" and a receiver stream "rx", in source 3, at three time bases),
+/// (a lock stream labeled "Ch 26 \u00e9" and a receiver stream "rx", in source 3, at three time bases),
 /// and SeriesTimeBase, StreamKey and assignImportedStreamOrders over the operations below. Recorded by running the
 /// core's functions directly with a throwaway diagnostic. Doubles are printed with 17 significant digits, so they
 /// parse back to the exact value; text is hex; "-" is an empty string or list.
@@ -148,7 +148,7 @@ internal static class SeriesDigest
         "ser 1 41 0 0",
         "ser 1 41 0 0",
         "ser 2 41 0 0",
-        "I unlabelled 3",
+        "I unlabeled 3",
         "ser 1 - 0 0",
         "ser 2 - 0 0",
         "ser 0 - 0 7",
@@ -458,7 +458,7 @@ internal static class SeriesDigest
         "I|two-sources-with-snr|10,20,10,20",
         "I|fresh-above-the-highest|99,100,101",
         "I|same-label-twice|1,1,1",
-        "I|unlabelled|8,8,7",
+        "I|unlabeled|8,8,7",
         "I|negative-orders|-5,-5,1",
         "I|snr-with-zero-order|0,0,1",
         "I|non-ascii-label|5,5,6",

@@ -14,8 +14,8 @@ namespace TmDq.App.Tests;
 
 /// <summary>
 /// The context menu's Auto Color and Reset Colors... (US4.0): the hues Auto Color gives out and their order
-/// (<see cref="PlotColors.AutoColorHues"/>), what it colours as one (<see cref="PlotViewModel.AutoColorVisible"/>), and
-/// Reset Colors, which asks and gives every series its first colour again (<see cref="PlotCommands.ResetColorsAsync"/>).
+/// (<see cref="PlotColors.AutoColorHues"/>), what it colors as one (<see cref="PlotViewModel.AutoColorVisible"/>), and
+/// Reset Colors, which asks and gives every series its first color again (<see cref="PlotCommands.ResetColorsAsync"/>).
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class AutoColorTests
@@ -70,7 +70,7 @@ public sealed class AutoColorTests
     [Fact]
     public void EveryHueAutoColorGivesReadsOnBothThemesAndTheGoldDoesNot()
     {
-        // "Work on both themes": each hue is drawn as it is on the light theme's white and on the dark theme's grey, at least
+        // "Work on both themes": each hue is drawn as it is on the light theme's white and on the dark theme's gray, at least
         // the contrast the light theme holds a series to; the gold is not on the white, which is why it is left out, and it
         // is the only one of the palette that is not.
         double least = ChartPalette.Light.MinSeriesContrast;
@@ -85,7 +85,7 @@ public sealed class AutoColorTests
         Assert.NotEqual(PlotColors.AutoColorExcluded, ChartPalette.Light.SeriesColor(PlotColors.AutoColorExcluded));
     }
 
-    // ---- what it colours ---------------------------------------------------------------------------------------------
+    // ---- what it colors ---------------------------------------------------------------------------------------------
 
     /// <summary>Two lock streams (Ch 6 shown; Ch 5 with nothing shown), then stream 40's three receivers of three channels
     /// (only each one's combined channel shown, receiver 2 not at all) and stream 41's one receiver of one channel.</summary>
@@ -132,16 +132,16 @@ public sealed class AutoColorTests
         Assert.Equal(r3, ColorOf(plot, 18));
         Assert.Equal(PlotColors.Shade(r3, 1), ColorOf(plot, 16));
         Assert.Equal(PlotColors.Shade(s41, 1), ColorOf(plot, 19));   // its one channel is its first (L)
-        // Nothing drawn: Ch 5 and receiver 2 keep the colours they had, and take no hue from the others.
+        // Nothing drawn: Ch 5 and receiver 2 keep the colors they had, and take no hue from the others.
         foreach (int kept in new[] { 2, 3, 13, 14, 15 }) Assert.Equal(before[kept], ColorOf(plot, kept));
         // Solid and dotted, and the combined channel's weight, stay as they were.
         Assert.Equal(lines, plot.Series.ToDictionary(s => s.Id, s => (s.Dotted, s.Strong)));
     }
 
     [Fact]
-    public void TwoRecordingsStreamsOfOneNumberAreTwoUnitsAndOnlyTheRecordingShownIsColoured()
+    public void TwoRecordingsStreamsOfOneNumberAreTwoUnitsAndOnlyTheRecordingShownIsColored()
     {
-        // Stacked recordings: each one's stream 5 is first given the same colour (the colour goes by stream number), and
+        // Stacked recordings: each one's stream 5 is first given the same color (the color goes by stream number), and
         // Auto Color tells them apart.
         double[] x = { 0, 1 }, y = { 90, 91 };
         var plot = new PlotViewModel();
@@ -212,7 +212,7 @@ public sealed class AutoColorTests
     // ---- Reset Colors ---------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task ResetColorsAsksAndOnOkGivesEverySeriesItsFirstColour()
+    public async Task ResetColorsAsksAndOnOkGivesEverySeriesItsFirstColor()
     {
         PlotViewModel plot = Plot();
         Dictionary<int, Color> first = plot.Series.ToDictionary(s => s.Id, s => s.Color);
@@ -236,7 +236,7 @@ public sealed class AutoColorTests
     }
 
     [Fact]
-    public async Task CancellingResetColorsChangesNothingAndWithoutDataItIsUnavailable()
+    public async Task CancelingResetColorsChangesNothingAndWithoutDataItIsUnavailable()
     {
         PlotViewModel plot = Plot();
         plot.AutoColorVisible();
@@ -255,9 +255,9 @@ public sealed class AutoColorTests
     }
 
     [Fact]
-    public void ResetColorsGivesTheColoursAFreshPlotOfTheSeriesIsGiven()
+    public void ResetColorsGivesTheColorsAFreshPlotOfTheSeriesIsGiven()
     {
-        // Whatever came before: a plot whose streams were recoloured is reset to what SetSeries gives the same series.
+        // Whatever came before: a plot whose streams were recolored is reset to what SetSeries gives the same series.
         PlotViewModel plot = Plot();
         foreach (PlotSeries s in plot.Series) plot.RecolorSeries(s.Id, Colors.Gray);
         plot.ResetColors();

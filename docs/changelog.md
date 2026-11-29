@@ -46,6 +46,23 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     `OpenStacksTests.AStreamAddedByARunTellsTheChartAndTheLegendThePlotChanged` counts only the notices raised once the series
     are on the plot. **Baseline moved:** the app suite is two tests more, 945 passed / 0 failed, `Total: 979` with the 34 not run.
 
+- **American English throughout.** The project is written in the USA, and the code had drifted British: `colour` in about 400
+  identifiers, comments and strings (one of them a user-visible question, Reset Colors', fixed in the entry above), beside a UI
+  that said "Auto Color", "Reset Colors" and "Change color". Every tracked text file now spells as American English does:
+  color, canceled and canceling, license, center, behavior, gray, neighbor, honor, labeled, summarize, serialize, recognize,
+  synchronize, randomize, optimize, analyzed, judgment, defense and the like, in the code, its comments, the guide, the skills, the
+  scripts, the workflow, the mutant lists, the user manual and the shipped portable README. Five files whose names carried it
+  are renamed with every reference to them: `eng/PackageLicenses.targets`, `eng/check_package_licenses.ps1`,
+  `eng/mutants/series-colors.json`, `tests/TmDq.App.Tests/Build/LicenseBuildTests.cs` and `PackageLicenseTests.cs`.
+  **Left as they are:** `third_party/**`; this changelog's and `docs/records/**`'s earlier entries and every earlier release's
+  notes, which are kept as written (paths and names in them are the ones of their day); the regex in
+  `eng/gen_third_party_notices.ps1` that matches a package's own `LICENCE` file name, which is its author's spelling, not ours;
+  and "afterwards" and "towards", which American English also uses.
+  **Checked:** a scripted substitution, so every line changed is one for one (874 lines in, 874 out, 178 files) and nothing moved;
+  the whole local CI gate (`eng\ci_local.ps1`) is green, with the figures re-rendered unchanged. **No mutation check:** no
+  behavior changed, and the mutant lists took the same substitution as the files they anchor on, which `RepoFilesTests`
+  holds to (every kept mutant's old text still in its file exactly once). No baseline moved.
+
 ### v3.6.0 — Auto Color, a Customize View submenu, a name for every SNR stream, and a zoom that stays
 
 A minor release (2026-11-28), nine PRs since v3.5.1 (#418-#426). What the user sees: Export proposes the folder it last wrote to, a Receiver SNR receiver is recoloured as one and a recording's SNR stream can be renamed (#418), its name box on the stream's line in a wider dialog (#423); **Auto Color** and **Reset Colors** (#420), gathered with the dialog (now **Manual Override**) under a **Customize View** submenu, and an antenna's streams renamed one by one (#425); a zoom kept when data is added (#426); and the pre-release sweep's three fixes (#421: an emptied Frame Sync Lock name, Recent Files and a path's capitals, the crash reporter). Underneath: CI's actions on Node 24 (#422), and docs (#419, #424). The release PR itself carries the version, the notes and the re-rendered figures alone.

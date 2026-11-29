@@ -199,7 +199,7 @@ bool Ch10PacketReader::prepare(const std::filesystem::path& filename,
     m_total_file_size = size_error ? 0 : static_cast<int64_t>(file_size);
 
     // Setup is the part of irig106 that is not thread-safe (the handle table, the TMATS decoder's
-    // statics), so it is serialised across every reader in the process. Held to the end of the
+    // statics), so it is serialized across every reader in the process. Held to the end of the
     // function, whichever way it returns; reading packets afterwards needs no lock.
     const auto setup_lock = lockIrig106Setup();
 
@@ -356,7 +356,7 @@ void Ch10PacketReader::run()
 
         if (m_abort_requested.load(std::memory_order_relaxed))
         {
-            m_report.log("Reading cancelled by user.");
+            m_report.log("Reading canceled by user.");
             break;
         }
 

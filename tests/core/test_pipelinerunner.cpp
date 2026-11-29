@@ -36,7 +36,7 @@
 
 using namespace tmdq_test;
 
-/// The runner names this struct its friend so a test can end ONE stream's processor without cancelling the run, which
+/// The runner names this struct its friend so a test can end ONE stream's processor without canceling the run, which
 /// nothing in the runner's API can do.
 struct PipelineRunnerTestAccess
 {
@@ -521,12 +521,12 @@ TEST_CASE("PipelineRunner: cancel ends the run unsuccessfully with no result")
     std::string error;
     REQUIRE_MESSAGE(runner.start({lockJob(fx), lockJob(fx, 1)}, rec, error), error);
     runner.cancel(); // before any worker can have finished the recording
-    REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), "a cancelled run never reported its end");
+    REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), "a canceled run never reported its end");
     runner.wait();
 
     CHECK_FALSE(rec->success());
     CHECK(rec->finishCount() == 1);
-    CHECK_MESSAGE(rec->results().empty(), "a cancelled run must not deliver a result");
+    CHECK_MESSAGE(rec->results().empty(), "a canceled run must not deliver a result");
     CHECK(rec->events().back() == "finished:false");
     CHECK_FALSE(runner.running());
 
@@ -535,9 +535,9 @@ TEST_CASE("PipelineRunner: cancel ends the run unsuccessfully with no result")
 
 TEST_CASE("PipelineRunner: a cancel after one stream delivered drops the rest and fails the run")
 {
-    // A stream can finish in the instant a cancel lands. Cancelling aborts the workers, so most of the time the result
+    // A stream can finish in the instant a cancel lands. Canceling aborts the workers, so most of the time the result
     // is dropped simply because the stream did not finish - which hides the rule under test: a stream that DID finish
-    // after the cancel was asked for still delivers nothing, and a run that was cancelled fails even though another
+    // after the cancel was asked for still delivers nothing, and a run that was canceled fails even though another
     // stream had already delivered. Freeing that moment: job 1's worker is parked on its last log line ("complete"),
     // after its work and before it reports, while job 0 runs through and delivers.
     const StepCalFixture fx = loadStepCalFixture();
@@ -560,7 +560,7 @@ TEST_CASE("PipelineRunner: a cancel after one stream delivered drops the rest an
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
-    CHECK_MESSAGE(!rec->success(), "a cancelled run must fail even though one stream had delivered");
+    CHECK_MESSAGE(!rec->success(), "a canceled run must fail even though one stream had delivered");
     const auto results = rec->results();
     REQUIRE(results.size() == 1);
     CHECK(results[0].jobIndex == 0);
@@ -601,7 +601,7 @@ TEST_CASE("PipelineRunner: a cancel wakes a worker that is waiting for packets")
     {
         const std::string tag = base + label + "] ";
         workers_ended = rec->waitForEvent(
-            {"error:" + tag + "no frame sync found", "log:" + tag + "processing cancelled by user."}, 15000)
+            {"error:" + tag + "no frame sync found", "log:" + tag + "processing canceled by user."}, 15000)
             && workers_ended;
     }
     rec->release(); // only now may the reader go on
@@ -611,12 +611,12 @@ TEST_CASE("PipelineRunner: a cancel wakes a worker that is waiting for packets")
     runner.wait();
     CHECK_FALSE(rec->success());
     // The cancel reached the reader too: it stopped at its first look rather than reading the recording out.
-    CHECK_MESSAGE(rec->anyStartsWith("log:Reading cancelled by user."), rec->joined());
+    CHECK_MESSAGE(rec->anyStartsWith("log:Reading canceled by user."), rec->joined());
 }
 
 TEST_CASE("PipelineRunner: a cancel stops a worker that has not started reading")
 {
-    // The other half of cancelling a worker: its own abort flag. One parked just before its read loop would otherwise
+    // The other half of canceling a worker: its own abort flag. One parked just before its read loop would otherwise
     // go on to drain whatever is already queued and finish as if nothing had happened.
     const StepCalFixture fx = loadStepCalFixture();
 
@@ -634,7 +634,7 @@ TEST_CASE("PipelineRunner: a cancel stops a worker that has not started reading"
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
-    CHECK_MESSAGE(rec->anyStartsWith("log:" + tagOf(fx) + "processing cancelled by user."), rec->joined());
+    CHECK_MESSAGE(rec->anyStartsWith("log:" + tagOf(fx) + "processing canceled by user."), rec->joined());
     CHECK_FALSE(rec->success());
     CHECK(rec->results().empty());
 }
@@ -666,7 +666,7 @@ TEST_CASE("PipelineRunner: the runner is not running by the time it reports the 
 
 TEST_CASE("PipelineRunner: a stream that ends early does not leave the reader blocked on its queue")
 {
-    // The one way a stream can end before the recording does without anyone cancelling the run is that its own
+    // The one way a stream can end before the recording does without anyone canceling the run is that its own
     // processor stops early. Nothing in the runner's API can cause that, so this reaches in (PipelineRunnerTestAccess)
     // and aborts ONE stream's processor. That stream stops reading, its queue fills to its depth, and nobody will ever
     // drain it - so the reader, which hands every packet to every stream, has to be let go by the stream's thread
@@ -681,7 +681,7 @@ TEST_CASE("PipelineRunner: a stream that ends early does not leave the reader bl
     PipelineRunner runner;
     std::string error;
     REQUIRE_MESSAGE(runner.start({lockJob(fx, 0), doomed}, rec, error), error);
-    PipelineRunnerTestAccess::abortWorker(runner, 1); // job 1 ends early; the run itself is NOT cancelled
+    PipelineRunnerTestAccess::abortWorker(runner, 1); // job 1 ends early; the run itself is NOT canceled
 
     const bool ended = rec->waitFinished(30000);
     REQUIRE_MESSAGE(ended, "the run never ended - the reader is stuck on the dead stream's queue: " << rec->joined());
@@ -692,7 +692,7 @@ TEST_CASE("PipelineRunner: a stream that ends early does not leave the reader bl
     const auto results = rec->results();
     REQUIRE(results.size() == 1);
     CHECK(results[0].jobIndex == 0);
-    CHECK_MESSAGE(rec->anyStartsWith("log:[CH " + std::to_string(fx.pcm_id) + " doomed] processing cancelled by user."),
+    CHECK_MESSAGE(rec->anyStartsWith("log:[CH " + std::to_string(fx.pcm_id) + " doomed] processing canceled by user."),
                   rec->joined());
 }
 
@@ -814,7 +814,7 @@ TEST_CASE("PipelineRunner: a stream that throws is reported, the others deliver,
     const StepCalFixture fx = loadStepCalFixture();
 
     auto rec = std::make_shared<Recorder>();
-    rec->throwOn("boom] processing...");   // the first line the stream labelled "boom" logs, on its own thread
+    rec->throwOn("boom] processing...");   // the first line the stream labeled "boom" logs, on its own thread
     StreamJob boom = lockJob(fx, 0);
     boom.params.streamLabel = "boom";
 
@@ -1054,7 +1054,7 @@ StreamJob makePrnJob(const fs::path& file, int time_id, int pcm_id, const PrnSpe
 }
 
 /// @return elapsed ms on success, kRunFailed if the run could not start or ended in error, kRunTimedOut if it was
-///         still going when the timeout expired (then cancelled and joined, so the runner is safe to destroy).
+///         still going when the timeout expired (then canceled and joined, so the runner is safe to destroy).
 long long runAndTime(std::vector<StreamJob> jobs, int timeout_ms)
 {
     auto rec = std::make_shared<Recorder>();

@@ -2,7 +2,7 @@
 // envelope, and the X ticks. The code came out of v2.x's chart, TmChart; that code is
 // restated here over std types as it was (`Old`) and compared with the core over generated series, views and ranges,
 // so the geometry is held to exactly what that chart drew. The cases after the comparison work their answers out by
-// hand: the behaviours the chart's own tests pinned through a rendered widget (a dense series' dropout and spread, a
+// hand: the behaviors the chart's own tests pinned through a rendered widget (a dense series' dropout and spread, a
 // line through a view no sample is in, the time ticks), here on the geometry itself.
 
 #include <algorithm>
@@ -868,7 +868,7 @@ chart::View fourColumns()
 
 }  // namespace
 
-TEST_CASE("ChartGeometry: a series' index summarises any run of finite values as walking it would")
+TEST_CASE("ChartGeometry: a series' index summarizes any run of finite values as walking it would")
 {
     // Every run of a short series, across every block boundary; then random runs of long ones. The least and the
     // greatest exactly, the sum to rounding, and where the next non-finite value lies.

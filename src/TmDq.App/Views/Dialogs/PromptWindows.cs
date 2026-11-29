@@ -11,7 +11,7 @@ using TmDq.App.Views.Controls;
 namespace TmDq.App.Views.Dialogs;
 
 /// <summary>A small modal question with OK and Cancel (Enter and Escape), closing with its answer or null: the base of the
-/// plot's prompts (plan step 4.4): text, a number, a time window and a colour.</summary>
+/// plot's prompts (plan step 4.4): text, a number, a time window and a color.</summary>
 public abstract class PromptWindow<T> : DialogWindow
 {
     protected PromptWindow(string title) : base(title)
@@ -142,7 +142,7 @@ public sealed class TimeWindowPromptWindow : PromptWindow<(string Start, string 
     }
 }
 
-/// <summary>A colour: Avalonia's colour view (spectrum, palette, components and hex), without transparency.</summary>
+/// <summary>A color: Avalonia's color view (spectrum, palette, components and hex), without transparency.</summary>
 public sealed class ColorPromptWindow : PromptWindow<Color?>
 {
     public ColorPromptWindow(Color initial) : base("Choose Series Color")

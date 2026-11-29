@@ -17,7 +17,7 @@ public sealed record FileCheck(string FilePath, bool Ok, string Reason);
 /// The batch's rules without a window or a plot (plan step 4.7, US1.1), as v2.x had them: a file matches a
 /// template when its PCM channel ids are exactly the template's (the core's <c>TemplateMatcher</c>), each file of a
 /// batch is checked, and a template gives the run for a recording. What reads or changes the plot's series, capturing
-/// a template from them and putting its names and colours back, is <c>PlotTemplates</c>'s.
+/// a template from them and putting its names and colors back, is <c>PlotTemplates</c>'s.
 /// </summary>
 public static class TemplateBatch
 {

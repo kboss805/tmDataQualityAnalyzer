@@ -189,7 +189,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     }
 
     /// <summary>How <see cref="Status"/> went: a success, a warning (done, with something left out) or an error draw a mark
-    /// and a colour in the status bar; information (what is under way, the first prompt) does not.</summary>
+    /// and a color in the status bar; information (what is under way, the first prompt) does not.</summary>
     public LogLevel StatusLevel
     {
         get => _statusLevel;
@@ -397,7 +397,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     /// <summary>
     /// Save as Template (US1.1): with several recordings processed, which to
-    /// capture from; then where; then the template, with the series' names and colours as they are now.
+    /// capture from; then where; then the template, with the series' names and colors as they are now.
     /// </summary>
     private async Task SaveTemplateAsync()
     {
@@ -521,7 +521,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// <summary>
     /// Runs <paramref name="template"/> over <paramref name="files"/>, one after another, as v2.x's
     /// batch did: a fresh plot; each file checked again and run with the template's rows, kept in the
-    /// plot as a recording of its own, named for the Plot File selector, with the template's names and colours when
+    /// plot as a recording of its own, named for the Plot File selector, with the template's names and colors when
     /// asked; a file that is gone, no longer matches, or fails is skipped and said so. Then, when a folder is given, a
     /// CSV and plot images per file; the plot left on the first file; and the summary.
     /// </summary>
@@ -537,7 +537,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             SetSources(result.Sources);
             // The bar says how many; the log also says where the output went.
             Report(result.Headline, result.Skipped > 0 ? LogLevel.Warning : LogLevel.Success);
-            if (result.Cancelled) Log.Warning(result.Summary);
+            if (result.Canceled) Log.Warning(result.Summary);
             else Log.Success(result.Summary);
         }
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
@@ -554,7 +554,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     /// <summary>Opens <paramref name="path"/>, asks what to process, processes it and shows the result or the reason it
     /// failed, logging each step as v2.x did. The progress dialog is up for the run, and its Cancel
-    /// stops every stream. Cancelling Configure Streams leaves the last result on screen. Ignored while busy. Nothing on the
+    /// stops every stream. Canceling Configure Streams leaves the last result on screen. Ignored while busy. Nothing on the
     /// plot is removed: with something on it the recording is added beside it (the recordings processed before and what was
     /// imported), named in Plot File and Remove File, the plot's title unchanged; an empty plot is where a recording starts, and
     /// is titled with its name.</summary>
@@ -588,7 +588,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             StreamsChoice? choice = await _configurator.ConfigureAsync(path, file);
             if (choice is null)
             {
-                Report($"Cancelled. {name} was not processed.");
+                Report($"Canceled. {name} was not processed.");
                 return;
             }
             // Read again: the plot's menu stays live while the recording opens and Configure Streams is up, so Clear Plot or Remove
@@ -612,7 +612,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         catch (OperationCanceledException)
         {
             ClearUnlessAdding();
-            Report($"Cancelled. {name} was not processed.", LogLevel.Warning);
+            Report($"Canceled. {name} was not processed.", LogLevel.Warning);
         }
         catch (RecordingException e)
         {

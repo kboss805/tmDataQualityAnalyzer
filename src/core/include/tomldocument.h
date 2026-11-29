@@ -35,7 +35,7 @@
  *   - Booleans:           Key = true / false
  *   - Quoted strings:     Key = "some text"
  *   - Bare strings:       Key = some text        (tolerated for compatibility)
- *   - Comments:           # to end of line, honoured outside quotes
+ *   - Comments:           # to end of line, honored outside quotes
  *   - Blank lines
  *   - Arrays of tables:   [[Name]] opens an entry; the keys under it, up to the next header,
  *                         belong to it (READ ONLY: save() does not write them)

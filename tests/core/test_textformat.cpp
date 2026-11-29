@@ -315,7 +315,7 @@ TEST_CASE("textformat: every binary fraction agrees with exact arithmetic at eve
 
 TEST_CASE("textformat: one step either side of a tie goes the way the value lies")
 {
-    // The helper nudges a tie up one representable step, so the neighbours of every tie are where a mistake in
+    // The helper nudges a tie up one representable step, so the neighbors of every tie are where a mistake in
     // the nudge (wrong direction, too big, applied to a non-tie) shows.
     int checked = 0;
     for (int n = -4200; n <= 4200; n++)
@@ -419,7 +419,7 @@ TEST_CASE("textformat: isExactTie sees only real ties")
     for (const double tie : {0.25, 2.5, 1234.5, 0.125})
     {
         const int d = tie == 0.25 ? 1 : (tie == 0.125 ? 2 : 0);
-        INFO("neighbours of " << tie << " at " << d << " decimals");
+        INFO("neighbors of " << tie << " at " << d << " decimals");
         CHECK(isExactTie(tie, d));
         CHECK(!isExactTie(std::nextafter(tie, std::numeric_limits<double>::infinity()), d));
         CHECK(!isExactTie(std::nextafter(tie, 0.0), d));

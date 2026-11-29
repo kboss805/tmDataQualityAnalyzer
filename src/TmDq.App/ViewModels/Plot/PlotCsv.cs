@@ -71,7 +71,7 @@ internal static class PlotCsv
 
     /// <summary>
     /// A parsed file's series, numbered from <paramref name="nextId"/>: each Frame Sync Lock stream's series given
-    /// the core's stream order (<c>assignImportedStreamOrders</c>), so its two metrics share a colour and each stream
+    /// the core's stream order (<c>assignImportedStreamOrders</c>), so its two metrics share a color and each stream
     /// has its own; shown as <paramref name="view"/> shows a run's. A file added to a plot that already shows data
     /// (<paramref name="sourceId"/> its own recording, <paramref name="shift"/> the seconds its first sample comes after the
     /// plot's elapsed zero) has its times moved there, once for each array the series share. <paramref name="sourceMap"/>, for a

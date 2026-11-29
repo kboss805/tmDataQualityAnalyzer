@@ -326,7 +326,7 @@ TEST_CASE("PacketQueue: enqueue after close discards and reports false")
 
 TEST_CASE("PacketQueue: a full queue that is closed refuses its blocked producer but keeps what it holds")
 {
-    // The reader's cancel path: it is blocked on a full queue when the run is cancelled. The item it was offering is
+    // The reader's cancel path: it is blocked on a full queue when the run is canceled. The item it was offering is
     // discarded, but the ones already queued are still the worker's to drain.
     PacketQueue q(2);
     REQUIRE(q.enqueue(makeItem(0)));

@@ -92,7 +92,7 @@ public sealed class ConfigureStreamsTests
     }
 
     [Fact]
-    public async Task CancellingTheDialogChangesNothing()
+    public async Task CancelingTheDialogChangesNothing()
     {
         var dialogs = new FakeStreamDialogs { OnEdit = d => { d.DataRateText = "4"; d.CancelCommand.Execute(null); return Task.CompletedTask; } };
         ConfigureStreamsViewModel vm = Dialog(dialogs);
@@ -235,7 +235,7 @@ public sealed class ConfigureStreamsTests
     }
 
     [Fact]
-    public async Task CancellingConfigureStreamsKeepsTheLastResult()
+    public async Task CancelingConfigureStreamsKeepsTheLastResult()
     {
         var dialogs = new FakeStreamDialogs();
         var vm = new MainWindowViewModel(new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
@@ -253,7 +253,7 @@ public sealed class ConfigureStreamsTests
         dialogs.OnConfigure = c => { c.CancelCommand.Execute(null); return Task.CompletedTask; };
         await vm.LoadAsync(Prn);
         Assert.Same(shown, Startup.FirstLockSeries(vm.Plot));
-        Assert.Equal(("Cancelled. prn_testfile, sample.ch10 was not processed.", LogLevel.Info), (vm.Status, vm.StatusLevel));
+        Assert.Equal(("Canceled. prn_testfile, sample.ch10 was not processed.", LogLevel.Info), (vm.Status, vm.StatusLevel));
         Assert.False(vm.IsBusy);
         Assert.Equal(2, dialogs.ConfigureCalls);
     }

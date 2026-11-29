@@ -4,7 +4,7 @@
 // assignImportedStreamOrders): drop a stream's earlier series, judge overlap, move the base, build, sort, range,
 // remove a source and move the base back. The scenarios here run on `Plot`, a small host written over std types that
 // does what the plot does with those functions, so every recorded expectation is the core's answer in the plot's
-// sequence. The view model itself (its storage, its colours) is the application's to test.
+// sequence. The view model itself (its storage, its colors) is the application's to test.
 //
 // The oracle is the code v2.14.2 ran before the core had these functions (its plot view model's addStreamData /
 // removeSource / clearData and the CSV commit's stream ordering), restated here over std types, sharing nothing with
@@ -82,7 +82,7 @@ std::string joined(const std::vector<double>& values)
 }
 
 /// Everything the plot's data layer decides, as one line: the time base, the span, the flags, the warnings raised, and
-/// every series' identity, indices, cached range and samples. Presentation (colour, visibility) is deliberately not in it.
+/// every series' identity, indices, cached range and samples. Presentation (color, visibility) is deliberately not in it.
 std::string format(int day, double offset, double xmin, double xmax, double view_min, double view_max, bool lock,
                    bool missed, const std::vector<int>& warnings, const std::vector<Series>& series)
 {
@@ -415,7 +415,7 @@ const std::vector<Case>& cases()
               vm.addStreamData(stream("Ch 5", 5, 0, 0, { kT0, kT0 + 1 }, { 1, 2 }, {}));
               vm.addStreamData(stream("Ch 6", 6, 0, 1, {}, { 1 }, {})); }), "base=318/80000 x=0..1 view=0..1 lock=1 missed=0 warn=[] n=1"
             " | [0] id=1 'Ch 5' label='Ch 5' M1 ord=5 seq=0 src=0 rcv=0 ch=0 y=1..2 x=0,1 y=1,2" },
-        { "the-unlabelled-and-the-non-ascii-label", Scenario([](Host& vm) {
+        { "the-unlabeled-and-the-non-ascii-label", Scenario([](Host& vm) {
               vm.addStreamData(stream("", 5, 0, 0, { kT0, kT0 + 1 }, { 1, 2 }, {}));
               vm.addStreamData(stream("R\xC3\xA9" "cepteur \xCE\xA9", 6, 0, 1, { kT0, kT0 + 1 }, { 3, 4 }, {},
                                       { { "L_RCVR1", { 5, 6 } } })); }), "base=318/80000 x=0..1 view=0..1 lock=1 missed=0 warn=[] n=3"

@@ -74,7 +74,7 @@ bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
     m_last_error.clear();
 
     // The whole load is setup: open, time sync and the TMATS decode all touch irig106's
-    // process-wide state, so it is serialised with every other reader's setup.
+    // process-wide state, so it is serialized with every other reader's setup.
     const auto setup_lock = lockIrig106Setup();
     closeFile();   // a load that threw part-way left its handle open: given back before another one is opened
 

@@ -471,8 +471,8 @@ TEST_CASE("FrameProcessor: reports exactly these messages")
          {tag + "processing...",
           tag + "1 bytes processed, 1 syncs found, 0 frames extracted."},
          {tag + "sync found but no frames extracted — pattern 0x9 (4 bits), 12 bits/frame; 1 syncs, 0 boundary-aligned."}},
-        {"cancelled", false,
-         {tag + "processing...", tag + "processing cancelled by user."},
+        {"canceled", false,
+         {tag + "processing...", tag + "processing canceled by user."},
          {}},
         // The label "Ch 7" is the fallback buildStreamJob uses when TMATS has no name, so the tag drops it; an empty
         // label drops it too.
@@ -531,7 +531,7 @@ TEST_CASE("FrameProcessor: reports exactly these messages")
             enqueueBits(q, "0000" "0000" "0000");
             enqueueEndOfStream(q);
         }
-        else if (scenario == "sync-but-no-frames" || scenario == "cancelled")
+        else if (scenario == "sync-but-no-frames" || scenario == "canceled")
         {
             enqueueBits(q, "1001");
             enqueueEndOfStream(q);
@@ -563,7 +563,7 @@ TEST_CASE("FrameProcessor: reports exactly these messages")
         FrameProcessor fp;
         Capture c;
         captureEvents(fp, c);
-        if (scenario == "cancelled")
+        if (scenario == "canceled")
         {
             fp.requestAbort();
         }
@@ -606,8 +606,8 @@ TEST_CASE("FrameProcessor: constructor defaults")
 
 TEST_CASE("FrameProcessor: request abort sets the flag")
 {
-    // The flag is read before each packet is taken, so a processor aborted beforehand ends the run as cancelled - not
-    // as a stream with no sync - even when the stream has nothing in it but its end. (The "cancelled" row of the
+    // The flag is read before each packet is taken, so a processor aborted beforehand ends the run as canceled - not
+    // as a stream with no sync - even when the stream has nothing in it but its end. (The "canceled" row of the
     // messages case has a packet, which the check inside the bit loop would also catch.)
     PacketQueue q;
     ProcessingParams p;
@@ -621,7 +621,7 @@ TEST_CASE("FrameProcessor: request abort sets the flag")
     fp.requestAbort();
     CHECK_FALSE(fp.process(p, &s));
     REQUIRE_FALSE(cap.logs.empty());
-    CHECK(cap.logs.back() == "[CH 7 Rcvr Bus] processing cancelled by user.");
+    CHECK(cap.logs.back() == "[CH 7 Rcvr Bus] processing canceled by user.");
     CHECK(cap.finished == std::vector<bool>{false});
     CHECK_FALSE(fp.result().hasSamples());
 }
@@ -995,7 +995,7 @@ TEST_CASE("FrameProcessor: a calibration round trip on a real recording produces
     ProcessingParams p = makeTestParams(t.path, t.time_id, t.pcm_id, 0xFE6B2840, 32, 500, 8000);
     // A 100 ms window: at this recording's ~8000-bit / ~100 frames-per-second rate the shipped 10 ms period averages
     // only ~1 frame (a sparse, gap-laced series), while 1 s leaves only a few samples per ~4.5 s dwell. 100 ms is the
-    // neighbourhood the extractor sizes itself to, giving clean plateaus for the re-detection below. The rate clock
+    // neighborhood the extractor sizes itself to, giving clean plateaus for the re-detection below. The rate clock
     // matches the extraction pass (and avoids IRIG-time fragility).
     p.samplePeriodSec  = 0.1;
     p.useDataRateClock = true;
@@ -1430,8 +1430,8 @@ TEST_CASE("FrameProcessor: every word of the map becomes a channel, each calibra
 
 TEST_CASE("FrameProcessor: a run reads its word map and changes nothing in it, so a second run over it gives the same answer")
 {
-    // The window's running sums are the run's own (they were once kept in the word map, where a run cancelled
-    // mid-window left its sum for the next). process() takes the map as const; this holds the behaviour that follows:
+    // The window's running sums are the run's own (they were once kept in the word map, where a run canceled
+    // mid-window left its sum for the next). process() takes the map as const; this holds the behavior that follows:
     // two runs over one map agree, and the map is as it was.
     FrameSetup setup;
     setup.addParameter("W0", 0);

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the MSI wizard's two images from the application icon's artwork (eng/gen_app_icon.py's geometry and colours).
+"""Generate the MSI wizard's two images from the application icon's artwork (eng/gen_app_icon.py's geometry and colors).
 
 - assets/installer_dialog.bmp, 493 x 312: the Welcome and Finish pages' picture (WiX's WixUIDialogBmp). The wizard writes its
   text over the right of it, from about x = 180, so the art is a navy panel at the left: the icon's mark drawn large on the
-  icon's own tile colour, and the rest white.
+  icon's own tile color, and the rest white.
 - assets/installer_banner.bmp, 493 x 58: the strip across the top of the other pages (WixUIBannerBmp). The wizard writes the
   page's title and description at its left, so it is white with the icon at the right.
 
@@ -28,7 +28,7 @@ WHITE = (0xFF, 0xFF, 0xFF)
 
 DIALOG_SIZE = (493, 312)
 PANEL_WIDTH = 164            # the wizard's text starts at about 180 px (135 dialog units)
-DIALOG_MARK = 132            # the full mark, drawn on its tile, on a panel of the tile's colour: the tile's edge disappears
+DIALOG_MARK = 132            # the full mark, drawn on its tile, on a panel of the tile's color: the tile's edge disappears
 BANNER_SIZE = (493, 58)
 BANNER_MARK = 48             # the icon itself, tile and all: 48 px is the smallest size that carries the full mark
 

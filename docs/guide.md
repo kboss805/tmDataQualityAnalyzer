@@ -41,7 +41,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] The dialog window closes when the user clicks the "Process" button.
 - [x] The dialog window closes when the user clicks the "Cancel" button.
 - [x] Once the user selects "Process", the dialog window closes and the main window is updated with the processed data.
-- [x] Opening a recording stacks: with something on the plot (an earlier recording, an import), the recording is processed and added beside it as a recording of its own, named for its file in the Plot File selector and in Remove File (a second file of the same name is told apart: "name (2)"), with the plot's title and everything shown, colours included, left as they were; the first recording opened into an empty plot titles it. Nothing the user opens, imports or drops on the window replaces what the plot shows, and a recording that fails or is cancelled changes nothing. To start again the user removes a file (**Remove File…**) or clears the plot (**Clear Plot…**).
+- [x] Opening a recording stacks: with something on the plot (an earlier recording, an import), the recording is processed and added beside it as a recording of its own, named for its file in the Plot File selector and in Remove File (a second file of the same name is told apart: "name (2)"), with the plot's title and everything shown, colors included, left as they were; the first recording opened into an empty plot titles it. Nothing the user opens, imports or drops on the window replaces what the plot shows, and a recording that fails or is canceled changes nothing. To start again the user removes a file (**Remove File…**) or clears the plot (**Clear Plot…**).
 - [x] Progress is shown in a modal dialog, separate from the main window, while streams are processing.
 - [x] Once processing has started, the user can cancel it via a Cancel action that stops every stream currently being decommutated.
 
@@ -61,7 +61,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] A saved template round-trips the same per-stream settings the Configure Streams dialog captures (frame-sync, SNR, calibration references), and — optionally — per-series names/colors.
   - **Scope:** Matching is **exact channel-ID set** (a file must have the same PCM channel IDs as the template, no more/fewer). This story is orthogonal to US2.2 (apply-to-all *within* one file). Templates carry **no file paths** — settings only, applied to whatever files the user picks. The only batch entry point is **File > Process Multiple Files…** (the template batch; there is no direct multi-file open, and no Add/Remove Source); templates are the sole way to configure a batch.
   - **Config application:** each file's run feeds the template's `StreamConfig`s through unchanged (`TemplateBatch.ToRunRequest`); the reader dispatches each stream by `pcmChannelId`, which is safe precisely because of the exact-set match. **Non-linear calibration:** a template stores only the calibration *input references* (not the extracted profile), so **all batch files process with the linear slope/offset fallback**. Non-linear step calibration is available for single-file processing only; re-extraction on template apply is a possible future add.
-  - **Custom names/colors:** captured only when **saving a template** from an already-processed, customized plot (`PlotTemplates.Build`), and reapplied per file after each run (`PlotTemplates.ApplyAppearance`, matched by channel id + metric/receiver/channel); a later file's run colours only its own series, so every file keeps the template's colours. Every file's copy of a channel intentionally shares the same name/color (they are the same channel across recordings); use the **Plot File** selector to view one file at a time when per-file distinction matters.
+  - **Custom names/colors:** captured only when **saving a template** from an already-processed, customized plot (`PlotTemplates.Build`), and reapplied per file after each run (`PlotTemplates.ApplyAppearance`, matched by channel id + metric/receiver/channel); a later file's run colors only its own series, so every file keeps the template's colors. Every file's copy of a channel intentionally shares the same name/color (they are the same channel across recordings); use the **Plot File** selector to view one file at a time when per-file distinction matters.
   - **Retain-all + file selector:** a batch always keeps every processed file in memory; the plot's right-click **Plot File** submenu chooses which file to view; a batch leaves the plot on the first file (`BatchRunner`), and "All files (overlaid)" is there for comparison; the right-click **Remove File...** asks which recording, batch file or imported CSV to drop and `PlotViewModel.RemoveSource` removes every series of it (the plot, Customize View, the readout and the next CSV export no longer have it, its name goes from Plot File, elapsed zero moves up to the earliest sample left when it held the earliest, every sample keeping its clock time, and the view is fitted again only when what is drawn changed; the only recording left empties the plot as a new one starts), `PlotCommands.RemoveFileAsync` asking through `IPlotPrompts.ChooseAsync`. The filter is a `PlotViewModel` source gate (`SetVisibleSource`) orthogonal to per-series visibility and the **View Mode** (lock %/accumulation) selector. Optional per-file export runs as a post-pass (`BatchRunner` shows each source alone, then writes its CSV, and a `_framesync_lock.png` and `_missed_frames.png`, through `SessionExport`), each named with the file's name in Plot File: its base name, made different from the batch's others (`MainWindowViewModel.UniqueName`, compared as Windows compares file names).
   - **Status: implemented** (Save/Apply Template, one `BatchRunner` batch loop, retain-all + Plot File selector), every part tested in `TemplateTests` and `TemplateBatchTests`, the batch over copies of the committed PRN sample. See `docs/design/processing-template-design.md`.
 
@@ -166,7 +166,7 @@ The stories below follow the workflow a first-time user takes through the applic
 
 - [x] The plot fills the central area of the main application window (the log occupies a toggleable left sidebar).
 - [x] Before anything is plotted the chart shows its empty grid, as v2.x's did: the left axis's values (0.0 to 100.0) and the time axis's tick marks, with no time labels until there is a time.
-- [x] The main window opens at 1920 x 1080, centred, as v2.x's did (no larger than the screen's working area), with a status bar under the log and the chart (below).
+- [x] The main window opens at 1920 x 1080, centered, as v2.x's did (no larger than the screen's working area), with a status bar under the log and the chart (below).
 - [x] The chart occupies the entire plot area: there are no external control rows. Every plot control is reached from a **right-click context menu** on the chart, whose items are disabled until data is loaded.
 - [x] The context menu provides: **Set Plot Title…**, **Plot File** (which processed file to view), **Remove File…** (drops every series of one recording, batch file or imported CSV, keeping the others; the list starts on the file shown alone, or else the first), **Clear Plot…** (drops all of them, after asking, with the title and the view), **View Mode** (Lock Percentage / Missed Frames), **Customize View** (Manual Override… / Auto Color / Reset Colors…), **Show Legend** (checkable), **Readout** (which series the crosshair reads), **X Axis** (Set Time Window… / Zoom Back / Reset Span), **Y Axes** (Set Left Min… / Set Left Max… / Set Right Min… / Set Right Max… / Reset), and **Reset View**. Export is deliberately not here — it writes a CSV, an image and the log, which is a file operation on the session rather than a plot control, so it lives only in the main menu beside Import CSV.
 - [x] The user can specify a custom title for the plot (context menu > Set Plot Title…).
@@ -190,15 +190,15 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] Receiver SNR legend rows show a short label (channel id, or the stream's name once it is renamed, plus receiver/channel code) instead of the full TMATS-derived stream title, though the full name remains available via tooltip and in CSV export headers.
 - [x] The legends are composited into exported PNG, SVG and PDF plot images at their placed positions.
 - [x] The user can rename or recolor a Frame Sync Lock stream from the Customize View dialog (its lock and missed-frames series together); the name is trimmed, and an empty one renames nothing (`CustomizeViewStateTests`).
-- [x] The user can recolor a Receiver SNR receiver from the Customize View dialog: its swatch sets the combined channel's (C) colour, and its other channels take the lighter shades of it that a receiver is first drawn with (`PlotColors.ChannelColor`); a channel has no colour of its own to set (`CustomizeViewStateTests`, `ChartPromptWindowTests`).
+- [x] The user can recolor a Receiver SNR receiver from the Customize View dialog: its swatch sets the combined channel's (C) color, and its other channels take the lighter shades of it that a receiver is first drawn with (`PlotColors.ChannelColor`); a channel has no color of its own to set (`CustomizeViewStateTests`, `ChartPromptWindowTests`).
 - [x] The user can rename a recording's Receiver SNR stream from the Customize View dialog (**Stream name**, on the line of the stream chosen, beside it). The name replaces only the stream's part of each of its series' names, `<channel id> - <stream name> <channel name>`, so the CSV columns carry it and still read back as SNR of their receivers; the legend shows it in place of `CH<id>`; nothing is reordered by it (the plot, the legend and the CSV keep the recording's order); an empty name renames nothing; an antenna's unit (US10.0) keeps its name, and its box is not shown (`ExportImportTests`, `CustomizeViewStateTests`, `ChartPromptWindowTests`).
-- [x] Frame Sync Lock curves (and a stream's missed frames, in the same colour) are drawn as solid lines, one of 15 hues per stream, assigned automatically in stream order; the 16th stream takes the first hue again.
-- [x] Receiver SNR curves are drawn as dotted lines in the same 15 hues, one per stream (a receiver of a processed recording, or a channel of a phased array antenna, US10.0), taken from the last hue back to the first, where Frame Sync Lock takes them from the first, so stream 1 of the two is two colours, and a lock curve and an SNR curve of the same hue are told apart by their line; the 16th stream takes the hue of the 1st again.
+- [x] Frame Sync Lock curves (and a stream's missed frames, in the same color) are drawn as solid lines, one of 15 hues per stream, assigned automatically in stream order; the 16th stream takes the first hue again.
+- [x] Receiver SNR curves are drawn as dotted lines in the same 15 hues, one per stream (a receiver of a processed recording, or a channel of a phased array antenna, US10.0), taken from the last hue back to the first, where Frame Sync Lock takes them from the first, so stream 1 of the two is two colors, and a lock curve and an SNR curve of the same hue are told apart by their line; the 16th stream takes the hue of the 1st again.
 - [x] Within a stream the combined channel (C) is the strongest: the stream's full hue and a little thicker; its other two channels (L and R, or H and V) are two lighter tints of that hue, so the three read as one stream. The legend's swatch is dotted and as thick as its line.
 - [x] When a plot opens, only the combined channel (C) of each Receiver SNR stream is shown, so a recording of many receivers stays readable; the other channels are one click away in Customize View. A receiver with no combined channel (set up with fewer than three) shows all of its channels. Frame Sync Lock curves are not affected.
 - [x] A Receiver SNR receiver's channels beyond its first three (L, R and C) are each one shade lighter again, so related series stay visually grouped; Frame Sync Lock streams are never shaded.
-- [x] The context menu's **Customize View > Auto Color** recolours the units of colour that have a series drawn now (a recording's Frame Sync Lock stream with both its metrics, or a Receiver SNR receiver or antenna channel with its tints), in plot order, from the 15 hues less the gold, each next unit taking the hue farthest (in OKLab) from those already given, so a plot of few streams gets the most different hues; the 15th unit takes the first hue again. Every hue it gives is at least 2.0 to 1 against both themes' plot backgrounds; the gold is not on white, so it is left out. Solid and dotted lines, the tints and the combined channel's weight stay as they are; a unit with nothing drawn (hidden, or of a recording Plot File does not show) keeps its colours; two recordings' streams of one number are two units. It asks nothing, is available while a series is drawn, and refreshes once (`AutoColorTests`).
-- [x] The context menu's **Customize View > Reset Colors…** asks (one entry, chosen), and on OK gives every series, shown or not, the colour a plot of those series is first given, replacing colours set in Customize View, by a template or by Auto Color; Cancel changes nothing (`AutoColorTests`).
+- [x] The context menu's **Customize View > Auto Color** recolors the units of color that have a series drawn now (a recording's Frame Sync Lock stream with both its metrics, or a Receiver SNR receiver or antenna channel with its tints), in plot order, from the 15 hues less the gold, each next unit taking the hue farthest (in OKLab) from those already given, so a plot of few streams gets the most different hues; the 15th unit takes the first hue again. Every hue it gives is at least 2.0 to 1 against both themes' plot backgrounds; the gold is not on white, so it is left out. Solid and dotted lines, the tints and the combined channel's weight stay as they are; a unit with nothing drawn (hidden, or of a recording Plot File does not show) keeps its colors; two recordings' streams of one number are two units. It asks nothing, is available while a series is drawn, and refreshes once (`AutoColorTests`).
+- [x] The context menu's **Customize View > Reset Colors…** asks (one entry, chosen), and on OK gives every series, shown or not, the color a plot of those series is first given, replacing colors set in Customize View, by a template or by Auto Color; Cancel changes nothing (`AutoColorTests`).
 
 ### US4.1: Distraction-free plot window — controls on the plot, not around it — Complete
 
@@ -217,7 +217,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] Mouse-wheel zoom and click-drag pan of the X axis are retained as the primary navigation.
 - [x] Adding data (a recording opened, a CSV or an antenna's log imported beside what is shown) does not take a zoom away: a window narrower than the whole span stays on the clock times it showed, moving with them when what is added starts earlier than everything shown; only a plot showing its whole span grows to the new one (`OpenStacksTests`, `PhasedArrayImportTests`).
 - [x] The log/console occupies a left sidebar that the user can toggle on and off, and which is open by default. It sits flush beside the chart, divided from it by a one-pixel line that thickens and takes the accent under the pointer, and that can be grabbed a few pixels either side of it, to drag the sidebar wider or narrower (no narrower than 200 px); its text wraps to the width it is given.
-- [x] Each on-chart chip is labelled and carries a tooltip naming the action it performs, so no control on the chart is an unexplained glyph.
+- [x] Each on-chart chip is labeled and carries a tooltip naming the action it performs, so no control on the chart is an unexplained glyph.
 - [x] The crosshair readout can be pinned to a chosen series (context menu > **Readout**) instead of always following whichever curve is nearest the cursor.
 - [x] The most-used view actions have single-key shortcuts while the chart has focus - the Left and Right arrows step the time window, `+`/`-` zoom, `Home` restores the full span, `Backspace` steps back through the zoom history, `R` resets both axes, `V` switches metric, `L` toggles the legend - and the context menu advertises the keys it has an item for (`V`, `L`, `R`, `Home`, `Backspace`) so they are discoverable rather than hidden; the arrows and `+`/`-` have no menu item.
   - **The keys are the chart's, not the window's:** they are key bindings on `PlotView`'s root, around the chart. A
@@ -360,7 +360,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] Import from CSV… opens a CSV-only file dialog and is disabled while processing.
 - [x] **Open…** remains Chapter-10-only; Import from CSV… is the dedicated CSV entry point.
 - [x] Importing a CSV bypasses the Configure Streams dialog and processing pipeline, parsing the file straight into the plot.
-- [x] Imports stack. Imported while the plot shows anything (a processed recording, an earlier import, or an antenna's log, US10.0), the file is added as a recording of its own, named for its file in the Plot File selector and in Remove File (a second file of the same name is told apart: "name (2)"), and placed by its clock time against what is shown; the plot's title, its colours and the recordings already shown stay. A file that holds several recordings (an export of a batch) is added as several, none taking the number of one already there. Imported into an empty plot, the file is what the plot then shows and titles it. A file that is refused takes nothing away: the plot is as it was.
+- [x] Imports stack. Imported while the plot shows anything (a processed recording, an earlier import, or an antenna's log, US10.0), the file is added as a recording of its own, named for its file in the Plot File selector and in Remove File (a second file of the same name is told apart: "name (2)"), and placed by its clock time against what is shown; the plot's title, its colors and the recordings already shown stay. A file that holds several recordings (an export of a batch) is added as several, none taking the number of one already there. Imported into an empty plot, the file is what the plot then shows and titles it. A file that is refused takes nothing away: the plot is as it was.
 - [x] The importer accepts the application's own export format: a `Time (DOY:HH:MM:SS.mmm)` first column followed by one column per series.
 - [x] Frame Sync Lock (`Lock (%)` suffix), Accumulated Missed Frames (`Accumulated Missed Frames` suffix), and Receiver SNR (`_RCVR<N>`) series are recognized by their column headers and routed to the correct axis, metric type, and color.
 - [x] Imported series populate the plot, the on-plot legends, and the Customize View dialog the same way processed data does (axis auto-ranging, time window, visibility toggles all apply).
@@ -415,15 +415,15 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] All windows, dialogs, and the plot update to match the selected theme immediately.
 - [x] The hamburger menu opens four submenus, as a conventional application's menu does: **File** (Open…, Recent Files, then Process Multiple Files… and Save Template…), **Import/Export** (Import from CSV…, Export…), **Settings** (the theme) and **Help** (User Manual, then About). There is no Exit: the window's close button is it.
 - [x] The theme is two entries of their own under Settings, **Light Theme** and **Dark Theme**, the one in use checked (a radio mark); choosing one switches every window at once and is remembered, and choosing the one in use changes nothing. Dark is the default.
-- [x] The main menu has no icons: its entries are text under section headings, as VS Code's are (the icons came from the toolbar the menu replaced, and four of nine entries had one). The title bar's own buttons are font glyphs that take the theme's colours.
+- [x] The main menu has no icons: its entries are text under section headings, as VS Code's are (the icons came from the toolbar the menu replaced, and four of nine entries had one). The title bar's own buttons are font glyphs that take the theme's colors.
 - [x] The menus (the main menu and the plot's) are drawn as VS Code's are: a row is 28 px high with 12 px of text padding at the sides and sits inset 4 px from the menu's edges; the row under the pointer, or reached by the keys, or whose submenu is open, is the accent (`AccentFillColorDefault`) with its text, its shortcut and its chevron white (`TextOnAccentFillColorPrimary`); the shortcut is the secondary text until then. They are the `MenuFlyoutItem*` brushes as aliases of the tokens, the paddings as resources, and a margin on every `MenuItem`.
 - [x] The application is themed as VS Code's Dark Modern and Light Modern: the main window's chrome (under its title bar, and the log sidebar) is #181818 / #F8F8F8, not black, and the content (the chart, and every dialog) a shade lighter than it, #1F1F1F / white; the title bar, the log and the chart are flush, with no gaps, borders or rounded corners, divided by one-pixel lines (#2B2B2B / #E5E5E5, one under the title bar and one between the log and the chart). Text is #CCCCCC / #3B3B3B, the accent #0078D4 / #005FB8, and the controls Fluent draws (inputs, dropdowns, secondary buttons, checkboxes, menus, tooltips) take VS Code's fills and borders.
-- [x] The theme is written in Fluent's vocabulary, so it can be extended the way Fluent is: the colours are Fluent's semantic tokens (`SolidBackgroundFillColorBase`, `LayerFillColorDefault`, `ControlFillColorDefault`, the strokes, the text and accent ones) as a Color and a Brush each, and every brush Fluent's controls are looked up under is an alias of the token for its job, never a colour of its own. The font is Segoe UI Variable, the type scale Fluent's with VS Code's body size (caption 12, body 13: the size every control Fluent draws takes its text at, `ControlContentThemeFontSize`, and our own body text, held equal), and the corners Fluent's (4 px for a control, 8 for an overlay), each a resource that the application's own text and shapes use.
-- [x] Every dialog has Fluent's ContentDialog anatomy: its content in 24 px of padding (`ContentDialogPadding`) above one footer band (`DialogFooter`: the base colour under a divider) with its buttons at the right, in equal widths of at least 96 px (`ContentDialogButtonMinWidth`), 8 px apart; the default button (Enter) is the accent and Escape cancels (the progress dialog alone has no cancel key, since a run must not be stopped by one). What belongs to the choice and not to the answer ("Apply to all", "All") is at the footer's left. The dialogs built in code (`ChoiceWindow`, the prompts, `ReportWindow`) use the same footer through `DialogFooter.Compose`, so no dialog lays its own buttons out.
+- [x] The theme is written in Fluent's vocabulary, so it can be extended the way Fluent is: the colors are Fluent's semantic tokens (`SolidBackgroundFillColorBase`, `LayerFillColorDefault`, `ControlFillColorDefault`, the strokes, the text and accent ones) as a Color and a Brush each, and every brush Fluent's controls are looked up under is an alias of the token for its job, never a color of its own. The font is Segoe UI Variable, the type scale Fluent's with VS Code's body size (caption 12, body 13: the size every control Fluent draws takes its text at, `ControlContentThemeFontSize`, and our own body text, held equal), and the corners Fluent's (4 px for a control, 8 for an overlay), each a resource that the application's own text and shapes use.
+- [x] Every dialog has Fluent's ContentDialog anatomy: its content in 24 px of padding (`ContentDialogPadding`) above one footer band (`DialogFooter`: the base color under a divider) with its buttons at the right, in equal widths of at least 96 px (`ContentDialogButtonMinWidth`), 8 px apart; the default button (Enter) is the accent and Escape cancels (the progress dialog alone has no cancel key, since a run must not be stopped by one). What belongs to the choice and not to the answer ("Apply to all", "All") is at the footer's left. The dialogs built in code (`ChoiceWindow`, the prompts, `ReportWindow`) use the same footer through `DialogFooter.Compose`, so no dialog lays its own buttons out.
 - [x] A setting that is on or off (Derandomize, Invert Data, Legacy Chapter 10) is Fluent's toggle switch; a choice among several (a stream to process, "Apply to all", "All", what to export) is a check box.
-- [x] A status bar sits under the log and the chart, in the chrome's colour under a hairline, and says in one short sentence the last thing that happened, so there is an answer with the log hidden: what is under way ("Processing x.ch10..."), what finished ("Finished processing x.ch10: 3 streams.", "Imported x.csv.", "Saved template t.json.", "Exported data, plot image and log file.", "Batch complete: 2 processed, 1 skipped."), what was cancelled, or what went wrong. A success, a warning (finished with something left out) or an error is marked (a tick, a warning sign, a cross) in Fluent's status colour; what is under way, and the first prompt, is not. The sentence is the bar's alone: every path, stream and reason is in the log, and where an action failed the bar says so and points there ("Could not read the template. See the log."). The version is the log's first line and in Help > About, not in the bar. A sentence longer than the bar is cut with an ellipsis and whole in its tooltip.
-- [x] A status is painted by what it means, in Fluent's status colours for the theme: success, caution (a warning), critical, or neutral (pending). The log's lines, Configure Streams' ready marks, the setup dialog's problems and calibration label, the batch confirmation's glyphs and Extract Calibration's two status lines all take them (`SystemFillColorSuccess`, `Caution`, `Critical`, `Neutral`), and follow a change of theme; none has a colour of its own.
-- [x] A series that is too pale to read on the light theme's white is drawn darker there, and only there: a colour whose contrast against the chart's background is below 2.0 (WCAG's ratio) is drawn with its channels scaled down by the least that reaches 2.0 (`ChartPalette.SeriesColor`), in the plot's line and band and in the legend's swatch, so the Receiver SNR gold (one of the 15 stream hues) and the lighter tints of a receiver's channels are legible and the other hues are unchanged. The dark theme draws every series in its own colour. The colour a series is given, saves in a template and shows in Customize View is always its own.
+- [x] A status bar sits under the log and the chart, in the chrome's color under a hairline, and says in one short sentence the last thing that happened, so there is an answer with the log hidden: what is under way ("Processing x.ch10..."), what finished ("Finished processing x.ch10: 3 streams.", "Imported x.csv.", "Saved template t.json.", "Exported data, plot image and log file.", "Batch complete: 2 processed, 1 skipped."), what was canceled, or what went wrong. A success, a warning (finished with something left out) or an error is marked (a tick, a warning sign, a cross) in Fluent's status color; what is under way, and the first prompt, is not. The sentence is the bar's alone: every path, stream and reason is in the log, and where an action failed the bar says so and points there ("Could not read the template. See the log."). The version is the log's first line and in Help > About, not in the bar. A sentence longer than the bar is cut with an ellipsis and whole in its tooltip.
+- [x] A status is painted by what it means, in Fluent's status colors for the theme: success, caution (a warning), critical, or neutral (pending). The log's lines, Configure Streams' ready marks, the setup dialog's problems and calibration label, the batch confirmation's glyphs and Extract Calibration's two status lines all take them (`SystemFillColorSuccess`, `Caution`, `Critical`, `Neutral`), and follow a change of theme; none has a color of its own.
+- [x] A series that is too pale to read on the light theme's white is drawn darker there, and only there: a color whose contrast against the chart's background is below 2.0 (WCAG's ratio) is drawn with its channels scaled down by the least that reaches 2.0 (`ChartPalette.SeriesColor`), in the plot's line and band and in the legend's swatch, so the Receiver SNR gold (one of the 15 stream hues) and the lighter tints of a receiver's channels are legible and the other hues are unchanged. The dark theme draws every series in its own color. The color a series is given, saves in a template and shows in Customize View is always its own.
 
 ### US10.0: Import a CSV file written by a third-party application — Complete
 
@@ -438,14 +438,14 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] The time is ISO 8601, UTC, to the millisecond (`2026-11-13T19:15:35.513Z`), and is placed on the plot's time axis the way the application's own `Time (DOY:HH:MM:SS.mmm)` column is, so an imported log and a processed recording line up by clock time.
 - [x] A sample is three rows with the same time, one for each polarization (`HPol`, `VPol` and `Comb` in the file: Horizontal, Vertical and Combined, shown as H, V and C in the application), in any order; each row holds one value for every stream. The order the three rows come in does not change what is plotted.
 - [x] Each column after the polarization is a stream of its own, as each receiver is in a processed recording (the file calls them `Stream 1` to `Stream 30`), and each polarization of it is one series: 30 streams of three give 90 series. The polarizations are shown as **H** (Horizontal), **V** (Vertical) and **C** (Combined), not the application's L, R and C names for a receiver's channels. Each series is named so that its stream and its polarization are plain in the legend and in Customize View; the SCU's name (`SCU1`) is part of the name when a file holds more than one.
-- [x] Each stream can be renamed in Customize View, in a name box beside its colour on the Receiver SNR tab: its three polarizations take the name, each keeping its letter (`Stream 1 H` becomes `Pod A H`), and in a file of several SCUs, each keeping its SCU's name; the SCU itself keeps its name. The name is trimmed, an empty one renames nothing, and as nothing of the log is exported, the name is the legend's and the dialog's only (`PhasedArrayImportTests`, `ChartPromptWindowTests`).
-- [x] Imported series populate the plot, the on-plot SNR legend and Customize View as processed data does (axis auto-ranging, time window, visibility toggles, colours), and the file is recorded in the Recent Files list. The values are SNR in dB, drawn on the Receiver SNR axis with those of a processed recording.
-- [x] Only the combined (C) series of each stream shows at first (30 of the sample's 90); the rest are a click away in Customize View. The colours are US4.0's: one hue for each stream, every series dotted as all Receiver SNR is, and the combined series the strongest of a stream's three.
+- [x] Each stream can be renamed in Customize View, in a name box beside its color on the Receiver SNR tab: its three polarizations take the name, each keeping its letter (`Stream 1 H` becomes `Pod A H`), and in a file of several SCUs, each keeping its SCU's name; the SCU itself keeps its name. The name is trimmed, an empty one renames nothing, and as nothing of the log is exported, the name is the legend's and the dialog's only (`PhasedArrayImportTests`, `ChartPromptWindowTests`).
+- [x] Imported series populate the plot, the on-plot SNR legend and Customize View as processed data does (axis auto-ranging, time window, visibility toggles, colors), and the file is recorded in the Recent Files list. The values are SNR in dB, drawn on the Receiver SNR axis with those of a processed recording.
+- [x] Only the combined (C) series of each stream shows at first (30 of the sample's 90); the rest are a click away in Customize View. The colors are US4.0's: one hue for each stream, every series dotted as all Receiver SNR is, and the combined series the strongest of a stream's three.
 - [x] A log joins the plot instead of replacing it. Imported while the plot shows anything, it is added as a recording of its own (named for its file in the Plot File selector) and placed by its clock time against what is shown, so a processed recording and the log can be compared; the plot's title and the recording stay. A log that does not overlap what is shown in time is said so in the log, and added anyway. Every import is added the same way (US6.3). Opening a recording adds it beside what is shown, as an import is (US1.0), so the comparison can be made with the log imported before the recording or after it.
 - [x] A phased array log is never exported as data: the third party's system writes it, so there is nothing for this application to hand back. Export Data (CSV) does not include its series, even with them on the plot beside series of a telemetry receiver, which US6.1 still exports in full, and on a plot of an antenna's log alone the Export dialog's **Export Data** box is disabled, with a line saying why. The plot image export (US6.0) applies to a plot of these series as to any other.
 - [x] A file that is neither layout, or one with this layout's header that cannot be read (a time that is not ISO 8601, no parseable data rows), is rejected with a clear error in the log that names the two layouts it was read as, not turned into garbage series, and the plot is left as it was.
 - [x] A malformed or short row, or one whose polarization is none of the three, is skipped, and the user is told how many were.
-  - **Scope:** like US6.3's import it is the core's CSV parser behind `PlotViewModel.LoadCsv` / `LoadCsvAsync`; it adds one recognised layout, not a general CSV importer. It replaces US6.3's rule that only files this application produced are imported, for this one layout, and leaves US6.3's flow as it was: nothing is asked, and a telemetry CSV is read exactly as before.
+  - **Scope:** like US6.3's import it is the core's CSV parser behind `PlotViewModel.LoadCsv` / `LoadCsvAsync`; it adds one recognized layout, not a general CSV importer. It replaces US6.3's rule that only files this application produced are imported, for this one layout, and leaves US6.3's flow as it was: nothing is asked, and a telemetry CSV is read exactly as before.
   - **Where the file comes from:** an AV Inc. phased array antenna, which has many receive channels (the file's streams), each measured in H, V and combined. The application's own receivers are the other shape: one receiver for each channel, with its own L, R and C. So the 30 columns are the array's streams, and an imported log is not turned into receivers.
   - **The sample** is `tests/data/test files/av_snr_log.csv` (1.3 MB, CR LF): 7,437 data rows in 2,479 samples of three, from 19:15:35.513Z to 19:56:53.474Z on 2026-11-13 (about 41 minutes, a sample a second), one SCU (`SCU1`), 30 streams, values from -1.9 to 19.0 with one decimal, every cell filled, times never going backwards. It is the reference the tests read.
 
@@ -457,8 +457,8 @@ The stories below follow the workflow a first-time user takes through the applic
 - **Platform**: Windows x64.
 - **External libraries**: irig106utils (a vendored C library, compiled into the core) and doctest (the native tests'
   single header, `third_party/doctest`). Charting is first-party: the core builds the geometry (`chartgeometry`), the app draws
-  it (`PlotChart`) with Skia. Every .NET package the app ships is open source and on the licence allow-list
-  (`eng/check_package_licences.ps1`); no licensed tooling is used, and the project stays GPL-3.0.
+  it (`PlotChart`) with Skia. Every .NET package the app ships is open source and on the license allow-list
+  (`eng/check_package_licenses.ps1`); no licensed tooling is used, and the project stays GPL-3.0.
 - **History**: v2.x (up to v2.14.2) was a different user interface over the same core; v3.0.0 is the first
   release of this one. `docs/changelog.md` records every release and every step of the move.
 
@@ -502,7 +502,7 @@ Three layers, each tested on its own:
    presentation state (what is shown, the axes, the legend, the dialogs' rules, preferences, the template JSON) is C#;
    the data and every file format the core reads or writes are the core's. Views hold no rules: code-behind does only
    what a control must (focus, pointer gestures, popups), and view models reach no control. A view model reports
-  state (a colour, a match, a status) and the view paints it (`StatusPaint`, in Fluent's status colours); `LayerTests` holds the layers apart.
+  state (a color, a match, a status) and the view paints it (`StatusPaint`, in Fluent's status colors); `LayerTests` holds the layers apart.
 
 **Multi-source plots:** the plot can hold several recordings' series at once: Open and Import from CSV add beside what is
 shown, and Process Multiple Files puts a batch's there. Every recording is a source with its own id, so two recordings that reuse a PCM channel id never mix, and
@@ -511,7 +511,7 @@ one processing run at a time: a batch is N runs into one accumulating plot. The 
 recording or all (`PlotViewModel.SetVisibleSource`), orthogonal to per-series visibility and the View Mode.
 
 **Processing templates** (US1.1, `docs/design/processing-template-design.md`): **File > Save Template…** captures one processed
-recording's rows of Configure Streams, its time channel's place and byte order, and each series' name and colour
+recording's rows of Configure Streams, its time channel's place and byte order, and each series' name and color
 (`TemplateFile`, the same JSON v2.x wrote); **File > Process Multiple Files…** checks each chosen file's PCM channel ids
 against the template's (the core's `TemplateMatcher`, exact-set match), then runs every match in turn (`BatchRunner`),
 optionally exporting a CSV and the plot images per file. It is the one action that clears the plot first, and the
@@ -531,7 +531,7 @@ profile, so a batch processes with the linear calibration.
   last wrote to in the session, `LastExportFolder`, before the last folder opened from, which alone is a preference) and `BatchRunner` (Apply
   Template's batch and each file's export). Opening a recording (`LoadAsync`) stacks: with something on the plot it removes
   nothing, appends to `Sources`, numbers the run `Plot.NextSourceId` so it never shares a source id with an import, names the recording apart from the plot's others
-  (`UniqueSourceLabel`, through `UniqueName`: "name (2)"), colours its series without recolouring what is shown, and leaves the plot's title; failing or cancelling it changes nothing.
+  (`UniqueSourceLabel`, through `UniqueName`: "name (2)"), colors its series without recoloring what is shown, and leaves the plot's title; failing or canceling it changes nothing.
   With an empty plot it is where a recording starts (`ClearRun`, then the title). An import never clears the plot either (it is added to what is shown, US6.3), and
   neither does a drop or a Recent Files entry, which go through the same two methods. **Clear Plot…** (`PlotCommands.ClearPlotAsync`, in the plot's right-click menu beside
   Remove File…) is how a plot is emptied: it asks once, with nothing chosen for the operator to press Enter on, then `Plot.RemoveSources` takes every
@@ -625,7 +625,7 @@ profile, so a batch processes with the linear calibration.
   members that name a recording, `SourceList`, `SetSourceLabel`, `VisibleSource`, `NextSourceId`, are it),
   `PlotTimeWindow` (the span, the window and its zoom history, the gestures and keys that move it), `PlotReadout` (what
   the readout says: the nearest sample, found by binary search in a series whose times are sorted and by looking at every sample in one whose
-  times are not, as an imported CSV's can be: `PlotSeries.SortedX` says which), `PlotCsv` (the series to and from the core's CSV), `PlotColors` (the colours: a run's stream or an import's series are coloured as they arrive, the plot keeping the Frame Sync Lock colour each stream order was given until it starts again, so the series already shown keep theirs, the user's or a template's), `PlotCommands` (below),
+  times are not, as an imported CSV's can be: `PlotSeries.SortedX` says which), `PlotCsv` (the series to and from the core's CSV), `PlotColors` (the colors: a run's stream or an import's series are colored as they arrive, the plot keeping the Frame Sync Lock color each stream order was given until it starts again, so the series already shown keep theirs, the user's or a template's), `PlotCommands` (below),
   `PlotTemplates` (under Templates) and `CustomizeViewModel`
   (Customize View's state, edited as a copy of the plot and applied only on OK; its rows and groups are each of one
   recording's stream, named for the recording when the plot holds more than one). `PlotChart` draws it (from the core's
@@ -638,9 +638,9 @@ profile, so a batch processes with the linear calibration.
   entries of Plot File and Readout.
   Two rules the plot keeps in one place each: the **zoom** (`PlotTimeWindow.ZoomedAbout`, reached as
   `PlotViewModel.WindowZoomedAbout`, with the `KeyZoomFactor` and `WheelZoomFactor` steps) is the keys' about the window's
-  centre and the wheel's about the pointer's time, refused below `MinZoomSpanSeconds` for both, the chart keeping only the
+  center and the wheel's about the pointer's time, refused below `MinZoomSpanSeconds` for both, the chart keeping only the
   pixel maths and the direction; and **each view listens to what it depends on**: the legends to `SeriesChanged` (the
-  series, their names, colours and visibility, and the lock axis's view) and `LegendVisible`, the chart to `SeriesChanged`
+  series, their names, colors and visibility, and the lock axis's view) and `LegendVisible`, the chart to `SeriesChanged`
   (it drops what it built for series no longer shown), `RangesChanged` (it paints its data layer again) and the title,
   so a pan step rebuilds no legend row and the legend's switch repaints no line.
 - **Export and import** (`ExportViewModel`, `PlotImageExport`; `Models/Export`: `ImageFiles`, an image export's format
@@ -681,7 +681,7 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 
 #### The native core (`src/core/include/`, `src/core/src/`)
 
-1. **Chapter10Reader** (`chapter10reader`) - reads a recording's **metadata** up front: scans TMATS to catalogue its
+1. **Chapter10Reader** (`chapter10reader`) - reads a recording's **metadata** up front: scans TMATS to catalog its
    time and PCM channels (`ChannelData` values in a map by id, names and data rates), with a failed load's reason in
    `lastError()`. Wraps the irig106utils C library.
    Both readers start a recording through **`ch10setup`** (open - a file irig106 only warns about opens -, time sync,
@@ -759,7 +759,7 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     rounding) at a cost that follows the plot's width rather than the samples in view.
 15. **TemplateMatcher** (`templatematcher`) - a file's PCM channel ids against a template's, exact-set.
 16. **IRIG 106 Library** (`third_party/irig106/`) - the third-party C library for the Chapter 10 format (see Protected Files).
-    Its setup is serialised (`irig106lock.h`).
+    Its setup is serialized (`irig106lock.h`).
 
 ### Data Flow
 
@@ -846,7 +846,7 @@ User opens .ch10 ─► MainWindowViewModel ─► Ch10File (TmDq.Core) ─► C
   (`new RelayCommand`) by hand; CommunityToolkit.Mvvm's source generators are not used, so nothing is `partial` but a
   window beside its XAML.
 - **Comments say what the code does and why**, on their own: a rule is stated, not explained by another library's
-  behaviour. A test whose expected answer was recorded from v2.14.2 says so once ("as v2.14").
+  behavior. A test whose expected answer was recorded from v2.14.2 says so once ("as v2.14").
 
 ### Working Method
 
@@ -862,7 +862,7 @@ cite, are items 1 to 4 below: a comment citing "plan rule 5" means item 4, one i
    (`eng\run_throughput_bench.ps1`) for anything on the decode path.
 4. **One implementation of every file format.** The CSV, the TOML settings files and the pattern file are the core's;
    the template JSON and the preferences are the app's. Never two hand-written copies of one format.
-5. **A refactor that needs a test changed has changed behaviour**: say so, or do not do it.
+5. **A refactor that needs a test changed has changed behavior**: say so, or do not do it.
 6. **One PR per change, with its changelog entry** (`docs/changelog.md`, under Unreleased).
 
 ### Include Ordering (the core, Google C++ Style)
@@ -890,8 +890,8 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   (`TreatWarningAsError`), so a build from an IDE is gated as the script is; the vendored irig106 headers are external
   (`ExternalIncludePath`, no warnings from them) and its `.c` files compile with warnings off.
 - **The .NET projects**: built by the test scripts; `Directory.Build.props` and `Directory.Build.targets` at the root import
-  `eng/AppVersion.props` (the version, read from `AppVersion`) and `eng/PackageLicences.targets` (the
-  licence allow-list) into every .NET project, so none imports them itself. `Directory.Packages.props` holds every
+  `eng/AppVersion.props` (the version, read from `AppVersion`) and `eng/PackageLicenses.targets` (the
+  license allow-list) into every .NET project, so none imports them itself. `Directory.Packages.props` holds every
   package version once (central package management; Avalonia's share `AvaloniaVersion`), and `global.json` names the
   SDK (10.0.100 or a newer one, no prerelease). The root `.editorconfig` holds the editor settings (charset, final
   newline, indentation; line ends are `.gitattributes`') and the analyzers: `AnalysisLevel` is `latest-recommended`
@@ -977,7 +977,7 @@ that worktrees also need.
 - **Build automation**: `deploy/build_package.ps1` — the consistency check, a signing pre-flight,
   the core in Release, a self-contained, single-file, ReadyToRun publish (the code ships compiled: the window is up in about
   half the time, for an exe 45 MB bigger), staging (settings, the VC++ runtime the core imports, the
-  licence, `THIRD-PARTY-NOTICES.txt`), signing our two binaries only, a smoke run on the PRN sample, the ZIP, the
+  license, `THIRD-PARTY-NOTICES.txt`), signing our two binaries only, a smoke run on the PRN sample, the ZIP, the
   symbols ZIP and the MSI.
 - **MSI**: `deploy/tmDataQualityAnalyzer.wxs`, built by `deploy/build_msi.ps1` with WiX 6.0.2, a repo-local dotnet tool
   (`dotnet-tools.json`; its UI extension is fetched into the gitignored `.wix\` cache on first use). It replaced the Inno
@@ -1027,7 +1027,7 @@ that worktrees also need.
 - Be careful with C/C++ interop (no exceptions in C code)
 - File handles managed through `m_file_handle`
 - Buffer management for reading packets
-- irig106 setup and close are serialised (`lockIrig106Setup()`), the decoded TMATS is freed with the reader, and the path
+- irig106 setup and close are serialized (`lockIrig106Setup()`), the decoded TMATS is freed with the reader, and the path
   is passed in the process code page, which the UTF-8
   manifest makes UTF-8 (`.claude/CLAUDE.md`, Domain invariants)
 
@@ -1065,7 +1065,7 @@ that worktrees also need.
 
 ### Changing What the Core Does
 
-1. Pin the current behaviour with a doctest case first, then change it.
+1. Pin the current behavior with a doctest case first, then change it.
 2. A new function a host needs goes through the ABI (`src/core/abi/tmdq_abi.h`, a new revision) and its binding in
    `src/TmDq.Core`, with a native case in the `test_abi_*.cpp` file of its ABI source and a managed test.
 3. Mutation-check the change (`eng\mutate.ps1`), and after a change to processing, the plot's series or the CSV
@@ -1130,7 +1130,7 @@ more checks run by hand:
   machine, each CSV held byte for byte to the manifest's `qt` blocks (`Soak/soak.json`): v2.14.2's exported values,
   with their times moved onto each column's sample grid since the export rounds to it (PR #380). Most recordings are not committed,
   so CI never runs it. `docs/records/soak.md` is the record of how it was set up.
-- **Mutation checks** (`eng\mutate.ps1`, in a worktree): every behaviour change is checked against single-defect
+- **Mutation checks** (`eng\mutate.ps1`, in a worktree): every behavior change is checked against single-defect
   mutants, and a surviving mutant is a test to write or a line to remove. The lists kept in `eng/mutants` are
   regression checks: `RepoFilesTests` fails when a change moves the text one of their mutants names, and the list is
   re-anchored in that change.
@@ -1181,7 +1181,7 @@ step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_
   header checksum), and the walk and the track-number rule on trees built by hand.
 - **Ch10PacketReader** (`test_ch10packetreader`) - the single pass over `step_cal`: every packet once with one end
   marker, progress, abort, files cut or damaged at each kind of place, data sources whose TMATS lacks a CHE-n or CDT-n,
-  routing and shared payloads, the attributes `prepare()` resolves, serialised setup across threads, a close that waits
+  routing and shared payloads, the attributes `prepare()` resolves, serialized setup across threads, a close that waits
   for the lock, readers (destroyed, or set up again) whose decoded TMATS does not grow the process, a PCM or TMATS
   packet whose data length does not fit it, and a TMATS with no bit rate or no P record (refused unless the Data Rate
   is given).
@@ -1270,7 +1270,7 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
 **The application** (`tests/TmDq.App.Tests`, on the headless platform with Skia drawing). The files are in folders by area:
 `Plot/` (the chart, its menu, Customize View, the draft), `Streams/` (Configure Streams, the setup dialogs, calibration, processing),
 `Files/` (export, import, templates, Open to the chart), `Shell/` (the window, menus, title bar, names, preferences, the layers),
-`Build/` (version, manifest, licences, the manual's figures, the icon), `Soak/` (the soak's tests and its manifest) and `Support/`
+`Build/` (version, manifest, licenses, the manual's figures, the icon), `Soak/` (the soak's tests and its manifest) and `Support/`
 (the helpers they share). Every class is in the namespace `TmDq.App.Tests` whichever folder it is in, so a `-class` filter does not change.
 
 - **The run:** `OpenToChartTests` (Open to the drawn chart on the PRN sample, failures, the smoke report),
@@ -1290,15 +1290,15 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `ChartPlotStateTests` (the plot's state the legend, chips and menu read, and which notifications repaint the data
   layer), `ChartMenuCommandTests` (the right-click menu's commands, asked through a fake of the prompts),
   `CustomizeViewStateTests` (Customize View's rows and what a choice in it does, each recording's streams on their own), `AutoColorTests` (Auto Color's
-  hues, their order and contrast on both themes, what it colours as one, and Reset Colors), `ChartViewTests` (the legends and what
+  hues, their order and contrast on both themes, what it colors as one, and Reset Colors), `ChartViewTests` (the legends and what
   rebuilds them, the zoom rule, chips, menu, keys, read from the controls and from rendered frames) and
   `ChartPromptWindowTests` (each prompt's window: OK answers, Cancel does not), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove File: a recording's series, name and CSV columns go and the others stay, what is refitted, the notice that keeps Save Template honest, the title that follows, and what the dialog starts on).
 - **Files:** `ExportImportTests` (seven runs' CSVs byte for byte against recorded exports, v2.14.2's cells on the sample grid, the image pixel by pixel, Import
-  CSV, two exports stacked and a batch's several recordings added beside one already there), `PhasedArrayImportTests` (each layout recognised from the file with no question, a file of neither one error, an antenna's log as 90 series read H, V and C, and none of it exported),
-  `TemplateTests` and `TemplateBatchTests` (v2.x's templates byte for byte, the batch and its exports, named apart and keeping each file's colours, Apply Template with the core missing),
+  CSV, two exports stacked and a batch's several recordings added beside one already there), `PhasedArrayImportTests` (each layout recognized from the file with no question, a file of neither one error, an antenna's log as 90 series read H, V and C, and none of it exported),
+  `TemplateTests` and `TemplateBatchTests` (v2.x's templates byte for byte, the batch and its exports, named apart and keeping each file's colors, Apply Template with the core missing),
   `ImportedDataKeptTests` (opening a recording keeps what was imported and what was processed before, each run numbered apart, an import named for its file and added beside the run) and
-  `OpenStacksTests` (Open on a plot that shows something: the plot kept, the new recording beside it, names told apart, a failed or cancelled open changes nothing, an empty plot is where one starts).
-- **The shell:** `ShellTests` (title bar, menu, Recent Files, keys, drag and drop, the sidebar and its divider, themes, Help), `StatusBarTests` (the bar's place, colour and hairline, its marks, its trimming), `MenuStyleTests` (no icons, the accent row and white text, the dimmed shortcut, the row height and inset), `DialogAnatomyTests`
+  `OpenStacksTests` (Open on a plot that shows something: the plot kept, the new recording beside it, names told apart, a failed or canceled open changes nothing, an empty plot is where one starts).
+- **The shell:** `ShellTests` (title bar, menu, Recent Files, keys, drag and drop, the sidebar and its divider, themes, Help), `StatusBarTests` (the bar's place, color and hairline, its marks, its trimming), `MenuStyleTests` (no icons, the accent row and white text, the dimmed shortcut, the row height and inset), `DialogAnatomyTests`
   (every window kind's footer band, padding, button widths and spacing, accent and cancel, in both themes; a status text following the theme), `PreferencesTests`
   (the preferences file, and v2.x's INI file left unread), `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request
   Windows is given on a real window, which Windows versions need it, and windows left alone), `AccessibleNamesTests` (every control a person
@@ -1308,12 +1308,12 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   that reaches a view or `Platform`; on a view that reaches `Platform`; on any model, view model or service that reaches
   an Avalonia type other than `Color`; and on a type in `Services` that is not an interface.
 - **The manual:** `ManualFiguresTests` renders every figure and checks each caption's claims. A re-render is the same, byte for
-  byte in the pixels, but for one level of colour in three pixels at a checkbox's edge in the receiver tree's figure: the run log's
+  byte in the pixels, but for one level of color in three pixels at a checkbox's edge in the receiver tree's figure: the run log's
   racing lines and its percentages and seconds are set in one order and wording before each capture (`Steady`, which
   the class tests), the progress bar is drawn at 70 %, and the chevrons are at rest (`AtRest`).
 - **The build and the release:** `VersionTests`, `VersionBuildTests`, `ManifestTests` (the exe's manifest, and this
   test host on the UTF-8 code page too), `ThirdPartyNoticesTests`,
-  `PackageLicenceTests`, `LicenceBuildTests`, `IconTests` (the icon's sizes, its images in the built exe, and every
+  `PackageLicenseTests`, `LicenseBuildTests`, `IconTests` (the icon's sizes, its images in the built exe, and every
   window showing it).
 - **The soak:** `SoakTests`, explicit, run by `eng\run_soak.ps1` (above).
 

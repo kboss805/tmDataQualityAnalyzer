@@ -35,7 +35,7 @@
     { "id": "N11", "file": "src/core/src/chartgeometry.cpp",
       "old": "            m_non_finite.push_back(i);\n            continue;", "new": "            m_non_finite.push_back(i);",
       "expect": "survived",
-      "note": "equivalent: a block holding a non-finite value is never asked for whole, since a run stops before every listed value, so what its node holds is never read. Kept so that every node summarises finite values, as the class says" },
+      "note": "equivalent: a block holding a non-finite value is never asked for whole, since a run stops before every listed value, so what its node holds is never read. Kept so that every node summarizes finite values, as the class says" },
     { "id": "N12", "file": "src/core/src/chartgeometry.cpp",
       "old": "        next = std::min(next, next_bad);\n", "new": "",
       "expect": "caught", "note": "a column's run not cut at a non-finite value" },

@@ -4,7 +4,7 @@
              x:Class="TmDq.App.App"
              RequestedThemeVariant="Default">
   <Application.Styles>
-    <!-- VS Code's Dark Modern and Light Modern colours (the accent and the text), so the controls Fluent draws agree with
+    <!-- VS Code's Dark Modern and Light Modern colors (the accent and the text), so the controls Fluent draws agree with
          the brushes below. -->
     <FluentTheme>
       <FluentTheme.Palettes>
@@ -12,11 +12,11 @@
         <ColorPaletteResources x:Key="Dark" Accent="#0078D4" RegionColor="#1F1F1F" BaseHigh="#CCCCCC" />
       </FluentTheme.Palettes>
     </FluentTheme>
-    <!-- Customize View's colour dialog (plan step 4.4). -->
+    <!-- Customize View's color dialog (plan step 4.4). -->
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <!-- Every window's icon, for its title bar and Alt+Tab: a window takes its own, not the exe's; and every window's
-         background: the layer colour (the chart's), so a dialog is on the surface its plot is. The main window sets
-         its own, the base colour, to be the colour of its title bar and log. `:is(Window)` reaches every window kind by its
+         background: the layer color (the chart's), so a dialog is on the surface its plot is. The main window sets
+         its own, the base color, to be the color of its title bar and log. `:is(Window)` reaches every window kind by its
          type. A plain `Window` selector does as well, but only because Window gives every subclass its own style key
          (StyleKeyOverride), which a window of ours could override. -->
     <Style Selector=":is(Window)">
@@ -45,14 +45,14 @@
         <Setter Property="ToggleType" Value="Radio" />
         <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
       </ControlTheme>
-      <!-- The type, the corners and the colours the application is built on: Fluent's (Windows 11's), in VS Code's Dark Modern
+      <!-- The type, the corners and the colors the application is built on: Fluent's (Windows 11's), in VS Code's Dark Modern
            and Light Modern values. The font is Segoe UI Variable, which Fluent draws Windows 11 in (Avalonia's Fluent theme
            asks for Inter, which this application does not bundle, so it fell back to the system's Segoe UI); the type scale is Fluent's (caption 12, body 14), and the corners are Fluent's, 4 px for a
-           control and 8 for an overlay (Avalonia's are 3 and 5). The colours are Fluent's semantic tokens, a Color each and
+           control and 8 for an overlay (Avalonia's are 3 and 5). The colors are Fluent's semantic tokens, a Color each and
            the Brush over it (SolidBackgroundFillColorBase: the window, title bar and log; LayerFillColorDefault: the chart and
            every dialog; the strokes, fills and text between), so that a control Fluent draws, or one we add, is on the token
            for its job. The brushes Fluent looks its controls up under (TextControl*, ComboBox*, Button*, CheckBox*,
-           MenuFlyoutPresenter*, MenuFlyoutItem*, ToolTip*, Expander*) are aliases of the tokens, never colours of their own. The accent and text of
+           MenuFlyoutPresenter*, MenuFlyoutItem*, ToolTip*, Expander*) are aliases of the tokens, never colors of their own. The accent and text of
            Fluent's own controls come from the palettes on FluentTheme. The chart and its legend take theirs from
            ChartPalette. -->
       <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>

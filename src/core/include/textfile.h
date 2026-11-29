@@ -31,7 +31,7 @@ enum class ByteOrderMark
 };
 
 /// The mark that the first @p size bytes at @p head begin with (three bytes are enough to tell). The one place
-/// the marks are recognised: `decodeText` and the CSV reader, which streams a file instead of reading it whole,
+/// the marks are recognized: `decodeText` and the CSV reader, which streams a file instead of reading it whole,
 /// both ask it.
 ByteOrderMark byteOrderMark(const unsigned char* head, std::size_t size);
 

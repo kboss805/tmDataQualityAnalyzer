@@ -75,9 +75,9 @@ def stepped_wave(draw: ImageDraw.ImageDraw, points: list[Point], width: float, s
         draw.rectangle([(x - half) * scale, (y - half) * scale, (x + half) * scale - 1, (y + half) * scale - 1], fill=TEAL)
 
 
-def circle(draw: ImageDraw.ImageDraw, centre: Point, radius: float, scale: float, colour: tuple[int, int, int]) -> None:
-    x, y = centre
-    draw.ellipse([(x - radius) * scale, (y - radius) * scale, (x + radius) * scale - 1, (y + radius) * scale - 1], fill=colour)
+def circle(draw: ImageDraw.ImageDraw, center: Point, radius: float, scale: float, color: tuple[int, int, int]) -> None:
+    x, y = center
+    draw.ellipse([(x - radius) * scale, (y - radius) * scale, (x + radius) * scale - 1, (y + radius) * scale - 1], fill=color)
 
 
 def bezier(curve: tuple[Point, Point, Point, Point], steps: int = 2000) -> list[Point]:
@@ -93,10 +93,10 @@ def bezier(curve: tuple[Point, Point, Point, Point], steps: int = 2000) -> list[
 def dotted(curves, pitch: float) -> list[Point]:
     """Points at every `pitch` of arc length along the curves, from the first one's start (a dash pattern of dots)."""
     path = [p for curve in curves for p in bezier(curve)]
-    out, travelled, next_at = [path[0]], 0.0, pitch
+    out, traveled, next_at = [path[0]], 0.0, pitch
     for (xa, ya), (xb, yb) in zip(path, path[1:]):
-        travelled += ((xb - xa) ** 2 + (yb - ya) ** 2) ** 0.5
-        if travelled >= next_at:
+        traveled += ((xb - xa) ** 2 + (yb - ya) ** 2) ** 0.5
+        if traveled >= next_at:
             out.append((xb, yb))
             next_at += pitch
     return out
@@ -112,8 +112,8 @@ def draw_mark(size: int, supersample: int) -> Image.Image:
         left, top, right, bottom, radius = FULL_TILE
         draw.rounded_rectangle([left * scale, top * scale, right * scale - 1, bottom * scale - 1], radius * scale, fill=TILE)
         stepped_wave(draw, FULL_WAVE, FULL_WAVE_WIDTH, scale)
-        for centre in dotted(FULL_CURVE, FULL_DOT_PITCH):
-            circle(draw, centre, FULL_DOT_RADIUS, scale, AMBER)
+        for center in dotted(FULL_CURVE, FULL_DOT_PITCH):
+            circle(draw, center, FULL_DOT_RADIUS, scale, AMBER)
         circle(draw, FULL_CURVE[-1][-1], FULL_END_DOT, scale, AMBER)
     else:
         art = SMALL_24 if size == 24 else SMALL_16

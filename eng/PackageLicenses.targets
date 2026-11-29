@@ -2,28 +2,28 @@
 
   <!--
     Plan decision D5: every NuGet package a project resolves, transitive ones included, must carry an open-source
-    licence on the allow-list in eng\check_package_licences.ps1, so a proprietary component (an Avalonia
+    license on the allow-list in eng\check_package_licenses.ps1, so a proprietary component (an Avalonia
     Accelerate package, say) cannot arrive through a NuGet suggestion. A package outside it fails the build.
 
     It runs after the package assets are resolved, and again only when the assets file changes (the stamp file).
   -->
 
   <PropertyGroup>
-    <TmDqLicenceScript>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)check_package_licences.ps1'))</TmDqLicenceScript>
+    <TmDqLicenseScript>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)check_package_licenses.ps1'))</TmDqLicenseScript>
   </PropertyGroup>
 
   <!-- The stamp's path is written in the target, not in a property above: a project imports this file before the
        SDK's targets set IntermediateOutputPath, so a property would see it empty and put the stamp in the project
        folder. A target's attributes are expanded when it runs, with the final values. -->
-  <Target Name="TmDqCheckPackageLicences"
+  <Target Name="TmDqCheckPackageLicenses"
           AfterTargets="ResolvePackageAssets"
           Condition="Exists('$(ProjectAssetsFile)')"
-          Inputs="$(ProjectAssetsFile);$(TmDqLicenceScript)"
-          Outputs="$(IntermediateOutputPath)package-licences.ok">
+          Inputs="$(ProjectAssetsFile);$(TmDqLicenseScript)"
+          Outputs="$(IntermediateOutputPath)package-licenses.ok">
     <!-- High importance, so the line saying how many packages were checked shows at the default verbosity too. -->
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(TmDqLicenceScript)&quot; -AssetsFile &quot;$(ProjectAssetsFile)&quot;"
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(TmDqLicenseScript)&quot; -AssetsFile &quot;$(ProjectAssetsFile)&quot;"
           StandardOutputImportance="high" />
-    <Touch Files="$(IntermediateOutputPath)package-licences.ok" AlwaysCreate="true" />
+    <Touch Files="$(IntermediateOutputPath)package-licenses.ok" AlwaysCreate="true" />
   </Target>
 
 </Project>

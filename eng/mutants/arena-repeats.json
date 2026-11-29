@@ -179,7 +179,7 @@
       "old": "int written = Library.NonNegative(write(p, ticks.Length));",
       "new": "int written = Math.Max(write(p, ticks.Length), 0);",
       "expect": "caught",
-      "note": "a failing second tick call is ignored (the old behaviour gave an axis of zeros)"
+      "note": "a failing second tick call is ignored (the old behavior gave an axis of zeros)"
     },
     {
       "id": "R23",

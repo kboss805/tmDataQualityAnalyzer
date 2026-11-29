@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TmDq.Core;
 
-/// <summary>One series a processed stream yields, before the host gives it a colour, visibility and an id.</summary>
+/// <summary>One series a processed stream yields, before the host gives it a color, visibility and an id.</summary>
 /// <param name="Name">The legend and CSV name: the stream label for the frame-sync metrics, the channel's own name for SNR.</param>
 /// <param name="ReceiverIndex">From the parameter name's last "_RCVR&lt;N&gt;"; 0 for the frame-sync metrics.</param>
 /// <param name="ChannelIndex">0-based count within the receiver among this stream's SNR series.</param>

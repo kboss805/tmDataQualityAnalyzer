@@ -22,7 +22,7 @@ namespace TmDq.App.Tests;
 
 /// <summary>
 /// The chart (plan step 4.3b): the plot's state (<see cref="PlotViewModel"/>: series from the core on one time
-/// axis, colours, ranges and overrides, the view mode, the zoom history, the readout) and the control that draws it
+/// axis, colors, ranges and overrides, the view mode, the zoom history, the readout) and the control that draws it
 /// and takes the gestures (<see cref="PlotChart"/>). The drawing cases are v2.x's chart's, read from rendered
 /// frames.
 /// </summary>
@@ -36,7 +36,7 @@ public sealed class PlotTests
 
     private static double[] Range(int n, Func<int, double> f) => Enumerable.Range(0, n).Select(f).ToArray();
 
-    // ---- colours ------------------------------------------------------------------------------------------------
+    // ---- colors ------------------------------------------------------------------------------------------------
 
     public static IEnumerable<object[]> ShadesAsV214PrintedThem()
     {
@@ -63,15 +63,15 @@ public sealed class PlotTests
 
     [Theory]
     [MemberData(nameof(ShadesAsV214PrintedThem))]
-    public void AShadeIsTheColourV214Drew(string primary, int level, string expected)
+    public void AShadeIsTheColorV214Drew(string primary, int level, string expected)
     {
         Assert.Equal(Rgb(expected), PlotColors.Shade(Rgb(primary), level));
     }
 
     public static IEnumerable<object[]> ShadesAroundTheWheelAsV214PrintedThem()
     {
-        // The same function, as v2.14.2 computed it, for colours the primaries miss: every sector of the hue
-        // wheel and both sides of an edge, a negative raw hue (magenta), a grey (no hue at all) and near-greys.
+        // The same function, as v2.14.2 computed it, for colors the primaries miss: every sector of the hue
+        // wheel and both sides of an edge, a negative raw hue (magenta), a gray (no hue at all) and near-grays.
         const string table = "255,0,128 1 255,60,161|255,0,128 2 255,120,190|255,0,128 3 255,180,219|200,30,90 1 220,85,134|200,30,90 2 240,149,182|200,30,90 3 255,215,230|128,255,0 1 161,255,60|128,255,0 2 190,255,120|128,255,0 3 219,255,180|90,200,20 1 132,220,73|90,200,20 2 178,240,136|90,200,20 3 225,255,205|0,255,255 1 60,255,255|0,255,255 2 120,255,255|0,255,255 3 180,255,255|20,120,200 1 73,156,220|20,120,200 2 136,195,240|20,120,200 3 205,233,255|255,255,0 1 255,255,60|255,255,0 2 255,255,120|255,255,0 3 255,255,180|140,0,255 1 164,60,255|140,0,255 2 192,120,255|140,0,255 3 220,180,255|255,0,255 1 255,60,255|255,0,255 2 255,120,255|255,0,255 3 255,180,255|1,2,3 1 13,18,23|1,2,3 2 35,39,43|1,2,3 3 53,58,63|128,128,128 1 148,148,148|128,128,128 2 168,168,168|128,128,128 3 188,188,188|250,251,249 1 235,255,215|250,251,249 2 235,255,215|250,251,249 3 235,255,215|17,200,201 1 71,221,221|17,200,201 2 134,241,241|17,200,201 3 202,255,255|201,17,200 1 221,71,221|201,17,200 2 241,134,241|201,17,200 3 255,202,255";
         foreach (string row in table.Split('|'))
         {
@@ -82,7 +82,7 @@ public sealed class PlotTests
 
     [Theory]
     [MemberData(nameof(ShadesAroundTheWheelAsV214PrintedThem))]
-    public void AShadeOfAnyColourIsTheColourV214Computed(string color, int level, string expected)
+    public void AShadeOfAnyColorIsTheColorV214Computed(string color, int level, string expected)
     {
         Assert.Equal(Rgb(expected), PlotColors.Shade(Rgb(color), level));
     }
@@ -95,9 +95,9 @@ public sealed class PlotTests
     }
 
     [AvaloniaFact]
-    public void EachStreamAndEachReceiverTakesItsColour()
+    public void EachStreamAndEachReceiverTakesItsColor()
     {
-        // Four lock streams: the first four of the 15 hues, in stream order; a stream's missed frames share its lock colour.
+        // Four lock streams: the first four of the 15 hues, in stream order; a stream's missed frames share its lock color.
         // SNR: each receiver its own hue of the same 15 (receiver 1 the first hue, as the first lock stream: the line tells
         // them apart), a channel the hue made lighter (the third, the combined one, not at all: it is the strongest).
         double[] x = { 0, 1 }, y = { 1, 2 };
@@ -119,14 +119,14 @@ public sealed class PlotTests
         Assert.Equal(hues[3], ColorOf(4));
         Assert.All(new[] { 0, 1, 2, 3, 4 }, id => Assert.False(plot.Series.Single(s => s.Id == id).Dotted));   // lock curves: solid
         Assert.All(new[] { 5, 6, 7, 8, 9, 10 }, id => Assert.True(plot.Series.Single(s => s.Id == id).Dotted)); // SNR: dotted
-        // The SNR streams take the hues from the last end, so receiver 1 is not the colour of PCM channel 1.
+        // The SNR streams take the hues from the last end, so receiver 1 is not the color of PCM channel 1.
         Assert.Equal(PlotColors.Shade(hues[14], 1), ColorOf(5));   // receiver 1, its first channel: one tint
         Assert.Equal(PlotColors.Shade(hues[14], 2), ColorOf(6));   // its second: two
         Assert.Equal(PlotColors.Shade(hues[13], 1), ColorOf(7));   // receiver 2 has its own hue
         Assert.Equal(PlotColors.Shade(hues[12], 1), ColorOf(8));
         Assert.Equal(PlotColors.Shade(hues[11], 1), ColorOf(9));
         Assert.Equal(hues[11], ColorOf(10));                       // receiver 4's third channel, the combined one: the hue itself
-        Assert.NotEqual(ColorOf(0), PlotColors.SnrHue(0));         // stream 1 of the two metrics is two colours
+        Assert.NotEqual(ColorOf(0), PlotColors.SnrHue(0));         // stream 1 of the two metrics is two colors
     }
 
     [AvaloniaFact]
@@ -240,7 +240,7 @@ public sealed class PlotTests
     }
 
     [AvaloniaFact]
-    public void TheOutcomeSummarisesEachStreamInJobOrderFromTheCoresOwnResult()
+    public void TheOutcomeSummarizesEachStreamInJobOrderFromTheCoresOwnResult()
     {
         using RunOutcome outcome = Run(Prn, 0, PrnStream(13) with { Label = "first" }, PrnStream(13) with { Label = "second" });
         // A line and a count each, in table order, and the numbers are the core's result's own: nothing was copied to say them.
@@ -990,12 +990,12 @@ public sealed class PlotTests
         Assert.True(RedIn(s, 0, 1, 0.05, 0.20) > 0, "nothing near the series' maximum");
         Assert.True(RedIn(s, 0, 1, 0.80, 0.95) > 0, "nothing near the series' minimum");
         Assert.True(RedIn(s, 0, 1, 0.45, 0.55) > 0, "the mean line is missing from the middle");
-        // Between its edges and the mean, the band is filled in the series' own colour, faded.
+        // Between its edges and the mean, the band is filled in the series' own color, faded.
         using (ILockedFramebuffer fb = s.Frame())
         {
             Rect a = s.Area;
             var inside = new Rect(a.X + a.Width * 0.1, a.Y + a.Height * 0.25, a.Width * 0.8, a.Height * 0.15);
-            Assert.True(Frames.Near(fb, inside, PlotColors.StreamHues[0]) > inside.Width * inside.Height * 0.5, "the band is not filled in the series' colour");
+            Assert.True(Frames.Near(fb, inside, PlotColors.StreamHues[0]) > inside.Width * inside.Height * 0.5, "the band is not filled in the series' color");
         }
         s.Window.Close();
     }
@@ -1057,7 +1057,7 @@ public sealed class PlotTests
     [AvaloniaFact]
     public void ThePaleYellowLineIsDrawnDarkerInTheLightThemeAndAsItWasInTheDark()
     {
-        Color yellow = PlotColors.StreamHues[9];   // the gold: pale on the light theme; a lock curve, so a solid line to read the colour along
+        Color yellow = PlotColors.StreamHues[9];   // the gold: pale on the light theme; a lock curve, so a solid line to read the color along
         Color darker = ChartPalette.Light.SeriesColor(yellow);
         Assert.NotEqual(yellow, darker);
         var plot = new PlotViewModel();
@@ -1067,8 +1067,8 @@ public sealed class PlotTests
         plot.SetLeftMaxOverride(100);
         ShownChart s = Show(plot);
 
-        // The colour the line is drawn in, read back: down a column through the line its coverage adds up to the pen's width
-        // wherever it falls on the pixels, so the column's pixels less the background, over the width, are the colour less it.
+        // The color the line is drawn in, read back: down a column through the line its coverage adds up to the pen's width
+        // wherever it falls on the pixels, so the column's pixels less the background, over the width, are the color less it.
         // The median of several columns, so that a vertical grid line in one does not count.
         (double R, double G, double B) Drawn(Color background)
         {
@@ -1245,13 +1245,13 @@ public sealed class PlotTests
     [AvaloniaFact]
     public void TheRightAxisIsTitledOnlyWhileItIsShown()
     {
-        // US4.0's right axis labelled with its unit: the title drawn beside it, read where it is drawn.
+        // US4.0's right axis labeled with its unit: the title drawn beside it, read where it is drawn.
         double[] x = { 0, 100 }, y = { 10, 20 };
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Snr(0, "s", 1, 0, 1, 0, x, y) });
         ShownChart s = Show(plot);
         Rect c = Frames.InWindow(s.Chart, s.Window), a = s.Area;
-        // The title is centred on the outer margin's inner edge: the strip right of the plot area's frame holds its
+        // The title is centered on the outer margin's inner edge: the strip right of the plot area's frame holds its
         // right half and nothing else.
         var strip = new Rect(c.Right - PlotChart.OuterMargin + 2, a.Center.Y - 40, PlotChart.OuterMargin - 3, 80);
         int Ink()

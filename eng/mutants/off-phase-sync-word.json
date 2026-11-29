@@ -16,7 +16,7 @@
       "old": "    if (sync_match && (!in_lock || at_boundary))",
       "new": "    if (sync_match)",
       "expect": "caught",
-      "note": "an off-phase match honoured in lock restarts the frame mid-word"
+      "note": "an off-phase match honored in lock restarts the frame mid-word"
     },
     {
       "id": "W3",

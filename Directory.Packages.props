@@ -5,8 +5,8 @@
     without a version; a version typed in a .csproj is an error. Avalonia's packages move together, so they share one
     property: a bump that missed the test project would be a run-time mismatch, not a build error.
 
-    The licence check (eng/PackageLicences.targets) still runs on whatever these resolve to, transitive packages
-    included: a new package needs its licence reviewed in eng/check_package_licences.ps1 first.
+    The license check (eng/PackageLicenses.targets) still runs on whatever these resolve to, transitive packages
+    included: a new package needs its license reviewed in eng/check_package_licenses.ps1 first.
   -->
 
   <PropertyGroup>

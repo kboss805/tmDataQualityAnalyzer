@@ -6,7 +6,7 @@ namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
 /// What a dialog's view model has in common: the dialog closes by raising <see cref="CloseRequested"/>, with
-/// <see cref="Accepted"/> saying whether it was accepted (OK, Process, Export) or cancelled. The window that shows it
+/// <see cref="Accepted"/> saying whether it was accepted (OK, Process, Export) or canceled. The window that shows it
 /// hooks the event and closes itself, so the view model reaches no window.
 /// </summary>
 public abstract class DialogViewModel : ObservableObject

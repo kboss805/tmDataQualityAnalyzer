@@ -91,7 +91,7 @@ public sealed record RunRequest(string FileName, int TimeChannelId, IReadOnlyLis
 /// <summary>
 /// Where a run reports to. Every method may be called from a native thread, never concurrently for the same
 /// stream, and an exception thrown from one is caught and kept (see <see cref="ProcessingRun.ObserverException"/>).
-/// A method may dispose its own run (<see cref="IRunObserver.OnFinished"/> often will): the run is cancelled at once and released
+/// A method may dispose its own run (<see cref="IRunObserver.OnFinished"/> often will): the run is canceled at once and released
 /// from another thread as soon as the method has returned, since releasing it waits for the thread the method is on.
 /// <see cref="ProcessingRun.Wait"/> called from a method returns at once, for the same reason.
 /// </summary>
@@ -113,7 +113,7 @@ public interface IRunObserver
     }
 
     /// <summary>
-    /// A stream completed (and only a stream that completed successfully, in a run that was not cancelled).
+    /// A stream completed (and only a stream that completed successfully, in a run that was not canceled).
     /// The observer owns <paramref name="result"/> and must dispose it.
     /// </summary>
     void OnStreamCompleted(StreamResult result)

@@ -21,7 +21,7 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// The status bar under the log and the chart: one short sentence for the last thing that happened, marked and coloured
+/// The status bar under the log and the chart: one short sentence for the last thing that happened, marked and colored
 /// by how it went, there with the log hidden. (What each action says is held where the action is tested.)
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
@@ -73,7 +73,7 @@ public class StatusBarTests
             // Across the foot of the window, 24 px, the chart and the log ending where it begins.
             Assert.Equal((0.0, window.ClientSize.Width, 24.0, window.ClientSize.Height), (bar.Left, bar.Width, bar.Height, bar.Bottom));
             Assert.Equal(bar.Top, body.Bottom);
-            // The chrome's colour under a divider's hairline: drawn.
+            // The chrome's color under a divider's hairline: drawn.
             Color chrome = Token("SolidBackgroundFillColorBaseBrush", window), divider = Token("DividerStrokeColorDefaultBrush", window);
             using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
             {
@@ -100,7 +100,7 @@ public class StatusBarTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ASuccessAndAnErrorAreMarkedInFluentsStatusColours(bool dark)
+    public async Task ASuccessAndAnErrorAreMarkedInFluentsStatusColors(bool dark)
     {
         var app = (App)Application.Current!;
         ThemeVariant? before = app.RequestedThemeVariant;
@@ -114,7 +114,7 @@ public class StatusBarTests
             Assert.Equal(("Imported " + Path.GetFileName(csv) + ".", "✓", true), (window.StatusText.Text, window.StatusMark.Text, window.StatusMark.IsVisible));
             Assert.Equal(Token("SystemFillColorSuccessBrush", window), ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
 
-            // An error: the sentence, a cross in the critical colour. (The text stays the text colour.)
+            // An error: the sentence, a cross in the critical color. (The text stays the text color.)
             Assert.Null(vm.ReadTemplate(Path.Combine(Path.GetTempPath(), "tmdq-no-such-template.json")));
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(("Could not read the template. See the log.", "✗"), (window.StatusText.Text, window.StatusMark.Text));
@@ -135,7 +135,7 @@ public class StatusBarTests
     }
 
     [Fact]
-    public void EachLevelHasItsMarkAndItsStatusColourAndInformationHasNeither()
+    public void EachLevelHasItsMarkAndItsStatusColorAndInformationHasNeither()
     {
         Assert.Equal(new[] { "", "✓", "⚠", "✗" }, new[] { LogLevel.Info, LogLevel.Success, LogLevel.Warning, LogLevel.Error }.Select(StatusPaint.MarkOf));
         Assert.Equal(new StatusLevel?[] { null, StatusLevel.Success, StatusLevel.Caution, StatusLevel.Critical },

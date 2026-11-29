@@ -159,7 +159,7 @@ private:
     std::vector<const ParameterInfo*> buildEnabledParams(const FrameSetup* frame_setup, bool receiver_mode);
 
     /// Identity prefix for every message this worker logs, e.g. "[CH 13 PCM03] ".
-    /// Parallel workers share one log, so an unlabelled message cannot be traced
+    /// Parallel workers share one log, so an unlabeled message cannot be traced
     /// back to the stream that produced it.
     static std::string streamTag(const ProcessingParams& params);
 

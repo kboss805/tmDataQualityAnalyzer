@@ -47,7 +47,7 @@
       "old": "if (ZoomedAbout(ViewMin + span / 2.0, factor) is not (double lower, double upper)) return;",
       "new": "if (ZoomedAbout(ViewMin, factor) is not (double lower, double upper)) return;",
       "expect": "caught",
-      "note": "the keys zoom about the left edge, not the centre"
+      "note": "the keys zoom about the left edge, not the center"
     },
     {
       "id": "Z5",
@@ -383,8 +383,8 @@
     {
       "id": "RF1",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colors\n        CommitAppearance();\n",
-      "new": "        PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colors\n",
+      "old": "        PlotColors.Assign(imported, _lockColors);   // what was shown already keeps its colors\n        CommitAppearance();\n",
+      "new": "        PlotColors.Assign(imported, _lockColors);   // what was shown already keeps its colors\n",
       "args": [
         "-stopOnFail",
         "-class",
@@ -402,8 +402,8 @@
     {
       "id": "RF2",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(added, _lockColours);\n        CommitAppearance();\n",
-      "new": "        PlotColors.Assign(added, _lockColours);\n",
+      "old": "        PlotColors.Assign(added, _lockColors);\n        CommitAppearance();\n",
+      "new": "        PlotColors.Assign(added, _lockColors);\n",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.OpenStacksTests"],
       "expect": "caught",
       "note": "a stream added by a run leaves the SNR range, the chart and the legend as they were"
@@ -411,8 +411,8 @@
     {
       "id": "RF3",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(_series, _lockColours);\n        CommitAppearance();\n        OnPropertyChanged(nameof(HasData));",
-      "new": "        PlotColors.Assign(_series, _lockColours);\n        OnPropertyChanged(nameof(HasData));",
+      "old": "        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n        OnPropertyChanged(nameof(HasData));",
+      "new": "        PlotColors.Assign(_series, _lockColors);\n        OnPropertyChanged(nameof(HasData));",
       "args": [
         "-stopOnFail",
         "-class",

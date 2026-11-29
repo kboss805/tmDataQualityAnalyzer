@@ -145,7 +145,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     public IRelayCommand PanEarlierCommand { get; }
     public IRelayCommand PanLaterCommand { get; }
 
-    /// <summary>+ and -: the window scaled about its centre.</summary>
+    /// <summary>+ and -: the window scaled about its center.</summary>
     public IRelayCommand ZoomInCommand { get; }
     public IRelayCommand ZoomOutCommand { get; }
 
@@ -164,7 +164,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// (<see cref="PlotViewModel.AutoColorVisible"/>). Available while a series is drawn; it asks nothing.</summary>
     public IRelayCommand AutoColorCommand { get; }
 
-    /// <summary>Reset Colors...: asks, and on OK every series takes its first colour again (<see cref="ResetColorsAsync"/>).</summary>
+    /// <summary>Reset Colors...: asks, and on OK every series takes its first color again (<see cref="ResetColorsAsync"/>).</summary>
     public IAsyncRelayCommand ResetColorsCommand { get; }
 
     /// <summary>Readout's entries: a series' id, or null for the nearest.</summary>
@@ -208,9 +208,9 @@ public sealed class PlotCommands : ObservableObject, IDisposable
 
     private static readonly string[] ResetColorsChoices = { "Every series on the plot" };
 
-    /// <summary>Reset Colors...: asks as Remove File does, its one entry chosen (a colour is set again in a moment, so Enter may
-    /// confirm), since it replaces colours the user, Customize View, a template or Auto Color set; on OK every series, shown or
-    /// not, takes the colour it was first given (<see cref="PlotViewModel.ResetColors"/>). Cancel changes nothing.</summary>
+    /// <summary>Reset Colors...: asks as Remove File does, its one entry chosen (a color is set again in a moment, so Enter may
+    /// confirm), since it replaces colors the user, Customize View, a template or Auto Color set; on OK every series, shown or
+    /// not, takes the color it was first given (<see cref="PlotViewModel.ResetColors"/>). Cancel changes nothing.</summary>
     public async Task ResetColorsAsync()
     {
         if (!_plot.HasData) return;

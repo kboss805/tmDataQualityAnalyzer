@@ -172,7 +172,7 @@ TEST_CASE("StepConfigFile: parseStepConfig header must be exactly [[Step]] to co
 {
     // The header comparison is against the whole trimmed line, so decoration on it means it is NOT a step header: a
     // trailing comment, inner spaces, a longer name. Whatever follows then sits in no step and is ignored. Pinned as the
-    // current behaviour - a header with a comment silently losing its step deserves its own decision, not to be changed
+    // current behavior - a header with a comment silently losing its step deserves its own decision, not to be changed
     // as a side effect of a port.
     TempDir dir;
     std::vector<StepDefinition> steps;

@@ -73,7 +73,7 @@ int32_t tmdq_file_open(const char* path_utf8, tmdq_file** out)
     }
 
     return tmdq::guarded("tmdq_file_open", [&]() -> int32_t {
-        // Concurrent hosts are safe: the reader serialises its own setup (irig106lock.h), because the
+        // Concurrent hosts are safe: the reader serializes its own setup (irig106lock.h), because the
         // vendored irig106 library's handle table and TMATS decoder are not thread-safe.
         Chapter10Reader reader;
         if (!reader.loadChannels(tmdq::pathFromUtf8(path_utf8)))

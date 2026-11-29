@@ -230,7 +230,7 @@ public sealed class RemoveFileTests : IDisposable
     }
 
     [Fact]
-    public async Task CancellingClearPlotChangesNothingAndOneFileIsAskedAboutInTheSingular()
+    public async Task CancelingClearPlotChangesNothingAndOneFileIsAskedAboutInTheSingular()
     {
         PlotViewModel plot = ThreeRecordings();
         var prompts = new FakePrompts();

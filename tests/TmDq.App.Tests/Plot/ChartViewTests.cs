@@ -160,7 +160,7 @@ public sealed class ChartViewTests
         plot.SetSeries(LockStream(0, "CH-01 PRN 15 5M", 1, 0).Concat(LockStream(2, "CH-02 PRN 15 20M", 2, 1)));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(2, legend.RowCount);
-        // A row: the swatch in the series' colour, then the label.
+        // A row: the swatch in the series' color, then the label.
         var row = (StackPanel)legend.Rows[1];
         Border swatch = Assert.IsType<Border>(row.Children[0]);
         Assert.Equal((PlotLegend.SwatchLength, PlotLegend.SwatchThickness), (swatch.Width, swatch.Height));
@@ -402,11 +402,11 @@ public sealed class ChartViewTests
         PlotChart chart = s.View.Chart;
         Frames.Capture(s.Window);
         int made = chart.BackingBitmapsMade, renders = chart.DataLayerRenders;
-        Color lockColour = plot.Series[0].Color;
+        Color lockColor = plot.Series[0].Color;
         Rect area = Frames.InWindow(chart, s.Window);
         Rect plotArea = chart.PlotArea;
-        // Pixels of the plot area in the lock series' colour, or within a little of it.
-        int Coloured()
+        // Pixels of the plot area in the lock series' color, or within a little of it.
+        int Colored()
         {
             using ILockedFramebuffer fb = Frames.Capture(s.Window).Lock();
             int n = 0;
@@ -414,19 +414,19 @@ public sealed class ChartViewTests
                 for (int x = (int)(area.Left + plotArea.Left); x < (int)(area.Left + plotArea.Right); x++)
                 {
                     uint p = Frames.Pixel(fb, x, y);
-                    int d = Math.Abs((int)((p >> 16) & 0xFF) - lockColour.R) + Math.Abs((int)((p >> 8) & 0xFF) - lockColour.G) + Math.Abs((int)(p & 0xFF) - lockColour.B);
+                    int d = Math.Abs((int)((p >> 16) & 0xFF) - lockColor.R) + Math.Abs((int)((p >> 8) & 0xFF) - lockColor.G) + Math.Abs((int)(p & 0xFF) - lockColor.B);
                     if (d < 40) n++;
                 }
             return n;
         }
-        Assert.True(Coloured() > 20);
+        Assert.True(Colored() > 20);
 
         // Painted again for a title and for the series gone: the same bitmap, cleared first, so the line drawn before is not left.
         plot.Title = "Another title";
         Frames.Capture(s.Window);
         plot.SetSeriesVisibleQuiet(plot.Series[0].Id, false);
         plot.CommitAppearance();
-        Assert.Equal(0, Coloured());
+        Assert.Equal(0, Colored());
         Assert.Equal(renders + 2, chart.DataLayerRenders);
         Assert.Equal(made, chart.BackingBitmapsMade);
 
@@ -570,7 +570,7 @@ public sealed class ChartViewTests
     }
 
     [AvaloniaFact]
-    public void ALegendSwatchIsInTheColourTheLineIsDrawnInAndFollowsAChangeOfTheme()
+    public void ALegendSwatchIsInTheColorTheLineIsDrawnInAndFollowsAChangeOfTheme()
     {
         Color yellow = PlotColors.StreamHues[9];   // the gold: pale on the light theme; a lock curve, so a solid line and a bar swatch
         var plot = new PlotViewModel();
@@ -580,7 +580,7 @@ public sealed class ChartViewTests
         Color Swatch() => ((ImmutableSolidColorBrush)((Border)((Panel)s.View.FrameSyncLegend.Rows[0]).Children[0]).Background!).Color;
         Assert.Equal(ChartPalette.Light.SeriesColor(yellow), Swatch());
         Assert.NotEqual(yellow, Swatch());
-        // A row built after the view is shown (a recolour rebuilds them) is in the theme's version of its colour from the start.
+        // A row built after the view is shown (a recolor rebuilds them) is in the theme's version of its color from the start.
         Color pale = Color.FromRgb(250, 250, 150);
         plot.RecolorSeries(0, pale);
         plot.CommitAppearance();
@@ -613,12 +613,12 @@ public sealed class ChartViewTests
         Dispatcher.UIThread.RunJobs();
         Border Swatch(int row) => Assert.IsType<Border>(((StackPanel)(row == 0 ? s.View.FrameSyncLegend : s.View.SnrLegend).Rows[row == 0 ? 0 : row - 1]).Children[0]);
 
-        // A Frame Sync Lock series is solid: a bar in its colour.
+        // A Frame Sync Lock series is solid: a bar in its color.
         Assert.IsType<ImmutableSolidColorBrush>(Swatch(0).Background);
         Assert.Null(Swatch(0).Child);
         Assert.Equal(PlotLegend.SwatchThickness, Swatch(0).Height);
 
-        // Every Receiver SNR series is dotted: dots with the line's own dots, in its colour; and the strong one thicker, as its line is.
+        // Every Receiver SNR series is dotted: dots with the line's own dots, in its color; and the strong one thicker, as its line is.
         var dots = Assert.IsType<Avalonia.Controls.Shapes.Line>(Swatch(1).Child);
         Assert.Equal(PlotChart.SeriesDots, dots.StrokeDashArray!);
         Assert.Equal(PlotLegend.SwatchThickness, dots.StrokeThickness);
@@ -627,7 +627,7 @@ public sealed class ChartViewTests
         Assert.Equal(PlotLegend.StrongSwatchThickness, Swatch(2).Height);
         Assert.Equal(PlotLegend.StrongSwatchThickness, Assert.IsType<Avalonia.Controls.Shapes.Line>(Swatch(2).Child).StrokeThickness);
 
-        // The dots follow the theme as a bar does: a pale colour is drawn darker in the light theme.
+        // The dots follow the theme as a bar does: a pale color is drawn darker in the light theme.
         Color own = plot.Series[1].Color;
         Assert.Equal(ChartPalette.Light.SeriesColor(own), ((ISolidColorBrush)dots.Stroke!).Color);
     }

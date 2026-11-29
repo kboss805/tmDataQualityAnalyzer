@@ -63,7 +63,7 @@ dotnet_diagnostic.CA5392.severity = warning
 # CA1515 (make public types internal): the tests reference the application's types, so they stay public.
 dotnet_diagnostic.CA1515.severity = none
 # CA2007 (ConfigureAwait): wrong for UI code, which must come back to the UI thread; the library has no
-# synchronisation context of its own to leave.
+# synchronization context of its own to leave.
 dotnet_diagnostic.CA2007.severity = none
 # CA1062 (validate arguments): the nullable annotations are on in every project and are the contract.
 dotnet_diagnostic.CA1062.severity = none

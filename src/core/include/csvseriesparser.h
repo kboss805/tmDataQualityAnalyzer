@@ -23,7 +23,7 @@
  * @brief One column of the CSV: a series' identity and its samples.
  *
  * What the application's plot series (`PlotSeries`) carries that the file determines;
- * presentation (colour, visibility, id) is the plot's to add.
+ * presentation (color, visibility, id) is the plot's to add.
  */
 struct CsvSeries
 {
@@ -60,7 +60,7 @@ struct CsvParseResult
  * "<name> Lock (%)", "<name> Accumulated Missed Frames", or a bare SNR name. The legacy two-column
  * "Day,Time,..." format is not read.
  *
- * The file is read as UTF-8, with a UTF-8 or UTF-16 (little or big endian) byte-order mark honoured;
+ * The file is read as UTF-8, with a UTF-8 or UTF-16 (little or big endian) byte-order mark honored;
  * a line ends at a line feed, and carriage returns are ignored wherever they are (the importer used
  * to read through a Windows text-mode file, which drops them). Bytes that are not valid UTF-8 are
  * kept as they are.

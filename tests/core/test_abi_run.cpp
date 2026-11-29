@@ -379,7 +379,7 @@ TEST_CASE("Abi: bad arguments to the run functions are refused")
     tmdq_run_free(quiet);
 }
 
-TEST_CASE("Abi: cancelling ends a run unsuccessfully")
+TEST_CASE("Abi: canceling ends a run unsuccessfully")
 {
     const StepCal prn = loadPrnSample();
 
@@ -402,7 +402,7 @@ TEST_CASE("Abi: cancelling ends a run unsuccessfully")
 
     REQUIRE(seen.finishedCount == 1);
     CHECK(seen.finishedSuccess == 0);
-    REQUIRE_MESSAGE(!seen.any("stream:"), seen.joined());   // a cancelled run delivers nothing
+    REQUIRE_MESSAGE(!seen.any("stream:"), seen.joined());   // a canceled run delivers nothing
     CHECK(seen.snapshot().back() == std::string("finished:0"));
     CHECK(tmdq_run_running(run) == 0);
 }

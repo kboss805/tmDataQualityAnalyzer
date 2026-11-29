@@ -129,7 +129,7 @@ public sealed partial class PlotView : UserControl
     }
 
     // The legend lists the series shown of the metric in view, and is shown or not as the user chose: it depends on the
-    // series (their set, names, colours and visibility, and the lock axis's view, which all raise SeriesChanged) and on
+    // series (their set, names, colors and visibility, and the lock axis's view, which all raise SeriesChanged) and on
     // LegendVisible, and on neither the window nor the axes. A pan or a zoom step raises RangesChanged and CanZoomBack,
     // and rebuilt every row twice.
     private void OnPlotPropertyChanged(object? sender, PropertyChangedEventArgs e)

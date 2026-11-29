@@ -48,12 +48,12 @@ internal static class Frames
         return count;
     }
 
-    /// <summary>Pixels of <paramref name="area"/> drawn in <paramref name="colour"/> over a white background. An
-    /// antialiased line or glyph is the colour blended with white, so a pixel is counted when its departure from white
-    /// points the same way as the colour's (within a few degrees), not when it is the colour itself.</summary>
-    public static int Near(ILockedFramebuffer fb, Rect area, Color colour)
+    /// <summary>Pixels of <paramref name="area"/> drawn in <paramref name="color"/> over a white background. An
+    /// antialiased line or glyph is the color blended with white, so a pixel is counted when its departure from white
+    /// points the same way as the color's (within a few degrees), not when it is the color itself.</summary>
+    public static int Near(ILockedFramebuffer fb, Rect area, Color color)
     {
-        double cr = 255 - colour.R, cg = 255 - colour.G, cb = 255 - colour.B;
+        double cr = 255 - color.R, cg = 255 - color.G, cb = 255 - color.B;
         double cn = Math.Sqrt(cr * cr + cg * cg + cb * cb);
         int count = 0;
         for (int y = (int)area.Top; y < (int)area.Bottom; y++)

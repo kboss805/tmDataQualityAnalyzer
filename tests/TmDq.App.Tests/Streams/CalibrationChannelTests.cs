@@ -216,7 +216,7 @@ public sealed class CalibrationChannelTests
 
     // ---- one extraction at a time, the latest asked for -------------------------------------------------------------------
 
-    /// <summary>A run that goes on until it is cancelled or let finish, then cannot hand its result back (so the status says
+    /// <summary>A run that goes on until it is canceled or let finish, then cannot hand its result back (so the status says
     /// which run's result was shown): it notes each start, each cancel and each result asked for, and how many ran at once.</summary>
     private sealed class HeldRunner : ICalibrationRunner
     {
@@ -237,13 +237,13 @@ public sealed class CalibrationChannelTests
         {
             private readonly ManualResetEventSlim _go = new();
             public CalibrationRequest Request { get; } = request;
-            public bool Cancelled { get; private set; }
+            public bool Canceled { get; private set; }
             public bool ResultAsked { get; private set; }
             public bool IsRunning => true;
             public void Finish() => _go.Set();
             public void Cancel()
             {
-                Cancelled = true;
+                Canceled = true;
                 _go.Set();
             }
             public void Wait() => _go.Wait();
@@ -291,7 +291,7 @@ public sealed class CalibrationChannelTests
         vm.CalTimeIndex = 1;   // and another time channel before that one has started
         Task latest = vm.Extraction!;
 
-        Assert.True(runner.Runs[0].Cancelled);
+        Assert.True(runner.Runs[0].Canceled);
         await load;
         await runner.Started.Task;   // the run next started, once the first had stopped: the latest asked for, not the one between
         Assert.Equal(2, runner.Runs.Count);
@@ -300,7 +300,7 @@ public sealed class CalibrationChannelTests
         await latest;
 
         Assert.Equal(2, runner.Runs.Count);
-        Assert.False(runner.Runs[0].ResultAsked);   // the cancelled run's result was never read, nor shown
+        Assert.False(runner.Runs[0].ResultAsked);   // the canceled run's result was never read, nor shown
         Assert.Equal((CalibrationStatusKind.Fail, "✗ the result of run 1"), (vm.CalKind, vm.CalStatus));
         Assert.Equal(1, runner.MostAtOnce);          // the second started once the first had stopped
         Assert.Equal((2, 1, 0), (progress.Shown, progress.MostOpen, progress.Open));   // one progress dialog at a time, each closed

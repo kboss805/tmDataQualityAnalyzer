@@ -8,7 +8,7 @@
  * a source that starts earlier arrives or the earliest source goes, whether a new source overlaps what is
  * already loaded, and the order an imported CSV's streams are given.
  *
- * What stays with the plot is the *storage* and the presentation: how the samples are held, colours,
+ * What stays with the plot is the *storage* and the presentation: how the samples are held, colors,
  * visibility and axis ranges. These functions work on views of the caller's data and return values, so
  * they do not care how it is stored.
  */
@@ -44,7 +44,7 @@ struct StreamKey
 /// The key of the stream @p data came from.
 StreamKey streamKeyOf(const ProcessedStreamData& data);
 
-/// One series a processed stream yields, before the plot gives it colour, visibility and an id.
+/// One series a processed stream yields, before the plot gives it color, visibility and an id.
 struct SeriesSpec
 {
     MetricType  metricType = MetricType::SNR;
@@ -80,7 +80,7 @@ StreamSeries buildStreamSeries(const ProcessedStreamData& data, double baseAbsSe
  * Elapsed time is measured from the earliest absolute sample across every source, so the base has to move
  * when a source that starts earlier arrives (existing series shift right by the difference) and when the
  * source holding the earliest sample is removed (the rest shift left). It also knows the day and time of day
- * of the base, for labelling the axis.
+ * of the base, for labeling the axis.
  */
 class SeriesTimeBase
 {

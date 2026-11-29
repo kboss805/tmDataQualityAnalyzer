@@ -34,7 +34,7 @@ namespace TmDq.App.Tests;
 /// <summary>
 /// The user manual's figures, rendered from the application itself on the headless platform (plan step 4.9): each
 /// test sets up one scene from the committed recordings and shipped settings, checks what the manual's caption says
-/// about it (so a caption cannot outlive the behaviour it describes), and renders it. With TMDQ_MANUAL_FIGURES set
+/// about it (so a caption cannot outlive the behavior it describes), and renders it. With TMDQ_MANUAL_FIGURES set
 /// to a folder the figures are written there (eng\build_manual.ps1 does this); otherwise to a temporary
 /// folder, deleted after, so the suite still proves every figure can be made. The names are the ones the v2.x
 /// manual's hand captures had, which the manual's anchors place. The dark theme, which the application opens in, except
@@ -269,7 +269,7 @@ public sealed class ManualFiguresTests : IDisposable
         Shown(new MainWindow { DataContext = vm, Width = 1280, Height = 760 }, theme);
 
     /// <summary>What <paramref name="window"/> draws once every animation in it has run to its end: a chevron caught
-    /// half turned, or a check box between two colours, would make the figure differ from one capture to the next.
+    /// half turned, or a check box between two colors, would make the figure differ from one capture to the next.
     /// It is drawn again, time and frames apart (so it holds however the headless platform's animation clock counts),
     /// until two drawings in a row are the same. Not when <paramref name="settle"/> is false: the processing figure is
     /// captured from inside a run's progress report, where a wait would let the run finish (and the test go on)
@@ -694,7 +694,7 @@ public sealed class ManualFiguresTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task CustomizeViewItsReceiverTreeAndTheColourDialog()
+    public async Task CustomizeViewItsReceiverTreeAndTheColorDialog()
     {
         MainWindowViewModel lockVm = await PrnProcessed();
         var lockView = new CustomizeViewModel(lockVm.Plot, new NoPlotPrompts());

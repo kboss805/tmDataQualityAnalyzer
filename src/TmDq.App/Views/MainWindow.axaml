@@ -117,7 +117,7 @@
           </MenuFlyout>
         </Button.Flyout>
       </Button>
-      <!-- A ToggleButton, which the title bar's Button styles do not reach: it sets their size and centring itself. -->
+      <!-- A ToggleButton, which the title bar's Button styles do not reach: it sets their size and centering itself. -->
       <ToggleButton x:Name="SidebarButton" AutomationProperties.Name="Toggle sidebar" x:FieldModifier="public" Grid.Column="1" Width="30" Height="26" Padding="0"
                     VerticalAlignment="Center" Background="Transparent" BorderThickness="0" CornerRadius="{DynamicResource ControlCornerRadius}"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
@@ -136,8 +136,8 @@
     <!-- The hairline between the title bar and what is under it, as VS Code draws it. -->
     <Border x:Name="TitleBarLine" x:FieldModifier="public" DockPanel.Dock="Top" Height="1" Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
     <!-- The status bar under the log and the chart: one short sentence for the last thing that happened (Status), so that
-         there is an answer with the log hidden, in the chrome's colour under a hairline. A success, a warning or an error
-         is marked (a tick, a warning sign, a cross) in Fluent's status colour; what is under way is not. The sentence is the
+         there is an answer with the log hidden, in the chrome's color under a hairline. A success, a warning or an error
+         is marked (a tick, a warning sign, a cross) in Fluent's status color; what is under way is not. The sentence is the
          bar's alone: the log keeps every path and every stream, and the version is the log's first line and Help > About.
          The log sidebar on the left (v2.x's place and width), the chart beside it, flush, with no gap or border but the
          divider's hairline; the sidebar is the window's chrome and the chart the content, a shade lighter (as VS Code's

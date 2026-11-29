@@ -128,7 +128,7 @@ public sealed unsafe class CalibrationRun : IDisposable
 
     /// <summary>
     /// What the extraction found: a managed copy, valid after the run is disposed. Available once the run has
-    /// finished (the observer was told, or <see cref="Wait"/> returned); a cancelled or failed run still has a
+    /// finished (the observer was told, or <see cref="Wait"/> returned); a canceled or failed run still has a
     /// result, whose <see cref="CalibrationResult.Summary"/> and <see cref="CalibrationResult.Error"/> say why. The run is
     /// held open until the copy is done, so a Dispose on another thread meanwhile is carried out after it.
     /// </summary>
@@ -184,7 +184,7 @@ public sealed unsafe class CalibrationRun : IDisposable
 
     /// <summary>
     /// Cancels an extraction still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/> on
-    /// another thread keeps it open until it returns, so it is cancelled first. From one of the observer's own methods it
+    /// another thread keeps it open until it returns, so it is canceled first. From one of the observer's own methods it
     /// cannot wait for the thread it is on: it cancels, and the release is carried out, from another thread, as soon as that
     /// method has returned.
     /// </summary>

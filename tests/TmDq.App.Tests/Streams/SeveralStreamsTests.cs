@@ -22,7 +22,7 @@ namespace TmDq.App.Tests;
 [Collection(NativeCoreCollection.Name)]
 public sealed class SeveralStreamsTests
 {
-    /// <summary>The commonest colours in an area, for a failure message.</summary>
+    /// <summary>The commonest colors in an area, for a failure message.</summary>
     private static string Seen(ILockedFramebuffer fb, Rect area)
     {
         var counts = new System.Collections.Generic.Dictionary<uint, int>();
@@ -36,7 +36,7 @@ public sealed class SeveralStreamsTests
     }
 
     [AvaloniaFact]
-    public void EveryLockStreamIsDrawnInItsOwnColourOnOneTimeAxis()
+    public void EveryLockStreamIsDrawnInItsOwnColorOnOneTimeAxis()
     {
         // The first stream spans 0 to 10 s at 75 %, the second 5 to 20 s at 25 %: on one axis of 0 to 20 s the second
         // starts a quarter of the way in, in the second primary, and the first ends half way, in the first.
@@ -58,10 +58,10 @@ public sealed class SeveralStreamsTests
 
         using ILockedFramebuffer fb = Frames.Capture(window).Lock();
         Color first = PlotColors.StreamHues[0], second = PlotColors.StreamHues[1];
-        Assert.True(Frames.Near(fb, Band(y75, 0.05, 0.45), first) > 80, "the first stream, in the first colour, over its first half: " + Seen(fb, Band(y75, 0.05, 0.45)));
+        Assert.True(Frames.Near(fb, Band(y75, 0.05, 0.45), first) > 80, "the first stream, in the first color, over its first half: " + Seen(fb, Band(y75, 0.05, 0.45)));
         Assert.Equal(0, Frames.Near(fb, Band(y75, 0.55, 0.95), first));     // it ends at 10 s, half way
         Assert.Equal(0, Frames.Near(fb, Band(y75, 0.05, 0.45), second));
-        Assert.True(Frames.Near(fb, Band(y25, 0.30, 0.95), second) > 80, "the second stream, in the second colour, from a quarter in");
+        Assert.True(Frames.Near(fb, Band(y25, 0.30, 0.95), second) > 80, "the second stream, in the second color, from a quarter in");
         Assert.Equal(0, Frames.Near(fb, Band(y25, 0.02, 0.20), second));    // it starts at 5 s, a quarter of the way
         Assert.Equal(0, Frames.Near(fb, Band(y25, 0.30, 0.95), first));
         window.Close();

@@ -11,7 +11,7 @@ using TmDq.Core;
 
 namespace TmDq.App.Models.Templates;
 
-/// <summary>A series' name and colour, kept in a template so a batch run's series look as they did when it was saved.</summary>
+/// <summary>A series' name and color, kept in a template so a batch run's series look as they did when it was saved.</summary>
 /// <param name="ReceiverIndex">The receiver (1-based) for an SNR series, 0 otherwise.</param>
 /// <param name="ChannelIndex">The channel within the receiver for an SNR series, 0 otherwise.</param>
 public sealed record SeriesAppearance(MetricType Metric, int ReceiverIndex, int ChannelIndex, string Name, Color Color);
@@ -21,7 +21,7 @@ public sealed record TemplateEntry(StreamSetup Config, IReadOnlyList<SeriesAppea
 
 /// <summary>
 /// A processing template (US1.1): every row of one recording's Configure Streams, the
-/// time channel's place in its list, the byte order, and the series' names and colours. No file paths of recordings
+/// time channel's place in its list, the byte order, and the series' names and colors. No file paths of recordings
 /// and no calibration profiles, only what a calibration was extracted from.
 /// </summary>
 public sealed record ProcessingTemplate(string AppVersion, string Name, int TimeChannelIndex, bool SwapBytes,
@@ -172,7 +172,7 @@ public static class TemplateFile
             "AccumulatedMissedFrames" => MetricType.AccumulatedMissedFrames,
             _ => MetricType.Snr,
         };
-        // A colour is hex ("#aarrggbb", "#rrggbb") or a name; anything else reads as black, as v2.x read it.
+        // A color is hex ("#aarrggbb", "#rrggbb") or a name; anything else reads as black, as v2.x read it.
         Color color = Color.TryParse(Str(json, "color", ""), out Color c) ? c : Colors.Black;
         return new SeriesAppearance(metric, Int(json, "receiverIndex", 0), Int(json, "channelIndex", 0), Str(json, "name", ""), color);
     }

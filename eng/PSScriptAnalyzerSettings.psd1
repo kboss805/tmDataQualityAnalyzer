@@ -5,7 +5,7 @@
     Severity     = @('ParseError', 'Error', 'Warning')
 
     ExcludeRules = @(
-        # These are console scripts whose job is to tell the person running them what happened, in colour: Write-Host is the
+        # These are console scripts whose job is to tell the person running them what happened, in color: Write-Host is the
         # right call, not an output that should be capturable. (The scripts that return values do so with return.)
         'PSAvoidUsingWriteHost'
     )

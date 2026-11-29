@@ -8,7 +8,7 @@
  * worker dequeues and processes them. The queue is bounded so the reader blocks
  * when a worker falls behind, preventing the whole file from being buffered in RAM.
  *
- * Synchronisation is `std::mutex` / `std::condition_variable` over a `std::deque`.
+ * Synchronization is `std::mutex` / `std::condition_variable` over a `std::deque`.
  * `PacketItem::payload` is a shared, read-only `std::vector<uint8_t>`, so the reader
  * hands one packet to several queues for the price of a reference count
  * (see PacketPayload).

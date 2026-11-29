@@ -355,7 +355,7 @@ TEST_CASE("Abi: results are refused while a calibration runs and cancel ends it"
     CHECK(seen.finishedSuccess == 0);
     CHECK(tmdq_calibration_running(guard.handle) == 0);
     REQUIRE(tmdq_calibration_result(guard.handle, &info) == int(TMDQ_OK));
-    CHECK(std::string(info.summary_utf8) == std::string("Calibration extraction cancelled."));
+    CHECK(std::string(info.summary_utf8) == std::string("Calibration extraction canceled."));
     CHECK(std::string(info.error_utf8) == std::string());
 }
 

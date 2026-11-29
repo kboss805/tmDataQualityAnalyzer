@@ -74,14 +74,14 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
-    public async Task OpeningASecondRecordingLeavesTheColoursShownAndColoursTheNewOneAsItWouldBeAlone()
+    public async Task OpeningASecondRecordingLeavesTheColorsShownAndColorsTheNewOneAsItWouldBeAlone()
     {
         var alone = new MainWindowViewModel();
         await alone.LoadAsync(Second);
         var vm = new MainWindowViewModel();
         await vm.LoadAsync(Prn);
         PlotSeries first = Assert.Single(PlotFixtures.Locks(vm));
-        vm.Plot.RecolorSeries(first.Id, Avalonia.Media.Colors.Teal);   // as Customize View or a template recolours it
+        vm.Plot.RecolorSeries(first.Id, Avalonia.Media.Colors.Teal);   // as Customize View or a template recolors it
         int firstId = first.SourceId;
 
         await vm.LoadAsync(Second);
@@ -320,7 +320,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
-    public async Task ARecordingThatFailsToOpenOrIsCancelledLeavesTheWholePlotAsItWas()
+    public async Task ARecordingThatFailsToOpenOrIsCanceledLeavesTheWholePlotAsItWas()
     {
         string junk = TempFiles.NewPath("add-junk", ".ch10");
         File.WriteAllText(junk, "not a recording");
@@ -336,7 +336,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
             Assert.Equal((series, 1), (vm.Plot.Series.Count, vm.Sources.Count));
 
             cancel = true;
-            await vm.LoadAsync(Second);                     // Configure Streams cancelled
+            await vm.LoadAsync(Second);                     // Configure Streams canceled
             Assert.Equal((series, 1), (vm.Plot.Series.Count, vm.Sources.Count));
             Assert.Equal(NameOf(Prn), vm.Plot.Title);
         }
@@ -347,7 +347,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
-    public async Task ARunCancelledInTheProgressDialogLeavesTheWholePlotAsItWas()
+    public async Task ARunCanceledInTheProgressDialogLeavesTheWholePlotAsItWas()
     {
         bool cancelRun = false;
         var progress = new FakeProgressDialog { OnShow = run => { if (cancelRun) run.CancelCommand.Execute(null); } };
@@ -360,7 +360,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
         Assert.Equal((series, 1), (vm.Plot.Series.Count, vm.Sources.Count));
         Assert.Equal(NameOf(Prn), Assert.Single(vm.Plot.SourceList()).Label);
-        Assert.StartsWith("Cancelled.", vm.Status, System.StringComparison.Ordinal);
+        Assert.StartsWith("Canceled.", vm.Status, System.StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

@@ -491,7 +491,7 @@ public sealed class PhasedArrayImportTests
     }
 
     [Fact]
-    public async Task ALogJoinedToWhatIsShownLeavesItsColours()
+    public async Task ALogJoinedToWhatIsShownLeavesItsColors()
     {
         string first = WriteLog("first", Noon, 5), second = WriteLog("second", Noon.AddSeconds(2), 5);
         try

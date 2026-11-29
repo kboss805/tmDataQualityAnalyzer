@@ -17,7 +17,7 @@
 
 namespace stepplateaus {
 
-/// One flag per sample. Deliberately not `std::vector<bool>`: that specialisation is a
+/// One flag per sample. Deliberately not `std::vector<bool>`: that specialization is a
 /// bit-packed proxy container (no real references, no data()), which is a trap here
 /// rather than a saving.
 using Flags = std::vector<char>;

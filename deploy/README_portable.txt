@@ -18,4 +18,4 @@ Help > User Manual.
 
 Source code: https://github.com/kboss805/tmDataQualityAnalyzer
 License:     GPLv3 (see LICENSE.txt); the libraries it uses are listed, with
-             their licences, in THIRD-PARTY-NOTICES.txt.
+             their licenses, in THIRD-PARTY-NOTICES.txt.

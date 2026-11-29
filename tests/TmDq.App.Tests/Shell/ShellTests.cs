@@ -96,16 +96,16 @@ public sealed class ShellTests : IDisposable
                       (string)window.MaximizeButton.Content!, (string)window.CloseButton.Content!));
         Assert.All(new Control[] { window.MenuButton, window.SidebarButton, window.MinimizeButton, window.MaximizeButton, window.CloseButton },
                    b => Assert.Equal((30.0, 26.0), (b.Bounds.Width, b.Bounds.Height)));
-        // Each glyph is centred in its button: the sidebar toggle's sat in its top-left corner, its content stretched.
+        // Each glyph is centered in its button: the sidebar toggle's sat in its top-left corner, its content stretched.
         Assert.All(new Control[] { window.MenuButton, window.SidebarButton, window.MinimizeButton, window.MaximizeButton, window.CloseButton },
                    b =>
                    {
                        TextBlock glyph = b.GetVisualDescendants().OfType<TextBlock>().Single();
-                       Point centre = glyph.TranslatePoint(new Point(glyph.Bounds.Width / 2, glyph.Bounds.Height / 2), b)!.Value;
+                       Point center = glyph.TranslatePoint(new Point(glyph.Bounds.Width / 2, glyph.Bounds.Height / 2), b)!.Value;
                        Assert.True(glyph.Bounds.Width < b.Bounds.Width && glyph.Bounds.Height < b.Bounds.Height,
                                    $"{b.Name}'s glyph is {glyph.Bounds.Size}, the button {b.Bounds.Size}");
-                       Assert.InRange(centre.X, 14.0, 16.0);
-                       Assert.InRange(centre.Y, 12.0, 14.0);
+                       Assert.InRange(center.X, 14.0, 16.0);
+                       Assert.InRange(center.Y, 12.0, 14.0);
                    });
         Assert.Same(window.MainMenu, window.MenuButton.Flyout);
         window.Close();
@@ -352,7 +352,7 @@ public sealed class ShellTests : IDisposable
         int at400 = Lines();
 
         // Dragged by its divider. A minimum on the panel rather than the column kept it 400 wide in a narrower column,
-        // centred and cut off at both edges, its text wrapped as before.
+        // centered and cut off at both edges, its text wrapped as before.
         void Drag(double dx)
         {
             Point from = Frames.InWindow(window.Splitter, window).Center;
@@ -399,7 +399,7 @@ public sealed class ShellTests : IDisposable
         return ((ISolidColorBrush)b!).Color;
     }
 
-    /// <summary>The colour drawn at a point of a window's rendered frame.</summary>
+    /// <summary>The color drawn at a point of a window's rendered frame.</summary>
     private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
         Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
 
@@ -541,7 +541,7 @@ public sealed class ShellTests : IDisposable
             {
                 Color Inside(Control c) => DrawnAt(fb, Frames.InWindow(c, window).Left + 6, Frames.InWindow(c, window).Top + 4);
                 Assert.Equal(Color.Parse(dark ? "#313131" : "#FFFFFF"), Inside(input));                   // VS Code's inputs
-                Assert.Equal(Color.Parse(dark ? "#1F1F1F" : "#E5E5E5"), Inside(secondary));               // its secondary button: ghost, or grey
+                Assert.Equal(Color.Parse(dark ? "#1F1F1F" : "#E5E5E5"), Inside(secondary));               // its secondary button: ghost, or gray
                 Assert.Equal(Color.Parse(dark ? "#0078D4" : "#005FB8"), Inside(primary));                 // its accent
                 Color empty = DrawnAt(fb, Frames.InWindow(box, window).Left + 10, Frames.InWindow(box, window).Top + 11);
                 Assert.Equal(Color.Parse(dark ? "#313131" : "#FFFFFF"), empty);                       // its checkbox
@@ -634,7 +634,7 @@ public sealed class ShellTests : IDisposable
     [AvaloniaFact]
     public async Task ARecordingOrCsvDroppedOnTheWindowOpensAsRecentFilesOpensIt()
     {
-        (MainWindow window, MainWindowViewModel vm) = Show(new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Cancelled() }));
+        (MainWindow window, MainWindowViewModel vm) = Show(new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled() }));
         var at = new Point(600, 300);
         DragDropEffects offered = DragDropEffects.Move;
         window.AddHandler(DragDrop.DragOverEvent, (_, e) => offered = e.DragEffects, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -653,7 +653,7 @@ public sealed class ShellTests : IDisposable
         window.DragDrop(at, RawDragEventType.DragOver, await Files(window, notes, Prn), DragDropEffects.Copy, RawInputModifiers.None);
         Assert.Equal(DragDropEffects.Copy, offered);
         window.DragDrop(at, RawDragEventType.Drop, await Files(window, notes, Prn), DragDropEffects.Copy, RawInputModifiers.None);
-        await Until(() => vm.Status.StartsWith("Cancelled.", StringComparison.Ordinal), () => vm.Status);
+        await Until(() => vm.Status.StartsWith("Canceled.", StringComparison.Ordinal), () => vm.Status);
         Assert.Equal(new[] { Prn }, vm.RecentFiles);
 
         // An exported CSV is imported.
@@ -695,7 +695,7 @@ public sealed class ShellTests : IDisposable
     // ---- the themes ----------------------------------------------------------------------------------------------
 
     [AvaloniaFact]
-    public void EachThemeDrawsTheChartTheLegendTheChipsAndTheLogInItsColours()
+    public void EachThemeDrawsTheChartTheLegendTheChipsAndTheLogInItsColors()
     {
         NativeCore.EnsureLoaded();   // the plot's series are made through the core
         (MainWindow window, MainWindowViewModel vm) = Show();
@@ -732,7 +732,7 @@ public sealed class ShellTests : IDisposable
             Assert.Equal(Color.Parse(logBackground), ((ISolidColorBrush)log.Background!).Color);
             Assert.Equal(Color.Parse(chip), ((ISolidColorBrush)view.ResetChip.Background!).Color);
 
-            // Rows made in this theme are in its colours too.
+            // Rows made in this theme are in its colors too.
             vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
             vm.Plot.SetXViewByUser(0.2, 0.8);
             Dispatcher.UIThread.RunJobs();
@@ -745,7 +745,7 @@ public sealed class ShellTests : IDisposable
     [Fact]
     public void ThePalettesAreVsCodeModerns()
     {
-        // VS Code's Light Modern and Dark Modern, as numbers: the chart the editor's colour, its text and axes the editor's
+        // VS Code's Light Modern and Dark Modern, as numbers: the chart the editor's color, its text and axes the editor's
         // text, its title the links', its legend's border the inputs'.
         Assert.Equal(new[] { "#FFFFFFFF", "#FF3B3B3B", "#FFC8C8C8", "#FF005FB8", "#B9FFFFFF", "#FFCECECE", "#FF3B3B3B" }, Hex(ChartPalette.Light));
         Assert.Equal(new[] { "#FF1F1F1F", "#FFCCCCCC", "#FF3C3C3C", "#FF4DAAFC", "#B91F1F1F", "#FF3C3C3C", "#FFCCCCCC" }, Hex(ChartPalette.Dark));
@@ -761,7 +761,7 @@ public sealed class ShellTests : IDisposable
         ("LayerFillColorDefault", "#FFFFFFFF", "#FF1F1F1F"),               // the chart and every dialog: its editor
         ("CardBackgroundFillColorDefault", "#FFF8F8F8", "#FF202020"),      // its widgets: tooltips
         ("ControlFillColorDefault", "#FFFFFFFF", "#FF313131"),             // its inputs and dropdowns
-        ("ButtonFillColorDefault", "#FFE5E5E5", "#00000000"),              // its secondary button: grey, or ghost
+        ("ButtonFillColorDefault", "#FFE5E5E5", "#00000000"),              // its secondary button: gray, or ghost
         ("ButtonFillColorHover", "#FFCCCCCC", "#FF2B2B2B"),
         ("SubtleFillColorSecondary", "#38808080", "#38808080"),            // a subtle control under the pointer: the title bar's buttons
         ("ControlStrokeColorDefault", "#FFCECECE", "#FF3C3C3C"),           // an input's border
@@ -794,7 +794,7 @@ public sealed class ShellTests : IDisposable
             foreach ((string token, string light, string dark) in Tokens)
             {
                 string expected = which == 0 ? light : dark;
-                // The Color, and the Brush over it (resolved: a brush whose colour never arrived would read transparent).
+                // The Color, and the Brush over it (resolved: a brush whose color never arrived would read transparent).
                 Assert.Equal((token, theme.Key, expected), (token, theme.Key, Hex((Color)Resource(token, theme))));
                 Assert.Equal((token + "Brush", theme.Key, expected), (token + "Brush", theme.Key, Hex(((ISolidColorBrush)Resource(token + "Brush", theme)).Color)));
             }
@@ -833,7 +833,7 @@ public sealed class ShellTests : IDisposable
     [AvaloniaFact]
     public void EveryBrushFluentLooksItsControlsUpUnderIsAnAliasOfTheTokenForItsJob()
     {
-        // The brushes Fluent's controls, and our chips and loading label, are drawn with are never colours of their own:
+        // The brushes Fluent's controls, and our chips and loading label, are drawn with are never colors of their own:
         // each is its token's, in both themes, so a token changed changes them all and a control is on the token for its job.
         var aliases = new (string Token, string[] Brushes)[]
         {
@@ -929,7 +929,7 @@ public sealed class ShellTests : IDisposable
         Assert.Same(ChartPalette.Light, ChartPalette.For(null));
     }
 
-    // ---- The series colours the light theme draws darker ---------------------------------------------------------
+    // ---- The series colors the light theme draws darker ---------------------------------------------------------
 
     [Fact]
     public void TheLightThemeDrawsOnlyTheYellowOfThePrimariesDarkerAndTheDarkThemeNone()
@@ -958,7 +958,7 @@ public sealed class ShellTests : IDisposable
         foreach (Color primary in PlotColors.StreamHues)
         {
             // The levels a stream's first four channels take (PlotColors.Weakness): the combined channel, the other two, a fourth.
-            // Past them the shades of a hue are nearly one colour already, and darkening can make two of them one.
+            // Past them the shades of a hue are nearly one color already, and darkening can make two of them one.
             var shades = Enumerable.Range(0, 4).Select(level => PlotColors.Shade(primary, level)).ToList();
             var drawn = shades.Select(ChartPalette.Light.SeriesColor).ToList();
             Assert.All(drawn, c => Assert.True(ChartPalette.Contrast(c, Colors.White) >= ChartPalette.Light.MinSeriesContrast, $"{c} of {primary}"));

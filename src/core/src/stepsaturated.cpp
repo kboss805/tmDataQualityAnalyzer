@@ -102,7 +102,7 @@ bool buildDwellGrid(const std::vector<double>& deriv, double majorEdge, DwellGri
 /// directly: the median of its settled tail, between the two transitions
 /// that bound it. Only a gap of exactly one dwell qualifies (a wider one
 /// holds several steps that cannot be told apart), the value must fall
-/// between its measured neighbours, and railed dwells above the top
+/// between its measured neighbors, and railed dwells above the top
 /// measured step stay unresolved - there is nothing there to measure.
 void measureUnconfirmedDwells(const std::vector<double>& rawValues,
                              const std::vector<StepDefinition>& steps,
@@ -162,7 +162,7 @@ void measureUnconfirmedDwells(const std::vector<double>& rawValues,
         const double upper = std::max(raw_of_slot[below], raw_of_slot[above]);
         if (level <= lower || level >= upper)
         {
-            continue; // not between its neighbours: not a clean dwell, leave the hole
+            continue; // not between its neighbors: not a clean dwell, leave the hole
         }
         CalibrationPoint point;
         point.rawAvg = level;

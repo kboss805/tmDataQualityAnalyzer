@@ -4,7 +4,7 @@
  *
  * The library keeps global state it never locks: the table that hands out file handles (claimed
  * with a check-then-set, so two simultaneous opens can be given the same slot), the one-time
- * initialisation of that table, and the TMATS decoder's static pointers. Reading packets from a
+ * initialization of that table, and the TMATS decoder's static pointers. Reading packets from a
  * handle that is already open touches only that handle, so it needs no lock - which is why this
  * covers each reader's SETUP (open, time sync, TMATS read and decode) and its CLOSE, which gives the
  * slot back to that table (and marks it free before its last writes to it), and nothing in between.

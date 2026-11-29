@@ -89,7 +89,7 @@
     {
       "id": "B8",
       "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
-      "old": "                cancelled = true;\n",
+      "old": "                canceled = true;\n",
       "new": "",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "caught",
@@ -98,20 +98,20 @@
     {
       "id": "B9",
       "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
-      "old": "$\"Batch {(cancelled ? \"cancelled\" : \"complete\")}: {processed}",
+      "old": "$\"Batch {(canceled ? \"canceled\" : \"complete\")}: {processed}",
       "new": "$\"Batch {(\"complete\")}: {processed}",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "caught",
-      "note": "a cancelled batch reads as complete"
+      "note": "a canceled batch reads as complete"
     },
     {
       "id": "B10",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "            if (result.Cancelled) Log.Warning(result.Summary);",
-      "new": "            if (result.Cancelled && false) Log.Warning(result.Summary);",
+      "old": "            if (result.Canceled) Log.Warning(result.Summary);",
+      "new": "            if (result.Canceled && false) Log.Warning(result.Summary);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "caught",
-      "note": "a cancelled batch is logged as a success"
+      "note": "a canceled batch is logged as a success"
     },
     {
       "id": "B11",

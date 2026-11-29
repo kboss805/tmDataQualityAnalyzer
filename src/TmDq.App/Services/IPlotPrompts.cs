@@ -26,7 +26,7 @@ public interface IPlotPrompts
     /// null when the user cancels.</summary>
     Task<int?> ChooseAsync(string title, string label, IReadOnlyList<string> choices, int selected);
 
-    /// <summary>A colour, starting as <paramref name="initial"/>.</summary>
+    /// <summary>A color, starting as <paramref name="initial"/>.</summary>
     Task<Color?> PickColorAsync(Color initial);
 
     /// <summary>The Customize View dialog over <paramref name="customize"/>: true for OK, false for Cancel.</summary>

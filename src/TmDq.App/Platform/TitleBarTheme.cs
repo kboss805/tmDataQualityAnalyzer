@@ -61,7 +61,7 @@ public static class TitleBarTheme
 
     private static void Follow(Window window, Func<Window, IntPtr?> handleOf, bool redraw)
     {
-        // The main window has no system title bar to colour: it draws its own.
+        // The main window has no system title bar to color: it draws its own.
         if (window.ExtendClientAreaToDecorationsHint) return;
         if (handleOf(window) is { } handle) Apply(handle, window.ActualThemeVariant == ThemeVariant.Dark, redraw);
     }

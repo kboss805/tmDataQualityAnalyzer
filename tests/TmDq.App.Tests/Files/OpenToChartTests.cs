@@ -299,8 +299,8 @@ public sealed class OpenToChartTests
         Rect area = Frames.InWindow(chart, window);
         Rect plot = new Rect(area.X + chart.PlotArea.X + 2, area.Y + chart.PlotArea.Y + 2, chart.PlotArea.Width - 4, chart.PlotArea.Height - 4);
 
-        // The series are drawn in colour; the grid, the axes and the background are greys.
-        static int Coloured(ILockedFramebuffer fb, Rect r)
+        // The series are drawn in color; the grid, the axes and the background are grays.
+        static int Colored(ILockedFramebuffer fb, Rect r)
         {
             int n = 0;
             for (int y = (int)r.Top; y < (int)r.Bottom; y++)
@@ -314,7 +314,7 @@ public sealed class OpenToChartTests
         }
         int before;
         using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
-            before = Coloured(fb, plot);
+            before = Colored(fb, plot);
 
         await vm.LoadAsync(Prn);
         Dispatcher.UIThread.RunJobs();
@@ -322,7 +322,7 @@ public sealed class OpenToChartTests
         Assert.Equal("prn_testfile, sample", vm.Plot.Title);
         int after;
         using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
-            after = Coloured(fb, plot);
+            after = Colored(fb, plot);
 
         // An empty chart is its grid with nothing plotted; 116 points across the plot are a line hundreds of pixels long.
         Assert.Equal(0, before);

@@ -8,16 +8,16 @@ namespace TmDq.App.Services;
 /// without a file dialog.</summary>
 public interface ITemplateFilePicker
 {
-    /// <summary>The template to apply, or null if the user cancelled.</summary>
+    /// <summary>The template to apply, or null if the user canceled.</summary>
     Task<string?> OpenTemplateAsync(string? folder);
 
-    /// <summary>Where to save a template, or null if the user cancelled.</summary>
+    /// <summary>Where to save a template, or null if the user canceled.</summary>
     Task<string?> SaveTemplateAsync(string? folder);
 
-    /// <summary>The recordings to run a template over (several at once), or an empty list if the user cancelled.</summary>
+    /// <summary>The recordings to run a template over (several at once), or an empty list if the user canceled.</summary>
     Task<IReadOnlyList<string>> OpenRecordingsAsync(string? folder);
 
-    /// <summary>The folder chosen for a batch's per-file export, or null if the user cancelled.</summary>
+    /// <summary>The folder chosen for a batch's per-file export, or null if the user canceled.</summary>
     Task<string?> PickFolderAsync(string? folder);
 }
 
@@ -27,6 +27,6 @@ public interface ITemplateDialogs
     /// <summary>Shows the batch confirmation; returns when it closes (<see cref="DialogViewModel.Accepted"/> says how).</summary>
     Task ConfirmBatchAsync(BatchApplyViewModel vm);
 
-    /// <summary>Which of <paramref name="choices"/> to capture a template from; null if the user cancelled.</summary>
+    /// <summary>Which of <paramref name="choices"/> to capture a template from; null if the user canceled.</summary>
     Task<int?> ChooseSourceAsync(IReadOnlyList<string> choices);
 }
