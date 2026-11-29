@@ -377,6 +377,18 @@
       ],
       "expect": "caught",
       "note": "a receiver's name is not read from the template file"
+    },
+    {
+      "id": "R30",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "\"The log's recording time ('\" + fileName + \"') does not overlap",
+      "new": "\"The log's recording time ('\" + \"') does not overlap",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "the warning about a log that does not overlap does not say which file"
     }
   ]
 }

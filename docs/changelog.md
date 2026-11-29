@@ -82,6 +82,15 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   back; the arriving source not kept): all CAUGHT. **Baseline moved:** the app suite is two tests more, 948 passed / 0 failed,
   `Total: 982` with the 34 not run.
 
+- **The warning for an imported CSV that does not overlap the plot names the file, as a recording's does.** Found by the sweep
+  after v3.6.1 and decided by the user (who left the recording's own wording, v2.14.2's, as it is): a processed recording that
+  does not overlap what is loaded says "The most recently added source's recording time ('file.ch10') does not overlap...", and an
+  imported CSV said "The log's recording time does not overlap..." with no file, so with several files added in a row the log did
+  not say which one. It now reads "The log's recording time ('file.csv') does not overlap the data already shown. They will share
+  one time axis with a large gap between them." (`PlotViewModel.ShowCsv` is given the file's name by `LoadCsv` and
+  `LoadCsvAsync`). **Checked:** `PhasedArrayImportTests.ALogThatDoesNotOverlapWhatIsShownIsSaidSoAndStillAdded` asserts the
+  sentence with the second file's name; mutant R30 (`phased-array-import.json`, the name left out): CAUGHT. No baseline moved.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

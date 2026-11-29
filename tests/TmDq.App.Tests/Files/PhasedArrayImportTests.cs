@@ -513,7 +513,8 @@ public sealed class PhasedArrayImportTests
             await vm.ImportCsvAsync(second);
 
             Assert.Equal(12, vm.Plot.Series.Count);
-            Assert.Equal("The log's recording time does not overlap the data already shown. " +
+            // The file that does not overlap is named, as a recording's is.
+            Assert.Equal("The log's recording time ('" + Path.GetFileName(second) + "') does not overlap the data already shown. " +
                          "They will share one time axis with a large gap between them.", Assert.Single(warnings));
             Assert.Equal(86400.0, vm.Plot.Series[6].X[0], 6);
         }

@@ -267,7 +267,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public bool LoadCsv(string path, string? sourceLabel = null, bool add = false)
     {
         if (PlotCsv.Parse(path) is not { } parsed) return false;
-        ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add);
+        ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add, System.IO.Path.GetFileName(path));
         return true;
     }
 
@@ -282,7 +282,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         try
         {
             if (await Task.Run(() => PlotCsv.Parse(path)) is not { } parsed) return CsvLoad.Failed;
-            ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add);
+            ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add, System.IO.Path.GetFileName(path));
             return CsvLoad.Loaded;
         }
         finally
@@ -294,8 +294,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Shows a parsed CSV as a run's series would be shown (<see cref="PlotCsv.Series"/>), with the clock from the
     /// file; then a warning for any rows skipped, since a partly loaded file must not pass for a whole one.
+    /// <paramref name="fileName"/> is what a warning about the file calls it.
     /// </summary>
-    private void ShowCsv(CsvData data, CsvKind kind, string? sourceLabel, bool add)
+    private void ShowCsv(CsvData data, CsvKind kind, string? sourceLabel, bool add, string fileName)
     {
         // An antenna's log is always added to what the plot shows, to be compared with it (US10.0); any other CSV is when the
         // caller asks (the main window does, whenever the plot holds something); without, the file is the plot's only recording.
@@ -314,7 +315,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             double end = SpanOf(_series);
             if (start > end || start + data.XMax < 0.0)
             {
-                Warning?.Invoke(this, "The log's recording time does not overlap the data already shown. " +
+                // The file named, as a recording that does not overlap is (MainWindowViewModel: NonOverlappingSource).
+                Warning?.Invoke(this, "The log's recording time ('" + fileName + "') does not overlap the data already shown. " +
                                       "They will share one time axis with a large gap between them.");
             }
             if (start < 0.0)
