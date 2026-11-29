@@ -903,7 +903,9 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
 - **The manuals**: `eng\build_manual.ps1` renders the figures from the app (`ManualFiguresTests`) and embeds them.
   `ManualFiguresTests` writes `docs\manual_images\rendered-version.txt` (the rendering application's version) beside the
   figures, because the log in four of them names the version, and `eng\check_release_consistency.ps1` fails when it is not
-  `AppVersion`: a version bump needs a full render, never `-NoCapture`.
+  `AppVersion`: a version bump needs a full render, never `-NoCapture`. A change to what a manual says or shows updates its
+  prose and re-renders its figures in the same PR; `cut-release`'s Step 0 then reads every figure beside its caption and
+  traces each user-visible change into the manual before a release, because a caption cannot say everything a picture shows.
 - **The release**: `deploy\build_package.ps1` (single-file publish, signing, the portable ZIP, the
   MSI and the symbols ZIP); `.claude/skills/cut-release` is the procedure. The symbols ZIP
   (`tmDataQualityAnalyzer-vX.Y.Z_symbols.zip`: `tmDataQualityAnalyzer.pdb`, `TmDq.Core.pdb`, `tmdq_core.pdb`) is not shipped to
