@@ -1,3 +1,37 @@
+tmDataQualityAnalyzer v3.6.1 - What's New
+=================================
+
+  Installing over v3.6.0 (or v3.5.x) replaces it and keeps your settings
+  files and window preferences. Choose the same "for all users" or "only
+  for me" as you did before, so that it is replaced rather than installed
+  beside. If you have a version older than v3.5.0 installed with its
+  setup.exe, please read the v3.5.0 notes below.
+
+  Fixed:
+
+  - Importing a file (an exported CSV or an antenna's log) while you are
+    zoomed in now keeps Zoom Back and the readout's pin, as opening a
+    recording does. They used to be forgotten. If the imported data starts
+    earlier than what the plot showed, the time axis starts earlier too and
+    the levels Zoom Back would return to are forgotten, as before.
+
+  Changed:
+
+  - The application, its tips and its user manual are written in American
+    English throughout. Reset Colors... now asks about "color".
+
+  Improved:
+
+  - The user manual has a picture of the right-click menu with Customize
+    View opened (Manual Override..., Auto Color, Reset Colors...), says to
+    choose Customize View > Manual Override..., places the Stream name box
+    where it is (beside the stream list), and says that adding data while
+    zoomed in keeps the window. Two figure names were misspelled; they are
+    corrected.
+
+  Everything else is as in v3.6.0, below.
+
+
 tmDataQualityAnalyzer v3.6.0 - What's New
 =================================
 

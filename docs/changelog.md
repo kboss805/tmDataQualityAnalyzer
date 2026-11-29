@@ -10,7 +10,11 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
+
+The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling
+made American (#430), the manual's figures and words checked against what v3.6.0 changed (#431), and the repository's
+housekeeping (#428, #432). One behavior fixed, one word changed; nothing in the processing core.
 
 - **GitHub's language bar counts the code, not the manual.** The compiled-in manual (`assets/usermanual.html`, 2.9 MB with its
   figures inlined) outweighed the C++ and C# together, so GitHub showed the repository as mostly HTML. `.gitattributes` now
