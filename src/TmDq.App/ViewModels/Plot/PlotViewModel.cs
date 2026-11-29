@@ -199,9 +199,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         // Only the stream just added is coloured: the others keep the colours they have, which the user, Customize View or a
         // template may have given them (a batch's earlier files, a recording added beside another).
         PlotColors.Assign(added, _lockColours);
-        ComputeSnrRange();
-        SeriesChanged?.Invoke(this, EventArgs.Empty);
-        RangesChanged?.Invoke(this, EventArgs.Empty);
+        CommitAppearance();
         OnPropertyChanged(nameof(HasData));
     }
 
@@ -217,9 +215,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _window.ClearHistory();
         _lockColours.Clear();
         PlotColors.Assign(_series, _lockColours);
-        ComputeSnrRange();
-        SeriesChanged?.Invoke(this, EventArgs.Empty);
-        RangesChanged?.Invoke(this, EventArgs.Empty);
+        CommitAppearance();
         OnPropertyChanged(nameof(HasData));
     }
 
@@ -254,7 +250,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     private (List<CsvColumn> Columns, TimeBaseInfo Clock) CsvSnapshot(int sourceId) =>
-        (PlotCsv.Columns(_series, sourceId), _timeBase?.Info ?? new TimeBaseInfo(0, 0.0, 0.0));
+        (PlotCsv.Columns(_series, sourceId), Clock);
 
     /// <summary>Whether a CSV is being read for the plot (the "Loading..." overlay).</summary>
     public bool IsLoading
@@ -307,8 +303,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _timeBase ??= new TimeBase();
         int? sourceId = null;
         Dictionary<int, int>? sourceMap = null;
-        double shift = 0.0;
-        double moved = 0.0;   // how much later what was shown now sits, when the file starts before it
+        double startAt = 0.0;   // where the file's first sample sits on the elapsed axis, when it is added
+        double moved = 0.0;     // how much later what was shown now sits, when the file starts before it
         if (added)
         {
             // By the clock, as the axis labels it (day of year and time of day): the log's first sample comes this many
@@ -330,7 +326,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
                 _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);
                 start = 0.0;
             }
-            shift = start;
+            startAt = start;
             int first = Sources.NextId;
             if (kind == CsvKind.PhasedArrayAntenna)
             {
@@ -359,9 +355,12 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);
             _clockOnly = true;   // the file has a clock and no absolute time
         }
-        _window.ClearHistory();
-        _readoutSeriesId = null;
-        List<PlotSeries> imported = PlotCsv.Series(data, _lockAxisView, ref _nextId, kind, sourceId, shift, sourceMap);
+        // Added beside what was shown, the zoom history and the readout's pin are kept, as a run's are (AddStream): the series the
+        // pin names are still there, and the history is cleared only when elapsed zero moved, which leaves its views `moved` too early.
+        // A file that replaces the plot leaves nothing for either to refer to.
+        if (!added || moved > 0.0) _window.ClearHistory();
+        if (!added) _readoutSeriesId = null;
+        List<PlotSeries> imported = PlotCsv.Series(data, _lockAxisView, ref _nextId, kind, sourceId, startAt, sourceMap);
         ShowOnlyTheCombinedChannels(imported);   // as a run's are: the rest are a click away in Customize View
         _series.AddRange(imported);
         // A file of one recording is named for it in Plot File and Remove File; one that holds several (a batch's export) keeps "Source N".
@@ -369,10 +368,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         // Added beside what was shown, a window the user zoomed to stays on its times; a file that replaces the plot shows its span.
         if (added) _window.ShowAdded(SpanOf(_series), moved);
         else _window.ShowSpan(data.XMax);
-        PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colours
-        ComputeSnrRange();
-        SeriesChanged?.Invoke(this, EventArgs.Empty);
-        RangesChanged?.Invoke(this, EventArgs.Empty);
+        PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colors
+        CommitAppearance();
         OnPropertyChanged(nameof(HasData));
         if (data.SkippedRows > 0)
             Warning?.Invoke(this, string.Create(CultureInfo.InvariantCulture,
@@ -550,8 +547,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Whether a series of <paramref name="metric"/> is shown when it arrives: the left-axis metrics are shown
-    /// one at a time, by the view.</summary>
+    /// <summary>Whether a series of <paramref name="metric"/> belongs to <paramref name="view"/>: the left-axis metrics are shown
+    /// one at a time, by the view (when a series arrives, in the legend, in Customize View and when the view is switched), and a
+    /// Receiver SNR series, which is on the right axis, belongs to every view.</summary>
     internal static bool ShownInView(MetricType metric, LockAxisView view) => metric switch
     {
         MetricType.FrameSyncLock => view == LockAxisView.LockPercent,
@@ -681,14 +679,12 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         LockAxisView old = _lockAxisView;
         _lockAxisView = view;
         _leftMaxOverride = null;
-        static bool Matches(MetricType m, LockAxisView v) =>
-            v == LockAxisView.LockPercent ? m == MetricType.FrameSyncLock : m == MetricType.AccumulatedMissedFrames;
         // By recording and stream: two recordings' CH 1 are two streams, each shown or hidden on its own.
         var selected = new Dictionary<(int Source, int Stream), bool>();
         foreach (PlotSeries s in _series)
-            if (Matches(s.Metric, old)) selected[(s.SourceId, s.StreamOrder)] = s.Visible;
+            if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[(s.SourceId, s.StreamOrder)] = s.Visible;
         foreach (PlotSeries s in _series)
-            if (s.IsLeftAxis) s.Visible = Matches(s.Metric, view) && selected.GetValueOrDefault((s.SourceId, s.StreamOrder), true);
+            if (s.IsLeftAxis) s.Visible = ShownInView(s.Metric, view) && selected.GetValueOrDefault((s.SourceId, s.StreamOrder), true);
         SeriesChanged?.Invoke(this, EventArgs.Empty);
         RangesChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(LockAxisView));
@@ -710,7 +706,6 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public (double Lower, double Upper)? WindowZoomedAbout(double anchorSeconds, double factor) =>
         _window.ZoomedAbout(anchorSeconds, factor);
 
-
     public void ZoomBack() => _window.Back();
 
     /// <summary>The whole recording again; the zoom history goes with it.</summary>
@@ -725,12 +720,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>The clock time of x = 0, in seconds after midnight: where the time ticks are snapped.</summary>
     public double TimeOrigin => _timeBase?.Info.BaseTimeOffset ?? 0.0;
 
+    /// <summary>The plot's clock: day and time of day of x = 0, all zero while there is no time base.</summary>
+    private TimeBaseInfo Clock => _timeBase?.Info ?? new TimeBaseInfo(0, 0.0, 0.0);
+
     /// <summary>An elapsed time as the X axis labels it, DDD:HH:MM:SS.</summary>
-    public string FormatTime(double elapsed)
-    {
-        TimeBaseInfo b = _timeBase?.Info ?? new TimeBaseInfo(0, 0.0, 0.0);
-        return ClockTime.Format(b.BaseDay, b.BaseTimeOffset, elapsed);
-    }
+    public string FormatTime(double elapsed) => ClockTime.Format(Clock.BaseDay, Clock.BaseTimeOffset, elapsed);
 
     // ---- the readout --------------------------------------------------------------------------------------------
 
@@ -820,8 +814,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             int.TryParse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
                          CultureInfo.InvariantCulture, out int v) ? v : 0;
         double entered = Field(parts[0]) * 86400.0 + Field(parts[1]) * 3600.0 + Field(parts[2]) * 60.0 + Field(parts[3]);
-        TimeBaseInfo b = _timeBase?.Info ?? new TimeBaseInfo(0, 0.0, 0.0);
-        return entered - (b.BaseDay * 86400.0 + b.BaseTimeOffset);
+        return entered - (Clock.BaseDay * 86400.0 + Clock.BaseTimeOffset);
     }
 
     /// <summary>The rows the legends list: each series shown, of the left-axis metric in view, in plot order. A Receiver SNR
@@ -832,8 +825,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         foreach (PlotSeries s in _series)
         {
             if (!EffectiveVisible(s)) continue;
-            if (s.Metric == MetricType.FrameSyncLock && _lockAxisView != LockAxisView.LockPercent) continue;
-            if (s.Metric == MetricType.AccumulatedMissedFrames && _lockAxisView != LockAxisView.MissedFrames) continue;
+            if (!ShownInView(s.Metric, _lockAxisView)) continue;
             entries.Add(new LegendEntry(s.Id, LegendLabel(s), s.Name, s.Color, s.Dotted, s.Strong, s.Metric == MetricType.Snr));
         }
         return entries;
@@ -1039,7 +1031,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (s is not null) s.Visible = visible;
     }
 
-    /// <summary>One refresh after a batch of quiet edits: the SNR range again, then the chart and the legend.</summary>
+    /// <summary>One refresh after a batch of quiet edits, and the end of every change to the series (a run, an import, a plot
+    /// set): the SNR range again, then the chart and the legend.</summary>
     public void CommitAppearance()
     {
         ComputeSnrRange();

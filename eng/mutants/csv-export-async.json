@@ -68,7 +68,7 @@
     {
       "id": "SA1",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "ExportViewModel.DefaultPaths(_lastExportFolder ?? LastFolder ?? _appRoot, Plot.Title);",
+      "old": "ExportViewModel.DefaultPaths(LastExportFolder ?? LastFolder ?? _appRoot, Plot.Title);",
       "new": "ExportViewModel.DefaultPaths(LastFolder ?? _appRoot, Plot.Title);",
       "expect": "caught",
       "note": "Export forgets the folder it last wrote to and opens in the folder last opened from"

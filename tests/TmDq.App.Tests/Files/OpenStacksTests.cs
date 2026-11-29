@@ -37,6 +37,23 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     private static string NameOf(string path) => MainWindowViewModel.BaseName(Path.GetFileName(path));
 
     [AvaloniaFact]
+    public async Task AStreamAddedByARunTellsTheChartAndTheLegendThePlotChanged()
+    {
+        var vm = new MainWindowViewModel();
+        // Only the notices raised with the stream's series already on the plot count: the run starts by clearing the plot, which
+        // tells the chart too, and that says nothing about the series that arrive.
+        int seriesTold = 0, rangesTold = 0;
+        vm.Plot.SeriesChanged += (_, _) => seriesTold += vm.Plot.HasData ? 1 : 0;
+        vm.Plot.RangesChanged += (_, _) => rangesTold += vm.Plot.HasData ? 1 : 0;
+
+        await vm.LoadAsync(Prn);
+
+        Assert.True(vm.Plot.HasData);
+        Assert.True(seriesTold > 0, "the chart and the legend were not told the series arrived");
+        Assert.True(rangesTold > 0, "the chart was not told the ranges changed when the series arrived");
+    }
+
+    [AvaloniaFact]
     public async Task OpeningASecondRecordingKeepsTheOneOnThePlotAndAddsTheNewBesideIt()
     {
         var vm = new MainWindowViewModel();

@@ -52,8 +52,6 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     // The recording the last run read, which a "does not overlap" warning names: set where every run goes (RunWithDialogAsync),
     // Open and a batch alike, so no caller has to remember it.
     private string _lastRunFile = string.Empty;
-    // The folder Export last wrote to, for this session only (not a preference): the next Export starts there.
-    private string? _lastExportFolder;
     private List<MenuChoice>? _recentMenu;
     private string _status = "Open a Chapter 10 recording.";
     private LogLevel _statusLevel = LogLevel.Info;
@@ -361,13 +359,13 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    /// <summary>The folder Export last wrote a file to in this session; null until it has. Not kept between sessions. Public for
-    /// the tests, which have no other way to see it: Export reads the field.</summary>
-    public string? LastExportFolder => _lastExportFolder;
+    /// <summary>The folder Export last wrote a file to in this session, where the next Export starts; null until it has. A
+    /// session's memory, not a preference: it is not kept between sessions.</summary>
+    public string? LastExportFolder { get; private set; }
 
     private async Task ExportAsync()
     {
-        (string image, string data, string log) = ExportViewModel.DefaultPaths(_lastExportFolder ?? LastFolder ?? _appRoot, Plot.Title);
+        (string image, string data, string log) = ExportViewModel.DefaultPaths(LastExportFolder ?? LastFolder ?? _appRoot, Plot.Title);
         var choice = new ExportViewModel(image, data, log, _files, Plot.HasExportableData);
         await _exportDialog!.ShowAsync(choice);
         if (choice.Accepted) await ExportAsync(choice);
@@ -387,7 +385,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         try
         {
             string? written = await _export.WriteAsync(choice);
-            if (written is not null) _lastExportFolder = Path.GetDirectoryName(Path.GetFullPath(written));
+            if (written is not null) LastExportFolder = Path.GetDirectoryName(Path.GetFullPath(written));
         }
         finally
         {

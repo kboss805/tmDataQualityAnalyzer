@@ -255,10 +255,10 @@
     {
       "id": "SA8",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "    public bool IsRenamed => CanRename && Name.Trim() is { Length: > 0 } n && n != _originalName;",
-      "new": "    public bool IsRenamed => CanRename && Name.Trim() is { } n && n != _originalName;",
+      "old": "    public bool IsRenamed => CanRename && Name.Trim() is { Length: > 0 } given && given != _originalName;",
+      "new": "    public bool IsRenamed => CanRename && Name.Trim() is { } given && given != _originalName;",
       "expect": "caught",
-      "note": "an emptied name box counts as a rename"
+      "note": "an emptied name box counts as a rename (a recording's SNR stream's, or an antenna stream's: both groups share this line)"
     },
     {
       "id": "SA9",

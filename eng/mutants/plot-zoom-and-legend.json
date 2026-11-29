@@ -255,8 +255,8 @@
     {
       "id": "SA13",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        foreach (PlotSeries s in _series)\n        {\n            if (!EffectiveVisible(s)) continue;\n            if (s.Metric == MetricType.FrameSyncLock && _lockAxisView != LockAxisView.LockPercent) continue;",
-      "new": "        foreach (PlotSeries s in _series.OrderBy(x => LegendLabel(x), StringComparer.Ordinal))\n        {\n            if (!EffectiveVisible(s)) continue;\n            if (s.Metric == MetricType.FrameSyncLock && _lockAxisView != LockAxisView.LockPercent) continue;",
+      "old": "        foreach (PlotSeries s in _series)\n        {\n            if (!EffectiveVisible(s)) continue;\n            if (!ShownInView(s.Metric, _lockAxisView)) continue;",
+      "new": "        foreach (PlotSeries s in _series.OrderBy(x => LegendLabel(x), StringComparer.Ordinal))\n        {\n            if (!EffectiveVisible(s)) continue;\n            if (!ShownInView(s.Metric, _lockAxisView)) continue;",
       "expect": "caught",
       "note": "the legend is put in name order: a renamed stream moves from its recording's place"
     },
@@ -343,6 +343,108 @@
       ],
       "expect": "caught",
       "note": "a log that starts earlier leaves the kept window on other times"
+    },
+    {
+      "id": "KZ7",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "if (!added || moved > 0.0) _window.ClearHistory();",
+      "new": "_window.ClearHistory();",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "an import added beside what is shown loses the zoom history (Zoom Back) as if it had replaced the plot"
+    },
+    {
+      "id": "KZ8",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "if (!added || moved > 0.0) _window.ClearHistory();",
+      "new": "if (!added) _window.ClearHistory();",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "a log added before everything shown keeps a history whose views are now too early, so Zoom Back lands off"
+    },
+    {
+      "id": "KZ9",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (!added) _readoutSeriesId = null;",
+      "new": "        _readoutSeriesId = null;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "an import added beside what is shown drops the readout's pin on a series that is still there"
+    },
+    {
+      "id": "RF1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colors\n        CommitAppearance();\n",
+      "new": "        PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colors\n",
+      "args": [
+        "-stopOnFail",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.ChartPlotStateTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "an imported CSV leaves the SNR range, the chart and the legend as they were"
+    },
+    {
+      "id": "RF2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        PlotColors.Assign(added, _lockColours);\n        CommitAppearance();\n",
+      "new": "        PlotColors.Assign(added, _lockColours);\n",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.OpenStacksTests"],
+      "expect": "caught",
+      "note": "a stream added by a run leaves the SNR range, the chart and the legend as they were"
+    },
+    {
+      "id": "RF3",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        PlotColors.Assign(_series, _lockColours);\n        CommitAppearance();\n        OnPropertyChanged(nameof(HasData));",
+      "new": "        PlotColors.Assign(_series, _lockColours);\n        OnPropertyChanged(nameof(HasData));",
+      "args": [
+        "-stopOnFail",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.ChartPlotStateTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "SetSeries leaves the SNR range, the chart and the legend as they were"
+    },
+    {
+      "id": "CK1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "private TimeBaseInfo Clock => _timeBase?.Info ?? new TimeBaseInfo(0, 0.0, 0.0);",
+      "new": "private TimeBaseInfo Clock => _timeBase?.Info ?? new TimeBaseInfo(1, 0.0, 0.0);",
+      "args": [
+        "-stopOnFail",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.ChartPlotStateTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "a plot with no time base reads its axis as day 1, not day 0"
     }
   ]
 }

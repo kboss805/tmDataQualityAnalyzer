@@ -334,6 +334,40 @@ public sealed class PhasedArrayImportTests
     }
 
     [Fact]
+    public async Task ALogAddedWhileZoomedInKeepsZoomBackAndTheReadoutPin()
+    {
+        string first = WriteLog("keep-first", Noon, 60);                     // 19:00:00 to 19:00:59
+        string later = WriteLog("keep-later", Noon.AddSeconds(10), 10);       // inside it: elapsed zero stays
+        string earlier = WriteLog("keep-earlier", Noon.AddSeconds(-30), 10);  // before it: everything moves 30 s later
+        try
+        {
+            (MainWindowViewModel vm, _) = NewWindow();
+            await vm.ImportCsvAsync(first);
+            vm.Plot.ApplyBandZoom(10.0, 20.0);   // a discrete zoom: Zoom Back returns to the whole span
+            int pinned = vm.Plot.Series[0].Id;
+            vm.Plot.ReadoutSeriesId = pinned;
+            Assert.True(vm.Plot.CanZoomBack);
+
+            // Added inside what is shown: nothing moved, so the way back and the pin are as they were (a run keeps them too).
+            await vm.ImportCsvAsync(later);
+            Assert.True(vm.Plot.CanZoomBack);
+            Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
+
+            // Added before it: elapsed zero moved, and the history's views are 30 s too early to go back to, so it goes; the
+            // series the pin names are still there.
+            await vm.ImportCsvAsync(earlier);
+            Assert.False(vm.Plot.CanZoomBack);
+            Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
+        }
+        finally
+        {
+            TempFiles.Delete(first);
+            TempFiles.Delete(later);
+            TempFiles.Delete(earlier);
+        }
+    }
+
+    [Fact]
     public async Task ALogAddedWhileZoomedInKeepsTheWindowOnTheSameTimes()
     {
         string first = WriteLog("zoom-first", Noon, 60);                     // 19:00:00 to 19:00:59

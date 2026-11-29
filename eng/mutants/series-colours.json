@@ -257,8 +257,8 @@
     {
       "id": "A13",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(_series, _lockColours);\n        CommitAppearance();\n",
-      "new": "        PlotColors.Assign(_series, _lockColours);\n",
+      "old": "        PlotColors.Assign(_series, _lockColours);\n        CommitAppearance();\n    }",
+      "new": "        PlotColors.Assign(_series, _lockColours);\n    }",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
       "note": "Reset Colors does not refresh the chart and the legend"

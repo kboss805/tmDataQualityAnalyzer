@@ -21,6 +21,31 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   check: no product behaviour changed, and the test removed guarded only the list removed. **Baseline moved:** the managed suite
   is one test fewer (438 passed / 0 failed / 1 skipped).
 
+- **The pass over the last day's work (#418-#428), and one behavior it found.** Read against v3.5.1: duplications folded,
+  inconsistencies fixed, names and files checked. Nothing in the processing core, and no change to what a user sees but the
+  one fix and the one word below.
+  - **Fixed (US4.1): an import beside what is shown while zoomed in keeps Zoom Back and the readout's pin.** v3.6.0 kept the
+    zoomed window on an import (`PlotTimeWindow.ShowAdded`) but `ShowCsv` still cleared the zoom history and the pin every time,
+    which a run (`AddStream`) never does. It now clears the history only when the file replaces the plot or moves elapsed zero
+    (its views are then too early, as `AddStream` has it), and the pin only when the plot is replaced.
+  - **Reset Colors' question said "colour"**: it and every other British spelling in the code, the docs and the UI are the next
+    entry's.
+  - **Folded:** `PlotViewModel.ShownInView` is the one rule for "this metric is the one the left axis shows" (it was written four
+    ways: the arrival, the legend, the view switch and Customize View's OK); `CommitAppearance()` is the one refresh a run, an
+    import and a set of series end with (it was written out three times); `RenameableGroup` holds the name box's state that
+    `SnrStreamGroup` and `ReceiverGroup` each carried; `PlotViewModel.Clock` is the "no time base yet" clock (typed three times);
+    `PlotColors.Gold` is typed once; `MainWindowViewModel.LastExportFolder` is one property, not a field and a property for the
+    tests; the Customize View color swatch is one style (`Button.swatch`) on both buttons that were four lines each, measured
+    unchanged by the re-rendered figures (`walk-cust-02-snr-tree` and `walk-cust-03-recolor` byte for byte). `ShowCsv`'s `shift`
+    is `startAt` (it was a second "how far the data moved" beside `moved`), a stray double blank line and `Apply`'s summary
+    were tidied, and `eng/mutants/csv_export_grid.json` is `csv-export-grid.json`, like the other 60 lists.
+  - **Checked:** the new mutants KZ7-KZ9 (the zoom history and the pin), RF1-RF3 (a run, an import and a set of series each end
+    with the refresh) and CK1 (the clock fallback) are CAUGHT, as are the re-anchored S1, SA1, SA8, R3, SA13, A1 and A13 (R2 went:
+    it mutated the line SA8 now holds for both groups). **RF2 survived the whole app suite first**: nothing checked that a run
+    tells the chart and the legend its series arrived (the run's `Clear()` tells them, which hid it), so
+    `OpenStacksTests.AStreamAddedByARunTellsTheChartAndTheLegendThePlotChanged` counts only the notices raised once the series
+    are on the plot. **Baseline moved:** the app suite is two tests more, 945 passed / 0 failed, `Total: 979` with the 34 not run.
+
 ### v3.6.0 — Auto Color, a Customize View submenu, a name for every SNR stream, and a zoom that stays
 
 A minor release (2026-11-28), nine PRs since v3.5.1 (#418-#426). What the user sees: Export proposes the folder it last wrote to, a Receiver SNR receiver is recoloured as one and a recording's SNR stream can be renamed (#418), its name box on the stream's line in a wider dialog (#423); **Auto Color** and **Reset Colors** (#420), gathered with the dialog (now **Manual Override**) under a **Customize View** submenu, and an antenna's streams renamed one by one (#425); a zoom kept when data is added (#426); and the pre-release sweep's three fixes (#421: an emptied Frame Sync Lock name, Recent Files and a path's capitals, the crash reporter). Underneath: CI's actions on Node 24 (#422), and docs (#419, #424). The release PR itself carries the version, the notes and the re-rendered figures alone.

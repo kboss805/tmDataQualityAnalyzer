@@ -91,18 +91,10 @@
       "note": "OK does not rename an antenna's stream"
     },
     {
-      "id": "R2",
-      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "    public bool IsRenamed => CanRename && Name.Trim() is { Length: > 0 } given && given != _originalName;",
-      "new": "    public bool IsRenamed => CanRename && Name.Trim() is { } given && given != _originalName;",
-      "expect": "caught",
-      "note": "an emptied antenna stream name box renames its stream to nothing"
-    },
-    {
       "id": "R3",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "    public bool CanRename => _phasedArray;",
-      "new": "    public bool CanRename => _phasedArray || Index >= 0;",
+      "old": "    public override bool CanRename => _phasedArray;",
+      "new": "    public override bool CanRename => _phasedArray || Index >= 0;",
       "expect": "caught",
       "note": "a recording's receiver offers a rename its CSV columns cannot take"
     },
