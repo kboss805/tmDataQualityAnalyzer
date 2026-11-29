@@ -97,6 +97,18 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   The two-argument form's summary now says what the removed one did, and the references point at it. No behavior changes; nothing
   to mutate. **Checked:** it builds with zero warnings (a stale `cref` is a warning) and the suites are as they were.
 
+- **Sixteen `NOLINT` comments that did nothing are deleted from the native core.** Found by the sweep after v3.6.1 and approved by
+  the user: nine in `frameprocessor.cpp` (the PCM byte-buffer walks, `cppcoreguidelines-pro-bounds-pointer-arithmetic`) and six
+  in `ch10packetreader.cpp` (`readability-function-cognitive-complexity` three times, `-pro-bounds-array-to-pointer-decay`
+  twice, `-pro-bounds-pointer-arithmetic`) named checks the root `.clang-tidy` has switched off, so each suppressed nothing, and
+  none carried the reason its header says each one does; the seventh, `delete attributes; // NOLINT(cppcoreguidelines-owning-memory)`
+  (also a check that is off), keeps its reason as an ordinary comment. The five `NOLINT`s left name checks that are on
+  (`bugprone-exception-escape`, `-incorrect-roundings`, `-throwing-static-initialization`) and each has its reason. Comments
+  only: the lines removed are comment lines (15) and one comment's tail. **Checked:** `eng\build_core_dll.ps1 -Rebuild`
+  clean and on the import allow-list, `eng\test_native.ps1` 579 passed / 0 failed / 1 skipped with 0 warnings; the one mutant
+  that quoted a changed line (`channel-info.json` C4) re-anchored, and C3 and C4 give the verdict their `expect` says (SURVIVED: the
+  leak of an unreleased attributes block is not observable). No baseline moved.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling
