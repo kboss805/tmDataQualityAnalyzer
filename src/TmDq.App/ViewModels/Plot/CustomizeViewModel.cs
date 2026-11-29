@@ -308,7 +308,7 @@ public sealed class ReceiverGroup : ObservableObject
     /// <summary>What the name box's tip says it renames.</summary>
     public string RenameTip => IsPhasedArray
         ? "Rename this stream (its H, V and C series)"
-        : "Rename this receiver (its L, R and C series): the legend uses the name";
+        : "Rename this receiver (its L, R and C series): the legend and the readout use the name";
 
     public IReadOnlyList<ChannelItem> Channels { get; }
 

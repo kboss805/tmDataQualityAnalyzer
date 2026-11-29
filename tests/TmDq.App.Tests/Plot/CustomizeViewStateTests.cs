@@ -231,7 +231,7 @@ public sealed class CustomizeViewStateTests
         Assert.Equal(new[] { Colors.Olive, PlotColors.Shade(Colors.Olive, 1), PlotColors.Shade(Colors.Olive, 2) },
                      new[] { 10, 11, 12 }.Select(id => plot.SeriesById(id)!.Color));
         // The receiver's name, trimmed, in its legend rows; its series keep their names, which are the CSV's columns.
-        Assert.Equal(new[] { "CH40 C_Pod A", "CH40 L_Pod A", "CH40 R_Pod A" },
+        Assert.Equal(new[] { "Pod A C", "Pod A L", "Pod A R" },
                      new[] { 10, 11, 12 }.Select(id => PlotViewModel.LegendLabel(plot.SeriesById(id)!)));
         Assert.Equal(Snr(0, 40, 0, 1, 2).Name, plot.SeriesById(10)!.Name);
         // A receiver left alone keeps its colors, and another stream its name.
@@ -286,8 +286,11 @@ public sealed class CustomizeViewStateTests
         c.Apply();
 
         Assert.Equal(names, plot.Series.Select(s => s.Name));
-        Assert.Equal(new[] { "CH40 C_Pod A", "CH40 L_Pod A", "CH40 R_Pod A" },
+        Assert.Equal(new[] { "Pod A C", "Pod A L", "Pod A R" },
                      new[] { 10, 11, 12 }.Select(id => PlotViewModel.LegendLabel(plot.SeriesById(id)!)));
+        // The readout and the Readout menu read the same name; a series left alone, its own.
+        Assert.Equal("Pod A C", PlotViewModel.ReadoutName(plot.SeriesById(10)!));
+        Assert.Equal(plot.SeriesById(13)!.Name, PlotViewModel.ReadoutName(plot.SeriesById(13)!));
         Assert.Equal("CH40 C_RCVR2", PlotViewModel.LegendLabel(plot.SeriesById(13)!));     // the next receiver, left alone
         Assert.Equal("CH41 L_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(19)!));     // another stream's receiver 1
         // The dialog opened again shows the name given, under the receiver's own label; its own name gives the legend's back.

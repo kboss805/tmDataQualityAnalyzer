@@ -40,6 +40,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   the code they mutated. **Baseline moved:** the app suite is one test fewer, 945 passed / 0 failed, `Total: 979` with the 34
   not run; the managed suite is unchanged (438 passed, 1 skipped).
 
+- **A receiver given a name is read by it everywhere the plot names its series: "Pod A L", "Pod A R", "Pod A C".** Found by the
+  sweep after v3.6.1 and decided by the user: the name showed in the legend only (as `CH26 L_Pod A`), while the readout and the
+  Readout menu kept the series' long name, and an antenna's stream given a name reads `Pod A H` with nothing before it.
+  `PlotViewModel.LegendLabel` now returns the name and the channel's letter alone for a named receiver (an unnamed one keeps
+  `CH26 L_RCVR1`), and the new `PlotViewModel.ReadoutName`, which `PlotReadout` and the Readout menu's choices
+  (`PlotCommands.SyncChoices`) use, is the series' own name or, for a named receiver, that legend row. The series' names, the
+  CSV columns, are unchanged. The manual, the walkthrough, the guide's criterion and the name box's tip say it; no figure shows
+  a named receiver. **Checked:** `AReceiverOfAnSnrFileIsNamedOnItsOwnAndOnlyTheLegendCarriesTheName` and
+  `OkShowsOnlyTheMetricInViewAndAppliesTheNamesAndColors` (the legend rows, `ReadoutName`),
+  `TheReadoutIsTheNearestValueNearTheCursorOrThePinnedSeriesAnywhere` (the readout's text) and
+  `TheReadoutMenuListsTheSeriesShownAndPinsOne` (the menu, and the name taken back). Mutants in `phased-array-import.json`: R9
+  re-anchored (the legend ignoring the name), R21 (the channel's letter dropped), R22 (the readout), R23 (the menu) and R24
+  (the readout reading every SNR series by its short row) added: all CAUGHT. No baseline moved.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

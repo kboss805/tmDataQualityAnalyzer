@@ -834,14 +834,19 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>A series as the legend names it. An SNR series' name carries the whole TMATS stream title (the CSV
     /// columns need it), which crowds the legend, so its row is "CH&lt;channel&gt; &lt;L|R|C&gt;_RCVR&lt;n&gt;", made from the
     /// series' own numbers; once a template has given its stream another name (<see cref="IsSnrStreamRenamed"/>), that name in place of
-    /// "CH&lt;channel&gt;"; a receiver given a name (<see cref="RenameReceiver"/>) shows it in place of "RCVR&lt;n&gt;".</summary>
+    /// "CH&lt;channel&gt;". A receiver given a name (<see cref="RenameReceiver"/>) is read by the name and its channel alone,
+    /// "Pod A L", as an antenna's stream given one reads "Pod A H".</summary>
     public static string LegendLabel(PlotSeries s)
     {
         if (s.Metric != MetricType.Snr || s.IsPhasedArray) return s.Name;   // an antenna's series are named for their stream and polarization
+        if (s.ReceiverName is { } named) return named + " " + ChannelLabel(s.ChannelIndex);
         string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) : string.Create(CultureInfo.InvariantCulture, $"CH{s.StreamOrder}");
-        string receiver = s.ReceiverName ?? string.Create(CultureInfo.InvariantCulture, $"RCVR{s.ReceiverIndex}");
-        return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_{receiver}");
+        return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_RCVR{s.ReceiverIndex}");
     }
+
+    /// <summary>A series as the readout and the Readout menu name it: its own name, and a receiver given a name by its legend row
+    /// ("Pod A L"), so the name given is the one read wherever the plot names the series.</summary>
+    public static string ReadoutName(PlotSeries s) => s.ReceiverName is null ? s.Name : LegendLabel(s);
 
     /// <summary>
     /// The stream's name in an SNR series name, "&lt;channel id&gt; - &lt;stream name&gt; &lt;channel name&gt;": the TMATS
@@ -910,8 +915,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// (of a recording or of any SNR CSV) or a phased array antenna's stream (US10.0). Each SNR series of
     /// <paramref name="sourceId"/>'s stream <paramref name="streamOrder"/>, group <paramref name="receiverIndex"/>, takes
     /// <paramref name="name"/> (trimmed). Where the name is kept is the one thing the two kinds differ in. A receiver's series keep
-    /// their own names, which are what the CSV columns read back by, and the name stands in place of "RCVR&lt;n&gt;" in the legend row
-    /// (<see cref="PlotSeries.ReceiverName"/>), so it is the plot's and the dialog's only; the receiver's own name, "RCVR n", takes
+    /// their own names, which are what the CSV columns read back by, and the name is what the legend, the readout and the Readout menu
+    /// read ("Pod A L": <see cref="PlotSeries.ReceiverName"/>, <see cref="LegendLabel"/>), so it is the plot's and the dialog's only; the receiver's own name, "RCVR n", takes
     /// it away. An antenna's series, which are never exported, are renamed: each keeps its unit's name (in a log of several units)
     /// and its polarization letter, so the legend reads "&lt;name&gt; H" (nothing for a name without that shape). Nothing for an
     /// empty name.

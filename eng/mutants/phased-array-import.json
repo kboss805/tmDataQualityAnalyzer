@@ -129,8 +129,8 @@
     {
       "id": "R9",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "string receiver = s.ReceiverName ?? string.Create(",
-      "new": "string receiver = string.Create(",
+      "old": "        if (s.ReceiverName is { } named) return named + \" \" + ChannelLabel(s.ChannelIndex);",
+      "new": "        if (s.ReceiverName is { } named && named.Length < 0) return named + \" \" + ChannelLabel(s.ChannelIndex);",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -269,6 +269,54 @@
       ],
       "expect": "caught",
       "note": "the one rename takes an antenna's stream for a receiver: its series keep their names"
+    },
+    {
+      "id": "R21",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (s.ReceiverName is { } named) return named + \" \" + ChannelLabel(s.ChannelIndex);",
+      "new": "        if (s.ReceiverName is { } named) return named;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a named receiver's three series read the same: the channel is not said"
+    },
+    {
+      "id": "R22",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotReadout.cs",
+      "old": "        return $\"{PlotViewModel.ReadoutName(found)}{(pinned ?",
+      "new": "        return $\"{found.Name}{(pinned ?",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests"
+      ],
+      "expect": "caught",
+      "note": "the readout says a named receiver's series by its long name, not the name given"
+    },
+    {
+      "id": "R23",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "readout.Add((PlotViewModel.ReadoutName(s), s.Id,",
+      "new": "readout.Add((s.Name, s.Id,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the Readout menu lists a named receiver's series by its long name"
+    },
+    {
+      "id": "R24",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "public static string ReadoutName(PlotSeries s) => s.ReceiverName is null ? s.Name : LegendLabel(s);",
+      "new": "public static string ReadoutName(PlotSeries s) => LegendLabel(s);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the readout reads every SNR series by its short legend row, not only a named receiver"
     }
   ]
 }
