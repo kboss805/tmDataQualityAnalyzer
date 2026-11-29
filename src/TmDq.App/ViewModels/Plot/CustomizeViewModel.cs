@@ -65,7 +65,7 @@ public sealed class CustomizeViewModel : ObservableObject
             bool phasedArray = stream.First().IsPhasedArray;
             List<ReceiverGroup> receivers = stream.GroupBy(s => s.ReceiverIndex).OrderBy(g => g.Key)
                 .Select(r => new ReceiverGroup(r.Key, r.OrderBy(s => s.ChannelIndex).Select(s => new ChannelItem(this, s)).ToList(), phasedArray,
-                                               phasedArray ? plot.AntennaStreamName(r.First()) : string.Empty))
+                                               phasedArray ? plot.AntennaStreamName(r.First()) : r.First().ReceiverName ?? string.Empty))
                 .ToList();
             // The receivers in two columns, the first taking the odd one.
             int split = (receivers.Count + 1) / 2;
@@ -151,7 +151,7 @@ public sealed class CustomizeViewModel : ObservableObject
     /// <summary>
     /// OK, in one pass over the copy: the Frame Sync Lock streams' boxes and the SNR channels' boxes show or hide their series (a
     /// lock stream's only for the metric of the view in use: the other is on another scale); a lock stream's name (an empty one
-    /// changes nothing) and color go to its series; a recording's SNR stream and an antenna's streams take their new names; a
+    /// changes nothing) and color go to its series; an SNR stream, and each receiver or antenna stream, takes its new name; a
     /// receiver's new color goes to its channels, as shades of it; then one refresh. Series gone since the dialog opened are skipped.
     /// </summary>
     public void Apply()
@@ -180,9 +180,12 @@ public sealed class CustomizeViewModel : ObservableObject
         foreach (SnrStreamGroup stream in SnrStreams)
         {
             if (stream.IsRenamed) _plot.RenameSnrStream(stream.SourceId, stream.StreamOrder, stream.Name);
-            // An antenna's streams one by one (its unit keeps its name).
-            foreach (ReceiverGroup antennaStream in stream.Receivers.Where(r => r.IsRenamed))
-                _plot.RenameAntennaStream(stream.SourceId, stream.StreamOrder, antennaStream.Index, antennaStream.Name);
+            // The receivers one by one: an antenna's streams (its unit keeps its name), a recording's receivers.
+            foreach (ReceiverGroup receiver in stream.Receivers.Where(r => r.IsRenamed))
+            {
+                if (receiver.IsPhasedArray) _plot.RenameAntennaStream(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);
+                else _plot.RenameReceiver(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);
+            }
         }
         foreach (ReceiverGroup receiver in SnrStreams.SelectMany(s => s.Receivers))
         {
@@ -297,33 +300,45 @@ public sealed class SnrStreamGroup : RenameableGroup
     public override string ToString() => Label;
 }
 
-/// <summary>A receiver's group: a box for all its channels (partly checked when only some are), collapsed at first, and its
-/// color, which its channels follow.</summary>
+/// <summary>A receiver's group: a box for all its channels (partly checked when only some are), collapsed at first, its
+/// color, which its channels follow, and its name.</summary>
 public sealed class ReceiverGroup : RenameableGroup
 {
     private bool _isExpanded;
 
-    private readonly bool _phasedArray;
-
-    /// <param name="name">An antenna stream's name as its series carry it (<see cref="PlotViewModel.AntennaStreamName"/>); a
-    /// recording's receiver has none of its own (its stream is renamed as a whole, <see cref="SnrStreamGroup"/>).</param>
-    internal ReceiverGroup(int index, IReadOnlyList<ChannelItem> channels, bool phasedArray, string name) : base(name)
+    /// <param name="name">An antenna stream's name as its series carry it (<see cref="PlotViewModel.AntennaStreamName"/>), or the
+    /// name a recording's receiver was given (<see cref="PlotSeries.ReceiverName"/>); empty for a receiver with none, which
+    /// shows its label.</param>
+    internal ReceiverGroup(int index, IReadOnlyList<ChannelItem> channels, bool phasedArray, string name)
+        : base(name.Length > 0 ? name : LabelOf(index, phasedArray))
     {
         Index = index;
         Channels = channels;
-        _phasedArray = phasedArray;
+        IsPhasedArray = phasedArray;
         foreach (ChannelItem ch in channels) ch.Group = this;
         PickColorCommand = new AsyncRelayCommand(PickColorAsync, () => Channels.Count > 0);
     }
 
     public int Index { get; }
 
-    /// <summary>"RCVR n" for a receiver, "Stream n" for a channel of a phased array antenna (US10.0).</summary>
-    public string Label => string.Create(CultureInfo.InvariantCulture, $"{(_phasedArray ? "Stream" : "RCVR")} {Index}");
+    /// <summary>Whether the group is a channel of a phased array antenna (US10.0), not a receiver.</summary>
+    public bool IsPhasedArray { get; }
 
-    /// <summary>Whether the group can be renamed: an antenna's stream can, its three polarizations together; a recording's
-    /// receiver cannot (its series' names are what its CSV columns read back by).</summary>
-    public override bool CanRename => _phasedArray;
+    /// <summary>"RCVR n" for a receiver, "Stream n" for a channel of a phased array antenna (US10.0).</summary>
+    public string Label => LabelOf(Index, IsPhasedArray);
+
+    private static string LabelOf(int index, bool phasedArray) =>
+        string.Create(CultureInfo.InvariantCulture, $"{(phasedArray ? "Stream" : "RCVR")} {index}");
+
+    /// <summary>Whether the group can be renamed: every one can, in the box beside its color, an antenna's stream (its H, V and C
+    /// together) and a receiver (its L, R and C) alike. A receiver's name is the legend's: its series' names, the CSV columns, are
+    /// what a file reads back by, and are not changed.</summary>
+    public override bool CanRename => true;
+
+    /// <summary>What the name box's tip says it renames.</summary>
+    public string RenameTip => IsPhasedArray
+        ? "Rename this stream (its H, V and C series)"
+        : "Rename this receiver (its L, R and C series): the legend uses the name";
 
     public IReadOnlyList<ChannelItem> Channels { get; }
 

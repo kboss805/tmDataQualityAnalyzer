@@ -232,6 +232,13 @@ public sealed class ChartPromptWindowTests
         CheckBox header = headerPanel.Children.OfType<CheckBox>().Single();
         Button swatch = headerPanel.Children.OfType<Button>().Single(b => b.Classes.Contains("swatch"));   // a CheckBox is a Button too
         Assert.Equal("RCVR 1", header.Content);
+        // The receiver's own name box, beside its color, as an antenna's stream has one.
+        TextBox receiverName = headerPanel.Children.OfType<TextBox>().Single();
+        Assert.True(receiverName.IsVisible);
+        Assert.Equal("RCVR 1", receiverName.Text);
+        receiverName.Text = "Pod A";
+        Assert.Equal("Pod A", c.SnrStreams[0].LeftReceivers[0].Name);
+        Assert.True(c.SnrStreams[0].LeftReceivers[0].IsRenamed);
         Assert.Same(c.SnrStreams[0].LeftReceivers[0].PickColorCommand, swatch.Command);
         Assert.Equal(c.SnrStreams[0].LeftReceivers[0].Color, ((ISolidColorBrush)swatch.Background!).Color);
         // Each receiver's name, and each channel's, written in its series' color; a receiver's is its full color.
@@ -257,9 +264,9 @@ public sealed class ChartPromptWindowTests
         Dispatcher.UIThread.RunJobs();
         Assert.Same(c.SnrStreams[1], c.SelectedSnrStream);
         Assert.Single(w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>());
-        // A recording's receiver has no name of its own: its stream is renamed as a whole, in the box above.
+        // A recording's stream is renamed as a whole, in the box above, and each of its receivers in the box beside its color.
         Assert.True(w.FindControl<TextBox>("SnrStreamName")!.IsVisible);
-        Assert.All(w.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "AntennaStreamName"), t => Assert.False(t.IsVisible));
+        Assert.All(w.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "ReceiverName"), t => Assert.True(t.IsVisible));
         w.Close();
         owner.Close();
     }

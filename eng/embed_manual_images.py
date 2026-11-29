@@ -181,7 +181,7 @@ after('<h2 id="plot">3. Working with the plot</h2>',
           'Customize View dialog on the Frame Sync Lock Streams tab listing two streams')
     + fig('walk-cust-02-snr-tree.png',
           'The same dialog on the Receiver SNR tab. Telemetry Stream Group picks the stream, and Stream name beside it renames it. '
-          'Channels are grouped under their receiver, '
+          'Channels are grouped under their receiver, each with a box beside its color to name it, '
           'and a group toggle shows a partial state when only some of its channels are visible - '
           'which is how a 48-channel file is narrowed to the few receivers worth looking at.',
           'Customize View dialog on the Receiver SNR tab showing a collapsible '
