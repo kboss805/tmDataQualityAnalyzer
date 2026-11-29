@@ -14,7 +14,10 @@ namespace TmDq.App.Models.Templates;
 /// <summary>A series' name and color, kept in a template so a batch run's series look as they did when it was saved.</summary>
 /// <param name="ReceiverIndex">The receiver (1-based) for an SNR series, 0 otherwise.</param>
 /// <param name="ChannelIndex">The channel within the receiver for an SNR series, 0 otherwise.</param>
-public sealed record SeriesAppearance(MetricType Metric, int ReceiverIndex, int ChannelIndex, string Name, Color Color);
+/// <param name="ReceiverName">The name the series' receiver was given in Customize View ("Pod A"), which the legend and the readout
+/// read; null where it has none, and then the file holds no such key, so a template without names is written as it always was.</param>
+public sealed record SeriesAppearance(MetricType Metric, int ReceiverIndex, int ChannelIndex, string Name, Color Color,
+                                      string? ReceiverName = null);
 
 /// <summary>One stream of a template: its settings (a Configure Streams row) and its series' looks.</summary>
 public sealed record TemplateEntry(StreamSetup Config, IReadOnlyList<SeriesAppearance> Appearance);
@@ -174,7 +177,8 @@ public static class TemplateFile
         };
         // A color is hex ("#aarrggbb", "#rrggbb") or a name; anything else reads as black, as v2.x read it.
         Color color = Color.TryParse(Str(json, "color", ""), out Color c) ? c : Colors.Black;
-        return new SeriesAppearance(metric, Int(json, "receiverIndex", 0), Int(json, "channelIndex", 0), Str(json, "name", ""), color);
+        return new SeriesAppearance(metric, Int(json, "receiverIndex", 0), Int(json, "channelIndex", 0), Str(json, "name", ""), color,
+                                    Str(json, "receiverName", "") is { Length: > 0 } receiver ? receiver : null);
     }
 
     // Typed reads, as v2.x's: the default unless the value is of the type (for an int, a whole number in range).
@@ -227,18 +231,24 @@ public static class TemplateFile
         var o = new SortedDictionary<string, object>(StringComparer.Ordinal) { ["config"] = ConfigToJson(entry.Config) };
         // Appearance is left out entirely when nothing was captured.
         if (entry.Appearance.Count > 0)
-            o["appearance"] = entry.Appearance.Select(a => (object)new SortedDictionary<string, object>(StringComparer.Ordinal)
+            o["appearance"] = entry.Appearance.Select(a =>
             {
-                ["metricType"] = a.Metric switch
+                var look = new SortedDictionary<string, object>(StringComparer.Ordinal)
                 {
-                    MetricType.FrameSyncLock => "FrameSyncLock",
-                    MetricType.AccumulatedMissedFrames => "AccumulatedMissedFrames",
-                    _ => "SNR",
-                },
-                ["receiverIndex"] = a.ReceiverIndex,
-                ["channelIndex"] = a.ChannelIndex,
-                ["name"] = a.Name,
-                ["color"] = string.Create(CultureInfo.InvariantCulture, $"#{a.Color.A:x2}{a.Color.R:x2}{a.Color.G:x2}{a.Color.B:x2}"),
+                    ["metricType"] = a.Metric switch
+                    {
+                        MetricType.FrameSyncLock => "FrameSyncLock",
+                        MetricType.AccumulatedMissedFrames => "AccumulatedMissedFrames",
+                        _ => "SNR",
+                    },
+                    ["receiverIndex"] = a.ReceiverIndex,
+                    ["channelIndex"] = a.ChannelIndex,
+                    ["name"] = a.Name,
+                    ["color"] = string.Create(CultureInfo.InvariantCulture, $"#{a.Color.A:x2}{a.Color.R:x2}{a.Color.G:x2}{a.Color.B:x2}"),
+                };
+                // A receiver's name only where one was given: a template without one is written as v2.14.2 wrote it.
+                if (a.ReceiverName is not null) look["receiverName"] = a.ReceiverName;
+                return (object)look;
             }).ToList();
         return o;
     }

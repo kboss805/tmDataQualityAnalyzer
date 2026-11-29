@@ -54,6 +54,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   re-anchored (the legend ignoring the name), R21 (the channel's letter dropped), R22 (the readout), R23 (the menu) and R24
   (the readout reading every SNR series by its short row) added: all CAUGHT. No baseline moved.
 
+- **A template keeps the names receivers were given, and a batch puts them back.** Found by the sweep after v3.6.1 and decided by
+  the user: a template carried each series' name and color and not `PlotSeries.ReceiverName`, so a batch that reused a
+  template's appearance lost every receiver's name. `SeriesAppearance` has a `ReceiverName` (null where there is none),
+  `PlotTemplates.Build` captures it, `TemplateFile` writes it as a look's `receiverName` and reads it back, and
+  `PlotTemplates.ApplyAppearance` gives it through `RenameReceiver` to the receiver of the series the look is for (a look
+  without one leaves the receiver as it is). The key is left out where a receiver has no name, so a template without names is
+  written byte for byte as v2.14.2 wrote it (the three fixtures), and an earlier version reads a template that has the key
+  (it reads by key). **Checked:** the new `TemplateTests.AReceiversNameIsKeptInATemplateAndLeftOutWhereThereIsNone` (written,
+  read back, the key once), and the capture and put-back tests extended (the name captured trimmed; given to both channels of
+  its receiver, the legend reading `Pod A L`; another receiver left without one). Mutants R25 to R29 in
+  `phased-array-import.json` (not captured, not put back, not written, written for every look, not read): all CAUGHT; R28 is
+  caught by the v2.14.2 fixtures too. **Baseline moved:** the app suite is back to 946 passed / 0 failed, `Total: 980` with the
+  34 not run (one test deleted with the Stream name box above, this one added).
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

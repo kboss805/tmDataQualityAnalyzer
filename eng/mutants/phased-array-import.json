@@ -317,6 +317,66 @@
       ],
       "expect": "caught",
       "note": "the readout reads every SNR series by its short legend row, not only a named receiver"
+    },
+    {
+      "id": "R25",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "s.Name, s.Color, s.ReceiverName))",
+      "new": "s.Name, s.Color))",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a template is saved without the receivers' names"
+    },
+    {
+      "id": "R26",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "                if (look.ReceiverName is { } receiver) plot.RenameReceiver(sourceId, s.StreamOrder, s.ReceiverIndex, receiver);",
+      "new": "                if (look.ReceiverName is { } receiver) _ = receiver;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a template's receiver names are not put back"
+    },
+    {
+      "id": "R27",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "                if (a.ReceiverName is not null) look[\"receiverName\"] = a.ReceiverName;",
+      "new": "                _ = a.ReceiverName;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver's name is not written to the template file"
+    },
+    {
+      "id": "R28",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "                if (a.ReceiverName is not null) look[\"receiverName\"] = a.ReceiverName;",
+      "new": "                look[\"receiverName\"] = a.ReceiverName ?? string.Empty;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "every look is written with a receiverName key, so a template without names is no longer written as v2.14.2 wrote it"
+    },
+    {
+      "id": "R29",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "Str(json, \"receiverName\", \"\") is { Length: > 0 } receiver ? receiver : null);",
+      "new": "null);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver's name is not read from the template file"
     }
   ]
 }
