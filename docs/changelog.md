@@ -91,6 +91,12 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `LoadCsvAsync`). **Checked:** `PhasedArrayImportTests.ALogThatDoesNotOverlapWhatIsShownIsSaidSoAndStillAdded` asserts the
   sentence with the second file's name; mutant R30 (`phased-array-import.json`, the name left out): CAUGHT. No baseline moved.
 
+- **`PlotColors.Assign(series)` is deleted.** Found by the sweep after v3.6.1 and approved by the user: the one-argument overload
+  (coloring a whole plot with an empty Frame Sync Lock index) had no caller in the product or the tests, since every
+  coloring goes through the two-argument form with the plot's own `_lockColors`; only five doc references kept it alive.
+  The two-argument form's summary now says what the removed one did, and the references point at it. No behavior changes; nothing
+  to mutate. **Checked:** it builds with zero warnings (a stale `cref` is a warning) and the suites are as they were.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

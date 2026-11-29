@@ -25,7 +25,7 @@ public enum LockAxisView
 /// the controls around it. Used on the UI thread.
 /// <para>Four jobs are done by their own types, and reached through this one: the time window and its zoom history
 /// (<see cref="PlotTimeWindow"/>), the readout's text (<see cref="PlotReadout"/>), CSV export and import
-/// (<see cref="PlotCsv"/>), and the colors (<see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries})"/>).</para>
+/// (<see cref="PlotCsv"/>), and the colors (<see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries}, System.Collections.Generic.Dictionary{int, int})"/>).</para>
 /// </summary>
 public sealed class PlotViewModel : ObservableObject, IDisposable
 {
@@ -1008,7 +1008,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Reset Colors: every series, shown or not, takes the color a plot of these series is first given
-    /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries})"/>, in plot order), whatever the user, Customize View, a template
+    /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>, in plot order), whatever the user, Customize View, a template
     /// or Auto Color gave it; a stream added after takes the next color from there. One refresh.
     /// </summary>
     public void ResetColors()

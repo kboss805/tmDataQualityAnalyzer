@@ -62,7 +62,7 @@ public sealed class PlotSeries
     public Color Color { get; set; }
 
     /// <summary>Whether the line is drawn dotted: every Receiver SNR series is, so it never reads as a Frame Sync Lock curve of
-    /// the same hue (see <see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries})"/>).</summary>
+    /// the same hue (see <see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries}, System.Collections.Generic.Dictionary{int, int})"/>).</summary>
     public bool Dotted { get; set; }
 
     /// <summary>Whether the line is drawn a little thicker, the strongest of a stream's polarizations: the combined one.</summary>
