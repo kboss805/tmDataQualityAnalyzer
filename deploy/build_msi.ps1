@@ -93,7 +93,7 @@ $($script:Components.ToString())    </ComponentGroup>
 [System.IO.File]::WriteAllText($settingsWxs, $fragment, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "  settings fragment: $($script:FileCount) files in $($script:DirCount + 1) folders"
 
-# --- The licence page wants RTF; the repository's LICENSE is plain text. ---
+# --- The license page wants RTF; the repository's LICENSE is plain text. ---
 $licenseRtf = Join-Path $Work 'license.rtf'
 $rtf = New-Object System.Text.StringBuilder
 $null = $rtf.Append('{\rtf1\ansi\deff0{\fonttbl{\f0\fmodern Courier New;}}\f0\fs18 ')

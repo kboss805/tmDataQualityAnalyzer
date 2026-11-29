@@ -18,10 +18,10 @@
  *    the order they were raised.
  *  - `progressUpdated`: from the reader thread only.
  *  - `streamProcessed`: from the thread of the stream it describes, after that stream's last log
- *    line, and only for a stream that completed successfully in a run that was not cancelled.
+ *    line, and only for a stream that completed successfully in a run that was not canceled.
  *  - `processingFinished`: from the reader thread, once, LAST - after every `streamProcessed` and
  *    after every other thread has ended and every resource has been released. `success` is true if
- *    at least one stream completed, the run was not cancelled, and none of its threads threw.
+ *    at least one stream completed, the run was not canceled, and none of its threads threw.
  *
  * **Exceptions.** None leaves a thread of the run (it would end the host process). One thrown by a
  * stream (its processing, or the sink's `streamProcessed`) is reported through `errorOccurred`, drops
@@ -147,7 +147,7 @@ private:
     std::vector<std::shared_ptr<FrameProcessor>>   m_workers;  ///< One per job.
     std::shared_ptr<Ch10PacketReader>              m_reader;
 
-    std::atomic<bool> m_cancelled{false};
+    std::atomic<bool> m_canceled{false};
     std::atomic<bool> m_any_success{false};
     std::atomic<bool> m_failed{false};                       ///< A thread of the run threw (failRun()).
     std::atomic<bool> m_read_failed{false};                  ///< The reader thread threw: no stream saw all the data.

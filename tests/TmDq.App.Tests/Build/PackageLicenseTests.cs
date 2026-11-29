@@ -11,32 +11,32 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// eng\check_package_licences.ps1, which every .NET project here runs after restore (plan decision D5: no
+/// eng\check_package_licenses.ps1, which every .NET project here runs after restore (plan decision D5: no
 /// package outside the open-source allow-list, so no Avalonia Accelerate component can arrive). Each case writes
 /// a packages folder and an assets file of its own and runs the real script, as the build does.
 /// </summary>
-public sealed class PackageLicenceTests : IDisposable
+public sealed class PackageLicenseTests : IDisposable
 {
-    private readonly string _dir = TempFiles.NewPath("licences");
+    private readonly string _dir = TempFiles.NewPath("licenses");
     private readonly List<(string Id, string Version)> _packages = new();
 
-    public PackageLicenceTests() => Directory.CreateDirectory(Path.Combine(_dir, "packages"));
+    public PackageLicenseTests() => Directory.CreateDirectory(Path.Combine(_dir, "packages"));
 
     public void Dispose()
     {
         TempFiles.TryDeleteDirectory(_dir);
     }
 
-    /// <summary>Puts a package in the packages folder with the given licence metadata (the inner XML of
+    /// <summary>Puts a package in the packages folder with the given license metadata (the inner XML of
     /// &lt;metadata&gt; after the id and version), and optionally a file inside it.</summary>
-    private void AddPackage(string id, string version, string licenceXml, (string Name, string Text)? file = null)
+    private void AddPackage(string id, string version, string licenseXml, (string Name, string Text)? file = null)
     {
         string folder = Path.Combine(_dir, "packages", id.ToLowerInvariant(), version.ToLowerInvariant());
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, id.ToLowerInvariant() + ".nuspec"),
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
             "<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\">\n" +
-            $"  <metadata>\n    <id>{id}</id>\n    <version>{version}</version>\n    {licenceXml}\n  </metadata>\n</package>\n");
+            $"  <metadata>\n    <id>{id}</id>\n    <version>{version}</version>\n    {licenseXml}\n  </metadata>\n</package>\n");
         if (file is { } f) File.WriteAllText(Path.Combine(folder, f.Name), f.Text);
         _packages.Add((id, version));
     }
@@ -77,11 +77,11 @@ public sealed class PackageLicenceTests : IDisposable
             CreateNoWindow = true,
         };
         foreach (string a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                                     Repo.File(Path.Combine("eng", "check_package_licences.ps1")), "-AssetsFile", assets })
+                                     Repo.File(Path.Combine("eng", "check_package_licenses.ps1")), "-AssetsFile", assets })
             start.ArgumentList.Add(a);
         using Process process = Process.Start(start)!;
         string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-        Assert.True(process.WaitForExit(60_000), "the licence check did not finish");
+        Assert.True(process.WaitForExit(60_000), "the license check did not finish");
         return (process.ExitCode, output);
     }
 
@@ -103,7 +103,7 @@ public sealed class PackageLicenceTests : IDisposable
     private static string Expression(string spdx) => $"<license type=\"expression\">{spdx}</license>";
 
     [Fact]
-    public void PackagesUnderAllowedLicencesPass()
+    public void PackagesUnderAllowedLicensesPass()
     {
         AddPackage("Avalonia", "12.1.4", Expression("MIT"));
         AddPackage("xunit.v3", "3.2.2", Expression("Apache-2.0"));
@@ -115,14 +115,14 @@ public sealed class PackageLicenceTests : IDisposable
     [Fact]
     public void AProprietaryPackageFailsTheCheck()
     {
-        // What an Accelerate component looks like to restore: a licence that is not an open-source one.
+        // What an Accelerate component looks like to restore: a license that is not an open-source one.
         AddPackage("Avalonia", "12.1.4", Expression("MIT"));
         AddPackage("Avalonia.Controls.TreeDataGrid.Pro", "12.0.0", Expression("LicenseRef-Avalonia-Commercial"));
         Fails(Run(WriteAssets()), "Avalonia.Controls.TreeDataGrid.Pro 12.0.0", "is not on the allow-list");
     }
 
     [Fact]
-    public void ACopyleftLicenceOutsideTheListFails()
+    public void ACopyleftLicenseOutsideTheListFails()
     {
         // Open source, but not on the list: widening the list is a decision, not a default.
         AddPackage("Some.Lib", "1.0.0", Expression("LGPL-2.1-only"));
@@ -145,20 +145,20 @@ public sealed class PackageLicenceTests : IDisposable
     }
 
     [Fact]
-    public void AnUnreviewedLicenceFileFails()
+    public void AnUnreviewedLicenseFileFails()
     {
         AddPackage("Some.Natives", "1.0.0", "<license type=\"file\">LICENSE</license>", ("LICENSE", "All rights reserved."));
         Fails(Run(WriteAssets()), "Some.Natives 1.0.0", "read it and add the package to $Reviewed");
     }
 
     [Fact]
-    public void TheReviewedLicenceFilePassesOnlyWhileItIsTheOneReviewed()
+    public void TheReviewedLicenseFilePassesOnlyWhileItIsTheOneReviewed()
     {
         // The real reviewed entry: ANGLE's BSD 3-clause text, pinned by hash. Reproduce the package with the
         // shipped file's exact bytes, then with one byte added.
         AddPackage("Avalonia.Angle.Windows.Natives", "2.1.27548.20260419", "<license type=\"file\">LICENSE</license>");
         string copy = Path.Combine(_dir, "packages", "avalonia.angle.windows.natives", "2.1.27548.20260419", "LICENSE");
-        File.Copy(LicenceOfRestoredAngle(), copy);
+        File.Copy(LicenseOfRestoredAngle(), copy);
         Assert.Equal("54AFF7276217DF9F6B5181613999D208C9E40D2B1D51BF55217837E6871A4A63",
                      Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(copy))));
         Passes(Run(WriteAssets()), 1);
@@ -168,45 +168,45 @@ public sealed class PackageLicenceTests : IDisposable
     }
 
     [Fact]
-    public void ALicenceFileMissingFromThePackageFails()
+    public void ALicenseFileMissingFromThePackageFails()
     {
         AddPackage("Some.Natives", "1.0.0", "<license type=\"file\">LICENSE.txt</license>");
         Fails(Run(WriteAssets()), "Some.Natives 1.0.0", "is not in the package");
     }
 
     [Fact]
-    public void ALicenceUrlIsAcceptedOnlyFromTheNuGetLicenceService()
+    public void ALicenseUrlIsAcceptedOnlyFromTheNuGetLicenseService()
     {
         AddPackage("Old.Mit", "1.0.0", "<licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>");
         Passes(Run(WriteAssets()), 1);
     }
 
     [Fact]
-    public void AnyOtherLicenceUrlFails()
+    public void AnyOtherLicenseUrlFails()
     {
         AddPackage("Old.Vendor", "1.0.0", "<licenseUrl>https://example.com/eula.html</licenseUrl>");
-        Fails(Run(WriteAssets()), "Old.Vendor 1.0.0", "has only a licence URL");
+        Fails(Run(WriteAssets()), "Old.Vendor 1.0.0", "has only a license URL");
     }
 
     [Fact]
-    public void ANuGetLicenceUrlNamingADisallowedLicenceFails()
+    public void ANuGetLicenseUrlNamingADisallowedLicenseFails()
     {
         AddPackage("Old.Gpl", "1.0.0", "<licenseUrl>https://licenses.nuget.org/GPL-2.0-only</licenseUrl>");
-        Fails(Run(WriteAssets()), "Old.Gpl 1.0.0", "names a licence not on the allow-list");
+        Fails(Run(WriteAssets()), "Old.Gpl 1.0.0", "names a license not on the allow-list");
     }
 
     [Fact]
-    public void ALicenceOfAnUnknownTypeFails()
+    public void ALicenseOfAnUnknownTypeFails()
     {
         AddPackage("Odd", "1.0.0", "<license type=\"other\">MIT</license>");
         Fails(Run(WriteAssets()), "Odd 1.0.0", "unknown type 'other'");
     }
 
     [Fact]
-    public void APackageWithNoLicenceFails()
+    public void APackageWithNoLicenseFails()
     {
-        AddPackage("Bare", "1.0.0", "<description>no licence at all</description>");
-        Fails(Run(WriteAssets()), "Bare 1.0.0", "declares no licence");
+        AddPackage("Bare", "1.0.0", "<description>no license at all</description>");
+        Fails(Run(WriteAssets()), "Bare 1.0.0", "declares no license");
     }
 
     [Fact]
@@ -249,13 +249,13 @@ public sealed class PackageLicenceTests : IDisposable
         // project. A project they miss (a condition that is never true for it, a project that opts out) is not
         // checked at all, and ships 1.0.0, and its own build cannot notice either: so ask MSBuild what each project
         // evaluates to.
-        string script = Path.GetFullPath(Repo.File(Path.Combine("eng", "check_package_licences.ps1")));
+        string script = Path.GetFullPath(Repo.File(Path.Combine("eng", "check_package_licenses.ps1")));
         string version = VersionTests.HeaderVersion();
         foreach (string project in new[] { "TmDq.Core", "TmDq.Core.Tests", "TmDq.App", "TmDq.App.Tests" })
         {
-            var values = BuildTool.Evaluate(Repo.File(Path.Combine(Repo.Project(project), project + ".csproj")), "TmDqLicenceScript", "Version");
-            Assert.True(string.Equals(script, values["TmDqLicenceScript"], StringComparison.OrdinalIgnoreCase),
-                        project + " does not get the licence check: TmDqLicenceScript is '" + values["TmDqLicenceScript"] + "'");
+            var values = BuildTool.Evaluate(Repo.File(Path.Combine(Repo.Project(project), project + ".csproj")), "TmDqLicenseScript", "Version");
+            Assert.True(string.Equals(script, values["TmDqLicenseScript"], StringComparison.OrdinalIgnoreCase),
+                        project + " does not get the license check: TmDqLicenseScript is '" + values["TmDqLicenseScript"] + "'");
             Assert.True(version == values["Version"], project + " does not get the version: Version is '" + values["Version"] + "'");
         }
     }
@@ -275,15 +275,15 @@ public sealed class PackageLicenceTests : IDisposable
         }
     }
 
-    /// <summary>ANGLE's licence as restore put it on disk for the application (Avalonia.Desktop brings it).</summary>
-    private static string LicenceOfRestoredAngle()
+    /// <summary>ANGLE's license as restore put it on disk for the application (Avalonia.Desktop brings it).</summary>
+    private static string LicenseOfRestoredAngle()
     {
         string assets = Path.Combine(Repo.Root, "src", "TmDq.App", "obj", "project.assets.json");
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(assets));
         foreach (JsonProperty folder in doc.RootElement.GetProperty("packageFolders").EnumerateObject())
         {
-            string licence = Path.Combine(folder.Name, "avalonia.angle.windows.natives", "2.1.27548.20260419", "LICENSE");
-            if (File.Exists(licence)) return licence;
+            string license = Path.Combine(folder.Name, "avalonia.angle.windows.natives", "2.1.27548.20260419", "LICENSE");
+            if (File.Exists(license)) return license;
         }
         throw new FileNotFoundException("the application's restore did not bring Avalonia.Angle.Windows.Natives 2.1.27548.20260419");
     }

@@ -54,14 +54,14 @@ public class DialogAnatomyTests
                     DialogFooter footer = Assert.Single(window.GetVisualDescendants().OfType<DialogFooter>());
                     Rect band = Frames.InWindow(footer, window);
 
-                    // A band across the foot of the window, in the base colour under a divider: drawn, not only declared.
+                    // A band across the foot of the window, in the base color under a divider: drawn, not only declared.
                     Assert.Equal((name, 0.0, window.ClientSize.Width), (name, band.Left, band.Width));
                     Assert.Equal((name, window.ClientSize.Height), (name, band.Bottom));
-                    Color baseColour = Brush("SolidBackgroundFillColorBaseBrush", window.ActualThemeVariant);
+                    Color baseColor = Brush("SolidBackgroundFillColorBaseBrush", window.ActualThemeVariant);
                     Color divider = Brush("DividerStrokeColorDefaultBrush", window.ActualThemeVariant);
                     using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
                     {
-                        Assert.Equal((name, baseColour), (name, DrawnAt(fb, 2, band.Top + 8)));
+                        Assert.Equal((name, baseColor), (name, DrawnAt(fb, 2, band.Top + 8)));
                         Assert.Equal((name, divider), (name, DrawnAt(fb, 2, band.Top)));
                     }
 
@@ -132,7 +132,7 @@ public class DialogAnatomyTests
     }
 
     [AvaloniaFact]
-    public void ATextShowsItsStatusInTheThemesColourAndFollowsAChangeOfTheme()
+    public void ATextShowsItsStatusInTheThemesColorAndFollowsAChangeOfTheme()
     {
         var app = (App)Application.Current!;
         ThemeVariant? before = app.RequestedThemeVariant;
@@ -152,7 +152,7 @@ public class DialogAnatomyTests
             StatusPaint.SetLevel(text, StatusLevel.Success);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(Color.Parse("#6CCB5F"), ((ISolidColorBrush)text.Foreground!).Color);
-            // No status: the text colour the theme gives it again.
+            // No status: the text color the theme gives it again.
             StatusPaint.SetLevel(text, null);
             Dispatcher.UIThread.RunJobs();
             Assert.False(text.IsSet(TextBlock.ForegroundProperty));

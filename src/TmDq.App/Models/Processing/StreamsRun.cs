@@ -36,7 +36,7 @@ public interface IRunLog
     void Error(string message);
 }
 
-/// <summary>A run in which no stream completed, though nothing was cancelled. The core's reasons were logged as they
+/// <summary>A run in which no stream completed, though nothing was canceled. The core's reasons were logged as they
 /// came, and the message repeats them for the status line.</summary>
 public sealed class NothingProcessedException : RecordingException
 {

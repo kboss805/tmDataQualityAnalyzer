@@ -116,7 +116,7 @@ public sealed class ChartPromptWindowTests
         Press(ww.OkButton);
         Assert.Equal(("001:00:00:00", "001:00:00:30"), await Closed(window, "the time window"));
 
-        Task<Color?> colour = prompts.PickColorAsync(Colors.Teal);
+        Task<Color?> color = prompts.PickColorAsync(Colors.Teal);
         Dispatcher.UIThread.RunJobs();
         var cw = Assert.IsType<ColorPromptWindow>(owner.OwnedWindows.Single());
         Assert.Equal("Choose Series Color", cw.Title);
@@ -125,7 +125,7 @@ public sealed class ChartPromptWindowTests
         Assert.NotEmpty(cw.Picker.GetVisualDescendants().OfType<ColorSpectrum>());
         cw.Picker.Color = Color.FromArgb(10, 1, 2, 3);
         Press(cw.OkButton);
-        Assert.Equal(Color.FromRgb(1, 2, 3), await Closed(colour, "the colour prompt"));
+        Assert.Equal(Color.FromRgb(1, 2, 3), await Closed(color, "the color prompt"));
         owner.Close();
     }
 
@@ -147,7 +147,7 @@ public sealed class ChartPromptWindowTests
     }
 
     [AvaloniaFact]
-    public async Task APromptWithNoWindowToSitOverIsCancelled()
+    public async Task APromptWithNoWindowToSitOverIsCanceled()
     {
         var prompts = new WindowPlotPrompts(new Border());
         Assert.Null(await prompts.AskTextAsync("t", "l", "x"));
@@ -179,7 +179,7 @@ public sealed class ChartPromptWindowTests
         Assert.False(c.LockRows[1].IsChecked);
         Assert.All(w.FindControl<TabControl>("Tabs")!.Items.OfType<TabItem>(), t => Assert.Equal(13, t.FontSize));
 
-        // A row's swatch is in its colour, and opens the colour dialog over this one rather than the main window.
+        // A row's swatch is in its color, and opens the color dialog over this one rather than the main window.
         Button swatch = w.FindControl<ItemsControl>("LockRows")!.GetLogicalDescendants().OfType<Button>().First(b => b is not ToggleButton);
         Assert.Equal(c.LockRows[0].Color, ((ISolidColorBrush)swatch.Background!).Color);
         Assert.Same(c.LockRows[0].PickColorCommand, swatch.Command);
@@ -227,14 +227,14 @@ public sealed class ChartPromptWindowTests
         Assert.True(nameAt.X > streamAt.Right, $"the name box at {nameAt} is not after the stream at {streamAt}");
         name.Text = "Aircraft A";
         Assert.Equal("Aircraft A", c.SnrStreams[0].Name);
-        // A receiver's header: its box and its colour's swatch.
+        // A receiver's header: its box and its color's swatch.
         var headerPanel = (StackPanel)left[0].Header!;
         CheckBox header = headerPanel.Children.OfType<CheckBox>().Single();
         Button swatch = headerPanel.Children.OfType<Button>().Single(b => b.Classes.Contains("swatch"));   // a CheckBox is a Button too
         Assert.Equal("RCVR 1", header.Content);
         Assert.Same(c.SnrStreams[0].LeftReceivers[0].PickColorCommand, swatch.Command);
         Assert.Equal(c.SnrStreams[0].LeftReceivers[0].Color, ((ISolidColorBrush)swatch.Background!).Color);
-        // Each receiver's name, and each channel's, written in its series' colour; a receiver's is its full colour.
+        // Each receiver's name, and each channel's, written in its series' color; a receiver's is its full color.
         Assert.Equal(c.SnrStreams[0].LeftReceivers[0].Color, ((ISolidColorBrush)header.Foreground!).Color);
         Assert.Equal(c.SnrStreams[0].LeftReceivers[1].Color,
                      ((ISolidColorBrush)((StackPanel)left[1].Header!).Children.OfType<CheckBox>().Single().Foreground!).Color);
@@ -248,7 +248,7 @@ public sealed class ChartPromptWindowTests
         Assert.Equal("Collapse All", w.FindControl<Button>("SnrExpand")!.Content);
         CheckBox[] channels = left[0].GetLogicalDescendants().OfType<CheckBox>().Skip(1).ToArray();
         Assert.Equal(new[] { "L", "R", "C" }, channels.Select(b => (string)b.Content!));
-        // A channel follows its receiver's colour (L and R lighter) and has no menu of its own.
+        // A channel follows its receiver's color (L and R lighter) and has no menu of its own.
         Assert.Equal(PlotColors.Shade(Colors.Olive, 1), ((ISolidColorBrush)channels[0].Foreground!).Color);
         Assert.Equal(Colors.Olive, ((ISolidColorBrush)channels[2].Foreground!).Color);
         Assert.All(channels, b => Assert.Null(b.ContextMenu));
@@ -279,7 +279,7 @@ public sealed class ChartPromptWindowTests
 
         // The unit keeps its name, so its box is not offered at all (it was shown and could not be changed).
         Assert.False(w.FindControl<TextBox>("SnrStreamName")!.IsVisible);
-        // Each stream's group has its name box beside its colour, holding the stream's name.
+        // Each stream's group has its name box beside its color, holding the stream's name.
         Expander group = w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>().First();
         TextBox name = ((StackPanel)group.Header!).Children.OfType<TextBox>().Single();
         Assert.True(name.IsVisible);

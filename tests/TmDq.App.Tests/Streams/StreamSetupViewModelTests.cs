@@ -317,7 +317,7 @@ public sealed class StreamSetupViewModelTests : IDisposable
             ("open", "Load Receiver Parameters", (string?)Path.Combine(root, "settings", "receiver_params")),
             ("save", "Save Receiver Parameters", (string?)@"C:\last"),
         }, files.Asked);
-        Assert.Equal("", vm.FileMessage);   // every dialog was cancelled: nothing happened
+        Assert.Equal("", vm.FileMessage);   // every dialog was canceled: nothing happened
         Assert.Equal(@"C:\last", vm.LastFolder);
     }
 

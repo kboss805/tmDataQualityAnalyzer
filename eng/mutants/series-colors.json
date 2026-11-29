@@ -126,7 +126,7 @@
       "new": "StreamHues[stream % StreamHues.Count]",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PlotTests"],
       "expect": "caught",
-      "note": "Receiver SNR takes the hues from the first end again, so receiver 1 is the colour of PCM channel 1"
+      "note": "Receiver SNR takes the hues from the first end again, so receiver 1 is the color of PCM channel 1"
     },
     {
       "id": "C15",
@@ -198,7 +198,7 @@
       "new": "if (!unit.Any(s => s.Visible)) continue;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "a unit of a recording Plot File does not show is coloured as if drawn"
+      "note": "a unit of a recording Plot File does not show is colored as if drawn"
     },
     {
       "id": "A7",
@@ -207,7 +207,7 @@
       "new": "",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "units with nothing drawn are recoloured too, and take hues from those shown"
+      "note": "units with nothing drawn are recolored too, and take hues from those shown"
     },
     {
       "id": "A8",
@@ -225,7 +225,7 @@
       "new": "? (true, 0, s.StreamOrder, s.StreamLabel, 0)",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "two recordings' lock streams of one number are one unit, one colour"
+      "note": "two recordings' lock streams of one number are one unit, one color"
     },
     {
       "id": "A10",
@@ -234,7 +234,7 @@
       "new": ": (false, s.SourceId, s.StreamOrder, string.Empty, 0);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
-      "note": "a stream's receivers are one unit, one colour"
+      "note": "a stream's receivers are one unit, one color"
     },
     {
       "id": "A11",
@@ -257,8 +257,8 @@
     {
       "id": "A13",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(_series, _lockColours);\n        CommitAppearance();\n    }",
-      "new": "        PlotColors.Assign(_series, _lockColours);\n    }",
+      "old": "        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n    }",
+      "new": "        PlotColors.Assign(_series, _lockColors);\n    }",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
       "note": "Reset Colors does not refresh the chart and the legend"

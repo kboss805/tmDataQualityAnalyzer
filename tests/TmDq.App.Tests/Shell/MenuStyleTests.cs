@@ -90,7 +90,7 @@ public class MenuStyleTests
             TextBlock Hint() => shortcut.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text is { } s && s.Contains("Ctrl"));
             TextBlock Label(MenuItem i) => i.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == (string)i.Header!);
 
-            // At rest: no fill, the text colour, the shortcut dimmed.
+            // At rest: no fill, the text color, the shortcut dimmed.
             Rect row = Frames.InWindow(plain, window);
             using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
                 Assert.Equal(Token("LayerFillColorDefaultBrush", theme), DrawnAt(fb, row.Left + 3, row.Center.Y));

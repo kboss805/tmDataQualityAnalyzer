@@ -185,7 +185,7 @@ void walkEnvelope(std::span<const double> xs, std::span<const double> ys, int be
 }
 
 /// The same envelope of ordered samples [begin, end), looked up: each column's samples found by binary search on the
-/// times and summarised by the index, so a column costs about the same whether it holds three samples or three
+/// times and summarized by the index, so a column costs about the same whether it holds three samples or three
 /// thousand.
 ///
 /// It draws what walkEnvelope draws. The columns are the same: a column is the samples whose x lands in one pixel
@@ -360,7 +360,7 @@ SeriesGeometry buildSeriesGeometry(std::span<const double> xs, std::span<const d
     }
 
     // A plot only has as many pixel columns as it is wide, so a series with far more samples than that cannot show
-    // them individually. Above kMaxSamplesPerPixelColumn samples per column the column is summarised instead: a BAND
+    // them individually. Above kMaxSamplesPerPixelColumn samples per column the column is summarized instead: a BAND
     // from its minimum to its maximum, and a line through its MEAN.
     //
     // The band is what keeps this honest. A one-sample dropout is its column's minimum by definition, so the band

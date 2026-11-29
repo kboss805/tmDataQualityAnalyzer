@@ -277,7 +277,7 @@ const std::vector<Case>& cases()
 
         // --- an explicit file that cannot be used
         { "file-missing", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
-        { "file-missing-unlabelled", Adj([](StreamJobConfig& c, const Fixtures& f) { c.label.clear(); c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Ch 5: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
+        { "file-missing-unlabeled", Adj([](StreamJobConfig& c, const Fixtures& f) { c.label.clear(); c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Ch 5: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
         { "file-missing-named-with-backslashes", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml = "C:\\nowhere\\sub\\absent.toml"; }), DefaultFile::None, true, "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
         { "file-is-a-folder", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("a-folder.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'a-folder.toml'. Check the word map.' log=[]" },
         { "file-has-a-word-outside-the-frame", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("outside-only.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'outside-only.toml'. Check the word map.' log=[]" },

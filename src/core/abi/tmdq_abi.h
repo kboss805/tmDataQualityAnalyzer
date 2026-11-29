@@ -233,7 +233,7 @@ typedef struct tmdq_callbacks
     void (*progress)(void* user, int32_t percent);                    ///< 0..100, from the reader thread only.
     /// A stream completed. Ownership of @p result passes to the host: release it with
     /// tmdq_stream_result_free (from any thread, at any time). Called only for a stream that
-    /// completed successfully in a run that was not cancelled.
+    /// completed successfully in a run that was not canceled.
     void (*stream_done)(void* user, tmdq_stream_result* result);
     void (*finished)(void* user, int32_t success);                    ///< Once, last. success = at least one stream completed and no cancel.
 } tmdq_callbacks;
@@ -655,7 +655,7 @@ typedef struct tmdq_series_set_info
     const double*  elapsed;        ///< Seconds from the shared base to each sample; shared by every series.
 } tmdq_series_set_info;
 
-/// One series a processed stream yields, before the host gives it a colour, visibility and an id.
+/// One series a processed stream yields, before the host gives it a color, visibility and an id.
 typedef struct tmdq_series_spec
 {
     uint32_t       struct_size;
@@ -825,7 +825,7 @@ TMDQ_API int32_t tmdq_geometry_band(const tmdq_geometry* geometry, int32_t index
                                     int32_t* point_count);
 TMDQ_API void    tmdq_geometry_free(tmdq_geometry* geometry);   ///< Safe on NULL.
 
-/// A series' values summarised once (revision 3), so that its per-pixel-column envelope is looked up rather than
+/// A series' values summarized once (revision 3), so that its per-pixel-column envelope is looked up rather than
 /// walked: a zoomed-out view then costs time in proportion to the plot's width, not to the samples in view. It holds
 /// no samples and depends on the values alone (not the times), so it outlives a shift of the series' times; it is
 /// handed the values again with each geometry.

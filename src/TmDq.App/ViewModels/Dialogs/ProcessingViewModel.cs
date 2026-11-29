@@ -7,7 +7,7 @@ namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
 /// The progress dialog's state for one run (US1.0, US3.0, US3.2): the reader's progress, and Cancel, which stops
-/// every stream. As in v2.x, Cancel only asks: the text becomes "Cancelling..." and
+/// every stream. As in v2.x, Cancel only asks: the text becomes "Canceling..." and
 /// the button is disabled, and the dialog stays until the run has actually stopped.
 /// </summary>
 public sealed class ProcessingViewModel : ObservableObject, IDisposable
@@ -22,7 +22,7 @@ public sealed class ProcessingViewModel : ObservableObject, IDisposable
     public ProcessingViewModel(string text = "Processing...")
     {
         _text = text;
-        CancelCommand = new RelayCommand(Cancel, () => !IsCancelling);
+        CancelCommand = new RelayCommand(Cancel, () => !IsCanceling);
     }
 
     /// <summary>0 to 100.</summary>
@@ -38,9 +38,9 @@ public sealed class ProcessingViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _text, value);
     }
 
-    public bool IsCancelling => _cancel.IsCancellationRequested;
+    public bool IsCanceling => _cancel.IsCancellationRequested;
 
-    /// <summary>Signalled by Cancel; the run stops when it is.</summary>
+    /// <summary>Signaled by Cancel; the run stops when it is.</summary>
     public CancellationToken Token => _cancel.Token;
 
     public IRelayCommand CancelCommand { get; }
@@ -54,10 +54,10 @@ public sealed class ProcessingViewModel : ObservableObject, IDisposable
 
     private void Cancel()
     {
-        if (_disposed || IsCancelling) return;
-        Text = "Cancelling...";
+        if (_disposed || IsCanceling) return;
+        Text = "Canceling...";
         _cancel.Cancel();
-        OnPropertyChanged(nameof(IsCancelling));
+        OnPropertyChanged(nameof(IsCanceling));
         CancelCommand.NotifyCanExecuteChanged();
     }
 }

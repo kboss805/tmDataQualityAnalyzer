@@ -171,13 +171,13 @@ public sealed class ChartPlotStateTests
     [Fact]
     public void AZoomAboutAnAnchorKeepsTheAnchorWhereItIsAndBothGesturesRefuseTheSameNarrowWindow()
     {
-        // One rule for the wheel (the anchor is the pointer's time) and the keys (the window's centre): the view model's.
+        // One rule for the wheel (the anchor is the pointer's time) and the keys (the window's center): the view model's.
         PlotViewModel plot = LockPlot();   // the window is the whole recording, 0 to 2 s
         Assert.Equal((0.25, 1.25), plot.WindowZoomedAbout(0.5, 0.5));    // in: the anchor's fraction of the window is kept
         Assert.Equal((-0.5, 3.5), plot.WindowZoomedAbout(0.5, 2.0));     // out: not clamped here, the gesture's setter does that
         Assert.Equal((0.0, 2.0), plot.WindowZoomedAbout(0.5, 1.0));
 
-        // The keys are the same rule about the centre.
+        // The keys are the same rule about the center.
         plot.SetXViewByUser(0.4, 0.6);
         (double lower, double upper) = plot.WindowZoomedAbout(0.5, PlotViewModel.KeyZoomFactor)!.Value;
         plot.ZoomWindow(PlotViewModel.KeyZoomFactor);
@@ -244,7 +244,7 @@ public sealed class ChartPlotStateTests
     }
 
     [Fact]
-    public void ARenameOrRecolourReachesAStreamsOtherMetricAndNoOtherStream()
+    public void ARenameOrRecolorReachesAStreamsOtherMetricAndNoOtherStream()
     {
         var plot = new PlotViewModel();
         PlotSeries otherSource = PlotFixtures.Make(6, "Ch 5", MetricType.FrameSyncLock, 5, 2, X3, X3, source: 1);

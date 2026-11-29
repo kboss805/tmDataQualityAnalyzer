@@ -116,7 +116,7 @@ void CalibrationExtractor::startRun(const Request& request, std::shared_ptr<Proc
     joinDriver();
 
     m_report.setSink(std::move(events));
-    m_cancelled = false;
+    m_canceled = false;
     m_worker_ok = false;
     m_thrown = false;
     {
@@ -231,7 +231,7 @@ void CalibrationExtractor::cancel()
     {
         return;
     }
-    m_cancelled = true;
+    m_canceled = true;
     std::lock_guard<std::mutex> lock(m_mutex);
     if (m_reader != nullptr)
     {
@@ -321,7 +321,7 @@ void CalibrationExtractor::driveRun(const std::shared_ptr<Ch10PacketReader>& rea
     });
 
     worker->process(params, setup);
-    if (!m_worker_ok || m_cancelled)
+    if (!m_worker_ok || m_canceled)
     {
         // The worker is done with the queue; a reader still blocked on a full one must be let go.
         reader->requestAbort();
@@ -329,7 +329,7 @@ void CalibrationExtractor::driveRun(const std::shared_ptr<Ch10PacketReader>& rea
     }
     reader_thread.join();
 
-    if (m_worker_ok && !m_cancelled && !m_thrown)
+    if (m_worker_ok && !m_canceled && !m_thrown)
     {
         const ProcessedStreamData data = worker->takeResult();
         const int calibrated = buildResults(data);
@@ -347,9 +347,9 @@ void CalibrationExtractor::driveRun(const std::shared_ptr<Ch10PacketReader>& rea
     }
 
     // Failure or cancellation path.
-    if (m_cancelled)
+    if (m_canceled)
     {
-        finish(false, "Calibration extraction cancelled.", false);
+        finish(false, "Calibration extraction canceled.", false);
         return;
     }
     const std::string reason = m_thrown ? adoptThrownReason() : error();

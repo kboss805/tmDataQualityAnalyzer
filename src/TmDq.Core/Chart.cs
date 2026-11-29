@@ -11,7 +11,7 @@ public readonly record struct ChartView(double XLower, double XUpper, double YLo
                                         double Left, double Top, double Width, double Height);
 
 /// <summary>
-/// A series' values summarised once by the core (a pyramid of each block's minimum, maximum and sum), so that its
+/// A series' values summarized once by the core (a pyramid of each block's minimum, maximum and sum), so that its
 /// per-pixel-column envelope is looked up rather than walked (<see cref="ChartGeometry.Build(ReadOnlySpan{double},
 /// ReadOnlySpan{double}, bool, ChartView, SeriesIndex?)"/>). It holds no samples, about 1.5 bytes per value, and depends
 /// on the values alone: a series whose times shift keeps its index, and its values are handed over again with each

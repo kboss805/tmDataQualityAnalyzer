@@ -15,7 +15,7 @@ namespace TmDq.App.Views.Plot;
 
 /// <summary>
 /// A legend that floats over the chart (plan step 4.4, US4.0): a translucent rounded box under a title, of rows, each a line
-/// swatch in the series' colour and its label, that scrolls once it reaches its cap (a fraction of the chart, so a dense plot
+/// swatch in the series' color and its label, that scrolls once it reaches its cap (a fraction of the chart, so a dense plot
 /// cannot bury the data) and can be dragged anywhere inside the chart. The chart has two, "Framesync Series" at the top left
 /// and "SNR Series" at the top right, so which entry is which metric is never a guess. Each sits in its corner of the plot area
 /// until it is dragged (the right one stopping short of the right axis's labels, when that axis is shown), and is kept inside
@@ -119,7 +119,7 @@ public sealed class PlotLegend : Border
         if (RowCount > 0) Fit();
     }
 
-    /// <summary>The colours of the theme in use: translucent over the chart, in either theme (US9.0).</summary>
+    /// <summary>The colors of the theme in use: translucent over the chart, in either theme (US9.0).</summary>
     public ChartPalette Palette => ChartPalette.For(ActualThemeVariant);
 
     private void ApplyPalette()
@@ -151,10 +151,10 @@ public sealed class PlotLegend : Border
             Width = SwatchLength,
             Height = thickness,
             CornerRadius = new CornerRadius(1),
-            Tag = e.Color,   // the series' own colour; the swatch is drawn in the theme's version of it
+            Tag = e.Color,   // the series' own color; the swatch is drawn in the theme's version of it
             VerticalAlignment = VerticalAlignment.Center,
         };
-        IBrush colour = new ImmutableSolidColorBrush(Palette.SeriesColor(e.Color));
+        IBrush color = new ImmutableSolidColorBrush(Palette.SeriesColor(e.Color));
         if (e.Dotted)
         {
             // A dotted series' swatch is dotted, with the same dots as its line (PlotChart.SeriesDots).
@@ -162,14 +162,14 @@ public sealed class PlotLegend : Border
             {
                 StartPoint = new Point(0, thickness / 2),
                 EndPoint = new Point(SwatchLength, thickness / 2),
-                Stroke = colour,
+                Stroke = color,
                 StrokeThickness = thickness,
                 StrokeDashArray = new Avalonia.Collections.AvaloniaList<double>(PlotChart.SeriesDots),
             };
         }
         else
         {
-            swatch.Background = colour;
+            swatch.Background = color;
         }
         row.Children.Add(swatch);
         row.Children.Add(new TextBlock

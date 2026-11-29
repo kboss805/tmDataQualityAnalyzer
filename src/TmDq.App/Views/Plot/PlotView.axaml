@@ -32,7 +32,7 @@
   <Grid x:Name="Root" x:FieldModifier="public" x:DataType="plot:PlotCommands">
     <!-- The plot's keys, which act only while the chart has focus (a bare letter taken application-wide would be lost to
          every text box): L the legend, V the metric, R both axes, Backspace one zoom back, Home the whole span (keeping a
-         Y limit set), the arrows a tenth of the window, + and - the window about its centre (the keypad's too). Every one
+         Y limit set), the arrows a tenth of the window, + and - the window about its center (the keypad's too). Every one
          acts on data, so without any the key goes on unhandled. -->
     <Grid.KeyBindings>
       <KeyBinding Gesture="L" Command="{Binding ToggleLegendCommand}" />
@@ -70,8 +70,8 @@
                       Command="{Binding ShowMissedFramesCommand}" />
           </MenuItem>
           <Separator />
-          <!-- The series' look, three ways: Manual Override, the dialog (which series are shown, their names and colours); Auto
-               Color, the series drawn now in the most different hues of the palette; Reset Colors, every series its first colour. -->
+          <!-- The series' look, three ways: Manual Override, the dialog (which series are shown, their names and colors); Auto
+               Color, the series drawn now in the most different hues of the palette; Reset Colors, every series its first color. -->
           <MenuItem Header="Customize View" IsEnabled="{Binding HasData}">
             <MenuItem Header="Manual Override..." Command="{Binding CustomizeCommand}" />
             <MenuItem Header="Auto Color" Command="{Binding AutoColorCommand}" />

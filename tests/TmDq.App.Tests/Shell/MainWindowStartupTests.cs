@@ -80,7 +80,7 @@ public sealed class MainWindowStartupTests
     [AvaloniaFact]
     public void TheWindowOpensAtItsDefaultSizeAndCannotShrinkPastItsMinimum()
     {
-        // v2.x's size, centred, on a screen that holds it (the headless platform's is larger).
+        // v2.x's size, centered, on a screen that holds it (the headless platform's is larger).
         MainWindow window = Show();
         Assert.Equal(new Size(1920, 1080), window.ClientSize);
         Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);

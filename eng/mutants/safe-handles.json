@@ -39,7 +39,7 @@
         "TmDq.Core.Tests.RunTests"
       ],
       "expect": "caught",
-      "note": "a run is never freed, so never cancelled or waited for"
+      "note": "a run is never freed, so never canceled or waited for"
     },
     {
       "id": "H4",

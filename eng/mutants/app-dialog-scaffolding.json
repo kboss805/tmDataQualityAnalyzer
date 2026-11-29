@@ -90,7 +90,7 @@
       "new": "",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartPlotStateTests", "-class", "TmDq.App.Tests.ChartMenuCommandTests", "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-class", "TmDq.App.Tests.ChartViewTests", "-class", "TmDq.App.Tests.ChartPromptWindowTests"],
       "expect": "caught",
-      "note": "Customize View's own questions (a colour, a name) are asked over the main window, not over the dialog"
+      "note": "Customize View's own questions (a color, a name) are asked over the main window, not over the dialog"
     },
     {
       "id": "S2",

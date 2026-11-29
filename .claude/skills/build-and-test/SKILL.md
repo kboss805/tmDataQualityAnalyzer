@@ -87,4 +87,4 @@ first channel with the defaults, writes one line and exits.
 ## Reporting
 
 Report each suite's numbers against its baseline, warnings included. A failure is reported with its
-output, not summarised away; a skipped suite is said to be skipped.
+output, not summarized away; a skipped suite is said to be skipped.

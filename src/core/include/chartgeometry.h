@@ -15,7 +15,7 @@
  *  - the X ticks, evenly spaced for a plain axis and snapped to round clock times for a time axis.
  *
  * Every value is a double in the coordinates the caller paints in; nothing here draws, holds a series or knows a
- * colour. A non-finite sample breaks the line (and the band) where it sits.
+ * color. A non-finite sample breaks the line (and the band) where it sits.
  */
 
 #ifndef CHARTGEOMETRY_H
@@ -85,7 +85,7 @@ double pixelToY(const View& view, double py);
 /// geometry skip straight to the samples in view by binary search; computed once per series rather than assumed.
 bool isSortedX(std::span<const double> xs);
 
-/// A series' values summarised once, so that its per-pixel-column envelope can be looked up instead of walked.
+/// A series' values summarized once, so that its per-pixel-column envelope can be looked up instead of walked.
 ///
 /// Zoomed out, every frame of a pan or a zoom used to visit every sample in view to find each column's minimum,
 /// maximum and mean: 21 million samples, 280 ms, for 52 one-hour series at 10 ms. The index is a pyramid over the
@@ -93,7 +93,7 @@ bool isSortedX(std::span<const double> xs);
 /// pair of blocks, and so on up. A run of samples is the few samples at its ends that do not fill a block, plus a
 /// handful of blocks from the levels: about 2 x 32 samples and 2 x log2(run / 32) blocks, whatever the run's length.
 ///
-/// It holds no samples, only what was summarised from them, so it is handed the values again with each question
+/// It holds no samples, only what was summarized from them, so it is handed the values again with each question
 /// (the caller's arrays may move between calls). It depends on the values alone, not on the times: a series whose
 /// times shift keeps its index. Non-finite values are left out of every summary and listed, so that a run is never
 /// asked across one.

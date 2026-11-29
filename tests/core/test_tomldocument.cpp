@@ -1,7 +1,7 @@
 // TomlDocument, the reader/writer behind every settings file. This file is built by
 // tests/core/tmdq_core_tests.vcxproj with MSBuild.
 //
-// Ported in plan step 2.4, case for case and assertion for assertion. The cases pin the behaviour directly,
+// Ported in plan step 2.4, case for case and assertion for assertion. The cases pin the behavior directly,
 // including the rules the reader and writer this one replaced had (byte-order marks and UTF-16, whitespace and
 // '+' tolerance in numbers, the %g double format, CRLF on write), because those are exactly what a change to it
 // could break without any caller noticing.

@@ -226,7 +226,7 @@ TEST_CASE("Constants: each settings folder that has a default ships it under the
     }
 }
 
-TEST_CASE("Constants: calibration tuning the detector's own suites cannot tell from a neighbouring value")
+TEST_CASE("Constants: calibration tuning the detector's own suites cannot tell from a neighboring value")
 {
     // Each of these survived a small change against every recording and synthetic sweep the native suite holds, for a
     // reason that is about the fixtures, not the constant: the start-up period is replaced as soon as the reader

@@ -61,7 +61,7 @@ public sealed class PlotDraftTests
         return new ShownChart(chart, window);
     }
 
-    /// <summary>Pixels of the first series' colour (blended with white, as its fill and antialiased edges are) in a
+    /// <summary>Pixels of the first series' color (blended with white, as its fill and antialiased edges are) in a
     /// rectangle given in the plot area's own pixels.</summary>
     private static int Ink(ShownChart s, PlotViewModel plot, Rect inArea)
     {
@@ -313,21 +313,21 @@ public sealed class PlotDraftTests
 
     /// <summary>How thick, in device pixels, the first series' ink is across the rows within 8 device pixels of
     /// <paramref name="yInChart"/> (the chart's own coordinates): in each device column of the plot's middle half, the
-    /// pixels' worth of the colour those rows hold (one blended halfway with white counts a half), the median over the
-    /// columns. Pixels of another colour, the grid's grey among them, are not counted.</summary>
-    private static double Thickness(ShownChart s, double scale, double yInChart, Color colour)
+    /// pixels' worth of the color those rows hold (one blended halfway with white counts a half), the median over the
+    /// columns. Pixels of another color, the grid's gray among them, are not counted.</summary>
+    private static double Thickness(ShownChart s, double scale, double yInChart, Color color)
     {
         Rect c = Frames.InWindow(s.Chart, s.Window), a = s.Chart.PlotArea;
-        double cr = 255 - colour.R, cg = 255 - colour.G, cb = 255 - colour.B;
+        double cr = 255 - color.R, cg = 255 - color.G, cb = 255 - color.B;
         double cn = Math.Sqrt(cr * cr + cg * cg + cb * cb);
-        int centre = (int)Math.Round((c.Y + yInChart) * scale);
+        int center = (int)Math.Round((c.Y + yInChart) * scale);
         int from = (int)((c.X + a.X + a.Width * 0.25) * scale), to = (int)((c.X + a.X + a.Width * 0.75) * scale);
         using ILockedFramebuffer fb = s.Frame();
         var columns = new double[to - from];
         for (int x = from; x < to; x++)
         {
             double sum = 0;
-            for (int y = centre - 8; y <= centre + 8; y++)
+            for (int y = center - 8; y <= center + 8; y++)
             {
                 uint p = Frames.Pixel(fb, x, y);
                 double r = 255 - (int)((p >> 16) & 0xFF), g = 255 - (int)((p >> 8) & 0xFF), b = 255 - (int)(p & 0xFF);
@@ -363,11 +363,11 @@ public sealed class PlotDraftTests
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "flat", 1, 0, xs, xs.Select(_ => 50.0).ToArray()) });
         ShownChart s = ShowScaled(plot, scale);
-        Color colour = plot.Series[0].Color;
-        double full = Thickness(s, scale, s.Chart.LeftToPixel(50), colour);
+        Color color = plot.Series[0].Color;
+        double full = Thickness(s, scale, s.Chart.LeftToPixel(50), color);
         Assert.True(full > PlotChart.PenWidth * scale * 0.8, $"the full picture's line is {full} device pixels thick at {scale}x");
         Draft(s);
-        double draft = Thickness(s, scale, s.Chart.LeftToPixel(50), colour);
+        double draft = Thickness(s, scale, s.Chart.LeftToPixel(50), color);
         Assert.InRange(draft, 0.6, 1.4);
         s.Window.Close();
     }

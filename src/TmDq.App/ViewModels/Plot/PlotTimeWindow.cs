@@ -170,7 +170,7 @@ internal sealed class PlotTimeWindow
     /// The window a zoom by <paramref name="factor"/> (below 1 zooms in) about <paramref name="anchor"/> gives: the time at
     /// the anchor stays where it is, in the window as a fraction of its width. Null when it would be narrower than a band
     /// zoom may be. The one rule of both zooms: the wheel's (the anchor is the time under the pointer) and the keys' (the
-    /// window's centre).
+    /// window's center).
     /// </summary>
     public (double Lower, double Upper)? ZoomedAbout(double anchor, double factor)
     {
@@ -179,7 +179,7 @@ internal sealed class PlotTimeWindow
         return upper - lower < PlotViewModel.MinZoomSpanSeconds ? null : (lower, upper);
     }
 
-    /// <summary>Scales the window about its centre (below 1 zooms in): + and -. Never narrower than a band zoom may be.</summary>
+    /// <summary>Scales the window about its center (below 1 zooms in): + and -. Never narrower than a band zoom may be.</summary>
     public void Zoom(double factor)
     {
         double span = ViewMax - ViewMin;

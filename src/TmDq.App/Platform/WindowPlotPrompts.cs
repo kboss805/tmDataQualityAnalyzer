@@ -38,7 +38,7 @@ public sealed class WindowPlotPrompts : IPlotPrompts
         Window? owner = Owner;
         if (owner is null) return false;
         var window = new CustomizeViewWindow { DataContext = customize };
-        // The dialog's own questions (a colour, a name) sit over the dialog, not over the main window.
+        // The dialog's own questions (a color, a name) sit over the dialog, not over the main window.
         customize.AskThrough(new WindowPlotPrompts(window));
         return await window.ShowDialog<bool>(owner);
     }

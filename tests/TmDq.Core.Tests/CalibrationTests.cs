@@ -473,11 +473,11 @@ public class CalibrationTests
         Assert.Equal("finished:0", collector.Events[^1]);
         Assert.False(run.IsRunning);
         CalibrationResult result = run.GetResult();
-        Assert.Equal("Calibration extraction cancelled.", result.Summary);
+        Assert.Equal("Calibration extraction canceled.", result.Summary);
 
-        // The summary says it was cancelled. The error is a race with the worker: a cancel that lands after the
+        // The summary says it was canceled. The error is a race with the worker: a cancel that lands after the
         // worker has found its sync leaves it empty, one that lands before leaves the worker's own "no frame sync
-        // found" (seen on the CI runner, never on the development machine). Either is the core's behaviour.
+        // found" (seen on the CI runner, never on the development machine). Either is the core's behavior.
         Assert.True(result.Error.Length == 0 || result.Error.Contains("no frame sync found"), "unexpected error after a cancel: " + result.Error);
     }
 

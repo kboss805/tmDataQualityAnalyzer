@@ -266,7 +266,7 @@ private:
     void noteReport()
     {
         const bool wanted = cancelAtOnce || (cancelOnFirstReport && std::this_thread::get_id() != m_caller);
-        if (wanted && !m_cancelled.exchange(true))
+        if (wanted && !m_canceled.exchange(true))
         {
             m_extractor.cancel();
         }
@@ -299,7 +299,7 @@ private:
 
     CalibrationExtractor&    m_extractor;
     std::thread::id          m_caller;
-    std::atomic<bool>        m_cancelled{false};
+    std::atomic<bool>        m_canceled{false};
     std::mutex               m_mutex;
     std::condition_variable  m_cv;
     std::string              m_gate_needle;
@@ -554,12 +554,12 @@ TEST_CASE("CalibrationExtractor: wait returns once the driver has ended")
     CHECK(static_cast<int>(extractor.results().size()) == req.numReceivers * req.receiverChannels);
     extractor.wait(); // and again is harmless
 
-    // A cancelled one is waited for the same way.
-    CalibrationExtractor cancelled;
-    cancelled.start(req, std::make_shared<QuietEvents>());
-    cancelled.cancel();
-    cancelled.wait();
-    CHECK_FALSE(cancelled.running());
+    // A canceled one is waited for the same way.
+    CalibrationExtractor canceled;
+    canceled.start(req, std::make_shared<QuietEvents>());
+    canceled.cancel();
+    canceled.wait();
+    CHECK_FALSE(canceled.running());
 }
 
 TEST_CASE("CalibrationExtractor: a missing file fails cleanly")
@@ -629,7 +629,7 @@ TEST_CASE("CalibrationExtractor: the byte order reaches the extraction")
     // a profile from a different bitstream than the run it was meant to calibrate. Nothing would have reported it: the
     // profile attaches and the numbers are simply wrong.
     //
-    // Asserted behaviourally rather than by inspecting the params: with the wrong byte order the sync pattern is destroyed
+    // Asserted behaviorally rather than by inspecting the params: with the wrong byte order the sync pattern is destroyed
     // and extraction cannot succeed, which is only observable if the flag actually reaches the scan.
     CalibrationExtractor::Request req;
     buildRealRequest(req);
@@ -1152,7 +1152,7 @@ TEST_CASE("CalibrationExtractor: the real step_cal recording pairs every step co
         // dwell into two plateaus a few tens of counts apart. The split took a pairing slot, the real 0 dB level was
         // dropped as "pre-roll", and every step below the split read 6 dB low - L/R_RCVR3 and R_RCVR6 by one step,
         // L_RCVR6 (split twice) by two. The profile still attached, so nothing reported it: the staircase simply sat a
-        // step behind its neighbours, and noise across the split swung 6 dB.
+        // step behind its neighbors, and noise across the split swung 6 dB.
         const std::vector<CalibrationPoint>& pts = r.profile.points;
         REQUIRE_FALSE(pts.empty());
         CHECK_MESSAGE((pts.front().rawAvg < 1000.0 && pts.front().trueDb == 0.0),
@@ -1490,9 +1490,9 @@ TEST_CASE("CalibrationExtractor: a recording that cannot be opened is reported")
     CHECK(recorder->events == std::vector<std::string>{"finished"});
 }
 
-TEST_CASE("CalibrationExtractor: a cancelled extraction says so and leaves no results")
+TEST_CASE("CalibrationExtractor: a canceled extraction says so and leaves no results")
 {
-    // Cancelled from the first report that arrives off the calling thread, which is while the (second-long) extraction is
+    // Canceled from the first report that arrives off the calling thread, which is while the (second-long) extraction is
     // still reading the recording.
     const CalibrationExtractor::Request req = stepCalRequest();
 
@@ -1501,7 +1501,7 @@ TEST_CASE("CalibrationExtractor: a cancelled extraction says so and leaves no re
     recorder->cancelOnFirstReport = true;
     CHECK_FALSE(recorder->run(req));
     CHECK(recorder->done);
-    CHECK(recorder->summary == "Calibration extraction cancelled.");
+    CHECK(recorder->summary == "Calibration extraction canceled.");
     CHECK(extractor.results().empty());
 }
 
@@ -1527,7 +1527,7 @@ TEST_CASE("CalibrationExtractor: starting while running is ignored and an extrac
     CHECK(std::count(again->events.begin(), again->events.end(), "finished") == 1);
 }
 
-TEST_CASE("CalibrationExtractor: a run begins with its sample period and summarises what it calibrated")
+TEST_CASE("CalibrationExtractor: a run begins with its sample period and summarizes what it calibrated")
 {
     const CalibrationExtractor::Request req = stepCalRequest();
 
@@ -1705,15 +1705,15 @@ TEST_CASE("CalibrationExtractor: a cancel can come from another thread")
     // The extraction takes about a second; cancel it once it has begun (its reader's first line), from a thread that is
     // not the caller's and not the extraction's. Not after a fixed time: a slow start would then cancel nothing yet, and
     // a fast machine would cancel after it had finished.
-    std::thread canceller([&extractor, &recorder]() {
+    std::thread canceler([&extractor, &recorder]() {
         recorder->waitForLog("Reading Chapter 10 file", 60000);
         extractor.cancel();
     });
     const bool finished = recorder->wait();
-    canceller.join();
+    canceler.join();
     CHECK(finished);
     CHECK_FALSE(recorder->success);
-    CHECK(recorder->summary == "Calibration extraction cancelled.");
+    CHECK(recorder->summary == "Calibration extraction canceled.");
 }
 
 TEST_CASE("CalibrationExtractor: destroying a running extractor cancels it and waits")
@@ -1735,7 +1735,7 @@ TEST_CASE("CalibrationExtractor: destroying a running extractor cancels it and w
     // It was waited for to the end, and the end was a cancel: the destructor stopped the run rather than letting it
     // finish (the extraction would have gone on to calibrate twelve channels).
     CHECK(recorder->done);
-    CHECK(recorder->summary == "Calibration extraction cancelled.");
+    CHECK(recorder->summary == "Calibration extraction canceled.");
 }
 
 TEST_CASE("CalibrationExtractor: the real step_cal with a short step file is flagged")
@@ -1823,16 +1823,16 @@ TEST_CASE("CalibrationExtractor: clips beyond the recording are reported")
     CHECK_MESSAGE(std::count(ignored_recorder->log.begin(), ignored_recorder->log.end(), warning) == 1,
                   joinLines(ignored_recorder->log));
 
-    // 6 s + 2 s is honoured, and is not reported.
+    // 6 s + 2 s is honored, and is not reported.
     req.clipEndSec = 2.0;
-    CalibrationExtractor honoured;
-    auto honoured_recorder = std::make_shared<Recorder>(honoured);
-    REQUIRE_MESSAGE(honoured_recorder->run(req), honoured_recorder->summary);
-    CHECK_FALSE(honoured.clipIgnored());
-    CHECK_MESSAGE(countContaining(honoured_recorder->log, "Clip Start") == 0, "an honoured clip is not reported");
-    CHECK(calibratedCount(honoured) == 12);
+    CalibrationExtractor honored;
+    auto honored_recorder = std::make_shared<Recorder>(honored);
+    REQUIRE_MESSAGE(honored_recorder->run(req), honored_recorder->summary);
+    CHECK_FALSE(honored.clipIgnored());
+    CHECK_MESSAGE(countContaining(honored_recorder->log, "Clip Start") == 0, "an honored clip is not reported");
+    CHECK(calibratedCount(honored) == 12);
     // The recording's length is the recording's, not what was left of it after the clips.
-    CHECK_MESSAGE(std::abs(honoured.recordingSeconds() - 65.4) < 0.05, honoured.recordingSeconds());
+    CHECK_MESSAGE(std::abs(honored.recordingSeconds() - 65.4) < 0.05, honored.recordingSeconds());
 }
 
 TEST_CASE("CalibrationExtractor: a clip that takes the whole recording from one end is reported and ignored")
@@ -1997,7 +1997,7 @@ TEST_CASE("CalibrationExtractor: a cancel from the very first report, before the
     recorder->cancelAtOnce = true;
     CHECK_FALSE(recorder->run(req));
     CHECK(recorder->done);
-    CHECK(recorder->summary == "Calibration extraction cancelled.");
+    CHECK(recorder->summary == "Calibration extraction canceled.");
     CHECK(recorder->errors.empty());
     CHECK(extractor.results().empty());
 }
@@ -2027,9 +2027,9 @@ TEST_CASE("CalibrationExtractor: a cancel wakes a worker that is waiting for pac
     REQUIRE_MESSAGE(worker_ended, "the worker was left waiting for packets: " << joinLines(recorder->log));
 
     REQUIRE(recorder->wait());
-    CHECK(recorder->summary == "Calibration extraction cancelled.");
+    CHECK(recorder->summary == "Calibration extraction canceled.");
     // The reader saw it too, at its first look.
-    CHECK_MESSAGE(countContaining(recorder->log, "Reading cancelled by user.") == 1, joinLines(recorder->log));
+    CHECK_MESSAGE(countContaining(recorder->log, "Reading canceled by user.") == 1, joinLines(recorder->log));
 }
 
 TEST_CASE("CalibrationExtractor: a cancel that lands after the worker has finished still cancels")
@@ -2049,7 +2049,7 @@ TEST_CASE("CalibrationExtractor: a cancel that lands after the worker has finish
     recorder->release();
     REQUIRE(recorder->wait());
     CHECK_FALSE(recorder->success);
-    CHECK(recorder->summary == "Calibration extraction cancelled.");
+    CHECK(recorder->summary == "Calibration extraction canceled.");
     CHECK(extractor.results().empty());
     CHECK(recorder->errors.empty());
 }
@@ -2095,7 +2095,7 @@ TEST_CASE("CalibrationExtractor: an extractor starts clean after any kind of run
     CHECK(extractor.error().empty());
     CHECK(third->summary == "Calibrated 12 of 48 channel(s).");
 
-    // ...then one that is cancelled, and a good one after it: the cancel does not outlive its run.
+    // ...then one that is canceled, and a good one after it: the cancel does not outlive its run.
     CHECK_FALSE(run(good, /*cancel_first*/ true)->success);
     const auto last = run(good);
     CHECK_MESSAGE(last->success, last->summary);
@@ -2121,7 +2121,7 @@ TEST_CASE("CalibrationExtractor: the default word map takes every word of the fr
         if (channels == 49)
         {
             CHECK(recorder->errors.empty());
-            CHECK(recorder->summary == "Calibration extraction cancelled."); // it got as far as running
+            CHECK(recorder->summary == "Calibration extraction canceled."); // it got as far as running
         }
         else
         {

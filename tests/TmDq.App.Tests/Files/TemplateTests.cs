@@ -207,7 +207,7 @@ public sealed class TemplateTests : IDisposable
     }
 
     [Fact]
-    public void AnAppearanceReadsItsMetricAndColourAsV214ReadThem()
+    public void AnAppearanceReadsItsMetricAndColorAsV214ReadThem()
     {
         ProcessingTemplate t = Parse("""
             {"schemaVersion": 1, "entries": [

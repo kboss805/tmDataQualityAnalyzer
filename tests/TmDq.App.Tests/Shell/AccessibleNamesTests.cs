@@ -34,7 +34,7 @@ public sealed class AccessibleNamesTests
     private static bool IsOperated(Control c) =>
         c is TextBox or ComboBox or Button or CheckBox or ToggleButton or RadioButton or Slider or ToggleSwitch
         && c is not RepeatButton
-        // The parts of a control Avalonia draws (a ComboBox's drop-down button, the colour picker's) are named by it.
+        // The parts of a control Avalonia draws (a ComboBox's drop-down button, the color picker's) are named by it.
         && !(c.Name is { } n && n.StartsWith("PART_", StringComparison.Ordinal));
 
     /// <summary>Said aloud: it holds a letter or a digit. A glyph from an icon font does not.</summary>

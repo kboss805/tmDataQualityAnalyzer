@@ -73,19 +73,19 @@ public sealed class StreamWindowsTests
     public void TheRecordingsSettingsShareOneRowCentredOnOneLine()
     {
         // Fluent stacks a ToggleSwitch's Content above the switch, which once made this row 56 px tall with the time
-        // channel's label, its box and the switch's label each on a different centre line. The label is its own
-        // TextBlock now, and every item in the row is centred on the box's centre.
+        // channel's label, its box and the switch's label each on a different center line. The label is its own
+        // TextBlock now, and every item in the row is centered on the box's center.
         var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
         ComboBox time = w.FindControl<ComboBox>("TimeChannel")!;
         ToggleSwitch legacy = w.FindControl<ToggleSwitch>("LegacyChapter10")!;
-        double Centre(Control c) => InWindow(c, w).Center.Y;
+        double Center(Control c) => InWindow(c, w).Center.Y;
         TextBlock Label(string text) =>
             w.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == text);
 
-        double line = Centre(time);
-        Assert.Equal(line, Centre(Label("Time Channel:")), 0.5);
-        Assert.Equal(line, Centre(Label("Legacy Chapter 10")), 0.5);
-        Assert.Equal(line, Centre(legacy), 0.5);
+        double line = Center(time);
+        Assert.Equal(line, Center(Label("Time Channel:")), 0.5);
+        Assert.Equal(line, Center(Label("Legacy Chapter 10")), 0.5);
+        Assert.Equal(line, Center(legacy), 0.5);
         Assert.Equal(time.Bounds.Height, legacy.Bounds.Height, 0.5);   // no taller than the box: the row is one line
         Assert.True(InWindow(Label("Legacy Chapter 10"), w).Right <= InWindow(legacy, w).X, "the label is beside the switch, not over it");
 
@@ -137,8 +137,8 @@ public sealed class StreamWindowsTests
     [AvaloniaFact]
     public void TheColumnHeadersReadInEitherTheme()
     {
-        // The headers take the theme's text colour, light
-        // on the dark theme and dark on the light, rather than one colour of their own.
+        // The headers take the theme's text color, light
+        // on the dark theme and dark on the light, rather than one color of their own.
         var app = (App)Application.Current!;
         ThemeVariant? before = app.RequestedThemeVariant;
         try
@@ -214,7 +214,7 @@ public sealed class StreamWindowsTests
     }
 
     [AvaloniaFact]
-    public async Task EachRowsReadyMarkIsInTheStatusColourOfItsState()
+    public async Task EachRowsReadyMarkIsInTheStatusColorOfItsState()
     {
         // Light theme: Fluent's success (ready), critical (blocks processing) and neutral (the rest).
         ConfigureStreamsViewModel vm = Configure(new FakeStreamDialogs { OnEdit = FakeStreamDialogs.Ok(d => d.DataRateText = "4") });

@@ -35,7 +35,7 @@ one, so they are worth understanding before the walkthroughs that use them.</p>
 <table>
   <tr><th>Field</th><th>What it is</th><th>What a wrong value does</th></tr>
   <tr><td><strong>Frame Sync</strong></td>
-      <td>The synchronisation pattern in hex, up to 64 bits.</td>
+      <td>The synchronization pattern in hex, up to 64 bits.</td>
       <td>No frames are found at all. The log says the pattern was not located and the
           stream plots as a flat zero.</td></tr>
   <tr><td><strong>Frame Sync Mask</strong></td>
@@ -55,9 +55,9 @@ one, so they are worth understanding before the walkthroughs that use them.</p>
       <td>Nothing is wrong, but a longer window smooths over brief dropouts and a shorter
           one produces far more points.</td></tr>
   <tr><td><strong>Derandomize</strong></td>
-      <td>Undo RNRZ-L randomisation before searching for the pattern.</td>
-      <td>On a randomised stream, leaving this off means the pattern is never found.
-          Turning it on for a stream that is not randomised has the same effect.</td></tr>
+      <td>Undo RNRZ-L randomization before searching for the pattern.</td>
+      <td>On a randomized stream, leaving this off means the pattern is never found.
+          Turning it on for a stream that is not randomized has the same effect.</td></tr>
   <tr><td><strong>Invert Data</strong></td>
       <td>Invert every bit before decoding.</td>
       <td>As above: an inverted stream left un-inverted finds no syncs.</td></tr>
@@ -84,7 +84,7 @@ file and those toggles are back at their defaults, nothing was lost.</div>
 {{FIG:walk-snr-02-receiver-setup.png|The receiver setup dialog. The upper half is the same frame sync configuration as above; the lower half describes how receiver samples are laid out and converted.|Configure Receiver SNR dialog showing frame sync fields plus polarity, slope, scale, receiver count and channels per receiver}}
 
 <p>The top half is identical to the frame sync dialog and behaves the same way — an SNR stream
-still has to be frame-synchronised before anything can be read out of it. The lower half
+still has to be frame-synchronized before anything can be read out of it. The lower half
 describes the receiver data:</p>
 
 <table>
@@ -120,7 +120,7 @@ receiver streams this turns sixteen configuration passes into one.</div>
 <h2 id="walk-framesync">Walkthrough: frame sync lock</h2>
 
 <p>The goal: take a Chapter 10 recording, measure how well each PCM stream held frame
-synchronisation, and find the moments where it did not.</p>
+synchronization, and find the moments where it did not.</p>
 
 <h3>Step 1 — Open the recording</h3>
 
@@ -142,7 +142,7 @@ channel of receiver 1 of channel 26.</div>
 
 <h3>Step 2 — Choose which streams to process, and how</h3>
 
-{{FIG:walk-fs-02-configure-streams.png|Configure Streams, ready to run. CH-01 and CH-03 are switched on and configured, so each shows a green ✓; CH-02 and CH-04 are switched off, greyed out, and need nothing. This walkthrough follows those two streams, the ones in the sample recording that carry data, through the figures below.|Configure Streams dialog with four PCM channels, two switched on with green ready indicators and two switched off with grey ones, and Process available}}
+{{FIG:walk-fs-02-configure-streams.png|Configure Streams, ready to run. CH-01 and CH-03 are switched on and configured, so each shows a green ✓; CH-02 and CH-04 are switched off, grayed out, and need nothing. This walkthrough follows those two streams, the ones in the sample recording that carry data, through the figures below.|Configure Streams dialog with four PCM channels, two switched on with green ready indicators and two switched off with gray ones, and Process available}}
 
 <p>For each stream you want to measure, switch <strong>Process</strong> on and leave
 <strong>Mode</strong> at <em>Frame Sync Lock</em>. Then open its gear dialog and fill in the
@@ -194,7 +194,7 @@ There is no right-hand axis here because this recording carries no receiver data
 appears only when something is plotted against it.</p>
 
 <p>Healthy streams sit near 100%. What matters is the <strong>cliffs</strong>: vertical drops
-to zero where synchronisation was lost. Their <em>width</em> is how long the outage lasted and
+to zero where synchronization was lost. Their <em>width</em> is how long the outage lasted and
 their <em>position</em> is when.</p>
 
 <h3>Step 5 — Switch to Missed Frames</h3>
@@ -240,7 +240,7 @@ stream and then switching its mode means configuring it again.</div>
 
 <p>Open the gear dialog and fill in the fields covered in
 <a href="#walk-setup">Before you process</a>. The frame sync half is exactly as it was for a
-frame sync stream &mdash; an AGC stream still has to be synchronised before anything can be
+frame sync stream &mdash; an AGC stream still has to be synchronized before anything can be
 read out of it. The receiver half tells the application how to find and convert the samples:
 how many receivers, how many channels each, the voltage range, and how many decibels a volt
 represents.</p>
@@ -290,8 +290,8 @@ all are shown, empty when none are, and <strong>filled</strong> when only some a
 state is not an error &mdash; it is the tree telling you the receiver is partly selected.
 Clicking it selects or clears the whole group.</p>
 
-<p>The colour swatch beside a receiver changes its colour: its combined channel (C) takes the
-colour you pick, and its L and R take two lighter shades of it, so the three still read as one
+<p>The color swatch beside a receiver changes its color: its combined channel (C) takes the
+color you pick, and its L and R take two lighter shades of it, so the three still read as one
 receiver. <strong>Stream name</strong>, under the stream list, renames the stream shown: the
 legend then shows the name in place of <code>CH26</code> (<code>Aircraft A C_RCVR1</code>), and an
 exported CSV uses it in each of the stream's column headers, which keep their channel number and
@@ -382,7 +382,7 @@ injected.</p>
 soon as it has it: how many steps it parsed, and how many channels it managed to
 calibrate.</p>
 
-<p>A calibration recording is often a different file from the one you are analysing, and its
+<p>A calibration recording is often a different file from the one you are analyzing, and its
 step cals can be on another channel of it. Once the recording is chosen, the dialog lists its
 <strong>PCM Channel</strong> and <strong>Time Channel</strong>. They start on the channels of the stream
 you are setting up, when the recording has them; when it has no channel by that number, the
@@ -428,7 +428,7 @@ change the values: the dialog re-runs the extraction each time.</p>
 
 {{FIG:walk-cal-04-summary.png|The extraction summary for a recording whose sweep was injected into receivers 1, 3, 5 and 6. It names the receivers that calibrated, says why every other receiver fell back to linear, and flags receiver 1, which ran out of range before the sweep finished.|Calibration Extracted message box listing calibrated receivers 1, 3, 5 and 6, the receivers that fell back to linear with a reason for each, and receiver 1 holding at 48 dB}}
 
-<p>The summary is organised by receiver, because that is the unit you injected into. Read it
+<p>The summary is organized by receiver, because that is the unit you injected into. Read it
 top to bottom:</p>
 
 <ul>
@@ -574,8 +574,8 @@ frame sync fields, receiver layout. Process it, and check the plot actually look
 <p>This is the step worth being fussy about. Everything that follows copies this file's
 configuration, so an error here is an error in every file you process afterwards.</p>
 
-<p>If you intend to rename or recolour series, do it now as well &mdash; a template can carry
-those choices, so every recording in the batch comes out with the same colours for the same
+<p>If you intend to rename or recolor series, do it now as well &mdash; a template can carry
+those choices, so every recording in the batch comes out with the same colors for the same
 channels.</p>
 
 <h3>Step 2 &mdash; Save it as a template</h3>
@@ -583,7 +583,7 @@ channels.</p>
 <p>Choose <strong>&equiv; &rarr; File &rarr; Save Template&hellip;</strong>.</p>
 
 <p>A template is a small <code>.json</code> file holding the per-stream configuration and,
-optionally, each series' name and colour. It contains <strong>no file paths</strong>, so it is
+optionally, each series' name and color. It contains <strong>no file paths</strong>, so it is
 not tied to the recording it was built from &mdash; it describes a <em>setup</em>, and can be
 kept alongside the receiver parameters files for the same installation.</p>
 
@@ -609,13 +609,13 @@ with even one extra or missing channel is rejected rather than partly processed.
 addresses streams by channel ID, so applying it to a file whose channel set differs could
 silently attach one channel's settings to a different physical channel &mdash; producing a
 plot that looks entirely reasonable and is wrong. A skipped file you can see is better than a
-mislabelled result you cannot.</div>
+mislabeled result you cannot.</div>
 
 <p>Two options are worth knowing before you run it:</p>
 
 <ul>
   <li><strong>Reuse the template's saved series names and colors</strong> &mdash; on by
-      default. Every file comes out with the same channel in the same colour, which is what
+      default. Every file comes out with the same channel in the same color, which is what
       makes the results comparable at a glance.</li>
   <li><strong>Also export a CSV + plot images per file</strong> &mdash; writes, for each
       recording, a CSV plus two images named after the source file:

@@ -1646,7 +1646,7 @@
         "test files/prn_testfile, full.ch10"
       ],
       "committed": false,
-      "note": "the Qt application's own template, its names and colours reused",
+      "note": "the Qt application's own template, its names and colors reused",
       "qt": {
         "files": {
           "PRN_TEST_FILE0001.csv": [

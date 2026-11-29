@@ -22,7 +22,7 @@ public sealed class LayerTests
 {
     private const string App = "TmDq.App";
 
-    /// <summary>Avalonia's types the view models, services and models may use: the colour and its named values.</summary>
+    /// <summary>Avalonia's types the view models, services and models may use: the color and its named values.</summary>
     private static readonly HashSet<string> AllowedAvalonia = new(StringComparer.Ordinal) { "Avalonia.Media.Color", "Avalonia.Media.Colors" };
 
     private static readonly Assembly AppAssembly = typeof(MainWindowViewModel).Assembly;

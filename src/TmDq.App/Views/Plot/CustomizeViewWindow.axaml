@@ -35,7 +35,7 @@
     </Style>
   </Window.Styles>
   <Window.Resources>
-    <!-- A receiver's group: its box and its colour (its channels follow it, lighter), then its channels, each in its series' colour. -->
+    <!-- A receiver's group: its box and its color (its channels follow it, lighter), then its channels, each in its series' color. -->
     <DataTemplate x:Key="ReceiverTemplate" x:DataType="plot:ReceiverGroup">
       <Expander Classes="receiver" IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch" Padding="24,2,4,4">
         <Expander.Header>
@@ -45,7 +45,7 @@
             <Button Classes="swatch" Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
                     Command="{Binding PickColorCommand}" ToolTip.Tip="Change the receiver's color (its channels follow, lighter)"
                     AutomationProperties.Name="{Binding Label, StringFormat=Change the color of {0}}" />
-            <!-- An antenna's stream (US10.0) is named here, beside its colour, as a Frame Sync Lock row is: its H, V and C together. -->
+            <!-- An antenna's stream (US10.0) is named here, beside its color, as a Frame Sync Lock row is: its H, V and C together. -->
             <TextBox x:Name="AntennaStreamName" Text="{Binding Name}" IsVisible="{Binding CanRename}" Width="150" VerticalAlignment="Center"
                      ToolTip.Tip="Rename this stream (its H, V and C series)"
                      AutomationProperties.Name="{Binding Label, StringFormat=Name of {0}}" />
@@ -78,7 +78,7 @@
             <Button Content="Select None" Command="{Binding SelectNoneLockCommand}" />
           </StackPanel>
           <ScrollViewer MinHeight="200">
-            <!-- A row: its box ("CH <id>"), its colour, and its name. -->
+            <!-- A row: its box ("CH <id>"), its color, and its name. -->
             <ItemsControl x:Name="LockRows" ItemsSource="{Binding LockRows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="plot:LockStreamRow">

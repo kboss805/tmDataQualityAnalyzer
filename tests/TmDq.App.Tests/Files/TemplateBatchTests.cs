@@ -233,7 +233,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     }
 
     [Fact]
-    public async Task ATemplatesNamesAndColoursGoOnEveryFileWhenAskedAndCancelStopsTheBatchKeepingWhatWasDone()
+    public async Task ATemplatesNamesAndColorsGoOnEveryFileWhenAskedAndCancelStopsTheBatchKeepingWhatWasDone()
     {
         string one = Copy("flight 1.ch10"), two = Copy("flight 2.ch10"), three = Copy("flight 3.ch10");
         var dialog = new CancelAt(2);
@@ -243,9 +243,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         string[] lines = Lines(vm, before);
         // Cancel at the second file stops the batch: the third is never run (the dialog is not shown again), the first stays.
         Assert.Equal(2, dialog.Shown);
-        Assert.Contains("Warning Batch cancelled at flight 2: the files after it were not processed.", lines);
-        Assert.Equal("Warning Batch cancelled: 1 processed, 2 skipped.", lines[^1]);
-        Assert.Equal(("Batch cancelled: 1 processed, 2 skipped.", Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
+        Assert.Contains("Warning Batch canceled at flight 2: the files after it were not processed.", lines);
+        Assert.Equal("Warning Batch canceled: 1 processed, 2 skipped.", lines[^1]);
+        Assert.Equal(("Batch canceled: 1 processed, 2 skipped.", Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
         Assert.Single(vm.Sources);   // the file kept is one Save Template captures
         Assert.Equal(new[] { (0, "flight 1") }, vm.Plot.SourceList());
         Assert.Equal("flight 1", vm.Plot.Title);
@@ -391,9 +391,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     }
 
     [Fact]
-    public async Task ReusingTheTemplatesLooksKeepsEveryFilesNamesAndColoursNotOnlyTheLasts()
+    public async Task ReusingTheTemplatesLooksKeepsEveryFilesNamesAndColorsNotOnlyTheLasts()
     {
-        // Each file's series were recoloured to the template's once it ran; the next file's run used to colour every series again.
+        // Each file's series were recolored to the template's once it ran; the next file's run used to color every series again.
         string one = CopyShort("flight 1.ch10"), two = CopyShort("flight 2.ch10");
         var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
 
@@ -410,10 +410,10 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     }
 
     [Fact]
-    public async Task ABatchColoursItsStreamsAfreshNotAfterThoseOfThePlotItReplaced()
+    public async Task ABatchColorsItsStreamsAfreshNotAfterThoseOfThePlotItReplaced()
     {
         var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
-        await vm.LoadAsync(CopyShort("before.ch10"));   // CH-01, in the first Frame Sync Lock colour
+        await vm.LoadAsync(CopyShort("before.ch10"));   // CH-01, in the first Frame Sync Lock color
         ProcessingTemplate t = PrnTemplate();
         ProcessingTemplate thirdOnly = t with
         {
@@ -424,7 +424,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
 
         PlotSeries lockSeries = Assert.Single(vm.Plot.Series, s => s.Metric == MetricType.FrameSyncLock);
         Assert.NotEqual(13, lockSeries.StreamOrder);
-        Assert.Equal(PlotColors.StreamHues[0], lockSeries.Color);   // the plot started again: its first stream, its first colour
+        Assert.Equal(PlotColors.StreamHues[0], lockSeries.Color);   // the plot started again: its first stream, its first color
     }
 
     [Fact]
@@ -511,7 +511,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         bool busyAtTheDialog = true;
         dialogs.OnConfirm = _ => busyAtTheDialog = vm.IsBusy;
 
-        // Cancelled at the confirmation: busy for the check, and no longer when the dialog is up.
+        // Canceled at the confirmation: busy for the check, and no longer when the dialog is up.
         await vm.ApplyTemplateCommand.ExecuteAsync(null);
         Assert.Equal(new[] { true, false }, busy);
         Assert.False(busyAtTheDialog);
@@ -562,7 +562,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.False(new MainWindowViewModel(new MainWindowServices { TemplateFiles = files }).ApplyTemplateCommand.CanExecute(null));
         Assert.False(new MainWindowViewModel(new MainWindowServices { TemplateDialogs = dialogs }).ApplyTemplateCommand.CanExecute(null));
 
-        // Cancelled at the confirmation: nothing runs.
+        // Canceled at the confirmation: nothing runs.
         int before = vm.Log.Entries.Count;
         await vm.ApplyTemplateCommand.ExecuteAsync(null);
         BatchApplyViewModel shown = dialogs.Shown!;
@@ -578,7 +578,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         await vm.ApplyTemplateCommand.ExecuteAsync(null);
         Assert.Contains("Success Processing 1 file(s)...", Lines(vm, before));
         Assert.Equal(new[] { (0, "flight 1") }, vm.Plot.SourceList());
-        // As the confirmation was left: the template's names and colours, and no export.
+        // As the confirmation was left: the template's names and colors, and no export.
         Assert.Equal("Batch complete: 1 processed, 0 skipped.", vm.Status);
         Assert.Equal(Models.Logging.LogLevel.Success, vm.StatusLevel);
         Assert.Equal("Fifteen", vm.Plot.Series[0].Name);
@@ -605,7 +605,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         files.Template = Fixture("empty.json");
         await vm.ApplyTemplateCommand.ExecuteAsync(null);
         Assert.Equal(new[] { "template" }, files.Asked.Select(a => a.What));
-        files.Template = null;   // cancelled
+        files.Template = null;   // canceled
         await vm.ApplyTemplateCommand.ExecuteAsync(null);
         files.Template = Fixture("prn-sample.json");
         files.Recordings = Array.Empty<string>();   // no files chosen
@@ -648,7 +648,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal(new[] { "Renamed", "Renamed" }, t.Entries[0].Appearance.Select(a => a.Name));
         Assert.Empty(t.Entries[1].Appearance);
 
-        // Cancelled: nothing written; unwritable: said so.
+        // Canceled: nothing written; unwritable: said so.
         File.Delete(files.SavePath);
         files.SavePath = null;
         await vm.SaveTemplateCommand.ExecuteAsync(null);
@@ -672,7 +672,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal(TemplateLoad.Loaded, TemplateFile.Read(files.SavePath, out ProcessingTemplate? t, out _));
         Assert.Equal("flight 2", t!.Name);
 
-        dialogs.Choice = null;   // cancelled
+        dialogs.Choice = null;   // canceled
         files.Asked.Clear();
         await vm.SaveTemplateCommand.ExecuteAsync(null);
         Assert.Empty(files.Asked);
@@ -719,7 +719,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal(("folder", (string?)"  "), files.Asked[^1]);
         Assert.Equal(@"D:\out", vm.OutputFolder);
         Assert.True(vm.CanProcess);
-        files.Folder = null;   // cancelled
+        files.Folder = null;   // canceled
         await vm.BrowseCommand.ExecuteAsync(null);
         Assert.Equal(@"D:\out", vm.OutputFolder);
 
@@ -794,18 +794,18 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Dispatcher.UIThread.RunJobs();
         Assert.True(shown.IsCompleted, "the confirmation is still open.");
 
-        var cancelled = new BatchApplyViewModel(Array.Empty<FileCheck>(), "", null);
-        shown = new WindowTemplateDialogs(owner).ConfirmBatchAsync(cancelled);
+        var canceled = new BatchApplyViewModel(Array.Empty<FileCheck>(), "", null);
+        shown = new WindowTemplateDialogs(owner).ConfirmBatchAsync(canceled);
         Dispatcher.UIThread.RunJobs();
         Assert.False(Assert.IsType<BatchApplyWindow>(Assert.Single(owner.OwnedWindows)).FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
-        cancelled.CancelCommand.Execute(null);
+        canceled.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.True(shown.IsCompleted, "the confirmation is still open after Cancel.");
         owner.Close();
     }
 
     [AvaloniaFact]
-    public void TheConfirmationWindowColoursEachFilesGlyphByWhetherItMatches()
+    public void TheConfirmationWindowColorsEachFilesGlyphByWhetherItMatches()
     {
         var checks = new[] { new FileCheck(@"C:\a\one.ch10", true, ""), new FileCheck(@"C:\a\two.ch10", false, "extra channel(s): 9") };
         var window = new BatchApplyWindow { DataContext = new BatchApplyViewModel(checks, @"C:\a", new FakeTemplateFiles()) };

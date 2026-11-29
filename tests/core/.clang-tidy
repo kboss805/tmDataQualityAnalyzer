@@ -1,5 +1,5 @@
-# The tests are analysed for bugs only: doctest's macros and the tests' deliberate repetition raise thousands of style
-# findings under the product's checks (a test is written to read straight down, not to be modernised), so only
+# The tests are analyzed for bugs only: doctest's macros and the tests' deliberate repetition raise thousands of style
+# findings under the product's checks (a test is written to read straight down, not to be modernized), so only
 # bugprone-* is on. The naming rule is not applied either: test helpers are named as the test reads. Off within it, and
 # why: constant seeds (a test must be reproducible), the generators' and tables' string lists (adjacent literals, and
 # the missing-comma heuristic cannot tell them), static test data and one-line helper structs (a failure to allocate

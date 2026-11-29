@@ -13,7 +13,7 @@ namespace TmDq.App.ViewModels.Plot;
 
 /// <summary>
 /// The Customize View dialog's state (plan step 4.4, US4.0) without its widgets: which
-/// series are shown, and their names and colours, edited as a copy of the plot and applied only on OK. Rows hold
+/// series are shown, and their names and colors, edited as a copy of the plot and applied only on OK. Rows hold
 /// series ids, not positions, so a list that changed while the dialog was open cannot send an edit to another series.
 /// </summary>
 public sealed class CustomizeViewModel : ObservableObject
@@ -140,7 +140,7 @@ public sealed class CustomizeViewModel : ObservableObject
         foreach (ReceiverGroup r in SelectedSnrStream.Receivers) r.IsExpanded = expand;   // each says ExpandText changed
     }
 
-    /// <summary>Asks the dialog's own question (a colour) through <paramref name="prompts"/>: the dialog's window
+    /// <summary>Asks the dialog's own question (a color) through <paramref name="prompts"/>: the dialog's window
     /// sets this, so they sit over it rather than over the main window.</summary>
     public void AskThrough(IPlotPrompts prompts) => _prompts = prompts;
 
@@ -195,7 +195,7 @@ public sealed class CustomizeViewModel : ObservableObject
     private IEnumerable<ChannelItem> AllChannels() => SnrStreams.SelectMany(s => s.Receivers).SelectMany(r => r.Channels);
 }
 
-/// <summary>A Frame Sync Lock stream's row: its box (both metrics), its colour and its name.</summary>
+/// <summary>A Frame Sync Lock stream's row: its box (both metrics), its color and its name.</summary>
 public sealed class LockStreamRow : ObservableObject
 {
     private readonly CustomizeViewModel _owner;
@@ -298,7 +298,7 @@ public sealed class SnrStreamGroup : RenameableGroup
 }
 
 /// <summary>A receiver's group: a box for all its channels (partly checked when only some are), collapsed at first, and its
-/// colour, which its channels follow.</summary>
+/// color, which its channels follow.</summary>
 public sealed class ReceiverGroup : RenameableGroup
 {
     private bool _isExpanded;
@@ -327,20 +327,20 @@ public sealed class ReceiverGroup : RenameableGroup
 
     public IReadOnlyList<ChannelItem> Channels { get; }
 
-    /// <summary>The receiver's colour: its combined channel's (C), the full colour its other channels are lighter shades of;
+    /// <summary>The receiver's color: its combined channel's (C), the full color its other channels are lighter shades of;
     /// without a combined channel, its first channel's. The group's text and its swatch are in it.</summary>
     public Color Color =>
         Channels.FirstOrDefault(c => c.ChannelIndex == PlotColors.CombinedChannelIndex) is { } combined ? combined.Color
         : Channels.Count > 0 ? Channels[0].Color : Colors.Gray;
 
-    /// <summary>The colour chosen for the receiver, given on OK; null until one is.</summary>
+    /// <summary>The color chosen for the receiver, given on OK; null until one is.</summary>
     public Color? PendingColor { get; private set; }
 
-    /// <summary>Asks for the receiver's colour, starting from the one it has.</summary>
+    /// <summary>Asks for the receiver's color, starting from the one it has.</summary>
     public IAsyncRelayCommand PickColorCommand { get; }
 
     /// <summary>Makes <paramref name="color"/> the receiver's: its combined channel takes it, and each other channel the
-    /// lighter shade its place gives (<see cref="PlotColors.ChannelColor"/>), as a receiver's colours are made when it is first
+    /// lighter shade its place gives (<see cref="PlotColors.ChannelColor"/>), as a receiver's colors are made when it is first
     /// drawn. Given to the series on OK.</summary>
     public void SetColor(Color color)
     {
@@ -392,7 +392,7 @@ public sealed class ReceiverGroup : RenameableGroup
     internal void ChildChanged() => OnPropertyChanged(nameof(IsChecked));
 }
 
-/// <summary>One SNR channel: its box, in its colour, which follows its receiver's (<see cref="ReceiverGroup.SetColor"/>).</summary>
+/// <summary>One SNR channel: its box, in its color, which follows its receiver's (<see cref="ReceiverGroup.SetColor"/>).</summary>
 public sealed class ChannelItem : ObservableObject
 {
     private bool _isChecked;
@@ -423,7 +423,7 @@ public sealed class ChannelItem : ObservableObject
     /// receiver has an "L".</summary>
     public string AccessibleName => Group is { } g ? $"{Label} of {g.Label}" : Label;
 
-    /// <summary>The channel's colour: its series', or its shade of the colour chosen for its receiver.</summary>
+    /// <summary>The channel's color: its series', or its shade of the color chosen for its receiver.</summary>
     public Color Color => _color;
 
     internal void SetColor(Color color)

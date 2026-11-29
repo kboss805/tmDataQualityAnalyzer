@@ -3,7 +3,7 @@
  * @brief Plain reader/writer for the TOML subset the settings files use.
  *
  * See tomldocument.h for what this reader and writer are and are not, and for the file
- * handling they keep. tests/core/test_tomldocument.cpp pins every behaviour
+ * handling they keep. tests/core/test_tomldocument.cpp pins every behavior
  * below, against what v2.14 read and wrote.
  */
 

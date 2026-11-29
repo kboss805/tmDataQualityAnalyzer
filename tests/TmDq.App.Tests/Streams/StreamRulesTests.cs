@@ -14,7 +14,7 @@ namespace TmDq.App.Tests;
 /// The rules of Configure Streams and its setup dialogs (plan step 4.1a), without a window: readiness and the Process
 /// button, a Mode change, what the dialog opens with and what accepting it keeps, Apply to all (US2.2), the field
 /// checks (US7.0) and the run Process starts. The three Apply-to-all cases port v2.x's dialog tests;
-/// the three fixes to v2.14.2's behaviour have a test each, named for what they now do.
+/// the three fixes to v2.14.2's behavior have a test each, named for what they now do.
 /// Nothing here loads the native core.
 /// </summary>
 public sealed class StreamRulesTests

@@ -5,11 +5,11 @@ using Avalonia.Styling;
 namespace TmDq.App.Views.Plot;
 
 /// <summary>
-/// The plot's colours in each theme (US9.0): the chart's background, axes and text, grid, title, and the
-/// translucent legend over it (the chips' brushes are App.axaml's). A series keeps its own colour in both.
-/// They are VS Code's Dark Modern and Light Modern: the chart is the editor's colour (#1F1F1F and white, a shade lighter than the log beside it in the
+/// The plot's colors in each theme (US9.0): the chart's background, axes and text, grid, title, and the
+/// translucent legend over it (the chips' brushes are App.axaml's). A series keeps its own color in both.
+/// They are VS Code's Dark Modern and Light Modern: the chart is the editor's color (#1F1F1F and white, a shade lighter than the log beside it in the
 /// dark theme), its axes and text the editor's (#CCCCCC and #3B3B3B), its title the links' (#4DAAFC and #005FB8).
-/// <para>A series keeps its own colour in both themes, except that the light theme draws one too pale to read on its white
+/// <para>A series keeps its own color in both themes, except that the light theme draws one too pale to read on its white
 /// darker (<see cref="SeriesColor"/>): the yellow of the Receiver SNR primaries, and the paler shades beyond the primaries.</para>
 /// </summary>
 public sealed record ChartPalette(Color Background, Color Foreground, Color Grid, Color Title,
@@ -20,9 +20,9 @@ public sealed record ChartPalette(Color Background, Color Foreground, Color Grid
     /// the lowest of the rest, is 2.3).</summary>
     public double MinSeriesContrast { get; init; }
 
-    /// <summary>The colour <paramref name="series"/> is drawn in: itself, or, when its contrast against the background is
-    /// below <see cref="MinSeriesContrast"/>, the same colour, its channels scaled down by the least that reaches it (the same
-    /// hue and saturation, darker). The stored colour, the Customize View swatch and the template are not touched.</summary>
+    /// <summary>The color <paramref name="series"/> is drawn in: itself, or, when its contrast against the background is
+    /// below <see cref="MinSeriesContrast"/>, the same color, its channels scaled down by the least that reaches it (the same
+    /// hue and saturation, darker). The stored color, the Customize View swatch and the template are not touched.</summary>
     public Color SeriesColor(Color series)
     {
         if (Contrast(series, Background) >= MinSeriesContrast) return series;
@@ -36,7 +36,7 @@ public sealed record ChartPalette(Color Background, Color Foreground, Color Grid
 
     private static byte Scale(byte channel, int percent) => (byte)Math.Round(channel * percent / 100.0, MidpointRounding.AwayFromZero);
 
-    /// <summary>WCAG's contrast ratio of two opaque colours: (lighter + 0.05) / (darker + 0.05), in relative luminance.</summary>
+    /// <summary>WCAG's contrast ratio of two opaque colors: (lighter + 0.05) / (darker + 0.05), in relative luminance.</summary>
     public static double Contrast(Color a, Color b)
     {
         double la = Luminance(a), lb = Luminance(b);

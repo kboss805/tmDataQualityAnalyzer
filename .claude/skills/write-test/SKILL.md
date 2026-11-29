@@ -13,7 +13,7 @@ description: >-
 
 # Writing tests — tmDataQualityAnalyzer
 
-Put the test in the suite that owns the code, and read a neighbouring test file before writing:
+Put the test in the suite that owns the code, and read a neighboring test file before writing:
 each suite has its house style and helpers. Build and run with the **build-and-test** skill.
 
 | Code under test | Suite | Where |

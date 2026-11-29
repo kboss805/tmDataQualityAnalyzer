@@ -892,7 +892,7 @@ std::vector<GeneratedSeries> generateSeries(Rng& rng)
             case 0: t += 1.0; break;
             case 1: t += rng.below(40) / 16.0; break;
             case 2: t += rng.below(1000) / 1000.0; break;
-            case 3: t += rng.below(2000) / 2000.0; break;    // exact thousandths and their neighbours
+            case 3: t += rng.below(2000) / 2000.0; break;    // exact thousandths and their neighbors
             case 4: t -= rng.below(20) / 16.0; break;        // out of order
             default: break;                                  // the same time again
             }

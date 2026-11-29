@@ -75,8 +75,8 @@ themselves). Use the **PowerShell** tool.
   **Never type a version in a .csproj** (nor a package's: `Directory.Packages.props` holds those, Avalonia's as one
   `AvaloniaVersion`): `Directory.Build.props` at the root imports
   `eng/AppVersion.props`, which reads `AppVersion`, into every .NET project, and **`Directory.Build.targets`**
-  **imports `eng/PackageLicences.targets`** (no licensed tooling; the project stays GPL-3.0): a package (transitive ones too) outside the open-source allow-list
-  in `eng/check_package_licences.ps1` fails the build, and a licence *file* passes only when its SHA-256 is in that
+  **imports `eng/PackageLicenses.targets`** (no licensed tooling; the project stays GPL-3.0): a package (transitive ones too) outside the open-source allow-list
+  in `eng/check_package_licenses.ps1` fails the build, and a license *file* passes only when its SHA-256 is in that
   script's `$Reviewed` table, so read it before adding it. That script runs under Windows PowerShell 5.1 inside builds
   started from PowerShell 7, which inherits 7's `PSModulePath`: avoid cmdlets from script modules (`Get-FileHash` fails).
 - **The release package:** `powershell -ExecutionPolicy Bypass -File
@@ -100,7 +100,7 @@ themselves). Use the **PowerShell** tool.
   be BLOCKED, or the pass means nothing). After closing the Sandbox window wait for `WindowsSandboxServer` to exit before
   running it again. The UTF-8 manifest is merged into every SDK host (`apphost`,
   `singlefilehost`, `apphost_publish`): patching `bin\` misses a single-file publish.
-- **Mutation check (every behaviour change):** `powershell -ExecutionPolicy Bypass -File eng\mutate.ps1 -List <mutants.json>
+- **Mutation check (every behavior change):** `powershell -ExecutionPolicy Bypass -File eng\mutate.ps1 -List <mutants.json>
   [-Only <id>,...] [-Parts 2 -Part <k>] [-Out <file>]`. For each exact-text mutant in a JSON list it applies the
   change, builds, runs one suite (`native`, `managed` or `app`, with the test exe's arguments) and restores the file
   byte for byte. The verdicts are CAUGHT, SURVIVED, COMPILE, or one saying nothing ran. It refuses the main checkout
@@ -157,7 +157,7 @@ MSVC 14.51 and left two compilers' objects in one tree. Override with `TMDQ_VS_R
   never extrapolates. The calibration extractor must mirror the main run's word map + raw-affecting
   flags exactly: both build them through `applyAcquisition` (`src/core/include/framesync.h`), so a new
   raw-affecting field goes there and nowhere else.
-- **irig106 setup and close are serialised:** the vendored library keeps unlocked process-wide state (the handle
+- **irig106 setup and close are serialized:** the vendored library keeps unlocked process-wide state (the handle
   table, the TMATS decoder's statics), so two simultaneous setups can crash. `Chapter10Reader::loadChannels`
   and `Ch10PacketReader::prepare` hold `lockIrig106Setup()` (`src/core/include/irig106lock.h`) for their whole
   setup, and a close takes it too (it gives a slot back to that table); anything new that opens or closes a

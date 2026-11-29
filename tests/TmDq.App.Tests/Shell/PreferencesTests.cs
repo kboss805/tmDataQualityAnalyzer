@@ -174,10 +174,10 @@ public sealed class PreferencesTests : IDisposable
     public async Task TheMainWindowRemembersItsFolderItsRecentFilesAndItsChoices()
     {
         var store = new PreferencesStore(new Preferences { LastFolder = @"C:\before", LegendVisible = false, Theme = "light", SidebarVisible = false });
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Cancelled(), Preferences = store });
+        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled(), Preferences = store });
         Assert.Equal((@"C:\before", false, false, false), (vm.LastFolder, vm.Plot.LegendVisible, vm.IsDarkTheme, vm.SidebarVisible));
 
-        // A recording joins Recent Files once its channels are read, even when Configure Streams is then cancelled, by
+        // A recording joins Recent Files once its channels are read, even when Configure Streams is then canceled, by
         // its full path however it was named.
         await vm.LoadAsync(Path.Combine(Path.GetDirectoryName(Prn)!, ".", Path.GetFileName(Prn)));
         Assert.Equal(new[] { Prn }, vm.RecentFiles);
@@ -231,11 +231,11 @@ public sealed class PreferencesTests : IDisposable
     [Fact]
     public async Task ARecentFileOpensByItsSuffixAndNotWhileBusy()
     {
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Cancelled() });
+        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled() });
         Assert.False(vm.OpenRecentCommand.CanExecute(null));
         Assert.True(vm.OpenRecentCommand.CanExecute(Prn));
         await vm.OpenRecentCommand.ExecuteAsync(Prn);
-        Assert.Equal("Cancelled. prn_testfile, sample.ch10 was not processed.", vm.Status);
+        Assert.Equal("Canceled. prn_testfile, sample.ch10 was not processed.", vm.Status);
 
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
         string csv = Path.Combine(_dir, "Upper.CSV");

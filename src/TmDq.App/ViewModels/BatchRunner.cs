@@ -23,7 +23,7 @@ internal interface IRunHost
 }
 
 /// <summary>What a batch did: the recordings it kept, the summary for the status line, and whether Cancel stopped it.</summary>
-internal sealed record BatchResult(IReadOnlyList<ProcessedSource> Sources, string Summary, string Headline, int Skipped, bool Cancelled);
+internal sealed record BatchResult(IReadOnlyList<ProcessedSource> Sources, string Summary, string Headline, int Skipped, bool Canceled);
 
 /// <summary>
 /// Apply Template's batch (US1.1), as v2.x's ran it: the template over several recordings, one after another, each
@@ -49,7 +49,7 @@ internal sealed class BatchRunner
     /// <summary>
     /// Runs <paramref name="template"/> over <paramref name="files"/> on a cleared plot: each file checked again and
     /// run with the template's rows, kept in the plot as a recording of its own, named for the Plot File selector,
-    /// with the template's names and colours when asked; a file that is gone, no longer matches, or fails is skipped
+    /// with the template's names and colors when asked; a file that is gone, no longer matches, or fails is skipped
     /// and said so. Cancel in the progress dialog stops the batch: the files after it are skipped and the ones processed
     /// stay. Then, when a folder is given, each processed file's CSV and images; and the plot left on the first file.
     /// </summary>
@@ -58,7 +58,7 @@ internal sealed class BatchRunner
                                             bool reuseAppearance)
     {
         int processed = 0, skipped = 0, nextSourceId = 0;
-        bool cancelled = false;
+        bool canceled = false;
         var sources = new List<ProcessedSource>();
         // Each file's name in Plot File and for its CSV and images: its name up to the first dot, made different from every one
         // given before in this batch ("2024 (2)"), so two files of one base name (2024.11.05_run1 and _run2) never write one CSV.
@@ -67,7 +67,7 @@ internal sealed class BatchRunner
         _log.Success(string.Create(CultureInfo.InvariantCulture, $"Processing {files.Count} file(s)..."));
         foreach (string path in files)
         {
-            if (cancelled)
+            if (canceled)
             {
                 skipped++;
                 continue;
@@ -108,8 +108,8 @@ internal sealed class BatchRunner
             {
                 // Cancel stops the batch, as a Cancel button is expected to: this file and the ones after it are not processed.
                 skipped++;
-                cancelled = true;
-                _log.Warning("Batch cancelled at " + baseName + ": the files after it were not processed.");
+                canceled = true;
+                _log.Warning("Batch canceled at " + baseName + ": the files after it were not processed.");
             }
             catch (Exception e) when (e is RecordingException or TmdqException or IOException)
             {
@@ -125,9 +125,9 @@ internal sealed class BatchRunner
         // The plot opens on the first file; "All files (overlaid)" is in the Plot File selector.
         if (sources.Count > 1) _plot.SetVisibleSource(sources[0].SourceId);
         if (sources.Count > 0) _plot.Title = names[sources[0].SourceId];   // the first file's name is never changed: none came before it
-        string headline = string.Create(CultureInfo.InvariantCulture, $"Batch {(cancelled ? "cancelled" : "complete")}: {processed} processed, {skipped} skipped.");
+        string headline = string.Create(CultureInfo.InvariantCulture, $"Batch {(canceled ? "canceled" : "complete")}: {processed} processed, {skipped} skipped.");
         string summary = headline + (outputFolder is null ? "" : " Output written to " + outputFolder + ".");
-        return new BatchResult(sources, summary, headline, skipped, cancelled);
+        return new BatchResult(sources, summary, headline, skipped, canceled);
     }
 
     /// <summary>

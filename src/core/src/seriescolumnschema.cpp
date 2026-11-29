@@ -135,7 +135,7 @@ SeriesColumnSchema::ParsedColumn SeriesColumnSchema::parseColumnHeader(const std
     }
 
     // SNR: "<pcmChannelId> - <streamLabel> <channelName>". Recover the stream id and
-    // label so multiple receiver-SNR streams stay grouped/labelled on import (the
+    // label so multiple receiver-SNR streams stay grouped/labeled on import (the
     // Customize View dialog keys SNR grouping on streamOrder + streamLabel).
     out.metricType = MetricType::SNR;
     out.name       = header;

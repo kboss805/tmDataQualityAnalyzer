@@ -95,7 +95,7 @@ from the application by `ManualFiguresTests`, which checks each caption's claims
 everything a picture shows. Look at the figures in the manuals and ask whether anything in this release
 changes what they depict.
 v2.9.1's headline fix removed the empty axis that four of the seven figures were displaying - a
-manual illustrating the bug it just fixed. No script can catch that; it is a judgement call, so make
+manual illustrating the bug it just fixed. No script can catch that; it is a judgment call, so make
 it deliberately every release rather than assuming the figures are fine.
 
 ## Step 5 — Verify before building
@@ -110,7 +110,7 @@ holds the app's CSV exports to v2.14.2's values on each column's sample grid (si
 powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1
 ```
 
-It builds the native tests in **Release** (the benchmark is only meaningful against an optimised
+It builds the native tests in **Release** (the benchmark is only meaningful against an optimized
 build), runs the whole native suite, then runs the one benchmark case **pinned to the performance
 cores** and prints a ratio block. It fails unless doctest reports that exactly that case ran and
 passed.
@@ -166,7 +166,7 @@ base manual, which means a stale one: run `eng\build_manual.ps1` and commit) →
 `-FullManual`) → the signing pre-flight → `tmdq_core.dll` in Release, checked (`eng\check_release_core.ps1`: it must not
 import the debug C runtime, which is what a Debug core looks like; checked again on the staged copy) → a self-contained
 **single-file, ReadyToRun** publish (the managed code precompiled inside our exe) → the manifest check
-(UTF-8 code page) → staging (settings, the VC++ runtime the DLL imports, the licence, the generated
+(UTF-8 code page) → staging (settings, the VC++ runtime the DLL imports, the license, the generated
 `THIRD-PARTY-NOTICES.txt`) → signing **our two binaries only** (the exe and `tmdq_core.dll`; it refuses to
 sign anything else it finds unsigned) → verifying every PE file's signature → a smoke run of the staged
 app on the PRN sample → the portable ZIP and the MSI (`deploy\tmDataQualityAnalyzer.wxs`, built by

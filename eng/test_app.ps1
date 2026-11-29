@@ -6,7 +6,7 @@
     1. `dotnet build` of tests\TmDq.App.Tests, which builds the application with it, treating warnings as errors
        (the projects say so). The build merges the UTF-8 code-page manifest into the application exe and into the
        test exe with mt.exe, which the projects find themselves (eng\WindowsSdkTools.targets), and runs the package
-       licence check: no developer prompt is needed.
+       license check: no developer prompt is needed.
     2. Says which account, Windows session and kind of process the tests run under. The tests run on Avalonia's
        headless platform, which needs no window system; a CI runner has no desktop to show, and this line is the
        record of what the UI tests ran under there.

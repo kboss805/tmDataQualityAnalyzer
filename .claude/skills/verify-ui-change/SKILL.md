@@ -17,7 +17,7 @@ Verification has **two halves that catch different things**:
 
 | Technique | Catches | Blind to |
 | --- | --- | --- |
-| **Render and look** | overlap, clipping, wrong colours, missing elements, bad spacing | a control that is plausibly the wrong size |
+| **Render and look** | overlap, clipping, wrong colors, missing elements, bad spacing | a control that is plausibly the wrong size |
 | **Measure the control** | wrong size or position, a style overriding a size, stale layout | anything about how it actually looks |
 
 Do both. Each has caught a real defect here that the other missed.
@@ -51,11 +51,11 @@ Then **actually look at the image**. Do not infer from the numbers.
   shown without `RunJobs()`, has empty bounds and an empty frame.
 - **Popups are not drawn into their window's frame** (context menus, the hamburger flyout, tooltips):
   draw the menu in a window of its own, as `ManualFiguresTests` does.
-- **Subpixel text antialiasing puts coloured fringes on black text**, which a colour test reads as the
-  wrong colour. Tests that read text colour set `TextOptions.SetTextRenderingMode(window,
+- **Subpixel text antialiasing puts colored fringes on black text**, which a color test reads as the
+  wrong color. Tests that read text color set `TextOptions.SetTextRenderingMode(window,
   TextRenderingMode.Antialias)`; the app keeps the default.
 - **The theme is the application's:** set it (`((App)Application.Current!).ApplyTheme(dark)`) before rendering a scene that depends
-  on it, and render both themes when the change is a colour.
+  on it, and render both themes when the change is a color.
 
 ## 2. Measure the control
 
@@ -77,9 +77,9 @@ A probe is temporary. Before committing, `git diff` the test file and remove eve
 a stray blank line puts an unrelated hunk in the PR. A measurement worth keeping becomes an
 assertion instead (the legend's 16 px scroll-bar gutter is one, found by measuring).
 
-## Judgement calls belong to the user
+## Judgment calls belong to the user
 
-Sizes, spacing and colour are the user's call. Verify the change does what was asked and report
+Sizes, spacing and color are the user's call. Verify the change does what was asked and report
 *measured* before/after numbers; do not substitute your own taste. If a requested value looks wrong,
 implement it, say what the alternative would cost, and let them decide.
 
@@ -87,7 +87,7 @@ implement it, say what the alternative would cost, and let them decide.
 
 - **The legend's scroll bar covered the labels** — the first version reserved 12 px; a test
   measuring the rendered rows found Fluent's bar is 16 px. *Only measuring caught it.*
-- **The colour dialog clipped its own slider**, and **the clip boxes read "1000."** — both found by
+- **The color dialog clipped its own slider**, and **the clip boxes read "1000."** — both found by
   looking at a render, not by any test. *Only looking caught them.*
 - **Avalonia drew its own caption buttons over the custom title bar** — found by capturing the
   running window; `WindowDecorations="BorderOnly"` removed them.

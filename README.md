@@ -19,7 +19,7 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 - **Channel Selection**: Choose the time channel and one or more PCM channels for processing
 - **Drag-and-Drop**: Drop `.ch10` files, exported `.csv` files or antenna logs directly onto the application window, or open them from the ☰ menu (**File > Open…** for recordings, each added beside what is already plotted, **Import/Export > Import from CSV…** for exports and antenna logs)
 - **Recent Files**: Up to 5 entries under the ☰ menu (File > Recent Files), persisted across sessions
-- **CSV Import**: Re-open a CSV this application previously exported straight into the plot — no re-processing of the source `.ch10` file — or import an AV Phased Array Antenna log to compare with a recording (the kind is recognised from the file, with no question); imports stack, each added beside what the plot already shows as a recording of its own that **Remove File** takes out again (☰ menu > Import/Export > **Import from CSV…**, or drag-and-drop a `.csv`)
+- **CSV Import**: Re-open a CSV this application previously exported straight into the plot — no re-processing of the source `.ch10` file — or import an AV Phased Array Antenna log to compare with a recording (the kind is recognized from the file, with no question); imports stack, each added beside what the plot already shows as a recording of its own that **Remove File** takes out again (☰ menu > Import/Export > **Import from CSV…**, or drag-and-drop a `.csv`)
 
 ### Frame Sync Lock
 
@@ -60,10 +60,10 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 ### Plot & Visualization
 
 - **Interactive Plot Window**: Plot showing frame sync lock (%) and/or receiver AGC (dB) series with mouse wheel zoom, click-drag pan (a hand cursor over the data), auto-scale axes, per-series visibility toggles, and an auto-assigned color palette
-- **Color Coding**: one palette of 15 hues for both metrics, told apart by the line: Frame Sync Lock series (and a stream's missed frames) are solid, one hue per PCM channel, and Receiver SNR series are dotted, one hue per receiver (or per channel of a phased array antenna) taken from the palette's other end, so receiver 1 is not the colour of PCM channel 1, with the combined channel the strongest and a little thicker and the other two lighter tints of the same hue, so related series stay grouped; a 16th stream of either takes the first hue again
+- **Color Coding**: one palette of 15 hues for both metrics, told apart by the line: Frame Sync Lock series (and a stream's missed frames) are solid, one hue per PCM channel, and Receiver SNR series are dotted, one hue per receiver (or per channel of a phased array antenna) taken from the palette's other end, so receiver 1 is not the color of PCM channel 1, with the combined channel the strongest and a little thicker and the other two lighter tints of the same hue, so related series stay grouped; a 16th stream of either takes the first hue again
 - **Customize View Dialog**: A tabbed dialog selects which series are visible — a Frame Sync Lock tab (one toggle per stream) and a Receiver SNR tab that presents each stream as a collapsible tree of receivers with L/R/C channel checkboxes, tri-state group toggles, and Expand/Collapse All; streams with many receivers split across two columns
 - **Distraction-Free Plot**: The chart fills the entire plot area - there are no control rows around it. Every control lives in a **right-click context menu** on the chart (Set Plot Title, Plot File, Remove File, Clear Plot, View Mode, Customize View - Manual Override, Auto Color, Reset Colors - Show Legend, Readout, X Axis, Y Axes, Reset View), in a single on-chart chip bar, or on a key while the chart has focus
-- **On-Chart Chip Bar**: A compact overlay at the chart's top-left holding a one-click **View Mode** chip (labelled with the view it switches to) and a **Reset view** chip that appears only once the view is zoomed or an axis limit is set - so nothing sits there unused
+- **On-Chart Chip Bar**: A compact overlay at the chart's top-left holding a one-click **View Mode** chip (labeled with the view it switches to) and a **Reset view** chip that appears only once the view is zoomed or an axis limit is set - so nothing sits there unused
 - **Quick Plot Gestures**: Ctrl+drag or middle-drag rubber-bands a time range to zoom into it, double-click restores the full span, and a dashed crosshair follows the cursor for comparing series at the same instant
 - **View Mode**: The context menu switches the left axis between Frame Sync Lock (%) and Accumulated Missed Frames; the per-stream visibility selection is preserved across the switch
 - **Plot File Selector**: Whenever the plot holds more than one recording (a batch run, a second Open or import), the context menu's **Plot File** submenu selects which processed file to view, or overlays them all (disabled when only one file is loaded)
@@ -194,7 +194,7 @@ tmDataQualityAnalyzer/
 
 ## Credits
 
-This project incorporates code from the [irig106utils](https://github.com/atac/irig106utils) library for IRIG 106 Chapter 10 file handling. The user interface is built on [Avalonia](https://avaloniaui.net/) (MIT); every library the application ships is listed with its licence in `THIRD-PARTY-NOTICES.txt` beside it. Charting is first-party.
+This project incorporates code from the [irig106utils](https://github.com/atac/irig106utils) library for IRIG 106 Chapter 10 file handling. The user interface is built on [Avalonia](https://avaloniaui.net/) (MIT); every library the application ships is listed with its license in `THIRD-PARTY-NOTICES.txt` beside it. Charting is first-party.
 
 ## License
 
@@ -208,7 +208,7 @@ GPL v3
 - comes with tests in the suite its code belongs to, and leaves all three green with no compiler warnings;
 - gets an entry under `### Unreleased` at the top of `docs/changelog.md`, saying what changed and why;
 - does not edit `third_party/irig106/**` - adapt it in the core instead;
-- is offered under the same licence as the rest, GPL v3.
+- is offered under the same license as the rest, GPL v3.
 
 ## Support
 

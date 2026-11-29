@@ -615,7 +615,7 @@ TEST_CASE("StepDetector: an unconfirmed dwell is measured from the grid")
     appendRun(raw, 2000.0, 150);
     appendRun(raw, 3000.0, 150);
     // 18 dB: jitters by a few counts for its whole dwell, so no run of it is ever stable long enough to confirm. Not the
-    // midpoint of its neighbours, so a linear bridge across the hole would read the wrong dB.
+    // midpoint of its neighbors, so a linear bridge across the hole would read the wrong dB.
     for (int i = 0; i < 150; i++)
     {
         raw.push_back(3600.0 + ((i % 2 == 0) ? 0.0 : 6.0));
@@ -970,7 +970,7 @@ TEST_CASE("StepDetector: an unconfirmed dwell is measured from its settled tail,
     CHECK(r.profile.points[3].trueDb == 18.0);
 }
 
-TEST_CASE("StepDetector: an unconfirmed dwell that is not between its neighbours is left unresolved")
+TEST_CASE("StepDetector: an unconfirmed dwell that is not between its neighbors is left unresolved")
 {
     // A dwell that reads below the step before it is not a clean measurement of the step between; the hole stays.
     std::vector<double> raw;

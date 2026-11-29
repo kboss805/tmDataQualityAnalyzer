@@ -3,20 +3,20 @@
     Writes THIRD-PARTY-NOTICES.txt for the Avalonia application from what its publish actually ships.
 
 .DESCRIPTION
-    The app is GPL-3.0 and ships third-party code under MIT and BSD licences, all of which require their copyright
-    and licence text to travel with the binaries. This builds that file from the publish's own dependency file
+    The app is GPL-3.0 and ships third-party code under MIT and BSD licenses, all of which require their copyright
+    and license text to travel with the binaries. This builds that file from the publish's own dependency file
     (obj\<cfg>\<tfm>\<rid>\<app>.deps.json, which lists every package and the runtime pack whose files the publish
     contains, single-file or not), so it cannot drift from the package list:
 
       - every package with files in the runtime target, and the .NET runtime pack;
-      - for each, its licence: the package's own licence file when it carries one, else the standard text of its
+      - for each, its license: the package's own license file when it carries one, else the standard text of its
         SPDX expression filled with the copyright line the package declares (only MIT is filled in that way; any
-        other expression without a licence file is an error, so a new licence is never summarised silently);
+        other expression without a license file is an error, so a new license is never summarized silently);
       - every third-party notices file a package carries (THIRD-PARTY-NOTICES*, ThirdPartyNotices*), once each
         however many packages carry the same one;
       - the native components this repository compiles into tmdq_core.dll (the irig106 library), from its headers.
 
-    The project's own licence (GPL-3.0) ships beside it as LICENSE.txt and is not repeated here.
+    The project's own license (GPL-3.0) ships beside it as LICENSE.txt and is not repeated here.
 
     Works under Windows PowerShell 5.1 and PowerShell 7.
 
@@ -25,7 +25,7 @@
                    [-AssetsFile <project.assets.json>] [-PackagesFolder <folder>] [-NoNativeCore]
 
     The packages are looked for in the folders restore used, read from the app's obj\project.assets.json
-    (packageFolders: the global packages folder, then any fallback folders), as eng\check_package_licences.ps1 reads
+    (packageFolders: the global packages folder, then any fallback folders), as eng\check_package_licenses.ps1 reads
     them, so a NuGet.config or NUGET_PACKAGES that moved the folder is followed. -PackagesFolder names one folder instead.
 #>
 param(
@@ -93,8 +93,8 @@ foreach ($lib in $target.PSObject.Properties) {
 }
 if ($shipped.Count -eq 0) { throw "$DepsFile lists no third-party files: is it the publish deps file?" }
 
-# --- Each package's licence and notices. ---
-$sections = [ordered]@{}        # licence text -> list of "Id Version" sharing it, plus its header lines
+# --- Each package's license and notices. ---
+$sections = [ordered]@{}        # license text -> list of "Id Version" sharing it, plus its header lines
 $notices = [ordered]@{}         # notices text -> list of packages carrying it
 $summary = New-Object System.Collections.Generic.List[string]
 foreach ($p in ($shipped | Sort-Object Id)) {
@@ -103,30 +103,30 @@ foreach ($p in ($shipped | Sort-Object Id)) {
     if (-not $dir) { throw "$($p.Id) $($p.Version): not found under $($packageFolders -join '; ') (restore first)" }
     $nuspecPath = Join-Path $dir ($p.Id.ToLowerInvariant() + '.nuspec')
 
-    $licence = ''; $copyright = ''; $url = ''
+    $license = ''; $copyright = ''; $url = ''
     if (Test-Path -LiteralPath $nuspecPath) {
         [xml]$x = Get-Content -LiteralPath $nuspecPath -Raw -Encoding UTF8
         $m = $x.package.metadata
-        if ($m.license) { $licence = if ($m.license.type -eq 'expression') { $m.license.'#text' } else { 'see licence text' } }
+        if ($m.license) { $license = if ($m.license.type -eq 'expression') { $m.license.'#text' } else { 'see license text' } }
         $copyright = (($m.copyright + '') -replace '\s+', ' ').Trim()
         $url = (($m.projectUrl + '') -replace '\?.*$', '').Trim()   # no tracking query strings
     }
 
-    # The package's own licence file wins over a template.
-    $licenceFile = Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^(LICENSE|LICENCE|License)(\.(txt|md))?$' } | Select-Object -First 1
-    if ($licenceFile) {
-        $body = Read-Text $licenceFile.FullName
-        if (-not $licence) { $licence = 'see licence text' }
-    } elseif ($licence -eq 'MIT') {
-        if (-not $copyright) { throw "$($p.Id) $($p.Version): MIT without a licence file or a copyright line to fill it with" }
+    # The package's own license file wins over a template.
+    $licenseFile = Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^(LICENSE|LICENCE|License)(\.(txt|md))?$' } | Select-Object -First 1
+    if ($licenseFile) {
+        $body = Read-Text $licenseFile.FullName
+        if (-not $license) { $license = 'see license text' }
+    } elseif ($license -eq 'MIT') {
+        if (-not $copyright) { throw "$($p.Id) $($p.Version): MIT without a license file or a copyright line to fill it with" }
         $line = if ($copyright -match '^(Copyright|\(c\)|\u00A9)') { $copyright } else { "Copyright (c) $copyright" }
         $body = "MIT License`r`n`r`n$line`r`n`r`n$MitText"
     } else {
-        throw "$($p.Id) $($p.Version): licence '$licence' has no licence file to quote and no template here; add one deliberately"
+        throw "$($p.Id) $($p.Version): license '$license' has no license file to quote and no template here; add one deliberately"
     }
     if (-not $sections.Contains($body)) { $sections[$body] = New-Object System.Collections.Generic.List[string] }
     $sections[$body].Add(("{0} {1}" -f $p.Id, $p.Version) + $(if ($url) { "  ($url)" } else { '' }))
-    $summary.Add(('  {0,-44} {1,-20} {2}' -f $p.Id, $p.Version, $licence))
+    $summary.Add(('  {0,-44} {1,-20} {2}' -f $p.Id, $p.Version, $license))
 
     foreach ($n in (Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^(THIRD-PARTY-NOTICES|ThirdPartyNotices)' })) {
         $text = Read-Text $n.FullName
@@ -141,13 +141,13 @@ if (-not $NoNativeCore) {
     $header = Join-Path $root 'third_party\irig106\include\config.h'
     $lines = [System.IO.File]::ReadAllLines($header)
     $end = [Array]::FindIndex($lines, [Predicate[string]] { param($l) $l -match '^\s*\*{10,}/\s*$' })
-    if ($end -lt 0) { throw "cannot find the end of the licence comment in $header" }
+    if ($end -lt 0) { throw "cannot find the end of the license comment in $header" }
     $comment = ($lines[1..($end - 1)] | ForEach-Object { $_.TrimEnd() }) -join "`r`n"
-    $licenceStart = $comment.IndexOf('Copyright')
-    if ($licenceStart -lt 0 -or $comment -notmatch 'Redistribution and use in source and binary forms') {
-        throw "the irig106 header no longer carries the licence this script expects: read $header"
+    $licenseStart = $comment.IndexOf('Copyright')
+    if ($licenseStart -lt 0 -or $comment -notmatch 'Redistribution and use in source and binary forms') {
+        throw "the irig106 header no longer carries the license this script expects: read $header"
     }
-    $native = $comment.Substring($licenceStart).Trim()
+    $native = $comment.Substring($licenseStart).Trim()
     $summary.Add(('  {0,-44} {1,-20} {2}' -f 'irig106 library (in tmdq_core.dll)', '', 'BSD-3-Clause'))
 }
 
@@ -156,7 +156,7 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('TM Data Quality Analyzer - third-party notices')
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('TM Data Quality Analyzer is free software under the GNU General Public License v3.0 (see LICENSE.txt).')
-[void]$sb.AppendLine('It includes the third-party software listed below. Each is used under its own licence, reproduced in full')
+[void]$sb.AppendLine('It includes the third-party software listed below. Each is used under its own license, reproduced in full')
 [void]$sb.AppendLine('in this file together with the copyright notices it requires.')
 [void]$sb.AppendLine('')
 foreach ($l in $summary) { [void]$sb.AppendLine($l) }
@@ -179,5 +179,5 @@ $dirOut = Split-Path -Parent $Out
 if ($dirOut -and -not (Test-Path $dirOut)) { New-Item -ItemType Directory -Force -Path $dirOut | Out-Null }
 # UTF-8 with a byte-order mark, so Notepad shows the copyright signs correctly.
 [System.IO.File]::WriteAllText($Out, $sb.ToString(), (New-Object System.Text.UTF8Encoding($true)))
-Write-Output ("Third-party notices: {0} packages, {1} licence texts, {2} notices files{3} -> {4}" -f `
+Write-Output ("Third-party notices: {0} packages, {1} license texts, {2} notices files{3} -> {4}" -f `
     $shipped.Count, $sections.Count, $notices.Count, $(if ($native) { ', irig106' } else { '' }), $Out)

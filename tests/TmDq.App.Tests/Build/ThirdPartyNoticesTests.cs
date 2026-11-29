@@ -14,8 +14,8 @@ namespace TmDq.App.Tests;
 /// <summary>
 /// eng\gen_third_party_notices.ps1, which writes THIRD-PARTY-NOTICES.txt for the packages (plan step 3.3) from
 /// the publish's deps file. Each case writes a deps file and a packages folder of its own and runs the real script.
-/// The licences it reproduces are obligations (MIT and BSD both require the copyright and licence text to travel
-/// with the binaries), so what it leaves out or summarises matters as much as what it writes.
+/// The licenses it reproduces are obligations (MIT and BSD both require the copyright and license text to travel
+/// with the binaries), so what it leaves out or summarizes matters as much as what it writes.
 /// </summary>
 public sealed class ThirdPartyNoticesTests : IDisposable
 {
@@ -31,14 +31,14 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     }
 
     /// <summary>A package in the packages folder, listed in the deps file with the given runtime files.</summary>
-    private string AddPackage(string id, string version, string licenceXml, string copyright = "", string url = "",
+    private string AddPackage(string id, string version, string licenseXml, string copyright = "", string url = "",
                               string[]? files = null, string type = "package")
     {
         string folder = Path.Combine(_dir, "packages", id.ToLowerInvariant(), version.ToLowerInvariant());
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, id.ToLowerInvariant() + ".nuspec"),
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<package><metadata>" +
-            $"<id>{id}</id><version>{version}</version>{licenceXml}" +
+            $"<id>{id}</id><version>{version}</version>{licenseXml}" +
             (copyright.Length > 0 ? $"<copyright>{copyright}</copyright>" : "") +
             (url.Length > 0 ? $"<projectUrl>{url}</projectUrl>" : "") +
             "</metadata></package>\n");
@@ -86,7 +86,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     private static int Count(string text, string what) => Regex.Count(text, Regex.Escape(what));
 
     [Fact]
-    public void AnMitPackageWithoutALicenceFileGetsTheMitTextWithItsOwnCopyright()
+    public void AnMitPackageWithoutALicenseFileGetsTheMitTextWithItsOwnCopyright()
     {
         AddPackage("Some.Lib", "1.2.3", Mit, copyright: "Copyright 2020 © Some Authors");
         var r = Run();
@@ -139,18 +139,18 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     }
 
     [Fact]
-    public void APackagesOwnLicenceFileIsQuotedInsteadOfATemplate()
+    public void APackagesOwnLicenseFileIsQuotedInsteadOfATemplate()
     {
         string folder = AddPackage("Native.Lib", "2.0.0", "<license type=\"file\">LICENSE</license>");
-        File.WriteAllText(Path.Combine(folder, "LICENSE"), "Copyright 2018 The Native Authors.\nBSD licence text, verbatim.");
+        File.WriteAllText(Path.Combine(folder, "LICENSE"), "Copyright 2018 The Native Authors.\nBSD license text, verbatim.");
         var r = Run();
         Assert.True(r.Exit == 0, r.Output);
-        Assert.Contains("BSD licence text, verbatim.", r.Notices);
+        Assert.Contains("BSD license text, verbatim.", r.Notices);
         Assert.DoesNotContain("Permission is hereby granted", r.Notices);
     }
 
     [Fact]
-    public void PackagesWithTheSameLicenceTextShareOneCopyAndAreAllNamed()
+    public void PackagesWithTheSameLicenseTextShareOneCopyAndAreAllNamed()
     {
         AddPackage("Family.A", "12.1.4", Mit, copyright: "Copyright The Family");
         AddPackage("Family.B", "12.1.4", Mit, copyright: "Copyright The Family");
@@ -200,17 +200,17 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         Assert.DoesNotContain("BuildOnly", r.Notices);
         Assert.DoesNotContain("tmDataQualityAnalyzer/", r.Notices);
         Assert.Contains("1 packages", r.Output);
-        // The summary at the top lists each shipped package with its version and licence.
+        // The summary at the top lists each shipped package with its version and license.
         Assert.Matches(@"(?m)^\s+Ships\s+1\.0\.0\s+MIT\s*$", r.Notices);
     }
 
     [Fact]
-    public void ALicenceWithNoFileAndNoTemplateIsAnErrorNotASummary()
+    public void ALicenseWithNoFileAndNoTemplateIsAnErrorNotASummary()
     {
-        AddPackage("Odd.Licence", "1.0.0", "<license type=\"expression\">Apache-2.0</license>", copyright: "Copyright O");
+        AddPackage("Odd.License", "1.0.0", "<license type=\"expression\">Apache-2.0</license>", copyright: "Copyright O");
         var r = Run();
-        Assert.True(r.Exit != 0, "an Apache-2.0 package without its licence file was summarised:\n" + r.Notices);
-        Assert.Contains("Odd.Licence 1.0.0", r.Output);
+        Assert.True(r.Exit != 0, "an Apache-2.0 package without its license file was summarized:\n" + r.Notices);
+        Assert.Contains("Odd.License 1.0.0", r.Output);
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     [Fact]
     public void TheNativeCoresVendoredLibraryIsQuotedFromItsHeader()
     {
-        // tmdq_core.dll compiles in irig106, under a BSD 3-clause licence carried in its source headers.
+        // tmdq_core.dll compiles in irig106, under a BSD 3-clause license carried in its source headers.
         AddPackage("Some.Lib", "1.0.0", Mit, copyright: "Copyright S");
         var r = Run(nativeCore: true);
         Assert.True(r.Exit == 0, r.Output);
@@ -243,7 +243,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         Assert.Contains("Copyright (c) 2006 Irig106.org", r.Notices);
         Assert.Contains("Neither the name Irig106.org nor the names of its contributors", r.Notices);
         Assert.DoesNotContain("#ifndef", r.Notices);
-        Assert.DoesNotContain("Define features", r.Notices);   // the licence, not the file's own description
+        Assert.DoesNotContain("Define features", r.Notices);   // the license, not the file's own description
         Assert.Matches(@"(?m)^\s+irig106 library \(in tmdq_core\.dll\)\s+BSD-3-Clause\s*$", r.Notices);
     }
 

@@ -11,8 +11,8 @@ using TmDq.App.Views.Converters;
 namespace TmDq.App.Views.Controls;
 
 /// <summary>
-/// The log sidebar: every line of the session's log, timestamped and coloured by level (an error, a warning and a success
-/// in Fluent's status colours, in the theme's shade; the rest in the text colour), in one block of text so a selection can
+/// The log sidebar: every line of the session's log, timestamped and colored by level (an error, a warning and a success
+/// in Fluent's status colors, in the theme's shade; the rest in the text color), in one block of text so a selection can
 /// run across lines. A line's own line breaks and runs of spaces are kept. It follows the newest line.
 /// </summary>
 public sealed class LogView : UserControl
@@ -31,7 +31,7 @@ public sealed class LogView : UserControl
         // No horizontal scrolling (the default): a long line wraps.
         _scroll = new ScrollViewer { Name = "LogScroll", Content = _text };
         Content = _scroll;
-        // The lines are coloured when they are added, so a change of theme draws them again in the new theme's colours.
+        // The lines are colored when they are added, so a change of theme draws them again in the new theme's colors.
         ActualThemeVariantChanged += (_, _) => Rebuild();
     }
 
@@ -42,7 +42,7 @@ public sealed class LogView : UserControl
         set => SetValue(EntriesProperty, value);
     }
 
-    /// <summary>The status a line's level is drawn as; the rest are in the text colour.</summary>
+    /// <summary>The status a line's level is drawn as; the rest are in the text color.</summary>
     public static StatusLevel? StatusOf(LogLevel level) => level switch
     {
         LogLevel.Error => StatusLevel.Critical,

@@ -7,7 +7,7 @@ using System.Text;
 
 namespace TmDq.App.Models.Logging;
 
-/// <summary>How a log line is shown: its colour in the sidebar.</summary>
+/// <summary>How a log line is shown: its color in the sidebar.</summary>
 public enum LogLevel
 {
     Info,

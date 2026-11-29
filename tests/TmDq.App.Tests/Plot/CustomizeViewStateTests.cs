@@ -40,7 +40,7 @@ public sealed class CustomizeViewStateTests
         Assert.Equal(new[] { "RCVR 3" }, s40.RightReceivers.Select(r => r.Label));
         Assert.Equal(new[] { "L", "R", "C" }, s40.LeftReceivers[0].Channels.Select(ch => ch.Label));
         Assert.All(s40.Receivers, r => Assert.False(r.IsExpanded));
-        Assert.Equal(plot.SeriesById(10)!.Color, s40.LeftReceivers[0].Color);   // channel C of RCVR 1: the receiver's full colour
+        Assert.Equal(plot.SeriesById(10)!.Color, s40.LeftReceivers[0].Color);   // channel C of RCVR 1: the receiver's full color
         Assert.Equal(true, s40.LeftReceivers[0].IsChecked);
         Assert.Equal("CH 40 — 40 - CH-01 2250.5MHZ AGC C_RCVR1", s40.ToString());
 
@@ -171,7 +171,7 @@ public sealed class CustomizeViewStateTests
     }
 
     [Fact]
-    public async Task OkShowsOnlyTheMetricInViewAndAppliesTheNamesAndColours()
+    public async Task OkShowsOnlyTheMetricInViewAndAppliesTheNamesAndColors()
     {
         PlotViewModel plot = Mixed();
         plot.SetLockAxisView(LockAxisView.MissedFrames);
@@ -184,10 +184,10 @@ public sealed class CustomizeViewStateTests
         c.LockRows[0].PropertyChanged += (_, e) => rowSaid.Add(e.PropertyName);
         prompts.Answers.Enqueue(Colors.Teal);
         await c.LockRows[0].PickColorCommand.ExecuteAsync(null);
-        Assert.Equal(plot.SeriesById(2)!.Color, prompts.LastColor);   // the dialog opens on the stream's colour
+        Assert.Equal(plot.SeriesById(2)!.Color, prompts.LastColor);   // the dialog opens on the stream's color
         Assert.Equal(Colors.Teal, c.LockRows[0].Color);
         Assert.Contains(nameof(LockStreamRow.Color), rowSaid);   // the swatch repaints
-        await c.LockRows[1].PickColorCommand.ExecuteAsync(null);   // cancelled
+        await c.LockRows[1].PickColorCommand.ExecuteAsync(null);   // canceled
         Assert.Equal(plot.SeriesById(0)!.Color, c.LockRows[1].Color);
 
         ReceiverGroup r1 = c.SnrStreams[0].LeftReceivers[0];
@@ -199,11 +199,11 @@ public sealed class CustomizeViewStateTests
         r1.PropertyChanged += (_, e) => rSaid.Add(e.PropertyName);
         prompts.Answers.Enqueue(Colors.Olive);
         await r1.PickColorCommand.ExecuteAsync(null);
-        Assert.Equal(plot.SeriesById(10)!.Color, prompts.LastColor);   // the dialog opens on the receiver's colour, its C's
+        Assert.Equal(plot.SeriesById(10)!.Color, prompts.LastColor);   // the dialog opens on the receiver's color, its C's
         Assert.Equal(Colors.Olive, r1.Color);
         Assert.Contains(nameof(ReceiverGroup.Color), rSaid);   // the swatch and the receiver's name repaint
         Assert.Contains(nameof(ChannelItem.Color), chSaid);    // and the channel's
-        await r1.PickColorCommand.ExecuteAsync(null);          // cancelled: the colour chosen stays
+        await r1.PickColorCommand.ExecuteAsync(null);          // canceled: the color chosen stays
         Assert.Equal(Colors.Olive, prompts.LastColor);
         Assert.Equal(Colors.Olive, r1.Color);
         c.SnrStreams[0].Name = "  Aircraft A  ";
@@ -227,14 +227,14 @@ public sealed class CustomizeViewStateTests
         Assert.Equal(Colors.Teal, plot.SeriesById(3)!.Color);
         PlotSeries s = plot.SeriesById(ch.SeriesId)!;
         Assert.False(s.Visible);
-        // The receiver's colour: C takes it, L and R its lighter shades, as a receiver is first coloured.
+        // The receiver's color: C takes it, L and R its lighter shades, as a receiver is first colored.
         Assert.Equal(new[] { Colors.Olive, PlotColors.Shade(Colors.Olive, 1), PlotColors.Shade(Colors.Olive, 2) },
                      new[] { 10, 11, 12 }.Select(id => plot.SeriesById(id)!.Color));
         // The stream's name, trimmed, in every series of the stream, between its channel id and its channel name.
         Assert.Equal(new[] { "40 - Aircraft A C_RCVR1", "40 - Aircraft A L_RCVR1", "40 - Aircraft A R_RCVR1" },
                      new[] { 10, 11, 12 }.Select(id => plot.SeriesById(id)!.Name));
         Assert.All(plot.Series.Where(x => x.StreamOrder == 40), x => Assert.Contains("Aircraft A", x.Name, System.StringComparison.Ordinal));
-        // A receiver left alone keeps its colours, and another stream its name.
+        // A receiver left alone keeps its colors, and another stream its name.
         ReceiverGroup r2 = c.SnrStreams[0].LeftReceivers[1];
         Assert.Null(r2.PendingColor);
         Assert.Equal(Snr(0, 41, 0, 1, 0).Name, plot.Series.Single(x => x.StreamOrder == 41).Name);
@@ -249,7 +249,7 @@ public sealed class CustomizeViewStateTests
         Assert.Equal("CH40 C_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(10)!));
         plot.RenameSeries(10, "40 - Pod C_RCVR1");
         Assert.Equal("Pod C_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(10)!));
-        Assert.Equal("CH40 L_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(11)!));   // its neighbour, left alone
+        Assert.Equal("CH40 L_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(11)!));   // its neighbor, left alone
         Assert.Equal("CH 40 — Pod", new CustomizeViewModel(plot, new FakePrompts()).SnrStreams[0].Label);
 
         // A name without the shape (a hand-made one, an antenna's) renames nothing and reads as it did.
@@ -362,13 +362,13 @@ public sealed class CustomizeViewStateTests
     }
 
     [Fact]
-    public void ARowsNameColourAndBoxReachOnlyItsOwnRecordingsStream()
+    public void ARowsNameColorAndBoxReachOnlyItsOwnRecordingsStream()
     {
         PlotViewModel plot = TwoRecordings();
         Color before = plot.SeriesById(0)!.Color;
         var c = new CustomizeViewModel(plot, new FakePrompts());
         c.LockRows[0].IsChecked = false;      // flight 1's CH 5 hidden
-        c.LockRows[1].Name = "Second CH 5";   // flight 2's renamed and recoloured
+        c.LockRows[1].Name = "Second CH 5";   // flight 2's renamed and recolored
         c.LockRows[1].Color = Colors.Teal;
         c.SnrStreams[1].Receivers.First().Channels[0].IsChecked = false;   // flight 2's L
 

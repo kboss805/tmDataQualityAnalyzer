@@ -230,9 +230,9 @@ public sealed class CalibrationDialogTests : IDisposable
         Assert.Equal("", vm.Report);
         Assert.False(vm.CanAccept);
 
-        var cancelled = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null);
-        cancelled.CancelCommand.Execute(null);
-        Assert.False(cancelled.Accepted);
+        var canceled = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null);
+        canceled.CancelCommand.Execute(null);
+        Assert.False(canceled.Accepted);
     }
 
     public static IEnumerable<object[]> Unreadable() => new[]
@@ -433,7 +433,7 @@ public sealed class CalibrationDialogTests : IDisposable
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null) { ProgressDialog = progress };
         await vm.LoadCalibrationAsync(StepCal);
         Assert.Equal(1, progress.Closed);
-        Assert.Equal(("✗ Calibration extraction cancelled.", CalibrationStatusKind.Fail), (vm.CalStatus, vm.CalKind));
+        Assert.Equal(("✗ Calibration extraction canceled.", CalibrationStatusKind.Fail), (vm.CalStatus, vm.CalKind));
         Assert.Empty(vm.Profiles);
         Assert.False(vm.CanAccept);
     }
@@ -456,7 +456,7 @@ public sealed class CalibrationDialogTests : IDisposable
         Assert.Equal(("cal", vm.StepFolder), files.Asked[1]);
         Assert.Equal(Path.GetDirectoryName(StepCal), vm.CalFolder);
         Assert.Equal(CalibrationStatusKind.Ok, vm.CalKind);
-        await vm.BrowseCalCommand.ExecuteAsync(null);   // cancelled: nothing changes
+        await vm.BrowseCalCommand.ExecuteAsync(null);   // canceled: nothing changes
         Assert.Equal(("cal", Path.GetDirectoryName(StepCal)), files.Asked[2]);
         Assert.Equal(StepCal, vm.CalPath);
 
@@ -466,7 +466,7 @@ public sealed class CalibrationDialogTests : IDisposable
     }
 
     [Fact]
-    public void EachStatusIsMarkedAndColouredByItsKind()
+    public void EachStatusIsMarkedAndColoredByItsKind()
     {
         Assert.Equal(("✓ a", "⚠ a", "✗ a", "a"),
                      (ExtractCalibrationViewModel.Marked(CalibrationStatusKind.Ok, "a"), ExtractCalibrationViewModel.Marked(CalibrationStatusKind.Warn, "a"),
@@ -547,7 +547,7 @@ public sealed class CalibrationDialogTests : IDisposable
         Assert.Equal(CalibratedWords, kept.Calibration.Select(p => p.WordIndex));
         Assert.Equal((StepCal, Shipped("default.toml"), 2.0, 1.0), (kept.CalCh10Path, kept.StepTomlPath, kept.ClipStartSec, kept.ClipEndSec));
 
-        // Opened again, it starts on the step file just used; cancelled, it changes nothing.
+        // Opened again, it starts on the step file just used; canceled, it changes nothing.
         dialogs.OnExtract = e2 => { e2.CancelCommand.Execute(null); return Task.CompletedTask; };
         await vm.ApplyCalCommand.ExecuteAsync(null);
         Assert.Equal(Shipped("default.toml"), dialogs.Extracted[1].StepPath);

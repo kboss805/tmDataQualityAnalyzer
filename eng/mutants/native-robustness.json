@@ -140,8 +140,8 @@
     {
       "id": "T4",
       "file": "src/core/src/pipelinerunner.cpp",
-      "old": "    const bool success = m_any_success && !m_cancelled && !m_failed;",
-      "new": "    const bool success = m_any_success && !m_cancelled;",
+      "old": "    const bool success = m_any_success && !m_canceled && !m_failed;",
+      "new": "    const bool success = m_any_success && !m_canceled;",
       "args": ["-tc=PipelineRunner: *"],
       "expect": "caught",
       "note": "a run whose stream threw reported successful because another stream delivered"
@@ -149,8 +149,8 @@
     {
       "id": "T5",
       "file": "src/core/src/pipelinerunner.cpp",
-      "old": "            if (ok && !m_cancelled && !m_read_failed)",
-      "new": "            if (ok && !m_cancelled)",
+      "old": "            if (ok && !m_canceled && !m_read_failed)",
+      "new": "            if (ok && !m_canceled)",
       "args": ["-tc=PipelineRunner: a read*"],
       "expect": "caught",
       "note": "a stream that saw part of the recording delivers its result after the reader threw"
@@ -203,8 +203,8 @@
     {
       "id": "X3",
       "file": "src/core/src/calibrationextractor.cpp",
-      "old": "    if (m_worker_ok && !m_cancelled && !m_thrown)",
-      "new": "    if (m_worker_ok && !m_cancelled)",
+      "old": "    if (m_worker_ok && !m_canceled && !m_thrown)",
+      "new": "    if (m_worker_ok && !m_canceled)",
       "args": ["-tc=CalibrationExtractor: a read*"],
       "expect": "caught",
       "note": "profiles detected from the part read before the reader threw, reported as a success"
@@ -261,7 +261,7 @@
       "new": "    for (long long i = 0; i < limit + 1000000000LL && clock <= bound; ++i)",
       "args": ["-tc=ChartGeometry: *"],
       "expect": "survived",
-      "note": "equivalent behind the check above: on a clock that resolves the step, a step is at least the span over n - 1, so the bound is never what ends the loop. It is defence in depth against a future edit of that check"
+      "note": "equivalent behind the check above: on a clock that resolves the step, a step is at least the span over n - 1, so the bound is never what ends the loop. It is defense in depth against a future edit of that check"
     },
     {
       "id": "G3",

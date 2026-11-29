@@ -36,7 +36,7 @@ namespace TmDq.App.Tests;
 
 /// <summary>
 /// Processing (plan step 4.2): the progress dialog and its Cancel (US1.0, US3.0, US3.2), and the log sidebar with its
-/// colours and multi-line messages. The log says what v2.14.2's log said, in its order: the lines are the
+/// colors and multi-line messages. The log says what v2.14.2's log said, in its order: the lines are the
 /// view model's and the run's, and the core's own, which the core writes the same for both.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
@@ -388,7 +388,7 @@ public sealed class ProcessingTests
         Assert.True(runner.Join(TimeSpan.FromSeconds(60)), "the run did not stop");
 
         Assert.IsAssignableFrom<OperationCanceledException>(thrown);
-        Assert.Contains("Reading cancelled by user.", log.Texts);
+        Assert.Contains("Reading canceled by user.", log.Texts);
         Assert.DoesNotContain(log.Lines, l => l.Text.Contains("samples,", StringComparison.Ordinal));
     }
 
@@ -512,7 +512,7 @@ public sealed class ProcessingTests
         Assert.Throws<ObjectDisposedException>(() => shown.Token);
         // A click on Cancel that comes after the end (a dialog still on screen) asks for nothing and does not throw.
         shown.CancelCommand.Execute(null);
-        Assert.False(shown.IsCancelling);
+        Assert.False(shown.IsCanceling);
         Assert.Equal("Processing...", shown.Text);
     }
 
@@ -525,7 +525,7 @@ public sealed class ProcessingTests
         vm.Dispose();
         vm.CancelCommand.Execute(null);
         Assert.False(token.IsCancellationRequested);
-        Assert.False(vm.IsCancelling);
+        Assert.False(vm.IsCanceling);
         Assert.Equal("Processing...", vm.Text);
     }
 
@@ -533,7 +533,7 @@ public sealed class ProcessingTests
     public async Task NoProgressDialogWhenNothingIsProcessed()
     {
         var dialog = new FakeProcessingDialog();
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Cancelled(), ProcessingDialog = dialog });
+        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled(), ProcessingDialog = dialog });
         await vm.LoadAsync(Prn);
         Assert.Empty(dialog.Shown);
         Assert.Equal(0, dialog.Closed);
@@ -549,14 +549,14 @@ public sealed class ProcessingTests
 
         dialog.OnShow = p => p.CancelCommand.Execute(null);
         await vm.LoadAsync(Prn);
-        ProcessingViewModel cancelled = dialog.Shown[^1];
-        Assert.Equal("Cancelling...", cancelled.Text);
-        Assert.True(cancelled.IsCancelling);
-        Assert.False(cancelled.CancelCommand.CanExecute(null));
+        ProcessingViewModel canceled = dialog.Shown[^1];
+        Assert.Equal("Canceling...", canceled.Text);
+        Assert.True(canceled.IsCanceling);
+        Assert.False(canceled.CancelCommand.CanExecute(null));
         Assert.Equal(2, dialog.Closed);
-        Assert.Single(PlotFixtures.Locks(vm));   // the recording already on the plot stays; the cancelled one added nothing
+        Assert.Single(PlotFixtures.Locks(vm));   // the recording already on the plot stays; the canceled one added nothing
         Assert.False(vm.IsBusy);
-        Assert.Equal(("Cancelled. prn_testfile, sample.ch10 was not processed.", LogLevel.Warning), (vm.Status, vm.StatusLevel));   // a run stopped is a warning; a dialog closed is not
+        Assert.Equal(("Canceled. prn_testfile, sample.ch10 was not processed.", LogLevel.Warning), (vm.Status, vm.StatusLevel));   // a run stopped is a warning; a dialog closed is not
         List<string> lines = Texts(vm);
         int second = lines.LastIndexOf("Adding: prn_testfile, sample.ch10");
         Assert.DoesNotContain(lines.Skip(second), t => t.StartsWith("Processing complete", StringComparison.Ordinal));
@@ -583,7 +583,7 @@ public sealed class ProcessingTests
         Assert.True(cancel.IsEffectivelyEnabled);
         cancel.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("Cancelling...", w.FindControl<TextBlock>("StatusText")!.Text);
+        Assert.Equal("Canceling...", w.FindControl<TextBlock>("StatusText")!.Text);
         Assert.False(cancel.IsEffectivelyEnabled);
         Assert.True(vm.Token.IsCancellationRequested);
         Assert.True(w.IsVisible);   // it stays until the run has stopped
@@ -604,7 +604,7 @@ public sealed class ProcessingTests
         w.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         Dispatcher.UIThread.RunJobs();
         Assert.True(w.IsVisible);
-        Assert.False(vm.IsCancelling);
+        Assert.False(vm.IsCanceling);
 
         w.CloseWhenDone();
         Dispatcher.UIThread.RunJobs();
@@ -634,7 +634,7 @@ public sealed class ProcessingTests
     {
         var view = new LogView { Entries = entries, Width = 400, Height = height };
         var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight, Background = Brushes.White };
-        // Greyscale text: subpixel antialiasing gives black glyphs coloured fringes, which a colour count would misread.
+        // Grayscale text: subpixel antialiasing gives black glyphs colored fringes, which a color count would misread.
         TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);
         Shown(window);
         Dispatcher.UIThread.RunJobs();
@@ -646,27 +646,27 @@ public sealed class ProcessingTests
         string.Concat(text.Inlines!.Select(i => i switch { Run r => r.Text, LineBreak => "\n", _ => "?" }));
 
     [AvaloniaFact]
-    public void TheLogShowsEveryLineInItsLevelsColour()
+    public void TheLogShowsEveryLineInItsLevelsColor()
     {
         var log = new SessionLog(new StoppedClock());
         log.Add("an ordinary line of information");
-        log.Error("an error line, in the critical colour");
-        log.Warning("a warning line, in the caution colour");
-        log.Success("a success line, in the success colour");
+        log.Error("an error line, in the critical color");
+        log.Warning("a warning line, in the caution color");
+        log.Success("a success line, in the success color");
         var (_, text, _, window) = ShowLog(log.Entries);
 
         Assert.Equal(log.PlainText, TextShown(text));
         Run[] runs = text.Inlines!.OfType<Run>().ToArray();
-        // Information has no colour of its own: it inherits the text colour, which a theme sets.
+        // Information has no color of its own: it inherits the text color, which a theme sets.
         IBrush? Of(StatusLevel level) => StatusPaint.BrushOf(level, window.ActualThemeVariant);
         Assert.Equal(new IBrush?[] { text.Foreground, Of(StatusLevel.Critical), Of(StatusLevel.Caution), Of(StatusLevel.Success) }, runs.Select(r => r.Foreground));
         Assert.False(runs[0].IsSet(TextElement.ForegroundProperty));
 
-        // Drawn: each line's band holds its colour and none of the others.
+        // Drawn: each line's band holds its color and none of the others.
         Rect block = Frames.InWindow(text, window);
         var lines = text.TextLayout.TextLines;
         Assert.Equal(4, lines.Count);
-        // Fluent's critical, caution and success in the light theme's shade, and the text colour.
+        // Fluent's critical, caution and success in the light theme's shade, and the text color.
         Color red = Color.Parse("#C42B1C"), gold = Color.Parse("#9D5D00"), green = Color.Parse("#0F7B0F"), black = Colors.Black;
         using ILockedFramebuffer fb = Frames.Capture(window).Lock();
         double top = block.Top;
@@ -687,7 +687,7 @@ public sealed class ProcessingTests
     }
 
     [AvaloniaFact]
-    public void TheLogDrawsItsLevelsAgainInTheNewThemesColoursWhenTheThemeChanges()
+    public void TheLogDrawsItsLevelsAgainInTheNewThemesColorsWhenTheThemeChanges()
     {
         var app = (App)Application.Current!;
         ThemeVariant? before = app.RequestedThemeVariant;

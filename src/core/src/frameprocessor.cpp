@@ -302,7 +302,7 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     {
         if (m_abort_requested.load(std::memory_order_relaxed))
         {
-            m_report.log(streamTag(params) + "processing cancelled by user.");
+            m_report.log(streamTag(params) + "processing canceled by user.");
             m_report.finished(false);
             return false;
         }
@@ -329,7 +329,7 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
         {
             // SwapBytes_PcmF1 returns I106_BUFFER_OVERRUN on an odd byte count and
             // returns BEFORE touching the buffer, so that packet stays unswapped while
-            // its even-length neighbours are swapped. Discarding the return - which is
+            // its even-length neighbors are swapped. Discarding the return - which is
             // what this did - left one stream silently carrying two different byte
             // orders, and the operator no way to see it. Count them and say so after
             // the drain rather than per packet, which would flood the log.
@@ -374,7 +374,7 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
         {
             if ((bit_pos & kAbortCheckMask) == 0 && m_abort_requested.load(std::memory_order_relaxed))
             {
-                m_report.log(streamTag(params) + "processing cancelled by user.");
+                m_report.log(streamTag(params) + "processing canceled by user.");
                 m_report.finished(false);
                 return false;
             }

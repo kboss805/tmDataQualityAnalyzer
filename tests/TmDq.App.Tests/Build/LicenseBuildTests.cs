@@ -12,16 +12,16 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// eng/PackageLicences.targets end to end: a throwaway project that imports it restores a package from
-/// a local feed and is built with the real SDK. The script's own tests (PackageLicenceTests) cannot see the
+/// eng/PackageLicenses.targets end to end: a throwaway project that imports it restores a package from
+/// a local feed and is built with the real SDK. The script's own tests (PackageLicenseTests) cannot see the
 /// target being wired wrongly (the wrong hook, a condition that is never true), and only a real build can.
 /// Everything is isolated: the feed, the packages folder and the NuGet configuration are the test's own.
 /// </summary>
-public sealed class LicenceBuildTests : IDisposable
+public sealed class LicenseBuildTests : IDisposable
 {
     private readonly string _dir = TempFiles.NewPath("licbuild");
 
-    public LicenceBuildTests()
+    public LicenseBuildTests()
     {
         Directory.CreateDirectory(Path.Combine(_dir, "feed"));
         File.WriteAllText(Path.Combine(_dir, "nuget.config"),
@@ -36,8 +36,8 @@ public sealed class LicenceBuildTests : IDisposable
         TempFiles.TryDeleteDirectory(_dir);
     }
 
-    /// <summary>A package with no assemblies and the given licence metadata, written straight into the feed.</summary>
-    private void Pack(string id, string licenceXml, (string Name, string Text)? file = null)
+    /// <summary>A package with no assemblies and the given license metadata, written straight into the feed.</summary>
+    private void Pack(string id, string licenseXml, (string Name, string Text)? file = null)
     {
         string nupkg = Path.Combine(_dir, "feed", $"{id}.1.0.0.nupkg");
         using ZipArchive zip = ZipFile.Open(nupkg, ZipArchiveMode.Create);
@@ -45,7 +45,7 @@ public sealed class LicenceBuildTests : IDisposable
             w.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
                     "<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\">\n" +
                     $"  <metadata>\n    <id>{id}</id>\n    <version>1.0.0</version>\n    <authors>test</authors>\n" +
-                    $"    <description>test</description>\n    {licenceXml}\n  </metadata>\n</package>\n");
+                    $"    <description>test</description>\n    {licenseXml}\n  </metadata>\n</package>\n");
         if (file is { } f)
             using (var w = new StreamWriter(zip.CreateEntry(f.Name).Open()))
                 w.Write(f.Text);
@@ -55,7 +55,7 @@ public sealed class LicenceBuildTests : IDisposable
     {
         string project = Path.Combine(_dir, "consumer", "Consumer.csproj");
         Directory.CreateDirectory(Path.GetDirectoryName(project)!);
-        string targets = Repo.File(Path.Combine("eng", "PackageLicences.targets"));
+        string targets = Repo.File(Path.Combine("eng", "PackageLicenses.targets"));
         string references = string.Concat(Array.ConvertAll(packageIds, id => $"<PackageReference Include=\"{id}\" Version=\"1.0.0\" />"));
         File.WriteAllText(project,
             "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
@@ -69,8 +69,8 @@ public sealed class LicenceBuildTests : IDisposable
     [Fact]
     public void ABuildThatResolvesAProprietaryPackageFails()
     {
-        // How a commercial component ships: its licence is a EULA file, which nobody has reviewed.
-        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>", ("EULA.txt", "Commercial licence. All rights reserved."));
+        // How a commercial component ships: its license is a EULA file, which nobody has reviewed.
+        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>", ("EULA.txt", "Commercial license. All rights reserved."));
         var r = Build("Tmdq.Fake.Commercial");
         Assert.True(r.Exit != 0, "the build succeeded with a proprietary package:\n" + r.Output);
         Assert.Contains("error TMDQLIC: Tmdq.Fake.Commercial 1.0.0", r.Output);
@@ -82,7 +82,7 @@ public sealed class LicenceBuildTests : IDisposable
         // The way a proprietary package really arrives: a project that built clean gains a reference later. The
         // check's stamp must not let the second build skip it.
         Pack("Tmdq.Fake.Mit", "<license type=\"expression\">MIT</license>");
-        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>", ("EULA.txt", "Commercial licence. All rights reserved."));
+        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>", ("EULA.txt", "Commercial license. All rights reserved."));
         var first = Build("Tmdq.Fake.Mit");
         Assert.True(first.Exit == 0, "the clean build failed:\n" + first.Output);
         var second = Build("Tmdq.Fake.Mit", "Tmdq.Fake.Commercial");
@@ -100,8 +100,8 @@ public sealed class LicenceBuildTests : IDisposable
         Assert.Contains("1 package(s) checked, all on the allow-list", r.Output);
         // The check's stamp is build output: under obj\, never beside the project file where git would see it.
         string consumer = Path.Combine(_dir, "consumer");
-        Assert.False(File.Exists(Path.Combine(consumer, "package-licences.ok")), "the stamp landed in the project folder");
-        Assert.True(File.Exists(Path.Combine(consumer, "obj", "Debug", "net10.0", "package-licences.ok")), "no stamp under obj\\");
+        Assert.False(File.Exists(Path.Combine(consumer, "package-licenses.ok")), "the stamp landed in the project folder");
+        Assert.True(File.Exists(Path.Combine(consumer, "obj", "Debug", "net10.0", "package-licenses.ok")), "no stamp under obj\\");
     }
 }
 

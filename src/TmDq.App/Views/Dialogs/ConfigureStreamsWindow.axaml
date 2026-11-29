@@ -38,9 +38,9 @@
     </c:DialogFooter>
   <StackPanel Margin="{DynamicResource ContentDialogPadding}" Spacing="8">
     <!-- The recording's own settings: both describe the file, not a stream. -->
-    <!-- One row, every item centred on it. The label is a TextBlock beside the switch rather than the switch's own
+    <!-- One row, every item centered on it. The label is a TextBlock beside the switch rather than the switch's own
          Content: Fluent stacks Content ABOVE the switch, which made this row taller than the combo box and left the
-         time channel's label and box on different centre lines. -->
+         time channel's label and box on different center lines. -->
     <!-- The time channel is on the left; Legacy Chapter 10 is docked to the right edge, in line with the stream list's
          last column, so the two groups are apart however wide the dialog is. -->
     <DockPanel>

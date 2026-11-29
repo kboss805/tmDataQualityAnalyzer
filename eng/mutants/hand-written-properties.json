@@ -179,7 +179,7 @@
         "TmDq.App.Tests.ChartPromptWindowTests"
       ],
       "expect": "caught",
-      "note": "a stream row's swatch does not repaint when a colour is picked"
+      "note": "a stream row's swatch does not repaint when a color is picked"
     },
     {
       "id": "C1",
@@ -242,7 +242,7 @@
         "TmDq.App.Tests.ChartPromptWindowTests"
       ],
       "expect": "caught",
-      "note": "a receiver's swatch picks nothing (was: Change color renames, before the receiver took the colour)"
+      "note": "a receiver's swatch picks nothing (was: Change color renames, before the receiver took the color)"
     },
     {
       "id": "SA7",
@@ -250,7 +250,7 @@
       "old": "        foreach (ChannelItem ch in Channels) ch.SetColor(PlotColors.ChannelColor(color, ch.ChannelIndex));",
       "new": "        foreach (ChannelItem ch in Channels) ch.SetColor(color);",
       "expect": "caught",
-      "note": "a receiver's L and R take its colour itself, not lighter shades of it"
+      "note": "a receiver's L and R take its color itself, not lighter shades of it"
     },
     {
       "id": "SA8",

@@ -255,7 +255,7 @@ TEST_CASE("SeriesColumnSchema: the source id round-trips")
 // what a header resolves to today rather than what the std::string rewrite happens to do.
 // ---------------------------------------------------------------------------------------------
 
-TEST_CASE("SeriesColumnSchema: parse edge cases keep their recorded behaviour")
+TEST_CASE("SeriesColumnSchema: parse edge cases keep their recorded behavior")
 {
     const std::vector<ParseRow> rows = {
         // --- empty and degenerate ---------------------------------------------------------------
@@ -328,7 +328,7 @@ TEST_CASE("SeriesColumnSchema: parse edge cases keep their recorded behaviour")
     }
 }
 
-TEST_CASE("SeriesColumnSchema: format edge cases keep their recorded behaviour")
+TEST_CASE("SeriesColumnSchema: format edge cases keep their recorded behavior")
 {
     const std::vector<FormatRow> rows = {
         { "lock-empty-name",       MetricType::FrameSyncLock,           "",           0, " Lock (%)" },
@@ -534,7 +534,7 @@ TEST_CASE("SeriesColumnSchema: a name that looks like a source qualifier does no
 {
     // A limitation of the FORMAT, present before the schema moved into the core and kept as it was: source 0 is
     // written with no qualifier, so a series whose own NAME begins with "S<n>| " is read back as source <n> with the
-    // rest as its name. Series names come from TMATS stream labels, so this needs a recording labelled like that;
+    // rest as its name. Series names come from TMATS stream labels, so this needs a recording labeled like that;
     // pinned so a change to the format is a decision, not an accident.
     const std::string header = formatHeader(MetricType::SNR, "S1| A", /*sourceId=*/0);
     CHECK(header == "S1| A");

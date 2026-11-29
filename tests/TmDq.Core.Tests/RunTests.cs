@@ -270,7 +270,7 @@ public class RunTests
     // --- cancel, dispose, and results that outlive their run
 
     [Fact]
-    public void CancellingEndsARunUnsuccessfullyAndDeliversNothing()
+    public void CancelingEndsARunUnsuccessfullyAndDeliversNothing()
     {
         var c = new Collector();
         using ProcessingRun run = ProcessingRun.Start(Request(Env.Prn, Prn()), c);

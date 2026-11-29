@@ -187,7 +187,7 @@
         "TmDq.App.Tests.CompositionRootTests"
       ],
       "expect": "caught",
-      "note": "the handling Compose is given is ignored in favour of the process-wide one"
+      "note": "the handling Compose is given is ignored in favor of the process-wide one"
     },
     {
       "id": "K17",

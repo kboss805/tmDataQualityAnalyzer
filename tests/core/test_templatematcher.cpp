@@ -137,7 +137,7 @@ TEST_CASE("TemplateMatcher: a repeated channel counts once")
 
     CHECK(TemplateMatcher::match({ 32 }, { 40, 40, 32 }).extra == Ids{ 40 });   // reported once
     CHECK(TemplateMatcher::match({ 40, 40, 32 }, { 32 }).missing == Ids{ 40 });
-    // Repeats that are not next to each other: collapsing only neighbours would leave one of these twice.
+    // Repeats that are not next to each other: collapsing only neighbors would leave one of these twice.
     CHECK(TemplateMatcher::match({ 7 }, { 9, 7, 9, 8, 9 }).extra == Ids{ 8, 9 });
     CHECK(TemplateMatcher::match({ 9, 7, 9, 8, 9 }, { 7 }).missing == Ids{ 8, 9 });
 }

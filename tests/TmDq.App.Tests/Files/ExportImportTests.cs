@@ -136,15 +136,15 @@ public sealed class ExportImportTests
 
     // ---- the plot as an image -----------------------------------------------------------------------------------------
 
-    private static readonly Color LineColour = Color.FromRgb(0, 150, 0);
+    private static readonly Color LineColor = Color.FromRgb(0, 150, 0);
 
-    /// <summary>A plot whose one series is a flat line low on the chart, in a colour nothing else is drawn in, so its
-    /// colour anywhere else is the legend's swatch.</summary>
+    /// <summary>A plot whose one series is a flat line low on the chart, in a color nothing else is drawn in, so its
+    /// color anywhere else is the legend's swatch.</summary>
     private static PlotViewModel LowLine()
     {
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Snr(0, "line", 40, 0, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 10.0 }) });
-        plot.RecolorSeries(0, LineColour);
+        plot.RecolorSeries(0, LineColor);
         plot.SetRightMinOverride(0);
         plot.SetRightMaxOverride(100);
         return plot;
@@ -159,11 +159,11 @@ public sealed class ExportImportTests
         return (view, window);
     }
 
-    /// <summary>Pixels of <paramref name="colour"/> in <paramref name="area"/>, as <see cref="Frames.Near"/> counts them: an
-    /// antialiased line is its colour blended with white, so it is the direction away from white that is compared.</summary>
-    private static int Near(SKBitmap image, Rect area, Color colour)
+    /// <summary>Pixels of <paramref name="color"/> in <paramref name="area"/>, as <see cref="Frames.Near"/> counts them: an
+    /// antialiased line is its color blended with white, so it is the direction away from white that is compared.</summary>
+    private static int Near(SKBitmap image, Rect area, Color color)
     {
-        double cr = 255 - colour.R, cg = 255 - colour.G, cb = 255 - colour.B;
+        double cr = 255 - color.R, cg = 255 - color.G, cb = 255 - color.B;
         double cn = Math.Sqrt(cr * cr + cg * cg + cb * cb);
         int count = 0;
         for (int y = Math.Max(0, (int)area.Top); y < Math.Min(image.Height, (int)area.Bottom); y++)
@@ -202,8 +202,8 @@ public sealed class ExportImportTests
         using SKBitmap first = await PngOf(view);
         Assert.Equal((600, 400), (first.Width, first.Height));
         Rect topRight = LegendBox(view.SnrLegend);
-        Assert.True(Near(first, topRight, LineColour) > 20, "no swatch where the legend is");
-        Assert.True(Near(first, new Rect(0, view.Chart.RightToPixel(10) - 3, 600, 6), LineColour) > 200, "no line");
+        Assert.True(Near(first, topRight, LineColor) > 20, "no swatch where the legend is");
+        Assert.True(Near(first, new Rect(0, view.Chart.RightToPixel(10) - 3, 600, 6), LineColor) > 200, "no line");
 
         // Dragged, it is drawn where it was put, and nowhere else.
         Point grab = Frames.InWindow(view.SnrLegend, window).Center;
@@ -212,14 +212,14 @@ public sealed class ExportImportTests
         window.MouseUp(grab + new Point(-300, 120), MouseButton.Left, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         using SKBitmap moved = await PngOf(view);
-        Assert.True(Near(moved, LegendBox(view.SnrLegend), LineColour) > 20, "no swatch where the legend was dragged");
-        Assert.Equal(0, Near(moved, topRight, LineColour));
+        Assert.True(Near(moved, LegendBox(view.SnrLegend), LineColor) > 20, "no swatch where the legend was dragged");
+        Assert.Equal(0, Near(moved, topRight, LineColor));
 
         // Hidden, it is not drawn.
         plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
         using SKBitmap hidden = await PngOf(view);
-        Assert.Equal(0, Near(hidden, LegendBox(view.SnrLegend), LineColour));
+        Assert.Equal(0, Near(hidden, LegendBox(view.SnrLegend), LineColor));
         window.Close();
     }
 
@@ -229,16 +229,16 @@ public sealed class ExportImportTests
         Color blue = Color.FromRgb(30, 90, 220);
         PlotViewModel plot = LowLine();
         plot.SetSeries(plot.Series.Concat(new[] { PlotFixtures.Lock(1, "lock", 5, 1, new[] { 0.0, 2.0 }, new[] { 20.0, 20.0 }) }).ToArray());
-        plot.RecolorSeries(0, LineColour);
+        plot.RecolorSeries(0, LineColor);
         plot.RecolorSeries(1, blue);
         (PlotView view, Window window) = Show(plot);
         using SKBitmap image = await PngOf(view);
         Rect framesync = LegendBox(view.FrameSyncLegend), snr = LegendBox(view.SnrLegend);
         Assert.True(framesync.Right < snr.Left, "the legends meet");
         Assert.True(Near(image, framesync, blue) > 20, "no Framesync swatch where its legend is");
-        Assert.True(Near(image, snr, LineColour) > 20, "no SNR swatch where its legend is");
+        Assert.True(Near(image, snr, LineColor) > 20, "no SNR swatch where its legend is");
         // Each legend holds only its own metric's swatch.
-        Assert.Equal(0, Near(image, framesync, LineColour));
+        Assert.Equal(0, Near(image, framesync, LineColor));
         Assert.Equal(0, Near(image, snr, blue));
         window.Close();
     }
@@ -254,7 +254,7 @@ public sealed class ExportImportTests
             PlotFixtures.Snr(0, "step", 40, 0, 1, 0, new[] { 0.0, 0.99, 1.01, 2.0 }, new[] { 10.0, 10.0, 90.0, 90.0 }),
             PlotFixtures.Snr(1, "hidden", 40, 0, 2, 0, new[] { 0.0, 2.0 }, new[] { 50.0, 50.0 }),
         });
-        plot.RecolorSeries(0, LineColour);
+        plot.RecolorSeries(0, LineColor);
         plot.RecolorSeries(1, red);
         plot.SetRightMinOverride(0);
         plot.SetRightMaxOverride(100);
@@ -264,16 +264,16 @@ public sealed class ExportImportTests
         Rect Row(double value) => new(0, view.Chart.RightToPixel(value) - 3, 600, 6);
 
         using SKBitmap whole = await PngOf(view);
-        Assert.True(Near(whole, Row(10), LineColour) > 100);
-        Assert.True(Near(whole, Row(90), LineColour) > 100);
+        Assert.True(Near(whole, Row(10), LineColor) > 100);
+        Assert.True(Near(whole, Row(90), LineColor) > 100);
         Assert.Equal(0, Near(whole, new Rect(0, 0, 600, 400), red));   // hidden, so not in the image
 
         // Zoomed to the first half, the image is that half: the step's top is off the chart, as on screen.
         plot.SetXViewByUser(0.0, 0.9);
         Dispatcher.UIThread.RunJobs();
         using SKBitmap zoomed = await PngOf(view);
-        Assert.True(Near(zoomed, Row(10), LineColour) > 100);
-        Assert.Equal(0, Near(zoomed, Row(90), LineColour));
+        Assert.True(Near(zoomed, Row(10), LineColor) > 100);
+        Assert.Equal(0, Near(zoomed, Row(90), LineColor));
 
         // Shown again, the hidden series is drawn.
         plot.ResetXRange();
@@ -512,7 +512,7 @@ public sealed class ExportImportTests
             Assert.Equal("002:00:00:01", plot.FormatTime(2));
             Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
             Assert.False(plot.CanZoomBack);
-            // Each Frame Sync Lock stream has its own order, shared by its two metrics, so its own colour.
+            // Each Frame Sync Lock stream has its own order, shared by its two metrics, so its own color.
             Assert.Equal(plot.Series[0].StreamOrder, plot.Series[1].StreamOrder);
             Assert.NotEqual(plot.Series[0].StreamOrder, plot.Series[2].StreamOrder);
             Assert.Equal(plot.Series[0].Color, plot.Series[1].Color);
@@ -743,7 +743,7 @@ public sealed class ExportImportTests
         Assert.Equal(@"C:\g\plot.svg", vm.ImagePath);   // a suffix chosen is kept
         files.Answer = null;
         await vm.BrowseImageCommand.ExecuteAsync(null);
-        Assert.Equal(@"C:\g\plot.svg", vm.ImagePath);   // cancelled
+        Assert.Equal(@"C:\g\plot.svg", vm.ImagePath);   // canceled
     }
 
     [Fact]
@@ -982,7 +982,7 @@ public sealed class ExportImportTests
             Assert.False(noDialog.ExportCommand.CanExecute(null));   // data, but no dialog to ask with
 
             int before = vm.Log.Entries.Count;
-            await vm.ExportCommand.ExecuteAsync(null);   // cancelled
+            await vm.ExportCommand.ExecuteAsync(null);   // canceled
             (string image, string data, string log) = ExportViewModel.DefaultPaths(Path.GetDirectoryName(csv)!, vm.Plot.Title);
             Assert.Equal((image, data, log), (dialog.Shown!.ImagePath, dialog.Shown.DataPath, dialog.Shown.LogPath));
             Assert.Equal(before, vm.Log.Entries.Count);
@@ -1022,7 +1022,7 @@ public sealed class ExportImportTests
             (string image, string data, string log) = ExportViewModel.DefaultPaths(folder, vm.Plot.Title);
             await vm.ExportAsync(new ExportViewModel(image, data, log) { ExportImage = false, ExportLog = true });
             Assert.Equal(Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar), vm.LastExportFolder);
-            await vm.ExportCommand.ExecuteAsync(null);   // cancelled
+            await vm.ExportCommand.ExecuteAsync(null);   // canceled
             Assert.Equal((image, data, log), (dialog.Shown!.ImagePath, dialog.Shown.DataPath, dialog.Shown.LogPath));
 
             // The first file written names the folder: here the data, in another folder than the log.
@@ -1419,13 +1419,13 @@ public sealed class ExportImportTests
         Assert.True(shown.IsCompleted, "the Export dialog is still open.");
         Assert.True(vm.Accepted);
 
-        var cancelled = new ExportViewModel("a.png", "a.csv", "a_log.txt");
-        shown = dialog.ShowAsync(cancelled);
+        var canceled = new ExportViewModel("a.png", "a.csv", "a_log.txt");
+        shown = dialog.ShowAsync(canceled);
         Dispatcher.UIThread.RunJobs();
-        cancelled.CancelCommand.Execute(null);
+        canceled.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.True(shown.IsCompleted, "the Export dialog is still open after Cancel.");
-        Assert.False(cancelled.Accepted);
+        Assert.False(canceled.Accepted);
         owner.Close();
     }
 

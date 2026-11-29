@@ -428,7 +428,7 @@ def main() -> int:
                         # payload is left alone. Swapping the concatenation instead
                         # swaps straight through those packets (400 x 875 bytes is
                         # even even though every packet is odd) and reports a
-                        # transform the app never applies. That mislabelled the
+                        # transform the app never applies. That mislabeled the
                         # "app default" row on exactly the channels this file needed
                         # it to be right on.
                         bits = b"".join(swap_bytes(pkt) for pkt in pcm_payloads)

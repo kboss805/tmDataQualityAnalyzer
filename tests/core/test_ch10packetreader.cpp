@@ -420,7 +420,7 @@ TEST_CASE("Ch10PacketReader: cancel reports it and still ends the stream")
     drain.join();
     REQUIRE_MESSAGE(!drain.m_timed_out, "the reader never posted its end marker");
 
-    CHECK(e.logs == Strings{"Reading Chapter 10 file...", "Reading cancelled by user."});
+    CHECK(e.logs == Strings{"Reading Chapter 10 file...", "Reading canceled by user."});
     CHECK(e.errors.empty());
     CHECK(e.progress == std::vector<int>{100});
     CHECK(drain.m_packets.load() == 0);
@@ -433,7 +433,7 @@ TEST_CASE("Ch10PacketReader: a truncated file reports a read error and still end
     // is reported, and the stream is still terminated. Each place the file can end has its own read, and its own report.
     //
     // A file that ends inside a packet HEADER is read as a clean end of file: no error is reported, so a copy cut off
-    // there looks complete. Pinned as the behaviour it is, not necessarily the one it should have - changing it deserves
+    // there looks complete. Pinned as the behavior it is, not necessarily the one it should have - changing it deserves
     // its own decision.
     const StepCalFixture fx = loadStepCalFixture();
     const std::string original = readBytes(fx.path);
@@ -506,7 +506,7 @@ TEST_CASE("Ch10PacketReader: a damaged header stops the read, or costs one packe
 {
     // A damaged header checksum ends the read there: the packets before it are delivered, the failure is reported, and
     // everything after is lost. A damaged SYNC pattern is different: the library scans forward to the next sync, so the
-    // read carries on, no error is reported, and exactly the one packet is missing. Pinned as the behaviour it is - a
+    // read carries on, no error is reported, and exactly the one packet is missing. Pinned as the behavior it is - a
     // silently dropped packet may deserve a warning, which would be its own decision.
     const StepCalFixture fx = loadStepCalFixture();
     const std::string original = readBytes(fx.path);
@@ -613,7 +613,7 @@ TEST_CASE("Ch10PacketReader: every queue gets every packet, and they share one c
     }
 }
 
-/// The vendored irig106 library keeps process-wide state (a handle table claimed with an unsynchronised check-then-set,
+/// The vendored irig106 library keeps process-wide state (a handle table claimed with an unsynchronized check-then-set,
 /// and the TMATS decoder's static pointers), so two threads setting up at the same moment can be given the same handle
 /// or decode into each other's tables. Driven from a bare C# host the first concurrent run crashed with an access
 /// violation. The application opens each file once from one thread today; this pins that doing it from many does not

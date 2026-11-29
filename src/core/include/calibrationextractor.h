@@ -107,7 +107,7 @@ public:
     void start(const Request& request, std::shared_ptr<ProcessingEvents> events);
 
     /// Requests a cooperative abort of the extraction in flight; it ends with
-    /// `processingFinished(false)` and the summary "Calibration extraction cancelled.".
+    /// `processingFinished(false)` and the summary "Calibration extraction canceled.".
     void cancel();
 
     /// @return True from start() until just before `processingFinished` is reported.
@@ -174,7 +174,7 @@ private:
     std::vector<CalibrationChannelResult> m_results;
     std::string       m_error;
     std::string       m_summary;
-    std::atomic<bool> m_cancelled{false};
+    std::atomic<bool> m_canceled{false};
     std::atomic<bool> m_worker_ok{false};
     std::atomic<bool> m_thrown{false};       ///< The reader or the driver threw: the run fails with m_thrown_reason.
     std::string       m_thrown_reason;       ///< Under m_mutex: what the first throw was.

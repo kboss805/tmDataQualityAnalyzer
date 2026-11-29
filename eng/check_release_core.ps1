@@ -3,7 +3,7 @@
     Fails when tmdq_core.dll links the debug C runtime, which is what a Debug build looks like from outside.
 
 .DESCRIPTION
-    The package must carry the Release core. A Debug core is unoptimised: it processed the full PRN recording's first
+    The package must carry the Release core. A Debug core is unoptimized: it processed the full PRN recording's first
     stream in about 14 s where the Release core takes 4.35 s (docs/changelog.md, PR #264), and nothing about it looks
     wrong until someone times it.
 

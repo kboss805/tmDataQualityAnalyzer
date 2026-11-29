@@ -157,7 +157,7 @@ after('<h2 id="getting-started">1. Getting started</h2>',
       fig('walk-app-01-hamburger.png',
           'The application menu. Every command lives here, in four submenus: File, Import/Export, '
           'Settings (the Light and Dark themes) and Help. File is open here. Entries needing loaded '
-          'data stay greyed out until they apply.',
+          'data stay grayed out until they apply.',
           'The hamburger menu open, showing the File, Import/Export, Settings and Help submenus, '
           'with the File submenu open beside it'))
 
@@ -170,7 +170,7 @@ after('<h2 id="getting-started">1. Getting started</h2>',
 # v2.12.1 moved the receiver SNR field descriptions into it.
 after('<h2 id="plot">3. Working with the plot</h2>',
       fig('walk-cust-01-lock-tab.png',
-          'Customize View, on the Frame Sync Lock tab: one row per stream with its colour and an '
+          'Customize View, on the Frame Sync Lock tab: one row per stream with its color and an '
           'editable name. Hiding a stream here removes it from the plot without reprocessing.',
           'Customize View dialog on the Frame Sync Lock Streams tab listing two streams')
     + fig('walk-cust-02-snr-tree.png',
@@ -180,10 +180,10 @@ after('<h2 id="plot">3. Working with the plot</h2>',
           'Customize View dialog on the Receiver SNR tab showing a collapsible '
           'receiver and channel tree')
     + fig('walk-cust-03-recolor.png',
-          'Choosing a series colour, from its colour in Customize View (on the Receiver SNR tab, a '
-          'receiver\'s colour swatch). Custom names and colours are what a processing template carries '
+          'Choosing a series color, from its color in Customize View (on the Receiver SNR tab, a '
+          'receiver\'s color swatch). Custom names and colors are what a processing template carries '
           'between files.',
-          'The colour picker dialog for choosing a plot series colour'))
+          'The color picker dialog for choosing a plot series color'))
 
 after('<h3>Navigating</h3>',
       fig('walk-app-03-time-window.png',

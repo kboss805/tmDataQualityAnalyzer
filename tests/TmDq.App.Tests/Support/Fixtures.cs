@@ -10,7 +10,7 @@ using TmDq.Core;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Configure Streams answered without its dialog: cancelled, a run given whatever the recording, a run chosen from
+/// Configure Streams answered without its dialog: canceled, a run given whatever the recording, a run chosen from
 /// the recording, or an answer that waits on a task the test settles.
 /// </summary>
 internal sealed class FakeConfigurator : IStreamConfigurator
@@ -19,8 +19,8 @@ internal sealed class FakeConfigurator : IStreamConfigurator
 
     private FakeConfigurator(Func<string, Ch10File, Task<StreamsChoice?>> answer) => _answer = answer;
 
-    /// <summary>Configure Streams cancelled.</summary>
-    public static FakeConfigurator Cancelled() => new((_, _) => Task.FromResult<StreamsChoice?>(null));
+    /// <summary>Configure Streams canceled.</summary>
+    public static FakeConfigurator Canceled() => new((_, _) => Task.FromResult<StreamsChoice?>(null));
 
     /// <summary>What the dialog settled, whatever the recording.</summary>
     public static FakeConfigurator Settled(StreamsChoice choice) => new((_, _) => Task.FromResult<StreamsChoice?>(choice));

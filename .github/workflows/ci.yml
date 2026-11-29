@@ -32,7 +32,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A newer push to a pull request cancels its older run. A push to main is never cancelled: each commit there keeps the
+# A newer push to a pull request cancels its older run. A push to main is never canceled: each commit there keeps the
 # run that checked it.
 concurrency:
   group: ci-${{ github.ref }}
@@ -71,7 +71,7 @@ jobs:
       - name: PowerShell scripts (PSScriptAnalyzer)
         shell: powershell
         run: |
-          # The build, test and release scripts, analysed with the rules in eng\PSScriptAnalyzerSettings.psd1. Needs no
+          # The build, test and release scripts, analyzed with the rules in eng\PSScriptAnalyzerSettings.psd1. Needs no
           # toolchain, so it fails fast; the script installs PSScriptAnalyzer for the user when the runner image has none.
           powershell -ExecutionPolicy Bypass -File eng\check_scripts.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -173,7 +173,7 @@ jobs:
       - name: Native tests (doctest), Debug
         shell: powershell
         run: |
-          # The same script and suite as the Release step above, with the Debug runtime: assertions, no optimiser. The
+          # The same script and suite as the Release step above, with the Debug runtime: assertions, no optimizer. The
           # script loads Visual Studio 2022's tools itself (eng\env.ps1) and refuses any other.
           $ErrorActionPreference = 'Continue'
           powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Debug

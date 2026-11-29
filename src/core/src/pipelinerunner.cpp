@@ -94,7 +94,7 @@ bool PipelineRunner::startRun(std::vector<StreamJob> jobs, std::shared_ptr<Pipel
     }
 
     m_events = std::move(events);
-    m_cancelled = false;
+    m_canceled = false;
     m_any_success = false;
     m_failed = false;
     m_read_failed = false;
@@ -159,7 +159,7 @@ void PipelineRunner::cancel()
     {
         return;
     }
-    m_cancelled = true;
+    m_canceled = true;
 
     std::lock_guard<std::mutex> lock(m_mutex);
     if (m_reader != nullptr)
@@ -238,7 +238,7 @@ void PipelineRunner::runStream(std::size_t index)
             // outcome it would have reported as "finished".
             const bool ok = processor.process(job.params, job.frameSetup.get());
 
-            if (ok && !m_cancelled && !m_read_failed)
+            if (ok && !m_canceled && !m_read_failed)
             {
                 ProcessedStreamData data = processor.takeResult();
                 data.jobIndex = static_cast<int>(index);
@@ -254,7 +254,7 @@ void PipelineRunner::runStream(std::size_t index)
 
     // However it ended, nothing more will be read from this stream's queue. The reader hands every
     // packet to every stream and blocks while a queue is full, so a stream that stopped early (its
-    // processor aborted or threw, not the run cancelled) must close its queue or the reader waits on it
+    // processor aborted or threw, not the run canceled) must close its queue or the reader waits on it
     // forever and every other stream starves. Closing a drained queue after a normal end changes nothing.
     job.params.packetQueue->close();
 }
@@ -269,7 +269,7 @@ void PipelineRunner::finish()
         m_queues.clear();   // after the streams that read them have ended
         m_jobs.clear();     // each job's shared_ptr frees its frame setup
     }
-    const bool success = m_any_success && !m_cancelled && !m_failed;
+    const bool success = m_any_success && !m_canceled && !m_failed;
     const std::shared_ptr<PipelineEvents> events = m_events;
     // Before the report, so running() reads false once the end is reported. A handler that starts the next run from inside the
     // report is still refused ("could not start"): start() joins the driver thread, which is this one. The hosts start the

@@ -60,7 +60,7 @@ TEST_CASE("textfile: a UTF-8 byte-order mark is dropped, and a bare one leaves n
     CHECK(textfile::decodeText("\xEE\xBB\xBF" "x") == "\xEE\xBB\xBF" "x");
 }
 
-TEST_CASE("textfile: UTF-16 is recognised by its mark in either byte order")
+TEST_CASE("textfile: UTF-16 is recognized by its mark in either byte order")
 {
     CHECK(textfile::decodeText(utf16({u'a', u'b'}, false)) == "ab");
     CHECK(textfile::decodeText(utf16({u'a', u'b'}, true)) == "ab");
@@ -86,7 +86,7 @@ TEST_CASE("textfile: byteOrderMark names each mark from the first bytes alone, a
     CHECK(markOf("\xFF\xFE") == ByteOrderMark::Utf16LittleEndian);
     CHECK(markOf("\xFE\xFF") == ByteOrderMark::Utf16BigEndian);
 
-    // What follows the mark does not matter, and a mark is not recognised from part of its bytes.
+    // What follows the mark does not matter, and a mark is not recognized from part of its bytes.
     CHECK(markOf("\xEF\xBB\xBF" "abc") == ByteOrderMark::Utf8);
     CHECK(markOf("\xFF\xFE" "a\0") == ByteOrderMark::Utf16LittleEndian);
     CHECK(markOf("\xEF\xBB") == ByteOrderMark::None);

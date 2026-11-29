@@ -74,7 +74,7 @@
       "old": "        catch (OperationCanceledException)\n        {\n            ClearUnlessAdding();",
       "new": "        catch (OperationCanceledException)\n        {\n            ClearRun();",
       "expect": "caught",
-      "note": "a run cancelled in the progress dialog clears the plot"
+      "note": "a run canceled in the progress dialog clears the plot"
     },
     {
       "id": "A6",

@@ -25,7 +25,7 @@ public enum LockAxisView
 /// the controls around it. Used on the UI thread.
 /// <para>Four jobs are done by their own types, and reached through this one: the time window and its zoom history
 /// (<see cref="PlotTimeWindow"/>), the readout's text (<see cref="PlotReadout"/>), CSV export and import
-/// (<see cref="PlotCsv"/>), and the colours (<see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries})"/>).</para>
+/// (<see cref="PlotCsv"/>), and the colors (<see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries})"/>).</para>
 /// </summary>
 public sealed class PlotViewModel : ObservableObject, IDisposable
 {
@@ -43,9 +43,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     private static readonly string[] ChannelPrefixes = { "L", "R", "C" };
 
     private readonly List<PlotSeries> _series = new();
-    // The Frame Sync Lock colour each stream order was given (PlotColors.Assign): kept until the plot starts again, so a stream
-    // added later takes the next colour and never recolours the series already shown.
-    private readonly Dictionary<int, int> _lockColours = new();
+    // The Frame Sync Lock color each stream order was given (PlotColors.Assign): kept until the plot starts again, so a stream
+    // added later takes the next color and never recolors the series already shown.
+    private readonly Dictionary<int, int> _lockColors = new();
     private readonly PlotTimeWindow _window;
     // Made with the first stream: the core is loaded only once a recording has been opened.
     private TimeBase? _timeBase;
@@ -196,15 +196,15 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
         _window.ShowAdded(SpanOf(_series), Math.Max(0.0, shift));
 
-        // Only the stream just added is coloured: the others keep the colours they have, which the user, Customize View or a
+        // Only the stream just added is colored: the others keep the colors they have, which the user, Customize View or a
         // template may have given them (a batch's earlier files, a recording added beside another).
-        PlotColors.Assign(added, _lockColours);
+        PlotColors.Assign(added, _lockColors);
         CommitAppearance();
         OnPropertyChanged(nameof(HasData));
     }
 
     /// <summary>Shows <paramref name="series"/> in place of whatever was shown: series made other than by a run (the
-    /// tests build their plots this way; an imported CSV goes through <see cref="LoadCsv"/>). They are coloured as a
+    /// tests build their plots this way; an imported CSV goes through <see cref="LoadCsv"/>). They are colored as a
     /// run's would be, and the whole span is shown.</summary>
     public void SetSeries(IEnumerable<PlotSeries> series)
     {
@@ -213,8 +213,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _nextId = _series.Count == 0 ? 0 : _series.Max(s => s.Id) + 1;
         _window.ShowSpan(SpanOf(_series));
         _window.ClearHistory();
-        _lockColours.Clear();
-        PlotColors.Assign(_series, _lockColours);
+        _lockColors.Clear();
+        PlotColors.Assign(_series, _lockColors);
         CommitAppearance();
         OnPropertyChanged(nameof(HasData));
     }
@@ -350,7 +350,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         else
         {
             _series.Clear();
-            _lockColours.Clear();
+            _lockColors.Clear();
             Sources.ForgetNames();   // the new file is the only recording; the earlier names went with it
             _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);
             _clockOnly = true;   // the file has a clock and no absolute time
@@ -368,7 +368,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         // Added beside what was shown, a window the user zoomed to stays on its times; a file that replaces the plot shows its span.
         if (added) _window.ShowAdded(SpanOf(_series), moved);
         else _window.ShowSpan(data.XMax);
-        PlotColors.Assign(imported, _lockColours);   // what was shown already keeps its colors
+        PlotColors.Assign(imported, _lockColors);   // what was shown already keeps its colors
         CommitAppearance();
         OnPropertyChanged(nameof(HasData));
         if (data.SkippedRows > 0)
@@ -381,7 +381,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public void Clear()
     {
         _series.Clear();
-        _lockColours.Clear();
+        _lockColors.Clear();
         _window.Clear();
         _timeBase?.Reset();
         _clockOnly = false;
@@ -793,7 +793,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// Nothing when the whole recording is shown, since there is nowhere to go.</summary>
     public void PanWindow(double fraction) => _window.Pan(fraction);
 
-    /// <summary>Scales the window about its centre (below 1 zooms in): + and -. Never narrower than a band zoom may be.</summary>
+    /// <summary>Scales the window about its center (below 1 zooms in): + and -. Never narrower than a band zoom may be.</summary>
     public void ZoomWindow(double factor) => _window.Zoom(factor);
 
     /// <summary>
@@ -960,7 +960,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         return (lead, name[lead.Length..^polarization.Length], polarization);
     }
 
-    /// <summary>Recolours a series, and a Frame Sync Lock stream's other metric with it.</summary>
+    /// <summary>Recolors a series, and a Frame Sync Lock stream's other metric with it.</summary>
     public void RecolorSeries(int id, Color color)
     {
         PlotSeries? s = _series.Find(x => x.Id == id);
@@ -971,16 +971,16 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
                 if (IsSibling(s, sibling)) sibling.Color = color;
     }
 
-    /// <summary>Whether Auto Color has anything to colour: a series drawn now.</summary>
+    /// <summary>Whether Auto Color has anything to color: a series drawn now.</summary>
     public bool CanAutoColor => _series.Any(EffectiveVisible);
 
     /// <summary>
-    /// Auto Color: gives each unit of colour that has a series drawn now (<see cref="EffectiveVisible"/>) the
+    /// Auto Color: gives each unit of color that has a series drawn now (<see cref="EffectiveVisible"/>) the
     /// next hue of <see cref="PlotColors.AutoColorHues"/>, in plot order, so the units shown are as different as the palette
-    /// allows. A unit is what Customize View colours as one: a recording's Frame Sync Lock stream (its lock and missed-frames
+    /// allows. A unit is what Customize View colors as one: a recording's Frame Sync Lock stream (its lock and missed-frames
     /// series, the one not shown too) or a Receiver SNR receiver or antenna channel (its combined channel the hue, its others
     /// the lighter shades of it, <see cref="PlotColors.Shade"/>). Solid and dotted stay as they are, and a unit with nothing
-    /// drawn keeps its colours. One refresh; nothing when nothing is drawn.
+    /// drawn keeps its colors. One refresh; nothing when nothing is drawn.
     /// </summary>
     public void AutoColorVisible()
     {
@@ -1011,15 +1011,15 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Reset Colors: every series, shown or not, takes the colour a plot of these series is first given
+    /// Reset Colors: every series, shown or not, takes the color a plot of these series is first given
     /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries})"/>, in plot order), whatever the user, Customize View, a template
-    /// or Auto Color gave it; a stream added after takes the next colour from there. One refresh.
+    /// or Auto Color gave it; a stream added after takes the next color from there. One refresh.
     /// </summary>
     public void ResetColors()
     {
         if (_series.Count == 0) return;
-        _lockColours.Clear();
-        PlotColors.Assign(_series, _lockColours);
+        _lockColors.Clear();
+        PlotColors.Assign(_series, _lockColors);
         CommitAppearance();
     }
 
@@ -1068,5 +1068,5 @@ public enum CsvLoad
     Dropped,
 }
 
-/// <summary>One legend row: the series it stands for, its label, its full name (the row's tooltip) and its colour.</summary>
+/// <summary>One legend row: the series it stands for, its label, its full name (the row's tooltip) and its color.</summary>
 public sealed record LegendEntry(int Id, string Label, string FullName, Color Color, bool Dotted = false, bool Strong = false, bool IsSnr = false);

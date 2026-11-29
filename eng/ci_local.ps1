@@ -90,8 +90,8 @@ Write-Host '============================================'
 Write-Host $(if ($failed) { ' CI WOULD FAIL' } else { ' CI would pass' })
 Write-Host '============================================'
 foreach ($r in $results) {
-    $colour = switch ($r.Outcome) { 'passed' { 'Green' } 'FAILED' { 'Red' } default { 'DarkGray' } }
-    Write-Host ('  {0,-8} {1,6:N1}s  {2}' -f $r.Outcome, $r.Seconds, $r.Name) -ForegroundColor $colour
+    $color = switch ($r.Outcome) { 'passed' { 'Green' } 'FAILED' { 'Red' } default { 'DarkGray' } }
+    Write-Host ('  {0,-8} {1,6:N1}s  {2}' -f $r.Outcome, $r.Seconds, $r.Name) -ForegroundColor $color
 }
 Write-Host ('  {0,-8} {1,6:N1}s  total' -f '', $total.Elapsed.TotalSeconds)
 Write-Host ''

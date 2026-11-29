@@ -139,7 +139,7 @@ namespace CalibrationConstants {
     /// Sampling once per frame sounds strictly better - it is the finest a
     /// recording can give - but it is not: the AGC word updates more slowly than
     /// the frame rate, so consecutive frames repeat the same count and the series
-    /// becomes a quantised staircase whose median absolute derivative is exactly
+    /// becomes a quantized staircase whose median absolute derivative is exactly
     /// zero. The edge threshold then collapses to kMinEdgeRawCounts and every
     /// real jitter step reads as an edge, shattering every dwell.
     inline constexpr int kFramesPerExtractWindow = 10;
@@ -180,7 +180,7 @@ namespace CalibrationConstants {
     ///
     /// A receiver far out of tolerance is compressed at one end of its range, so
     /// its small steps move fewer raw counts than kEdgeSigmaMultiple * sigma and
-    /// merge into their neighbours — the channel then detects too few plateaus and
+    /// merge into their neighbors — the channel then detects too few plateaus and
     /// loses its profile. StepDetector therefore retries with progressively lower
     /// thresholds and keeps the first that yields a clean sweep. Below roughly
     /// this multiple, ordinary sample-to-sample noise clears the threshold on its
@@ -274,7 +274,7 @@ namespace ChartConstants {
     /// point.
     inline constexpr int kMaxSamplesPerPixelColumn = 2;
 
-    /// Samples summarised by one leaf of a series' index (chart::SeriesIndex). A column's envelope walks at most this
+    /// Samples summarized by one leaf of a series' index (chart::SeriesIndex). A column's envelope walks at most this
     /// many samples at each of its two ends and looks the rest up, so a smaller block walks less and costs more memory:
     /// at 32 the index holds about 1.5 bytes per sample (three doubles per block, the levels above adding as much
     /// again), and a full-view frame of 52 one-hour series at 10 ms walks a tenth of the samples it used to.
