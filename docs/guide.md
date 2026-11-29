@@ -791,8 +791,9 @@ User opens .ch10 ─► MainWindowViewModel ─► Ch10File (TmDq.Core) ─► C
   `textformat.h` for fixed-point text that rounds a tie away from zero and `textparse.h` for the forgiving number rules the
   settings files are read with; and a header to each class, struct or enum of the core, none of them in a subfolder, so a
   header is included by its bare name),
-  sources in `src/`, the ABI in `abi/`; the doctest suite in `tests/core/`. A new core source, and a new header, go in `tmdq_core.vcxproj`,
-  and a new ABI source in both native projects; `NativeProjectTests` fails until they list it.
+  sources in `src/`, the ABI in `abi/`; the doctest suite in `tests/core/`. A new core source goes in `tmdq_core.vcxproj`,
+  and a new ABI source in both native projects; `NativeProjectTests` fails until they list it. Headers are not listed:
+  MSBuild needs only the sources (it tracks what each includes), and clangd reads `compile_flags.txt`.
 - **.NET**: `src/TmDq.Core` (the binding) and `src/TmDq.App`, each with a `.Tests` project of the same name
   under `tests/`; `eng/` holds the props and targets that `Directory.Build.props` and `Directory.Build.targets`, at
   the root, import into every .NET project. The application is in folders by MVVM layer, each its own namespace:
@@ -1248,7 +1249,7 @@ step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_
   error, never an exception), bad arguments and the last error.
 
 **The C# library** (`tests/TmDq.Core.Tests`): the struct layout against the native side (`LayoutTests`); the native
-projects' source and header lists against the files on disk (`NativeProjectTests`); the repository's own files
+projects' source lists against the files on disk (`NativeProjectTests`); the repository's own files
 (`RepoFilesTests`: the scripts, the installer script and the workflow ASCII-only, every .NET project's output out of a
 platform folder, both .NET test hosts merging the shared UTF-8 manifest, the workflow's time limit and read-only token,
 every kept mutant in `eng/mutants` still naming text that is in its file exactly once (skipped while `eng\mutate.ps1` has a mutant applied, `TMDQ_MUTATING`), every native case named

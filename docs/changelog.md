@@ -10,6 +10,17 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **The core's project no longer lists its headers.** `tmdq_core.vcxproj` carried 49 `ClInclude` items so that each header
+  showed in Visual Studio's Solution Explorer; the project is worked on in VS Code now (clangd reads `compile_flags.txt`), and
+  MSBuild compiles from the `ClCompile` sources alone, tracking what each one includes. The list cost a step for every new
+  header and a test (`NativeProjectTests.TheDllListsEveryHeader`) to keep it honest: both are gone, and `.claude/CLAUDE.md` and
+  `docs/guide.md` no longer say a new header goes in the project. Checked: a `-Rebuild` of the core (Debug) and of the native
+  tests, 579 passed / 1 skipped; touching `clocktime.h` recompiled exactly its three includers and relinked the DLL. No mutation
+  check: no product behaviour changed, and the test removed guarded only the list removed. **Baseline moved:** the managed suite
+  is one test fewer (438 passed / 0 failed / 1 skipped).
+
 ### v3.6.0 — Auto Color, a Customize View submenu, a name for every SNR stream, and a zoom that stays
 
 A minor release (2026-11-28), nine PRs since v3.5.1 (#418-#426). What the user sees: Export proposes the folder it last wrote to, a Receiver SNR receiver is recoloured as one and a recording's SNR stream can be renamed (#418), its name box on the stream's line in a wider dialog (#423); **Auto Color** and **Reset Colors** (#420), gathered with the dialog (now **Manual Override**) under a **Customize View** submenu, and an antenna's streams renamed one by one (#425); a zoom kept when data is added (#426); and the pre-release sweep's three fixes (#421: an emptied Frame Sync Lock name, Recent Files and a path's capitals, the crash reporter). Underneath: CI's actions on Node 24 (#422), and docs (#419, #424). The release PR itself carries the version, the notes and the re-rendered figures alone.
