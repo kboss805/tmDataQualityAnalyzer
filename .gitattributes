@@ -8,6 +8,13 @@
 *.exe binary
 *.dll binary
 
+# GitHub's language bar (Linguist): the manuals are documentation, not code. The compiled-in manual
+# (assets/usermanual.html, its figures inlined) outweighed the C++ and C# put together; docs/ and
+# third_party/ Linguist already skips by its own rules, said here too so nothing depends on them.
+assets/*.html linguist-documentation
+docs/** linguist-documentation
+third_party/** linguist-vendored
+
 # Templates v2.x wrote, compared byte for byte (CR LF included): stored exactly as written
 tests/TmDq.App.Tests/Templates/*.json -text
 

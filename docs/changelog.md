@@ -12,6 +12,12 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **GitHub's language bar counts the code, not the manual.** The compiled-in manual (`assets/usermanual.html`, 2.9 MB with its
+  figures inlined) outweighed the C++ and C# together, so GitHub showed the repository as mostly HTML. `.gitattributes` now
+  marks `assets/*.html` and `docs/**` `linguist-documentation` and `third_party/**` `linguist-vendored`, which leaves C# and
+  C++ as the languages it reports. Checked: `git check-attr` reports both manuals as documentation. No build, test or
+  product change.
+
 - **The core's project no longer lists its headers.** `tmdq_core.vcxproj` carried 49 `ClInclude` items so that each header
   showed in Visual Studio's Solution Explorer; the project is worked on in VS Code now (clangd reads `compile_flags.txt`), and
   MSBuild compiles from the `ClCompile` sources alone, tracking what each one includes. The list cost a step for every new
