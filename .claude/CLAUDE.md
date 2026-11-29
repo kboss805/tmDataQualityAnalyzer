@@ -129,6 +129,12 @@ MSVC 14.51 and left two compilers' objects in one tree. Override with `TMDQ_VS_R
   why, how it was checked (the mutation check's verdicts), and any baseline that moved. `cut-release` folds it into the
   release's section, and `check_release_consistency.ps1 -ReleaseMode` refuses a release with it left.
 - **`docs/guide.md`** describes the code as it is; update it in the same PR as a change it describes.
+- **The manual moves with the change.** A change to what a manual says or shows (a menu item, a dialog, a default, a
+  figure) updates `assets/usermanual.html` and `docs/manual/walkthroughs.html` and re-renders its figures
+  (`eng\build_manual.ps1`) in the same PR, never at the release: left for later, the words drift from the figures one
+  change at a time. `cut-release`'s Step 0 is the deep dive that checks the pieces still add up before a release.
+- **American English** in everything the project writes (color, canceled, license, center, behavior); history files keep
+  what they were written with. `code-cleanup`'s "Language and naming" has the check.
 - **"plan step X.Y"** in a comment or an entry names a step of the move to Avalonia (the plan was deleted when it finished,
   in 6.5): search `docs/changelog.md` for the step's section.
 - **`docs/records/`** keeps finished work as written: the parity review (each acceptance criterion and the test that
