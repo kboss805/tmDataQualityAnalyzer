@@ -69,6 +69,27 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   behavior changed, and the mutant lists took the same substitution as the files they anchor on, which `RepoFilesTests`
   holds to (every kept mutant's old text still in its file exactly once). No baseline moved.
 
+- **The manual deep dive for v3.6.1, and the release procedure that now includes one.** Every figure was read beside its caption,
+  its alt text and the text around it, in both manuals, after v3.6.0's changes. The figures are rendered by the application, so
+  none can disagree with it; what was stale was the words and what no figure showed. Fixed: the walkthrough told the reader to
+  choose "Customize View..." (a submenu since v3.6.0: Customize View > Manual Override...) and put the Stream name box "under"
+  the stream list (it sits beside it); nothing said that adding data while zoomed in keeps the window (the Navigating list does
+  now); the Receiver SNR tab's caption said nothing of the Telemetry Stream Group and Stream name box its figure shows, nor the
+  antenna's caption of the name box beside each stream's color (both scenes in `ManualFiguresTests` assert it now). New: a
+  figure of the right-click menu with Customize View opened (Manual Override, Auto Color, Reset Colors), which no figure
+  pictured: 30 figures, all placed (`eng\build_manual.ps1`: 30/30 captures, 20 in the base manual). Renamed, with every
+  reference: `Config Streams Dialg.png` is `Config Streams Dialog.png`, and the two `FrameSync Perctentage Plot` files are
+  `FrameSync Percentage Plot` ones.
+  **The skills:** `cut-release` gains Step 0 (before the bump: the cleanup pass, then the manual deep dive: render every figure
+  fresh, look at each beside its caption and text, trace each user-visible change into the manual, fix in one PR). The manual
+  itself stays updated with each change, in that change's own PR, and `.claude/CLAUDE.md` says so (and that the project is
+  written in American English). `code-cleanup` gains the pass over everything since the last release, a duplication and
+  inconsistency section, routine checks that stay at zero (markers, skips, suppressions, debug output, switches nothing reads,
+  packages), language and naming, and the traps of scripted edits and of a fold that needs a mutant.
+  **Checked:** `ManualFiguresTests` (17 cases) green, the figures re-rendered with only the new one added (`walk-csv-03` differed
+  by 13 antialiasing pixels at corners and was reverted, then the manual re-embedded from the committed figures). No mutation
+  check: documentation, a figure and test assertions on what the captions say. No baseline moved.
+
 ### v3.6.0 — Auto Color, a Customize View submenu, a name for every SNR stream, and a zoom that stays
 
 A minor release (2026-11-28), nine PRs since v3.5.1 (#418-#426). What the user sees: Export proposes the folder it last wrote to, a Receiver SNR receiver is recoloured as one and a recording's SNR stream can be renamed (#418), its name box on the stream's line in a wider dialog (#423); **Auto Color** and **Reset Colors** (#420), gathered with the dialog (now **Manual Override**) under a **Customize View** submenu, and an antenna's streams renamed one by one (#425); a zoom kept when data is added (#426); and the pre-release sweep's three fixes (#421: an emptied Frame Sync Lock name, Recent Files and a path's capitals, the crash reporter). Underneath: CI's actions on Node 24 (#422), and docs (#419, #424). The release PR itself carries the version, the notes and the re-rendered figures alone.

@@ -105,7 +105,7 @@ def before(anchor, block):
     s = s.replace(anchor, block + anchor, 1)
 
 after('<p>Each PCM channel row in the Configure Streams dialog has:</p>',
-      fig('Config Streams Dialg.png',
+      fig('Config Streams Dialog.png',
           'The Configure Streams dialog. Each row is one PCM channel; the Ready column confirms a '
           'stream is fully configured before you press Process.',
           'Configure Streams dialog listing four PCM channels with Process, Mode, Configure and Ready columns'))
@@ -116,6 +116,12 @@ after('<p>Right-click anywhere on the chart. Entries stay disabled until somethi
           'one loaded file, such as Plot File, stay disabled until they apply.',
           'The plot right-click menu open over a chart, showing Set Plot Title, Plot File, Remove File, Clear Plot, '
           'View Mode (V), Customize View, Show Legend, Readout, X Axis, Y Axes and Reset View')
+    + fig('Customize View Submenu.png',
+          'Customize View, opened: three ways to change how the series look. <strong>Manual Override…</strong> is the '
+          'dialog above. <strong>Auto Color</strong> gives the streams shown the most different colors the palette has. '
+          '<strong>Reset Colors…</strong> gives every series the color it was first plotted with, after asking.',
+          'The Customize View submenu open beside the plot right-click menu, showing Manual Override, Auto Color and '
+          'Reset Colors')
     + fig('Y Axes Submenu.png',
           'Y Axes, opened. Either end of either axis can be pinned, and a limit left alone still '
           'scales to the data — so setting only the left minimum to 98 spreads a set of streams '
@@ -125,7 +131,7 @@ after('<p>Right-click anywhere on the chart. Entries stay disabled until somethi
           'Set Left Max, Set Right Min, Set Right Max and Reset'))
 
 after('stays flat at zero in the Missed Frames view.</p>',
-      fig('FrameSync Perctentage Plot with Legend.png',
+      fig('FrameSync Percentage Plot with Legend.png',
           'Lock&nbsp;% view. These streams hold near 100% and then drop vertically to zero at loss '
           'of lock — the sharp cliffs are the events worth investigating. The legend names each '
           'stream, and there is no SNR scale on the right because this file carries none.',
@@ -174,7 +180,8 @@ after('<h2 id="plot">3. Working with the plot</h2>',
           'editable name. Hiding a stream here removes it from the plot without reprocessing.',
           'Customize View dialog on the Frame Sync Lock Streams tab listing two streams')
     + fig('walk-cust-02-snr-tree.png',
-          'The same dialog on the Receiver SNR tab. Channels are grouped under their receiver, '
+          'The same dialog on the Receiver SNR tab. Telemetry Stream Group picks the stream, and Stream name beside it renames it. '
+          'Channels are grouped under their receiver, '
           'and a group toggle shows a partial state when only some of its channels are visible - '
           'which is how a 48-channel file is narrowed to the few receivers worth looking at.',
           'Customize View dialog on the Receiver SNR tab showing a collapsible '
@@ -205,10 +212,10 @@ after('<h2 id="interface">7. Interface &amp; settings</h2>',
 # The legend-toggle bullet is the one place where the with/without contrast is the
 # point, rather than incidental to whatever else the figure illustrates.
 after('      sessions, and hidden legends are also left out of exported images.</li>\n',
-      fig('FrameSync Perctentage Plot with Legend.png',
+      fig('FrameSync Percentage Plot with Legend.png',
           'The Framesync Series legend, at the top left of the plot area — one row per visible series, draggable anywhere inside the chart.',
           'Plot with the Framesync Series legend overlay visible in the top-left corner')
-    + fig('FrameSync Perctentage Plot without Legend.png',
+    + fig('FrameSync Percentage Plot without Legend.png',
           'The same plot with the legends hidden - right-click the chart and use <strong>Show Legend</strong>, or press <kbd>L</kbd>. Hidden legends are also left out of exported images.',
           'The same plot with the legend overlay hidden'))
 
@@ -221,8 +228,8 @@ before('<p><strong>A log joins the plot instead of replacing it.</strong>',
            'scale shows; with it, each row reads Stream n C.',
            'Plot of 30 phased array antenna SNR series with the Receiver SNR scale on the right')
      + fig('walk-csv-03-customize.png',
-           'Customize View on the log, on the Receiver SNR tab: the antenna\'s SCU, then its streams, one expanded to '
-           'its H, V and C series. Only C is shown at first, so the stream\'s box is part-set.',
+           'Customize View on the log, on the Receiver SNR tab: the antenna\'s SCU, then its streams, each with a box beside '
+           'its color to rename it, one expanded to its H, V and C series. Only C is shown at first, so the stream\'s box is part-set.',
            'Customize View dialog on the Receiver SNR tab showing the SCU1 group with Stream 1 expanded to H, V and C'))
 
 # Placed immediately before the heading of the section's first subsection, which is where the dialog is described:

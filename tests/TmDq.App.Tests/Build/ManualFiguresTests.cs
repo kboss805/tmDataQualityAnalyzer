@@ -489,10 +489,10 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.False(vm.Plot.RightAxisVisible);                                     // "no SNR scale on the right"
         MainWindow w = MainWindowOf(vm);
         SKRectI chart = Bounds(PlotViewOf(w), w);
-        Save("FrameSync Perctentage Plot with Legend.png", w, chart);
+        Save("FrameSync Percentage Plot with Legend.png", w, chart);
         vm.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
-        Save("FrameSync Perctentage Plot without Legend.png", w, chart);
+        Save("FrameSync Percentage Plot without Legend.png", w, chart);
         vm.Plot.LegendVisible = true;
         vm.Plot.SetLockAxisView(LockAxisView.MissedFrames);
         Dispatcher.UIThread.RunJobs();
@@ -537,12 +537,21 @@ public sealed class ManualFiguresTests : IDisposable
         SKRectI chart = Bounds(view, w);
         List<object?> items = Take(view.ChartMenu);
         var yAxes = (MenuItem)items.OfType<MenuItem>().Single(i => (string)i.Header! == "Y Axes");
+        var customize = (MenuItem)items.OfType<MenuItem>().Single(i => (string)i.Header! == "Customize View");
         Window context = MenuOf(items, view.Commands);
         Assert.Contains(items.OfType<MenuItem>(), i => (string)i.Header! == "Plot File" && !i.IsEnabled);   // "stay disabled until they apply"
         var at = new SKPointI(chart.Left + 260, chart.Top + 120);
         using (SKBitmap menu = Capture(context))
         {
             Save("Main Context Menu.png", window, new[] { (menu, at) }, chart);
+            // The Customize View submenu beside it: the three ways to change how the series look, which the caption names.
+            List<object?> looksItems = Take(customize);
+            Assert.Equal(new[] { "Manual Override...", "Auto Color", "Reset Colors..." }, looksItems.OfType<MenuItem>().Select(i => (string)i.Header!));
+            Window looks = MenuOf(looksItems, view.Commands);
+            Point looksAt = customize.TranslatePoint(new Point(customize.Bounds.Width, 0), context)!.Value;
+            using (SKBitmap looksMenu = Capture(looks))
+                Save("Customize View Submenu.png", window, new[] { (menu, at), (looksMenu, new SKPointI(at.X + (int)looksAt.X - 4, at.Y + (int)looksAt.Y - 4)) }, chart);
+            looks.Close();
             // Its submenu's items, once the menu is drawn with them (an item with none draws no arrow).
             Window axes = MenuOf(Take(yAxes), view.Commands);
             Point item = yAxes.TranslatePoint(new Point(yAxes.Bounds.Width, 0), context)!.Value;
@@ -612,7 +621,7 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(configure.Rows.Where(r => r.Process).Select(r => r.Label),
                      PlotFixtures.Locks(await PrnProcessed()).Select(s => s.Name));
         Window window = Shown(new ConfigureStreamsWindow { DataContext = configure });
-        Save("Config Streams Dialg.png", window);
+        Save("Config Streams Dialog.png", window);
         Save("walk-fs-02-configure-streams.png", window);
         window.Close();
 
@@ -709,6 +718,7 @@ public sealed class ManualFiguresTests : IDisposable
         first.IsExpanded = true;
         Assert.Equal(new[] { false, false, true }, first.Channels.Select(c => c.IsChecked));
         Assert.Null(first.IsChecked);
+        Assert.True(snrView.SelectedSnrStream!.CanRename);   // Stream name, beside the stream list, renames it
         window = new CustomizeViewWindow { DataContext = snrView };
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));
@@ -745,6 +755,7 @@ public sealed class ManualFiguresTests : IDisposable
         ReceiverGroup stream = view.SelectedSnrStream!.Receivers.First();
         stream.IsExpanded = true;
         Assert.Equal(new[] { "H", "V", "C" }, stream.Channels.Select(c => c.Label));
+        Assert.All(view.SelectedSnrStream.Receivers, r => Assert.True(r.CanRename));   // a name box beside each stream's color
         Window window = new CustomizeViewWindow { DataContext = view };
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));

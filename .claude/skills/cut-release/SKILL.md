@@ -19,6 +19,38 @@ build derive the rest, update the human-facing notes, then package. Do the steps
 `deploy\build_package.ps1`. The v2.x application and its packaging were deleted in plan step
 6.1.
 
+## Step 0 — Before the bump: clean up, then read the manual
+
+Two passes come before anything is versioned, each reported to the user as findings first and fixed in its own
+PR (the release PR carries the bump and the notes, nothing else):
+
+**The cleanup pass.** Run the **code-cleanup** skill, both of its passes: the whole tree, and everything since
+the last release (`git diff v<last>..main`). Before v3.6.1 it found a behavior the last release had left
+inconsistent, eight duplications and a misnamed file, none of which any single PR's review could have seen.
+
+**The manual deep dive.** The manual is updated with each change that alters what it says or shows (its prose and
+its figures, in that change's own PR: left for the release, the words drift from the figures, one change at a time).
+So this is not where the work is done; it is the check that the pieces still add up after a release's worth of
+changes. `ManualFiguresTests` holds each caption's claims, and a caption cannot say everything a picture shows.
+
+1. Render every figure fresh: `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1`. A figure that
+   comes out different from the committed one was stale: measure the difference before calling it noise (a few
+   pixels at a checkbox's edge in `walk-cust-02-snr-tree` and `walk-csv-03-customize` are the known noise).
+2. **Look at every figure**, each beside its caption, its alt text and the paragraph around it, in both
+   `assets/usermanual.html` and `docs/manual/walkthroughs.html`. Ask of each: would a new user understand what it
+   shows; is every name, number, menu item and label in it one the application produces today; does it show the
+   feature as this release leaves it, not as an earlier one did (a dialog since widened, a menu since regrouped, a
+   control since moved); do the scenes tell one story (the same files, streams and counts from figure to figure).
+3. **Walk the release's changes through the manual**: for each entry under Unreleased in `docs/changelog.md` that a
+   user can see, find where the manual says it. A menu path, a dialog's field, a default and a file name are each
+   written as the application has them now. A feature with no sentence, or a sentence about something removed,
+   is a finding.
+4. Check the figures' file names and the prose's language while there (American English; no typos in a name).
+5. Report the findings; fix them in one PR, with the figures re-rendered by the script, never by hand.
+
+"It matches the application now" is not the bar: v2.9.1's headline fix removed the empty axis that four of its
+seven figures were still showing, and v3.3.0 shipped four figures that named v3.2.0.
+
 ## Step 1 — Decide the version
 
 Semantic-ish: patch for fixes/polish, minor for new user-facing features (a new US), major for big
@@ -90,13 +122,10 @@ behind. A **missing marker is a failure**, not a pass, so rewording one of those
 check loudly instead of silently disabling it. `build_package.ps1` runs it before packaging and CI
 runs it without `-ReleaseMode` on every PR, so drift is caught long before a release.
 
-**What the check cannot judge: whether the screenshots still show the truth.** The figures are rendered
-from the application by `ManualFiguresTests`, which checks each caption's claims, but a caption cannot say
-everything a picture shows. Look at the figures in the manuals and ask whether anything in this release
-changes what they depict.
-v2.9.1's headline fix removed the empty axis that four of the seven figures were displaying - a
-manual illustrating the bug it just fixed. No script can catch that; it is a judgment call, so make
-it deliberately every release rather than assuming the figures are fine.
+**What the check cannot judge: whether the figures still show the truth.** That is Step 0's manual deep dive,
+done before the bump: no script can catch a manual illustrating the bug the release just fixed. After the bump
+the full render changes only the four figures that show the log's version line; any other figure that changes
+here means Step 0 was skipped or something landed after it.
 
 ## Step 5 — Verify before building
 
@@ -320,3 +349,5 @@ confirm with the user first. The release artifacts are build outputs and are not
   `eng/AppVersion.props`, the package script (which hands it to `build_msi.ps1`) and `eng\build_manual.ps1` derive it.
 - Two notes files, two audiences: `docs/changelog.md` = developer; `RELEASENOTES.txt` = end user.
 - A release must come from a green, zero-warning, full-suite-passing build.
+- Step 0 comes first, every release: the cleanup pass (code-cleanup) and the manual deep dive, each in its own PR
+  before the release PR. Manual updates themselves stay with the change that needs them.
