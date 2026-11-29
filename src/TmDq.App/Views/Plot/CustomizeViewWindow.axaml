@@ -15,6 +15,20 @@
       <Setter Property="FontSize" Value="{DynamicResource BodyTextBlockFontSize}" />
       <Setter Property="MinHeight" Value="32" />
     </Style>
+    <!-- A color swatch, a receiver's or a lock stream's: a small box in the series' color (its Background, bound where it is used)
+         that opens the color picker. -->
+    <Style Selector="Button.swatch">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="BorderBrush" Value="#3C000000" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
     <!-- A receiver's open/close toggle would be named for what it holds, the receiver's box: give it a name of its own. -->
     <Style Selector="Expander.receiver /template/ ToggleButton#ExpanderHeader" x:DataType="plot:ReceiverGroup">
       <Setter Property="AutomationProperties.Name" Value="{Binding Label, StringFormat=Open or close {0}}" />
@@ -28,9 +42,8 @@
           <StackPanel Orientation="Horizontal" Spacing="6">
             <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" IsThreeState="False" Foreground="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
                       AutomationProperties.Name="{Binding Label, StringFormat=All channels of {0}}" />
-            <Button Classes="swatch" Width="20" Height="14" Padding="0" MinWidth="0" MinHeight="0" Cursor="Hand"
-                    VerticalAlignment="Center" Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}" BorderBrush="#3C000000" BorderThickness="1"
-                    CornerRadius="0" Command="{Binding PickColorCommand}" ToolTip.Tip="Change the receiver's color (its channels follow, lighter)"
+            <Button Classes="swatch" Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
+                    Command="{Binding PickColorCommand}" ToolTip.Tip="Change the receiver's color (its channels follow, lighter)"
                     AutomationProperties.Name="{Binding Label, StringFormat=Change the color of {0}}" />
             <!-- An antenna's stream (US10.0) is named here, beside its colour, as a Frame Sync Lock row is: its H, V and C together. -->
             <TextBox x:Name="AntennaStreamName" Text="{Binding Name}" IsVisible="{Binding CanRename}" Width="150" VerticalAlignment="Center"
@@ -71,9 +84,8 @@
                 <DataTemplate x:DataType="plot:LockStreamRow">
                   <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6" Margin="0,2">
                     <CheckBox Grid.Column="0" Content="{Binding Label}" IsChecked="{Binding IsChecked}" MinWidth="80" />
-                    <Button Grid.Column="1" Width="20" Height="14" Padding="0" MinWidth="0" MinHeight="0" Cursor="Hand"
-                            VerticalAlignment="Center" Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}" BorderBrush="#3C000000" BorderThickness="1"
-                            CornerRadius="0" Command="{Binding PickColorCommand}" ToolTip.Tip="Change series color"
+                    <Button Grid.Column="1" Classes="swatch" Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
+                            Command="{Binding PickColorCommand}" ToolTip.Tip="Change series color"
                             AutomationProperties.Name="{Binding Label, StringFormat=Change the color of {0}}" />
                     <TextBox Grid.Column="2" Text="{Binding Name}" ToolTip.Tip="Rename this stream's series"
                              AutomationProperties.Name="{Binding Label, StringFormat=Series name of {0}}" />

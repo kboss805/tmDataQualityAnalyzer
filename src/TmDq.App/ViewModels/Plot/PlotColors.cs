@@ -17,6 +17,9 @@ namespace TmDq.App.ViewModels.Plot;
 /// </summary>
 public static class PlotColors
 {
+    // Declared first: StreamHues and AutoColorExcluded both name it, and static fields are set in the order they are written.
+    private static readonly Color Gold = Color.FromRgb(230, 190, 0);
+
     /// <summary>
     /// The 15 hues, each a saturated colour so that its two lighter tints (an SNR stream's other channels, see
     /// <see cref="Assign(IEnumerable{PlotSeries})"/>) stay different from it and from each other. Frame Sync Lock streams take
@@ -34,7 +37,7 @@ public static class PlotColors
         Color.FromRgb(210, 30, 140),   // magenta
         Color.FromRgb(130, 170, 20),   // lime
         Color.FromRgb(0, 140, 120),    // teal
-        Color.FromRgb(230, 190, 0),    // gold
+        Gold,
         Color.FromRgb(70, 50, 200),    // indigo
         Color.FromRgb(240, 80, 120),   // rose
         Color.FromRgb(160, 80, 20),    // brown
@@ -50,7 +53,7 @@ public static class PlotColors
     /// below the 2.0 the chart draws a series at there (<c>ChartPalette.MinSeriesContrast</c>), so the chart would draw it
     /// darker than the gold it was given. Every other hue is at least 2.0 on both themes' backgrounds (<c>PlotTests</c>).
     /// </summary>
-    public static readonly Color AutoColorExcluded = Color.FromRgb(230, 190, 0);
+    public static readonly Color AutoColorExcluded = Gold;
 
     /// <summary>
     /// The hues Auto Color gives out (<see cref="AutoHue"/>), in the order it gives them: <see cref="StreamHues"/> less

@@ -215,7 +215,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     {
         if (!_plot.HasData) return;
         int? chosen = await _prompts.ChooseAsync("Reset Colors",
-            "Give every series its first colour again? Colours set in Customize View, by a template or by Auto Color are replaced.",
+            "Give every series its first color again? Colors set in Customize View, by a template or by Auto Color are replaced.",
             ResetColorsChoices, 0);
         if (chosen is 0) _plot.ResetColors();
     }
