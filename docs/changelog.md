@@ -84,7 +84,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   by 13 antialiasing pixels at corners and was reverted, then the manual re-embedded from the committed figures). No mutation
   check: documentation, a figure and test assertions on what the captions say. No baseline moved.
 
-, a Customize View submenu, a name for every SNR stream, and a zoom that stays
+### v3.6.0 — Auto Color, a Customize View submenu, a name for every SNR stream, and a zoom that stays
 
 A minor release (2026-11-28), nine PRs since v3.5.1 (#418-#426). What the user sees: Export proposes the folder it last wrote to, a Receiver SNR receiver is recoloured as one and a recording's SNR stream can be renamed (#418), its name box on the stream's line in a wider dialog (#423); **Auto Color** and **Reset Colors** (#420), gathered with the dialog (now **Manual Override**) under a **Customize View** submenu, and an antenna's streams renamed one by one (#425); a zoom kept when data is added (#426); and the pre-release sweep's three fixes (#421: an emptied Frame Sync Lock name, Recent Files and a path's capitals, the crash reporter). Underneath: CI's actions on Node 24 (#422), and docs (#419, #424). The release PR itself carries the version, the notes and the re-rendered figures alone.
 
