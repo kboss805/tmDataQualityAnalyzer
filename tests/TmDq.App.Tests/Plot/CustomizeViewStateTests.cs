@@ -206,7 +206,7 @@ public sealed class CustomizeViewStateTests
         await r1.PickColorCommand.ExecuteAsync(null);          // canceled: the color chosen stays
         Assert.Equal(Colors.Olive, prompts.LastColor);
         Assert.Equal(Colors.Olive, r1.Color);
-        c.SnrStreams[0].Name = "  Aircraft A  ";
+        r1.Name = "  Pod A  ";
 
         // Nothing reaches the plot before OK.
         Assert.Equal("Ch 5", plot.SeriesById(2)!.Name);
@@ -230,10 +230,10 @@ public sealed class CustomizeViewStateTests
         // The receiver's color: C takes it, L and R its lighter shades, as a receiver is first colored.
         Assert.Equal(new[] { Colors.Olive, PlotColors.Shade(Colors.Olive, 1), PlotColors.Shade(Colors.Olive, 2) },
                      new[] { 10, 11, 12 }.Select(id => plot.SeriesById(id)!.Color));
-        // The stream's name, trimmed, in every series of the stream, between its channel id and its channel name.
-        Assert.Equal(new[] { "40 - Aircraft A C_RCVR1", "40 - Aircraft A L_RCVR1", "40 - Aircraft A R_RCVR1" },
-                     new[] { 10, 11, 12 }.Select(id => plot.SeriesById(id)!.Name));
-        Assert.All(plot.Series.Where(x => x.StreamOrder == 40), x => Assert.Contains("Aircraft A", x.Name, System.StringComparison.Ordinal));
+        // The receiver's name, trimmed, in its legend rows; its series keep their names, which are the CSV's columns.
+        Assert.Equal(new[] { "CH40 C_Pod A", "CH40 L_Pod A", "CH40 R_Pod A" },
+                     new[] { 10, 11, 12 }.Select(id => PlotViewModel.LegendLabel(plot.SeriesById(id)!)));
+        Assert.Equal(Snr(0, 40, 0, 1, 2).Name, plot.SeriesById(10)!.Name);
         // A receiver left alone keeps its colors, and another stream its name.
         ReceiverGroup r2 = c.SnrStreams[0].LeftReceivers[1];
         Assert.Null(r2.PendingColor);
@@ -253,19 +253,18 @@ public sealed class CustomizeViewStateTests
         Assert.Equal("CH 40 — Pod", new CustomizeViewModel(plot, new FakePrompts()).SnrStreams[0].Label);
 
         // A name without the id lead (an older export's "Ch 13 L_RCVR2", a hand-made one) reads the same way, the channel after the
-        // last space, so its stream is named in the dialog and renamed all the same; an antenna's series are not SNR streams.
+        // last space: its legend row is made from its numbers until a template names its stream.
         PlotSeries odd = PlotFixtures.Snr(0, "Ch 13 L_RCVR2", 7, 0, 2, 0, X3, X3);
         Assert.Equal("CH7 L_RCVR2", PlotViewModel.LegendLabel(odd));
+        Assert.Equal("Ch 13", PlotViewModel.SnrStreamName(odd));
         plot.SetSeries(new[] { odd });
-        Assert.Equal("Ch 13", new CustomizeViewModel(plot, new FakePrompts()).SnrStreams[0].Name);
-        plot.RenameSnrStream(0, 7, "New");
-        Assert.Equal("New L_RCVR2", plot.Series[0].Name);
-        Assert.Equal("New L_RCVR2", PlotViewModel.LegendLabel(plot.Series[0]));
-        // A name that is only a channel keeps it, after the stream put before it.
-        PlotSeries bare = PlotFixtures.Snr(0, "L_RCVR3", 8, 0, 3, 0, X3, X3);
-        plot.SetSeries(new[] { bare });
-        plot.RenameSnrStream(0, 8, "Pod");
-        Assert.Equal("Pod L_RCVR3", plot.Series[0].Name);
+        plot.RenameSeries(plot.Series[0].Id, "Pod L_RCVR2");
+        Assert.Equal("Pod L_RCVR2", PlotViewModel.LegendLabel(plot.Series[0]));
+        // A name that is only a channel holds no stream, so another such name does not make its stream a renamed one.
+        plot.SetSeries(new[] { PlotFixtures.Snr(0, "L_RCVR3", 8, 0, 3, 0, X3, X3) });
+        plot.RenameSeries(plot.Series[0].Id, "X_RCVR3");
+        Assert.False(PlotViewModel.IsSnrStreamRenamed(plot.Series[0]));
+        Assert.Equal("CH8 L_RCVR3", PlotViewModel.LegendLabel(plot.Series[0]));
     }
 
     [Fact]
@@ -277,7 +276,6 @@ public sealed class CustomizeViewStateTests
         string[] names = plot.Series.Select(s => s.Name).ToArray();
         var c = new CustomizeViewModel(plot, new FakePrompts());
         ReceiverGroup receiver = c.SnrStreams[0].LeftReceivers[0];   // CH 40's receiver 1
-        Assert.True(receiver.CanRename);
         Assert.Equal(("RCVR 1", "RCVR 1"), (receiver.Label, receiver.Name));
         Assert.False(receiver.IsRenamed);
         receiver.Name = "  Pod A  ";
@@ -305,29 +303,10 @@ public sealed class CustomizeViewStateTests
     }
 
     [Fact]
-    public void AStreamLeftAloneOrGivenAnEmptyNameIsNotRenamed()
-    {
-        PlotViewModel plot = Mixed();
-        string[] before = plot.Series.Select(s => s.Name).ToArray();
-        var c = new CustomizeViewModel(plot, new FakePrompts());
-        Assert.Equal("CH-01 2250.5MHZ AGC", c.SnrStreams[0].Name);   // its TMATS title, as the name box shows it
-        Assert.True(c.SnrStreams[0].CanRename);
-        Assert.False(c.SnrStreams[0].IsRenamed);
-        c.SnrStreams[0].Name = "   ";
-        Assert.False(c.SnrStreams[0].IsRenamed);
-        c.SnrStreams[1].Name = " CH-01 2250.5MHZ AGC ";   // the same name, with spaces
-        Assert.False(c.SnrStreams[1].IsRenamed);
-
-        c.Apply();
-
-        Assert.Equal(before, plot.Series.Select(s => s.Name));
-    }
-
-    [Fact]
     public void AFrameSyncStreamGivenAnEmptyNameKeepsItsNameAndANameIsTrimmed()
     {
-        // As an SNR stream's: a name box emptied (or only spaces) changes nothing, since a series with no name has no CSV header,
-        // and a name is given trimmed.
+        // A name box emptied (or only spaces) changes nothing, since a series with no name has no CSV header, and a name is given
+        // trimmed.
         PlotViewModel plot = Mixed();
         var c = new CustomizeViewModel(plot, new FakePrompts());
         c.LockRows[0].Name = "   ";        // Ch 5: series 2 and 3
@@ -340,16 +319,14 @@ public sealed class CustomizeViewStateTests
     }
 
     [Fact]
-    public void ARenamedStreamIsShownByItsNameAndKeepsItsPlace()
+    public void StreamsATemplateRenamedAreShownByTheirNamesAndKeepTheirPlaces()
     {
-        // Two streams renamed so their names sort the other way round: nothing is put in name order, not the plot's series, the
-        // legend or the dialog's groups.
+        // Two streams a template renamed (it puts each series' name back) so their names sort the other way round: nothing is put in
+        // name order, not the plot's series, the legend or the dialog's groups.
         PlotViewModel plot = Mixed();
         int[] ids = plot.Series.Select(s => s.Id).ToArray();
-        var c = new CustomizeViewModel(plot, new FakePrompts());
-        c.SnrStreams[0].Name = "Zulu";
-        c.SnrStreams[1].Name = "Alpha";
-        c.Apply();
+        foreach (PlotSeries s in plot.Series.Where(s => s.StreamOrder is 40 or 41).ToList())
+            plot.RenameSeries(s.Id, s.Name.Replace("CH-01 2250.5MHZ AGC", s.StreamOrder == 40 ? "Zulu" : "Alpha", System.StringComparison.Ordinal));
 
         Assert.Equal(ids, plot.Series.Select(s => s.Id));
         List<LegendEntry> legend = plot.LegendEntries().Where(e => e.IsSnr).ToList();
@@ -358,10 +335,8 @@ public sealed class CustomizeViewStateTests
         Assert.Equal("Alpha L_RCVR1", legend[^1].Label);
         Assert.Equal("40 - Zulu C_RCVR1", legend[0].FullName);
 
-        var again = new CustomizeViewModel(plot, new FakePrompts());
-        Assert.Equal(new[] { "CH 40 — Zulu", "CH 41 — Alpha" }, again.SnrStreams.Select(s => s.Label));
-        Assert.Equal("Zulu", again.SnrStreams[0].Name);
-        Assert.False(again.SnrStreams[0].IsRenamed);
+        var c = new CustomizeViewModel(plot, new FakePrompts());
+        Assert.Equal(new[] { "CH 40 — Zulu", "CH 41 — Alpha" }, c.SnrStreams.Select(s => s.Label));
     }
 
     /// <summary>Two recordings of the same streams, as Open on a plot that shows something, or a batch, leaves them: each has CH 5 (its lock series shown,
@@ -448,7 +423,7 @@ public sealed class CustomizeViewStateTests
 
         prompts.Answers.Enqueue(Colors.Olive);
         await c.SnrStreams[0].LeftReceivers[0].PickColorCommand.ExecuteAsync(null);
-        c.SnrStreams[0].Name = "Gone";
+        c.SnrStreams[0].LeftReceivers[0].Name = "Gone";
         c.LockRows[0].IsChecked = false;
         c.Apply();
         Assert.True(plot.Series[0].Visible);

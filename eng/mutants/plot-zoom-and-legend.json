@@ -247,8 +247,8 @@
     {
       "id": "SA12",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        SplitSnrName(s.Name).Stream != SplitSnrName(s.OriginalName).Stream;",
-      "new": "        SplitSnrName(s.Name).Stream != s.StreamLabel;",
+      "old": "        SnrStreamOf(s.Name) != SnrStreamOf(s.OriginalName);",
+      "new": "        SnrStreamOf(s.Name) != s.StreamLabel;",
       "expect": "caught",
       "note": "renamed is told by the TMATS label, which a series made otherwise (a test's, an import's) need not carry alone"
     },

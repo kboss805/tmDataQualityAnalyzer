@@ -10,6 +10,36 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **Customize View's Stream name box is removed, and a receiver and an antenna's stream are renamed by one piece of code.**
+  Asked for by the user: with a name box beside every receiver (v3.6.1), the box that renamed the whole Receiver SNR stream had
+  no use left, and the dialog's code should be the same for a traditional receiver log and a phased array antenna's. **Removed:**
+  the "Stream name:" label and box beside Telemetry Stream Group (the stream list now has its line to itself),
+  `PlotViewModel.RenameSnrStream` and `WithSnrStreamName`, `SnrStreamGroup`'s name and `CanRename`, and the `RenameableGroup`
+  base class, which had one user left (`ReceiverGroup` holds its `Name` and `IsRenamed` itself, and `CanRename`, a constant
+  true since v3.6.1 whose binding hid nothing, is gone). **What goes with it:** nothing in the application renames a Receiver SNR
+  stream any more, so a legend row starts with `CH<n>` and the exported SNR columns carry the stream's own title. A name a
+  template carries for a stream is still put back and shown (`IsSnrStreamRenamed`, `SnrStreamName`: the legend's lead and the
+  stream list), and so is whatever an imported CSV calls its streams; `SplitSnrName`, which returned three parts for the
+  rename, is `SnrStreamOf`, which returns the one still read. **Shared:** `RenameAntennaStream` is folded into
+  `RenameReceiver`, the one rename Customize View's OK calls for every group, with no test of the kind in the dialog. The one
+  difference left is in that method and is the data's: a receiver's series keep their names (the CSV columns, what a file reads
+  back by) and take the name in `PlotSeries.ReceiverName`; an antenna's series, never exported, take it in their own names.
+  The manual (Manual Override, the walkthrough, the Receiver SNR figure's caption), the guide's criteria (the stream-rename
+  criterion is removed, the receiver one rewritten) and two figures (`walk-cust-02-snr-tree`, `walk-csv-03-customize`: the box
+  gone, the stream list as wide as the receivers; looked at, and nothing else differs) follow. **Checked:** the window test
+  holds that there is no such box and that the stream list reaches the receivers' right edge; the dialog's state tests rename a
+  receiver where they renamed the stream; `AStreamNamedByATemplateIsShownByThatName` and the new
+  `StreamsATemplateRenamedAreShownByTheirNamesAndKeepTheirPlaces` and
+  `SnrStreamsOfAnyNameAreReadAsSnrOfTheirReceiversAndExportedInTheirPlaces` keep what a template and an import still do;
+  `AStreamLeftAloneOrGivenAnEmptyNameIsNotRenamed` is deleted with what it tested. Mutants: SA8, SA9, SA13
+  (`hand-written-properties.json`), SA12 (`plot-zoom-and-legend.json`) and R1, R5, R6, R7, R10, R11, R13, R14, R15, R16
+  (`phased-array-import.json`) re-anchored, and R18 (the name not trimmed), R19 and R20 (the one rename taking a receiver for
+  an antenna's stream, and the reverse) added: all 17 CAUGHT. SA4 (`csv-export-async.json`), SA10, R3 and R8 are deleted with
+  the code they mutated. **Baseline moved:** the app suite is one test fewer, 945 passed / 0 failed, `Total: 979` with the 34
+  not run; the managed suite is unchanged (438 passed, 1 skipped).
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

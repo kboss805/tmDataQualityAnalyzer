@@ -90,15 +90,6 @@
       "note": "a file that failed to be written still moves the next Export's folder"
     },
     {
-      "id": "SA4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        string trimmed = name.Trim();",
-      "new": "        string trimmed = name;",
-      "expect": "caught",
-      "note": "a stream's new name keeps the spaces around it, in its CSV columns",
-      "args": ["-class", "TmDq.App.Tests.ExportImportTests", "-class", "TmDq.App.Tests.CustomizeViewStateTests"]
-    },
-    {
       "id": "SA5",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
       "old": "        int space = rest.LastIndexOf(' ');",

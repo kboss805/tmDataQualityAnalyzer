@@ -718,8 +718,7 @@ public sealed class ManualFiguresTests : IDisposable
         first.IsExpanded = true;
         Assert.Equal(new[] { false, false, true }, first.Channels.Select(c => c.IsChecked));
         Assert.Null(first.IsChecked);
-        Assert.True(snrView.SelectedSnrStream!.CanRename);   // Stream name, beside the stream list, renames it
-        Assert.All(snrView.SelectedSnrStream.Receivers, r => Assert.True(r.CanRename));   // and a box beside each receiver's color, its own
+        Assert.All(snrView.SelectedSnrStream!.Receivers, r => Assert.Equal(r.Label, r.Name));   // a name box beside each receiver's color, holding its name
         window = new CustomizeViewWindow { DataContext = snrView };
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));
@@ -756,7 +755,7 @@ public sealed class ManualFiguresTests : IDisposable
         ReceiverGroup stream = view.SelectedSnrStream!.Receivers.First();
         stream.IsExpanded = true;
         Assert.Equal(new[] { "H", "V", "C" }, stream.Channels.Select(c => c.Label));
-        Assert.All(view.SelectedSnrStream.Receivers, r => Assert.True(r.CanRename));   // a name box beside each stream's color
+        Assert.All(view.SelectedSnrStream.Receivers, r => Assert.Equal(r.Label, r.Name));   // a name box beside each stream's color, holding its name
         Window window = new CustomizeViewWindow { DataContext = view };
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));

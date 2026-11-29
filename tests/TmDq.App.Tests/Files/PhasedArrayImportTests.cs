@@ -161,14 +161,6 @@ public sealed class PhasedArrayImportTests
         Assert.Equal("Stream 30 C", PlotViewModel.LegendLabel(vm.Plot.Series[^1]));
         Assert.Equal(new[] { "H", "V", "C", "4" }, Enumerable.Range(0, 4).Select(PlotViewModel.PolarizationLabel));
 
-        // An antenna's unit keeps its name (the dialog does not show its name box), and OK renames nothing even were it typed in.
-        Assert.False(unit.CanRename);
-        Assert.Equal("SCU1", unit.Name);
-        unit.Name = "Other";
-        Assert.False(unit.IsRenamed);
-        string[] before = vm.Plot.Series.Select(s => s.Name).ToArray();
-        customize.Apply();
-        Assert.Equal(before, vm.Plot.Series.Select(s => s.Name));
     }
 
     [Fact]
@@ -178,7 +170,6 @@ public sealed class PhasedArrayImportTests
         await vm.ImportCsvAsync(Sample);
         var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
         ReceiverGroup[] streams = customize.SnrStreams.Single().Receivers.OrderBy(r => r.Index).ToArray();
-        Assert.All(streams, s => Assert.True(s.CanRename));
         Assert.Equal("Stream 1", streams[0].Name);   // the log's own name, as the legend shows it
         streams[0].Name = "  Pod A  ";
         streams[1].Name = "   ";                    // emptied: keeps its name
@@ -200,10 +191,6 @@ public sealed class PhasedArrayImportTests
         // The dialog opened again shows the name given, under the stream's own label.
         ReceiverGroup again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts()).SnrStreams.Single().Receivers.Single(r => r.Index == streams[0].Index);
         Assert.Equal(("Stream 1", "Pod A"), (again.Label, again.Name));
-        // A recording's receivers are named on their own too (the same box), in the legend only: the series' names are what its CSV
-        // columns read back by.
-        Assert.All(new CustomizeViewModel(AroundTheChartSupport.Mixed(), new NoPlotPrompts()).SnrStreams.SelectMany(s => s.Receivers),
-                   r => Assert.True(r.CanRename));
     }
 
     [Fact]

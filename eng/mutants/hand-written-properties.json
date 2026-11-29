@@ -255,27 +255,18 @@
     {
       "id": "SA8",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "    public bool IsRenamed => CanRename && Name.Trim() is { Length: > 0 } given && given != _originalName;",
-      "new": "    public bool IsRenamed => CanRename && Name.Trim() is { } given && given != _originalName;",
+      "old": "    public bool IsRenamed => Name.Trim() is { Length: > 0 } given && given != _originalName;",
+      "new": "    public bool IsRenamed => Name.Trim() is { } given && given != _originalName;",
       "expect": "caught",
-      "note": "an emptied name box counts as a rename (a recording's SNR stream's, or an antenna stream's: both groups share this line)"
+      "note": "an emptied name box counts as a rename (a recording's receiver's, or an antenna stream's: one group, one line)"
     },
     {
       "id": "SA9",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "            if (stream.IsRenamed) _plot.RenameSnrStream(stream.SourceId, stream.StreamOrder, stream.Name);",
-      "new": "            if (stream.IsRenamed) _plot.RenameSnrStream(stream.SourceId, stream.StreamOrder + 1, stream.Name);",
+      "old": "                _plot.RenameReceiver(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);",
+      "new": "                _plot.RenameReceiver(stream.SourceId, stream.StreamOrder + 1, receiver.Index, receiver.Name);",
       "expect": "caught",
-      "note": "OK renames the wrong stream"
-    },
-    {
-      "id": "SA10",
-      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "canRename: !phasedArray));",
-      "new": "canRename: true));",
-      "expect": "caught",
-      "note": "an antenna's stream offers a rename its series cannot take",
-      "args": ["-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.CustomizeViewStateTests"]
+      "note": "OK names a receiver of the wrong stream"
     },
     {
       "id": "SA11",
@@ -304,14 +295,14 @@
     {
       "id": "SA13",
       "file": "src/TmDq.App/Views/Plot/CustomizeViewWindow.axaml",
-      "old": "            <TextBox x:Name=\"SnrStreamName\" Grid.Column=\"3\"",
-      "new": "            <TextBox x:Name=\"SnrStreamName\" Grid.Column=\"1\"",
+      "old": "<Grid DockPanel.Dock=\"Top\" ColumnDefinitions=\"Auto,*\" ColumnSpacing=\"8\">",
+      "new": "<Grid DockPanel.Dock=\"Top\" ColumnDefinitions=\"Auto,Auto\" ColumnSpacing=\"8\">",
       "args": [
         "-class",
         "TmDq.App.Tests.ChartPromptWindowTests"
       ],
       "expect": "caught",
-      "note": "the Stream name box is not after the stream chosen on its line (here: over it)"
+      "note": "the stream list does not take the line the Stream name box left it (it is as narrow as its text)"
     }
   ]
 }
