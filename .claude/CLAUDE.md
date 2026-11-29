@@ -22,9 +22,9 @@ themselves). Use the **PowerShell** tool.
   [-Configuration Debug|Release] [-Rebuild]` builds `src/core/` (MSBuild) into
   `out/<config>/tmdq_core.dll`, then fails on any compiler warning or on an import outside a short
   allow-list (the C runtime, `KERNEL32`, `WS2_32`, `USER32`). CI runs it for Debug and Release. **A new core source
-  and a new header go in `tmdq_core.vcxproj`**, and a new ABI source (`src/core/abi/*.cpp`) in it AND in
+  goes in `tmdq_core.vcxproj`** (headers are not listed: MSBuild finds them by `#include`), and a new ABI source (`src/core/abi/*.cpp`) in it AND in
   `tests/core/tmdq_core_tests.vcxproj` (the `test_abi_*.cpp` files compile the ABI into the native test executable
-  and calls it as a host would); `NativeProjectTests` (managed suite) fails until every `src/core/src` source, header,
+  and calls it as a host would); `NativeProjectTests` (managed suite) fails until every `src/core/src` source,
   ABI source and test file is listed. **A change that deletes or renames a header is verified only by a `-Rebuild`.**
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
@@ -46,7 +46,7 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **439 passed / 0
+  prompt. Green baseline **438 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).

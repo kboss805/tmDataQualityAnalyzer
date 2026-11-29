@@ -117,63 +117,6 @@
     </Link>
   </ItemDefinitionGroup>
 
-  <!-- Every header, listed as the sources are, so each shows in Solution Explorer; NativeProjectTests holds the list
-       to the folders on disk. -->
-  <ItemGroup>
-    <ClInclude Include="include\constants.h" />
-    <ClInclude Include="include\containerutil.h" />
-    <ClInclude Include="include\exceptionboundary.h" />
-    <ClInclude Include="include\textformat.h" />
-    <ClInclude Include="include\textparse.h" />
-    <ClInclude Include="include\tmatswalk.h" />
-    <ClInclude Include="include\calibrationprofile.h" />
-    <ClInclude Include="include\metrictype.h" />
-    <ClInclude Include="include\processedstreamdata.h" />
-    <ClInclude Include="include\processingparams.h" />
-    <ClInclude Include="include\streammode.h" />
-    <ClInclude Include="include\calibrationextractor.h" />
-    <ClInclude Include="include\calibrationreport.h" />
-    <ClInclude Include="include\calibrationrequest.h" />
-    <ClInclude Include="include\ch10packetreader.h" />
-    <ClInclude Include="include\channeldata.h" />
-    <ClInclude Include="include\ch10setup.h" />
-    <ClInclude Include="include\chapter10reader.h" />
-    <ClInclude Include="include\chartgeometry.h" />
-    <ClInclude Include="include\clocktime.h" />
-    <ClInclude Include="include\csvseriesparser.h" />
-    <ClInclude Include="include\csvserieswriter.h" />
-    <ClInclude Include="include\frameprocessor.h" />
-    <ClInclude Include="include\framesetup.h" />
-    <ClInclude Include="include\framesync.h" />
-    <ClInclude Include="include\framesyncfile.h" />
-    <ClInclude Include="include\intervalgate.h" />
-    <ClInclude Include="include\irig106lock.h" />
-    <ClInclude Include="include\linesource.h" />
-    <ClInclude Include="include\packetqueue.h" />
-    <ClInclude Include="include\phasedarraylogparser.h" />
-    <ClInclude Include="include\pipelinerunner.h" />
-    <ClInclude Include="include\receivernames.h" />
-    <ClInclude Include="include\receiverparamsfile.h" />
-    <ClInclude Include="include\processingevents.h" />
-    <ClInclude Include="include\seriesbuilder.h" />
-    <ClInclude Include="include\seriescolumnschema.h" />
-    <ClInclude Include="include\seriesrange.h" />
-    <ClInclude Include="include\stepconfigfile.h" />
-    <ClInclude Include="include\stepdetector.h" />
-    <ClInclude Include="include\stepplateaus.h" />
-    <ClInclude Include="include\stepsaturated.h" />
-    <ClInclude Include="include\streamjobbuilder.h" />
-    <ClInclude Include="include\templatematcher.h" />
-    <ClInclude Include="include\textfile.h" />
-    <ClInclude Include="include\tomldocument.h" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ClInclude Include="abi\tmdq_abi.h" />
-    <ClInclude Include="abi\abi_internal.h" />
-    <ClInclude Include="abi\abi_events.h" />
-  </ItemGroup>
-
   <!-- The ABI itself. -->
   <ItemGroup>
     <ClCompile Include="abi\tmdq_core.cpp" />
