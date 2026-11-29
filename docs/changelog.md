@@ -68,6 +68,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   caught by the v2.14.2 fixtures too. **Baseline moved:** the app suite is back to 946 passed / 0 failed, `Total: 980` with the
   34 not run (one test deleted with the Stream name box above, this one added).
 
+- **A recording whose results cannot be shown ends as every other failed open does.** Found by the sweep after v3.6.1 and decided
+  by the user: of `MainWindowViewModel.LoadAsync`'s failures (a cancel, a recording that fails, the core missing), only the core
+  refusing the results (`TmdqException`, "could not be shown") left the plot alone, with whatever streams `AddStream` had drawn
+  before the refusal still on it and no record of their recording. It now clears as the others do (`ClearUnlessAdding`), and
+  for a recording being added beside others it takes that recording's streams back off the plot (`Plot.RemoveSource` of the
+  run's source id, kept in `arriving` from the moment its streams start to arrive), so what is left is what was shown before
+  it. Nothing tested this path before. **Checked:** the new
+  `OpenStacksTests.ARecordingWhoseResultsCannotBeShownLeavesAnEmptyPlotAsEveryFailedOpenDoes` and
+  `ARecordingAddedWhoseResultsCannotBeShownLeavesThePlotAsItWasBeforeIt` (the refusal stood in for by a `TmdqException` thrown
+  from the notice the plot raises with a stream just drawn; the first recording's series the same objects, its source, title and
+  time span as they were). Mutants FO1 to FO3 in `processing-flow.json` (not cleared; an added recording's streams not taken
+  back; the arriving source not kept): all CAUGHT. **Baseline moved:** the app suite is two tests more, 948 passed / 0 failed,
+  `Total: 982` with the 34 not run.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

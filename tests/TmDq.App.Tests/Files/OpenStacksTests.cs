@@ -54,6 +54,55 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
+    public async Task ARecordingWhoseResultsCannotBeShownLeavesAnEmptyPlotAsEveryFailedOpenDoes()
+    {
+        // The core refusing a stream's series is stood in for by the notice the plot raises with the stream just drawn: thrown
+        // there, the failure leaves AddStream with that stream's series on the plot, as a refusal of the next stream would.
+        var vm = new MainWindowViewModel();
+        bool thrown = false;
+        vm.Plot.SeriesChanged += (_, _) =>
+        {
+            if (thrown || !vm.Plot.HasData) return;
+            thrown = true;
+            throw new TmdqException(Status.Internal, "stand-in refusal");
+        };
+
+        await vm.LoadAsync(Prn);
+
+        Assert.True(thrown);
+        Assert.False(vm.Plot.HasData);          // what was drawn before the failure is gone (it stayed)
+        Assert.Empty(vm.Plot.Series);
+        Assert.Empty(vm.Sources);
+        Assert.Contains(vm.Log.Entries, e => e.Text.Contains("could not be shown: stand-in refusal", System.StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task ARecordingAddedWhoseResultsCannotBeShownLeavesThePlotAsItWasBeforeIt()
+    {
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(Prn);
+        int firstId = vm.Sources[0].SourceId;
+        PlotSeries[] before = vm.Plot.Series.ToArray();
+        double span = vm.Plot.XMax;
+        bool thrown = false;
+        vm.Plot.SeriesChanged += (_, _) =>
+        {
+            if (thrown || vm.Plot.Series.All(s => s.SourceId == firstId)) return;
+            thrown = true;
+            throw new TmdqException(Status.Internal, "stand-in refusal");
+        };
+
+        await vm.LoadAsync(Second);
+
+        Assert.True(thrown);
+        Assert.Equal(before, vm.Plot.Series);   // the first recording's series, the same ones, and nothing of the second
+        Assert.Equal(new[] { firstId }, vm.Sources.Select(s => s.SourceId));
+        Assert.Equal(new[] { NameOf(Prn) }, vm.Plot.SourceList().Select(x => x.Label));
+        Assert.Equal(NameOf(Prn), vm.Plot.Title);
+        Assert.Equal(span, vm.Plot.XMax);                // and the time axis spans what it did
+    }
+
+    [AvaloniaFact]
     public async Task OpeningASecondRecordingKeepsTheOneOnThePlotAndAddsTheNewBesideIt()
     {
         var vm = new MainWindowViewModel();
