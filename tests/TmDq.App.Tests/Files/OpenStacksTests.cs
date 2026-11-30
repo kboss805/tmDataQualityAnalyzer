@@ -228,6 +228,34 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
+    public async Task AnImportedFilesSeriesStayBeforeARecordingProcessedAfterItWhateverItsStreamsAre()
+    {
+        // A run keeps its streams in job order by sorting every series on its job sequence, and an imported series has none (0):
+        // given another, a recording processed after the import would be sorted in front of it.
+        string csv = TempFiles.NewPath("import-first", ".csv");
+        try
+        {
+            var maker = new MainWindowViewModel();
+            await maker.LoadAsync(Prn);
+            Assert.True(maker.Plot.ExportCsv(csv));
+
+            var vm = new MainWindowViewModel();
+            await vm.ImportCsvAsync(csv);
+            int imported = vm.Plot.Series.Count;
+            int importedSource = vm.Plot.Series[0].SourceId;
+            await vm.LoadAsync(Second);
+
+            Assert.True(vm.Plot.Series.Count > imported);
+            Assert.All(vm.Plot.Series.Take(imported), s => Assert.Equal(importedSource, s.SourceId));   // the import first, as it was shown
+            Assert.All(vm.Plot.Series.Skip(imported), s => Assert.NotEqual(importedSource, s.SourceId));
+        }
+        finally
+        {
+            TempFiles.Delete(csv);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task ARecordingOpenedAfterAnImportThatStartsEarlierIsPlacedByTheSameClock()
     {
         // Importing a file that starts before everything shown moves the clock earlier; the base must move with it, or the

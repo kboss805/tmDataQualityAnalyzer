@@ -13,8 +13,8 @@
     {
       "id": "I2",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
-      "old": "IsPhasedArray = phasedArray,",
-      "new": "IsPhasedArray = false,",
+      "old": "c.SourceId), phasedArray, c.X, c.Y,",
+      "new": "c.SourceId), false, c.X, c.Y,",
       "expect": "caught",
       "note": "an imported antenna log is not marked as one"
     },

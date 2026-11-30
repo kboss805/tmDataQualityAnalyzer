@@ -165,24 +165,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             for (int i = 0; i < set.Count; i++)
             {
                 SeriesSpec spec = set.Specs[i];
-                var series = new PlotSeries
-                {
-                    Id = _nextId++,
-                    Name = spec.Name,
-                    StreamLabel = spec.StreamLabel,
-                    Metric = spec.Metric,
-                    ReceiverIndex = spec.ReceiverIndex,
-                    ChannelIndex = spec.ChannelIndex,
-                    StreamOrder = spec.StreamOrder,
-                    StreamSequence = spec.StreamSequence,
-                    SourceId = spec.SourceId,
-                    X = elapsed,
-                    Y = set.Values(i).ToArray(),
-                    YMin = spec.YMin,
-                    YMax = spec.YMax,
-                    SortedX = sorted,
-                    Visible = ShownInView(spec.Metric, _lockAxisView),
-                };
+                PlotSeries series = PlotSeries.Create(_nextId++, spec.Name, spec.StreamLabel, spec.Metric, spec.ReceiverIndex, spec.ChannelIndex,
+                                                      spec.StreamOrder, spec.StreamSequence, spec.SourceId, phasedArray: false, elapsed,
+                                                      set.Values(i).ToArray(), spec.YMin, spec.YMax, sorted, ShownInView(spec.Metric, _lockAxisView));
                 added.Add(series);
                 _series.Add(series);
             }

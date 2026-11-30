@@ -128,6 +128,18 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   space; mutants R31 to R34 in `phased-array-import.json` (the legend spelled with a space; the reset missing either spelling;
   the dialog without the space) added, R12 and I6 re-anchored: all CAUGHT. No baseline moved.
 
+- **A plot series is made in one place.** Found by the sweep after v3.6.1 and approved by the user: `PlotViewModel.AddStream` (a
+  processed recording) and `PlotCsv.Series` (an imported CSV) each wrote out the same sixteen fields of a `PlotSeries`, so a new
+  field had to be added to both. `PlotSeries.Create` now gives every field its value, and the two callers pass what they differ
+  in: a run's series are never a phased array's and carry the stream's job sequence, an import's carry none; the time array's
+  sortedness is still worked out once per array by the caller. No behavior changes. **Checked:** the whole app suite, and mutants
+  B1 to B6 (new, in `plot-sources.json`: the builder dropping the phased-array mark, the job sequence, the view's visibility or a
+  range end, and each caller passing the wrong kind or sequence). **B6 survived**, since nothing tested that an imported series
+  has no job sequence (given one, a recording processed after the import is sorted in front of it), so
+  `OpenStacksTests.AnImportedFilesSeriesStayBeforeARecordingProcessedAfterItWhateverItsStreamsAre` is added and B6 is CAUGHT; O14, O15
+  (`antenna-overlay.json`) and I2 (`phased-array-import.json`) re-anchored and CAUGHT. **Baseline moved:** the app suite is one test
+  more, 949 passed / 0 failed, `Total: 983` with the 34 not run.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling
