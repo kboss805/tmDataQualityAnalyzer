@@ -327,8 +327,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
                 for (int i = 0; i < inFile.Count; i++)
                 {
                     sourceMap[inFile[i]] = first + i;
-                    if (sourceLabel is not null)
-                        SetSourceLabel(first + i, inFile.Count == 1 ? sourceLabel : string.Create(CultureInfo.InvariantCulture, $"{sourceLabel}, Source {inFile[i]}"));
+                    if (sourceLabel is not null) SetSourceLabel(first + i, FileSourceLabel(sourceLabel, inFile.Count, inFile[i]));
                 }
             }
         }
@@ -351,8 +350,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         List<PlotSeries> imported = PlotCsv.Series(data, _lockAxisView, ref _nextId, kind, sourceId, startAt, sourceMap);
         ShowOnlyTheCombinedChannels(imported);   // as a run's are: the rest are a click away in Customize View
         _series.AddRange(imported);
-        // A file of one recording is named for it in Plot File and Remove File; one that holds several (a batch's export) keeps "Source N".
-        if (!added && sourceLabel is not null && imported.Select(s => s.SourceId).Distinct().ToList() is [int only]) SetSourceLabel(only, sourceLabel);
+        // A file that replaces the plot is named for its file in Plot File and Remove File as one that is added beside it is (above): a
+        // file of one recording by its name, one that holds several (a batch's export) by its name and each recording's own number.
+        if (!added && sourceLabel is not null)
+        {
+            List<int> inFile = imported.Select(s => s.SourceId).Distinct().ToList();
+            foreach (int id in inFile) SetSourceLabel(id, FileSourceLabel(sourceLabel, inFile.Count, id));
+        }
         // Added beside what was shown, a window the user zoomed to stays on its times; a file that replaces the plot shows its span.
         if (added) _window.ShowAdded(SpanOf(_series), moved);
         else _window.ShowSpan(data.XMax);
@@ -363,6 +367,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             Warning?.Invoke(this, string.Create(CultureInfo.InvariantCulture,
                 $"Skipped {data.SkippedRows} malformed row(s) while loading the CSV."));
     }
+
+    /// <summary>What Plot File and Remove File call a recording of an imported file: the file's name when it holds one recording, and
+    /// when it holds several (a batch's export) the name and the recording's own number in the file, "batch, Source 3".</summary>
+    private static string FileSourceLabel(string fileLabel, int recordingsInFile, int numberInFile) =>
+        recordingsInFile == 1 ? fileLabel : string.Create(CultureInfo.InvariantCulture, $"{fileLabel}, Source {numberInFile}");
 
     /// <summary>Removes everything, as a new recording does: the series, the time base, the zoom history, the title,
     /// the view mode and the overrides.</summary>
