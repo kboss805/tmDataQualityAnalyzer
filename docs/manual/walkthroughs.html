@@ -574,9 +574,9 @@ frame sync fields, receiver layout. Process it, and check the plot actually look
 <p>This is the step worth being fussy about. Everything that follows copies this file's
 configuration, so an error here is an error in every file you process afterwards.</p>
 
-<p>If you intend to rename or recolor series, do it now as well &mdash; a template can carry
-those choices, so every recording in the batch comes out with the same colors for the same
-channels.</p>
+<p>If you intend to rename or recolor series, or to name receivers, do it now as well &mdash; a
+template can carry those choices, so every recording in the batch comes out with the same colors
+for the same channels, and a receiver you named keeps its name.</p>
 
 <h3>Step 2 &mdash; Save it as a template</h3>
 
@@ -615,8 +615,8 @@ mislabeled result you cannot.</div>
 
 <ul>
   <li><strong>Reuse the template's saved series names and colors</strong> &mdash; on by
-      default. Every file comes out with the same channel in the same color, which is what
-      makes the results comparable at a glance.</li>
+      default. Every file comes out with the same channel in the same color, and a receiver you
+      named keeps its name, which is what makes the results comparable at a glance.</li>
   <li><strong>Also export a CSV + plot images per file</strong> &mdash; writes, for each
       recording, a CSV plus two images named after the source file:
       <code>&hellip;_framesync_lock.png</code> and <code>&hellip;_missed_frames.png</code>

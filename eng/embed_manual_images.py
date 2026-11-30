@@ -188,8 +188,8 @@ after('<h2 id="plot">3. Working with the plot</h2>',
           'receiver and channel tree')
     + fig('walk-cust-03-recolor.png',
           'Choosing a series color, from its color in Customize View (on the Receiver SNR tab, a '
-          'receiver\'s color swatch). Custom names and colors are what a processing template carries '
-          'between files.',
+          'receiver\'s color swatch). Custom names (a receiver\'s too) and colors are what a processing template '
+          'carries between files.',
           'The color picker dialog for choosing a plot series color'))
 
 after('<h3>Navigating</h3>',
