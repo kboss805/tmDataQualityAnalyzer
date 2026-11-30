@@ -30,8 +30,8 @@ public sealed class CustomizeViewModel : ObservableObject
     {
         _plot = plot;
         _prompts = prompts;
-        SelectAllLockCommand = new RelayCommand(SelectAllLock);
-        SelectNoneLockCommand = new RelayCommand(SelectNoneLock);
+        SelectAllLockCommand = new RelayCommand(() => SetAllLock(true));
+        SelectNoneLockCommand = new RelayCommand(() => SetAllLock(false));
         SelectAllSnrCommand = new RelayCommand(() => SetAllSnr(true));
         SelectNoneSnrCommand = new RelayCommand(() => SetAllSnr(false));
         ToggleExpandCommand = new RelayCommand(ToggleExpand);
@@ -49,20 +49,23 @@ public sealed class CustomizeViewModel : ObservableObject
         foreach (PlotSeries s in plot.Series)
             labels.TryAdd((s.SourceId, s.StreamOrder), s.StreamLabel);
 
-        foreach (IGrouping<(int Source, int Stream), PlotSeries> stream in plot.Series.Where(s => s.IsLeftAxis)
-                     .GroupBy(s => (Source: s.SourceId, Stream: s.StreamOrder)).OrderBy(g => place[g.Key.Source]).ThenBy(g => g.Key.Stream))
+        // The plot's series that satisfy `where`, by stream, in the order the dialog lists them.
+        IEnumerable<IGrouping<(int Source, int Stream), PlotSeries>> StreamsOf(System.Func<PlotSeries, bool> where) =>
+            plot.Series.Where(where).GroupBy(s => s.StreamId).OrderBy(g => place[g.Key.Source]).ThenBy(g => g.Key.Stream);
+
+        foreach (IGrouping<(int Source, int Stream), PlotSeries> stream in StreamsOf(s => s.IsLeftAxis))
         {
             PlotSeries first = stream.First();
             LockRows.Add(new LockStreamRow(this, stream.Key.Stream, stream.Select(s => s.Id).ToList(), stream.Any(s => s.Visible),
                                            first.Name, first.Color, Recording(stream.Key.Source)));
         }
 
-        foreach (IGrouping<(int Source, int Stream), PlotSeries> stream in plot.Series.Where(s => s.Metric == MetricType.Snr)
-                     .GroupBy(s => (Source: s.SourceId, Stream: s.StreamOrder)).OrderBy(g => place[g.Key.Source]).ThenBy(g => g.Key.Stream))
+        foreach (IGrouping<(int Source, int Stream), PlotSeries> stream in StreamsOf(s => s.Metric == MetricType.Snr))
         {
             // A phased array antenna's series (US10.0) are grouped the same way, a group to a channel of the antenna, but read
             // as the antenna's: "Stream n" with H, V and C, and the unit's name for the group, not CH, RCVR, L, R and C.
-            bool phasedArray = stream.First().IsPhasedArray;
+            PlotSeries first = stream.First();
+            bool phasedArray = first.IsPhasedArray;
             List<ReceiverGroup> receivers = stream.GroupBy(s => s.ReceiverIndex).OrderBy(g => g.Key)
                 .Select(r => new ReceiverGroup(r.Key, r.OrderBy(s => s.ChannelIndex).Select(s => new ChannelItem(this, s)).ToList(), phasedArray,
                                                phasedArray ? plot.AntennaStreamName(r.First()) : r.First().ReceiverName ?? string.Empty))
@@ -70,13 +73,12 @@ public sealed class CustomizeViewModel : ObservableObject
             // The receivers in two columns, the first taking the odd one.
             int split = (receivers.Count + 1) / 2;
             // A recording's stream by its TMATS title, or the name a template gave it; an antenna's by its unit.
-            PlotSeries first = stream.First();
             string label = !phasedArray && PlotViewModel.IsSnrStreamRenamed(first)
                 ? PlotViewModel.SnrStreamName(first)
                 : labels.GetValueOrDefault(stream.Key, "");
             string streamLabel = Recording(stream.Key.Source) + (phasedArray
                 ? label is { Length: > 0 } unit ? unit : "Phased array antenna"
-                : string.Create(CultureInfo.InvariantCulture, $"CH {stream.Key.Stream} — {label}"));
+                : $"{PlotViewModel.PcmChannelLabel(stream.Key.Stream)} — {label}");
             SnrStreams.Add(new SnrStreamGroup(streamLabel, receivers.Take(split).ToList(), receivers.Skip(split).ToList(),
                                               stream.Key.Source, stream.Key.Stream));
         }
@@ -114,14 +116,9 @@ public sealed class CustomizeViewModel : ObservableObject
     /// <summary>Expands every receiver of the stream shown if any is collapsed, else collapses them all.</summary>
     public IRelayCommand ToggleExpandCommand { get; }
 
-    private void SelectAllLock()
+    private void SetAllLock(bool value)
     {
-        foreach (LockStreamRow row in LockRows) row.IsChecked = true;
-    }
-
-    private void SelectNoneLock()
-    {
-        foreach (LockStreamRow row in LockRows) row.IsChecked = false;
+        foreach (LockStreamRow row in LockRows) row.IsChecked = value;
     }
 
     private void SetAllSnr(bool value)
@@ -145,7 +142,12 @@ public sealed class CustomizeViewModel : ObservableObject
 
     internal void ExpansionChanged() => OnPropertyChanged(nameof(ExpandText));
 
-    internal Task<Color?> PickColorAsync(Color initial) => _prompts.PickColorAsync(initial);
+    /// <summary>Asks for a color starting from <paramref name="initial"/>, and gives the one chosen to <paramref name="apply"/>; a
+    /// canceled prompt gives nothing.</summary>
+    internal async Task AskColorAsync(Color initial, System.Action<Color> apply)
+    {
+        if (await _prompts.PickColorAsync(initial) is Color picked) apply(picked);
+    }
 
     /// <summary>
     /// OK, in one pass over the copy: the Frame Sync Lock streams' boxes and the SNR channels' boxes show or hide their series (a
@@ -165,17 +167,14 @@ public sealed class CustomizeViewModel : ObservableObject
         foreach (ChannelItem ch in AllChannels())
             _plot.SetSeriesVisibleQuiet(ch.SeriesId, ch.IsChecked);
 
-        // Every series of the row, which are its recording's stream's only (its lock and its missed frames). The name trimmed,
-        // and an emptied box keeps the name it had: a series with no name has no CSV header.
+        // Every series of the row, which are its recording's stream's only (its lock and its missed frames). An emptied box keeps
+        // the name the series had (RenameSeries).
         foreach (LockStreamRow row in LockRows)
-        {
-            string name = row.Name.Trim();
             foreach (int id in row.SeriesIds)
             {
-                if (name.Length > 0) _plot.RenameSeries(id, name);
+                _plot.RenameSeries(id, row.Name);
                 _plot.RecolorSeries(id, row.Color);
             }
-        }
         // The groups one by one, a recording's receivers and an antenna's streams alike; the stream itself keeps its name.
         foreach (SnrStreamGroup stream in SnrStreams)
             foreach (ReceiverGroup receiver in stream.Receivers.Where(r => r.IsRenamed))
@@ -211,13 +210,13 @@ public sealed class LockStreamRow : ObservableObject
         _isChecked = isChecked;
         _name = name;
         _color = color;
-        PickColorCommand = new AsyncRelayCommand(PickColorAsync);
+        PickColorCommand = new AsyncRelayCommand(() => _owner.AskColorAsync(Color, picked => Color = picked));
     }
 
     public int Order { get; }
 
     /// <summary>"CH n", after its recording's name ("flight 2: CH n") when the plot holds more than one.</summary>
-    public string Label => string.Create(CultureInfo.InvariantCulture, $"{_recording}CH {Order}");
+    public string Label => _recording + PlotViewModel.PcmChannelLabel(Order);
 
     public IReadOnlyList<int> SeriesIds { get; }
 
@@ -228,11 +227,6 @@ public sealed class LockStreamRow : ObservableObject
     public string Name { get => _name; set => SetProperty(ref _name, value); }
 
     public IAsyncRelayCommand PickColorCommand { get; }
-
-    private async Task PickColorAsync()
-    {
-        if (await _owner.PickColorAsync(Color) is Color picked) Color = picked;
-    }
 }
 
 /// <summary>One Receiver SNR stream in the SNR tab, of a recording, an SNR CSV or a phased array antenna's log (US10.0): its
@@ -284,7 +278,7 @@ public sealed class ReceiverGroup : ObservableObject
         Channels = channels;
         IsPhasedArray = phasedArray;
         foreach (ChannelItem ch in channels) ch.Group = this;
-        PickColorCommand = new AsyncRelayCommand(PickColorAsync, () => Channels.Count > 0);
+        PickColorCommand = new AsyncRelayCommand(() => Channels[0].Owner.AskColorAsync(Color, SetColor), () => Channels.Count > 0);
     }
 
     public int Index { get; }
@@ -332,11 +326,6 @@ public sealed class ReceiverGroup : ObservableObject
         PendingColor = color;
         foreach (ChannelItem ch in Channels) ch.SetColor(PlotColors.ChannelColor(color, ch.ChannelIndex));
         OnPropertyChanged(nameof(Color));
-    }
-
-    private async Task PickColorAsync()
-    {
-        if (await Channels[0].Owner.PickColorAsync(Color) is Color picked) SetColor(picked);
     }
 
     /// <summary>True when every channel is checked, false when none is, null when some are. Setting it checks or clears
@@ -388,7 +377,7 @@ public sealed class ChannelItem : ObservableObject
         Owner = owner;
         SeriesId = s.Id;
         ChannelIndex = s.ChannelIndex;
-        Label = s.IsPhasedArray ? PlotViewModel.PolarizationLabel(s.ChannelIndex) : PlotViewModel.ChannelLabel(s.ChannelIndex);
+        Label = PlotViewModel.ChannelLabel(s.ChannelIndex, s.IsPhasedArray);
         _isChecked = s.Visible;
         _color = s.Color;
     }

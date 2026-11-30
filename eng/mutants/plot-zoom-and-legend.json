@@ -347,8 +347,8 @@
     {
       "id": "KZ7",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "if (!added || moved > 0.0) _window.ClearHistory();",
-      "new": "_window.ClearHistory();",
+      "old": "        if (!added)\n        {\n            _window.ClearHistory();\n            _readoutSeriesId = null;\n        }",
+      "new": "        {\n            _window.ClearHistory();\n            _readoutSeriesId = null;\n        }",
       "args": [
         "-class",
         "TmDq.App.Tests.PhasedArrayImportTests"
@@ -359,8 +359,8 @@
     {
       "id": "KZ8",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "if (!added || moved > 0.0) _window.ClearHistory();",
-      "new": "if (!added) _window.ClearHistory();",
+      "old": "        ShiftTimes(by);\n        _window.ClearHistory();\n    }",
+      "new": "        ShiftTimes(by);\n    }",
       "args": [
         "-class",
         "TmDq.App.Tests.PhasedArrayImportTests"
@@ -371,8 +371,8 @@
     {
       "id": "KZ9",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        if (!added) _readoutSeriesId = null;",
-      "new": "        _readoutSeriesId = null;",
+      "old": "        if (!added)\n        {\n            _window.ClearHistory();\n            _readoutSeriesId = null;\n        }",
+      "new": "        if (!added)\n        {\n            _window.ClearHistory();\n        }\n        _readoutSeriesId = null;",
       "args": [
         "-class",
         "TmDq.App.Tests.PhasedArrayImportTests"
@@ -411,8 +411,8 @@
     {
       "id": "RF3",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n        OnPropertyChanged(nameof(HasData));",
-      "new": "        PlotColors.Assign(_series, _lockColors);\n        OnPropertyChanged(nameof(HasData));",
+      "old": "        RecolorAll();\n        OnPropertyChanged(nameof(HasData));",
+      "new": "        _lockColors.Clear();\n        PlotColors.Assign(_series, _lockColors);\n        OnPropertyChanged(nameof(HasData));",
       "args": [
         "-stopOnFail",
         "-class",

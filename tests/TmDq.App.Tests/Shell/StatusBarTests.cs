@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -34,12 +33,7 @@ public class StatusBarTests
         "001:23:59:59.000,90.000000,0.000000\r\n" +
         "002:00:00:01.000,95.000000,1.000000\r\n";
 
-    private static string TempCsv(string name = "")
-    {
-        string path = TempFiles.NewPath("statusbar", name + ".csv");
-        File.WriteAllText(path, Csv, new UTF8Encoding(false));
-        return path;
-    }
+    private static string TempCsv(string name = "") => TempFiles.WriteText("statusbar", name + ".csv", Csv);
 
     private static (MainWindow Window, MainWindowViewModel Vm) Show()
     {

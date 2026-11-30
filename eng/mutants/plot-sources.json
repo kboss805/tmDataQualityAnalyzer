@@ -218,20 +218,11 @@
     {
       "id": "CV1",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "plot.Series.Where(s => s.IsLeftAxis)\r\n                     .GroupBy(s => (Source: s.SourceId, Stream: s.StreamOrder))",
-      "new": "plot.Series.Where(s => s.IsLeftAxis)\r\n                     .GroupBy(s => (Source: 0, Stream: s.StreamOrder))",
+      "old": "plot.Series.Where(where).GroupBy(s => s.StreamId).OrderBy(g => place[g.Key.Source])",
+      "new": "plot.Series.Where(where).GroupBy(s => (Source: 0, Stream: s.StreamOrder)).OrderBy(g => place[g.Key.Source])",
       "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
       "expect": "caught",
-      "note": "two recordings' CH 5 are one Frame Sync Lock row, which renames and recolors the first recording's only"
-    },
-    {
-      "id": "CV2",
-      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "plot.Series.Where(s => s.Metric == MetricType.Snr)\r\n                     .GroupBy(s => (Source: s.SourceId, Stream: s.StreamOrder))",
-      "new": "plot.Series.Where(s => s.Metric == MetricType.Snr)\r\n                     .GroupBy(s => (Source: 0, Stream: s.StreamOrder))",
-      "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
-      "expect": "caught",
-      "note": "two recordings' CH 40 are one SNR group, its receivers mixed"
+      "note": "two recordings' CH 5 and CH 40 are one group: a Frame Sync Lock row renames and recolors the first recording's only, an SNR group mixes its receivers"
     },
     {
       "id": "CV3",
@@ -245,7 +236,7 @@
     {
       "id": "CV4",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "selected.GetValueOrDefault((s.SourceId, s.StreamOrder), true)",
+      "old": "selected.GetValueOrDefault(s.StreamId, true)",
       "new": "selected.GetValueOrDefault((0, s.StreamOrder), true)",
       "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
       "expect": "caught",
@@ -491,6 +482,162 @@
       ],
       "expect": "caught",
       "note": "an imported series is given a job sequence"
+    },
+    {
+      "id": "ID1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "internal (int Source, int Stream) StreamId => (SourceId, StreamOrder);",
+      "new": "internal (int Source, int Stream) StreamId => (0, StreamOrder);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests",
+        "-class",
+        "TmDq.App.Tests.PlotSourcesTests"
+      ],
+      "expect": "caught",
+      "note": "a stream is told by its channel alone: two recordings' CH 5 are one stream"
+    },
+    {
+      "id": "ID2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "internal (int Source, int Stream, int Receiver) ReceiverId => (SourceId, StreamOrder, ReceiverIndex);",
+      "new": "internal (int Source, int Stream, int Receiver) ReceiverId => (SourceId, 0, ReceiverIndex);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver is told by its number alone: the same number in another stream is the same receiver"
+    },
+    {
+      "id": "MZ1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        ShiftTimes(by);\n        _window.ClearHistory();\n    }",
+      "new": "        _window.ClearHistory();\n    }",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "moving elapsed zero earlier leaves what is shown where it was"
+    },
+    {
+      "id": "RA1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        _lockColors.Clear();\n        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n    }",
+      "new": "        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n    }",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.AutoColorTests",
+        "-class",
+        "TmDq.App.Tests.PlotTests"
+      ],
+      "expect": "caught",
+      "note": "giving every series its first colors again keeps the Frame Sync Lock colors already given, so a stream keeps its old hue"
+    },
+    {
+      "id": "LB1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "string[] letters = phasedArray ? PolarizationPrefixes : ChannelPrefixes;",
+      "new": "string[] letters = ChannelPrefixes;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "an antenna's polarizations are lettered as a receiver's channels"
+    },
+    {
+      "id": "PC1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "public static string PcmChannelTag(int streamOrder) => PcmChannelLabel(streamOrder).Replace(\" \", string.Empty, StringComparison.Ordinal);",
+      "new": "public static string PcmChannelTag(int streamOrder) => PcmChannelLabel(streamOrder);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the legend spells a stream with a space, \"CH 40 L_RCVR1\""
+    },
+    {
+      "id": "PC2",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "public string Label => _recording + PlotViewModel.PcmChannelLabel(Order);",
+      "new": "public string Label => _recording + PlotViewModel.PcmChannelTag(Order);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the dialog spells a Frame Sync Lock stream without the space, \"CH5\""
+    },
+    {
+      "id": "GN1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "public const string GapNotice = \"They will share one time axis with a large gap between them.\";",
+      "new": "public const string GapNotice = \"They share an axis.\";",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.TemplateBatchTests"
+      ],
+      "expect": "caught",
+      "note": "the gap notice reads differently from what the log has always said"
+    },
+    {
+      "id": "SL1",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "private string SourceLabelFor(string fileName, bool joins) => joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);",
+      "new": "private string SourceLabelFor(string fileName, bool joins) => joins && fileName.Length < 0 ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "a file that joins the plot is listed under the name of one already there"
+    },
+    {
+      "id": "AC1",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "        if (await _prompts.PickColorAsync(initial) is Color picked) apply(picked);",
+      "new": "        if (await _prompts.PickColorAsync(initial) is Color picked) _ = picked;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a color chosen is not given to the row or the receiver"
+    },
+    {
+      "id": "AC2",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "        if (await _prompts.PickColorAsync(initial) is Color picked) apply(picked);",
+      "new": "        if (await _prompts.PickColorAsync(initial) is Color) apply(initial);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the color the row or receiver is given is the one it had, not the one chosen"
+    },
+    {
+      "id": "LK1",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "SelectNoneLockCommand = new RelayCommand(() => SetAllLock(false));",
+      "new": "SelectNoneLockCommand = new RelayCommand(() => SetAllLock(true));",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "Select None checks every Frame Sync Lock stream"
     }
   ]
 }

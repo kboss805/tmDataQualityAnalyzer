@@ -310,6 +310,20 @@ public sealed class CustomizeViewStateTests
     }
 
     [Fact]
+    public void ASeriesIsRenamedTrimmedAndAnEmptyNameIsRefusedWhoeverAsks()
+    {
+        // One guard where a series is renamed, so that Customize View's emptied box and a template look that holds no name (one
+        // written without the key reads as "") both keep the name the series had: a series with no name has no CSV header.
+        PlotViewModel plot = Mixed();
+        string before = plot.SeriesById(2)!.Name;
+        plot.RenameSeries(2, "   ");
+        plot.RenameSeries(2, string.Empty);
+        Assert.Equal(before, plot.SeriesById(2)!.Name);
+        plot.RenameSeries(2, "  Five  ");
+        Assert.Equal(new[] { "Five", "Five" }, new[] { plot.SeriesById(2)!.Name, plot.SeriesById(3)!.Name });   // and its missed frames
+    }
+
+    [Fact]
     public void AFrameSyncStreamGivenAnEmptyNameKeepsItsNameAndANameIsTrimmed()
     {
         // A name box emptied (or only spaces) changes nothing, since a series with no name has no CSV header, and a name is given

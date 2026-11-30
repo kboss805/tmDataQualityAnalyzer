@@ -373,12 +373,7 @@ public sealed class ExportImportTests
 
     // ---- the plot's CSV, both ways ------------------------------------------------------------------------------------
 
-    private static string WriteCsv(string text)
-    {
-        string path = TempPath(".csv");
-        File.WriteAllText(path, text, new UTF8Encoding(false));
-        return path;
-    }
+    private static string WriteCsv(string text) => TempFiles.WriteText("export", ".csv", text);
 
     private static string HeaderOf(string path) => TempFiles.ReadAllText(path).Split('\n')[0].TrimEnd('\r');
 

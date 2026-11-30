@@ -62,6 +62,18 @@ public sealed class PlotSeries
     public int StreamSequence { get; init; }
     public int SourceId { get; init; }
 
+    /// <summary>The stream a series belongs to on the plot: its recording and its PCM channel, so that two recordings' CH 1 are two
+    /// streams.</summary>
+    internal (int Source, int Stream) StreamId => (SourceId, StreamOrder);
+
+    /// <summary>The receiver (or an antenna's channel) a series belongs to: its stream and its receiver index, the group Customize View
+    /// names and colors as one.</summary>
+    internal (int Source, int Stream, int Receiver) ReceiverId => (SourceId, StreamOrder, ReceiverIndex);
+
+    /// <summary>Whether the series is a Receiver SNR receiver's, as a recording or an SNR CSV has them: SNR, and not a phased array
+    /// antenna's (whose series are named for their stream and polarization).</summary>
+    internal bool IsReceiverSnr => Metric == MetricType.Snr && !IsPhasedArray;
+
     /// <summary>The name a recording's receiver was given in Customize View, in place of "RCVR&lt;n&gt;" in the legend; null until it is
     /// given one. Kept apart from <see cref="Name"/>: the CSV column's name is what the file reads back by (its <c>_RCVR&lt;n&gt;</c>),
     /// so a receiver's name is the plot's and the dialog's only, as an antenna's stream names are.</summary>

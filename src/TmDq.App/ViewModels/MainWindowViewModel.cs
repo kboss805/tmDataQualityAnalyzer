@@ -109,7 +109,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         // words.
         Plot.NonOverlappingSource += (_, _) => Log.Warning(
             "The most recently added source's recording time ('" + _lastRunFile + "') does not overlap the data already loaded. " +
-            "They will share one time axis with a large gap between them.");
+            PlotViewModel.GapNotice);
         Plot.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PlotViewModel.HasData)) ExportCommand.NotifyCanExecuteChanged();
@@ -333,7 +333,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             bool joins = Plot.HasData;
             if (!joins) ClearRun();
             NativeCore.EnsureLoaded();
-            if (await Plot.LoadCsvAsync(path, joins ? UniqueSourceLabel(BaseName(name)) : BaseName(name), add: joins) == CsvLoad.Loaded)
+            if (await Plot.LoadCsvAsync(path, SourceLabelFor(name, joins), add: joins) == CsvLoad.Loaded)
             {
                 _shell.AddRecentFile(path);
                 if (!joins) Plot.Title = BaseName(name);
@@ -608,7 +608,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             // The recording, as a template is captured from it, named in the Plot File selector.
             var processed = new ProcessedSource(request.SourceId, path, choice.TimeChannelIndex, request.SwapBytes, choice.Rows);
             SetSources(keep ? _sources.Append(processed).ToList() : new[] { processed });
-            Plot.SetSourceLabel(request.SourceId, keep ? UniqueSourceLabel(BaseName(name)) : BaseName(name));
+            Plot.SetSourceLabel(request.SourceId, SourceLabelFor(name, keep));
             Report(Describe(name, outcome), outcome.Errors.Count == 0 ? LogLevel.Success : LogLevel.Warning);
             Log.Success("Processing complete — results plotted from memory.");
         }
@@ -717,6 +717,10 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// <summary>A recording's name for Plot File and Remove File, made different from every one the plot already holds, for a
     /// recording added a second time (or two of one name from different folders): "name (2)", "name (3)".</summary>
     private string UniqueSourceLabel(string label) => UniqueName(label, Plot.SourceList().Select(s => s.Label).ToHashSet());
+
+    /// <summary>A file's name in Plot File and Remove File: its name up to its first dot, and, when the file joins what the plot holds
+    /// (<paramref name="joins"/>), made different from the recordings already there.</summary>
+    private string SourceLabelFor(string fileName, bool joins) => joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);
 
     /// <summary><paramref name="name"/> if <paramref name="taken"/> does not hold it (by the set's own comparison), else the first
     /// of "name (2)", "name (3)"... that it does not.</summary>

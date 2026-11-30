@@ -37,7 +37,7 @@
     {
       "id": "I5",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "Label = s.IsPhasedArray ? PlotViewModel.PolarizationLabel(s.ChannelIndex) : PlotViewModel.ChannelLabel(s.ChannelIndex);",
+      "old": "Label = PlotViewModel.ChannelLabel(s.ChannelIndex, s.IsPhasedArray);",
       "new": "Label = PlotViewModel.ChannelLabel(s.ChannelIndex);",
       "expect": "caught",
       "note": "an antenna's polarizations read L, R and C"
@@ -53,7 +53,7 @@
     {
       "id": "I7",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "if (s.Metric != MetricType.Snr || s.IsPhasedArray) return s.Name;",
+      "old": "if (!s.IsReceiverSnr) return s.Name;",
       "new": "if (s.Metric != MetricType.Snr) return s.Name;",
       "expect": "caught",
       "note": "the legend names an antenna's series as a receiver's"
@@ -109,8 +109,8 @@
     {
       "id": "R6",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
-      "new": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder) continue;",
+      "old": "if (s.Metric != MetricType.Snr || s.ReceiverId != (sourceId, streamOrder, receiverIndex)) continue;",
+      "new": "if (s.Metric != MetricType.Snr || (s.SourceId, s.StreamOrder) != (sourceId, streamOrder)) continue;",
       "expect": "caught",
       "note": "renaming one antenna stream renames every stream of its unit"
     },
@@ -139,22 +139,10 @@
       "note": "the legend ignores a receiver's name"
     },
     {
-      "id": "R10",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
-      "new": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder) continue;",
-      "args": [
-        "-class",
-        "TmDq.App.Tests.CustomizeViewStateTests"
-      ],
-      "expect": "caught",
-      "note": "a receiver's name goes to every receiver of its stream"
-    },
-    {
       "id": "R11",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
-      "new": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.ReceiverIndex != receiverIndex) continue;",
+      "old": "if (s.Metric != MetricType.Snr || s.ReceiverId != (sourceId, streamOrder, receiverIndex)) continue;",
+      "new": "if (s.Metric != MetricType.Snr || (s.SourceId, s.ReceiverIndex) != (sourceId, receiverIndex)) continue;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
