@@ -303,6 +303,10 @@ public sealed class CustomizeViewStateTests
         again.Apply();
         Assert.Equal("CH40 C_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(10)!));
         Assert.Equal(names, plot.Series.Select(s => s.Name));
+        // The same typed the way the legend spells it, with no space.
+        plot.RenameReceiver(0, 40, 1, "Pod A");
+        plot.RenameReceiver(0, 40, 1, "RCVR1");
+        Assert.Equal("CH40 C_RCVR1", PlotViewModel.LegendLabel(plot.SeriesById(10)!));
     }
 
     [Fact]

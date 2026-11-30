@@ -45,8 +45,8 @@
     {
       "id": "I6",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "{(phasedArray ? \"Stream\" : \"RCVR\")} {index}",
-      "new": "{(phasedArray ? \"RCVR\" : \"RCVR\")} {index}",
+      "old": "phasedArray ? string.Create(CultureInfo.InvariantCulture, $\"Stream {index}\") : PlotViewModel.ReceiverLabel(index);",
+      "new": "PlotViewModel.ReceiverLabel(index);",
       "expect": "caught",
       "note": "an antenna's streams read as receivers"
     },
@@ -165,8 +165,8 @@
     {
       "id": "R12",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "own.Replace(\" \", string.Empty, StringComparison.Ordinal) ? null : given;",
-      "new": "own.Replace(\" \", string.Empty, StringComparison.Ordinal) ? given : given;",
+      "old": "string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
+      "new": "string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? given : given;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -389,6 +389,54 @@
       ],
       "expect": "caught",
       "note": "the warning about a log that does not overlap does not say which file"
+    },
+    {
+      "id": "R31",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "{ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}",
+      "new": "{ChannelLabel(s.ChannelIndex)}_{ReceiverLabel(s.ReceiverIndex)}",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the legend spells an unnamed receiver with a space, \"CH40 L_RCVR 1\""
+    },
+    {
+      "id": "R32",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
+      "new": "given == ReceiverLabel(receiverIndex) ? null : given;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver given back its own name, typed without the space, keeps the name it had"
+    },
+    {
+      "id": "R33",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
+      "new": "given == ReceiverTag(receiverIndex) ? null : given;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver given back its own name, typed with the space, keeps the name it had"
+    },
+    {
+      "id": "R34",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": ": PlotViewModel.ReceiverLabel(index);",
+      "new": ": PlotViewModel.ReceiverTag(index);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the dialog labels a receiver \"RCVR1\", as the legend does, not \"RCVR 1\""
     }
   ]
 }

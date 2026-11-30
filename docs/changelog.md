@@ -120,6 +120,14 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   lists are regenerated, and nothing said so. A comment in each case and a sentence in the guide's FrameProcessor suite entry
   now do. Comments and prose only; the native tests are unchanged (579 passed, 1 skipped).
 
+- **A receiver's own name, "RCVR n", is built in one place.** Found by the sweep after v3.6.1 and approved by the user: the legend
+  wrote `RCVR1` (no space, as the CSV columns do), Customize View wrote `RCVR 1`, and `RenameReceiver` built both itself to tell
+  a receiver given its own name back. `PlotViewModel.ReceiverLabel` ("RCVR 1") and `ReceiverTag` ("RCVR1", derived from it) now
+  are the one source, used by `LegendLabel`, `ReceiverGroup.LabelOf` and `RenameReceiver`; what the screen shows does not change.
+  **Checked:** `AReceiverOfAnSnrFileIsNamedOnItsOwnAndOnlyTheLegendCarriesTheName` now also gives a name back typed without the
+  space; mutants R31 to R34 in `phased-array-import.json` (the legend spelled with a space; the reset missing either spelling;
+  the dialog without the space) added, R12 and I6 re-anchored: all CAUGHT. No baseline moved.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

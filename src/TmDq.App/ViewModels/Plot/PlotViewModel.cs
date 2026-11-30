@@ -843,8 +843,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (s.Metric != MetricType.Snr || s.IsPhasedArray) return s.Name;   // an antenna's series are named for their stream and polarization
         if (s.ReceiverName is { } named) return named + " " + ChannelLabel(s.ChannelIndex);
         string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) : string.Create(CultureInfo.InvariantCulture, $"CH{s.StreamOrder}");
-        return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_RCVR{s.ReceiverIndex}");
+        return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}");
     }
+
+    /// <summary>A receiver by its own name as Customize View shows it before the receiver is given one: "RCVR 1".</summary>
+    public static string ReceiverLabel(int receiverIndex) => string.Create(CultureInfo.InvariantCulture, $"RCVR {receiverIndex}");
+
+    /// <summary>The same as a legend row and the CSV columns spell it, with no space ("RCVR1", as in "CH26 L_RCVR1").</summary>
+    public static string ReceiverTag(int receiverIndex) => ReceiverLabel(receiverIndex).Replace(" ", string.Empty, StringComparison.Ordinal);
 
     /// <summary>A series as the readout and the Readout menu name it: its own name, and a receiver given a name by its legend row
     /// ("Pod A L"), so the name given is the one read wherever the plot names the series.</summary>
@@ -927,8 +933,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     {
         string given = name.Trim();
         if (given.Length == 0) return;
-        string own = string.Create(CultureInfo.InvariantCulture, $"RCVR {receiverIndex}");
-        string? kept = given == own || given == own.Replace(" ", string.Empty, StringComparison.Ordinal) ? null : given;
+        string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;
         foreach (PlotSeries s in _series)
         {
             if (s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;

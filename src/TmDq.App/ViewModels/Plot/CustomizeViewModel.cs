@@ -296,7 +296,7 @@ public sealed class ReceiverGroup : ObservableObject
     public string Label => LabelOf(Index, IsPhasedArray);
 
     private static string LabelOf(int index, bool phasedArray) =>
-        string.Create(CultureInfo.InvariantCulture, $"{(phasedArray ? "Stream" : "RCVR")} {index}");
+        phasedArray ? string.Create(CultureInfo.InvariantCulture, $"Stream {index}") : PlotViewModel.ReceiverLabel(index);
 
     /// <summary>The name in the box beside the group's color, an antenna's stream (its H, V and C together) and a receiver (its L,
     /// R and C) alike: the one it has, or what has been typed; what OK gives the group when changed.</summary>
