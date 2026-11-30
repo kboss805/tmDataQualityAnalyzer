@@ -12,6 +12,14 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The manual says a template carries a receiver's name.** Found by the pre-release manual deep dive (cut-release Step 0): the
+  template change above (a template keeps the names receivers were given) left three sentences saying a template carries "names
+  and colors" and nothing of receivers: the walkthrough's "rename or recolor series" paragraph, its "Reuse the template's saved
+  series names and colors" option, and the Customize View recolor figure's caption (`eng/embed_manual_images.py`). Each now says a
+  receiver's name goes with the template too. Prose only; the fresh render of every figure matched the committed ones (the 12
+  antialiased pixels at `walk-cust-02-snr-tree`'s checkbox edge, a level or two apart, are the known noise), so none is stale.
+  No baseline moved.
+
 - **Customize View's Stream name box is removed, and a receiver and an antenna's stream are renamed by one piece of code.**
   Asked for by the user: with a name box beside every receiver (v3.6.1), the box that renamed the whole Receiver SNR stream had
   no use left, and the dialog's code should be the same for a traditional receiver log and a phased array antenna's. **Removed:**
