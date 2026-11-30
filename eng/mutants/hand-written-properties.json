@@ -184,7 +184,7 @@
     {
       "id": "C1",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "        PickColorCommand = new AsyncRelayCommand(PickColorAsync);\n",
+      "old": "        PickColorCommand = new AsyncRelayCommand(() => _owner.AskColorAsync(Color, picked => Color = picked));\n",
       "new": "        PickColorCommand = new AsyncRelayCommand(() => Task.CompletedTask);\n",
       "args": [
         "-stopOnFail",
@@ -226,8 +226,8 @@
     {
       "id": "C3",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "        PickColorCommand = new AsyncRelayCommand(PickColorAsync, () => Channels.Count > 0);",
-      "new": "        PickColorCommand = new AsyncRelayCommand(() => Task.CompletedTask, () => Channels.Count > 0);",
+      "old": "PickColorCommand = new AsyncRelayCommand(() => Channels[0].Owner.AskColorAsync(Color, SetColor), () => Channels.Count > 0);",
+      "new": "PickColorCommand = new AsyncRelayCommand(() => Task.CompletedTask, () => Channels.Count > 0);",
       "args": [
         "-stopOnFail",
         "-class",
@@ -270,27 +270,27 @@
     },
     {
       "id": "SA11",
-      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "                if (name.Length > 0) _plot.RenameSeries(id, name);",
-      "new": "                _plot.RenameSeries(id, name);",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (trimmed.Length == 0) return;\n        PlotSeries? s = _series.Find(x => x.Id == id);",
+      "new": "        PlotSeries? s = _series.Find(x => x.Id == id);",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
       ],
       "expect": "caught",
-      "note": "an emptied Frame Sync name box gives the stream's series an empty name"
+      "note": "an emptied name box, or a template look with no name, gives a series an empty name"
     },
     {
       "id": "SA12",
-      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "            string name = row.Name.Trim();",
-      "new": "            string name = row.Name;",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        string trimmed = name.Trim();\n        if (trimmed.Length == 0) return;\n        PlotSeries? s = _series.Find(x => x.Id == id);",
+      "new": "        string trimmed = name;\n        if (trimmed.Length == 0) return;\n        PlotSeries? s = _series.Find(x => x.Id == id);",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
       ],
       "expect": "caught",
-      "note": "a Frame Sync stream's name is given with its spaces, and one of spaces only renames it"
+      "note": "a series' name is given with its spaces, and one of spaces only renames it"
     },
     {
       "id": "SA13",

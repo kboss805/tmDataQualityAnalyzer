@@ -38,7 +38,7 @@
     {
       "id": "V5",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "GroupBy(s => (s.SourceId, s.StreamOrder, s.ReceiverIndex))",
+      "old": "GroupBy(s => s.ReceiverId)",
       "new": "GroupBy(s => (0, 0, s.ReceiverIndex))",
       "expect": "caught",
       "note": "receivers of different streams with the same number are one group"

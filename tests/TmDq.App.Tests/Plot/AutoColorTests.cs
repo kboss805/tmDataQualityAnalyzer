@@ -22,7 +22,7 @@ public sealed class AutoColorTests
 {
     public AutoColorTests() => NativeCore.EnsureLoaded();
 
-    private static string Rgb(Color c) => $"{c.R},{c.G},{c.B}";
+    private static string RgbText(Color c) => $"{c.R},{c.G},{c.B}";
 
     // ---- the hues --------------------------------------------------------------------------------------------------
 
@@ -34,7 +34,7 @@ public sealed class AutoColorTests
         {
             "204,0,0", "70,160,255", "10,100,50", "120,40,190", "130,170,20", "255,140,0", "210,30,140",
             "30,90,220", "0,140,120", "160,80,20", "240,80,120", "0,170,200", "20,150,60", "70,50,200",
-        }, PlotColors.AutoColorHues.Select(Rgb));
+        }, PlotColors.AutoColorHues.Select(RgbText));
         Assert.Equal(PlotColors.StreamHues.Count - 1, PlotColors.AutoColorHues.Distinct().Count());
         Assert.DoesNotContain(PlotColors.AutoColorExcluded, PlotColors.AutoColorHues);
         Assert.Contains(PlotColors.AutoColorExcluded, PlotColors.StreamHues);   // the one left out is the palette's gold
@@ -58,7 +58,7 @@ public sealed class AutoColorTests
             for (int later = k + 1; later < order.Count; later++)
             {
                 Assert.True(Least(order[k]) >= Least(order[later]),
-                            $"hue {k} ({Rgb(order[k])}) is nearer those before it than hue {later} ({Rgb(order[later])})");
+                            $"hue {k} ({RgbText(order[k])}) is nearer those before it than hue {later} ({RgbText(order[later])})");
                 if (Least(order[k]) == Least(order[later])) Assert.True(pool.IndexOf(order[k]) < pool.IndexOf(order[later]));
             }
         }
@@ -77,8 +77,8 @@ public sealed class AutoColorTests
         Assert.Equal(2.0, least);
         foreach (Color hue in PlotColors.AutoColorHues)
         {
-            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Light.Background) >= least, Rgb(hue) + " on the light theme");
-            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Dark.Background) >= least, Rgb(hue) + " on the dark theme");
+            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Light.Background) >= least, RgbText(hue) + " on the light theme");
+            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Dark.Background) >= least, RgbText(hue) + " on the dark theme");
             Assert.Equal(hue, ChartPalette.Light.SeriesColor(hue));   // drawn as given, not darkened
         }
         Assert.True(ChartPalette.Contrast(PlotColors.AutoColorExcluded, ChartPalette.Light.Background) < least);
@@ -267,5 +267,26 @@ public sealed class AutoColorTests
                                                                      s.X, s.Y, s.ReceiverIndex, s.ChannelIndex, s.SourceId)));
         Assert.Equal(fresh.Series.Select(s => (s.Id, s.Color, s.Dotted, s.Strong)), plot.Series.Select(s => (s.Id, s.Color, s.Dotted, s.Strong)));
         Assert.Equal(PlotColors.StreamHues[0], ColorOf(plot, 0));   // Ch 6, the first lock stream
+    }
+
+    [Fact]
+    public void ResetColorsBeginsTheLockColorsAgainEvenForAStreamWhoseNeighborWasRemoved()
+    {
+        // Two recordings' lock streams take the first two hues; with the first removed, the second still has its second hue and the
+        // plot still remembers it. Reset Colors gives "the color a plot of these series is first given": the first hue, not the memory.
+        double[] x = { 0.0, 1.0 };
+        var plot = new PlotViewModel();
+        plot.SetSeries(new[]
+        {
+            PlotFixtures.Make(0, "Ch 5", MetricType.FrameSyncLock, 5, 0, x, x, source: 0),
+            PlotFixtures.Make(1, "Ch 6", MetricType.FrameSyncLock, 6, 1, x, x, source: 1),
+        });
+        Assert.Equal(PlotColors.StreamHues[1], plot.SeriesById(1)!.Color);
+        Assert.True(plot.RemoveSource(0));
+        Assert.Equal(PlotColors.StreamHues[1], plot.SeriesById(1)!.Color);   // removing a recording recolors nothing
+
+        plot.ResetColors();
+
+        Assert.Equal(PlotColors.StreamHues[0], plot.SeriesById(1)!.Color);
     }
 }

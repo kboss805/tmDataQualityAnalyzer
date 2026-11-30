@@ -26,6 +26,15 @@ internal static class TempFiles
     public static string NewPath(string stem, string suffix = "") =>
         Path.Combine(Path.GetTempPath(), "tmdq-" + stem + "-" + Guid.NewGuid().ToString("N") + suffix);
 
+    /// <summary>A new path (<see cref="NewPath"/>) with <paramref name="text"/> written to it as UTF-8 without a byte order mark: a
+    /// small input file (a CSV) a test reads. The caller deletes it.</summary>
+    public static string WriteText(string stem, string suffix, string text)
+    {
+        string path = NewPath(stem, suffix);
+        File.WriteAllText(path, text, new System.Text.UTF8Encoding(false));
+        return path;
+    }
+
     /// <summary>Deletes a file, as File.Delete does (a file that does not exist is not an error).</summary>
     public static void Delete(string path) => Delete(path, Window);
 

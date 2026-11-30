@@ -159,7 +159,7 @@ public sealed class PhasedArrayImportTests
         // The legend names the series for their stream and polarization, not as a receiver's CH, RCVR and L, R, C.
         Assert.Equal("Stream 1 H", PlotViewModel.LegendLabel(vm.Plot.Series[0]));
         Assert.Equal("Stream 30 C", PlotViewModel.LegendLabel(vm.Plot.Series[^1]));
-        Assert.Equal(new[] { "H", "V", "C", "4" }, Enumerable.Range(0, 4).Select(PlotViewModel.PolarizationLabel));
+        Assert.Equal(new[] { "H", "V", "C", "4" }, Enumerable.Range(0, 4).Select(i => PlotViewModel.ChannelLabel(i, phasedArray: true)));
 
     }
 
@@ -297,20 +297,10 @@ public sealed class PhasedArrayImportTests
         return path;
     }
 
-    private static string WriteOwnExport()
-    {
-        string path = TempFiles.NewPath("ours-export", ".csv");
-        File.WriteAllText(path, "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n120:00:00:00.000,5\r\n");
-        return path;
-    }
+    private static string WriteOwnExport() => TempFiles.WriteText("ours-export", ".csv", "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n120:00:00:00.000,5\r\n");
 
     /// <summary>A file that is neither layout: a CSV, but no one's this application reads.</summary>
-    private static string WriteNeither()
-    {
-        string path = TempFiles.NewPath("neither", ".csv");
-        File.WriteAllText(path, "Date, Value\r\n2026-11-13, 5\r\n");
-        return path;
-    }
+    private static string WriteNeither() => TempFiles.WriteText("neither", ".csv", "Date, Value\r\n2026-11-13, 5\r\n");
 
     /// <summary>A window, and what its plot warned of.</summary>
     private static (MainWindowViewModel Vm, List<string> Warnings) NewWindow()

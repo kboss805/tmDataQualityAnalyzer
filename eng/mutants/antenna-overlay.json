@@ -53,8 +53,8 @@
     {
       "id": "O7",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "ShiftTimes(-start);",
-      "new": "ShiftTimes(start);",
+      "old": "MoveZeroEarlier(-start);",
+      "new": "MoveZeroEarlier(start);",
       "expect": "caught",
       "note": "what was shown moves the wrong way for a log that starts earlier"
     },
@@ -126,8 +126,8 @@
     {
       "id": "O16",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "joins ? UniqueSourceLabel(BaseName(name)) : BaseName(name)",
-      "new": "BaseName(name)",
+      "old": "SourceLabelFor(name, joins), add: joins",
+      "new": "SourceLabelFor(name, false), add: joins",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
       "note": "a file imported again is listed under the name of the first"
@@ -207,8 +207,8 @@
     {
       "id": "O25",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "            _window.ClearHistory();\n        }\n\n        List<PlotSeries> added;",
-      "new": "        }\n\n        List<PlotSeries> added;",
+      "old": "        if (shift > 0.0) MoveZeroEarlier(shift);",
+      "new": "        if (shift > 0.0) ShiftTimes(shift);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.OpenStacksTests"],
       "expect": "caught",
       "note": "a recording that starts earlier shifts every series and leaves Zoom Back in the old seconds"

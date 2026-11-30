@@ -10,6 +10,40 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **The duplication the sweep after v3.6.1 found is folded.** The user asked for the remaining duplication cleanups (the series builder and "RCVR n" went out in v3.7.0).
+  Each fold was read against its partner first, and a fold that would have changed what two paths do was left and is named below.
+  **Folded:** (1) *What a series belongs to*, said four ways in two files, is `PlotSeries.StreamId` (recording and channel),
+  `ReceiverId` (and the receiver) and `IsReceiverSnr` (SNR and not an antenna's): `ShowOnlyTheCombinedChannels`, `SetLockAxisView`,
+  `IsSibling`, `LegendLabel`, `RenameReceiver` and Customize View's grouping use them. (2) *The dialog's constructor*: the two
+  stream loops' grouping and ordering is one local `StreamsOf`, the SNR loop takes its first series once, `SelectAllLock` and
+  `SelectNoneLock` are `SetAllLock(bool)` as the SNR pair already was, and asking for a color and giving it to the row or the receiver is
+  `CustomizeViewModel.AskColorAsync(initial, apply)`. (3) *Twin endings*: `RecolorAll` is what `SetSeries` and `ResetColors` both ended
+  with, and `MoveZeroEarlier(by)` is a run's and an import's "elapsed zero moved" (the shift, then forgetting the zoom history), so an
+  import clears the history at the shift and `ShowCsv`'s later condition is only `!added`. (4) *Channel letters*: `ChannelLabel(index,
+  phasedArray)` replaces it and `PolarizationLabel` (one switch, one fallback), and "CH n" is `PcmChannelLabel` in the dialog and
+  `PcmChannelTag` ("CH26", no space) in the legend, as "RCVR n" is. (5) *One guard where a series is renamed*: `RenameSeries` trims the
+  name and ignores an empty one, so Customize View's emptied box and a template look that holds no name (a look written without the
+  key reads as "") keep the name the series had. **This is the one behavior change in the PR**: a template's name is now trimmed and
+  an empty one no longer blanks a series (it gave a series with no CSV header). (6) *The gap notice* every warning ends with is
+  `PlotViewModel.GapNotice`, and *a file's name on the plot* is `SourceLabelFor(name, joins)` (a run's and an import's). (7) *Tests*:
+  `TempFiles.WriteText` is the four helpers that wrote a small CSV, and `AutoColorTests.Rgb` (a color as text) is `RgbText`, since
+  `PlotTests.Rgb` parses text into a color.
+  **Left, and why:** the run's `TimeBase.Overlaps` and the import's own overlap test are the same rule in two coordinates (absolute
+  seconds, and elapsed seconds, since an import has a clock and no absolute time), so one predicate would be two; Customize View's
+  `Foreground` and swatch `Background` bindings stay written where they are used (the swatch's own comment says why: the two rows have
+  two data types, which a style's setter cannot bind compiled); the tests' two `Export(PlotChart)` renderers differ in size and in what
+  they assert, and the three `Show()` helpers return different things; the sweep's behavior differences between a run and an import
+  (the source label of a multi-source CSV, the replace branch of `ShowCsv` against `Clear()`, case-sensitive label uniqueness, batch
+  against run source ids) are a decision for the user, not a cleanup. **Checked:** every changed mutant re-anchored and CAUGHT (O7, O16,
+  O25, V5, C1, C3, SA11, SA12, I5, I7, R6, R11, CV1, CV4, KZ7, KZ8, KZ9, RF3, A8; R10 and CV2 were the same text as R6 and CV1 once
+  folded and are deleted), and new mutants for each fold (`plot-sources.json`: ID1, ID2, MZ1, RA1, LB1, PC1, PC2, GN1, SL1, AC1, AC2, LK1).
+  **RA1 survived** (a `RecolorAll` that does not begin the Frame Sync Lock colors again), since nothing removed a recording and then
+  reset, so `AutoColorTests.ResetColorsBeginsTheLockColorsAgainEvenForAStreamWhoseNeighborWasRemoved` is added and
+  `CustomizeViewStateTests.ASeriesIsRenamedTrimmedAndAnEmptyNameIsRefusedWhoeverAsks` for the guard. **Baseline moved:** the app suite is
+  two tests more, 951 passed / 0 failed, `Total: 985` with the 34 not run.
+
 ### v3.7.0 — One name per receiver: the Stream name box is gone, a receiver's name reads everywhere and travels in a template
 
 The release after v3.6.1, made of what the sweep after it found and the user decided: Customize View's Stream name box removed, since every

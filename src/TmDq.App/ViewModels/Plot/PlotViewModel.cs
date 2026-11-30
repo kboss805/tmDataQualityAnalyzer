@@ -40,7 +40,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public const double MinZoomSpanSeconds = 1e-6;
     public const double KeyPanFraction = 0.10, KeyZoomFactor = 0.80, WheelZoomFactor = 0.85;
     public const double MissedFramesOverrideMax = 10000000.0, SnrOverrideLimit = 999.0;
+
+    /// <summary>What the log says, after the file that does not overlap the plot, of what happens to it (a recording's warning and an
+    /// import's both end with it).</summary>
+    public const string GapNotice = "They will share one time axis with a large gap between them.";
+    // A channel's letters: a receiver's L, R and C, an antenna's H, V and C (the third is PlotColors.CombinedChannelIndex in both).
     private static readonly string[] ChannelPrefixes = { "L", "R", "C" };
+    private static readonly string[] PolarizationPrefixes = { "H", "V", "C" };
 
     private readonly List<PlotSeries> _series = new();
     // The Frame Sync Lock color each stream order was given (PlotColors.Assign): kept until the plot starts again, so a stream
@@ -149,12 +155,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         }
 
         double shift = _timeBase.Adopt(times[0], hadSeries);
-        if (shift > 0.0)
-        {
-            ShiftTimes(shift);
-            // The history holds views in the old elapsed seconds, now `shift` too early: Zoom Back would land off by that much.
-            _window.ClearHistory();
-        }
+        if (shift > 0.0) MoveZeroEarlier(shift);
 
         List<PlotSeries> added;
         using (SeriesSet set = result.BuildSeries(_timeBase.Info.BaseAbsSeconds))
@@ -198,9 +199,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _nextId = _series.Count == 0 ? 0 : _series.Max(s => s.Id) + 1;
         _window.ShowSpan(SpanOf(_series));
         _window.ClearHistory();
-        _lockColors.Clear();
-        PlotColors.Assign(_series, _lockColors);
-        CommitAppearance();
+        RecolorAll();
         OnPropertyChanged(nameof(HasData));
     }
 
@@ -301,13 +300,12 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             if (start > end || start + data.XMax < 0.0)
             {
                 // The file named, as a recording that does not overlap is (MainWindowViewModel: NonOverlappingSource).
-                Warning?.Invoke(this, "The log's recording time ('" + fileName + "') does not overlap the data already shown. " +
-                                      "They will share one time axis with a large gap between them.");
+                Warning?.Invoke(this, "The log's recording time ('" + fileName + "') does not overlap the data already shown. " + GapNotice);
             }
             if (start < 0.0)
             {
                 moved = -start;
-                ShiftTimes(-start);
+                MoveZeroEarlier(-start);
                 // The base moves earlier by the same seconds, so a recording added next is placed against the log's clock.
                 if (!_clockOnly) _timeBase.Adopt(_timeBase.Info.BaseAbsSeconds + start, hasSeries: true);
                 _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);
@@ -343,10 +341,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             _clockOnly = true;   // the file has a clock and no absolute time
         }
         // Added beside what was shown, the zoom history and the readout's pin are kept, as a run's are (AddStream): the series the
-        // pin names are still there, and the history is cleared only when elapsed zero moved, which leaves its views `moved` too early.
-        // A file that replaces the plot leaves nothing for either to refer to.
-        if (!added || moved > 0.0) _window.ClearHistory();
-        if (!added) _readoutSeriesId = null;
+        // pin names are still there, and the history is cleared only when elapsed zero moved (MoveZeroEarlier). A file that replaces
+        // the plot leaves nothing for either to refer to.
+        if (!added)
+        {
+            _window.ClearHistory();
+            _readoutSeriesId = null;
+        }
         List<PlotSeries> imported = PlotCsv.Series(data, _lockAxisView, ref _nextId, kind, sourceId, startAt, sourceMap);
         ShowOnlyTheCombinedChannels(imported);   // as a run's are: the rest are a click away in Customize View
         _series.AddRange(imported);
@@ -527,7 +528,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public static void ShowOnlyTheCombinedChannels(IEnumerable<PlotSeries> series)
     {
         foreach (IGrouping<(int Source, int Stream, int Receiver), PlotSeries> group in
-                 series.Where(s => s.Metric == MetricType.Snr).GroupBy(s => (s.SourceId, s.StreamOrder, s.ReceiverIndex)))
+                 series.Where(s => s.Metric == MetricType.Snr).GroupBy(s => s.ReceiverId))
         {
             if (!group.Any(s => s.ChannelIndex == PlotColors.CombinedChannelIndex)) continue;
             foreach (PlotSeries s in group) s.Visible = s.ChannelIndex == PlotColors.CombinedChannelIndex;
@@ -669,9 +670,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         // By recording and stream: two recordings' CH 1 are two streams, each shown or hidden on its own.
         var selected = new Dictionary<(int Source, int Stream), bool>();
         foreach (PlotSeries s in _series)
-            if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[(s.SourceId, s.StreamOrder)] = s.Visible;
+            if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[s.StreamId] = s.Visible;
         foreach (PlotSeries s in _series)
-            if (s.IsLeftAxis) s.Visible = ShownInView(s.Metric, view) && selected.GetValueOrDefault((s.SourceId, s.StreamOrder), true);
+            if (s.IsLeftAxis) s.Visible = ShownInView(s.Metric, view) && selected.GetValueOrDefault(s.StreamId, true);
         SeriesChanged?.Invoke(this, EventArgs.Empty);
         RangesChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(LockAxisView));
@@ -825,9 +826,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// "Pod A L", as an antenna's stream given one reads "Pod A H".</summary>
     public static string LegendLabel(PlotSeries s)
     {
-        if (s.Metric != MetricType.Snr || s.IsPhasedArray) return s.Name;   // an antenna's series are named for their stream and polarization
+        if (!s.IsReceiverSnr) return s.Name;   // an antenna's series are named for their stream and polarization
         if (s.ReceiverName is { } named) return named + " " + ChannelLabel(s.ChannelIndex);
-        string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) : string.Create(CultureInfo.InvariantCulture, $"CH{s.StreamOrder}");
+        string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) : PcmChannelTag(s.StreamOrder);
         return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}");
     }
 
@@ -873,34 +874,35 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         return space > 0 ? rest[..space] : rest;
     }
 
-    /// <summary>A phased array antenna's polarization letter as Customize View shows it: H, V or C (US10.0), the file's own
-    /// language and not a receiver's L, R and C.</summary>
-    public static string PolarizationLabel(int channelIndex) => channelIndex switch
+    /// <summary>A channel's letter as Customize View shows it: a receiver's L, R or C, or, for <paramref name="phasedArray"/>, a phased
+    /// array antenna's polarization H, V or C (US10.0), the file's own language; else its number from 1.</summary>
+    public static string ChannelLabel(int channelIndex, bool phasedArray = false)
     {
-        0 => "H",
-        1 => "V",
-        2 => "C",
-        _ => (channelIndex + 1).ToString(CultureInfo.InvariantCulture),
-    };
+        string[] letters = phasedArray ? PolarizationPrefixes : ChannelPrefixes;
+        return channelIndex >= 0 && channelIndex < letters.Length ? letters[channelIndex] : (channelIndex + 1).ToString(CultureInfo.InvariantCulture);
+    }
 
-    /// <summary>A channel's letter as Customize View shows it: L, R or C, else its number from 1.</summary>
-    public static string ChannelLabel(int channelIndex) =>
-        channelIndex >= 0 && channelIndex < ChannelPrefixes.Length
-            ? ChannelPrefixes[channelIndex]
-            : (channelIndex + 1).ToString(CultureInfo.InvariantCulture);
+    /// <summary>A stream by its PCM channel as Customize View lists it: "CH 26".</summary>
+    public static string PcmChannelLabel(int streamOrder) => string.Create(CultureInfo.InvariantCulture, $"CH {streamOrder}");
+
+    /// <summary>The same as a legend row spells it, with no space ("CH26", as in "CH26 L_RCVR1").</summary>
+    public static string PcmChannelTag(int streamOrder) => PcmChannelLabel(streamOrder).Replace(" ", string.Empty, StringComparison.Ordinal);
 
     // ---- appearance, from Customize View ------------------------------------------------------------------------
 
-    /// <summary>Renames a series; a Frame Sync Lock stream's lock and missed-frames series are renamed together, so the
-    /// name survives a switch of the view. Nothing for an id that is gone.</summary>
+    /// <summary>Renames a series to <paramref name="name"/>, trimmed; a Frame Sync Lock stream's lock and missed-frames series are
+    /// renamed together, so the name survives a switch of the view. Nothing for an id that is gone, or for an empty name: a series
+    /// with no name has no CSV header (Customize View's emptied box, and a template look that holds none, keep the name it had).</summary>
     public void RenameSeries(int id, string name)
     {
+        string trimmed = name.Trim();
+        if (trimmed.Length == 0) return;
         PlotSeries? s = _series.Find(x => x.Id == id);
         if (s is null) return;
-        s.Name = name;
+        s.Name = trimmed;
         if (s.IsLeftAxis)
             foreach (PlotSeries sibling in _series)
-                if (IsSibling(s, sibling)) sibling.Name = name;
+                if (IsSibling(s, sibling)) sibling.Name = trimmed;
     }
 
     /// <summary>
@@ -921,7 +923,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;
         foreach (PlotSeries s in _series)
         {
-            if (s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;
+            if (s.Metric != MetricType.Snr || s.ReceiverId != (sourceId, streamOrder, receiverIndex)) continue;
             if (!s.IsPhasedArray) s.ReceiverName = kept;
             else if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;
         }
@@ -939,7 +941,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (!s.IsPhasedArray) return null;
         bool severalUnits = _series.Where(x => x.IsPhasedArray && x.SourceId == s.SourceId).Select(x => x.StreamLabel).Distinct().Skip(1).Any();
         string lead = severalUnits ? s.StreamLabel + " " : string.Empty;
-        string polarization = " " + PolarizationLabel(s.ChannelIndex);
+        string polarization = " " + ChannelLabel(s.ChannelIndex, phasedArray: true);
         string name = s.Name;
         if (name.Length <= lead.Length + polarization.Length || !name.StartsWith(lead, StringComparison.Ordinal) ||
             !name.EndsWith(polarization, StringComparison.Ordinal)) return null;
@@ -1004,6 +1006,12 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public void ResetColors()
     {
         if (_series.Count == 0) return;
+        RecolorAll();
+    }
+
+    // Every series given the color a plot of them is first given, the Frame Sync Lock colors begun again, and one refresh.
+    private void RecolorAll()
+    {
         _lockColors.Clear();
         PlotColors.Assign(_series, _lockColors);
         CommitAppearance();
@@ -1028,6 +1036,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public PlotSeries? SeriesById(int id) => _series.Find(x => x.Id == id);
 
+    // Elapsed zero is `by` seconds earlier on the clock: every series moves that far later, and the zoom history, whose views are in the
+    // old elapsed seconds and so `by` too early, is forgotten (Zoom Back would land off by that much).
+    private void MoveZeroEarlier(double by)
+    {
+        ShiftTimes(by);
+        _window.ClearHistory();
+    }
+
     // Every series moved by `by` seconds, each sample array once (series can share one), and the chart told.
     private void ShiftTimes(double by)
     {
@@ -1037,8 +1053,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     private static bool IsSibling(PlotSeries of, PlotSeries candidate) =>
-        candidate.IsLeftAxis && candidate.StreamLabel == of.StreamLabel && candidate.StreamOrder == of.StreamOrder &&
-        candidate.SourceId == of.SourceId;
+        candidate.IsLeftAxis && candidate.StreamLabel == of.StreamLabel && candidate.StreamId == of.StreamId;
 
     public void Dispose() => _timeBase?.Dispose();
 }

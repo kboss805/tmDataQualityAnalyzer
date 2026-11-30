@@ -95,8 +95,8 @@
     {
       "id": "A8",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "keep ? UniqueSourceLabel(BaseName(name)) : BaseName(name));",
-      "new": "BaseName(name));",
+      "old": "SourceLabelFor(name, keep));",
+      "new": "SourceLabelFor(name, false));",
       "expect": "caught",
       "note": "two recordings of one name cannot be told apart in Plot File and Remove File"
     },
