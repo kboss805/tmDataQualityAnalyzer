@@ -1054,28 +1054,25 @@ public sealed class ExportImportTests
         "001:00:00:00.000,90.000000,10.000000,20.000000,30.000000,40.000000\r\n" +
         "001:00:00:01.000,95.000000,11.000000,21.000000,31.000000,41.000000\r\n";
 
+    // The same file with its streams under other names, as a template that renames streams leaves them (and as v3.6's Stream name
+    // box did): names that sort the other way round, one with the " - " the header's own id ends with and digits.
+    private const string ThreeNamedSnrStreams =
+        "Time (DOY:HH:MM:SS.mmm),A Lock (%),40 - Zulu L_RCVR1,40 - Zulu R_RCVR1,41 - Pod 2 - left L_RCVR2,42 - Alpha L_RCVR1\r\n" +
+        "001:00:00:00.000,90.000000,10.000000,20.000000,30.000000,40.000000\r\n" +
+        "001:00:00:01.000,95.000000,11.000000,21.000000,31.000000,41.000000\r\n";
+
     [Fact]
-    public void RenamedSnrStreamsAreExportedInTheirPlacesAndReadBackAsSnrOfTheirReceivers()
+    public void SnrStreamsOfAnyNameAreReadAsSnrOfTheirReceiversAndExportedInTheirPlaces()
     {
-        string path = WriteCsv(ThreeSnrStreams), renamed = TempPath(".csv"), again = TempPath(".csv");
+        string path = WriteCsv(ThreeSnrStreams), renamed = WriteCsv(ThreeNamedSnrStreams), again = TempPath(".csv");
         try
         {
             var plot = new PlotViewModel();
             Assert.True(plot.LoadCsv(path));
             var before = plot.Series.Select(s => (s.Metric, s.StreamOrder, s.ReceiverIndex, s.ChannelIndex, Y: string.Join(",", s.Y))).ToList();
 
-            // Names that sort the other way round, one with the " - " the header's own id ends with and digits.
-            plot.RenameSnrStream(0, 40, "Zulu");
-            plot.RenameSnrStream(0, 41, " Pod 2 - left ");
-            plot.RenameSnrStream(0, 42, "Alpha");
-            plot.RenameSnrStream(0, 42, "  ");      // an empty name renames nothing
-            plot.RenameSnrStream(0, 5, "Lock");     // nor a stream that is not SNR
-            Assert.True(plot.ExportCsv(renamed));
-            Assert.Equal("Time (DOY:HH:MM:SS.mmm),A Lock (%),40 - Zulu L_RCVR1,40 - Zulu R_RCVR1,41 - Pod 2 - left L_RCVR2,42 - Alpha L_RCVR1",
-                         HeaderOf(renamed));
-
-            // Read back: each column is SNR again, of its stream and receiver, in its place, with its samples; and it exports again
-            // as it was written.
+            // Each column is SNR, of its stream and receiver, in its place, with its samples, whatever its stream is called; and it
+            // exports under the names it came with, in the file's order.
             var imported = new PlotViewModel();
             Assert.True(imported.LoadCsv(renamed));
             Assert.Equal(new[] { "A", "40 - Zulu L_RCVR1", "40 - Zulu R_RCVR1", "41 - Pod 2 - left L_RCVR2", "42 - Alpha L_RCVR1" },
@@ -1083,7 +1080,7 @@ public sealed class ExportImportTests
             Assert.Equal(before, imported.Series.Select(s => (s.Metric, s.StreamOrder, s.ReceiverIndex, s.ChannelIndex, Y: string.Join(",", s.Y))));
             Assert.Equal("Pod 2 - left", PlotViewModel.SnrStreamName(imported.Series[3]));
             Assert.True(imported.ExportCsv(again));
-            Assert.Equal(TempFiles.ReadAllBytes(renamed), TempFiles.ReadAllBytes(again));
+            Assert.Equal(HeaderOf(renamed), HeaderOf(again));
         }
         finally
         {

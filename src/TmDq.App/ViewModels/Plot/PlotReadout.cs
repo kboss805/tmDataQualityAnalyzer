@@ -71,7 +71,7 @@ internal static class PlotReadout
             MetricType.AccumulatedMissedFrames => " frames",
             _ => " dB",
         };
-        return $"{found.Name}{(pinned ? "  (pinned)" : "")}\n{formatTime(bestX)}\n" +
+        return $"{PlotViewModel.ReadoutName(found)}{(pinned ? "  (pinned)" : "")}\n{formatTime(bestX)}\n" +
                bestY.ToString("F2", CultureInfo.InvariantCulture) + unit;
     }
 

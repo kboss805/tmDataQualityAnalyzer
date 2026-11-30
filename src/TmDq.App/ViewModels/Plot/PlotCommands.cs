@@ -349,7 +349,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         {
             readout.Add(("Nearest series (automatic)", null, _plot.ReadoutSeriesId is null));
             foreach (PlotSeries s in _plot.Series)
-                if (_plot.EffectiveVisible(s)) readout.Add((s.Name, s.Id, _plot.ReadoutSeriesId == s.Id));
+                if (_plot.EffectiveVisible(s)) readout.Add((PlotViewModel.ReadoutName(s), s.Id, _plot.ReadoutSeriesId == s.Id));
         }
         if (Sync(ref _readoutChoices, readout, PinReadoutCommand)) OnPropertyChanged(nameof(ReadoutChoices));
     }

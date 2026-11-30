@@ -74,7 +74,6 @@ uint64_t firstBitPastWindow(double window_end, uint64_t from, uint64_t limit, co
 uint64_t bitAt(const uint8_t* data, uint64_t pos)
 {
     constexpr unsigned kLastBitOfByte = 7;
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     return (data[pos >> 3] >> (kLastBitOfByte - (pos & kLastBitOfByte))) & 1u;
 }
 
@@ -83,18 +82,15 @@ uint64_t bitAt(const uint8_t* data, uint64_t pos)
 uint64_t bitsBefore(const uint8_t* data, uint64_t end)
 {
     const uint64_t first = end - 64;
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     const uint8_t* p = data + (first >> 3);
     uint64_t v = 0;
     for (int i = 0; i < 8; i++)
     {
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         v = (v << 8) | p[i];
     }
     const unsigned shift = static_cast<unsigned>(first & 7);
     if (shift != 0)
     {
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         v = (v << shift) | (static_cast<uint64_t>(p[8]) >> (8 - shift));
     }
     return v;
@@ -123,7 +119,6 @@ uint64_t countSyncMatches(const uint8_t* data, uint64_t from, uint64_t count, ui
     }
     for (; pos + 8 <= end; pos += 8)
     {
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         w = (w << 8) | data[pos >> 3];
         found += ((w & mask) == pat ? 1u : 0u)
                + (((w >> 1) & mask) == pat ? 1u : 0u)
@@ -159,7 +154,6 @@ void FrameProcessor::derandomizeBitstream(uint8_t* data, uint64_t total_bits, ui
         uint32_t byte_idx = static_cast<uint32_t>(i >> 3);
         uint8_t bit_idx = static_cast<uint8_t>(7 - (i & 7));
 
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         int in_bit  = (data[byte_idx] >> bit_idx) & 1;
         int lfsr_out_bit = ((lfsr >> kTap1) & 1) ^ ((lfsr >> kTap2) & 1);
         int descrambled_bit = in_bit ^ lfsr_out_bit;
@@ -167,12 +161,10 @@ void FrameProcessor::derandomizeBitstream(uint8_t* data, uint64_t total_bits, ui
 
         if (descrambled_bit != 0)
         {
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
             data[byte_idx] |= static_cast<uint8_t>(1 << bit_idx);
         }
         else
         {
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
             data[byte_idx] &= static_cast<uint8_t>(~(1 << bit_idx));
         }
     }
@@ -182,7 +174,6 @@ void FrameProcessor::invertBits(uint8_t* data, uint32_t length)
 {
     for (uint32_t i = 0; i < length; i++)
     {
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         data[i] = ~data[i];
     }
 }

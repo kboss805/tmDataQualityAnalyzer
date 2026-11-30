@@ -1908,7 +1908,8 @@ TEST_CASE("FrameProcessor: the scan's output on random synthetic streams is what
 {
     // Pinned from the scan before it was rewritten for speed (the per-bit loop, with a time check on every bit): the
     // rewrite must give these exact numbers, so a stream's every window, lock percentage and averaged word is the same
-    // to the last bit. Regenerate (print the hashes) only for a change that is MEANT to move the scan's output.
+    // to the last bit. Regenerate (print the hashes) only for a change that is MEANT to move the scan's output: with the
+    // environment variable TMDQ_PRINT_SCAN_PINS set, this case prints a new kPinned list in place of checking against this one.
     constexpr uint64_t kPinned[] = {
         0xAF3E2E5F53E3ACBBull,
         0xCE19E4A19C34C217ull,
@@ -2001,7 +2002,7 @@ TEST_CASE("FrameProcessor: the scan's output on long synthetic streams is what i
 {
     // The same, for streams long enough to hold lock across many frames (see scenarioHash's "large"): the scan
     // that skips through a frame it is locked on must give exactly what the one that read every bit gave. Pinned from
-    // the scan before it learned to skip.
+    // the scan before it learned to skip. TMDQ_PRINT_SCAN_PINS prints a new list in place of checking, as for the case above.
     constexpr uint64_t kPinned[] = {
         0xE1EEEDDB3E0CAFD5ull,
         0xE699F3635F4E0619ull,

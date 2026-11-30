@@ -93,10 +93,9 @@ void Ch10PacketReader::setEvents(std::shared_ptr<ProcessingEvents> events)
 void ChannelInfo::PcmAttributesDeleter::operator()(SuPcmF1_Attributes* attributes) const
 {
     FreeOutputBuffers_PcmF1(attributes);
-    delete attributes; // NOLINT(cppcoreguidelines-owning-memory): the one place these are given back
+    delete attributes; // the one place these are given back
 }
 
-// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 EnI106Status Ch10PacketReader::assembleAttributesFromTMATS(SuTmatsInfo* tmats_info,
                                                            std::map<int, ChannelInfo>& channel_info)
 {
@@ -178,7 +177,6 @@ bool Ch10PacketReader::readPacket(std::uint32_t min_data_length)
 //                              PREPARE                                        //
 ////////////////////////////////////////////////////////////////////////////////
 
-// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 bool Ch10PacketReader::prepare(const std::filesystem::path& filename,
                                int time_channel_id,
                                std::vector<ProcessingParams*>& params_list,
@@ -331,7 +329,6 @@ void Ch10PacketReader::postSentinels()
     }
 }
 
-// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void Ch10PacketReader::run()
 {
     m_report.log("Reading Chapter 10 file...");
@@ -391,7 +388,6 @@ void Ch10PacketReader::run()
                 break;
             }
             enI106_Decode_TimeF1(&m_header, m_buffer.data(), &m_irig_time);
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
             enI106_SetRelTime(m_file_handle, &m_irig_time, m_header.aubyRefTime);
 
             double pkt_time = static_cast<double>(m_irig_time.ulSecs) +
@@ -428,14 +424,12 @@ void Ch10PacketReader::run()
             {
                 continue;
             }
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
             const uint8_t* raw_data = m_buffer.data() + data_offset;
             uint32_t raw_len = m_header.ulDataLen - data_offset;
 
             // Convert this packet's base time to absolute seconds using the
             // current (latest) time sync state.
             int64_t pkt_base_rel = 0;
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
             vTimeArray2LLInt(m_header.aubyRefTime, &pkt_base_rel);
             enI106_RelInt2IrigTime(m_file_handle, pkt_base_rel, &m_irig_time);
             double base_abs_seconds = static_cast<double>(m_irig_time.ulSecs) +

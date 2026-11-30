@@ -886,6 +886,13 @@ public sealed class ChartViewTests
         await Choose(Item(readout, "Nearest series (automatic)"));
         Assert.Null(plot.ReadoutSeriesId);
 
+        // A receiver given a name is listed by it, as its legend row is, and is named back for the rest of this test.
+        string own = plot.Series[2].Name;
+        plot.RenameReceiver(0, 40, 1, "Pod A"); plot.CommitAppearance();
+        Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5", "Pod A L" }, Headers(Item(Menus.Open(s.View), "Readout")));
+        plot.RenameReceiver(0, 40, 1, "RCVR 1"); plot.CommitAppearance();
+        Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5", own }, Headers(Item(Menus.Open(s.View), "Readout")));
+
         // A pin to a series since hidden is dropped when the menu opens, so it opens with automatic chosen.
         plot.ReadoutSeriesId = 2;
         plot.SetSeriesVisibleQuiet(2, false); plot.CommitAppearance();

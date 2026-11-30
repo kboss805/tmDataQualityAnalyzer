@@ -96,6 +96,22 @@ public sealed class TemplateTests : IDisposable
         Assert.Empty(Load(Fixture("empty.json")).Entries);
     }
 
+    [Fact]
+    public void AReceiversNameIsKeptInATemplateAndLeftOutWhereThereIsNone()
+    {
+        var looks = new[]
+        {
+            new SeriesAppearance(MetricType.Snr, 1, 0, "Left", Colors.Navy, "Pod \"A\" Ω"),
+            new SeriesAppearance(MetricType.Snr, 2, 0, "Other", Colors.Red),
+        };
+        string path = Path.Combine(_dir, "named.json");
+        TemplateFile.Write(path, new ProcessingTemplate("v", "n", 0, false, new[] { new TemplateEntry(new StreamSetup { PcmChannelId = 26, Label = "Rx" }, looks) }));
+
+        // Read back as written; and the key is in the file once, for the receiver that has a name.
+        Assert.Equal(looks, Load(path).Entries[0].Appearance);
+        Assert.Equal(2, File.ReadAllText(path).Split("\"receiverName\"").Length);
+    }
+
     [Theory]
     [InlineData("prn-sample.json")]
     [InlineData("calibrated.json")]
@@ -266,6 +282,7 @@ public sealed class TemplateTests : IDisposable
         });
         plot.RecolorSeries(0, Colors.Teal);
         plot.RenameSeries(3, "Two right");
+        plot.RenameReceiver(1, 26, 2, " Pod A ");   // the receiver's name, which the legend reads: kept with the look
         var rows = new[]
         {
             new StreamSetup { PcmChannelId = 13, Label = "Ch 13", Process = true },
@@ -281,7 +298,8 @@ public sealed class TemplateTests : IDisposable
             new SeriesAppearance(MetricType.AccumulatedMissedFrames, 0, 0, "Ch 13", Colors.Teal),
         }, t.Entries[0].Appearance);
         Assert.Empty(t.Entries[1].Appearance);
-        Assert.Equal(new[] { new SeriesAppearance(MetricType.Snr, 2, 1, "Two right", plot.SeriesById(3)!.Color) }, t.Entries[2].Appearance);
+        Assert.Equal(new[] { new SeriesAppearance(MetricType.Snr, 2, 1, "Two right", plot.SeriesById(3)!.Color, "Pod A") }, t.Entries[2].Appearance);
+        Assert.All(t.Entries[0].Appearance, look => Assert.Null(look.ReceiverName));
     }
 
     [Fact]
@@ -305,8 +323,8 @@ public sealed class TemplateTests : IDisposable
             new TemplateEntry(new StreamSetup { PcmChannelId = 26, Label = "Rx" },
                               new[]
                               {
-                                  new SeriesAppearance(MetricType.Snr, 1, 0, "Left", Colors.Navy),
-                                  new SeriesAppearance(MetricType.Snr, 9, 9, "Nowhere", Colors.Red),   // no such series
+                                  new SeriesAppearance(MetricType.Snr, 1, 0, "Left", Colors.Navy, "Pod A"),
+                                  new SeriesAppearance(MetricType.Snr, 9, 9, "Nowhere", Colors.Red, "Lost"),   // no such series
                               }),
         });
         int refreshes = 0;
@@ -318,6 +336,9 @@ public sealed class TemplateTests : IDisposable
         Assert.Equal(("Left", Colors.Navy), (plot.SeriesById(2)!.Name, plot.SeriesById(2)!.Color));
         Assert.Equal(before3, plot.SeriesById(3)!.Color);   // the other channel
         Assert.Equal(("Rx", before4), (plot.SeriesById(4)!.Name, plot.SeriesById(4)!.Color));   // the other receiver
+        // The receiver's name goes to the receiver, so to both its channels, and the legend reads it; the other receiver has none.
+        Assert.Equal(new[] { "Pod A L", "Pod A R" }, new[] { 2, 3 }.Select(id => PlotViewModel.LegendLabel(plot.SeriesById(id)!)));
+        Assert.Null(plot.SeriesById(4)!.ReceiverName);
 
         // Put back on the second recording, a look goes on its series, not the first recording's.
         PlotTemplates.ApplyAppearance(new ProcessingTemplate("v", "n", 0, true, new[]

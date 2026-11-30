@@ -457,6 +457,8 @@ public sealed class PlotTests
         plot.ReadoutSeriesId = null;
         plot.SetSeriesVisibleQuiet(0, false); plot.CommitAppearance();
         Assert.Equal($"SNR 1\n{time12}\n31.25 dB", plot.Readout(11.0, 110, Pixel));             // a hidden series says nothing
+        plot.RenameReceiver(0, 2, 1, "Pod A");                                                    // a receiver given a name is read by it,
+        Assert.Equal($"Pod A L\n{time12}\n31.25 dB", plot.Readout(11.0, 110, Pixel));            // as its legend row is
         plot.SetSeries(new[] { PlotFixtures.Missed(0, "M", 1, 0, new[] { 0.0, 1.0 }, new[] { 0.0, 3.0 }) });
         Assert.Equal($"M\n{plot.FormatTime(1.0)}\n3.00 frames", plot.Readout(1.0, 10, Pixel));
         Assert.Null(new PlotViewModel().Readout(0, 0, Pixel));

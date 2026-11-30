@@ -69,7 +69,7 @@ public sealed class CustomizeViewModel : ObservableObject
                 .ToList();
             // The receivers in two columns, the first taking the odd one.
             int split = (receivers.Count + 1) / 2;
-            // A recording's stream by its TMATS title, or the name it was given; an antenna's by its unit.
+            // A recording's stream by its TMATS title, or the name a template gave it; an antenna's by its unit.
             PlotSeries first = stream.First();
             string label = !phasedArray && PlotViewModel.IsSnrStreamRenamed(first)
                 ? PlotViewModel.SnrStreamName(first)
@@ -78,8 +78,7 @@ public sealed class CustomizeViewModel : ObservableObject
                 ? label is { Length: > 0 } unit ? unit : "Phased array antenna"
                 : string.Create(CultureInfo.InvariantCulture, $"CH {stream.Key.Stream} — {label}"));
             SnrStreams.Add(new SnrStreamGroup(streamLabel, receivers.Take(split).ToList(), receivers.Skip(split).ToList(),
-                                              stream.Key.Source, stream.Key.Stream, phasedArray ? label : PlotViewModel.SnrStreamName(first),
-                                              canRename: !phasedArray));
+                                              stream.Key.Source, stream.Key.Stream));
         }
         _selectedSnrStream = SnrStreams.FirstOrDefault();
     }
@@ -167,7 +166,7 @@ public sealed class CustomizeViewModel : ObservableObject
             _plot.SetSeriesVisibleQuiet(ch.SeriesId, ch.IsChecked);
 
         // Every series of the row, which are its recording's stream's only (its lock and its missed frames). The name trimmed,
-        // as an SNR stream's is, and an emptied box keeps the name it had: a series with no name has no CSV header.
+        // and an emptied box keeps the name it had: a series with no name has no CSV header.
         foreach (LockStreamRow row in LockRows)
         {
             string name = row.Name.Trim();
@@ -177,16 +176,10 @@ public sealed class CustomizeViewModel : ObservableObject
                 _plot.RecolorSeries(id, row.Color);
             }
         }
+        // The groups one by one, a recording's receivers and an antenna's streams alike; the stream itself keeps its name.
         foreach (SnrStreamGroup stream in SnrStreams)
-        {
-            if (stream.IsRenamed) _plot.RenameSnrStream(stream.SourceId, stream.StreamOrder, stream.Name);
-            // The receivers one by one: an antenna's streams (its unit keeps its name), a recording's receivers.
             foreach (ReceiverGroup receiver in stream.Receivers.Where(r => r.IsRenamed))
-            {
-                if (receiver.IsPhasedArray) _plot.RenameAntennaStream(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);
-                else _plot.RenameReceiver(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);
-            }
-        }
+                _plot.RenameReceiver(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);
         foreach (ReceiverGroup receiver in SnrStreams.SelectMany(s => s.Receivers))
         {
             if (receiver.PendingColor is null) continue;
@@ -242,42 +235,18 @@ public sealed class LockStreamRow : ObservableObject
     }
 }
 
-/// <summary>What Customize View lets be renamed in a name box: what the name was, what it is now, and whether OK should apply it.
-/// A Receiver SNR stream and a phased array antenna's stream are both this.</summary>
-public abstract class RenameableGroup : ObservableObject
-{
-    private readonly string _originalName;
-    private string _name;
-
-    private protected RenameableGroup(string name)
-    {
-        _originalName = name;
-        _name = name;
-    }
-
-    /// <summary>Whether this kind of group can be renamed at all.</summary>
-    public abstract bool CanRename { get; }
-
-    /// <summary>The name: what it was made with, or what has been typed; what OK gives the group when changed.</summary>
-    public string Name { get => _name; set => SetProperty(ref _name, value); }
-
-    /// <summary>Whether OK renames the group: it can be, and its name, trimmed, is another and not empty.</summary>
-    public bool IsRenamed => CanRename && Name.Trim() is { Length: > 0 } given && given != _originalName;
-}
-
-/// <summary>One Receiver SNR stream in the SNR tab: its name, which a recording's stream may be given, and its receivers in two
-/// columns.</summary>
-public sealed class SnrStreamGroup : RenameableGroup
+/// <summary>One Receiver SNR stream in the SNR tab, of a recording, an SNR CSV or a phased array antenna's log (US10.0): its
+/// label in the stream list and its receivers in two columns. The stream keeps its name; its receivers are named.</summary>
+public sealed class SnrStreamGroup
 {
     internal SnrStreamGroup(string label, IReadOnlyList<ReceiverGroup> left, IReadOnlyList<ReceiverGroup> right,
-                            int sourceId, int streamOrder, string name, bool canRename) : base(name)
+                            int sourceId, int streamOrder)
     {
         Label = label;
         LeftReceivers = left;
         RightReceivers = right;
         SourceId = sourceId;
         StreamOrder = streamOrder;
-        CanRename = canRename;
     }
 
     public string Label { get; }
@@ -286,10 +255,6 @@ public sealed class SnrStreamGroup : RenameableGroup
 
     /// <summary>The stream's PCM channel id: which of its recording's streams it is.</summary>
     public int StreamOrder { get; }
-
-    /// <summary>Whether the stream can be renamed: a recording's can; an antenna's (US10.0) is named for its unit. Its name is the
-    /// TMATS title until it is given another.</summary>
-    public override bool CanRename { get; }
 
     public IReadOnlyList<ReceiverGroup> LeftReceivers { get; }
 
@@ -301,17 +266,20 @@ public sealed class SnrStreamGroup : RenameableGroup
 }
 
 /// <summary>A receiver's group: a box for all its channels (partly checked when only some are), collapsed at first, its
-/// color, which its channels follow, and its name.</summary>
-public sealed class ReceiverGroup : RenameableGroup
+/// color, which its channels follow, and its name, in the box beside its color. A phased array antenna's stream (US10.0) is the
+/// same group, with the same boxes, read in its log's words ("Stream n", and H, V and C).</summary>
+public sealed class ReceiverGroup : ObservableObject
 {
+    private readonly string _originalName;
+    private string _name;
     private bool _isExpanded;
 
     /// <param name="name">An antenna stream's name as its series carry it (<see cref="PlotViewModel.AntennaStreamName"/>), or the
     /// name a recording's receiver was given (<see cref="PlotSeries.ReceiverName"/>); empty for a receiver with none, which
     /// shows its label.</param>
     internal ReceiverGroup(int index, IReadOnlyList<ChannelItem> channels, bool phasedArray, string name)
-        : base(name.Length > 0 ? name : LabelOf(index, phasedArray))
     {
+        _originalName = _name = name.Length > 0 ? name : LabelOf(index, phasedArray);
         Index = index;
         Channels = channels;
         IsPhasedArray = phasedArray;
@@ -328,17 +296,19 @@ public sealed class ReceiverGroup : RenameableGroup
     public string Label => LabelOf(Index, IsPhasedArray);
 
     private static string LabelOf(int index, bool phasedArray) =>
-        string.Create(CultureInfo.InvariantCulture, $"{(phasedArray ? "Stream" : "RCVR")} {index}");
+        phasedArray ? string.Create(CultureInfo.InvariantCulture, $"Stream {index}") : PlotViewModel.ReceiverLabel(index);
 
-    /// <summary>Whether the group can be renamed: every one can, in the box beside its color, an antenna's stream (its H, V and C
-    /// together) and a receiver (its L, R and C) alike. A receiver's name is the legend's: its series' names, the CSV columns, are
-    /// what a file reads back by, and are not changed.</summary>
-    public override bool CanRename => true;
+    /// <summary>The name in the box beside the group's color, an antenna's stream (its H, V and C together) and a receiver (its L,
+    /// R and C) alike: the one it has, or what has been typed; what OK gives the group when changed.</summary>
+    public string Name { get => _name; set => SetProperty(ref _name, value); }
+
+    /// <summary>Whether OK renames the group: its name, trimmed, is another and not empty.</summary>
+    public bool IsRenamed => Name.Trim() is { Length: > 0 } given && given != _originalName;
 
     /// <summary>What the name box's tip says it renames.</summary>
     public string RenameTip => IsPhasedArray
         ? "Rename this stream (its H, V and C series)"
-        : "Rename this receiver (its L, R and C series): the legend uses the name";
+        : "Rename this receiver (its L, R and C series): the legend and the readout use the name";
 
     public IReadOnlyList<ChannelItem> Channels { get; }
 

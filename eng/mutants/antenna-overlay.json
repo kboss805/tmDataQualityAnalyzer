@@ -109,16 +109,16 @@
     {
       "id": "O14",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
-      "old": "SourceId = sourceId ?? (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId),",
-      "new": "SourceId = (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId),",
+      "old": "sourceId ?? (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId),",
+      "new": "(sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId),",
       "expect": "caught",
       "note": "the log's series keep the file's source number"
     },
     {
       "id": "O15",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
-      "old": "SourceId = sourceId ?? (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId),",
-      "new": "SourceId = sourceId ?? c.SourceId,",
+      "old": "sourceId ?? (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId),",
+      "new": "sourceId ?? c.SourceId,",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
       "note": "an export added to a plot keeps the numbers its file gave its recordings, which may be ones already there"

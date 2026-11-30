@@ -10,6 +10,34 @@ public sealed class PlotSeries
     private string _name = string.Empty;
     private string? _originalName;
 
+    /// <summary>
+    /// A series as a run (<see cref="PlotViewModel.AddStream"/>) or an import (<see cref="PlotCsv.Series"/>) makes one: the one
+    /// place a new field is given its value, so that a series from either is made alike. What the two differ in is what they pass:
+    /// a run's series are never a phased array's and have a stream sequence, an import's have none and share a time array only
+    /// when the file does (<paramref name="sortedX"/> is worked out once for the array the caller shares).
+    /// </summary>
+    internal static PlotSeries Create(int id, string name, string streamLabel, MetricType metric, int receiverIndex, int channelIndex,
+                                      int streamOrder, int streamSequence, int sourceId, bool phasedArray, double[] x, double[] y,
+                                      double yMin, double yMax, bool sortedX, bool visible) => new()
+    {
+        Id = id,
+        Name = name,
+        StreamLabel = streamLabel,
+        Metric = metric,
+        ReceiverIndex = receiverIndex,
+        ChannelIndex = channelIndex,
+        StreamOrder = streamOrder,
+        StreamSequence = streamSequence,
+        SourceId = sourceId,
+        IsPhasedArray = phasedArray,
+        X = x,
+        Y = y,
+        YMin = yMin,
+        YMax = yMax,
+        SortedX = sortedX,
+        Visible = visible,
+    };
+
     public required int Id { get; init; }
 
     /// <summary>The series' name: a run's, a CSV column's, or the one the user (Customize View) or a template gave it.</summary>
@@ -62,7 +90,7 @@ public sealed class PlotSeries
     public Color Color { get; set; }
 
     /// <summary>Whether the line is drawn dotted: every Receiver SNR series is, so it never reads as a Frame Sync Lock curve of
-    /// the same hue (see <see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries})"/>).</summary>
+    /// the same hue (see <see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries}, System.Collections.Generic.Dictionary{int, int})"/>).</summary>
     public bool Dotted { get; set; }
 
     /// <summary>Whether the line is drawn a little thicker, the strongest of a stream's polarizations: the combined one.</summary>

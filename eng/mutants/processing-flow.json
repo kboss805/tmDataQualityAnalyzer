@@ -248,6 +248,42 @@
       ],
       "expect": "caught",
       "note": "one file opened in two spellings of its path takes two Recent Files slots"
+    },
+    {
+      "id": "FO1",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "            else ClearUnlessAdding();",
+      "new": "            else { }",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "a recording whose results cannot be shown leaves the streams drawn before the failure on the plot"
+    },
+    {
+      "id": "FO2",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "            if (keep && arriving is { } id) Plot.RemoveSource(id);",
+      "new": "            if (keep && arriving is { } id) _ = id;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "a recording added whose results cannot be shown leaves its streams drawn before the failure beside the others"
+    },
+    {
+      "id": "FO3",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "            arriving = request.SourceId;",
+      "new": "            arriving = null;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "the failure does not know which recording's streams were arriving, so an added one's stay"
     }
   ]
 }

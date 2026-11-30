@@ -216,17 +216,12 @@ public sealed class ChartPromptWindowTests
         Assert.Equal(2, left.Length);
         Assert.Single(right);
         Assert.Equal("Expand All", w.FindControl<Button>("SnrExpand")!.Content);
-        // The stream's name box: its TMATS title, which can be changed.
-        TextBox name = w.FindControl<TextBox>("SnrStreamName")!;
-        Assert.Equal("CH-01 2250.5MHZ AGC", name.Text);
-        Assert.True(name.IsEnabled);
-        // The box is on the stream's line, after the stream chosen, so it plainly renames that stream (it sat on a line of its
-        // own below, and was not found).
-        Rect streamAt = Frames.InWindow(stream, w), nameAt = Frames.InWindow(name, w);
-        Assert.Equal(streamAt.Y, nameAt.Y);
-        Assert.True(nameAt.X > streamAt.Right, $"the name box at {nameAt} is not after the stream at {streamAt}");
-        name.Text = "Aircraft A";
-        Assert.Equal("Aircraft A", c.SnrStreams[0].Name);
+        // The stream keeps its name: no box for it (there was one, beside the stream list), and the list has its line to itself,
+        // as wide as the receivers below it.
+        Assert.Null(w.FindControl<TextBox>("SnrStreamName"));
+        Assert.DoesNotContain(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Stream name:");
+        Rect streamAt = Frames.InWindow(stream, w), receiversAt = Frames.InWindow(w.FindControl<ItemsControl>("RightReceivers")!, w);
+        Assert.Equal(receiversAt.Right, streamAt.Right, 1.0);
         // A receiver's header: its box and its color's swatch.
         var headerPanel = (StackPanel)left[0].Header!;
         CheckBox header = headerPanel.Children.OfType<CheckBox>().Single();
@@ -264,8 +259,7 @@ public sealed class ChartPromptWindowTests
         Dispatcher.UIThread.RunJobs();
         Assert.Same(c.SnrStreams[1], c.SelectedSnrStream);
         Assert.Single(w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>());
-        // A recording's stream is renamed as a whole, in the box above, and each of its receivers in the box beside its color.
-        Assert.True(w.FindControl<TextBox>("SnrStreamName")!.IsVisible);
+        // Each receiver of a recording is named in the box beside its color.
         Assert.All(w.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "ReceiverName"), t => Assert.True(t.IsVisible));
         w.Close();
         owner.Close();
@@ -284,8 +278,8 @@ public sealed class ChartPromptWindowTests
         w.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         Dispatcher.UIThread.RunJobs();
 
-        // The unit keeps its name, so its box is not offered at all (it was shown and could not be changed).
-        Assert.False(w.FindControl<TextBox>("SnrStreamName")!.IsVisible);
+        // The unit keeps its name, as a recording's stream does: there is no box for it.
+        Assert.Null(w.FindControl<TextBox>("SnrStreamName"));
         // Each stream's group has its name box beside its color, holding the stream's name.
         Expander group = w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>().First();
         TextBox name = ((StackPanel)group.Header!).Children.OfType<TextBox>().Single();

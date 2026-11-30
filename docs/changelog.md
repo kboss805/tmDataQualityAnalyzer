@@ -10,6 +10,136 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **Customize View's Stream name box is removed, and a receiver and an antenna's stream are renamed by one piece of code.**
+  Asked for by the user: with a name box beside every receiver (v3.6.1), the box that renamed the whole Receiver SNR stream had
+  no use left, and the dialog's code should be the same for a traditional receiver log and a phased array antenna's. **Removed:**
+  the "Stream name:" label and box beside Telemetry Stream Group (the stream list now has its line to itself),
+  `PlotViewModel.RenameSnrStream` and `WithSnrStreamName`, `SnrStreamGroup`'s name and `CanRename`, and the `RenameableGroup`
+  base class, which had one user left (`ReceiverGroup` holds its `Name` and `IsRenamed` itself, and `CanRename`, a constant
+  true since v3.6.1 whose binding hid nothing, is gone). **What goes with it:** nothing in the application renames a Receiver SNR
+  stream any more, so a legend row starts with `CH<n>` and the exported SNR columns carry the stream's own title. A name a
+  template carries for a stream is still put back and shown (`IsSnrStreamRenamed`, `SnrStreamName`: the legend's lead and the
+  stream list), and so is whatever an imported CSV calls its streams; `SplitSnrName`, which returned three parts for the
+  rename, is `SnrStreamOf`, which returns the one still read. **Shared:** `RenameAntennaStream` is folded into
+  `RenameReceiver`, the one rename Customize View's OK calls for every group, with no test of the kind in the dialog. The one
+  difference left is in that method and is the data's: a receiver's series keep their names (the CSV columns, what a file reads
+  back by) and take the name in `PlotSeries.ReceiverName`; an antenna's series, never exported, take it in their own names.
+  The manual (Manual Override, the walkthrough, the Receiver SNR figure's caption), the guide's criteria (the stream-rename
+  criterion is removed, the receiver one rewritten) and two figures (`walk-cust-02-snr-tree`, `walk-csv-03-customize`: the box
+  gone, the stream list as wide as the receivers; looked at, and nothing else differs) follow. **Checked:** the window test
+  holds that there is no such box and that the stream list reaches the receivers' right edge; the dialog's state tests rename a
+  receiver where they renamed the stream; `AStreamNamedByATemplateIsShownByThatName` and the new
+  `StreamsATemplateRenamedAreShownByTheirNamesAndKeepTheirPlaces` and
+  `SnrStreamsOfAnyNameAreReadAsSnrOfTheirReceiversAndExportedInTheirPlaces` keep what a template and an import still do;
+  `AStreamLeftAloneOrGivenAnEmptyNameIsNotRenamed` is deleted with what it tested. Mutants: SA8, SA9, SA13
+  (`hand-written-properties.json`), SA12 (`plot-zoom-and-legend.json`) and R1, R5, R6, R7, R10, R11, R13, R14, R15, R16
+  (`phased-array-import.json`) re-anchored, and R18 (the name not trimmed), R19 and R20 (the one rename taking a receiver for
+  an antenna's stream, and the reverse) added: all 17 CAUGHT. SA4 (`csv-export-async.json`), SA10, R3 and R8 are deleted with
+  the code they mutated. **Baseline moved:** the app suite is one test fewer, 945 passed / 0 failed, `Total: 979` with the 34
+  not run; the managed suite is unchanged (438 passed, 1 skipped).
+
+- **A receiver given a name is read by it everywhere the plot names its series: "Pod A L", "Pod A R", "Pod A C".** Found by the
+  sweep after v3.6.1 and decided by the user: the name showed in the legend only (as `CH26 L_Pod A`), while the readout and the
+  Readout menu kept the series' long name, and an antenna's stream given a name reads `Pod A H` with nothing before it.
+  `PlotViewModel.LegendLabel` now returns the name and the channel's letter alone for a named receiver (an unnamed one keeps
+  `CH26 L_RCVR1`), and the new `PlotViewModel.ReadoutName`, which `PlotReadout` and the Readout menu's choices
+  (`PlotCommands.SyncChoices`) use, is the series' own name or, for a named receiver, that legend row. The series' names, the
+  CSV columns, are unchanged. The manual, the walkthrough, the guide's criterion and the name box's tip say it; no figure shows
+  a named receiver. **Checked:** `AReceiverOfAnSnrFileIsNamedOnItsOwnAndOnlyTheLegendCarriesTheName` and
+  `OkShowsOnlyTheMetricInViewAndAppliesTheNamesAndColors` (the legend rows, `ReadoutName`),
+  `TheReadoutIsTheNearestValueNearTheCursorOrThePinnedSeriesAnywhere` (the readout's text) and
+  `TheReadoutMenuListsTheSeriesShownAndPinsOne` (the menu, and the name taken back). Mutants in `phased-array-import.json`: R9
+  re-anchored (the legend ignoring the name), R21 (the channel's letter dropped), R22 (the readout), R23 (the menu) and R24
+  (the readout reading every SNR series by its short row) added: all CAUGHT. No baseline moved.
+
+- **A template keeps the names receivers were given, and a batch puts them back.** Found by the sweep after v3.6.1 and decided by
+  the user: a template carried each series' name and color and not `PlotSeries.ReceiverName`, so a batch that reused a
+  template's appearance lost every receiver's name. `SeriesAppearance` has a `ReceiverName` (null where there is none),
+  `PlotTemplates.Build` captures it, `TemplateFile` writes it as a look's `receiverName` and reads it back, and
+  `PlotTemplates.ApplyAppearance` gives it through `RenameReceiver` to the receiver of the series the look is for (a look
+  without one leaves the receiver as it is). The key is left out where a receiver has no name, so a template without names is
+  written byte for byte as v2.14.2 wrote it (the three fixtures), and an earlier version reads a template that has the key
+  (it reads by key). **Checked:** the new `TemplateTests.AReceiversNameIsKeptInATemplateAndLeftOutWhereThereIsNone` (written,
+  read back, the key once), and the capture and put-back tests extended (the name captured trimmed; given to both channels of
+  its receiver, the legend reading `Pod A L`; another receiver left without one). Mutants R25 to R29 in
+  `phased-array-import.json` (not captured, not put back, not written, written for every look, not read): all CAUGHT; R28 is
+  caught by the v2.14.2 fixtures too. **Baseline moved:** the app suite is back to 946 passed / 0 failed, `Total: 980` with the
+  34 not run (one test deleted with the Stream name box above, this one added).
+
+- **A recording whose results cannot be shown ends as every other failed open does.** Found by the sweep after v3.6.1 and decided
+  by the user: of `MainWindowViewModel.LoadAsync`'s failures (a cancel, a recording that fails, the core missing), only the core
+  refusing the results (`TmdqException`, "could not be shown") left the plot alone, with whatever streams `AddStream` had drawn
+  before the refusal still on it and no record of their recording. It now clears as the others do (`ClearUnlessAdding`), and
+  for a recording being added beside others it takes that recording's streams back off the plot (`Plot.RemoveSource` of the
+  run's source id, kept in `arriving` from the moment its streams start to arrive), so what is left is what was shown before
+  it. Nothing tested this path before. **Checked:** the new
+  `OpenStacksTests.ARecordingWhoseResultsCannotBeShownLeavesAnEmptyPlotAsEveryFailedOpenDoes` and
+  `ARecordingAddedWhoseResultsCannotBeShownLeavesThePlotAsItWasBeforeIt` (the refusal stood in for by a `TmdqException` thrown
+  from the notice the plot raises with a stream just drawn; the first recording's series the same objects, its source, title and
+  time span as they were). Mutants FO1 to FO3 in `processing-flow.json` (not cleared; an added recording's streams not taken
+  back; the arriving source not kept): all CAUGHT. **Baseline moved:** the app suite is two tests more, 948 passed / 0 failed,
+  `Total: 982` with the 34 not run.
+
+- **The warning for an imported CSV that does not overlap the plot names the file, as a recording's does.** Found by the sweep
+  after v3.6.1 and decided by the user (who left the recording's own wording, v2.14.2's, as it is): a processed recording that
+  does not overlap what is loaded says "The most recently added source's recording time ('file.ch10') does not overlap...", and an
+  imported CSV said "The log's recording time does not overlap..." with no file, so with several files added in a row the log did
+  not say which one. It now reads "The log's recording time ('file.csv') does not overlap the data already shown. They will share
+  one time axis with a large gap between them." (`PlotViewModel.ShowCsv` is given the file's name by `LoadCsv` and
+  `LoadCsvAsync`). **Checked:** `PhasedArrayImportTests.ALogThatDoesNotOverlapWhatIsShownIsSaidSoAndStillAdded` asserts the
+  sentence with the second file's name; mutant R30 (`phased-array-import.json`, the name left out): CAUGHT. No baseline moved.
+
+- **`PlotColors.Assign(series)` is deleted.** Found by the sweep after v3.6.1 and approved by the user: the one-argument overload
+  (coloring a whole plot with an empty Frame Sync Lock index) had no caller in the product or the tests, since every
+  coloring goes through the two-argument form with the plot's own `_lockColors`; only five doc references kept it alive.
+  The two-argument form's summary now says what the removed one did, and the references point at it. No behavior changes; nothing
+  to mutate. **Checked:** it builds with zero warnings (a stale `cref` is a warning) and the suites are as they were.
+
+- **Sixteen `NOLINT` comments that did nothing are deleted from the native core.** Found by the sweep after v3.6.1 and approved by
+  the user: nine in `frameprocessor.cpp` (the PCM byte-buffer walks, `cppcoreguidelines-pro-bounds-pointer-arithmetic`) and six
+  in `ch10packetreader.cpp` (`readability-function-cognitive-complexity` three times, `-pro-bounds-array-to-pointer-decay`
+  twice, `-pro-bounds-pointer-arithmetic`) named checks the root `.clang-tidy` has switched off, so each suppressed nothing, and
+  none carried the reason its header says each one does; the seventh, `delete attributes; // NOLINT(cppcoreguidelines-owning-memory)`
+  (also a check that is off), keeps its reason as an ordinary comment. The five `NOLINT`s left name checks that are on
+  (`bugprone-exception-escape`, `-incorrect-roundings`, `-throwing-static-initialization`) and each has its reason. Comments
+  only: the lines removed are comment lines (15) and one comment's tail. **Checked:** `eng\build_core_dll.ps1 -Rebuild`
+  clean and on the import allow-list, `eng\test_native.ps1` 579 passed / 0 failed / 1 skipped with 0 warnings; the one mutant
+  that quoted a changed line (`channel-info.json` C4) re-anchored, and C3 and C4 give the verdict their `expect` says (SURVIVED: the
+  leak of an unreleased attributes block is not observable). No baseline moved.
+
+- **The dead `output/` ignore rule is deleted from `tests/.gitignore`.** Found by the sweep after v3.6.1 and approved by the user:
+  the rule, and the comment above it, were for the output of the v2.x test runner (`results*.txt`), and the comment itself said
+  nothing writes there any more. Nothing in the repository references a `tests/output` folder. A checkout that still has the
+  old, empty `tests/output/` folder (one `.gitkeep`, never tracked) now sees it as untracked until it is deleted. No baseline moved.
+
+- **`TMDQ_PRINT_SCAN_PINS` is documented.** Found by the sweep after v3.6.1 and approved by the user: the two native cases that
+  pin the scan's output on synthetic streams to hashes (`FrameProcessor: the scan's output on random synthetic streams is what it
+  was` and its long-streams twin) print a new `kPinned` list in place of checking when this variable is set, which is how the
+  lists are regenerated, and nothing said so. A comment in each case and a sentence in the guide's FrameProcessor suite entry
+  now do. Comments and prose only; the native tests are unchanged (579 passed, 1 skipped).
+
+- **A receiver's own name, "RCVR n", is built in one place.** Found by the sweep after v3.6.1 and approved by the user: the legend
+  wrote `RCVR1` (no space, as the CSV columns do), Customize View wrote `RCVR 1`, and `RenameReceiver` built both itself to tell
+  a receiver given its own name back. `PlotViewModel.ReceiverLabel` ("RCVR 1") and `ReceiverTag` ("RCVR1", derived from it) now
+  are the one source, used by `LegendLabel`, `ReceiverGroup.LabelOf` and `RenameReceiver`; what the screen shows does not change.
+  **Checked:** `AReceiverOfAnSnrFileIsNamedOnItsOwnAndOnlyTheLegendCarriesTheName` now also gives a name back typed without the
+  space; mutants R31 to R34 in `phased-array-import.json` (the legend spelled with a space; the reset missing either spelling;
+  the dialog without the space) added, R12 and I6 re-anchored: all CAUGHT. No baseline moved.
+
+- **A plot series is made in one place.** Found by the sweep after v3.6.1 and approved by the user: `PlotViewModel.AddStream` (a
+  processed recording) and `PlotCsv.Series` (an imported CSV) each wrote out the same sixteen fields of a `PlotSeries`, so a new
+  field had to be added to both. `PlotSeries.Create` now gives every field its value, and the two callers pass what they differ
+  in: a run's series are never a phased array's and carry the stream's job sequence, an import's carry none; the time array's
+  sortedness is still worked out once per array by the caller. No behavior changes. **Checked:** the whole app suite, and mutants
+  B1 to B6 (new, in `plot-sources.json`: the builder dropping the phased-array mark, the job sequence, the view's visibility or a
+  range end, and each caller passing the wrong kind or sequence). **B6 survived**, since nothing tested that an imported series
+  has no job sequence (given one, a recording processed after the import is sorted in front of it), so
+  `OpenStacksTests.AnImportedFilesSeriesStayBeforeARecordingProcessedAfterItWhateverItsStreamsAre` is added and B6 is CAUGHT; O14, O15
+  (`antenna-overlay.json`) and I2 (`phased-array-import.json`) re-anchored and CAUGHT. **Baseline moved:** the app suite is one test
+  more, 949 passed / 0 failed, `Total: 983` with the 34 not run.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling

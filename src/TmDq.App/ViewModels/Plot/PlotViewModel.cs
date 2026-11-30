@@ -25,7 +25,7 @@ public enum LockAxisView
 /// the controls around it. Used on the UI thread.
 /// <para>Four jobs are done by their own types, and reached through this one: the time window and its zoom history
 /// (<see cref="PlotTimeWindow"/>), the readout's text (<see cref="PlotReadout"/>), CSV export and import
-/// (<see cref="PlotCsv"/>), and the colors (<see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries})"/>).</para>
+/// (<see cref="PlotCsv"/>), and the colors (<see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries}, System.Collections.Generic.Dictionary{int, int})"/>).</para>
 /// </summary>
 public sealed class PlotViewModel : ObservableObject, IDisposable
 {
@@ -165,24 +165,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             for (int i = 0; i < set.Count; i++)
             {
                 SeriesSpec spec = set.Specs[i];
-                var series = new PlotSeries
-                {
-                    Id = _nextId++,
-                    Name = spec.Name,
-                    StreamLabel = spec.StreamLabel,
-                    Metric = spec.Metric,
-                    ReceiverIndex = spec.ReceiverIndex,
-                    ChannelIndex = spec.ChannelIndex,
-                    StreamOrder = spec.StreamOrder,
-                    StreamSequence = spec.StreamSequence,
-                    SourceId = spec.SourceId,
-                    X = elapsed,
-                    Y = set.Values(i).ToArray(),
-                    YMin = spec.YMin,
-                    YMax = spec.YMax,
-                    SortedX = sorted,
-                    Visible = ShownInView(spec.Metric, _lockAxisView),
-                };
+                PlotSeries series = PlotSeries.Create(_nextId++, spec.Name, spec.StreamLabel, spec.Metric, spec.ReceiverIndex, spec.ChannelIndex,
+                                                      spec.StreamOrder, spec.StreamSequence, spec.SourceId, phasedArray: false, elapsed,
+                                                      set.Values(i).ToArray(), spec.YMin, spec.YMax, sorted, ShownInView(spec.Metric, _lockAxisView));
                 added.Add(series);
                 _series.Add(series);
             }
@@ -267,7 +252,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public bool LoadCsv(string path, string? sourceLabel = null, bool add = false)
     {
         if (PlotCsv.Parse(path) is not { } parsed) return false;
-        ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add);
+        ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add, System.IO.Path.GetFileName(path));
         return true;
     }
 
@@ -282,7 +267,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         try
         {
             if (await Task.Run(() => PlotCsv.Parse(path)) is not { } parsed) return CsvLoad.Failed;
-            ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add);
+            ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add, System.IO.Path.GetFileName(path));
             return CsvLoad.Loaded;
         }
         finally
@@ -294,8 +279,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Shows a parsed CSV as a run's series would be shown (<see cref="PlotCsv.Series"/>), with the clock from the
     /// file; then a warning for any rows skipped, since a partly loaded file must not pass for a whole one.
+    /// <paramref name="fileName"/> is what a warning about the file calls it.
     /// </summary>
-    private void ShowCsv(CsvData data, CsvKind kind, string? sourceLabel, bool add)
+    private void ShowCsv(CsvData data, CsvKind kind, string? sourceLabel, bool add, string fileName)
     {
         // An antenna's log is always added to what the plot shows, to be compared with it (US10.0); any other CSV is when the
         // caller asks (the main window does, whenever the plot holds something); without, the file is the plot's only recording.
@@ -314,7 +300,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             double end = SpanOf(_series);
             if (start > end || start + data.XMax < 0.0)
             {
-                Warning?.Invoke(this, "The log's recording time does not overlap the data already shown. " +
+                // The file named, as a recording that does not overlap is (MainWindowViewModel: NonOverlappingSource).
+                Warning?.Invoke(this, "The log's recording time ('" + fileName + "') does not overlap the data already shown. " +
                                       "They will share one time axis with a large gap between them.");
             }
             if (start < 0.0)
@@ -833,41 +820,45 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>A series as the legend names it. An SNR series' name carries the whole TMATS stream title (the CSV
     /// columns need it), which crowds the legend, so its row is "CH&lt;channel&gt; &lt;L|R|C&gt;_RCVR&lt;n&gt;", made from the
-    /// series' own numbers; once its stream is renamed (<see cref="RenameSnrStream"/>), the stream's new name in place of
-    /// "CH&lt;channel&gt;"; a receiver given a name (<see cref="RenameReceiver"/>) shows it in place of "RCVR&lt;n&gt;".</summary>
+    /// series' own numbers; once a template has given its stream another name (<see cref="IsSnrStreamRenamed"/>), that name in place of
+    /// "CH&lt;channel&gt;". A receiver given a name (<see cref="RenameReceiver"/>) is read by the name and its channel alone,
+    /// "Pod A L", as an antenna's stream given one reads "Pod A H".</summary>
     public static string LegendLabel(PlotSeries s)
     {
         if (s.Metric != MetricType.Snr || s.IsPhasedArray) return s.Name;   // an antenna's series are named for their stream and polarization
+        if (s.ReceiverName is { } named) return named + " " + ChannelLabel(s.ChannelIndex);
         string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) : string.Create(CultureInfo.InvariantCulture, $"CH{s.StreamOrder}");
-        string receiver = s.ReceiverName ?? string.Create(CultureInfo.InvariantCulture, $"RCVR{s.ReceiverIndex}");
-        return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_{receiver}");
+        return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}");
     }
+
+    /// <summary>A receiver by its own name as Customize View shows it before the receiver is given one: "RCVR 1".</summary>
+    public static string ReceiverLabel(int receiverIndex) => string.Create(CultureInfo.InvariantCulture, $"RCVR {receiverIndex}");
+
+    /// <summary>The same as a legend row and the CSV columns spell it, with no space ("RCVR1", as in "CH26 L_RCVR1").</summary>
+    public static string ReceiverTag(int receiverIndex) => ReceiverLabel(receiverIndex).Replace(" ", string.Empty, StringComparison.Ordinal);
+
+    /// <summary>A series as the readout and the Readout menu name it: its own name, and a receiver given a name by its legend row
+    /// ("Pod A L"), so the name given is the one read wherever the plot names the series.</summary>
+    public static string ReadoutName(PlotSeries s) => s.ReceiverName is null ? s.Name : LegendLabel(s);
 
     /// <summary>
     /// The stream's name in an SNR series name, "&lt;channel id&gt; - &lt;stream name&gt; &lt;channel name&gt;": the TMATS
-    /// title until the stream is renamed. Read as the core's CSV import reads a column (<c>SeriesColumnSchema::parseColumnHeader</c>):
+    /// title unless a template gave the stream another. Read as the core's CSV import reads a column (<c>SeriesColumnSchema::parseColumnHeader</c>):
     /// the channel name is what follows the last space. A file whose columns have no channel id (an older export's
     /// <c>Ch 13 L_RCVR1</c>) is read the same way, with no lead. <see cref="PlotSeries.StreamLabel"/> when the name holds no stream.
     /// </summary>
-    public static string SnrStreamName(PlotSeries s) => SplitSnrName(s.Name).Stream is { Length: > 0 } stream ? stream : s.StreamLabel;
+    public static string SnrStreamName(PlotSeries s) => SnrStreamOf(s.Name) is { Length: > 0 } stream ? stream : s.StreamLabel;
 
-    /// <summary>Whether <paramref name="s"/>'s stream was renamed (Customize View, or a template that renamed it): the stream's
-    /// name in its series name is not the one it was made with.</summary>
+    /// <summary>Whether <paramref name="s"/>'s stream carries another name than the one it was made with: a template that holds
+    /// one put it there (it puts each series' name back). Nothing in the application renames a Receiver SNR stream; its receivers
+    /// are named, one by one (<see cref="RenameReceiver"/>).</summary>
     public static bool IsSnrStreamRenamed(PlotSeries s) =>
-        SplitSnrName(s.Name).Stream != SplitSnrName(s.OriginalName).Stream;
+        SnrStreamOf(s.Name) != SnrStreamOf(s.OriginalName);
 
-    /// <summary><paramref name="seriesName"/>, an SNR series name, with its stream's name made <paramref name="streamName"/>: the
-    /// channel id before it and the channel name after it kept, so the column still reads back as SNR, of its receiver.</summary>
-    private static string WithSnrStreamName(string seriesName, string streamName)
-    {
-        (string lead, _, string channel) = SplitSnrName(seriesName);
-        return lead + streamName + channel;
-    }
-
-    // "<digits> - <stream> <channel>" split as the core's import splits it: the lead "<digits> - ", the stream, and " <channel>"
-    // (empty when there is no space after the lead). Without the lead, no lead and the same split at the last space; a name with no
-    // space at all is only a channel, which keeps its place after whatever stream is put before it.
-    private static (string Lead, string Stream, string Channel) SplitSnrName(string name)
+    // The stream's name in "<digits> - <stream> <channel>", read as the core's import splits a column: what lies between the lead
+    // "<digits> - " and the last space (all of the rest when it has no space). Without the lead (an older export's "Ch 13 L_RCVR1"),
+    // what precedes the last space; a name with no space at all is only a channel, and holds no stream.
+    private static string SnrStreamOf(string name)
     {
         const string Separator = " - ";
         int digits = 0;
@@ -875,14 +866,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (digits == 0 || !name.AsSpan(digits).StartsWith(Separator, StringComparison.Ordinal))
         {
             int last = name.LastIndexOf(' ');
-            return last > 0 ? (string.Empty, name[..last], name[last..]) : (string.Empty, string.Empty, " " + name);
+            return last > 0 ? name[..last] : string.Empty;
         }
-        int start = digits + Separator.Length;
-        string rest = name[start..];
+        string rest = name[(digits + Separator.Length)..];
         int space = rest.LastIndexOf(' ');
-        return space > 0
-            ? (name[..start], rest[..space], rest[space..])
-            : (name[..start], rest, string.Empty);
+        return space > 0 ? rest[..space] : rest;
     }
 
     /// <summary>A phased array antenna's polarization letter as Customize View shows it: H, V or C (US10.0), the file's own
@@ -916,64 +904,33 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Renames a Receiver SNR stream, of a recording or of any SNR CSV: every SNR series of <paramref name="sourceId"/>'s stream
-    /// <paramref name="streamOrder"/> keeps its channel id and channel name and takes <paramref name="name"/> (trimmed) as its
-    /// stream's, so the CSV columns and the legend carry it. The series keep their places: nothing is sorted by name. Nothing
-    /// for an empty name or an antenna's series.
-    /// </summary>
-    public void RenameSnrStream(int sourceId, int streamOrder, string name)
-    {
-        string trimmed = name.Trim();
-        if (trimmed.Length == 0) return;
-        foreach (PlotSeries s in _series)
-        {
-            if (s.Metric != MetricType.Snr || s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder) continue;
-            s.Name = WithSnrStreamName(s.Name, trimmed);
-        }
-    }
-
-    /// <summary>
-    /// Names a Receiver SNR receiver, of a recording or of any SNR CSV: each series of <paramref name="sourceId"/>'s stream
-    /// <paramref name="streamOrder"/>, receiver <paramref name="receiverIndex"/>, takes <paramref name="name"/> (trimmed) in place of
-    /// "RCVR&lt;n&gt;" in its legend row (<see cref="PlotSeries.ReceiverName"/>). The series' own names are left as they are, since
-    /// they are what the CSV columns read back by, so the name is the plot's and the dialog's only. The receiver's own name,
-    /// "RCVR n", takes the name away. Nothing for an empty name or an antenna's series (<see cref="RenameAntennaStream"/>).
+    /// Names one group of a Receiver SNR stream as Customize View shows it, from the name box every such group has: a receiver
+    /// (of a recording or of any SNR CSV) or a phased array antenna's stream (US10.0). Each SNR series of
+    /// <paramref name="sourceId"/>'s stream <paramref name="streamOrder"/>, group <paramref name="receiverIndex"/>, takes
+    /// <paramref name="name"/> (trimmed). Where the name is kept is the one thing the two kinds differ in. A receiver's series keep
+    /// their own names, which are what the CSV columns read back by, and the name is what the legend, the readout and the Readout menu
+    /// read ("Pod A L": <see cref="PlotSeries.ReceiverName"/>, <see cref="LegendLabel"/>), so it is the plot's and the dialog's only; the receiver's own name, "RCVR n", takes
+    /// it away. An antenna's series, which are never exported, are renamed: each keeps its unit's name (in a log of several units)
+    /// and its polarization letter, so the legend reads "&lt;name&gt; H" (nothing for a name without that shape). Nothing for an
+    /// empty name.
     /// </summary>
     public void RenameReceiver(int sourceId, int streamOrder, int receiverIndex, string name)
     {
         string given = name.Trim();
         if (given.Length == 0) return;
-        string own = string.Create(CultureInfo.InvariantCulture, $"RCVR {receiverIndex}");
-        string? kept = given == own || given == own.Replace(" ", string.Empty, StringComparison.Ordinal) ? null : given;
+        string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;
         foreach (PlotSeries s in _series)
         {
-            if (s.Metric != MetricType.Snr || s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;
-            s.ReceiverName = kept;
+            if (s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;
+            if (!s.IsPhasedArray) s.ReceiverName = kept;
+            else if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;
         }
     }
 
     /// <summary>The name of a phased array antenna's stream (US10.0) as its series carry it: "Stream 3" of "Stream 3 H" (the
     /// log's own name for it), of "SCU1 Stream 3 H" in a log of several units, or the name it was given
-    /// (<see cref="RenameAntennaStream"/>). The series' whole name when it has not that shape.</summary>
+    /// (<see cref="RenameReceiver"/>). The series' whole name when it has not that shape.</summary>
     public string AntennaStreamName(PlotSeries s) => SplitAntennaName(s) is { } parts ? parts.Stream : s.Name;
-
-    /// <summary>
-    /// Renames a phased array antenna's stream (US10.0): each polarization of <paramref name="sourceId"/>'s unit
-    /// <paramref name="streamOrder"/>, stream <paramref name="receiverIndex"/>, keeps its unit's name (in a log of several units)
-    /// and its polarization letter and takes <paramref name="name"/> (trimmed) as its stream's, so the legend reads
-    /// "&lt;name&gt; H". The log is never exported, so the name goes no further. Nothing for an empty name, a recording's series,
-    /// or a name without the shape.
-    /// </summary>
-    public void RenameAntennaStream(int sourceId, int streamOrder, int receiverIndex, string name)
-    {
-        string given = name.Trim();
-        if (given.Length == 0) return;
-        foreach (PlotSeries s in _series)
-        {
-            if (!s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;
-            if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;
-        }
-    }
 
     // An antenna series' name as the core's log reader makes it: the unit's name and a space when the log holds several units
     // (each unit's series carry it as their StreamLabel), the stream's name, then a space and the polarization letter.
@@ -1041,7 +998,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Reset Colors: every series, shown or not, takes the color a plot of these series is first given
-    /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries})"/>, in plot order), whatever the user, Customize View, a template
+    /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>, in plot order), whatever the user, Customize View, a template
     /// or Auto Color gave it; a stream added after takes the next color from there. One refresh.
     /// </summary>
     public void ResetColors()

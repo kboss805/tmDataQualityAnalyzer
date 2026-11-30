@@ -38,7 +38,7 @@
     {
       "id": "C4",
       "file": "src/core/src/ch10packetreader.cpp",
-      "old": "delete attributes; // NOLINT(cppcoreguidelines-owning-memory): the one place these are given back",
+      "old": "delete attributes; // the one place these are given back",
       "new": "(void)attributes;",
       "args": [
         "-tc=Ch10PacketReader*"

@@ -22,7 +22,7 @@ public static class PlotColors
 
     /// <summary>
     /// The 15 hues, each a saturated color so that its two lighter tints (an SNR stream's other channels, see
-    /// <see cref="Assign(IEnumerable{PlotSeries})"/>) stay different from it and from each other. Frame Sync Lock streams take
+    /// <see cref="Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>) stay different from it and from each other. Frame Sync Lock streams take
     /// them in stream order from the first and SNR streams by receiver (or antenna channel) from the last, see <see cref="SnrHue"/>;
     /// the 16th stream of either takes its first hue again.
     /// </summary>
@@ -113,16 +113,11 @@ public static class PlotColors
     }
 
     /// <summary>
-    /// Colors every series, in order: the left-axis metrics share one color per stream (by its stream order, the
+    /// Colors <paramref name="series"/>, in order: the left-axis metrics share one color per stream (by its stream order, the
     /// PCM channel), so a stream's lock and missed-frames curves match, and each new stream takes the next of the hues,
-    /// drawn solid; an SNR series takes its receiver's hue, lighter by its channel, drawn dotted.
-    /// </summary>
-    internal static void Assign(IEnumerable<PlotSeries> series) => Assign(series, new Dictionary<int, int>());
-
-    /// <summary>
-    /// Colors <paramref name="series"/> only, as <see cref="Assign(IEnumerable{PlotSeries})"/> colors a whole plot, with
-    /// <paramref name="leftIndex"/> the Frame Sync Lock color each stream order has already been given: a stream order in it
-    /// keeps its color, and one not in it takes the next and is added. The plot keeps it between calls, so a recording or a
+    /// drawn solid; an SNR series takes its receiver's hue, lighter by its channel, drawn dotted. A whole plot is colored by
+    /// giving every series and an empty <paramref name="leftIndex"/>, the Frame Sync Lock color each stream order has already been
+    /// given: a stream order in it keeps its color, and one not in it takes the next and is added. The plot keeps it between calls, so a recording or a
     /// stream added later is colored on its own and the series already shown keep the colors they have (the user's, or a
     /// template's); coloring one recording's streams one at a time, in job order, gives the colors coloring them together
     /// does.

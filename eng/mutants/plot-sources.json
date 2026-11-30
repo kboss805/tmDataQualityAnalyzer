@@ -371,6 +371,126 @@
       "new": "Command=\"{Binding RemoveFileCommand}\"",
       "expect": "caught",
       "note": "the Clear Plot menu item removes one file"
+    },
+    {
+      "id": "B1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "        IsPhasedArray = phasedArray,",
+      "new": "        IsPhasedArray = false,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the one series builder drops the phased-array mark"
+    },
+    {
+      "id": "B2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "        StreamSequence = streamSequence,",
+      "new": "        StreamSequence = 0,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the one series builder drops a run's job sequence"
+    },
+    {
+      "id": "B3",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "        Visible = visible,",
+      "new": "        Visible = true,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the one series builder shows every series, whatever the view"
+    },
+    {
+      "id": "B4",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "        YMax = yMax,",
+      "new": "        YMax = yMin,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the one series builder gives a series' top as its bottom"
+    },
+    {
+      "id": "B5",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "spec.StreamOrder, spec.StreamSequence, spec.SourceId, phasedArray: false, elapsed,",
+      "new": "spec.StreamOrder, spec.StreamSequence, spec.SourceId, phasedArray: true, elapsed,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "a run's series are made as an antenna's"
+    },
+    {
+      "id": "B6",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
+      "old": "orders[i], streamSequence: 0,",
+      "new": "orders[i], streamSequence: 5,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests",
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests",
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests",
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "an imported series is given a job sequence"
     }
   ]
 }

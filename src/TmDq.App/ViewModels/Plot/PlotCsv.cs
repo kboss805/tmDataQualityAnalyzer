@@ -92,24 +92,10 @@ internal static class PlotCsv
         for (int i = 0; i < data.Series.Count; i++)
         {
             CsvSeries c = data.Series[i];
-            series.Add(new PlotSeries
-            {
-                Id = nextId++,
-                Name = c.Name,
-                StreamLabel = c.StreamLabel,
-                Metric = c.Metric,
-                ReceiverIndex = c.ReceiverIndex,
-                ChannelIndex = c.ChannelIndex,
-                StreamOrder = orders[i],   // an SNR series keeps its own; the core gives the others theirs
-                SourceId = sourceId ?? (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId),
-                IsPhasedArray = phasedArray,
-                X = c.X,
-                Y = c.Y,
-                YMin = c.YMin,
-                YMax = c.YMax,
-                SortedX = ChartGeometry.IsSortedX(c.X),
-                Visible = PlotViewModel.ShownInView(c.Metric, view),
-            });
+            // An SNR series keeps its own stream order and the core gives the others theirs (orders[i]); an import has no job sequence.
+            series.Add(PlotSeries.Create(nextId++, c.Name, c.StreamLabel, c.Metric, c.ReceiverIndex, c.ChannelIndex, orders[i], streamSequence: 0,
+                                         sourceId ?? (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId), phasedArray, c.X, c.Y,
+                                         c.YMin, c.YMax, ChartGeometry.IsSortedX(c.X), PlotViewModel.ShownInView(c.Metric, view)));
         }
         return series;
     }

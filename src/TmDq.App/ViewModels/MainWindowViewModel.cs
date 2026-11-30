@@ -571,6 +571,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         {
             if (!keep) ClearRun();
         }
+        // The run's source id once its streams start to arrive on the plot: what a failure among them takes back off it.
+        int? arriving = null;
         LastFolder = Path.GetDirectoryName(Path.GetFullPath(path));
         IsBusy = true;
         try
@@ -600,6 +602,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             Report($"Processing {name}...");
             using RunOutcome outcome = await RunWithDialogAsync(request);
             // The core builds each stream's series, in table order, on one shared time axis.
+            arriving = request.SourceId;
             foreach (StreamResult result in outcome.Results) Plot.AddStream(result);
             if (!keep) Plot.Title = BaseName(name);   // an added recording leaves the plot's title as it is
             // The recording, as a template is captured from it, named in the Plot File selector.
@@ -624,6 +627,10 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         catch (TmdqException e)
         {
             // The core refused the results (building a stream's series): said, not thrown out of the command to the crash report.
+            // The streams of it already drawn go with it, so this failure ends as every other does: an empty plot, or, for a
+            // recording being added, what was shown before it.
+            if (keep && arriving is { } id) Plot.RemoveSource(id);
+            else ClearUnlessAdding();
             string error = $"ERROR: {name} could not be shown: {e.Message}";
             Report(error, LogLevel.Error);
             Log.Error(error);

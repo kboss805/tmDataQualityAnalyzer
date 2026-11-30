@@ -54,6 +54,55 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
+    public async Task ARecordingWhoseResultsCannotBeShownLeavesAnEmptyPlotAsEveryFailedOpenDoes()
+    {
+        // The core refusing a stream's series is stood in for by the notice the plot raises with the stream just drawn: thrown
+        // there, the failure leaves AddStream with that stream's series on the plot, as a refusal of the next stream would.
+        var vm = new MainWindowViewModel();
+        bool thrown = false;
+        vm.Plot.SeriesChanged += (_, _) =>
+        {
+            if (thrown || !vm.Plot.HasData) return;
+            thrown = true;
+            throw new TmdqException(Status.Internal, "stand-in refusal");
+        };
+
+        await vm.LoadAsync(Prn);
+
+        Assert.True(thrown);
+        Assert.False(vm.Plot.HasData);          // what was drawn before the failure is gone (it stayed)
+        Assert.Empty(vm.Plot.Series);
+        Assert.Empty(vm.Sources);
+        Assert.Contains(vm.Log.Entries, e => e.Text.Contains("could not be shown: stand-in refusal", System.StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task ARecordingAddedWhoseResultsCannotBeShownLeavesThePlotAsItWasBeforeIt()
+    {
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(Prn);
+        int firstId = vm.Sources[0].SourceId;
+        PlotSeries[] before = vm.Plot.Series.ToArray();
+        double span = vm.Plot.XMax;
+        bool thrown = false;
+        vm.Plot.SeriesChanged += (_, _) =>
+        {
+            if (thrown || vm.Plot.Series.All(s => s.SourceId == firstId)) return;
+            thrown = true;
+            throw new TmdqException(Status.Internal, "stand-in refusal");
+        };
+
+        await vm.LoadAsync(Second);
+
+        Assert.True(thrown);
+        Assert.Equal(before, vm.Plot.Series);   // the first recording's series, the same ones, and nothing of the second
+        Assert.Equal(new[] { firstId }, vm.Sources.Select(s => s.SourceId));
+        Assert.Equal(new[] { NameOf(Prn) }, vm.Plot.SourceList().Select(x => x.Label));
+        Assert.Equal(NameOf(Prn), vm.Plot.Title);
+        Assert.Equal(span, vm.Plot.XMax);                // and the time axis spans what it did
+    }
+
+    [AvaloniaFact]
     public async Task OpeningASecondRecordingKeepsTheOneOnThePlotAndAddsTheNewBesideIt()
     {
         var vm = new MainWindowViewModel();
@@ -176,6 +225,34 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         Assert.Equal(expected[0], starts[1], 1);        // the recording
         Assert.Equal(expected[1], starts[0], 1);        // the log
         Assert.True(before.Plot.XViewMax < 1.0e8, $"the axis spans {before.Plot.XViewMax} s");
+    }
+
+    [AvaloniaFact]
+    public async Task AnImportedFilesSeriesStayBeforeARecordingProcessedAfterItWhateverItsStreamsAre()
+    {
+        // A run keeps its streams in job order by sorting every series on its job sequence, and an imported series has none (0):
+        // given another, a recording processed after the import would be sorted in front of it.
+        string csv = TempFiles.NewPath("import-first", ".csv");
+        try
+        {
+            var maker = new MainWindowViewModel();
+            await maker.LoadAsync(Prn);
+            Assert.True(maker.Plot.ExportCsv(csv));
+
+            var vm = new MainWindowViewModel();
+            await vm.ImportCsvAsync(csv);
+            int imported = vm.Plot.Series.Count;
+            int importedSource = vm.Plot.Series[0].SourceId;
+            await vm.LoadAsync(Second);
+
+            Assert.True(vm.Plot.Series.Count > imported);
+            Assert.All(vm.Plot.Series.Take(imported), s => Assert.Equal(importedSource, s.SourceId));   // the import first, as it was shown
+            Assert.All(vm.Plot.Series.Skip(imported), s => Assert.NotEqual(importedSource, s.SourceId));
+        }
+        finally
+        {
+            TempFiles.Delete(csv);
+        }
     }
 
     [AvaloniaFact]

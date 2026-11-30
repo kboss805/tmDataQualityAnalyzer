@@ -13,8 +13,8 @@
     {
       "id": "I2",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
-      "old": "IsPhasedArray = phasedArray,",
-      "new": "IsPhasedArray = false,",
+      "old": "c.SourceId), phasedArray, c.X, c.Y,",
+      "new": "c.SourceId), false, c.X, c.Y,",
       "expect": "caught",
       "note": "an imported antenna log is not marked as one"
     },
@@ -45,8 +45,8 @@
     {
       "id": "I6",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "{(phasedArray ? \"Stream\" : \"RCVR\")} {index}",
-      "new": "{(phasedArray ? \"RCVR\" : \"RCVR\")} {index}",
+      "old": "phasedArray ? string.Create(CultureInfo.InvariantCulture, $\"Stream {index}\") : PlotViewModel.ReceiverLabel(index);",
+      "new": "PlotViewModel.ReceiverLabel(index);",
       "expect": "caught",
       "note": "an antenna's streams read as receivers"
     },
@@ -85,18 +85,10 @@
     {
       "id": "R1",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "                if (receiver.IsPhasedArray) _plot.RenameAntennaStream(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);",
-      "new": "                if (receiver.IsPhasedArray) _ = receiver;",
+      "old": "                _plot.RenameReceiver(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);",
+      "new": "                _ = receiver;",
       "expect": "caught",
       "note": "OK does not rename an antenna's stream"
-    },
-    {
-      "id": "R3",
-      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "    public override bool CanRename => true;",
-      "new": "    public override bool CanRename => IsPhasedArray;",
-      "expect": "caught",
-      "note": "a recording's receiver is offered no name box"
     },
     {
       "id": "R4",
@@ -109,24 +101,24 @@
     {
       "id": "R5",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "            if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;",
-      "new": "            if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given;",
+      "old": "else if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;",
+      "new": "else if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given;",
       "expect": "caught",
       "note": "a renamed antenna stream's three series lose their polarization letters"
     },
     {
       "id": "R6",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "!s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
-      "new": "!s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder) continue;",
+      "old": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
+      "new": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder) continue;",
       "expect": "caught",
       "note": "renaming one antenna stream renames every stream of its unit"
     },
     {
       "id": "R7",
       "file": "src/TmDq.App/Views/Plot/CustomizeViewWindow.axaml",
-      "old": "Text=\"{Binding Name}\" IsVisible=\"{Binding CanRename}\"",
-      "new": "Text=\"{Binding Name}\" IsVisible=\"False\"",
+      "old": "Text=\"{Binding Name}\" Width=\"150\"",
+      "new": "Text=\"{Binding Name}\" IsVisible=\"False\" Width=\"150\"",
       "args": [
         "-class",
         "TmDq.App.Tests.ChartPromptWindowTests"
@@ -135,22 +127,10 @@
       "note": "a receiver's name box is never shown"
     },
     {
-      "id": "R8",
-      "file": "src/TmDq.App/Views/Plot/CustomizeViewWindow.axaml",
-      "old": "FallbackValue=''}\"\n                     IsVisible=\"{Binding SelectedSnrStream.CanRename, FallbackValue=False}\"",
-      "new": "FallbackValue=''}\"\n                     IsEnabled=\"{Binding SelectedSnrStream.CanRename, FallbackValue=False}\"",
-      "args": [
-        "-class",
-        "TmDq.App.Tests.ChartPromptWindowTests"
-      ],
-      "expect": "caught",
-      "note": "an antenna's unit shows the name box it cannot use (as before)"
-    },
-    {
       "id": "R9",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "string receiver = s.ReceiverName ?? string.Create(",
-      "new": "string receiver = string.Create(",
+      "old": "        if (s.ReceiverName is { } named) return named + \" \" + ChannelLabel(s.ChannelIndex);",
+      "new": "        if (s.ReceiverName is { } named && named.Length < 0) return named + \" \" + ChannelLabel(s.ChannelIndex);",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -161,8 +141,8 @@
     {
       "id": "R10",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Metric != MetricType.Snr || s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
-      "new": "s.Metric != MetricType.Snr || s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder) continue;",
+      "old": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
+      "new": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder) continue;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -173,8 +153,8 @@
     {
       "id": "R11",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Metric != MetricType.Snr || s.IsPhasedArray || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
-      "new": "s.Metric != MetricType.Snr || s.IsPhasedArray || s.SourceId != sourceId || s.ReceiverIndex != receiverIndex) continue;",
+      "old": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.StreamOrder != streamOrder || s.ReceiverIndex != receiverIndex) continue;",
+      "new": "s.Metric != MetricType.Snr || s.SourceId != sourceId || s.ReceiverIndex != receiverIndex) continue;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -185,8 +165,8 @@
     {
       "id": "R12",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "own.Replace(\" \", string.Empty, StringComparison.Ordinal) ? null : given;",
-      "new": "own.Replace(\" \", string.Empty, StringComparison.Ordinal) ? given : given;",
+      "old": "string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
+      "new": "string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? given : given;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -197,8 +177,8 @@
     {
       "id": "R13",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "else _plot.RenameReceiver(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);",
-      "new": "else _ = receiver;",
+      "old": "                _plot.RenameReceiver(stream.SourceId, stream.StreamOrder, receiver.Index, receiver.Name);",
+      "new": "                _ = receiver;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -209,32 +189,32 @@
     {
       "id": "R14",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "return last > 0 ? (string.Empty, name[..last], name[last..]) : (string.Empty, string.Empty, \" \" + name);",
-      "new": "return last > 0 ? (string.Empty, name, string.Empty) : (string.Empty, string.Empty, \" \" + name);",
+      "old": "            return last > 0 ? name[..last] : string.Empty;",
+      "new": "            return last > 0 ? name : string.Empty;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
       ],
       "expect": "caught",
-      "note": "a column without a channel id loses its channel when its stream is renamed"
+      "note": "a column without a channel id: its whole name is read as its stream's"
     },
     {
       "id": "R15",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "return last > 0 ? (string.Empty, name[..last], name[last..]) : (string.Empty, string.Empty, \" \" + name);",
-      "new": "return last > 0 ? (string.Empty, name[..last], name[last..]) : (string.Empty, string.Empty, name);",
+      "old": "            return last > 0 ? name[..last] : string.Empty;",
+      "new": "            return last > 0 ? name[..last] : name;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
       ],
       "expect": "caught",
-      "note": "a column that is only a channel runs into its stream's new name"
+      "note": "a name that is only a channel is read as a stream, so another such name makes it a renamed one"
     },
     {
       "id": "R16",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": ": base(name.Length > 0 ? name : LabelOf(index, phasedArray))",
-      "new": ": base(name)",
+      "old": "_originalName = _name = name.Length > 0 ? name : LabelOf(index, phasedArray);",
+      "new": "_originalName = _name = name;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -253,6 +233,210 @@
       ],
       "expect": "caught",
       "note": "the dialog forgets the name a receiver was given"
+    },
+    {
+      "id": "R18",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        string given = name.Trim();",
+      "new": "        string given = name;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver's new name keeps the spaces around it"
+    },
+    {
+      "id": "R19",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            if (!s.IsPhasedArray) s.ReceiverName = kept;",
+      "new": "            if (s.IsPhasedArray) s.ReceiverName = kept;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the one rename takes a receiver for an antenna's stream: its legend row keeps RCVR<n>"
+    },
+    {
+      "id": "R20",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            if (!s.IsPhasedArray) s.ReceiverName = kept;",
+      "new": "            if (!s.IsPhasedArray || s.IsPhasedArray) s.ReceiverName = kept;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "the one rename takes an antenna's stream for a receiver: its series keep their names"
+    },
+    {
+      "id": "R21",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (s.ReceiverName is { } named) return named + \" \" + ChannelLabel(s.ChannelIndex);",
+      "new": "        if (s.ReceiverName is { } named) return named;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a named receiver's three series read the same: the channel is not said"
+    },
+    {
+      "id": "R22",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotReadout.cs",
+      "old": "        return $\"{PlotViewModel.ReadoutName(found)}{(pinned ?",
+      "new": "        return $\"{found.Name}{(pinned ?",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PlotTests"
+      ],
+      "expect": "caught",
+      "note": "the readout says a named receiver's series by its long name, not the name given"
+    },
+    {
+      "id": "R23",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "readout.Add((PlotViewModel.ReadoutName(s), s.Id,",
+      "new": "readout.Add((s.Name, s.Id,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the Readout menu lists a named receiver's series by its long name"
+    },
+    {
+      "id": "R24",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "public static string ReadoutName(PlotSeries s) => s.ReceiverName is null ? s.Name : LegendLabel(s);",
+      "new": "public static string ReadoutName(PlotSeries s) => LegendLabel(s);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the readout reads every SNR series by its short legend row, not only a named receiver"
+    },
+    {
+      "id": "R25",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "s.Name, s.Color, s.ReceiverName))",
+      "new": "s.Name, s.Color))",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a template is saved without the receivers' names"
+    },
+    {
+      "id": "R26",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "                if (look.ReceiverName is { } receiver) plot.RenameReceiver(sourceId, s.StreamOrder, s.ReceiverIndex, receiver);",
+      "new": "                if (look.ReceiverName is { } receiver) _ = receiver;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a template's receiver names are not put back"
+    },
+    {
+      "id": "R27",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "                if (a.ReceiverName is not null) look[\"receiverName\"] = a.ReceiverName;",
+      "new": "                _ = a.ReceiverName;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver's name is not written to the template file"
+    },
+    {
+      "id": "R28",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "                if (a.ReceiverName is not null) look[\"receiverName\"] = a.ReceiverName;",
+      "new": "                look[\"receiverName\"] = a.ReceiverName ?? string.Empty;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "every look is written with a receiverName key, so a template without names is no longer written as v2.14.2 wrote it"
+    },
+    {
+      "id": "R29",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "Str(json, \"receiverName\", \"\") is { Length: > 0 } receiver ? receiver : null);",
+      "new": "null);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver's name is not read from the template file"
+    },
+    {
+      "id": "R30",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "\"The log's recording time ('\" + fileName + \"') does not overlap",
+      "new": "\"The log's recording time ('\" + \"') does not overlap",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "the warning about a log that does not overlap does not say which file"
+    },
+    {
+      "id": "R31",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "{ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}",
+      "new": "{ChannelLabel(s.ChannelIndex)}_{ReceiverLabel(s.ReceiverIndex)}",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the legend spells an unnamed receiver with a space, \"CH40 L_RCVR 1\""
+    },
+    {
+      "id": "R32",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
+      "new": "given == ReceiverLabel(receiverIndex) ? null : given;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver given back its own name, typed without the space, keeps the name it had"
+    },
+    {
+      "id": "R33",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
+      "new": "given == ReceiverTag(receiverIndex) ? null : given;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "a receiver given back its own name, typed with the space, keeps the name it had"
+    },
+    {
+      "id": "R34",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": ": PlotViewModel.ReceiverLabel(index);",
+      "new": ": PlotViewModel.ReceiverTag(index);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "the dialog labels a receiver \"RCVR1\", as the legend does, not \"RCVR 1\""
     }
   ]
 }
