@@ -10,7 +10,14 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v3.7.0 — One name per receiver: the Stream name box is gone, a receiver's name reads everywhere and travels in a template
+
+The release after v3.6.1, made of what the sweep after it found and the user decided: Customize View's Stream name box removed, since every
+receiver has a name box of its own, and a recording's receivers and an antenna's streams renamed by one piece of code; a named receiver
+read by its name (as "Pod A L") in the legend, the readout and the Readout menu, and kept by a template; a recording whose results cannot be
+shown cleared like every other failed open; the gap warning of an imported CSV naming its file; and the sweep's cleanups (an unused overload,
+sixteen no-op `NOLINT`s, a dead ignore rule, one builder for a plot series, one spelling of "RCVR n"). The app suite is 949 passed (`Total:
+983`).
 
 - **The manual says a template carries a receiver's name.** Found by the pre-release manual deep dive (cut-release Step 0): the
   template change above (a template keeps the names receivers were given) left three sentences saying a template carries "names

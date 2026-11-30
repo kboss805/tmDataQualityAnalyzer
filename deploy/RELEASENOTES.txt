@@ -1,3 +1,50 @@
+tmDataQualityAnalyzer v3.7.0 - What's New
+=================================
+
+  Installing over v3.6.1 (or v3.5.x) replaces it and keeps your settings
+  files and window preferences. Choose the same "for all users" or "only
+  for me" as you did before, so that it is replaced rather than installed
+  beside. If you have a version older than v3.5.0 installed with its
+  setup.exe, please read the v3.5.0 notes below.
+
+  New:
+
+  - A receiver you name in Customize View is now read by that name
+    wherever the plot names it. Its three series read, for example,
+    Pod A L, Pod A R and Pod A C in the legend, in the readout beside the
+    cursor and in the Readout menu, the way an antenna's streams already
+    read Pod A H. A receiver you have not named keeps CH26 L_RCVR1.
+
+  - A processing template keeps the names you gave receivers, and a batch
+    that reuses the template's appearance puts them back, so every file
+    of the batch names its receivers the same way. A template saved
+    without receiver names is the same file as before.
+
+  Changed:
+
+  - The "Stream name" box beside Telemetry Stream Group on Customize
+    View's Receiver SNR tab is gone: every receiver has a name box beside
+    its color, and an antenna's streams are named the same way, so the
+    box had no use left. A legend row now starts with CH and the stream's
+    number, and an exported file's columns carry the stream's own title.
+
+  Fixed:
+
+  - When a recording's results could not be shown, part of the recording
+    stayed on the plot. The plot is now cleared as it is for every other
+    failed open or cancel, and for a recording added beside others, only
+    that recording's streams are taken back off it.
+
+  - The warning that an imported CSV does not overlap what the plot shows
+    now names the file, as the warning for a recording does.
+
+  Improved:
+
+  - The user manual says that a template carries a receiver's name.
+
+  Everything else is as in v3.6.1, below.
+
+
 tmDataQualityAnalyzer v3.6.1 - What's New
 =================================
 
