@@ -19,7 +19,3 @@ data/test files/*
 # A log written by another application, the reference for US10.0 (importing a third-party CSV): ISO 8601 times, one row
 # a polarization, 30 streams. Small enough to commit, and CI reads it.
 !data/test files/av_snr_log.csv
-
-# Output of the test runner v2.x used (results*.txt): nothing writes here any more, so a leftover folder is
-# not a change to commit.
-output/

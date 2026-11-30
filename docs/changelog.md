@@ -109,6 +109,11 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   that quoted a changed line (`channel-info.json` C4) re-anchored, and C3 and C4 give the verdict their `expect` says (SURVIVED: the
   leak of an unreleased attributes block is not observable). No baseline moved.
 
+- **The dead `output/` ignore rule is deleted from `tests/.gitignore`.** Found by the sweep after v3.6.1 and approved by the user:
+  the rule, and the comment above it, were for the output of the v2.x test runner (`results*.txt`), and the comment itself said
+  nothing writes there any more. Nothing in the repository references a `tests/output` folder. A checkout that still has the
+  old, empty `tests/output/` folder (one `.gitkeep`, never tracked) now sees it as untracked until it is deleted. No baseline moved.
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling
