@@ -153,8 +153,8 @@
     {
       "id": "O19",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "inFile.Count == 1 ? sourceLabel : string.Create(CultureInfo.InvariantCulture, $\"{sourceLabel}, Source {inFile[i]}\")",
-      "new": "sourceLabel",
+      "old": "SetSourceLabel(first + i, FileSourceLabel(sourceLabel, inFile.Count, inFile[i]))",
+      "new": "SetSourceLabel(first + i, sourceLabel)",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
       "note": "the recordings of one added file are all listed under the file's name"

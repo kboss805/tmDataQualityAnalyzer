@@ -175,8 +175,8 @@
     {
       "id": "K7",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "SetSourceLabel(only, sourceLabel);",
-      "new": "SetSourceLabel(only + 1, sourceLabel);",
+      "old": "SetSourceLabel(id, FileSourceLabel(sourceLabel, inFile.Count, id))",
+      "new": "SetSourceLabel(id + 1, FileSourceLabel(sourceLabel, inFile.Count, id))",
       "expect": "caught",
       "note": "the imported file's name goes to a source that is not its own"
     },
@@ -638,6 +638,32 @@
       ],
       "expect": "caught",
       "note": "Select None checks every Frame Sync Lock stream"
+    },
+    {
+      "id": "FS1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "recordingsInFile == 1 ? fileLabel : string.Create(CultureInfo.InvariantCulture, $\"{fileLabel}, Source {numberInFile}\");",
+      "new": "fileLabel;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ExportImportTests",
+        "-class",
+        "TmDq.App.Tests.PhasedArrayImportTests"
+      ],
+      "expect": "caught",
+      "note": "the recordings of an imported file are all listed under the file's name"
+    },
+    {
+      "id": "FS2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "foreach (int id in inFile) SetSourceLabel(id, FileSourceLabel(sourceLabel, inFile.Count, id));",
+      "new": "foreach (int id in inFile) SetSourceLabel(id, sourceLabel);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ExportImportTests"
+      ],
+      "expect": "caught",
+      "note": "a batch's export that starts the plot lists its recordings under the file's name alone"
     }
   ]
 }

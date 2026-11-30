@@ -859,6 +859,30 @@ public sealed class ExportImportTests
     }
 
     [Fact]
+    public void AnExportOfSeveralRecordingsIsNamedForItsFileAndEachOnesNumberWhetherItIsAddedOrStartsThePlot()
+    {
+        string path = WriteCsv("Time (DOY:HH:MM:SS.mmm),S3| Ch5 Lock (%),S5| Ch5 Lock (%)\r\n120:00:00:00.000,1,2\r\n120:00:00:01.000,3,4\r\n");
+        string one = WriteCsv("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%)\r\n120:00:00:00.000,1\r\n120:00:00:01.000,3\r\n");
+        try
+        {
+            // Into an empty plot the recordings keep the file's own numbers, and are named as they are named when added beside others.
+            var plot = new PlotViewModel();
+            Assert.True(plot.LoadCsv(path, sourceLabel: "batch"));
+            Assert.Equal(new[] { (3, "batch, Source 3"), (5, "batch, Source 5") }, plot.SourceList().Select(s => (s.Id, s.Label)));
+
+            // A file of one recording is named for the file alone, as it always was.
+            var single = new PlotViewModel();
+            Assert.True(single.LoadCsv(one, sourceLabel: "flight"));
+            Assert.Equal(new[] { "flight" }, single.SourceList().Select(s => s.Label));
+        }
+        finally
+        {
+            TempFiles.Delete(path);
+            TempFiles.Delete(one);
+        }
+    }
+
+    [Fact]
     public void AnExportOfSeveralRecordingsAddedToAPlotTakesTheNextFreeSourcesAndKeepsWhatWasThere()
     {
         // A batch's export: two recordings in one file, their columns qualified S3| and S5| (numbers the plot does not hand out).

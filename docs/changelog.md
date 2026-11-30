@@ -12,6 +12,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A batch's CSV export that starts the plot is named for its file, as one that is added beside others is.** The first of the
+  run-versus-import differences the sweep after v3.6.1 listed, decided by the user: a CSV that holds several recordings (an export
+  of a batch, its columns qualified `S<n>| `) imported beside what the plot shows was listed in Plot File and Remove File as
+  `batch, Source 3` and `batch, Source 5`, and the same file imported into an empty plot as `Source 3` and `Source 5`, with no file
+  name (`ShowCsv`'s replace branch named only a file of one recording; a comment there said so on purpose). Both now go through
+  `FileSourceLabel(fileLabel, recordingsInFile, numberInFile)`: the file's name for a file of one recording, and the name and the
+  recording's own number for a file of several, whether the file is added or starts the plot. The guide's import criterion says
+  so; the manual does not describe these names. **Checked:** the new
+  `ExportImportTests.AnExportOfSeveralRecordingsIsNamedForItsFileAndEachOnesNumberWhetherItIsAddedOrStartsThePlot` (a batch's export
+  into an empty plot, and a file of one recording still named for the file alone); mutants FS1 (every recording under the file's
+  name) and FS2 (the replace branch under the file's name alone) in `plot-sources.json`, CAUGHT, and O19 and K7 re-anchored and
+  CAUGHT. **Baseline moved:** the app suite is one test more, 952 passed / 0 failed, `Total: 986` with the 34 not run.
+
 - **The duplication the sweep after v3.6.1 found is folded.** The user asked for the remaining duplication cleanups (the series builder and "RCVR n" went out in v3.7.0).
   Each fold was read against its partner first, and a fold that would have changed what two paths do was left and is named below.
   **Folded:** (1) *What a series belongs to*, said four ways in two files, is `PlotSeries.StreamId` (recording and channel),
