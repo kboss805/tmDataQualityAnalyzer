@@ -664,6 +664,18 @@
       ],
       "expect": "caught",
       "note": "a batch's export that starts the plot lists its recordings under the file's name alone"
+    },
+    {
+      "id": "UC1",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": ".ToHashSet(StringComparer.OrdinalIgnoreCase));",
+      "new": ".ToHashSet());",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.OpenStacksTests"
+      ],
+      "expect": "caught",
+      "note": "two files whose names differ only in case are listed under two labels, \"Flight\" and \"flight\", as a batch would not list them"
     }
   ]
 }

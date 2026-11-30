@@ -190,6 +190,31 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     [AvaloniaFact]
+    public async Task TwoFilesWhoseNamesDifferOnlyInCaseAreNamedApartAsWindowsTellsFileNames()
+    {
+        // From two folders, since one cannot hold both: the same name to Windows, and to a batch (which already compared this way).
+        string a = TempFiles.NewPath("case-a"), b = TempFiles.NewPath("case-b");
+        Directory.CreateDirectory(a);
+        Directory.CreateDirectory(b);
+        try
+        {
+            string first = Path.Combine(a, "Flight.ch10"), second = Path.Combine(b, "flight.ch10");
+            File.Copy(Prn, first);
+            File.Copy(Prn, second);
+            var vm = new MainWindowViewModel();
+            await vm.LoadAsync(first);
+            await vm.LoadAsync(second);
+
+            Assert.Equal(new[] { "Flight", "flight (2)" }, vm.Plot.SourceList().Select(x => x.Label));
+        }
+        finally
+        {
+            TempFiles.DeleteDirectory(a, recursive: true);
+            TempFiles.DeleteDirectory(b, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task OpeningKeepsWhatWasImportedAsWellAsWhatWasProcessed()
     {
         var vm = new MainWindowViewModel();

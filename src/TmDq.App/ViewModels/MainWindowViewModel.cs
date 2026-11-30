@@ -715,8 +715,10 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     }
 
     /// <summary>A recording's name for Plot File and Remove File, made different from every one the plot already holds, for a
-    /// recording added a second time (or two of one name from different folders): "name (2)", "name (3)".</summary>
-    private string UniqueSourceLabel(string label) => UniqueName(label, Plot.SourceList().Select(s => s.Label).ToHashSet());
+    /// recording added a second time (or two of one name from different folders): "name (2)", "name (3)". Names are compared as Windows
+    /// compares file names, ignoring case ("Flight" and "flight" are one name), as a batch's are (<see cref="BatchRunner"/>).</summary>
+    private string UniqueSourceLabel(string label) =>
+        UniqueName(label, Plot.SourceList().Select(s => s.Label).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
     /// <summary>A file's name in Plot File and Remove File: its name up to its first dot, and, when the file joins what the plot holds
     /// (<paramref name="joins"/>), made different from the recordings already there.</summary>

@@ -12,6 +12,17 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Opening or importing a file whose name differs from one on the plot only in letter case names it apart, as a batch does.** The
+  third of the run-versus-import differences the sweep after v3.6.1 listed, decided by the user. `MainWindowViewModel.UniqueSourceLabel`
+  (an open's and an import's name in Plot File and Remove File) compared the names on the plot case-sensitively, so `Flight.ch10`
+  and then `flight.ch10` from another folder were listed as "Flight" and "flight", while `BatchRunner` compared them
+  case-insensitively, "as Windows compares file names", and listed "Flight" and "flight (2)". It now compares the same way
+  (`ToHashSet(StringComparer.OrdinalIgnoreCase)`). Reach, said plainly: only two files whose names differ by nothing but case, which
+  must be in different folders, so rare. The guide's import and open criteria say it. **Checked:** the new
+  `OpenStacksTests.TwoFilesWhoseNamesDifferOnlyInCaseAreNamedApartAsWindowsTellsFileNames` (two copies of a short recording as
+  `Flight.ch10` and `flight.ch10` in two folders); mutant UC1 in `plot-sources.json` (the comparison back to case-sensitive):
+  CAUGHT. **Baseline moved:** the app suite is one test more, 953 passed / 0 failed, `Total: 987` with the 34 not run.
+
 - **A batch's CSV export that starts the plot is named for its file, as one that is added beside others is.** The first of the
   run-versus-import differences the sweep after v3.6.1 listed, decided by the user: a CSV that holds several recordings (an export
   of a batch, its columns qualified `S<n>| `) imported beside what the plot shows was listed in Plot File and Remove File as
