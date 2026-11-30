@@ -183,10 +183,10 @@
     {
       "id": "K8",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "            Sources.ForgetNames();   // the new file is the only recording",
-      "new": "            _ = Sources.Shown;   // the new file is the only recording",
+      "old": "            ResetState();\n            _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);",
+      "new": "            _series.Clear();\n            _lockColors.Clear();\n            _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);",
       "expect": "caught",
-      "note": "a file shown as the plot's only recording keeps the earlier recording's name for its source"
+      "note": "a file shown as the plot's only recording keeps the state of what it replaced: the title, the view mode, the overrides, the Plot File choice and the names"
     },
     {
       "id": "CO1",
@@ -664,6 +664,30 @@
       ],
       "expect": "caught",
       "note": "a batch's export that starts the plot lists its recordings under the file's name alone"
+    },
+    {
+      "id": "RP1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (!added) OnPropertyChanged(nameof(LeftAxisLabel));",
+      "new": "        if (!added) _ = added;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ExportImportTests"
+      ],
+      "expect": "caught",
+      "note": "a file that replaces the plot does not tell the axis label that the view went back to Lock %"
+    },
+    {
+      "id": "RP2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        Title = DefaultTitle;\n        Sources.Reset();\n    }",
+      "new": "        Sources.Reset();\n    }",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ExportImportTests"
+      ],
+      "expect": "caught",
+      "note": "a file that replaces the plot keeps the earlier plot's title"
     }
   ]
 }

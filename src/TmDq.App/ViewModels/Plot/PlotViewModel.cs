@@ -245,7 +245,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>Reads a CSV, an exported one or an antenna's log (told apart by the file, <see cref="PlotCsv.Parse"/>), and, with
     /// <paramref name="add"/> (and always for an antenna's log, US10.0), adds it to what is shown as a recording of its own; without,
-    /// it is the plot's only recording (US6.3). The main window passes <c>add</c> whenever the plot holds something, so what a
+    /// it is the plot's only recording (US6.3), and the plot is as a new recording leaves it (<see cref="Clear"/>: the title, the view
+    /// mode, the axis overrides and the Plot File choice of what was there go too). The main window passes <c>add</c> whenever the plot holds something, so what a
     /// user imports always stacks, and the replacing form is what an empty plot does and what a caller gets by not asking.
     /// False, with nothing changed, for a file that is neither kind.</summary>
     public bool LoadCsv(string path, string? sourceLabel = null, bool add = false)
@@ -333,9 +334,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         }
         else
         {
-            _series.Clear();
-            _lockColors.Clear();
-            Sources.ForgetNames();   // the new file is the only recording; the earlier names went with it
+            // The new file is the plot, as a new recording is: what was there goes with everything about it, the title, the view
+            // mode, the axis overrides, the Plot File choice and the recordings' names (Clear). The notices are the import's own, below,
+            // so that the chart and the legend are told once, with the file shown.
+            ResetState();
             _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);
             _clockOnly = true;   // the file has a clock and no absolute time
         }
@@ -363,6 +365,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         PlotColors.Assign(imported, _lockColors);   // what was shown already keeps its colors
         CommitAppearance();
         OnPropertyChanged(nameof(HasData));
+        if (!added) OnPropertyChanged(nameof(LeftAxisLabel));   // the view mode went back to Lock % with the rest of the state
         if (data.SkippedRows > 0)
             Warning?.Invoke(this, string.Create(CultureInfo.InvariantCulture,
                 $"Skipped {data.SkippedRows} malformed row(s) while loading the CSV."));
@@ -377,6 +380,16 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// the view mode and the overrides.</summary>
     public void Clear()
     {
+        ResetState();
+        SeriesChanged?.Invoke(this, EventArgs.Empty);
+        RangesChanged?.Invoke(this, EventArgs.Empty);
+        OnPropertyChanged(nameof(HasData));
+        OnPropertyChanged(nameof(LeftAxisLabel));
+    }
+
+    // What Clear forgets, without telling anyone: a CSV that replaces the plot starts from it and tells once, with the file shown.
+    private void ResetState()
+    {
         _series.Clear();
         _lockColors.Clear();
         _window.Clear();
@@ -389,10 +402,6 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _readoutSeriesId = null;
         Title = DefaultTitle;
         Sources.Reset();
-        SeriesChanged?.Invoke(this, EventArgs.Empty);
-        RangesChanged?.Invoke(this, EventArgs.Empty);
-        OnPropertyChanged(nameof(HasData));
-        OnPropertyChanged(nameof(LeftAxisLabel));
     }
 
     /// <summary>Whether a series is drawn: shown, and of the recording the Plot File selector shows (US1.1), or of any

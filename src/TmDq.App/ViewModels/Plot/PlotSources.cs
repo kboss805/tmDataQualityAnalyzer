@@ -79,8 +79,4 @@ public sealed class PlotSources
         _labels.Clear();
         Shown = -1;
     }
-
-    /// <summary>The names only (Shown kept): a CSV that replaces the plot's series is the only recording, and the earlier names
-    /// went with them.</summary>
-    public void ForgetNames() => _labels.Clear();
 }

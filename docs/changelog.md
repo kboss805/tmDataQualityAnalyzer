@@ -12,6 +12,21 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A CSV that replaces the plot starts from a cleared plot, as a new recording does.** The second of the run-versus-import
+  differences the sweep after v3.6.1 listed, decided by the user: `ShowCsv`'s replace branch cleared the series, the Frame Sync Lock
+  colors and the recordings' names and left the rest of what `Clear()` forgets, so a file that replaced the plot kept the earlier
+  plot's title, view mode (Lock % or Missed Frames), axis overrides and Plot File choice. It now starts from the same state
+  (`PlotViewModel.ResetState`, which `Clear()` also uses, and which tells nobody: the import tells once, with the file shown, as
+  `AnImportedPlotIsShownAsARunsWouldBe` holds, and now also tells the axis label). **In the application the difference was never
+  reachable:** the main window clears the plot before an import into an empty one (`ClearRun`), so only a direct caller of
+  `PlotViewModel.LoadCsv` could see it. A test had pinned the old behavior on purpose (`AnImportedPlotIsShownAsARunsWouldBe` loaded a
+  file in the Missed Frames view and expected the view kept); it now expects Lock % again. `PlotSources.ForgetNames`, whose only
+  caller this was, is deleted with its half of `PlotSourcesTests.ResetForgetsEveryNameAndShowsThemAll`. **Checked:** the new
+  `ExportImportTests.AFileThatReplacesThePlotLeavesNothingOfTheStateOfWhatItReplaced` (title, view mode, override, Plot File choice,
+  names, the axis label told); mutants K8 (re-anchored: the replace branch keeping that state), RP1 (the axis label not told) and RP2
+  (the title kept) in `plot-sources.json`: all CAUGHT. **Baseline moved:** the app suite is one test more, 953 passed / 0 failed,
+  `Total: 987` with the 34 not run.
+
 - **A batch's CSV export that starts the plot is named for its file, as one that is added beside others is.** The first of the
   run-versus-import differences the sweep after v3.6.1 listed, decided by the user: a CSV that holds several recordings (an export
   of a batch, its columns qualified `S<n>| `) imported beside what the plot shows was listed in Plot File and Remove File as

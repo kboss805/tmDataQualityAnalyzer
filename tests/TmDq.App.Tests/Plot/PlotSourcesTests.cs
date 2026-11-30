@@ -93,16 +93,12 @@ public sealed class PlotSourcesTests
     }
 
     [Fact]
-    public void ResetForgetsEveryNameAndShowsThemAllAndForgetNamesKeepsTheOneShown()
+    public void ResetForgetsEveryNameAndShowsThemAll()
     {
         var sources = new PlotSources(new List<PlotSeries>());
         sources.Name(1, "a");
         sources.Show(1);
 
-        sources.ForgetNames();
-        Assert.Equal(("Source 1", 1), (sources.Label(1), sources.Shown));
-
-        sources.Name(1, "a");
         sources.Reset();
         Assert.Equal(("Source 1", -1), (sources.Label(1), sources.Shown));
     }

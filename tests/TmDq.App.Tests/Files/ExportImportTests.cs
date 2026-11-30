@@ -413,6 +413,44 @@ public sealed class ExportImportTests
     private static readonly double[] X2 = { 0.0, 1.0 };
 
     [Fact]
+    public void AFileThatReplacesThePlotLeavesNothingOfTheStateOfWhatItReplaced()
+    {
+        // As Clear leaves a plot: the title, the view mode, the axis overrides and the Plot File choice of the plot it replaces go.
+        string path = WriteCsv("Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames\r\n120:00:00:00.000,1,2\r\n120:00:00:01.000,3,4\r\n");
+        try
+        {
+            var plot = new PlotViewModel();
+            plot.SetSeries(new[]
+            {
+                PlotFixtures.Lock(0, "kept", 1, 0, X2, X2),
+                PlotFixtures.Make(1, "other", MetricType.FrameSyncLock, 2, 1, X2, X2, source: 1),
+            });
+            plot.Title = "My own title";
+            plot.SetLockAxisView(LockAxisView.MissedFrames);
+            plot.SetLeftMaxOverride(5.0);
+            plot.Sources.Show(1);
+            plot.Sources.Name(1, "a name");
+            Assert.True(plot.HasRangeOverride);
+            var told = new System.Collections.Generic.List<string?>();
+            plot.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+            Assert.True(plot.LoadCsv(path, sourceLabel: "fresh"));
+            Assert.Contains(nameof(PlotViewModel.LeftAxisLabel), told);   // the axis was relabeled for Lock % again
+
+            Assert.Equal(PlotViewModel.DefaultTitle, plot.Title);
+            Assert.Equal(LockAxisView.LockPercent, plot.LockAxisView);
+            Assert.False(plot.HasRangeOverride);
+            Assert.Equal(-1, plot.Sources.Shown);
+            Assert.DoesNotContain(plot.Series, s => s.Name is "kept" or "other");
+            Assert.Equal(new[] { "fresh" }, plot.SourceList().Select(s => s.Label));
+        }
+        finally
+        {
+            TempFiles.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ALaterSourcesColumnsAreQualifiedAndASourceCanBeExportedAlone()
     {
         var plot = new PlotViewModel();
@@ -520,9 +558,11 @@ public sealed class ExportImportTests
             Assert.True(plot.CanSwitchViewMode);
             Assert.Equal(10.0, plot.Series[3].YMin);
 
+            // A file that replaces the plot starts from a cleared one (as a new recording does), so the view in use is Lock % again.
             plot.SetLockAxisView(LockAxisView.MissedFrames);
             Assert.True(plot.LoadCsv(path));
-            Assert.Equal(new[] { false, true, false, true, true }, plot.Series.Select(s => s.Visible));
+            Assert.Equal(LockAxisView.LockPercent, plot.LockAxisView);
+            Assert.Equal(new[] { true, false, true, true, true }, plot.Series.Select(s => s.Visible));
         }
         finally
         {
