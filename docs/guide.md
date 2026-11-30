@@ -1192,7 +1192,9 @@ step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per
   bit with every value worked by hand: the windows on both clocks, lost lock and missed frames, gap
   extrapolation, the word map and calibration, the descrambler against an independent randomizer, inversion, and the
-  exact text of everything it reports.
+  exact text of everything it reports. The two "scan's output ... is what it was" cases hold the scan's output on synthetic streams to
+  pinned hashes; for a change that is MEANT to move it, set `TMDQ_PRINT_SCAN_PINS` and run them (`-tc="FrameProcessor: the scan*"`): they
+  print the new lists in place of checking.
 - **PipelineRunner** (`test_pipelinerunner`) - a run's results and end on `step_cal`, a failing stream beside good ones,
   refusals, cancel at chosen moments (a thread parked on a log line), runs one after another, destruction while
   running, a sink that throws on a stream's thread, on the reader's (at its start, and part-way: the reader asked to

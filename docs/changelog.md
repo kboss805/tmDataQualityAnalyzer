@@ -114,6 +114,12 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   nothing writes there any more. Nothing in the repository references a `tests/output` folder. A checkout that still has the
   old, empty `tests/output/` folder (one `.gitkeep`, never tracked) now sees it as untracked until it is deleted. No baseline moved.
 
+- **`TMDQ_PRINT_SCAN_PINS` is documented.** Found by the sweep after v3.6.1 and approved by the user: the two native cases that
+  pin the scan's output on synthetic streams to hashes (`FrameProcessor: the scan's output on random synthetic streams is what it
+  was` and its long-streams twin) print a new `kPinned` list in place of checking when this variable is set, which is how the
+  lists are regenerated, and nothing said so. A comment in each case and a sentence in the guide's FrameProcessor suite entry
+  now do. Comments and prose only; the native tests are unchanged (579 passed, 1 skipped).
+
 ### v3.6.1 — The cleanup after v3.6.0: a zoom that keeps its history, American English, a manual read beside its figures
 
 The ".x.x.x" release after v3.6.0: the last day's work read for duplication and inconsistency (#429), the project's spelling
