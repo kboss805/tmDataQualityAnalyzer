@@ -832,9 +832,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// columns need it), which crowds the legend, so its row is "CH&lt;channel&gt; &lt;L|R|C&gt;_RCVR&lt;n&gt;", made from the
     /// series' own numbers; once a template has given its stream another name (<see cref="IsSnrStreamRenamed"/>), that name in place of
     /// "CH&lt;channel&gt;". A receiver given a name (<see cref="RenameReceiver"/>) is read by the name and its channel alone,
-    /// "Pod A L", as an antenna's stream given one reads "Pod A H".</summary>
+    /// "Pod A L", as an antenna's stream given one reads "Pod A H" (its unit's name first in a log of several units).</summary>
     public static string LegendLabel(PlotSeries s)
     {
+        if (s.IsPhasedArray && s.ReceiverName is { } given && SplitAntennaName(s) is { } parts) return parts.Lead + given + parts.Polarization;
         if (!s.IsReceiverSnr) return s.Name;   // an antenna's series are named for their stream and polarization
         if (s.ReceiverName is { } named) return named + " " + ChannelLabel(s.ChannelIndex);
         string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) : PcmChannelTag(s.StreamOrder);
@@ -918,38 +919,37 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// Names one group of a Receiver SNR stream as Customize View shows it, from the name box every such group has: a receiver
     /// (of a recording or of any SNR CSV) or a phased array antenna's stream (US10.0). Each SNR series of
     /// <paramref name="sourceId"/>'s stream <paramref name="streamOrder"/>, group <paramref name="receiverIndex"/>, takes
-    /// <paramref name="name"/> (trimmed). Where the name is kept is the one thing the two kinds differ in. A receiver's series keep
-    /// their own names, which are what the CSV columns read back by, and the name is what the legend, the readout and the Readout menu
-    /// read ("Pod A L": <see cref="PlotSeries.ReceiverName"/>, <see cref="LegendLabel"/>), so it is the plot's and the dialog's only; the receiver's own name, "RCVR n", takes
-    /// it away. An antenna's series, which are never exported, are renamed: each keeps its unit's name (in a log of several units)
-    /// and its polarization letter, so the legend reads "&lt;name&gt; H" (nothing for a name without that shape). Nothing for an
-    /// empty name.
+    /// <paramref name="name"/> (trimmed) as <see cref="PlotSeries.ReceiverName"/>, both kinds alike: the series keep their own names
+    /// (a receiver's are what the CSV columns read back by), and the name given is what the legend, the readout and the Readout menu
+    /// read (<see cref="LegendLabel"/>: "Pod A L", an antenna's "Pod A H"), so it is the plot's and the dialog's only. The group's own
+    /// name takes it away: a receiver's "RCVR n", an antenna stream's name in its log (as does any name for an antenna series whose
+    /// name has not the log's shape, which has no stream to name). Nothing for an empty name.
     /// </summary>
     public void RenameReceiver(int sourceId, int streamOrder, int receiverIndex, string name)
     {
         string given = name.Trim();
         if (given.Length == 0) return;
-        string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;
         foreach (PlotSeries s in _series)
         {
             if (s.Metric != MetricType.Snr || s.ReceiverId != (sourceId, streamOrder, receiverIndex)) continue;
-            if (!s.IsPhasedArray) s.ReceiverName = kept;
-            else if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;
+            bool own = s.IsPhasedArray
+                ? SplitAntennaName(s) is not { } parts || given == parts.Stream
+                : given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex);
+            s.ReceiverName = own ? null : given;
         }
     }
 
-    /// <summary>The name of a phased array antenna's stream (US10.0) as its series carry it: "Stream 3" of "Stream 3 H" (the
-    /// log's own name for it), of "SCU1 Stream 3 H" in a log of several units, or the name it was given
-    /// (<see cref="RenameReceiver"/>). The series' whole name when it has not that shape.</summary>
-    public string AntennaStreamName(PlotSeries s) => SplitAntennaName(s) is { } parts ? parts.Stream : s.Name;
+    /// <summary>The name of a phased array antenna's stream (US10.0) as Customize View shows it: the name it was given
+    /// (<see cref="RenameReceiver"/>), else its log's own, "Stream 3" of "Stream 3 H" (of "SCU1 Stream 3 H" in a log of several units).
+    /// The series' whole name when it has not that shape.</summary>
+    public static string AntennaStreamName(PlotSeries s) => s.ReceiverName ?? (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);
 
     // An antenna series' name as the core's log reader makes it: the unit's name and a space when the log holds several units
-    // (each unit's series carry it as their StreamLabel), the stream's name, then a space and the polarization letter.
-    private (string Lead, string Stream, string Polarization)? SplitAntennaName(PlotSeries s)
+    // (PlotSeries.AntennaLead, which the import sets), the stream's name, then a space and the polarization letter.
+    private static (string Lead, string Stream, string Polarization)? SplitAntennaName(PlotSeries s)
     {
         if (!s.IsPhasedArray) return null;
-        bool severalUnits = _series.Where(x => x.IsPhasedArray && x.SourceId == s.SourceId).Select(x => x.StreamLabel).Distinct().Skip(1).Any();
-        string lead = severalUnits ? s.StreamLabel + " " : string.Empty;
+        string lead = s.AntennaLead;
         string polarization = " " + ChannelLabel(s.ChannelIndex, phasedArray: true);
         string name = s.Name;
         if (name.Length <= lead.Length + polarization.Length || !name.StartsWith(lead, StringComparison.Ordinal) ||
