@@ -1135,7 +1135,10 @@ more checks run by hand:
 - **Mutation checks** (`eng\mutate.ps1`, in a worktree): every behavior change is checked against single-defect
   mutants, and a surviving mutant is a test to write or a line to remove. The lists kept in `eng/mutants` are
   regression checks: `RepoFilesTests` fails when a change moves the text one of their mutants names, and the list is
-  re-anchored in that change.
+  re-anchored in that change. `eng\mutants_reanchor.ps1` (`-Apply` to write) re-anchors each mutant whose text was only
+  re-indented (the same text, once in its file, the same line breaks, only spaces and tabs changed), carrying its edit onto
+  the text as it is now, and names every other one with its reason; it never guesses at rewritten or moved text
+  (`MutantReanchorTests`).
 
 A new native test file goes in `tests/core/tmdq_core_tests.vcxproj` (`NativeProjectTests` fails until it
 is); a new .NET test needs nothing but its class. A native test file named `test_*.cpp` uses the project's **precompiled
@@ -1263,7 +1266,9 @@ the committed recordings against numbers v2.14.2 produced, every setting reachin
 and lifetimes (`RunTests`); calibration against the core's extractor (`CalibrationTests`, an extraction disposed from its own callback included); the file formats byte for
 byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
 suite's one skip); `eng\check_release_core.ps1`, the package script's refusal of a Debug core, run on real import lists and on the
-built cores (`ReleaseCoreGuardTests`); `ChartGeometryTests`, `ReceiverParamsTests`, `SeriesTests`, `ArenaTests`, `HandleTests` (a handle released once, when it is disposed and the last call or lease using it has
+built cores (`ReleaseCoreGuardTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
+had (a re-indent re-anchored, a deleted line, added lines moved with the re-indent, rewritten and repeated text left, a list's
+quotes, byte order mark and every other byte kept), and on the repository's own lists (`MutantReanchorTests`); `ChartGeometryTests`, `ReceiverParamsTests`, `SeriesTests`, `ArenaTests`, `HandleTests` (a handle released once, when it is disposed and the last call or lease using it has
 returned; a Dispose while another thread waits on a run, and a run disposed from its own callback, which still reports its end and is
 released afterwards), `ObserverBridgeTests` (which thread is inside a callback, nested and after a throw); and `TempFilesTests`, the
 helper every test cleans up and reads back through, which waits out a virus scanner's moment's hold.

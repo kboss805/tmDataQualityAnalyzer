@@ -396,7 +396,8 @@ public class RepoFilesTests
             }
         }
         Assert.True(mutants >= 170, $"only {mutants} mutants were read");
-        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems) + Environment.NewLine
+            + @"A mutant whose text was only re-indented is re-anchored by eng\mutants_reanchor.ps1 -Apply; the rest are yours.");
     }
 
     [Fact]
