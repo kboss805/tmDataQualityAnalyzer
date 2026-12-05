@@ -26,6 +26,23 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   own, and the repository's lists, which all match); the new list `mutants-reanchor.json`, A1 to A10: all CAUGHT. **Baseline
   moved:** the managed suite is 12 tests more, 450 passed / 0 failed / 1 skipped.
 
+- **A receiver's name and a phased array antenna stream's name are kept the same way.** Decided by the user, though a user sees
+  almost nothing of it: `PlotViewModel.RenameReceiver` kept a receiver's name in `PlotSeries.ReceiverName` and rewrote an antenna
+  stream's three series' names ("Stream 1 H" became "Pod A H"). Both now keep it in `ReceiverName`, every series keeping its own
+  name; `LegendLabel` composes an antenna's row from the name given, its unit's name first in a log of several units, and its
+  polarization ("SCU2 Pod B H"), and `AntennaStreamName` (now static) gives Customize View the name given, else the log's. Whether
+  a log has several units is known once, at the import (`PlotCsv.Series` sets the new `PlotSeries.AntennaLead`), where
+  `SplitAntennaName` used to count the plot's units on every call. An antenna stream given back its log's own name has its name
+  taken away, as a receiver given "RCVR n" has. **What a user sees:** the legend, the readout, the Readout menu and Customize View
+  read exactly as before; the one difference is that a named antenna stream's legend row now shows the log's name for its series
+  ("Stream 1 C") when the pointer rests on it, as a named receiver's row shows its column's name (`PlotLegend` shows a row's full
+  name when it differs from its label). The guide's US4.0 criterion says it. **Checked:** `PhasedArrayImportTests`'s two rename
+  tests extended (the series keep their names; legend, readout, the legend row's full name and the dialog reopened; the log's own
+  name given back; in a log of two units the other unit's stream untouched and the dialog's names per unit); in
+  `phased-array-import.json` R4, R5, R12, R19, R20, R32 and R33 re-anchored and R35 to R39 added (the legend's composition, the
+  unit's lead, the dialog's name, an antenna's own name given back, a log of one unit read as several), and R1, R6, R9, R11 and
+  R13 run again: 17 CAUGHT. The app suite's count is unchanged (954 passed, `Total: 988`, with #441).
+
 - **A batch file whose results cannot be shown leaves nothing of it on the plot, as a failed open leaves nothing.** Found by reading
   the three paths a file takes onto the plot (open, import, batch) side by side, and decided by the user. When the core refused a
   recording's results partway (`StreamResult.BuildSeries` throwing from `PlotViewModel.AddStream`), an open took the streams already

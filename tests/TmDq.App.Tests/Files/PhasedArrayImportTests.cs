@@ -181,16 +181,29 @@ public sealed class PhasedArrayImportTests
 
         customize.Apply();
 
-        // Stream 1's three polarizations take the name, trimmed, each keeping its letter; the legend reads it.
+        // Stream 1's three polarizations are read by the name, trimmed, each keeping its letter: in the legend, the readout and the
+        // Readout menu. The name is kept as a receiver's is, beside the series: every series keeps its own name, the log's.
         PlotSeries[] first = vm.Plot.Series.Where(s => s.ReceiverIndex == streams[0].Index).OrderBy(s => s.ChannelIndex).ToArray();
-        Assert.Equal(new[] { "Pod A H", "Pod A V", "Pod A C" }, first.Select(s => s.Name));
-        Assert.Equal("Pod A C", PlotViewModel.LegendLabel(first[2]));
-        // Every other series as it was, in its place.
-        Assert.Equal(before.Skip(3), vm.Plot.Series.Skip(3).Select(s => s.Name));
-        Assert.Equal("Stream 2 C", vm.Plot.Series.Single(s => s.ReceiverIndex == streams[1].Index && s.ChannelIndex == 2).Name);
-        // The dialog opened again shows the name given, under the stream's own label.
-        ReceiverGroup again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts()).SnrStreams.Single().Receivers.Single(r => r.Index == streams[0].Index);
+        Assert.Equal(new[] { "Pod A H", "Pod A V", "Pod A C" }, first.Select(PlotViewModel.LegendLabel));
+        Assert.Equal(new[] { "Pod A H", "Pod A V", "Pod A C" }, first.Select(PlotViewModel.ReadoutName));
+        Assert.All(first, s => Assert.Equal("Pod A", s.ReceiverName));
+        Assert.Equal(before, vm.Plot.Series.Select(s => s.Name));
+        // Every other stream read as it was.
+        PlotSeries second = vm.Plot.Series.Single(s => s.ReceiverIndex == streams[1].Index && s.ChannelIndex == 2);
+        Assert.Equal(("Stream 2 C", "Stream 2 C", null), (PlotViewModel.LegendLabel(second), PlotViewModel.ReadoutName(second), second.ReceiverName));
+        Assert.Null(vm.Plot.Series.Single(s => s.ReceiverIndex == streams[2].Index && s.ChannelIndex == 2).ReceiverName);   // given its own name
+        // The legend row of a stream given a name says the log's name for it when the pointer rests on it, as a receiver's row says
+        // its column's.
+        LegendEntry row = vm.Plot.LegendEntries().Single(e => e.Id == first[2].Id);
+        Assert.Equal(("Pod A C", "Stream 1 C"), (row.Label, row.FullName));
+        // The dialog opened again shows the name given, under the stream's own label; its own name given back takes the name away.
+        var reopened = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+        ReceiverGroup again = reopened.SnrStreams.Single().Receivers.Single(r => r.Index == streams[0].Index);
         Assert.Equal(("Stream 1", "Pod A"), (again.Label, again.Name));
+        again.Name = "Stream 1";
+        reopened.Apply();
+        Assert.All(first, s => Assert.Null(s.ReceiverName));
+        Assert.Equal("Stream 1 C", PlotViewModel.LegendLabel(first[2]));
     }
 
     [Fact]
@@ -220,8 +233,13 @@ public sealed class PhasedArrayImportTests
             customize.Apply();
 
             Assert.Equal(new[] { "SCU2 Pod B H", "SCU2 Pod B V", "SCU2 Pod B C" },
-                         vm.Plot.Series.Where(s => s.Name.Contains("Pod B", StringComparison.Ordinal)).Select(s => s.Name));
-            Assert.Contains(vm.Plot.Series, s => s.Name == "SCU1 Stream 1 H");   // the other unit's stream 1 keeps its name
+                         vm.Plot.Series.Where(s => s.ReceiverName == "Pod B").Select(PlotViewModel.LegendLabel));   // its unit's name still leads
+            PlotSeries other = vm.Plot.Series.Single(s => s.Name == "SCU1 Stream 1 H");   // the other unit's stream 1 keeps its name
+            Assert.Equal(("SCU1 Stream 1 H", null), (PlotViewModel.LegendLabel(other), other.ReceiverName));
+            // Opened again, the dialog shows the name given in that unit only.
+            var again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+            Assert.Equal(new[] { "Stream 1", "Stream 2", "Pod B", "Stream 2" },
+                         again.SnrStreams.OrderBy(u => u.Label, StringComparer.Ordinal).SelectMany(u => u.Receivers.OrderBy(r => r.Index)).Select(r => r.Name));
         }
         finally
         {
