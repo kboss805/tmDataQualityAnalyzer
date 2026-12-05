@@ -92,17 +92,17 @@
     },
     {
       "id": "R4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        string lead = severalUnits ? s.StreamLabel + \" \" : string.Empty;",
-      "new": "        string lead = string.Empty;",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
+      "old": "severalUnits ? c.StreamLabel + \" \" : string.Empty));",
+      "new": "string.Empty));",
       "expect": "caught",
       "note": "in a log of several units the unit's name is taken for part of the stream's, and lost on a rename"
     },
     {
       "id": "R5",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "else if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given + parts.Polarization;",
-      "new": "else if (SplitAntennaName(s) is { } parts) s.Name = parts.Lead + given;",
+      "old": "return parts.Lead + given + parts.Polarization;",
+      "new": "return parts.Lead + given;",
       "expect": "caught",
       "note": "a renamed antenna stream's three series lose their polarization letters"
     },
@@ -153,8 +153,8 @@
     {
       "id": "R12",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
-      "new": "string? kept = given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? given : given;",
+      "old": "            s.ReceiverName = own ? null : given;",
+      "new": "            s.ReceiverName = given;",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -237,8 +237,8 @@
     {
       "id": "R19",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "            if (!s.IsPhasedArray) s.ReceiverName = kept;",
-      "new": "            if (s.IsPhasedArray) s.ReceiverName = kept;",
+      "old": "            bool own = s.IsPhasedArray\n",
+      "new": "            bool own = !s.IsPhasedArray\n",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -249,14 +249,14 @@
     {
       "id": "R20",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "            if (!s.IsPhasedArray) s.ReceiverName = kept;",
-      "new": "            if (!s.IsPhasedArray || s.IsPhasedArray) s.ReceiverName = kept;",
+      "old": "            bool own = s.IsPhasedArray\n",
+      "new": "            bool own = s.IsPhasedArray && s.Metric != MetricType.Snr\n",
       "args": [
         "-class",
         "TmDq.App.Tests.PhasedArrayImportTests"
       ],
       "expect": "caught",
-      "note": "the one rename takes an antenna's stream for a receiver: its series keep their names"
+      "note": "the one rename takes an antenna's stream for a receiver: given back its log's own name, it keeps the name it had"
     },
     {
       "id": "R21",
@@ -393,8 +393,8 @@
     {
       "id": "R32",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
-      "new": "given == ReceiverLabel(receiverIndex) ? null : given;",
+      "old": ": given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex);",
+      "new": ": given == ReceiverLabel(receiverIndex);",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -405,8 +405,8 @@
     {
       "id": "R33",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex) ? null : given;",
-      "new": "given == ReceiverTag(receiverIndex) ? null : given;",
+      "old": ": given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex);",
+      "new": ": given == ReceiverTag(receiverIndex);",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -425,6 +425,46 @@
       ],
       "expect": "caught",
       "note": "the dialog labels a receiver \"RCVR1\", as the legend does, not \"RCVR 1\""
+    },
+    {
+      "id": "R35",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (s.IsPhasedArray && s.ReceiverName is { } given && SplitAntennaName(s) is { } parts) return parts.Lead + given + parts.Polarization;\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the legend and the readout ignore the name an antenna's stream was given"
+    },
+    {
+      "id": "R36",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "return parts.Lead + given + parts.Polarization;",
+      "new": "return given + parts.Polarization;",
+      "expect": "caught",
+      "note": "in a log of several units a stream given a name loses its unit's name in the legend, and two units' streams read alike"
+    },
+    {
+      "id": "R37",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "=> s.ReceiverName ?? (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);",
+      "new": "=> (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);",
+      "expect": "caught",
+      "note": "Customize View opened again shows an antenna stream's log name, not the name it was given"
+    },
+    {
+      "id": "R38",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "? SplitAntennaName(s) is not { } parts || given == parts.Stream",
+      "new": "? SplitAntennaName(s) is not { } parts",
+      "expect": "caught",
+      "note": "an antenna's stream given back its log's own name keeps the name it had"
+    },
+    {
+      "id": "R39",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
+      "old": "bool severalUnits = phasedArray && data.Series.Select(s => s.StreamLabel).Distinct().Skip(1).Any();",
+      "new": "bool severalUnits = phasedArray;",
+      "expect": "caught",
+      "note": "a log of one unit is read as one of several: its stream names do not start with the unit's, and none can be named"
     }
   ]
 }

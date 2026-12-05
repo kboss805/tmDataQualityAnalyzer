@@ -68,7 +68,7 @@ public sealed class CustomizeViewModel : ObservableObject
             bool phasedArray = first.IsPhasedArray;
             List<ReceiverGroup> receivers = stream.GroupBy(s => s.ReceiverIndex).OrderBy(g => g.Key)
                 .Select(r => new ReceiverGroup(r.Key, r.OrderBy(s => s.ChannelIndex).Select(s => new ChannelItem(this, s)).ToList(), phasedArray,
-                                               phasedArray ? plot.AntennaStreamName(r.First()) : r.First().ReceiverName ?? string.Empty))
+                                               phasedArray ? PlotViewModel.AntennaStreamName(r.First()) : r.First().ReceiverName ?? string.Empty))
                 .ToList();
             // The receivers in two columns, the first taking the odd one.
             int split = (receivers.Count + 1) / 2;

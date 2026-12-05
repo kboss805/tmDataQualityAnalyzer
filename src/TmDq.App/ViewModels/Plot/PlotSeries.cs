@@ -18,8 +18,9 @@ public sealed class PlotSeries
     /// </summary>
     internal static PlotSeries Create(int id, string name, string streamLabel, MetricType metric, int receiverIndex, int channelIndex,
                                       int streamOrder, int streamSequence, int sourceId, bool phasedArray, double[] x, double[] y,
-                                      double yMin, double yMax, bool sortedX, bool visible) => new()
+                                      double yMin, double yMax, bool sortedX, bool visible, string antennaLead = "") => new()
     {
+        AntennaLead = antennaLead,
         Id = id,
         Name = name,
         StreamLabel = streamLabel,
@@ -74,14 +75,20 @@ public sealed class PlotSeries
     /// antenna's (whose series are named for their stream and polarization).</summary>
     internal bool IsReceiverSnr => Metric == MetricType.Snr && !IsPhasedArray;
 
-    /// <summary>The name a recording's receiver was given in Customize View, in place of "RCVR&lt;n&gt;" in the legend; null until it is
-    /// given one. Kept apart from <see cref="Name"/>: the CSV column's name is what the file reads back by (its <c>_RCVR&lt;n&gt;</c>),
-    /// so a receiver's name is the plot's and the dialog's only, as an antenna's stream names are.</summary>
+    /// <summary>The name the series' group was given in Customize View (<see cref="PlotViewModel.RenameReceiver"/>): a receiver's, in
+    /// place of "RCVR&lt;n&gt;" in the legend, or a phased array antenna stream's, in place of its log's "Stream n"; null until it is
+    /// given one. Kept apart from <see cref="Name"/> for both: a receiver's CSV column name is what the file reads back by (its
+    /// <c>_RCVR&lt;n&gt;</c>), so the name given is the plot's and the dialog's only.</summary>
     public string? ReceiverName { get; set; }
 
     /// <summary>Whether the series is a phased array antenna's (US10.0): its channels are the antenna's, its three polarizations are
     /// H, V and C, and it is never exported (the third party's system writes that log).</summary>
     public bool IsPhasedArray { get; init; }
+
+    /// <summary>What leads a phased array antenna series' name before its stream's: the unit's name and a space in a log of several
+    /// units ("SCU1 " of "SCU1 Stream 3 H"), else nothing. The import knows the log's units and sets it; a legend row with a stream
+    /// given a name keeps it.</summary>
+    internal string AntennaLead { get; init; } = string.Empty;
 
     private double[] _x = Array.Empty<double>();
 

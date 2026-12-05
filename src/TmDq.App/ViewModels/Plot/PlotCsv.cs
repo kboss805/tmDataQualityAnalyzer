@@ -82,6 +82,8 @@ internal static class PlotCsv
                                           int? sourceId = null, double shift = 0.0, IReadOnlyDictionary<int, int>? sourceMap = null)
     {
         bool phasedArray = kind == CsvKind.PhasedArrayAntenna;
+        // In an antenna's log of several units, the core's reader leads each series' name with its unit's (its StreamLabel).
+        bool severalUnits = phasedArray && data.Series.Select(s => s.StreamLabel).Distinct().Skip(1).Any();
         IReadOnlyList<int> orders = ImportedStreams.AssignOrders(data.Series);
         if (shift != 0.0)
         {
@@ -95,7 +97,8 @@ internal static class PlotCsv
             // An SNR series keeps its own stream order and the core gives the others theirs (orders[i]); an import has no job sequence.
             series.Add(PlotSeries.Create(nextId++, c.Name, c.StreamLabel, c.Metric, c.ReceiverIndex, c.ChannelIndex, orders[i], streamSequence: 0,
                                          sourceId ?? (sourceMap is not null ? sourceMap[c.SourceId] : c.SourceId), phasedArray, c.X, c.Y,
-                                         c.YMin, c.YMax, ChartGeometry.IsSortedX(c.X), PlotViewModel.ShownInView(c.Metric, view)));
+                                         c.YMin, c.YMax, ChartGeometry.IsSortedX(c.X), PlotViewModel.ShownInView(c.Metric, view),
+                                         severalUnits ? c.StreamLabel + " " : string.Empty));
         }
         return series;
     }
