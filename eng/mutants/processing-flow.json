@@ -284,6 +284,15 @@
       ],
       "expect": "caught",
       "note": "the failure does not know which recording's streams were arriving, so an added one's stay"
+    },
+    {
+      "id": "FO4",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "                _plot.RemoveSource(sourceId);\n",
+      "new": "",
+      "args": [ "-method", "TmDq.App.Tests.TemplateBatchTests.AFileWhoseResultsCannotBeShownLeavesNothingOfItOnThePlotAndTheBatchCarriesOn" ],
+      "expect": "caught",
+      "note": "a batch file whose results cannot be shown leaves its streams drawn before the failure on the plot, listed as Source n"
     }
   ]
 }

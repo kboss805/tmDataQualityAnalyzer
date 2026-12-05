@@ -25,6 +25,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   write-test and code-cleanup skills say when to run it. **Checked:** the new `MutantReanchorTests` (12 cases on trees of their
   own, and the repository's lists, which all match); the new list `mutants-reanchor.json`, A1 to A10: all CAUGHT. **Baseline
   moved:** the managed suite is 12 tests more, 450 passed / 0 failed / 1 skipped.
+
+- **A batch file whose results cannot be shown leaves nothing of it on the plot, as a failed open leaves nothing.** Found by reading
+  the three paths a file takes onto the plot (open, import, batch) side by side, and decided by the user. When the core refused a
+  recording's results partway (`StreamResult.BuildSeries` throwing from `PlotViewModel.AddStream`), an open took the streams already
+  drawn back off the plot (v3.7.0), and `BatchRunner.RunAsync` did not: the file was logged as failed and counted as skipped, yet
+  its earlier streams stayed drawn, listed in Plot File and Remove File as "Source n", with no CSV, no images and no place in Save
+  Template. The batch's catch now calls `_plot.RemoveSource(sourceId)` (nothing happens when nothing of the file was drawn: a
+  recording or a disk error before its first stream). Reach, said plainly: only when the core fails building a series, out of memory
+  for one, on a file's second or later stream, so rare. The guide's batch paragraph says it. **Checked:** the new
+  `TemplateBatchTests.AFileWhoseResultsCannotBeShownLeavesNothingOfItOnThePlotAndTheBatchCarriesOn` (three short recordings, the
+  refusal stood in for at the second's first stream as `OpenStacksTests` stands it in: the first and third are kept, listed and
+  offered to Save Template, the second is gone and logged); mutant FO4 in `processing-flow.json` (the removal taken out): CAUGHT.
+  **Baseline moved:** the app suite is one test more, 954 passed / 0 failed, `Total: 988` with the 34 not run.
+
 - **Opening or importing a file whose name differs from one on the plot only in letter case names it apart, as a batch does.** The
   third of the run-versus-import differences the sweep after v3.6.1 listed, decided by the user. `MainWindowViewModel.UniqueSourceLabel`
   (an open's and an import's name in Plot File and Remove File) compared the names on the plot case-sensitively, so `Flight.ch10`
