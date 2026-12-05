@@ -277,6 +277,32 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
                         plain.Log.Entries.Select(e => (e.Level, e.Text)));
     }
 
+    [Fact]
+    public async Task AFileWhoseResultsCannotBeShownLeavesNothingOfItOnThePlotAndTheBatchCarriesOn()
+    {
+        // The core refusing a stream's series is stood in for as OpenStacksTests does it: thrown from the notice the plot raises
+        // with the second file's first stream just drawn, the failure leaves AddStream with that stream's series on the plot.
+        string one = CopyShort("flight 1.ch10"), two = CopyShort("flight 2.ch10"), three = CopyShort("flight 3.ch10");
+        var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
+        bool thrown = false;
+        vm.Plot.SeriesChanged += (_, _) =>
+        {
+            if (thrown || vm.Plot.Series.All(s => s.SourceId != 1)) return;
+            thrown = true;
+            throw new TmdqException(Status.Internal, "stand-in refusal");
+        };
+
+        await vm.RunBatchAsync(PrnTemplate(), new[] { one, two, three }, null, reuseAppearance: false);
+
+        Assert.True(thrown);
+        Assert.DoesNotContain(vm.Plot.Series, s => s.SourceId == 1);   // what was drawn of the second file is gone (it stayed)
+        Assert.Equal(new[] { (0, "flight 1"), (2, "flight 3") }, vm.Plot.SourceList());   // and Plot File lists the files kept
+        Assert.Equal(new[] { one, three }, vm.Sources.Select(s => s.FilePath));
+        Assert.Contains((Models.Logging.LogLevel.Error, "Batch file failed to process: flight 2"), vm.Log.Entries.Select(e => (e.Level, e.Text)));
+        Assert.Equal(("Batch complete: 2 processed, 1 skipped.", Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
+        Assert.Equal("flight 1", vm.Plot.Title);
+    }
+
     /// <summary>
     /// A copy of <paramref name="source"/> recorded <paramref name="days"/> later, so that it shares no time with it: each
     /// time packet's day that many more. A time packet (data type 0x11) holds, after its channel-specific word, the BCD time in 16-bit

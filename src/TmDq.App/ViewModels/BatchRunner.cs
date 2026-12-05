@@ -50,7 +50,7 @@ internal sealed class BatchRunner
     /// Runs <paramref name="template"/> over <paramref name="files"/> on a cleared plot: each file checked again and
     /// run with the template's rows, kept in the plot as a recording of its own, named for the Plot File selector,
     /// with the template's names and colors when asked; a file that is gone, no longer matches, or fails is skipped
-    /// and said so. Cancel in the progress dialog stops the batch: the files after it are skipped and the ones processed
+    /// and said so, and nothing of it stays on the plot. Cancel in the progress dialog stops the batch: the files after it are skipped and the ones processed
     /// stay. Then, when a folder is given, each processed file's CSV and images; and the plot left on the first file.
     /// </summary>
     /// <param name="outputFolder">Where each file's CSV and images go; null exports nothing.</param>
@@ -114,8 +114,10 @@ internal sealed class BatchRunner
             catch (Exception e) when (e is RecordingException or TmdqException or IOException)
             {
                 // A file the core or the disk could not finish is skipped like one that failed, so the batch, and the record of
-                // the files it did keep (for Save Template), carry on.
+                // the files it did keep (for Save Template), carry on. The streams of it already drawn (the core refused a later
+                // one's series) go with it, as an open's do: the plot holds the files the batch kept and nothing of this one.
                 skipped++;
+                _plot.RemoveSource(sourceId);
                 _log.Error("Batch file failed to process: " + baseName);
             }
         }
