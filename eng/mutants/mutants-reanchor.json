@@ -1,0 +1,87 @@
+{
+  "suite": "managed",
+  "args": ["-class", "TmDq.Core.Tests.MutantReanchorTests"],
+  "timeoutSeconds": 900,
+  "mutants": [
+    {
+      "id": "A1",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "{ '\\n' } else { '\\n[ \\t]*' })",
+      "new": "{ '\\n[ \\t]*' } else { '\\n[ \\t]*' })",
+      "expect": "caught",
+      "note": "a mutant's closing line break takes the next line's indent with it"
+    },
+    {
+      "id": "A2",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "    if ($found.Count -gt 1) { return @{ Times = $found.Count } }\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a re-indent found twice is re-anchored on the first"
+    },
+    {
+      "id": "A3",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "$added = Move-AddedText ($replacement.Substring($p, $replacement.Length - $p - $s)) $match.Shift",
+      "new": "$added = $replacement.Substring($p, $replacement.Length - $p - $s)",
+      "expect": "caught",
+      "note": "the lines a mutant adds stay where they were when the lines around them moved"
+    },
+    {
+      "id": "A4",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "    if ($count -gt 1) { return @{ Reason = \"its old text is in $relative $count times: widen it to the one it means\" } }\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a mutant whose text is in its file twice is taken for a re-indent"
+    },
+    {
+      "id": "A5",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "    if ($carried -eq $match.Text) {",
+      "new": "    if ($false) {",
+      "expect": "caught",
+      "note": "a mutant that would mutate nothing is written into the list"
+    },
+    {
+      "id": "A6",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "if ($Apply -and $edits.Count -gt 0)",
+      "new": "if ($edits.Count -gt 0)",
+      "expect": "caught",
+      "note": "without -Apply the list is written anyway"
+    },
+    {
+      "id": "A7",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "        if ($text[$i] -eq '\\') { $i += 2; continue }\n",
+      "new": "",
+      "expect": "caught",
+      "note": "an escaped quote in a list's string is taken for its end"
+    },
+    {
+      "id": "A8",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "'\"' { [void]$sb.Append('\\\"') }",
+      "new": "'\"' { [void]$sb.Append('\"') }",
+      "expect": "caught",
+      "note": "a quote in the text written is not escaped"
+    },
+    {
+      "id": "A9",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "if ($bom) { $out = [byte[]](0xEF, 0xBB, 0xBF) + $out }",
+      "new": "if ($false) { $out = [byte[]](0xEF, 0xBB, 0xBF) + $out }",
+      "expect": "caught",
+      "note": "a list's byte order mark is dropped"
+    },
+    {
+      "id": "A10",
+      "file": "eng/mutants_reanchor.ps1",
+      "old": "if ($bom) { $listText = $listText.Substring(1) }",
+      "new": "if ($false) { $listText = $listText.Substring(1) }",
+      "expect": "caught",
+      "note": "a list's byte order mark is written twice"
+    }
+  ]
+}

@@ -207,7 +207,8 @@ showed that no test checked a run telling the chart its series had arrived: the 
 survived the whole app suite. So for each fold, add a mutant that takes the folded call (or the shared rule) out,
 in the list that already guards that code, and add the test when it survives. Re-anchor every kept mutant the edit
 moved in the same change: `RepoFilesTests` (managed suite) names each one whose old text is no longer in its file
-exactly once, and `eng\mutants_affected.ps1` names the lists the change reaches.
+exactly once, `eng\mutants_reanchor.ps1 -Apply` re-anchors the ones that were only re-indented (a fold rewrites
+most of what it touches, which stays yours), and `eng\mutants_affected.ps1` names the lists the change reaches.
 
 **Traps when the edits are scripted** (a sweep across many files):
 
