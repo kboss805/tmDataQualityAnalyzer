@@ -8,7 +8,8 @@ namespace TmDq.Core;
 /// <param name="BitsPerFrame">The frame length, if the file gives a usable one.</param>
 /// <param name="BitsFromLegacyKey">The length came from the older `WordsInMinorFrame` key.</param>
 /// <param name="Inverted">`Inverted`; false when the key is absent.</param>
-/// <param name="Randomized">`Randomized`, or null when the file has no such key (older files, the shipped patterns among them: leave the operator's choice alone).</param>
+/// <param name="Randomized">`Randomized`, or null when the file has no such key (older files, the shipped patterns
+/// among them: leave the operator's choice alone).</param>
 public sealed record FrameSyncFileData(
     string Pattern,
     string Mask,
@@ -17,7 +18,8 @@ public sealed record FrameSyncFileData(
     bool Inverted,
     bool? Randomized);
 
-/// <summary>The frame-sync pattern file the stream dialogs load and save: pattern, mask, frame length and the two code-format flags.</summary>
+/// <summary>The frame-sync pattern file the stream dialogs load and save: pattern, mask, frame length and the two
+/// code-format flags.</summary>
 public static unsafe class FrameSyncFile
 {
     /// <summary>
@@ -54,14 +56,17 @@ public static unsafe class FrameSyncFile
     /// Writes a pattern file: the pattern and mask as given, the frame length and the two flags. Data rate and
     /// sample rate are deliberately not written. A null pattern or mask is written as empty.
     /// </summary>
-    /// <exception cref="TmdqException"><see cref="Status.Io"/> when the file cannot be created or fully written.</exception>
-    public static void Write(string path, string? pattern, string? mask, int bitsPerFrame, bool inverted, bool randomized)
+    /// <exception cref="TmdqException"><see cref="Status.Io"/> when the file cannot be created or fully
+    /// written.</exception>
+    public static void Write(string path, string? pattern, string? mask, int bitsPerFrame, bool inverted,
+                             bool randomized)
     {
         Library.RequireLoaded();
         ArgumentNullException.ThrowIfNull(path);
 
         using var arena = new Arena();
         Library.Check(Native.tmdq_frame_sync_file_write(
-            arena.Utf8(path), arena.Utf8(pattern), arena.Utf8(mask), bitsPerFrame, inverted ? 1 : 0, randomized ? 1 : 0));
+            arena.Utf8(path), arena.Utf8(pattern), arena.Utf8(mask), bitsPerFrame, inverted ? 1 : 0,
+            randomized ? 1 : 0));
     }
 }

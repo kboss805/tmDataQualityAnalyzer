@@ -8,5 +8,6 @@ namespace TmDq.App.Views.Converters;
 /// names written in their series' colors. What a status looks like is <see cref="StatusPaint"/>'s.</summary>
 public static class StatusBrushes
 {
-    public static readonly IValueConverter FromColor = new FuncValueConverter<Color, IBrush>(c => new ImmutableSolidColorBrush(c));
+    public static readonly IValueConverter FromColor =
+        new FuncValueConverter<Color, IBrush>(c => new ImmutableSolidColorBrush(c));
 }

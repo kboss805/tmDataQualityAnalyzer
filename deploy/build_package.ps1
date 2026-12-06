@@ -5,9 +5,11 @@
 #
 # Produces, beside this script:
 #   tmDataQualityAnalyzer-vX.Y.Z_portable.zip
-#   tmDataQualityAnalyzer-vX.Y.Z_setup.msi   (per-user or per-machine Windows Installer package: tmDataQualityAnalyzer.wxs, built by build_msi.ps1)
-#   tmDataQualityAnalyzer-vX.Y.Z_symbols.zip  (the debug symbols of the application's binaries. NOT shipped to users: kept with
-#                                              the release, so a crash dump or stack trace of that version can be read)
+#   tmDataQualityAnalyzer-vX.Y.Z_setup.msi   (per-user or per-machine Windows Installer package:
+#                                              tmDataQualityAnalyzer.wxs, built by build_msi.ps1)
+#   tmDataQualityAnalyzer-vX.Y.Z_symbols.zip  (the debug symbols of the application's binaries. NOT shipped to
+#                                              users: kept with the release, so a crash dump or stack trace of that
+#                                              version can be read)
 #
 # THE LAYOUT IS A SINGLE-FILE PUBLISH, and that is what keeps signing honest. A
 # self-contained folder publish ships 27 unsigned PE files: 22 Avalonia assemblies,
@@ -32,7 +34,8 @@
 # =============================================================================
 
 param(
-    [string]$SignCertSha1  = $(if ($env:SIGN_CERT_SHA1) { $env:SIGN_CERT_SHA1 } else { '1DCBF23B52067A8D52E9C517345EA77B9D926669' }),
+    [string]$SignCertSha1  = $(if ($env:SIGN_CERT_SHA1) { $env:SIGN_CERT_SHA1 }
+                               else { '1DCBF23B52067A8D52E9C517345EA77B9D926669' }),
     [string]$SignTimestamp = 'http://timestamp.digicert.com'
 )
 $ErrorActionPreference = 'Stop'
@@ -63,11 +66,12 @@ Write-Host " tmDataQualityAnalyzer v$version"
 Write-Host '============================================'
 
 # --- The full manual: generated here, not kept in the repository. ---
-# UserManual.html is derived (assets\usermanual.html + docs\manual\walkthroughs.html + the figures), so it is made from the figures
-# in docs\manual_images, which the consistency check below refuses unless this version rendered them (-NoCapture: they are not
-# rendered again here). The same step re-stamps and re-embeds the BASE manual, which is tracked and compiled into the
-# application, so it must come out byte for byte as it went in: a changed base means the application was about to be built with
-# a stale manual, and the fix is to run eng\build_manual.ps1 and commit, not to ship.
+# UserManual.html is derived (assets\usermanual.html + docs\manual\walkthroughs.html + the figures), so it is made from
+# the figures in docs\manual_images, which the consistency check below refuses unless this version rendered them
+# (-NoCapture: they are not rendered again here). The same step re-stamps and re-embeds the BASE manual, which is
+# tracked and compiled into the application, so it must come out byte for byte as it went in: a changed base means the
+# application was about to be built with a stale manual, and the fix is to run eng\build_manual.ps1 and commit, not to
+# ship.
 Write-Host 'Generating the full manual...'
 $baseManual = Join-Path $Root 'assets\usermanual.html'
 # The text, not the bytes: a checkout with core.autocrlf holds the file with CR LF and the embed step writes LF.
@@ -76,14 +80,18 @@ $baseBefore = Get-ManualText
 & powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\build_manual.ps1') -NoCapture
 if ($LASTEXITCODE -ne 0) { throw 'build_manual.ps1 failed: the full manual was not generated' }
 if ($baseBefore -ne (Get-ManualText)) {
-    throw 'assets\usermanual.html is out of date: generating the manual changed it. Run eng\build_manual.ps1 (not -NoCapture after a version bump), commit the result and package again'
+    throw ('assets\usermanual.html is out of date: generating the manual changed it. ' +
+           'Run eng\build_manual.ps1 (not -NoCapture after a version bump), commit the result and package again')
 }
 
 # --- Every user-facing version literal agrees with AppVersion, and the changelog has this version's section. ---
 # Before anything is built: a mismatched manual or release-notes header is not something to discover afterwards.
 Write-Host 'Checking release consistency...'
-& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\check_release_consistency.ps1') -ReleaseMode -FullManual
-if ($LASTEXITCODE -ne 0) { throw 'check_release_consistency.ps1 failed: fix the inconsistencies above before packaging' }
+& powershell -ExecutionPolicy Bypass -File (
+    Join-Path $Root 'eng\check_release_consistency.ps1') -ReleaseMode -FullManual
+if ($LASTEXITCODE -ne 0) {
+    throw 'check_release_consistency.ps1 failed: fix the inconsistencies above before packaging'
+}
 
 # --- 0. Signing pre-flight, before anything is built. ---
 $Signtool = $null
@@ -102,29 +110,35 @@ Write-Host '[1/8] Building tmdq_core.dll (Release)...'
 if ($LASTEXITCODE -ne 0) { throw 'build_core_dll.ps1 failed' }
 $CoreDll = Join-Path $Root 'out\Release\tmdq_core.dll'
 # What ships must be the Release core: a Debug one is about three times slower and nothing else here would say so (the
-# import allow-list in build_core_dll.ps1 admits the debug runtime). Checked now so a mistake costs seconds, and again on
-# the copy that is staged (step 4).
+# import allow-list in build_core_dll.ps1 admits the debug runtime). Checked now so a mistake costs seconds, and
+# again on the copy that is staged (step 4).
 & powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\check_release_core.ps1') -Dll $CoreDll
 if ($LASTEXITCODE -ne 0) { throw 'the core just built is not a Release build (see above)' }
 
 # --- 2. Single-file, self-contained, ReadyToRun publish. ---
-# ReadyToRun: the managed code is shipped already compiled, so a launch does not compile it first. Measured (2026-11-24, this
-# machine, 15 launches each): the window is up in 370 ms instead of 742 ms, and a run of the PRN sample takes 835 ms instead of
-# 1299 ms; the exe is 132 MB instead of 87 MB (the ZIP about 16 MB bigger). The results of a run are the same, and so are the
-# IL offsets of a crash report. It needs the Crossgen2 package for win-x64, which NuGet fetches into the package cache.
+# ReadyToRun: the managed code is shipped already compiled, so a launch does not compile it first. Measured
+# (2026-11-24, this machine, 15 launches each): the window is up in 370 ms instead of 742 ms, and a run of the PRN
+# sample takes 835 ms instead of 1299 ms; the exe is 132 MB instead of 87 MB (the ZIP about 16 MB bigger). The results
+# of a run are the same, and so are the IL offsets of a crash report. It needs the Crossgen2 package for win-x64, which
+# NuGet fetches into the package cache.
 Write-Host '[2/8] Publishing the application (self-contained, single-file, ReadyToRun)...'
 if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
 & dotnet publish (Join-Path $Root 'src\TmDq.App') -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=portable -o $Publish -nologo -v minimal
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 
-# --- 3. The manifest and the icon must have reached the bundled host (the manifest once did not; TmDq.App.csproj says why). ---
+# --- 3. The manifest and the icon must have reached the bundled host (the manifest once did not; TmDq.App.csproj
+# says why). ---
 Write-Host '[3/8] Checking the published exe''s manifest and icon...'
 $manifest = Join-Path $Stage 'manifest.xml'
 & mt -nologo "-inputresource:$(Join-Path $Publish 'tmDataQualityAnalyzer.exe');#1" "-out:$manifest" | Out-Null
 $text = if (Test-Path $manifest) { Get-Content $manifest -Raw } else { '' }
-if ($text -notmatch '<activeCodePage[^>]*>\s*UTF-8\s*</activeCodePage>') { throw 'the published exe does not select the UTF-8 code page' }
-if ($text -notmatch '8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a') { throw 'the published exe does not declare Windows 10 compatibility' }
+if ($text -notmatch '<activeCodePage[^>]*>\s*UTF-8\s*</activeCodePage>') {
+    throw 'the published exe does not select the UTF-8 code page'
+}
+if ($text -notmatch '8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a') {
+    throw 'the published exe does not declare Windows 10 compatibility'
+}
 Write-Host '  OK: UTF-8 code page and Windows 10 compatibility'
 
 # The icon, likewise: v3.0.0 shipped without one, so Explorer, the taskbar and the shortcuts showed a generic exe. The
@@ -136,7 +150,8 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 public static class TmDqExeIcon {
     delegate bool EnumProc(IntPtr m, IntPtr t, IntPtr n, IntPtr p);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryExW(string p, IntPtr f, uint fl);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr LoadLibraryExW(string p, IntPtr f, uint fl);
     [DllImport("kernel32.dll")] static extern bool FreeLibrary(IntPtr m);
     [DllImport("kernel32.dll")] static extern bool EnumResourceNamesW(IntPtr m, IntPtr t, EnumProc cb, IntPtr p);
     [DllImport("kernel32.dll")] static extern IntPtr FindResourceW(IntPtr m, IntPtr n, IntPtr t);
@@ -145,7 +160,8 @@ public static class TmDqExeIcon {
     [DllImport("kernel32.dll")] static extern uint SizeofResource(IntPtr m, IntPtr r);
     static byte[] Res(IntPtr m, IntPtr n, IntPtr t) {
         IntPtr r = FindResourceW(m, n, t); if (r == IntPtr.Zero) return null;
-        byte[] b = new byte[SizeofResource(m, r)]; Marshal.Copy(LockResource(LoadResource(m, r)), b, 0, b.Length); return b;
+        byte[] b = new byte[SizeofResource(m, r)];
+        Marshal.Copy(LockResource(LoadResource(m, r)), b, 0, b.Length); return b;
     }
     // null when the exe's first icon group holds exactly the icon file's images, else what differs.
     public static string Compare(string exe, byte[] ico) {
@@ -153,7 +169,8 @@ public static class TmDqExeIcon {
         if (m == IntPtr.Zero) return "cannot open its resources";
         try {
             List<IntPtr> groups = new List<IntPtr>();
-            EnumResourceNamesW(m, new IntPtr(14), delegate(IntPtr a, IntPtr b, IntPtr n, IntPtr c) { groups.Add(n); return true; }, IntPtr.Zero);
+            EnumResourceNamesW(m, new IntPtr(14),
+                delegate(IntPtr a, IntPtr b, IntPtr n, IntPtr c) { groups.Add(n); return true; }, IntPtr.Zero);
             if (groups.Count == 0) return "no icon group (RT_GROUP_ICON)";
             byte[] g = Res(m, groups[0], new IntPtr(14));
             int count = BitConverter.ToUInt16(ico, 4);
@@ -170,7 +187,8 @@ public static class TmDqExeIcon {
 }
 '@
 $iconFile = Join-Path $Root 'assets\icon.ico'
-$iconProblem = [TmDqExeIcon]::Compare((Join-Path $Publish 'tmDataQualityAnalyzer.exe'), [System.IO.File]::ReadAllBytes($iconFile))
+$iconProblem = [TmDqExeIcon]::Compare((Join-Path $Publish 'tmDataQualityAnalyzer.exe'),
+                                      [System.IO.File]::ReadAllBytes($iconFile))
 if ($iconProblem) { throw "the published exe does not carry assets\icon.ico: $iconProblem" }
 Write-Host '  OK: the application icon'
 
@@ -186,11 +204,12 @@ $Unsigned = Join-Path $Stage 'unsigned'
 New-Item -ItemType Directory -Force -Path $Unsigned | Out-Null
 Get-ChildItem $Publish -File | Where-Object { $_.Extension -ne '.pdb' } | Copy-Item -Destination $Unsigned
 Copy-Item $CoreDll $AppDir
-& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\check_release_core.ps1') -Dll (Join-Path $AppDir 'tmdq_core.dll')
+& powershell -ExecutionPolicy Bypass -File (Join-Path $Root `
+    'eng\check_release_core.ps1') -Dll (Join-Path $AppDir 'tmdq_core.dll')
 if ($LASTEXITCODE -ne 0) { throw 'the core staged for the package is not a Release build (see above)' }
 # The shipped settings (TmDq.App.csproj copies the repository's settings\ into the publish): the Receiver SNR defaults
-# file the setup dialog opens on, the patterns and word maps its Load buttons start in, and receiver_params\default.toml,
-# the word map the core falls back to. The installer never overwrites them (US8.0).
+# file the setup dialog opens on, the patterns and word maps its Load buttons start in, and
+# receiver_params\default.toml, the word map the core falls back to. The installer never overwrites them (US8.0).
 $settings = Join-Path $Publish 'settings'
 foreach ($needed in 'framesync_patterns\framesync_rcvr_default.toml', 'receiver_params\default.toml') {
     if (-not (Test-Path (Join-Path $settings $needed))) { throw "the publish has no settings\$needed" }
@@ -201,11 +220,17 @@ Copy-Item $settings (Join-Path $AppDir 'settings') -Recurse
 # (found by the Sandbox test). Taken from the same toolset's redist folder, and chosen from the DLL's own import list
 # so a new runtime import cannot be missed. Microsoft signs
 # them, so Smart App Control accepts them.
-$crtDir = Get-ChildItem (Join-Path $env:VCToolsRedistDir 'x64') -Directory -Filter 'Microsoft.VC*.CRT' -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $crtDir) { throw "VC++ runtime redist not found under '$env:VCToolsRedistDir\x64' - is the MSVC environment loaded?" }
+$crtDir = Get-ChildItem (
+        Join-Path $env:VCToolsRedistDir 'x64'
+    ) -Directory -Filter 'Microsoft.VC*.CRT' -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $crtDir) {
+    throw "VC++ runtime redist not found under '$env:VCToolsRedistDir\x64' - is the MSVC environment loaded?"
+}
 $crtImports = @(& dumpbin /nologo /dependents $CoreDll | ForEach-Object { $_.Trim() } |
                 Where-Object { $_ -match '^(MSVCP|VCRUNTIME|CONCRT|VCCORLIB)\d+[_A-Za-z0-9]*\.dll$' })
-if ($crtImports.Count -eq 0) { throw 'tmdq_core.dll imports no Visual C++ runtime DLL: has its runtime linkage changed? Then this step should go.' }
+if ($crtImports.Count -eq 0) {
+    throw 'tmdq_core.dll imports no Visual C++ runtime DLL: has its runtime linkage changed? Then this step should go.'
+}
 foreach ($name in $crtImports) {
     $src = Join-Path $crtDir.FullName $name
     if (-not (Test-Path $src)) { throw "tmdq_core.dll imports $name, which is not in $($crtDir.FullName)" }
@@ -214,7 +239,8 @@ foreach ($name in $crtImports) {
 Write-Host "  VC++ runtime for tmdq_core.dll ($($crtDir.Name)): $($crtImports -join ', ')"
 Copy-Item (Join-Path $Root 'LICENSE') (Join-Path $AppDir 'LICENSE.txt')
 $deps = Join-Path $Root "src\TmDq.App\obj\Release\$TargetFramework\win-x64\tmDataQualityAnalyzer.deps.json"
-& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\gen_third_party_notices.ps1') -DepsFile $deps -Out (Join-Path $AppDir 'THIRD-PARTY-NOTICES.txt')
+& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\gen_third_party_notices.ps1') `
+    -DepsFile $deps -Out (Join-Path $AppDir 'THIRD-PARTY-NOTICES.txt')
 if ($LASTEXITCODE -ne 0) { throw 'gen_third_party_notices.ps1 failed' }
 Get-ChildItem $AppDir | ForEach-Object { Write-Host ('  {0,10:N0} KB  {1}' -f ($_.Length / 1KB), $_.Name) }
 
@@ -222,14 +248,18 @@ Get-ChildItem $AppDir | ForEach-Object { Write-Host ('  {0,10:N0} KB  {1}' -f ($
 Write-Host '[5/8] Signing...'
 $ours = @('tmDataQualityAnalyzer.exe', 'tmdq_core.dll')
 $pe = @(Get-ChildItem $AppDir -File | Where-Object { $_.Extension -in '.exe', '.dll' })
-$unsignedOthers = @($pe | Where-Object { $ours -notcontains $_.Name -and (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' })
+$unsignedOthers = @($pe |
+    Where-Object { $ours -notcontains $_.Name -and (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' })
 if ($unsignedOthers.Count) {
     throw ('third-party files are unsigned and will not be signed with this project''s certificate: ' +
-           (($unsignedOthers | ForEach-Object { $_.Name }) -join ', ') + '. A layout change has exposed code that must ship inside the single-file bundle or signed by its own publisher.')
+           (($unsignedOthers | ForEach-Object { $_.Name }) -join ', ') +
+           '. A layout change has exposed code that must ship inside the single-file bundle ' +
+           'or signed by its own publisher.')
 }
 if ($SignCertSha1) {
     foreach ($name in $ours) {
-        Invoke-Signtool -Signtool $Signtool -Thumbprint $SignCertSha1 -Timestamp $SignTimestamp -File (Join-Path $AppDir $name)
+        Invoke-Signtool -Signtool $Signtool -Thumbprint $SignCertSha1 -Timestamp $SignTimestamp -File (
+            Join-Path $AppDir $name)
         Write-Host "  signed $name"
     }
 }
@@ -238,7 +268,9 @@ if ($SignCertSha1) {
 Write-Host '[6/8] Verifying every signature...'
 foreach ($f in $pe) {
     $s = Get-AuthenticodeSignature $f.FullName
-    $who = if ($s.SignerCertificate) { $s.SignerCertificate.Subject -replace '^CN=(?:"([^"]+)"|([^,]+)).*', '$1$2' } else { '-' }
+    $who = if ($s.SignerCertificate) {
+        $s.SignerCertificate.Subject -replace '^CN=(?:"([^"]+)"|([^,]+)).*', '$1$2'
+    } else { '-' }
     Write-Host ('  {0,-10} {1,-30} {2}' -f $s.Status, $who, $f.Name)
     if ($SignCertSha1 -and $s.Status -ne 'Valid') { $Failures.Add("$($f.Name) is not validly signed ($($s.Status))") }
     if ($SignCertSha1 -and $ours -contains $f.Name -and $s.SignerCertificate.Thumbprint -ne $SignCertSha1) {
@@ -258,7 +290,9 @@ $env:TMDQ_SMOKE_REPORT = $report
 try {
     $p = Start-Process $Exe -ArgumentList "`"$Recording`"" -PassThru
     $null = $p.Handle
-    if (-not $p.WaitForExit(120000)) { $p.Kill(); $Failures.Add('the staged application did not finish processing the PRN sample in 120 s') }
+    if (-not $p.WaitForExit(120000)) {
+        $p.Kill(); $Failures.Add('the staged application did not finish processing the PRN sample in 120 s')
+    }
 } finally {
     Remove-Item Env:\TMDQ_SMOKE_REPORT -ErrorAction SilentlyContinue
 }
@@ -292,12 +326,14 @@ foreach ($attempt in 1..5) {
 
 # The debug symbols of our own binaries, kept per release and not shipped: a user has no use for them, but with them a
 # crash dump or a stack trace of exactly this version can be read down to source lines. A symbol file matches its binary
-# by an id the build wrote into both, so signing the binary afterwards does not unmatch it. Attach this ZIP to the GitHub
-# release; the application's crash report (src\TmDq.App\CrashHandling.cs) is read with these.
+# by an id the build wrote into both, so signing the binary afterwards does not unmatch it. Attach this ZIP to the
+# GitHub release; the application's crash report (src\TmDq.App\CrashHandling.cs) is read with these.
 $Symbols = Join-Path $Stage 'symbols'
 New-Item -ItemType Directory -Force -Path $Symbols | Out-Null
-foreach ($pdb in @((Join-Path $Publish 'tmDataQualityAnalyzer.pdb'), (Join-Path $Publish 'TmDq.Core.pdb'), [System.IO.Path]::ChangeExtension($CoreDll, '.pdb'))) {
-    if (Test-Path $pdb) { Copy-Item $pdb $Symbols } else { $Failures.Add("the symbols ZIP is missing $(Split-Path $pdb -Leaf)") }
+foreach ($pdb in @((Join-Path $Publish 'tmDataQualityAnalyzer.pdb'), (Join-Path $Publish 'TmDq.Core.pdb'),
+                   [System.IO.Path]::ChangeExtension($CoreDll, '.pdb'))) {
+    if (Test-Path $pdb) { Copy-Item $pdb $Symbols }
+    else { $Failures.Add("the symbols ZIP is missing $(Split-Path $pdb -Leaf)") }
 }
 Set-Content -Path (Join-Path $Symbols 'README.txt') -Encoding ASCII -Value @(
     "tmDataQualityAnalyzer v$version - debug symbols",
@@ -306,7 +342,8 @@ Set-Content -Path (Join-Path $Symbols 'README.txt') -Encoding ASCII -Value @(
     '  tmDataQualityAnalyzer.pdb, TmDq.Core.pdb   the managed code inside tmDataQualityAnalyzer.exe',
     '  tmdq_core.pdb                              tmdq_core.dll, the native core',
     '',
-    'Keep them with the release. Load them in WinDbg or Visual Studio to read a crash dump, or a stack trace from a crash report, of this version.'
+    ('Keep them with the release. Load them in WinDbg or Visual Studio to read a crash dump, ' +
+     'or a stack trace from a crash report, of this version.')
 )
 if (Test-Path $SymbolsZip) { Remove-Item $SymbolsZip -Force }
 Compress-Archive -Path (Join-Path $Symbols '*') -DestinationPath $SymbolsZip -Force
@@ -324,8 +361,12 @@ foreach ($a in @(@{ Path = $ZipPath; Label = 'portable ZIP'; Signed = $false },
                  @{ Path = $MsiPath; Label = 'MSI'; Signed = [bool]$SignCertSha1 },
                  @{ Path = $SymbolsZip; Label = 'symbols ZIP'; Signed = $false })) {
     if (-not (Test-Path $a.Path)) { $Failures.Add("$($a.Label) was not produced"); continue }
-    if ((Get-Item $a.Path).LastWriteTime -lt $RunStart) { $Failures.Add("$($a.Label) is left over from an earlier run"); continue }
-    if ($a.Signed -and (Get-AuthenticodeSignature $a.Path).Status -ne 'Valid') { $Failures.Add("$($a.Label) is not signed") }
+    if ((Get-Item $a.Path).LastWriteTime -lt $RunStart) {
+        $Failures.Add("$($a.Label) is left over from an earlier run"); continue
+    }
+    if ($a.Signed -and (Get-AuthenticodeSignature $a.Path).Status -ne 'Valid') {
+        $Failures.Add("$($a.Label) is not signed")
+    }
 }
 
 Write-Host ''
@@ -333,7 +374,8 @@ Write-Host '============================================'
 Write-Host $(if ($Failures.Count) { " INCOMPLETE - $($Failures.Count) problem(s)" } else { ' Packaging complete' })
 Write-Host '============================================'
 Write-Host " Version:   $version"
-Write-Host " Signing:   $(if (-not $SignCertSha1) { 'UNSIGNED (requested)' } elseif ($Failures.Count) { 'see problems' } else { 'every PE file verified' })"
+Write-Host " Signing:   $(if (-not $SignCertSha1) { 'UNSIGNED (requested)' }
+    elseif ($Failures.Count) { 'see problems' } else { 'every PE file verified' })"
 foreach ($a in $ZipPath, $MsiPath, $SymbolsZip) {
     if (Test-Path $a) { Write-Host (' {0}  ({1:N1} MB)' -f $a, ((Get-Item $a).Length / 1MB)) }
 }

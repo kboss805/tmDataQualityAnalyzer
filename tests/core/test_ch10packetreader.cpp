@@ -77,8 +77,8 @@ ProcessingParams paramsFor(const StepCalFixture& f, PacketQueue* queue)
 }
 
 /// Consumes a queue on its own thread until the end marker, so the reader never blocks on a full queue, and records
-/// what it saw. join() gives up after a timeout and closes the queue, setting m_timed_out: a reader that never posts its
-/// end marker then fails its test instead of hanging the whole run.
+/// what it saw. join() gives up after a timeout and closes the queue, setting m_timed_out: a reader that never posts
+/// its end marker then fails its test instead of hanging the whole run.
 class Drain
 {
 public:
@@ -155,7 +155,9 @@ std::vector<PacketAt> walkPackets(const std::string& bytes)
     std::vector<PacketAt> packets;
     auto byte = [&](std::int64_t at) { return static_cast<std::uint8_t>(bytes[static_cast<std::size_t>(at)]); };
     auto u16  = [&](std::int64_t at) { return static_cast<std::uint16_t>(byte(at) | (byte(at + 1) << 8)); };
-    auto u32  = [&](std::int64_t at) { return static_cast<std::uint32_t>(u16(at)) | (static_cast<std::uint32_t>(u16(at + 2)) << 16); };
+    auto u32  = [&](std::int64_t at) {
+        return static_cast<std::uint32_t>(u16(at)) | (static_cast<std::uint32_t>(u16(at + 2)) << 16);
+    };
 
     const auto size = static_cast<std::int64_t>(bytes.size());
     std::int64_t offset = 0;
@@ -196,8 +198,8 @@ bool runSetup(bool via_prepare, const StepCalFixture& fx, const fs::path& path)
 
 TEST_CASE("Ch10PacketReader: prepare reports why it failed")
 {
-    // Each way setup can fail has its own message, and prepare() returns false rather than leaving a half-open reader to
-    // be run. These are what the operator reads in the log.
+    // Each way setup can fail has its own message, and prepare() returns false rather than leaving a half-open reader
+    // to be run. These are what the operator reads in the log.
     const StepCalFixture fx = loadStepCalFixture();
     struct Row { const char* name; const char* what; const char* error; };
     const Row rows[] = {
@@ -206,8 +208,8 @@ TEST_CASE("Ch10PacketReader: prepare reports why it failed")
         {"empty file",          "empty",   "Error opening data file."},
         {"unknown pcm channel", "badchan", "Channel info not set up for PCM channel 999."},
         {"too short to sync",   "short",   "Error establishing time sync."},
-        // irig106 only WARNS when the first packet's header cannot be read, or is not TMATS; the open goes ahead, and the
-        // reader's own checks say what is wrong. Refusing the warning would report every such file as unopenable.
+        // irig106 only WARNS when the first packet's header cannot be read, or is not TMATS; the open goes ahead, and
+        // the reader's own checks say what is wrong. Refusing the warning would report every such file as unopenable.
         {"cut inside the first header", "header10", "Error establishing time sync."},
         {"first packet not TMATS",      "notmats",  "Failed to find TMATS message."},
     };
@@ -229,7 +231,8 @@ TEST_CASE("Ch10PacketReader: prepare reports why it failed")
         }
         else if (what == "notmats")
         {
-            // The recording without its first packet (the TMATS): the packets still tile, the first is now another kind.
+            // The recording without its first packet (the TMATS): the packets still tile, the first is now another
+            // kind.
             const std::string bytes = readBytes(fx.path);
             const std::vector<PacketAt> packets = walkPackets(bytes);
             REQUIRE(packets.size() > 1);
@@ -245,7 +248,8 @@ TEST_CASE("Ch10PacketReader: prepare reports why it failed")
             }
             else if (what == "short")
             {
-                writeBytes(path, readBytes(fx.path).substr(0, 100)); // the start of a real file, cut before its first packet ends
+                // the start of a real file, cut before its first packet ends
+                writeBytes(path, readBytes(fx.path).substr(0, 100));
             }
             else
             {
@@ -315,7 +319,8 @@ TEST_CASE("Ch10PacketReader: a data source TMATS does not fully describe is not 
         {"the PCM source has no CHE-n", {R"(R-1\CHE-27:T;)", R"(R-1\CHX-27:T;)"}, true, ""},
         {"the time source has no CHE-n", {R"(R-1\CHE-1:T;)", R"(R-1\CHX-1:T;)"}, true, ""},
         {"the time source has no CDT-n", {R"(R-1\CDT-1:TIMEIN;)", R"(R-1\CDX-1:TIMEIN;)"}, true, ""},
-        // Without its data type the PCM source cannot be taken for PCM, so the stream cannot be set up: said, not crashed.
+        // Without its data type the PCM source cannot be taken for PCM, so the stream cannot be set up: said, not
+        // crashed.
         {"the PCM source has no CDT-n", {R"(R-1\CDT-27:PCMIN;)", R"(R-1\CDX-27:PCMIN;)"}, false,
          "Unable to load PCM attributes for channel 26."},
         // Two sources that name one track number: the first in the tree is the channel, and a later one is ignored. The
@@ -429,8 +434,9 @@ TEST_CASE("Ch10PacketReader: cancel reports it and still ends the stream")
 
 TEST_CASE("Ch10PacketReader: a truncated file reports a read error and still ends the stream")
 {
-    // A recording cut off mid-packet (a copy that did not finish). The packets before the cut are delivered, the failure
-    // is reported, and the stream is still terminated. Each place the file can end has its own read, and its own report.
+    // A recording cut off mid-packet (a copy that did not finish). The packets before the cut are delivered, the
+    // failure is reported, and the stream is still terminated. Each place the file can end has its own read, and its
+    // own report.
     //
     // A file that ends inside a packet HEADER is read as a clean end of file: no error is reported, so a copy cut off
     // there looks complete. Pinned as the behavior it is, not necessarily the one it should have - changing it deserves
@@ -690,7 +696,8 @@ TEST_CASE("Ch10PacketReader: setup waits for the lock another thread holds")
         TempDir dir;
         const fs::path copy = dir.file("recording.ch10");
         REQUIRE(fs::copy_file(fx.path, copy));
-        HANDLE exclusive = CreateFileW(copy.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        HANDLE exclusive =
+            CreateFileW(copy.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         REQUIRE_MESSAGE(exclusive != INVALID_HANDLE_VALUE, "could not hold the copy open exclusively");
 
         std::atomic<bool> finished{false};
@@ -709,7 +716,8 @@ TEST_CASE("Ch10PacketReader: setup waits for the lock another thread holds")
         }                                         // lock released here
         worker.join();
 
-        CHECK_MESSAGE(!finished_while_held, "setup ran (or tried to open the file) while another thread held the irig106 lock");
+        CHECK_MESSAGE(!finished_while_held,
+                      "setup ran (or tried to open the file) while another thread held the irig106 lock");
         CHECK_MESSAGE(succeeded.load(), "setup did not succeed once the lock was released");
     }
 }
@@ -788,7 +796,8 @@ TEST_CASE("Ch10PacketReader: closing waits for the lock another thread holds")
             go = true;
             if (via_run)
             {
-                // The end marker is posted before the close, so once it is seen the reader has nothing left but to close.
+                // The end marker is posted before the close, so once it is seen the reader has nothing left but to
+                // close.
                 while (drain->m_end_markers.load() == 0 && std::chrono::steady_clock::now() < deadline)
                 {
                     std::this_thread::sleep_for(1ms);
@@ -817,7 +826,8 @@ std::size_t privateBytes()
 {
     PROCESS_MEMORY_COUNTERS_EX counters{};
     counters.cb = sizeof(counters);
-    REQUIRE(GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)));
+    REQUIRE(GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters),
+                                 sizeof(counters)));
     return counters.PrivateUsage;
 }
 
@@ -847,9 +857,10 @@ TEST_CASE("Ch10PacketReader: a reader gives its decoded TMATS back")
 {
     const StepCalFixture fx = loadStepCalFixture();
     constexpr int         kRounds = 400;
-    // What the heap grows by with nothing leaked varies from run to run, from under 1 MiB to nearly 2 (measured over dozens of
-    // runs, in both build configurations; CI once read 2056 KiB against a limit of 2048 and failed a build that leaked
-    // nothing). 400 trees kept grow it by about 65 MB, 160 KiB each, so 8 MiB is four times the noise and an eighth of a leak.
+    // What the heap grows by with nothing leaked varies from run to run, from under 1 MiB to nearly 2 (measured over
+    // dozens of runs, in both build configurations; CI once read 2056 KiB against a limit of 2048 and failed a build
+    // that leaked nothing). 400 trees kept grow it by about 65 MB, 160 KiB each, so 8 MiB is four times the noise and
+    // an eighth of a leak.
     constexpr std::size_t kLimit  = 8u * 1024u * 1024u;
 
     SUBCASE("Chapter10Reader, destroyed")
@@ -971,7 +982,8 @@ TEST_CASE("Ch10PacketReader: each packet carries its bit count and a base time t
         REQUIRE(items[i].payload != nullptr);
         CHECK(items[i].packetBits == items[i].payload->size() * 8);
         CHECK(items[i].baseAbsSeconds > 0.0);
-        // Strictly later: packets are tens of milliseconds apart, so a time that lost its fractional second would repeat.
+        // Strictly later: packets are tens of milliseconds apart, so a time that lost its fractional second would
+        // repeat.
         CHECK(items[i].baseAbsSeconds > previous);
         previous = items[i].baseAbsSeconds;
     }
@@ -983,8 +995,8 @@ TEST_CASE("Ch10PacketReader: each packet carries its bit count and a base time t
 
 TEST_CASE("Ch10PacketReader: a reader prepared again routes only to the queues of its last prepare")
 {
-    // prepare() may be called again (it gives its earlier handle back), but it kept the earlier call's queues, so the run fed
-    // and ended them as well: queues of streams that, in a host, may already be destroyed.
+    // prepare() may be called again (it gives its earlier handle back), but it kept the earlier call's queues, so the
+    // run fed and ended them as well: queues of streams that, in a host, may already be destroyed.
     const StepCalFixture fx = loadStepCalFixture();
     PacketQueue first;
     PacketQueue second;
@@ -1199,10 +1211,10 @@ TEST_CASE("Ch10PacketReader: a TMATS packet whose data length does not fit it is
 
 TEST_CASE("Ch10PacketReader: a stream whose TMATS cannot time its bits is refused at setup unless the Data Rate is given")
 {
-    // irig106 times a bit as 1e7 / P-x\D2 hundred-nanosecond units: with no D2 that is infinity, and with no P record at
-    // all the attributes stay zeroed (a bit of no time, words of no length). The run used to start, and every stream then
-    // failed with "the recording's time jumps ahead by inf s", blaming the time channel; with no P record every receiver
-    // word was masked to 0. Same-length edits of step_cal's TMATS: its PCM source is P-16, channel 26.
+    // irig106 times a bit as 1e7 / P-x\D2 hundred-nanosecond units: with no D2 that is infinity, and with no P record
+    // at all the attributes stay zeroed (a bit of no time, words of no length). The run used to start, and every
+    // stream then failed with "the recording's time jumps ahead by inf s", blaming the time channel; with no P record
+    // every receiver word was masked to 0. Same-length edits of step_cal's TMATS: its PCM source is P-16, channel 26.
     const StepCalFixture fx = loadStepCalFixture();
     REQUIRE(fx.pcm_id == 26);
     const std::string refusal = "Channel 26's TMATS gives no bit rate (P-x\\D2): enter the stream's Data Rate.";
@@ -1229,8 +1241,8 @@ TEST_CASE("Ch10PacketReader: a stream whose TMATS cannot time its bits is refuse
             CHECK_FALSE(p.resolvedAttrs.resolved);
         }
         {
-            // The operator's rate times the bits, and the word is the 16 bits it always is: the stream sets up and reads
-            // every packet of the unedited recording.
+            // The operator's rate times the bits, and the word is the 16 bits it always is: the stream sets up and
+            // reads every packet of the unedited recording.
             PacketQueue q;
             ProcessingParams p = paramsFor(fx, &q);
             p.dataRateBps = 800000.0;

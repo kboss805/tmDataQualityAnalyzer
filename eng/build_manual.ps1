@@ -60,7 +60,9 @@ if (-not $NoCapture) {
     $env:TMDQ_MANUAL_FIGURES = $SrcDir
     try {
         & (Get-TestExePath $ProjectDir 'TmDq.App.Tests' 'Release') -class TmDq.App.Tests.ManualFiguresTests
-        if ($LASTEXITCODE -ne 0) { throw "a figure's scene failed ($LASTEXITCODE): its caption no longer holds, or it could not be rendered" }
+        if ($LASTEXITCODE -ne 0) {
+            throw "a figure's scene failed ($LASTEXITCODE): its caption no longer holds, or it could not be rendered"
+        }
     } finally {
         Remove-Item Env:TMDQ_MANUAL_FIGURES, Env:TMDQ_CORE_DLL -ErrorAction SilentlyContinue
     }

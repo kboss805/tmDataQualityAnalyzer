@@ -124,8 +124,8 @@ public:
         }
         m_cv.notify_all();
     }
-    /// Throws std::bad_alloc from inside logMessage() on the thread that logs a line containing @p needle (the first such
-    /// line only): a failure inside a run's thread, at a chosen point, as running out of memory there would be.
+    /// Throws std::bad_alloc from inside logMessage() on the thread that logs a line containing @p needle (the first
+    /// such line only): a failure inside a run's thread, at a chosen point, as running out of memory there would be.
     void throwOn(std::string needle) { std::lock_guard<std::mutex> lock(m_mutex); m_throw_needle = std::move(needle); }
     /// Throws std::bad_alloc from the next progressUpdated() below 100 (the reader's, part-way through the recording).
     void throwOnProgress() { m_throw_on_progress = true; }
@@ -588,8 +588,8 @@ TEST_CASE("PipelineRunner: a cancel wakes a worker that is waiting for packets")
     REQUIRE_MESSAGE(runner.start({first, second}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitParked(kRunTimeoutMs), rec->joined());
     // Each worker's last line before it waits for a packet: both have started. What is left is their call to the queue,
-    // which the short settle covers; the old fixed 300 ms could pass before a stalled worker had started at all, and the
-    // wake path was then never run.
+    // which the short settle covers; the old fixed 300 ms could pass before a stalled worker had started at all, and
+    // the wake path was then never run.
     const std::string base = "[CH " + std::to_string(fx.pcm_id) + " ";
     for (const char* label : {"first", "second"})
         REQUIRE_MESSAGE(rec->waitForEvent({"log:" + base + label + "] processing..."}, kRunTimeoutMs), rec->joined());
@@ -805,9 +805,9 @@ TEST_CASE("PipelineRunner: destroying a running runner stops it and reports the 
 // ---------------------------------------------------------------------------------------------------------------------
 //
 // An exception out of a thread's function calls std::terminate, which takes the host application with it. The sink is
-// the seam: it is called on every thread of the run, so a sink that throws stands in for anything that can throw there (a
-// std::bad_alloc on a long run, the C ABI's own allocation of a result). Without the boundary each of these cases ends
-// the test executable.
+// the seam: it is called on every thread of the run, so a sink that throws stands in for anything that can throw there
+// (a std::bad_alloc on a long run, the C ABI's own allocation of a result). Without the boundary each of these cases
+// ends the test executable.
 
 TEST_CASE("PipelineRunner: a stream that throws is reported, the others deliver, and the run ends unsuccessfully")
 {
@@ -889,8 +889,8 @@ TEST_CASE("PipelineRunner: a read that throws part-way drops the result built fr
 {
     // The stream is parked before its first packet, so packets wait in its queue; once they do, the reader is asked to
     // report its progress at its next packet (rather than waiting out its 100 ms throttle), and that report throws. The
-    // stream then has a queue of real packets (sync found, frames extracted) and an end that came early: a result from it
-    // would describe part of the recording as the whole. Every wait is on something a thread does, none on time.
+    // stream then has a queue of real packets (sync found, frames extracted) and an end that came early: a result from
+    // it would describe part of the recording as the whole. Every wait is on something a thread does, none on time.
     const StepCalFixture fx = loadStepCalFixture();
 
     auto rec = std::make_shared<Recorder>();
@@ -1072,7 +1072,8 @@ long long runAndTime(std::vector<StreamJob> jobs, int timeout_ms)
         runner.wait();
         return kRunTimedOut;
     }
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began);
+    const auto elapsed =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began);
     runner.wait();
     return rec->success() ? elapsed.count() : kRunFailed;
 }
@@ -1130,9 +1131,11 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     // Name the usual cause rather than only the symptom: it is almost always the recording, not the decode. Against
     // the committed sample this is the EXPECTED outcome.
     REQUIRE_MESSAGE((prn11_ids.size() >= 2 && prn15_ids.size() >= 2),
-                    "need 2 PRN11 and 2 PRN15 channels in " << file.filename().string() << ", found " << prn11_ids.size()
-                    << " and " << prn15_ids.size() << ". The committed 'prn_testfile, sample.ch10' holds PCM data for 2 "
-                    "of the 4 channels this times, so it cannot produce a throughput number; the full ~640 MB recording "
+                    "need 2 PRN11 and 2 PRN15 channels in " << file.filename().string() << ", found "
+                    << prn11_ids.size() << " and " << prn15_ids.size()
+                    << ". The committed 'prn_testfile, sample.ch10' holds PCM data for 2 "
+                    "of the 4 channels this times, so it cannot produce a throughput number; "
+                    "the full ~640 MB recording "
                     "is needed, beside it as 'prn_testfile, full.ch10'.");
 
     // Time every discovered channel individually so we know the true single-stream cost for each, including the
@@ -1142,7 +1145,8 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     {
         const long long t = runAndTime({makePrnJob(file, time_id, id, kPrn11, std::format("PRN11-solo-{}", id))},
                                        kBenchTimeoutMs);
-        REQUIRE_MESSAGE(t != kRunTimedOut, "the heavy benchmark timed out - the machine is too loaded to time anything");
+        REQUIRE_MESSAGE(t != kRunTimedOut,
+                        "the heavy benchmark timed out - the machine is too loaded to time anything");
         REQUIRE_MESSAGE(t >= 0, "PRN11 channel " << id << " solo run failed");
         solo_times.push_back(t);
         report(std::format("PRN11 ch{} solo: {} ms", id, t));
@@ -1151,7 +1155,8 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     {
         const long long t = runAndTime({makePrnJob(file, time_id, id, kPrn15, std::format("PRN15-solo-{}", id))},
                                        kBenchTimeoutMs);
-        REQUIRE_MESSAGE(t != kRunTimedOut, "the heavy benchmark timed out - the machine is too loaded to time anything");
+        REQUIRE_MESSAGE(t != kRunTimedOut,
+                        "the heavy benchmark timed out - the machine is too loaded to time anything");
         REQUIRE_MESSAGE(t >= 0, "PRN15 channel " << id << " solo run failed");
         solo_times.push_back(t);
         report(std::format("PRN15 ch{} solo: {} ms", id, t));
@@ -1167,7 +1172,8 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
         all_jobs.push_back(makePrnJob(file, time_id, id, kPrn15, std::format("PRN15-{}", id)));
     }
     const long long parallel_ms = runAndTime(std::move(all_jobs), kBenchTimeoutMs);
-    REQUIRE_MESSAGE(parallel_ms != kRunTimedOut, "the heavy benchmark timed out - the machine is too loaded to time anything");
+    REQUIRE_MESSAGE(parallel_ms != kRunTimedOut,
+                    "the heavy benchmark timed out - the machine is too loaded to time anything");
     REQUIRE_MESSAGE(parallel_ms >= 0, "the parallel run should complete successfully");
 
     // Ideal parallel time = slowest individual stream (reader does one pass, workers run together). A ratio near 1.0x
@@ -1199,6 +1205,7 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
                   << "x) - the reader is being serialized by worker back-pressure instead of reading the file once");
     CHECK_MESSAGE(ratio_vs_seq <= kMaxParallelVsSequential,
                   "four concurrent streams cost " << std::format("{:.2f}", ratio_vs_seq)
-                  << "x what running them one at a time costs (limit " << std::format("{:.2f}", kMaxParallelVsSequential)
+                  << "x what running them one at a time costs (limit "
+                  << std::format("{:.2f}", kMaxParallelVsSequential)
                   << "x) - parallel processing has stopped buying anything");
 }

@@ -1,18 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Avalonia application, which replaced v2.x and ships from v3.0.0. MVVM with CommunityToolkit.Mvvm; the processing core is tmdq_core.dll, reached through TmDq.Core.
+    The Avalonia application, which replaced v2.x and ships from v3.0.0. MVVM with CommunityToolkit.Mvvm; the
+    processing core is tmdq_core.dll, reached through TmDq.Core.
 
-    - The version comes from AppVersion in src/core/include/constants.h (eng\AppVersion.props, which Directory.Build.props at the root imports into every project); never type one here.
-    - Every package must be on the open-source license allow-list (eng\PackageLicenses.targets, imported by Directory.Build.targets):
-      no Avalonia Accelerate component, whatever an IDE suggests.
+    - The version comes from AppVersion in src/core/include/constants.h (eng\AppVersion.props, which
+      Directory.Build.props at the root imports into every project); never type one here.
+    - Every package must be on the open-source license allow-list (eng\PackageLicenses.targets, imported by
+      Directory.Build.targets): no Avalonia Accelerate component, whatever an IDE suggests.
     - The exe carries a manifest selecting the UTF-8 active code page (app.manifest), because the vendored
       irig106 library opens recordings with the C runtime's NARROW open(), which reads that code page. The SDK's
       ApplicationManifest property embeds a manifest in the managed assembly, NOT in the apphost exe that is
       the process (found while the port was being tried out), so mt.exe (the Windows SDK, found by
-      eng\WindowsSdkTools.targets with no developer prompt needed) merges it into every host the SDK creates, which reaches both the build output and a
-      single-file publish (the targets below). Run the exe, not `dotnet run`, whose process is dotnet.exe with its
-      own manifest.
+      eng\WindowsSdkTools.targets with no developer prompt needed) merges it into every host the SDK creates, which
+      reaches both the build output and a single-file publish (the targets below). Run the exe, not `dotnet run`,
+      whose process is dotnet.exe with its own manifest.
   -->
 
   <PropertyGroup>
@@ -31,7 +33,8 @@
     <!-- The exe's icon, for Explorer, the taskbar and the shortcuts (eng\gen_app_icon.py draws it).
          The compiler puts it in the managed assembly's resources, and the SDK copies those into every host it creates,
          singlefilehost included, before the manifest targets below run; mt.exe replaces only the manifest. The windows'
-         title bars take the same file as an Avalonia resource (below, and App.axaml). v3.0.0 shipped without either. -->
+         title bars take the same file as an Avalonia resource (below, and App.axaml). v3.0.0 shipped without
+         either. -->
     <ApplicationIcon>$(MSBuildThisFileDirectory)..\..\assets\icon.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -76,7 +79,8 @@
        not installed (plan step 4.8). Its figures are rendered from this application (eng\build_manual.ps1, plan
        step 4.9). -->
   <ItemGroup>
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\assets\usermanual.html" LogicalName="usermanual.html" Visible="false" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\assets\usermanual.html"
+                      LogicalName="usermanual.html" Visible="false" />
   </ItemGroup>
 
   <!-- The manifest goes into each intermediate host the SDK creates, before anything copies or bundles it: apphost
@@ -85,13 +89,22 @@
        a single-file publish bundles its own host from obj\, and shipped with the SDK's default manifest, no UTF-8 code
        page and no Windows 10 compatibility (found in plan step 3.3). One target per host, because a target runs at
        most once per build and the hosts are created at different points of it. -->
-  <Target Name="TmDqManifestIntoAppHost" AfterTargets="_CreateAppHost" DependsOnTargets="TmDqFindMt" Condition="Exists('$(AppHostIntermediatePath)')">
+  <Target Name="TmDqManifestIntoAppHost"
+          AfterTargets="_CreateAppHost"
+          DependsOnTargets="TmDqFindMt"
+          Condition="Exists('$(AppHostIntermediatePath)')">
     <Exec Command="&quot;$(TmDqMt)&quot; -nologo -manifest &quot;$(MSBuildProjectDirectory)\app.manifest&quot; -outputresource:&quot;$(AppHostIntermediatePath);#1&quot;" />
   </Target>
-  <Target Name="TmDqManifestIntoSingleFileHost" AfterTargets="_CreateSingleFileHost" DependsOnTargets="TmDqFindMt" Condition="Exists('$(SingleFileHostIntermediatePath)')">
+  <Target Name="TmDqManifestIntoSingleFileHost"
+          AfterTargets="_CreateSingleFileHost"
+          DependsOnTargets="TmDqFindMt"
+          Condition="Exists('$(SingleFileHostIntermediatePath)')">
     <Exec Command="&quot;$(TmDqMt)&quot; -nologo -manifest &quot;$(MSBuildProjectDirectory)\app.manifest&quot; -outputresource:&quot;$(SingleFileHostIntermediatePath);#1&quot;" />
   </Target>
-  <Target Name="TmDqManifestIntoPublishHost" AfterTargets="_CreateAppHostForPublish" DependsOnTargets="TmDqFindMt" Condition="Exists('$(AppHostForPublishIntermediatePath)')">
+  <Target Name="TmDqManifestIntoPublishHost"
+          AfterTargets="_CreateAppHostForPublish"
+          DependsOnTargets="TmDqFindMt"
+          Condition="Exists('$(AppHostForPublishIntermediatePath)')">
     <Exec Command="&quot;$(TmDqMt)&quot; -nologo -manifest &quot;$(MSBuildProjectDirectory)\app.manifest&quot; -outputresource:&quot;$(AppHostForPublishIntermediatePath);#1&quot;" />
   </Target>
 

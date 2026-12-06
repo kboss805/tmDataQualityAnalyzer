@@ -10,8 +10,8 @@ using TmDq.App.Views.Controls;
 
 namespace TmDq.App.Views.Dialogs;
 
-/// <summary>A small modal question with OK and Cancel (Enter and Escape), closing with its answer or null: the base of the
-/// plot's prompts (plan step 4.4): text, a number, a time window and a color.</summary>
+/// <summary>A small modal question with OK and Cancel (Enter and Escape), closing with its answer or null: the base
+/// of the plot's prompts (plan step 4.4): text, a number, a time window and a color.</summary>
 public abstract class PromptWindow<T> : DialogWindow
 {
     protected PromptWindow(string title) : base(title)
@@ -62,14 +62,19 @@ public sealed class NumberPromptWindow : PromptWindow<double?>
     private readonly double _min, _max;
     private readonly int _decimals;
 
-    public NumberPromptWindow(string title, string label, double value, double min, double max, int decimals) : base(title)
+    public NumberPromptWindow(string title, string label, double value, double min, double max, int decimals)
+        : base(title)
     {
         _min = min;
         _max = Math.Max(min, max);
         _decimals = decimals;
-        // A plain text box, no up/down arrows: text that is not a number (a whole number, when there are no decimals) is
-        // said so and holds OK. A number outside the range is kept inside it, and rounded to the decimals, by SpinValue.
-        Field = new TextBox { Text = NumberText.FormatFixed(PlotCommands.SpinValue(value, min, max, decimals), decimals), MinWidth = 200 };
+        // A plain text box, no up/down arrows: text that is not a number (a whole number, when there are no decimals)
+        // is said so and holds OK. A number outside the range is kept inside it, and rounded to the decimals, by
+        // SpinValue.
+        Field = new TextBox
+        {
+            Text = NumberText.FormatFixed(PlotCommands.SpinValue(value, min, max, decimals), decimals), MinWidth = 200
+        };
         AutomationProperties.SetName(Field, label.TrimEnd(':', ' '));
         Problem = new TextBlock { IsVisible = false };
         Problem[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("SystemFillColorCriticalBrush");
@@ -94,7 +99,9 @@ public sealed class NumberPromptWindow : PromptWindow<double?>
     /// <summary>Why OK is held, or hidden while the text is a number.</summary>
     public TextBlock Problem { get; }
 
-    private double? Entered => _decimals == 0 ? NumberText.ParseInteger(Field.Text ?? "") : NumberText.ParseNumber(Field.Text ?? "");
+    private double? Entered => _decimals == 0
+        ? NumberText.ParseInteger(Field.Text ?? "")
+        : NumberText.ParseNumber(Field.Text ?? "");
 
     private void Check()
     {
@@ -107,7 +114,8 @@ public sealed class NumberPromptWindow : PromptWindow<double?>
         OkButton.IsEnabled = problem is null;
     }
 
-    protected override double? Answer() => Entered is double v ? PlotCommands.SpinValue(v, _min, _max, _decimals) : null;
+    protected override double? Answer() =>
+        Entered is double v ? PlotCommands.SpinValue(v, _min, _max, _decimals) : null;
 }
 
 /// <summary>The Set Time Window dialog: a start and a stop as DDD:HH:MM:SS.</summary>
@@ -119,7 +127,11 @@ public sealed class TimeWindowPromptWindow : PromptWindow<(string Start, string 
         StopField = new TextBox { Text = stop, PlaceholderText = "DDD:HH:MM:SS", MinWidth = 180 };
         AutomationProperties.SetName(StartField, "Start");
         AutomationProperties.SetName(StopField, "Stop");
-        var form = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 8, RowSpacing = 8 };
+        var form = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto"),
+            ColumnSpacing = 8, RowSpacing = 8
+        };
         Place(form, new TextBlock { Text = "Start:", VerticalAlignment = VerticalAlignment.Center }, 0, 0);
         Place(form, StartField, 0, 1);
         Place(form, new TextBlock { Text = "Stop:", VerticalAlignment = VerticalAlignment.Center }, 1, 0);

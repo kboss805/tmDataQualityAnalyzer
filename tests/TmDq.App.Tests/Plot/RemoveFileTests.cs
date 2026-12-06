@@ -13,9 +13,10 @@ using static TmDq.App.Tests.AroundTheChartSupport;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Remove File: every series of one recording, batch file or imported CSV leaves the plot, Customize View, the readout and
-/// the next CSV export, and the other recordings' stay. It is the plot's own (<see cref="PlotViewModel.RemoveSource"/>)
-/// and the right-click menu's Remove File... (<see cref="PlotCommands.RemoveFileAsync"/>), which asks which one.
+/// Remove File: every series of one recording, batch file or imported CSV leaves the plot, Customize View, the
+/// readout and the next CSV export, and the other recordings' stay. It is the plot's own
+/// (<see cref="PlotViewModel.RemoveSource"/>) and the right-click menu's Remove File...
+/// (<see cref="PlotCommands.RemoveFileAsync"/>), which asks which one.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class RemoveFileTests : IDisposable
@@ -30,8 +31,8 @@ public sealed class RemoveFileTests : IDisposable
 
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
-    /// <summary>Three recordings: 0 ("flight 1", 0 to 2 s), 1 ("flight 2", 5 to 9 s) and 2 ("imported", 0 to 20 s), one SNR
-    /// series each.</summary>
+    /// <summary>Three recordings: 0 ("flight 1", 0 to 2 s), 1 ("flight 2", 5 to 9 s) and 2 ("imported", 0 to 20 s),
+    /// one SNR series each.</summary>
     private static PlotViewModel ThreeRecordings()
     {
         var plot = new PlotViewModel();
@@ -68,7 +69,10 @@ public sealed class RemoveFileTests : IDisposable
         Assert.Equal((0, 2), (told, plot.Series.Count));
 
         // Its name went with it: a recording that comes later by the same id is not called "flight 2".
-        plot.SetSeries(plot.Series.Append(PlotFixtures.Make(5, "d", MetricType.Snr, 1, 3, new[] { 1.0, 2.0 }, new[] { 1.0, 2.0 }, source: 1)).ToList());
+        plot.SetSeries(plot.Series
+                           .Append(PlotFixtures.Make(5, "d", MetricType.Snr, 1, 3, new[] { 1.0, 2.0 },
+                                                     new[] { 1.0, 2.0 }, source: 1))
+                           .ToList());
         Assert.Equal(new[] { (0, "flight 1"), (2, "imported"), (1, "Source 1") }, plot.SourceList());
     }
 
@@ -121,7 +125,10 @@ public sealed class RemoveFileTests : IDisposable
     public void TheOnlyRecordingLeavesAnEmptyPlotLikeANewOne()
     {
         var plot = new PlotViewModel();
-        plot.SetSeries(new[] { PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 }, source: 3) });
+        plot.SetSeries(new[]
+        {
+            PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 }, source: 3)
+        });
         plot.SetSourceLabel(3, "only");
         string untitled = plot.Title;
         plot.Title = "my flight";
@@ -133,7 +140,8 @@ public sealed class RemoveFileTests : IDisposable
         Assert.Empty(plot.Series);
         Assert.Empty(plot.SourceList());
         Assert.Equal(-1, plot.VisibleSource);
-        Assert.Equal(untitled, plot.Title);   // as Clear leaves it: the title, the view and the readout pin start again
+        // as Clear leaves it: the title, the view and the readout pin start again
+        Assert.Equal(untitled, plot.Title);
         Assert.Null(plot.ReadoutSeriesId);
     }
 
@@ -151,7 +159,8 @@ public sealed class RemoveFileTests : IDisposable
         string[] header = File.ReadAllLines(after)[0].Split(',');
         Assert.Equal(2, header.Length - 1);   // the time column and two series
         Assert.Contains("40", File.ReadAllText(before), StringComparison.Ordinal);   // flight 2's values were in it
-        Assert.DoesNotContain("40", File.ReadAllText(after), StringComparison.Ordinal);   // flight 2's values are nowhere in it
+        // flight 2's values are nowhere in it
+        Assert.DoesNotContain("40", File.ReadAllText(after), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -169,7 +178,7 @@ public sealed class RemoveFileTests : IDisposable
         Assert.Equal(2, plot.ReadoutSeriesId);   // a pin on a series that stays is kept
     }
 
-    // ---- the menu item ----------------------------------------------------------------------------------------------
+    // ---- the menu item -----------------------------------------------------------------------------------------
 
     [Fact]
     public async Task RemoveFileAsksWhichRecordingAndRemovesTheOneChosen()
@@ -200,7 +209,10 @@ public sealed class RemoveFileTests : IDisposable
         Assert.Equal(3, plot.Series.Count);
 
         var single = new PlotViewModel();
-        single.SetSeries(new[] { PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 }) });
+        single.SetSeries(new[]
+        {
+            PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 })
+        });
         var singlePrompts = new FakePrompts();
         singlePrompts.Answers.Enqueue(0);
         using var singleCommands = new PlotCommands(single, singlePrompts);
@@ -243,7 +255,10 @@ public sealed class RemoveFileTests : IDisposable
         Assert.Equal(3, plot.SourceList().Count);
 
         var single = new PlotViewModel();
-        single.SetSeries(new[] { PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 }) });
+        single.SetSeries(new[]
+        {
+            PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 })
+        });
         var singlePrompts = new FakePrompts();
         singlePrompts.Answers.Enqueue(0);
         using var singleCommands = new PlotCommands(single, singlePrompts);
@@ -274,7 +289,7 @@ public sealed class RemoveFileTests : IDisposable
         Assert.Empty(prompts.Asked);
     }
 
-    // ---- what keeps a record of the recordings, the title, and what Remove File starts on ----------------------------------
+    // ---- what keeps a record of the recordings, the title, and what Remove File starts on -----------------------
 
     [Fact]
     public void SeveralRecordingsRemovedAtOnceAreRedrawnOnceAndEachIsTold()
@@ -340,14 +355,18 @@ public sealed class RemoveFileTests : IDisposable
 
         await commands.RemoveFileCommand.ExecuteAsync(null);
         Assert.Equal(-1, plot.VisibleSource);                   // every one overlaid
-        Assert.Equal(0, prompts.LastChoice.Selected);           // the list does not open blank: the first file is chosen
+        // the list does not open blank: the first file is chosen
+        Assert.Equal(0, prompts.LastChoice.Selected);
 
         plot.SetVisibleSource(1);
         await commands.RemoveFileCommand.ExecuteAsync(null);
         Assert.Equal(1, prompts.LastChoice.Selected);           // the one being looked at
 
         var single = new PlotViewModel();
-        single.SetSeries(new[] { PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 }) });
+        single.SetSeries(new[]
+        {
+            PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 })
+        });
         var singlePrompts = new FakePrompts();
         singlePrompts.Answers.Enqueue(null);
         using var singleCommands = new PlotCommands(single, singlePrompts);
@@ -364,7 +383,8 @@ public sealed class RemoveFileTests : IDisposable
         none.Choices.SelectedIndex = 1;
         Assert.True(none.OkButton.IsEnabled);
 
-        var first = new TmDq.App.Views.Dialogs.ChoiceWindow("Choose", "Which?", new[] { "a", "b" });   // as a caller that gives no choice does
+        // as a caller that gives no choice does
+        var first = new TmDq.App.Views.Dialogs.ChoiceWindow("Choose", "Which?", new[] { "a", "b" });
         Assert.Equal(0, first.Choices.SelectedIndex);
         Assert.True(first.OkButton.IsEnabled);
 

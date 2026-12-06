@@ -2,10 +2,10 @@
 """Generate assets/icon.ico, the application's icon, drawn here (the artwork is this script's geometry).
 
 The icon is the exe's (src/TmDq.App/TmDq.App.csproj's ApplicationIcon: Explorer, the taskbar, the shortcuts), every
-window's (an AvaloniaResource: the title bar, Alt+Tab) and the MSI's Installed apps entry (ARPPRODUCTICON); its artwork is also the
-MSI wizard's pictures (eng/gen_installer_images.py). Windows picks the size it
-needs from the file, and scales the nearest one when the file lacks it, so it carries every size Windows asks for at
-100 % to 200 %: 16, 24, 32, 48, 64 and 256 px.
+window's (an AvaloniaResource: the title bar, Alt+Tab) and the MSI's Installed apps entry (ARPPRODUCTICON); its
+artwork is also the MSI wizard's pictures (eng/gen_installer_images.py). Windows picks the size it needs from the
+file, and scales the nearest one when the file lacks it, so it carries every size Windows asks for at 100 % to
+200 %: 16, 24, 32, 48, 64 and 256 px.
 
 The mark is a PCM bit stream (a stepped wave, teal, solid) over the Receiver SNR trace (dotted, amber) on a navy tile:
 the two things the application plots, drawn the way the plot draws them (PCM solid, SNR dotted).
@@ -68,16 +68,20 @@ def stepped_wave(draw: ImageDraw.ImageDraw, points: list[Point], width: float, s
     """An axis-aligned polyline with butt ends and mitred corners: a rectangle a segment, a square a corner."""
     half = width / 2
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        draw.rectangle([(min(x0, x1) - (half if x0 == x1 else 0)) * scale, (min(y0, y1) - (half if y0 == y1 else 0)) * scale,
-                        (max(x0, x1) + (half if x0 == x1 else 0)) * scale - 1, (max(y0, y1) + (half if y0 == y1 else 0)) * scale - 1],
+        draw.rectangle([(min(x0, x1) - (half if x0 == x1 else 0)) * scale,
+                        (min(y0, y1) - (half if y0 == y1 else 0)) * scale,
+                        (max(x0, x1) + (half if x0 == x1 else 0)) * scale - 1,
+                        (max(y0, y1) + (half if y0 == y1 else 0)) * scale - 1],
                        fill=TEAL)
     for x, y in points[1:-1]:
-        draw.rectangle([(x - half) * scale, (y - half) * scale, (x + half) * scale - 1, (y + half) * scale - 1], fill=TEAL)
+        draw.rectangle([(x - half) * scale, (y - half) * scale, (x + half) * scale - 1, (y + half) * scale - 1],
+                       fill=TEAL)
 
 
 def circle(draw: ImageDraw.ImageDraw, center: Point, radius: float, scale: float, color: tuple[int, int, int]) -> None:
     x, y = center
-    draw.ellipse([(x - radius) * scale, (y - radius) * scale, (x + radius) * scale - 1, (y + radius) * scale - 1], fill=color)
+    draw.ellipse([(x - radius) * scale, (y - radius) * scale, (x + radius) * scale - 1, (y + radius) * scale - 1],
+                 fill=color)
 
 
 def bezier(curve: tuple[Point, Point, Point, Point], steps: int = 2000) -> list[Point]:
@@ -110,7 +114,8 @@ def draw_mark(size: int, supersample: int) -> Image.Image:
     if size >= 48:
         scale = big / FULL_UNITS
         left, top, right, bottom, radius = FULL_TILE
-        draw.rounded_rectangle([left * scale, top * scale, right * scale - 1, bottom * scale - 1], radius * scale, fill=TILE)
+        draw.rounded_rectangle([left * scale, top * scale, right * scale - 1, bottom * scale - 1], radius * scale,
+                               fill=TILE)
         stepped_wave(draw, FULL_WAVE, FULL_WAVE_WIDTH, scale)
         for center in dotted(FULL_CURVE, FULL_DOT_PITCH):
             circle(draw, center, FULL_DOT_RADIUS, scale, AMBER)
@@ -119,7 +124,8 @@ def draw_mark(size: int, supersample: int) -> Image.Image:
         art = SMALL_24 if size == 24 else SMALL_16
         scale = big / art["units"]
         left, top, right, bottom, radius = art["tile"]
-        draw.rounded_rectangle([left * scale, top * scale, right * scale - 1, bottom * scale - 1], radius * scale, fill=TILE)
+        draw.rounded_rectangle([left * scale, top * scale, right * scale - 1, bottom * scale - 1], radius * scale,
+                               fill=TILE)
         stepped_wave(draw, art["wave"], art["width"], scale)
         for x, y in art["dots"]:   # squares: a round dot this small is a dim blur; 32 px is the 16-unit drawing at 2x
             r = art["radius"]

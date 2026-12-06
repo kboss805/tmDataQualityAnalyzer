@@ -34,6 +34,7 @@ internal static class RepoPaths
                 return d.FullName;
             }
         }
-        throw new DirectoryNotFoundException("the repository root (the folder holding tmdq.sln) was not found above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException(
+            "the repository root (the folder holding tmdq.sln) was not found above " + AppContext.BaseDirectory);
     }
 }

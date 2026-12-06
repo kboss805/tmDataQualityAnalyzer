@@ -32,7 +32,8 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw 'dotnet not
 # build copies out\<Configuration>\tmdq_core.dll there when it exists. Say so here rather than let a dozen
 # tests fail with "the processing core could not be loaded".
 if (-not $env:TMDQ_CORE_DLL -and -not (Test-Path (Join-Path $root "out\$Configuration\tmdq_core.dll"))) {
-    throw "tmdq_core.dll has not been built for $Configuration`: run eng\build_core_dll.ps1 -Configuration $Configuration"
+    throw "tmdq_core.dll has not been built for $Configuration`: " +
+          "run eng\build_core_dll.ps1 -Configuration $Configuration"
 }
 
 $project = Join-Path $root 'tests\TmDq.App.Tests'
@@ -51,7 +52,8 @@ if (-not (Test-Path $exe)) { throw "the test executable was not produced: $exe" 
 
 $account = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $session = (Get-Process -Id $PID).SessionId
-Write-Host ("Running as {0}, Windows session {1}, interactive: {2}" -f $account, $session, [Environment]::UserInteractive)
+Write-Host ("Running as {0}, Windows session {1}, interactive: {2}" -f $account, $session,
+            [Environment]::UserInteractive)
 
 Write-Host "Running $exe ..."
 & $exe

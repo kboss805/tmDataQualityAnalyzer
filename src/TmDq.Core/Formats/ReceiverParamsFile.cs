@@ -9,7 +9,8 @@ namespace TmDq.Core;
 /// <param name="ScaleDdBPerV">Calibration scale, dB per volt.</param>
 /// <param name="NumReceivers">Receivers contributing channels.</param>
 /// <param name="ReceiverChannels">Channels per receiver.</param>
-public sealed record ReceiverParams(int PolarityIndex, int SlopeIndex, double ScaleDdBPerV, int NumReceivers, int ReceiverChannels);
+public sealed record ReceiverParams(int PolarityIndex, int SlopeIndex, double ScaleDdBPerV, int NumReceivers,
+                                    int ReceiverChannels);
 
 /// <summary>The receiver-parameters file the Receiver SNR dialog loads and saves, through the core, so the file
 /// is read and written in one place.</summary>
@@ -57,8 +58,8 @@ public static unsafe class ReceiverParamsFile
     /// file that loads in a frame of <paramref name="bitsPerFrame"/> bits, otherwise the default map for the receiver
     /// counts (null or empty means the default map). The file is replaced, never merged.
     /// </summary>
-    /// <exception cref="TmdqException"><see cref="Status.Io"/> with the core's reason: no usable word map (more channels
-    /// than the frame has words), or the file could not be written.</exception>
+    /// <exception cref="TmdqException"><see cref="Status.Io"/> with the core's reason: no usable word map (more
+    /// channels than the frame has words), or the file could not be written.</exception>
     public static void Save(string path, ReceiverParams parameters, string? wordMapSource, int bitsPerFrame)
     {
         Library.RequireLoaded();

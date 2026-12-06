@@ -131,7 +131,8 @@ TEST_CASE("EventReporter: the reporter keeps the sink alive")
 
 TEST_CASE("EventReporter: a sink that shows no progress is not obliged to, and hears everything else")
 {
-    // progressUpdated has a default that does nothing, so the packet reader's progress reports cost such a sink nothing.
+    // progressUpdated has a default that does nothing, so the packet reader's progress reports cost such a sink
+    // nothing.
     auto sink = std::make_shared<NoProgressSink>();
     EventReporter reporter;
     reporter.setSink(sink);
@@ -157,6 +158,6 @@ TEST_CASE("EventReporter: arguments pass through unchanged, whatever they are")
     reporter.progress(100);
     reporter.progress(-1);
 
-    CHECK(sink->calls == Calls{"log:" + utf8, "log:", "error:" + std::string("nul\0inside", 10), "progress:0", "progress:100",
-                               "progress:-1"});
+    CHECK(sink->calls == Calls{"log:" + utf8, "log:", "error:" + std::string("nul\0inside", 10), "progress:0",
+                               "progress:100", "progress:-1"});
 }

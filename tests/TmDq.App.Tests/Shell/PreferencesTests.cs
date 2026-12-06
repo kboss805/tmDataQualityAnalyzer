@@ -37,9 +37,11 @@ public sealed class PreferencesTests : IDisposable
         foreach (string f in new[] { "a", "b", "c", "d", "e", "f" }) files = RecentFiles.Add(files, f);
         Assert.Equal(new[] { "f", "e", "d", "c", "b" }, files);
         Assert.Equal(new[] { "c", "f", "e", "d", "b" }, RecentFiles.Add(files, "c"));
-        // Windows paths are not case-sensitive: "C" is the entry "c", moved first in its new spelling (v2.x kept both).
+        // Windows paths are not case-sensitive: "C" is the entry "c", moved first in its new spelling (v2.x kept
+        // both).
         Assert.Equal(new[] { "C", "f", "e", "d", "b" }, RecentFiles.Add(files, "C"));
-        Assert.Equal(new[] { @"c:\X.ch10", @"C:\y.ch10" }, RecentFiles.Add(new[] { @"C:\x.ch10", @"C:\y.ch10" }, @"c:\X.ch10"));
+        Assert.Equal(new[] { @"c:\X.ch10", @"C:\y.ch10" },
+                     RecentFiles.Add(new[] { @"C:\x.ch10", @"C:\y.ch10" }, @"c:\X.ch10"));
         Assert.Equal(new[] { "b", "d" }, RecentFiles.Prune(new[] { "", "b", "x", "d" }, f => f != "x"));
         Assert.Equal(5, RecentFiles.Prune(new[] { "1", "2", "3", "4", "5", "6" }, _ => true).Count);
     }
@@ -87,7 +89,9 @@ public sealed class PreferencesTests : IDisposable
         string folder = Path.Combine(_dir, "fresh");   // not even the folder exists
         PreferencesStore store = PreferencesStore.Load(folder);
         Assert.Equal(new Preferences(), store.Current);
-        Assert.Equal(("dark", true, true, true), (store.Current.Theme, store.Current.IsDark, store.Current.SidebarVisible, store.Current.LegendVisible));
+        Assert.Equal(("dark", true, true, true),
+                     (store.Current.Theme, store.Current.IsDark, store.Current.SidebarVisible,
+                      store.Current.LegendVisible));
         Assert.True(File.Exists(Path.Combine(folder, PreferencesStore.FileName)));
 
         // A file that cannot be read is the defaults; so are keys it lacks, and a null where a value belongs.
@@ -95,12 +99,15 @@ public sealed class PreferencesTests : IDisposable
         File.WriteAllText(Path.Combine(bad, PreferencesStore.FileName), "{ not json");
         Assert.Equal(new Preferences(), PreferencesStore.Load(bad).Current);
         string partial = Folder("partial");
-        File.WriteAllText(Path.Combine(partial, PreferencesStore.FileName), "{\"SidebarVisible\": false, \"Theme\": null, \"RecentFiles\": null, \"Folders\": null}");
+        File.WriteAllText(Path.Combine(partial, PreferencesStore.FileName),
+                          "{\"SidebarVisible\": false, \"Theme\": null, \"RecentFiles\": null, \"Folders\": null}");
         Assert.Equal(new Preferences { SidebarVisible = false }, PreferencesStore.Load(partial).Current);
         Assert.NotNull(PreferencesStore.Load(partial).Current.Folders);
         string holes = Folder("holes");
-        File.WriteAllText(Path.Combine(holes, PreferencesStore.FileName), "{\"RecentFiles\": [null, \"C:\\\\a.ch10\"]}");
-        Assert.Equal(new[] { @"C:\a.ch10" }, PreferencesStore.Load(holes, _ => true).Current.RecentFiles);   // an entry that is null skipped
+        File.WriteAllText(Path.Combine(holes, PreferencesStore.FileName),
+                          "{\"RecentFiles\": [null, \"C:\\\\a.ch10\"]}");
+        // an entry that is null skipped
+        Assert.Equal(new[] { @"C:\a.ch10" }, PreferencesStore.Load(holes, _ => true).Current.RecentFiles);
         string nulls = Folder("nulls");
         File.WriteAllText(Path.Combine(nulls, PreferencesStore.FileName), "null");
         Assert.Equal(new Preferences(), PreferencesStore.Load(nulls).Current);
@@ -117,7 +124,10 @@ public sealed class PreferencesTests : IDisposable
             Open = @"D:\open", ImportCsv = @"D:\import", Export = @"D:\export", SaveTemplate = @"D:\save",
             BatchTemplate = @"D:\template", BatchRecordings = @"D:\recordings", BatchOutput = @"D:\output",
         };
-        store.Update(p => p with { RecentFiles = new[] { @"C:\a.ch10" }, LastCalibrationFolder = @"D:\cal", Folders = folders });
+        store.Update(p => p with
+        {
+            RecentFiles = new[] { @"C:\a.ch10" }, LastCalibrationFolder = @"D:\cal", Folders = folders
+        });
         Preferences reread = PreferencesStore.Load(folder, _ => true).Current;
         Assert.Equal(new[] { @"C:\a.ch10" }, reread.RecentFiles);
         Assert.Equal(@"D:\cal", reread.LastCalibrationFolder);
@@ -142,8 +152,9 @@ public sealed class PreferencesTests : IDisposable
     [Fact]
     public void TheFileAndTheMarkerAreNamedAsEveryUsersFolderAlreadyHasThem()
     {
-        // Compared with the constants elsewhere, so a rename would pass: these are what exists on disk already. A different
-        // file name starts every user from the defaults, and a different marker turns every portable copy into an installed one.
+        // Compared with the constants elsewhere, so a rename would pass: these are what exists on disk already. A
+        // different file name starts every user from the defaults, and a different marker turns every portable copy
+        // into an installed one.
         Assert.Equal(("preferences.json", "portable"), (PreferencesStore.FileName, PreferencesStore.PortableMarker));
         string app = Folder("named-app"), appData = Folder("named-appdata");
         Assert.Equal(Path.Combine(appData, "tmDataQualityAnalyzer"), PreferencesStore.FolderFor(app, appData));
@@ -202,14 +213,20 @@ public sealed class PreferencesTests : IDisposable
         string legacy = Folder("legacy");
         var store = new PreferencesStore(new Preferences { LastFolder = legacy });
         var picker = new FakeRecordingPicker(Prn);
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled(), Preferences = store, Picker = picker });
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            Configurator = FakeConfigurator.Canceled(), Preferences = store, Picker = picker
+        });
         Assert.All(Enum.GetValues<FileDialog>(), d => Assert.Equal(legacy, vm.FolderFor(d)));
 
-        // Open asks in its folder, and its recording's folder is Open's from then on: Export follows it until it has written.
+        // Open asks in its folder, and its recording's folder is Open's from then on: Export follows it until it has
+        // written.
         await vm.OpenCommand.ExecuteAsync(null);
         string recordings = Path.GetDirectoryName(Prn)!;
         Assert.Equal(new[] { legacy }, picker.Folders);
-        Assert.Equal((recordings, legacy, recordings), (vm.FolderFor(FileDialog.Open), vm.FolderFor(FileDialog.ImportCsv), vm.FolderFor(FileDialog.Export)));
+        Assert.Equal((recordings, legacy, recordings),
+                     (vm.FolderFor(FileDialog.Open), vm.FolderFor(FileDialog.ImportCsv),
+                      vm.FolderFor(FileDialog.Export)));
         await vm.OpenCommand.ExecuteAsync(null);
         Assert.Equal(new[] { legacy, recordings }, picker.Folders);
 
@@ -225,22 +242,32 @@ public sealed class PreferencesTests : IDisposable
 
         // Kept between sessions, each its own; the shared folder is no longer written.
         var next = new MainWindowViewModel(new MainWindowServices { Preferences = store });
-        Assert.Equal((recordings, csvs, legacy), (next.FolderFor(FileDialog.Open), next.FolderFor(FileDialog.ImportCsv), store.Current.LastFolder));
+        Assert.Equal((recordings, csvs, legacy),
+                     (next.FolderFor(FileDialog.Open), next.FolderFor(FileDialog.ImportCsv),
+                      store.Current.LastFolder));
         Assert.Equal(new FileDialogFolders { Open = recordings, ImportCsv = csvs }, store.Current.Folders);
 
-        // Export follows Import CSV when Open was never used; with nothing used and nothing shared, each is the platform's choice.
-        var importOnly = new MainWindowViewModel(new MainWindowServices { Preferences = new PreferencesStore(new Preferences()) });
+        // Export follows Import CSV when Open was never used; with nothing used and nothing shared, each is the
+        // platform's choice.
+        var importOnly = new MainWindowViewModel(
+            new MainWindowServices { Preferences = new PreferencesStore(new Preferences()) });
         Assert.All(Enum.GetValues<FileDialog>(), d => Assert.Null(importOnly.FolderFor(d)));
         await importOnly.ImportCsvAsync(csv);
-        Assert.Equal((csvs, (string?)null), (importOnly.FolderFor(FileDialog.Export), importOnly.FolderFor(FileDialog.Open)));
+        Assert.Equal((csvs, (string?)null),
+                     (importOnly.FolderFor(FileDialog.Export), importOnly.FolderFor(FileDialog.Open)));
     }
 
     [Fact]
     public async Task TheMainWindowRemembersItsFoldersItsRecentFilesAndItsChoices()
     {
-        var store = new PreferencesStore(new Preferences { LastFolder = @"C:\before", LegendVisible = false, Theme = "light", SidebarVisible = false });
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled(), Preferences = store });
-        Assert.Equal((@"C:\before", false, false, false), (vm.FolderFor(FileDialog.Open), vm.Plot.LegendVisible, vm.IsDarkTheme, vm.SidebarVisible));
+        var store = new PreferencesStore(new Preferences
+        {
+            LastFolder = @"C:\before", LegendVisible = false, Theme = "light", SidebarVisible = false
+        });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { Configurator = FakeConfigurator.Canceled(), Preferences = store });
+        Assert.Equal((@"C:\before", false, false, false),
+                     (vm.FolderFor(FileDialog.Open), vm.Plot.LegendVisible, vm.IsDarkTheme, vm.SidebarVisible));
 
         // A recording joins Recent Files once its channels are read, even when Configure Streams is then canceled, by
         // its full path however it was named.
@@ -276,11 +303,18 @@ public sealed class PreferencesTests : IDisposable
         vm.Plot.LegendVisible = true;
         vm.UseDarkThemeCommand.Execute(null);
         vm.ToggleSidebarCommand.Execute(null);
-        Assert.Equal((true, "dark", true), (store.Current.LegendVisible, store.Current.Theme, store.Current.SidebarVisible));
+        Assert.Equal((true, "dark", true),
+                     (store.Current.LegendVisible, store.Current.Theme, store.Current.SidebarVisible));
         Assert.Equal((true, false, true), (vm.IsDarkTheme, vm.IsLightTheme, vm.SidebarVisible));
         // Each change tells its half too: the Settings menu's two entries each follow the one in use.
-        Assert.Equal(new[] { nameof(MainWindowViewModel.IsDarkTheme), nameof(MainWindowViewModel.IsLightTheme), nameof(MainWindowViewModel.SidebarVisible) },
-                     told.Where(n => n is nameof(MainWindowViewModel.IsDarkTheme) or nameof(MainWindowViewModel.IsLightTheme) or nameof(MainWindowViewModel.SidebarVisible)));
+        Assert.Equal(new[]
+                     {
+                         nameof(MainWindowViewModel.IsDarkTheme), nameof(MainWindowViewModel.IsLightTheme),
+                         nameof(MainWindowViewModel.SidebarVisible)
+                     },
+                     told.Where(n => n is nameof(MainWindowViewModel.IsDarkTheme)
+                                         or nameof(MainWindowViewModel.IsLightTheme)
+                                         or nameof(MainWindowViewModel.SidebarVisible)));
         vm.UseLightThemeCommand.Execute(null);
         Assert.Equal(("light", true, false), (store.Current.Theme, vm.IsLightTheme, vm.IsDarkTheme));
         told.Clear();
@@ -290,7 +324,9 @@ public sealed class PreferencesTests : IDisposable
 
         // Without a store the defaults hold, in memory.
         var plain = new MainWindowViewModel();
-        Assert.Equal(((string?)null, true, true, true, 0), (plain.FolderFor(FileDialog.Open), plain.IsDarkTheme, plain.SidebarVisible, plain.Plot.LegendVisible, plain.RecentFiles.Count));
+        Assert.Equal(((string?)null, true, true, true, 0),
+                     (plain.FolderFor(FileDialog.Open), plain.IsDarkTheme, plain.SidebarVisible,
+                      plain.Plot.LegendVisible, plain.RecentFiles.Count));
     }
 
     [Fact]
@@ -310,7 +346,8 @@ public sealed class PreferencesTests : IDisposable
 
         // Busy, it is unavailable, and a path given anyway does nothing; it is told when that ends.
         var gate = new TaskCompletionSource<StreamsChoice?>();
-        var slow = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Waiting(gate.Task) });
+        var slow = new MainWindowViewModel(
+            new MainWindowServices { Configurator = FakeConfigurator.Waiting(gate.Task) });
         var available = new List<bool>();
         slow.OpenRecentCommand.CanExecuteChanged += (_, _) => available.Add(slow.OpenRecentCommand.CanExecute(Prn));
         Task first = slow.OpenPathAsync(Prn);
@@ -326,7 +363,8 @@ public sealed class PreferencesTests : IDisposable
     private sealed class CalFiles : TmDq.App.Services.ICalibrationFilePicker
     {
         public Task<string?> OpenStepFileAsync(string? folder) => Task.FromResult<string?>(null);
-        public Task<string?> OpenCalibrationRecordingAsync(string? folder) => Task.FromResult<string?>(Repo.Recording("step_cal, example.ch10"));
+        public Task<string?> OpenCalibrationRecordingAsync(string? folder) =>
+            Task.FromResult<string?>(Repo.Recording("step_cal, example.ch10"));
     }
 
     [Fact]
@@ -334,7 +372,10 @@ public sealed class PreferencesTests : IDisposable
     {
         var store = new PreferencesStore(new Preferences { LastCalibrationFolder = @"D:\cal" });
         string? seen = null;
-        var dialogs = new FakeStreamDialogs { OnConfigure = c => { seen = c.LastCalFolder; return Task.CompletedTask; } };
+        var dialogs = new FakeStreamDialogs
+        {
+            OnConfigure = c => { seen = c.LastCalFolder; return Task.CompletedTask; }
+        };
         Ch10File file = StreamsRun.Open(Prn);
         Assert.Null(await new DialogConfigurator(dialogs, null, Repo.Root, null, store).ConfigureAsync(Prn, file));
         Assert.Equal(@"D:\cal", seen);
@@ -360,7 +401,8 @@ public sealed class PreferencesTests : IDisposable
             e.CancelCommand.Execute(null);
         };
         await new DialogConfigurator(extracting, null, Repo.Root, new CalFiles(), store).ConfigureAsync(Prn, file);
-        Assert.Equal(Path.GetDirectoryName(Repo.Recording("step_cal, example.ch10")), store.Current.LastCalibrationFolder);
+        Assert.Equal(Path.GetDirectoryName(Repo.Recording("step_cal, example.ch10")),
+                     store.Current.LastCalibrationFolder);
         // Without a store there is nothing to seed or keep.
         seen = "unset";
         await new DialogConfigurator(dialogs, null, Repo.Root).ConfigureAsync(Prn, file);

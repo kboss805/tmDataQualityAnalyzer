@@ -115,8 +115,9 @@ TEST_CASE("ReceiverParamsFile: readReceiverParams prefers [Receivers], and ignor
     for (const char* bad : {"0", "-3"})
     {
         INFO("value " << bad);
-        writeBytes(tmp.file("bad.toml"), std::string("[Parameters]\nScale = ") + bad + "\n\n[Receivers]\nCount = " + bad +
-                                             "\nChannelsPerReceiver = " + bad + "\n");
+        writeBytes(tmp.file("bad.toml"),
+                   std::string("[Parameters]\nScale = ") + bad + "\n\n[Receivers]\nCount = " + bad +
+                       "\nChannelsPerReceiver = " + bad + "\n");
         p = readReceiverParams(tmp.file("bad.toml"), shown);
         CHECK(p.numReceivers == 9);
         CHECK(p.receiverChannels == 5);
@@ -167,8 +168,10 @@ TEST_CASE("ReceiverParamsFile: a receiver-parameters file round-trips its scalar
 
     FrameSetup fs;
     REQUIRE(fs.tryLoadingFile(saved, kTestWordsInFrame));
-    CHECK(namesInOrder(fs) == Strings{"L_RCVR1", "R_RCVR1", "C_RCVR1", "L_RCVR2"});   // the [EMPTY] gap is not a parameter
-    CHECK(wordsByName(fs) == std::map<std::string, int>{{"L_RCVR1", 0}, {"R_RCVR1", 1}, {"C_RCVR1", 2}, {"L_RCVR2", 4}});
+    // the [EMPTY] gap is not a parameter
+    CHECK(namesInOrder(fs) == Strings{"L_RCVR1", "R_RCVR1", "C_RCVR1", "L_RCVR2"});
+    CHECK(wordsByName(fs) ==
+          std::map<std::string, int>{{"L_RCVR1", 0}, {"R_RCVR1", 1}, {"C_RCVR1", 2}, {"L_RCVR2", 4}});
 }
 
 TEST_CASE("ReceiverParamsFile: a receiver-parameters file falls back to the default word map")

@@ -55,7 +55,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
 
     private static ProcessingTemplate PrnTemplate()
     {
-        Assert.Equal(TemplateLoad.Loaded, TemplateFile.Read(Fixture("prn-sample.json"), out ProcessingTemplate? t, out _));
+        Assert.Equal(TemplateLoad.Loaded,
+                     TemplateFile.Read(Fixture("prn-sample.json"), out ProcessingTemplate? t, out _));
         return t!;
     }
 
@@ -67,7 +68,10 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         return path;
     }
 
-    /// <summary>A copy of the short PRN recording (<see cref="ShortRecordings"/>) under <paramref name="name"/>: it processes as the sample does, in a fraction of its time.</summary>
+    /// <summary>
+    /// A copy of the short PRN recording (<see cref="ShortRecordings"/>) under <paramref name="name"/>: it processes as
+    /// the sample does, in a fraction of its time.
+    /// </summary>
     private string CopyShort(string name)
     {
         string path = Path.Combine(_dir, name);
@@ -81,10 +85,26 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         public IReadOnlyList<string> Recordings = Array.Empty<string>();
         public readonly List<(string What, string? Folder)> Asked = new();
 
-        public Task<string?> OpenTemplateAsync(string? folder) { Asked.Add(("template", folder)); return Task.FromResult(Template); }
-        public Task<string?> SaveTemplateAsync(string? folder) { Asked.Add(("save", folder)); return Task.FromResult(SavePath); }
-        public Task<IReadOnlyList<string>> OpenRecordingsAsync(string? folder) { Asked.Add(("recordings", folder)); return Task.FromResult(Recordings); }
-        public Task<string?> PickFolderAsync(string? folder) { Asked.Add(("folder", folder)); return Task.FromResult(Folder); }
+        public Task<string?> OpenTemplateAsync(string? folder)
+        {
+            Asked.Add(("template", folder));
+            return Task.FromResult(Template);
+        }
+        public Task<string?> SaveTemplateAsync(string? folder)
+        {
+            Asked.Add(("save", folder));
+            return Task.FromResult(SavePath);
+        }
+        public Task<IReadOnlyList<string>> OpenRecordingsAsync(string? folder)
+        {
+            Asked.Add(("recordings", folder));
+            return Task.FromResult(Recordings);
+        }
+        public Task<string?> PickFolderAsync(string? folder)
+        {
+            Asked.Add(("folder", folder));
+            return Task.FromResult(Folder);
+        }
     }
 
     private sealed class FakeTemplateDialogs : ITemplateDialogs
@@ -120,7 +140,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         }
     }
 
-    /// <summary>The progress dialog, pressing its Cancel the <paramref name="at"/>'th time it is shown (1 for the first).</summary>
+    /// <summary>
+    /// The progress dialog, pressing its Cancel the <paramref name="at"/>'th time it is shown (1 for the first).
+    /// </summary>
     private sealed class CancelAt(int at) : IProcessingDialog
     {
         public int Shown;
@@ -153,14 +175,16 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         }
     }
 
-    private static string[] Lines(MainWindowViewModel vm, int skip) => vm.Log.Entries.Skip(skip).Select(e => e.Level + " " + e.Text).ToArray();
+    private static string[] Lines(MainWindowViewModel vm, int skip) =>
+        vm.Log.Entries.Skip(skip).Select(e => e.Level + " " + e.Text).ToArray();
 
-    // ---- the batch ------------------------------------------------------------------------------------------------------
+    // ---- the batch ----------------------------------------------------------------------------------------------
 
     [Fact]
     public async Task ABatchRunsEachFileInTurnKeepsEachAndExportsEachAsV214Did()
     {
-        string one = Copy("flight 1.ch10"), two = Copy("flight 2.ch10"), missing = Path.Combine(_dir, "gone.ch10"), output = Path.Combine(_dir, "out");
+        string one = Copy("flight 1.ch10"), two = Copy("flight 2.ch10"), missing = Path.Combine(_dir, "gone.ch10"),
+               output = Path.Combine(_dir, "out");
         Directory.CreateDirectory(output);
         var images = new FakeImages();
         var vm = new MainWindowViewModel(new MainWindowServices { ImageExporter = images, AppRoot = Repo.Root });
@@ -186,12 +210,15 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal(expected, lines.Where(l => expected.Contains(l)));   // in this order, among the runs' own lines
         Assert.Equal("Batch complete: 2 processed, 2 skipped.", vm.Status);
         Assert.Equal(Models.Logging.LogLevel.Warning, vm.StatusLevel);
-        Assert.Equal("Batch complete: 2 processed, 2 skipped. Output written to " + output + ".", vm.Log.Entries[^1].Text);
+        Assert.Equal("Batch complete: 2 processed, 2 skipped. Output written to " + output + ".",
+                     vm.Log.Entries[^1].Text);
 
         // Each image is its own recording, in each metric; the view is put back after.
-        Assert.Equal(new[] { (0, LockAxisView.LockPercent), (0, LockAxisView.MissedFrames), (1, LockAxisView.LockPercent), (1, LockAxisView.MissedFrames) },
+        Assert.Equal(new[] { (0, LockAxisView.LockPercent), (0, LockAxisView.MissedFrames),
+                             (1, LockAxisView.LockPercent), (1, LockAxisView.MissedFrames) },
                      images.Asked.Select(a => (a.Source, a.View)));
-        Assert.Equal(LockAxisView.LockPercent, vm.Plot.LockAxisView);   // a batch starts a fresh plot, and puts its view back
+        // a batch starts a fresh plot, and puts its view back
+        Assert.Equal(LockAxisView.LockPercent, vm.Plot.LockAxisView);
 
         // Both kept, named for Plot File, the plot on the first.
         Assert.Equal(new[] { (0, "flight 1"), (1, "flight 2") }, vm.Plot.SourceList());
@@ -204,7 +231,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         byte[] csv = File.ReadAllBytes(Path.Combine(output, "flight 1.csv"));
         Assert.Equal((7081, "85efad9242e0bd40a2b7388e8a43ae6de8bc42de7f7af421baf5d15a539615ba"),
                      (csv.Length, Convert.ToHexString(SHA256.HashData(csv)).ToLowerInvariant()));
-        Assert.StartsWith("Time (DOY:HH:MM:SS.mmm),S1| CH-01 PRN 15 5M Lock (%)", File.ReadAllLines(Path.Combine(output, "flight 2.csv"))[0]);
+        Assert.StartsWith("Time (DOY:HH:MM:SS.mmm),S1| CH-01 PRN 15 5M Lock (%)",
+                          File.ReadAllLines(Path.Combine(output, "flight 2.csv"))[0]);
     }
 
     [Fact]
@@ -226,11 +254,14 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         string[] lines = Lines(vm, before);
         Assert.Contains("Success Exported: " + Path.Combine(output, "flight 1.csv"), lines);
         Assert.Contains("Success Exported: " + Path.Combine(output, "flight 2.csv"), lines);
-        Assert.DoesNotContain(lines, l => l.Contains("export plot", StringComparison.Ordinal) || l.Contains("Plot exported", StringComparison.Ordinal));
-        Assert.Equal(new[] { "flight 1.csv", "flight 2.csv" }, Directory.GetFiles(output).Select(f => Path.GetFileName(f)).Order());
+        Assert.DoesNotContain(lines, l => l.Contains("export plot", StringComparison.Ordinal)
+                                          || l.Contains("Plot exported", StringComparison.Ordinal));
+        Assert.Equal(new[] { "flight 1.csv", "flight 2.csv" },
+                     Directory.GetFiles(output).Select(f => Path.GetFileName(f)).Order());
         Assert.Equal("Batch complete: 2 processed, 0 skipped.", vm.Status);
         Assert.Equal(Models.Logging.LogLevel.Success, vm.StatusLevel);
-        Assert.Equal("Batch complete: 2 processed, 0 skipped. Output written to " + output + ".", vm.Log.Entries[^1].Text);
+        Assert.Equal("Batch complete: 2 processed, 0 skipped. Output written to " + output + ".",
+                     vm.Log.Entries[^1].Text);
     }
 
     [Fact]
@@ -242,23 +273,27 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         int before = vm.Log.Entries.Count;
         await vm.RunBatchAsync(PrnTemplate(), new[] { one, two, three }, null, reuseAppearance: true);
         string[] lines = Lines(vm, before);
-        // Cancel at the second file stops the batch: the third is never run (the dialog is not shown again), the first stays.
+        // Cancel at the second file stops the batch: the third is never run (the dialog is not shown again), the first
+        // stays.
         Assert.Equal(2, dialog.Shown);
         Assert.Contains("Warning Batch canceled at flight 2: the files after it were not processed.", lines);
         Assert.Equal("Warning Batch canceled: 1 processed, 2 skipped.", lines[^1]);
-        Assert.Equal(("Batch canceled: 1 processed, 2 skipped.", Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
+        Assert.Equal(("Batch canceled: 1 processed, 2 skipped.", Models.Logging.LogLevel.Warning),
+                     (vm.Status, vm.StatusLevel));
         Assert.Single(vm.Sources);   // the file kept is one Save Template captures
         Assert.Equal(new[] { (0, "flight 1") }, vm.Plot.SourceList());
         Assert.Equal("flight 1", vm.Plot.Title);
         Assert.Equal(-1, vm.Plot.VisibleSource);   // one file: nothing to choose
         Assert.Equal(new[] { "Fifteen", "Fifteen", "Eleven", "Eleven" }, vm.Plot.Series.Select(s => s.Name));
-        Assert.Equal(new[] { Color.Parse("#ff6a0dad"), Color.Parse("#ff6a0dad"), Color.Parse("#ff1f77b4"), Color.Parse("#ff1f77b4") },
+        Assert.Equal(new[] { Color.Parse("#ff6a0dad"), Color.Parse("#ff6a0dad"), Color.Parse("#ff1f77b4"),
+                             Color.Parse("#ff1f77b4") },
                      vm.Plot.Series.Select(s => s.Color));
 
         // Without reuse, the series keep their own names; no folder, no export.
         var plain = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
         await plain.RunBatchAsync(PrnTemplate(), new[] { one }, null, reuseAppearance: false);
-        Assert.Equal(new[] { "CH-01 PRN 15 5M", "CH-01 PRN 15 5M", "CH-03 PRN 11 1M", "CH-03 PRN 11 1M" }, plain.Plot.Series.Select(s => s.Name));
+        Assert.Equal(new[] { "CH-01 PRN 15 5M", "CH-01 PRN 15 5M", "CH-03 PRN 11 1M", "CH-03 PRN 11 1M" },
+                     plain.Plot.Series.Select(s => s.Name));
         Assert.DoesNotContain(plain.Log.Entries, e => e.Text.StartsWith("Exported", StringComparison.Ordinal));
         Assert.Empty(Directory.GetFiles(_dir, "*.csv"));
         // Nothing to run: nothing happens, not even the plot cleared (as v2.14.2's batch started with no files).
@@ -274,15 +309,17 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         // A CSV that cannot be written is said so.
         string nowhere = Path.Combine(_dir, "nowhere");
         await plain.RunBatchAsync(PrnTemplate(), new[] { one }, nowhere, false);
-        Assert.Contains((Models.Logging.LogLevel.Error, "Failed to export CSV: " + Path.Combine(nowhere, "flight 1.csv")),
+        Assert.Contains((Models.Logging.LogLevel.Error,
+                         "Failed to export CSV: " + Path.Combine(nowhere, "flight 1.csv")),
                         plain.Log.Entries.Select(e => (e.Level, e.Text)));
     }
 
     [Fact]
     public async Task AFileWhoseResultsCannotBeShownLeavesNothingOfItOnThePlotAndTheBatchCarriesOn()
     {
-        // The core refusing a stream's series is stood in for as OpenStacksTests does it: thrown from the notice the plot raises
-        // with the second file's first stream just drawn, the failure leaves AddStream with that stream's series on the plot.
+        // The core refusing a stream's series is stood in for as OpenStacksTests does it: thrown from the notice the
+        // plot raises with the second file's first stream just drawn, the failure leaves AddStream with that stream's
+        // series on the plot.
         string one = CopyShort("flight 1.ch10"), two = CopyShort("flight 2.ch10"), three = CopyShort("flight 3.ch10");
         var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
         bool thrown = false;
@@ -296,19 +333,24 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         await vm.RunBatchAsync(PrnTemplate(), new[] { one, two, three }, null, reuseAppearance: false);
 
         Assert.True(thrown);
-        Assert.DoesNotContain(vm.Plot.Series, s => s.SourceId == 1);   // what was drawn of the second file is gone (it stayed)
-        Assert.Equal(new[] { (0, "flight 1"), (2, "flight 3") }, vm.Plot.SourceList());   // and Plot File lists the files kept
+        // what was drawn of the second file is gone (it stayed)
+        Assert.DoesNotContain(vm.Plot.Series, s => s.SourceId == 1);
+        // and Plot File lists the files kept
+        Assert.Equal(new[] { (0, "flight 1"), (2, "flight 3") }, vm.Plot.SourceList());
         Assert.Equal(new[] { one, three }, vm.Sources.Select(s => s.FilePath));
-        Assert.Contains((Models.Logging.LogLevel.Error, "Batch file failed to process: flight 2"), vm.Log.Entries.Select(e => (e.Level, e.Text)));
-        Assert.Equal(("Batch complete: 2 processed, 1 skipped.", Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
+        Assert.Contains((Models.Logging.LogLevel.Error, "Batch file failed to process: flight 2"),
+                        vm.Log.Entries.Select(e => (e.Level, e.Text)));
+        Assert.Equal(("Batch complete: 2 processed, 1 skipped.", Models.Logging.LogLevel.Warning),
+                     (vm.Status, vm.StatusLevel));
         Assert.Equal("flight 1", vm.Plot.Title);
     }
 
     /// <summary>
-    /// A copy of <paramref name="source"/> recorded <paramref name="days"/> later, so that it shares no time with it: each
-    /// time packet's day that many more. A time packet (data type 0x11) holds, after its channel-specific word, the BCD time in 16-bit
-    /// words; the third has the day's units and tens in its low byte, and its high byte the hundreds of a day of the
-    /// year (two low bits) or, when the channel-specific word's bit 9 says the date is a day and month, the month.
+    /// A copy of <paramref name="source"/> recorded <paramref name="days"/> later, so that it shares no time with it:
+    /// each time packet's day that many more. A time packet (data type 0x11) holds, after its channel-specific word,
+    /// the BCD time in 16-bit words; the third has the day's units and tens in its low byte, and its high byte the
+    /// hundreds of a day of the year (two low bits) or, when the channel-specific word's bit 9 says the date is a day
+    /// and month, the month.
     /// </summary>
     private string ADayLater(string source, string name, int days = 1)
     {
@@ -338,42 +380,59 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     {
         // step_cal's channel in Receiver SNR with the defaults, over the time channel at place 1, swapped.
         Ch10File file = StreamsRun.Open(StepCal);
-        StreamSetup row = StreamRules.ForEditing(StreamRules.WithMode(StreamDefaults.NewStream(file.PcmChannels[0]), StreamMode.ReceiverChannelInfo), Repo.Root)
+        StreamSetup row = StreamRules.ForEditing(
+            StreamRules.WithMode(StreamDefaults.NewStream(file.PcmChannels[0]), StreamMode.ReceiverChannelInfo),
+            Repo.Root)
             with { Process = true, Configured = true };
-        var template = new ProcessingTemplate("v", "step", 1, true, new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) });
-        string later = ADayLater(StepCal, "a day later.ch10"), missing = Path.Combine(_dir, "gone.ch10"), output = Path.Combine(_dir, "out");
+        var template = new ProcessingTemplate("v", "step", 1, true,
+                                              new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) });
+        string later = ADayLater(StepCal, "a day later.ch10"), missing = Path.Combine(_dir, "gone.ch10"),
+               output = Path.Combine(_dir, "out");
         Directory.CreateDirectory(output);
         var images = new FakeImages();
-        var vm = new MainWindowViewModel(new MainWindowServices { TemplateFiles = new FakeTemplateFiles(), TemplateDialogs = new FakeTemplateDialogs(), ImageExporter = images, AppRoot = Repo.Root });
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            TemplateFiles = new FakeTemplateFiles(), TemplateDialogs = new FakeTemplateDialogs(),
+            ImageExporter = images, AppRoot = Repo.Root
+        });
         images.Plot = vm.Plot;
         var available = new List<bool>();
         vm.ApplyTemplateCommand.CanExecuteChanged += (_, _) => available.Add(vm.ApplyTemplateCommand.CanExecute(null));
         int before = vm.Log.Entries.Count;
         await vm.RunBatchAsync(template, new[] { StepCal, later, missing }, output, false);
 
-        Assert.Equal(new[] { false, true }, available);   // Apply Template waits while the batch runs
-        Assert.Contains("Warning The most recently added source's recording time ('a day later.ch10') does not overlap the data already loaded. " +
+        // Apply Template waits while the batch runs
+        Assert.Equal(new[] { false, true }, available);
+        Assert.Contains("Warning The most recently added source's recording time ('a day later.ch10') does not " +
+                        "overlap the data already loaded. " +
                         "They will share one time axis with a large gap between them.", Lines(vm, before));
         Assert.Equal("Batch complete: 2 processed, 1 skipped.", vm.Status);
         Assert.Equal(Models.Logging.LogLevel.Warning, vm.StatusLevel);
-        Assert.Equal("Batch complete: 2 processed, 1 skipped. Output written to " + output + ".", vm.Log.Entries[^1].Text);
+        Assert.Equal("Batch complete: 2 processed, 1 skipped. Output written to " + output + ".",
+                     vm.Log.Entries[^1].Text);
         // Without frame-sync data, one image per file, named for it.
-        Assert.Equal(new[] { Path.Combine(output, "step_cal, example.png"), Path.Combine(output, "a day later.png") }, images.Asked.Select(a => a.Path));
+        Assert.Equal(new[] { Path.Combine(output, "step_cal, example.png"), Path.Combine(output, "a day later.png") },
+                     images.Asked.Select(a => a.Path));
         // Each recording kept as the template ran it, for Save as Template: its time channel's place and byte order.
-        Assert.Equal(new[] { (0, 1, true), (1, 1, true) }, vm.Sources.Select(s => (s.SourceId, s.TimeChannelIndex, s.SwapBytes)));
+        Assert.Equal(new[] { (0, 1, true), (1, 1, true) },
+                     vm.Sources.Select(s => (s.SourceId, s.TimeChannelIndex, s.SwapBytes)));
     }
 
     [Fact]
     public async Task EachRecordingEarlierThanTheLastMovesTheTimeBaseAgain()
     {
-        // TestPlotViewModel's addStreamDataRebasesTwiceForSuccessivelyEarlierSources, through the batch: step_cal two days
-        // later, a day later, then as recorded. Each file starts a day before everything already shown, so the shared
-        // base moves twice and the files already there shift right twice, landing a day apart.
+        // TestPlotViewModel's addStreamDataRebasesTwiceForSuccessivelyEarlierSources, through the batch: step_cal two
+        // days later, a day later, then as recorded. Each file starts a day before everything already shown, so the
+        // shared base moves twice and the files already there shift right twice, landing a day apart.
         Ch10File file = StreamsRun.Open(StepCal);
-        StreamSetup row = StreamRules.ForEditing(StreamRules.WithMode(StreamDefaults.NewStream(file.PcmChannels[0]), StreamMode.ReceiverChannelInfo), Repo.Root)
+        StreamSetup row = StreamRules.ForEditing(
+            StreamRules.WithMode(StreamDefaults.NewStream(file.PcmChannels[0]), StreamMode.ReceiverChannelInfo),
+            Repo.Root)
             with { Process = true, Configured = true };
-        var template = new ProcessingTemplate("v", "step", 1, true, new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) });
-        string twoDays = ADayLater(StepCal, "two days later.ch10", days: 2), oneDay = ADayLater(StepCal, "a day later.ch10");
+        var template = new ProcessingTemplate("v", "step", 1, true,
+                                              new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) });
+        string twoDays = ADayLater(StepCal, "two days later.ch10", days: 2),
+               oneDay = ADayLater(StepCal, "a day later.ch10");
         var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
         await vm.RunBatchAsync(template, new[] { twoDays, oneDay, StepCal }, null, false);
 
@@ -390,9 +449,12 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     {
         // step_cal as recorded, then a day later: elapsed zero is the first's start, and the second's samples a day on.
         Ch10File file = StreamsRun.Open(StepCal);
-        StreamSetup row = StreamRules.ForEditing(StreamRules.WithMode(StreamDefaults.NewStream(file.PcmChannels[0]), StreamMode.ReceiverChannelInfo), Repo.Root)
+        StreamSetup row = StreamRules.ForEditing(
+            StreamRules.WithMode(StreamDefaults.NewStream(file.PcmChannels[0]), StreamMode.ReceiverChannelInfo),
+            Repo.Root)
             with { Process = true, Configured = true };
-        var template = new ProcessingTemplate("v", "step", 1, true, new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) });
+        var template = new ProcessingTemplate("v", "step", 1, true,
+                                              new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) });
         string oneDay = ADayLater(StepCal, "a day later.ch10");
         var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
         await vm.RunBatchAsync(template, new[] { StepCal, oneDay }, null, false);
@@ -406,21 +468,27 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
 
         Assert.True(vm.Plot.RemoveSource(0));
 
-        Assert.Equal(0.0, later.X[0], 9);                                    // the axis starts at the earliest sample left
-        Assert.Equal(clock, later.X.Select(vm.Plot.FormatTime));             // each sample at the clock time it was taken
-        Assert.True(later.Version > version);                                // moved, so the chart draws it again
-        Assert.NotSame(held, later.X);                                       // in new arrays: what an export holds is not moved under it
+        // the axis starts at the earliest sample left
+        Assert.Equal(0.0, later.X[0], 9);
+        // each sample at the clock time it was taken
+        Assert.Equal(clock, later.X.Select(vm.Plot.FormatTime));
+        // moved, so the chart draws it again
+        Assert.True(later.Version > version);
+        // in new arrays: what an export holds is not moved under it
+        Assert.NotSame(held, later.X);
         Assert.Equal(86400.0, held[0], 6);
         Assert.Equal((0.0, later.X[^1]), (vm.Plot.XViewMin, vm.Plot.XViewMax));
         Assert.Equal(later.X[^1], vm.Plot.XMax, 6);
         Assert.True(vm.Plot.ExportCsv(after));
-        Assert.Equal(TempFiles.ReadAllBytes(before), TempFiles.ReadAllBytes(after));   // to the millisecond, as the CSV gives it
+        // to the millisecond, as the CSV gives it
+        Assert.Equal(TempFiles.ReadAllBytes(before), TempFiles.ReadAllBytes(after));
     }
 
     [Fact]
     public async Task ReusingTheTemplatesLooksKeepsEveryFilesNamesAndColorsNotOnlyTheLasts()
     {
-        // Each file's series were recolored to the template's once it ran; the next file's run used to color every series again.
+        // Each file's series were recolored to the template's once it ran; the next file's run used to color every
+        // series again.
         string one = CopyShort("flight 1.ch10"), two = CopyShort("flight 2.ch10");
         var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
 
@@ -431,7 +499,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         {
             PlotSeries[] series = vm.Plot.Series.Where(s => s.SourceId == source).ToArray();
             Assert.Equal(new[] { "Fifteen", "Fifteen", "Eleven", "Eleven" }, series.Select(s => s.Name));
-            Assert.Equal(new[] { Color.Parse("#ff6a0dad"), Color.Parse("#ff6a0dad"), Color.Parse("#ff1f77b4"), Color.Parse("#ff1f77b4") },
+            Assert.Equal(new[] { Color.Parse("#ff6a0dad"), Color.Parse("#ff6a0dad"), Color.Parse("#ff1f77b4"),
+                                 Color.Parse("#ff1f77b4") },
                          series.Select(s => s.Color));
         }
     }
@@ -444,21 +513,27 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         ProcessingTemplate t = PrnTemplate();
         ProcessingTemplate thirdOnly = t with
         {
-            Entries = t.Entries.Select(e => e.Config.PcmChannelId == 13 ? e with { Config = e.Config with { Process = false } } : e).ToList(),
+            Entries = t.Entries
+                       .Select(e => e.Config.PcmChannelId == 13
+                                        ? e with { Config = e.Config with { Process = false } } : e)
+                       .ToList(),
         };
 
         await vm.RunBatchAsync(thirdOnly, new[] { CopyShort("batch.ch10") }, null, reuseAppearance: false);
 
         PlotSeries lockSeries = Assert.Single(vm.Plot.Series, s => s.Metric == MetricType.FrameSyncLock);
         Assert.NotEqual(13, lockSeries.StreamOrder);
-        Assert.Equal(PlotColors.StreamHues[0], lockSeries.Color);   // the plot started again: its first stream, its first color
+        // the plot started again: its first stream, its first color
+        Assert.Equal(PlotColors.StreamHues[0], lockSeries.Color);
     }
 
     [Fact]
     public async Task FilesOfOneBaseNameAreNamedApartAndNoneOfTheirExportsOverwritesAnother()
     {
-        // Named up to the first dot, as v2.x named them, both of these were "2024": the second's CSV and images replaced the first's.
-        string one = CopyShort("2024.11.05_run1.ch10"), two = CopyShort("2024.11.05_run2.ch10"), output = Path.Combine(_dir, "out");
+        // Named up to the first dot, as v2.x named them, both of these were "2024": the second's CSV and images
+        // replaced the first's.
+        string one = CopyShort("2024.11.05_run1.ch10"), two = CopyShort("2024.11.05_run2.ch10"),
+               output = Path.Combine(_dir, "out");
         Directory.CreateDirectory(output);
         var images = new FakeImages();
         var vm = new MainWindowViewModel(new MainWindowServices { ImageExporter = images, AppRoot = Repo.Root });
@@ -468,33 +543,44 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
 
         Assert.Equal(new[] { (0, "2024"), (1, "2024 (2)") }, vm.Plot.SourceList());
         Assert.Equal("2024", vm.Plot.Title);
-        Assert.Equal(new[] { "2024 (2).csv", "2024.csv" }, Directory.GetFiles(output).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
-        Assert.Equal(new[] { "2024_framesync_lock.png", "2024_missed_frames.png", "2024 (2)_framesync_lock.png", "2024 (2)_missed_frames.png" },
+        Assert.Equal(new[] { "2024 (2).csv", "2024.csv" },
+                     Directory.GetFiles(output).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "2024_framesync_lock.png", "2024_missed_frames.png", "2024 (2)_framesync_lock.png",
+                             "2024 (2)_missed_frames.png" },
                      images.Asked.Select(a => Path.GetFileName(a.Path)));
-        Assert.StartsWith("Time (DOY:HH:MM:SS.mmm),S1| ", File.ReadAllLines(Path.Combine(output, "2024 (2).csv"))[0], StringComparison.Ordinal);   // the second's own
+        // the second's own
+        Assert.StartsWith("Time (DOY:HH:MM:SS.mmm),S1| ", File.ReadAllLines(Path.Combine(output, "2024 (2).csv"))[0],
+                          StringComparison.Ordinal);
 
         // Windows does not tell "Flight" from "flight" in a file name, so neither does the batch.
-        string upper = CopyShort("Flight.a.ch10"), lower = CopyShort("flight.b.ch10"), output2 = Path.Combine(_dir, "out2");
+        string upper = CopyShort("Flight.a.ch10"), lower = CopyShort("flight.b.ch10"),
+               output2 = Path.Combine(_dir, "out2");
         Directory.CreateDirectory(output2);
         var vm2 = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
         await vm2.RunBatchAsync(PrnTemplate(), new[] { upper, lower }, output2, reuseAppearance: false);
         Assert.Equal(new[] { "Flight", "flight (2)" }, vm2.Plot.SourceList().Select(s => s.Label));
-        Assert.Equal(new[] { "Flight.csv", "flight (2).csv" }, Directory.GetFiles(output2).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "Flight.csv", "flight (2).csv" },
+                     Directory.GetFiles(output2).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
     }
 
     [Fact]
     public async Task AnOpenKeepsTheByteOrderAndTimeChannelConfigureStreamsSettled()
     {
-        // Safran's channel 13 is PRN-15 recorded in the other byte order (Legacy Chapter 10 on), as 4.5's oracle runs it.
+        // Safran's channel 13 is PRN-15 recorded in the other byte order (Legacy Chapter 10 on), as 4.5's oracle runs
+        // it.
         string safran = Repo.Recording("safran_testfile, sample.ch10");
         Ch10File file = StreamsRun.Open(safran);
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Settled(StreamsChoices.Safran(safran, file, timeChannelIndex: 3)), AppRoot = Repo.Root });
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            Configurator = FakeConfigurator.Settled(StreamsChoices.Safran(safran, file, timeChannelIndex: 3)),
+            AppRoot = Repo.Root
+        });
         await vm.LoadAsync(safran);
         ProcessedSource source = Assert.Single(vm.Sources);
         Assert.Equal((3, false), (source.TimeChannelIndex, source.SwapBytes));
     }
 
-    // ---- Process Multiple Files ---------------------------------------------------------------------------------------
+    // ---- Process Multiple Files ---------------------------------------------------------------------------------
 
     [Fact]
     public void ATemplateThatCannotBeUsedIsAnErrorInV214sWords()
@@ -520,21 +606,29 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal("Template has no stream entries.", vm.Log.Entries[^1].Text);
         Assert.All(vm.Log.Entries.TakeLast(5), e => Assert.Equal(Models.Logging.LogLevel.Error, e.Level));
         // The bar has one sentence for every way it can fail; the log has the reason.
-        Assert.Equal(("Could not read the template. See the log.", Models.Logging.LogLevel.Error), (vm.Status, vm.StatusLevel));
+        Assert.Equal(("Could not read the template. See the log.", Models.Logging.LogLevel.Error),
+                     (vm.Status, vm.StatusLevel));
         Assert.NotNull(vm.ReadTemplate(Fixture("prn-sample.json")));
     }
 
     [Fact]
     public async Task ApplyTemplateIsBusyWhileItChecksTheFilesAndNotWhileItsDialogIsUp()
     {
-        // The check runs off the UI thread with no dialog up: were the window not busy, Open or a drop could start another
-        // load meanwhile, and the batch the user then confirmed would refuse itself and say nothing.
+        // The check runs off the UI thread with no dialog up: were the window not busy, Open or a drop could start
+        // another load meanwhile, and the batch the user then confirmed would refuse itself and say nothing.
         string one = Copy("flight 1.ch10");
-        var files = new FakeTemplateFiles { Template = Fixture("prn-sample.json"), Recordings = new[] { one, StepCal } };
+        var files = new FakeTemplateFiles
+        {
+            Template = Fixture("prn-sample.json"), Recordings = new[] { one, StepCal }
+        };
         var dialogs = new FakeTemplateDialogs();
-        var vm = new MainWindowViewModel(new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
         var busy = new List<bool>();
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainWindowViewModel.IsBusy)) busy.Add(vm.IsBusy); };
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.IsBusy)) busy.Add(vm.IsBusy);
+        };
         bool busyAtTheDialog = true;
         dialogs.OnConfirm = _ => busyAtTheDialog = vm.IsBusy;
 
@@ -565,10 +659,12 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         {
             var files = new FakeTemplateFiles { Template = Fixture("prn-sample.json"), Recordings = new[] { Prn } };
             var dialogs = new FakeTemplateDialogs();
-            var vm = new MainWindowViewModel(new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
+            var vm = new MainWindowViewModel(
+                new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
             await vm.ApplyTemplateCommand.ExecuteAsync(null);
             Assert.StartsWith(MainWindowViewModel.CoreNotLoaded, vm.Status);
-            Assert.Equal((vm.Status, Models.Logging.LogLevel.Error), (vm.Log.Entries[^1].Text, vm.Log.Entries[^1].Level));
+            Assert.Equal((vm.Status, Models.Logging.LogLevel.Error),
+                         (vm.Log.Entries[^1].Text, vm.Log.Entries[^1].Level));
             Assert.Null(dialogs.Shown);   // nothing was asked
             Assert.False(vm.IsBusy);
         }
@@ -582,24 +678,35 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     public async Task ApplyTemplateReadsTheTemplateChecksTheFilesAndRunsTheOnesThatMatchOnceConfirmed()
     {
         string one = Copy("flight 1.ch10");
-        var files = new FakeTemplateFiles { Template = Fixture("prn-sample.json"), Recordings = new[] { one, StepCal } };
+        var files = new FakeTemplateFiles
+        {
+            Template = Fixture("prn-sample.json"), Recordings = new[] { one, StepCal }
+        };
         var dialogs = new FakeTemplateDialogs();
-        var vm = new MainWindowViewModel(new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
         Assert.True(vm.ApplyTemplateCommand.CanExecute(null));
-        Assert.False(new MainWindowViewModel(new MainWindowServices { TemplateFiles = files }).ApplyTemplateCommand.CanExecute(null));
-        Assert.False(new MainWindowViewModel(new MainWindowServices { TemplateDialogs = dialogs }).ApplyTemplateCommand.CanExecute(null));
+        Assert.False(new MainWindowViewModel(new MainWindowServices { TemplateFiles = files })
+                         .ApplyTemplateCommand.CanExecute(null));
+        Assert.False(new MainWindowViewModel(new MainWindowServices { TemplateDialogs = dialogs })
+                         .ApplyTemplateCommand.CanExecute(null));
 
         // Canceled at the confirmation: nothing runs.
         int before = vm.Log.Entries.Count;
         await vm.ApplyTemplateCommand.ExecuteAsync(null);
         BatchApplyViewModel shown = dialogs.Shown!;
         Assert.Equal("1 of 2 selected file(s) match the template and will be processed.", shown.Summary);
-        Assert.Equal(new[] { "flight 1.ch10", "step_cal, example.ch10  —  missing channel(s): 13, 14, 15, 16; extra channel(s): 26" },
+        Assert.Equal(new[] { "flight 1.ch10",
+                             "step_cal, example.ch10  —  missing channel(s): 13, 14, 15, 16; extra channel(s): 26" },
                      shown.Rows.Select(r => r.Text));
-        // Each of its three dialogs not used yet: the recordings start where the template was, the output folder where the
-        // recordings are.
+        // Each of its three dialogs not used yet: the recordings start where the template was, the output folder where
+        // the recordings are.
         Assert.Equal(_dir, shown.OutputFolder);
-        Assert.Equal(new[] { ("template", (string?)null), ("recordings", Path.GetDirectoryName(Fixture("prn-sample.json"))) }, files.Asked);
+        Assert.Equal(new[]
+                     {
+                         ("template", (string?)null), ("recordings", Path.GetDirectoryName(Fixture("prn-sample.json")))
+                     },
+                     files.Asked);
         Assert.Equal(before, vm.Log.Entries.Count);
 
         // Confirmed: only the files that match run.
@@ -625,13 +732,15 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         await vm.ApplyTemplateCommand.ExecuteAsync(null);
         Assert.Equal("Batch complete: 1 processed, 0 skipped.", vm.Status);
         Assert.Equal(Models.Logging.LogLevel.Success, vm.StatusLevel);
-        Assert.Equal("Batch complete: 1 processed, 0 skipped. Output written to " + output + ".", vm.Log.Entries[^1].Text);
+        Assert.Equal("Batch complete: 1 processed, 0 skipped. Output written to " + output + ".",
+                     vm.Log.Entries[^1].Text);
         Assert.True(File.Exists(Path.Combine(output, "flight 1.csv")));
         Assert.Equal("CH-01 PRN 15 5M", vm.Plot.Series[0].Name);
 
         // Each of the three starts where it was last used, each its own; Open's is not moved by the batch.
         string fixtures = Path.GetDirectoryName(Fixture("prn-sample.json"))!;
-        Assert.Equal((fixtures, _dir, output), (vm.FolderFor(FileDialog.BatchTemplate), vm.FolderFor(FileDialog.BatchRecordings),
+        Assert.Equal((fixtures, _dir, output), (vm.FolderFor(FileDialog.BatchTemplate),
+                                                vm.FolderFor(FileDialog.BatchRecordings),
                                                 vm.FolderFor(FileDialog.BatchOutput)));
         Assert.Null(vm.FolderFor(FileDialog.Open));
         files.Asked.Clear();
@@ -654,7 +763,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Null(dialogs.Shown);
     }
 
-    // ---- Save as Template -----------------------------------------------------------------------------------------------
+    // ---- Save as Template -------------------------------------------------------------------------------------------
 
     [Fact]
     public async Task SaveAsTemplateCapturesTheRecordingJustProcessed()
@@ -663,9 +772,11 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         var vm = new MainWindowViewModel(new MainWindowServices { TemplateFiles = files, AppRoot = Repo.Root });
         Assert.False(vm.SaveTemplateCommand.CanExecute(null));   // nothing processed yet
         await vm.SaveTemplateCommand.ExecuteAsync(null);         // run anyway: it says so
-        Assert.Equal((Models.Logging.LogLevel.Warning, "Nothing to save as a template -- no sources have finished processing yet."),
+        Assert.Equal((Models.Logging.LogLevel.Warning,
+                      "Nothing to save as a template -- no sources have finished processing yet."),
                      (vm.Log.Entries[^1].Level, vm.Log.Entries[^1].Text));
-        Assert.Equal(("Nothing to save as a template yet.", Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
+        Assert.Equal(("Nothing to save as a template yet.", Models.Logging.LogLevel.Warning),
+                     (vm.Status, vm.StatusLevel));
 
         int told = 0;
         vm.SaveTemplateCommand.CanExecuteChanged += (_, _) => told++;
@@ -674,8 +785,10 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.True(told > 0);
         ProcessedSource source = Assert.Single(vm.Sources);
         Assert.Equal((0, Prn, 0, true), (source.SourceId, source.FilePath, source.TimeChannelIndex, source.SwapBytes));
-        Assert.Equal(new[] { 13, 14, 15, 16 }, source.Rows.Select(r => r.PcmChannelId));   // every row, processed or not
-        Assert.Equal(new[] { true, false, false, false }, source.Rows.Select(r => r.Process));   // the first, as it was run
+        // every row, processed or not
+        Assert.Equal(new[] { 13, 14, 15, 16 }, source.Rows.Select(r => r.PcmChannelId));
+        // the first, as it was run
+        Assert.Equal(new[] { true, false, false, false }, source.Rows.Select(r => r.Process));
         Assert.Equal(new[] { (0, "prn_testfile, sample") }, vm.Plot.SourceList());
 
         vm.Plot.RenameSeries(vm.Plot.Series[0].Id, "Renamed");
@@ -697,8 +810,10 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal(("save", (string?)_dir), files.Asked[^1]);   // asked where the last template was saved
         string nowhere = Path.Combine(_dir, "missing", "t.json");
         Assert.False(vm.SaveTemplate(vm.Sources[0], nowhere));
-        Assert.Equal((Models.Logging.LogLevel.Error, "Could not write template file: " + nowhere), (vm.Log.Entries[^1].Level, vm.Log.Entries[^1].Text));
-        Assert.Equal(("Could not save the template. See the log.", Models.Logging.LogLevel.Error), (vm.Status, vm.StatusLevel));
+        Assert.Equal((Models.Logging.LogLevel.Error, "Could not write template file: " + nowhere),
+                     (vm.Log.Entries[^1].Level, vm.Log.Entries[^1].Text));
+        Assert.Equal(("Could not save the template. See the log.", Models.Logging.LogLevel.Error),
+                     (vm.Status, vm.StatusLevel));
     }
 
     [Fact]
@@ -707,7 +822,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         string one = Copy("flight 1.ch10"), two = Copy("flight 2.ch10");
         var files = new FakeTemplateFiles { SavePath = Path.Combine(_dir, "chosen.json") };
         var dialogs = new FakeTemplateDialogs { Choice = 1 };
-        var vm = new MainWindowViewModel(new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { TemplateFiles = files, TemplateDialogs = dialogs, AppRoot = Repo.Root });
         await vm.RunBatchAsync(PrnTemplate(), new[] { one, two }, null, false);
         await vm.SaveTemplateCommand.ExecuteAsync(null);
         Assert.Equal(new[] { "flight 1.ch10 (source 0)", "flight 2.ch10 (source 1)" }, dialogs.Choices);
@@ -719,32 +835,39 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         await vm.SaveTemplateCommand.ExecuteAsync(null);
         Assert.Empty(files.Asked);
 
-        // A recording that cannot be read changes nothing: Open stacks, so what the batch put on the plot is still there to capture.
+        // A recording that cannot be read changes nothing: Open stacks, so what the batch put on the plot is still
+        // there to capture.
         string notRecording = Path.Combine(_dir, "not.ch10");
         File.WriteAllText(notRecording, "no");
         await vm.LoadAsync(notRecording);
         Assert.Equal(2, vm.Sources.Count);
-        await vm.RunBatchAsync(PrnTemplate(), new[] { one, two }, null, false);   // a batch starts the plot again, as it always did
+        // a batch starts the plot again, as it always did
+        await vm.RunBatchAsync(PrnTemplate(), new[] { one, two }, null, false);
         Assert.Equal(2, vm.Sources.Count);
         await vm.LoadAsync(Prn);   // an Open after it is added beside the batch's recordings
         Assert.Equal(3, vm.Sources.Count);
     }
 
-    // ---- the confirmation's state ----------------------------------------------------------------------------------------
+    // ---- the confirmation's state -----------------------------------------------------------------------------------
 
     [Fact]
     public async Task TheConfirmationSaysHowManyMatchAndNeedsAFolderOnlyToExport()
     {
-        var checks = new[] { new FileCheck(@"C:\a\one.ch10", true, ""), new FileCheck(@"C:\a\two.ch10", false, "extra channel(s): 9") };
+        var checks = new[]
+        {
+            new FileCheck(@"C:\a\one.ch10", true, ""), new FileCheck(@"C:\a\two.ch10", false, "extra channel(s): 9")
+        };
         var files = new FakeTemplateFiles { Folder = @"D:\out" };
         var vm = new BatchApplyViewModel(checks, @"C:\a", files);
         Assert.Equal("Process Multiple Files", BatchApplyViewModel.Title);
-        Assert.Equal(("1 of 2 selected file(s) match the template and will be processed.", 1), (vm.Summary, vm.MatchCount));
+        Assert.Equal(("1 of 2 selected file(s) match the template and will be processed.", 1),
+                     (vm.Summary, vm.MatchCount));
         Assert.Equal(new[] { @"C:\a\one.ch10" }, vm.Matched);
         Assert.Equal(("✓", "one.ch10", @"C:\a\one.ch10"), (vm.Rows[0].Glyph, vm.Rows[0].Text, vm.Rows[0].ToolTip));
         Assert.Equal(("✗", "two.ch10  —  extra channel(s): 9"), (vm.Rows[1].Glyph, vm.Rows[1].Text));
         Assert.Equal((true, false), (vm.Rows[0].Check.Ok, vm.Rows[1].Check.Ok));
-        Assert.Equal((StatusLevel.Success, StatusLevel.Critical), (StatusPaint.OfMatch(true), StatusPaint.OfMatch(false)));
+        Assert.Equal((StatusLevel.Success, StatusLevel.Critical),
+                     (StatusPaint.OfMatch(true), StatusPaint.OfMatch(false)));
         Assert.Equal((false, true, @"C:\a"), (vm.ExportPerFile, vm.ReuseAppearance, vm.OutputFolder));
         Assert.True(vm.CanProcess);
         Assert.False(vm.BrowseCommand.CanExecute(null));
@@ -781,7 +904,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     [Fact]
     public void ProcessIsAskedAgainWhenExportingPerFileOrTheFolderChanges()
     {
-        var vm = new BatchApplyViewModel(new[] { new FileCheck(@"C:\a\one.ch10", true, "") }, "", new FakeTemplateFiles());
+        var vm = new BatchApplyViewModel(new[] { new FileCheck(@"C:\a\one.ch10", true, "") }, "",
+                                         new FakeTemplateFiles());
         var said = new List<string?>();
         vm.PropertyChanged += (_, e) => said.Add(e.PropertyName);
         int asked = 0;
@@ -800,25 +924,29 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.True(vm.ProcessCommand.CanExecute(null));
     }
 
-    // ---- the windows ----------------------------------------------------------------------------------------------------
+    // ---- the windows ------------------------------------------------------------------------------------------------
 
     [AvaloniaFact]
     public void TheConfirmationWindowListsTheFilesAndClosesOnProcessOrCancel()
     {
         var owner = new Window { Width = 400, Height = 300 };
         owner.Show();
-        var vm = new BatchApplyViewModel(new[] { new FileCheck(@"C:\a\one.ch10", true, "") }, @"C:\a", new FakeTemplateFiles());
+        var vm = new BatchApplyViewModel(new[] { new FileCheck(@"C:\a\one.ch10", true, "") }, @"C:\a",
+                                         new FakeTemplateFiles());
         Task shown = new WindowTemplateDialogs(owner).ConfirmBatchAsync(vm);
         Dispatcher.UIThread.RunJobs();
         var window = Assert.IsType<BatchApplyWindow>(Assert.Single(owner.OwnedWindows));
         Assert.True(window.IsDialog);
         Assert.Equal("Process Multiple Files", window.Title);
         Assert.Equal(vm.Summary, window.FindControl<TextBlock>("Summary")!.Text);
-        Assert.Equal("The plot is cleared first: what it shows now, recordings and imports alike, is removed and these files take its " +
+        Assert.Equal("The plot is cleared first: what it shows now, recordings and imports alike, is removed and " +
+                     "these files take its " +
                      "place. Cancel during processing stops the batch; the files already processed stay.",
                      window.FindControl<TextBlock>("ClearsNote")!.Text);
-        Assert.Equal("Also export a CSV + plot images (Frame Sync Lock and Missed Frames) per file", window.FindControl<CheckBox>("ExportBox")!.Content);
-        Assert.Equal("Reuse the template's saved series names and colors", window.FindControl<CheckBox>("ReuseBox")!.Content);
+        Assert.Equal("Also export a CSV + plot images (Frame Sync Lock and Missed Frames) per file",
+                     window.FindControl<CheckBox>("ExportBox")!.Content);
+        Assert.Equal("Reuse the template's saved series names and colors",
+                     window.FindControl<CheckBox>("ReuseBox")!.Content);
         Assert.Equal(true, window.FindControl<CheckBox>("ReuseBox")!.IsChecked);
         TextBox folder = window.FindControl<TextBox>("FolderBox")!;
         Assert.Equal((@"C:\a", false), (folder.Text, folder.IsEnabled));
@@ -839,7 +967,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         var canceled = new BatchApplyViewModel(Array.Empty<FileCheck>(), "", null);
         shown = new WindowTemplateDialogs(owner).ConfirmBatchAsync(canceled);
         Dispatcher.UIThread.RunJobs();
-        Assert.False(Assert.IsType<BatchApplyWindow>(Assert.Single(owner.OwnedWindows)).FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
+        Assert.False(Assert.IsType<BatchApplyWindow>(Assert.Single(owner.OwnedWindows))
+                           .FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
         canceled.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.True(shown.IsCompleted, "the confirmation is still open after Cancel.");
@@ -849,11 +978,18 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     [AvaloniaFact]
     public void TheConfirmationWindowColorsEachFilesGlyphByWhetherItMatches()
     {
-        var checks = new[] { new FileCheck(@"C:\a\one.ch10", true, ""), new FileCheck(@"C:\a\two.ch10", false, "extra channel(s): 9") };
-        var window = new BatchApplyWindow { DataContext = new BatchApplyViewModel(checks, @"C:\a", new FakeTemplateFiles()) };
+        var checks = new[]
+        {
+            new FileCheck(@"C:\a\one.ch10", true, ""), new FileCheck(@"C:\a\two.ch10", false, "extra channel(s): 9")
+        };
+        var window = new BatchApplyWindow
+        {
+            DataContext = new BatchApplyViewModel(checks, @"C:\a", new FakeTemplateFiles())
+        };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        TextBlock[] glyphs = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Text is "✓" or "✗").ToArray();
+        TextBlock[] glyphs = window.GetVisualDescendants().OfType<TextBlock>()
+                                   .Where(t => t.Text is "✓" or "✗").ToArray();
         // Fluent's success and critical, in the theme's shade (light here: #0F7B0F and #C42B1C).
         Assert.Equal(new[] { ("✓", Color.Parse("#0F7B0F")), ("✗", Color.Parse("#C42B1C")) },
                      glyphs.Select(t => (t.Text ?? "", ((ISolidColorBrush)t.Foreground!).Color)));
@@ -870,7 +1006,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Dispatcher.UIThread.RunJobs();
         var window = Assert.IsType<ChoiceWindow>(Assert.Single(owner.OwnedWindows));
         Assert.Equal("Save Template", window.Title);
-        Assert.Contains(window.GetVisualDescendantsOf<TextBlock>(), t => t.Text == "Capture the per-stream settings from which source?");
+        Assert.Contains(window.GetVisualDescendantsOf<TextBlock>(),
+                        t => t.Text == "Capture the per-stream settings from which source?");
         Assert.Equal(0, window.Choices.SelectedIndex);
         window.Choices.SelectedIndex = 1;
         window.OkButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -880,7 +1017,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
 
         chosen = dialogs.ChooseSourceAsync(new[] { "a" });
         Dispatcher.UIThread.RunJobs();
-        ((ChoiceWindow)owner.OwnedWindows.Single()).CancelButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        ((ChoiceWindow)owner.OwnedWindows.Single()).CancelButton.RaiseEvent(
+            new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Null(await chosen);
         owner.Close();

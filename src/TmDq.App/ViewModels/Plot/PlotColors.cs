@@ -6,25 +6,27 @@ using Avalonia.Media;
 namespace TmDq.App.ViewModels.Plot;
 
 /// <summary>
-/// The series colors of US4.0. One palette of 15 hues serves both metrics, and the line tells them apart: a Frame Sync Lock
-/// stream (a PCM channel, its lock percentage and its missed frames alike) is drawn solid in its hue, and a Receiver SNR stream
-/// (a receiver, or a channel of a phased array antenna) dotted, with its combined channel in the full hue and a little thicker
-/// and its other two channels lighter tints of it. The lock streams take the hues from the first, the SNR streams from the last,
-/// so stream 1 of the two is not one color; streams beyond the 15th take the hues again from where their own run began.
+/// The series colors of US4.0. One palette of 15 hues serves both metrics, and the line tells them apart: a Frame Sync
+/// Lock stream (a PCM channel, its lock percentage and its missed frames alike) is drawn solid in its hue, and a
+/// Receiver SNR stream (a receiver, or a channel of a phased array antenna) dotted, with its combined channel in the
+/// full hue and a little thicker and its other two channels lighter tints of it. The lock streams take the hues from
+/// the first, the SNR streams from the last, so stream 1 of the two is not one color; streams beyond the 15th take the
+/// hues again from where their own run began.
 /// <para>A shade is made in 16-bit HSV, converted in <c>float</c> and rounded half away from zero: the arithmetic
 /// of the color class v2.x drew with, step for step, so every shade is the very color v2.x drew.
 /// <c>PlotTests</c> holds it to 84 shades v2.14.2 printed, round the whole hue wheel.</para>
 /// </summary>
 public static class PlotColors
 {
-    // Declared first: StreamHues and AutoColorExcluded both name it, and static fields are set in the order they are written.
+    // Declared first: StreamHues and AutoColorExcluded both name it, and static fields are set in the order they are
+    // written.
     private static readonly Color Gold = Color.FromRgb(230, 190, 0);
 
     /// <summary>
     /// The 15 hues, each a saturated color so that its two lighter tints (an SNR stream's other channels, see
-    /// <see cref="Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>) stay different from it and from each other. Frame Sync Lock streams take
-    /// them in stream order from the first and SNR streams by receiver (or antenna channel) from the last, see <see cref="SnrHue"/>;
-    /// the 16th stream of either takes its first hue again.
+    /// <see cref="Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>) stay different from it and from each
+    /// other. Frame Sync Lock streams take them in stream order from the first and SNR streams by receiver (or antenna
+    /// channel) from the last, see <see cref="SnrHue"/>; the 16th stream of either takes its first hue again.
     /// </summary>
     public static readonly IReadOnlyList<Color> StreamHues = new[]
     {
@@ -45,31 +47,35 @@ public static class PlotColors
         Color.FromRgb(10, 100, 50),    // forest
     };
 
-    /// <summary>The channel index of the combined polarization (a receiver's C, an antenna's C): the strongest.</summary>
+    /// <summary>The channel index of the combined polarization (a receiver's C, an antenna's C): the
+    /// strongest.</summary>
     public const int CombinedChannelIndex = 2;
 
     /// <summary>
-    /// The hue <see cref="StreamHues"/> holds that Auto Color never gives out: the gold, 1.8 to 1 on the light theme's white,
-    /// below the 2.0 the chart draws a series at there (<c>ChartPalette.MinSeriesContrast</c>), so the chart would draw it
-    /// darker than the gold it was given. Every other hue is at least 2.0 on both themes' backgrounds (<c>PlotTests</c>).
+    /// The hue <see cref="StreamHues"/> holds that Auto Color never gives out: the gold, 1.8 to 1 on the light theme's
+    /// white, below the 2.0 the chart draws a series at there (<c>ChartPalette.MinSeriesContrast</c>), so the chart
+    /// would draw it darker than the gold it was given. Every other hue is at least 2.0 on both themes' backgrounds
+    /// (<c>PlotTests</c>).
     /// </summary>
     public static readonly Color AutoColorExcluded = Gold;
 
     /// <summary>
     /// The hues Auto Color gives out (<see cref="AutoHue"/>), in the order it gives them: <see cref="StreamHues"/> less
-    /// <see cref="AutoColorExcluded"/>, the red first, then each time the hue farthest from all those already taken (its
-    /// least distance to them the greatest, in OKLab, where a distance reads as the same difference anywhere on the wheel; a
-    /// tie to the hue earlier in the palette). However many units it colors, they are the first that many of these, so a
-    /// plot of few streams gets the most different hues of the palette.
+    /// <see cref="AutoColorExcluded"/>, the red first, then each time the hue farthest from all those already taken
+    /// (its least distance to them the greatest, in OKLab, where a distance reads as the same difference anywhere on
+    /// the wheel; a tie to the hue earlier in the palette). However many units it colors, they are the first that many
+    /// of these, so a plot of few streams gets the most different hues of the palette.
     /// </summary>
-    public static readonly IReadOnlyList<Color> AutoColorHues = FarthestFirst(StreamHues.Where(h => h != AutoColorExcluded).ToList());
+    public static readonly IReadOnlyList<Color> AutoColorHues =
+        FarthestFirst(StreamHues.Where(h => h != AutoColorExcluded).ToList());
 
-    /// <summary>The hue Auto Color gives its <paramref name="unit"/>-th unit (counted from 0): <see cref="AutoColorHues"/> in
-    /// order, the 15th unit the first's again, so two units of one hue are as far apart in the list as the palette allows.</summary>
+    /// <summary>The hue Auto Color gives its <paramref name="unit"/>-th unit (counted from 0):
+    /// <see cref="AutoColorHues"/> in order, the 15th unit the first's again, so two units of one hue are as far apart
+    /// in the list as the palette allows.</summary>
     public static Color AutoHue(int unit) => AutoColorHues[unit % AutoColorHues.Count];
 
-    /// <summary><paramref name="pool"/> reordered: its first, then each time the one whose least OKLab distance to those
-    /// already taken is the greatest (the first in <paramref name="pool"/> of equals).</summary>
+    /// <summary><paramref name="pool"/> reordered: its first, then each time the one whose least OKLab distance to
+    /// those already taken is the greatest (the first in <paramref name="pool"/> of equals).</summary>
     private static List<Color> FarthestFirst(List<Color> pool)
     {
         var order = new List<Color>(pool.Count);
@@ -91,8 +97,8 @@ public static class PlotColors
         return order;
     }
 
-    /// <summary>The distance of two colors in OKLab (Björn Ottosson's): 0 for one color, about 0.1 for two that read as
-    /// clearly different.</summary>
+    /// <summary>The distance of two colors in OKLab (Björn Ottosson's): 0 for one color, about 0.1 for two that read
+    /// as clearly different.</summary>
     public static double OkDistance(Color a, Color b)
     {
         (double l1, double a1, double b1) = OkLab(a);
@@ -102,7 +108,11 @@ public static class PlotColors
 
     private static (double L, double A, double B) OkLab(Color c)
     {
-        static double Linear(byte v) { double s = v / 255.0; return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+        static double Linear(byte v)
+        {
+            double s = v / 255.0;
+            return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        }
         double r = Linear(c.R), g = Linear(c.G), b = Linear(c.B);
         double l = Math.Cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
         double m = Math.Cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -113,14 +123,14 @@ public static class PlotColors
     }
 
     /// <summary>
-    /// Colors <paramref name="series"/>, in order: the left-axis metrics share one color per stream (by its stream order, the
-    /// PCM channel), so a stream's lock and missed-frames curves match, and each new stream takes the next of the hues,
-    /// drawn solid; an SNR series takes its receiver's hue, lighter by its channel, drawn dotted. A whole plot is colored by
-    /// giving every series and an empty <paramref name="leftIndex"/>, the Frame Sync Lock color each stream order has already been
-    /// given: a stream order in it keeps its color, and one not in it takes the next and is added. The plot keeps it between calls, so a recording or a
-    /// stream added later is colored on its own and the series already shown keep the colors they have (the user's, or a
-    /// template's); coloring one recording's streams one at a time, in job order, gives the colors coloring them together
-    /// does.
+    /// Colors <paramref name="series"/>, in order: the left-axis metrics share one color per stream (by its stream
+    /// order, the PCM channel), so a stream's lock and missed-frames curves match, and each new stream takes the next
+    /// of the hues, drawn solid; an SNR series takes its receiver's hue, lighter by its channel, drawn dotted. A whole
+    /// plot is colored by giving every series and an empty <paramref name="leftIndex"/>, the Frame Sync Lock color each
+    /// stream order has already been given: a stream order in it keeps its color, and one not in it takes the next and
+    /// is added. The plot keeps it between calls, so a recording or a stream added later is colored on its own and the
+    /// series already shown keep the colors they have (the user's, or a template's); coloring one recording's streams
+    /// one at a time, in job order, gives the colors coloring them together does.
     /// </summary>
     internal static void Assign(IEnumerable<PlotSeries> series, Dictionary<int, int> leftIndex)
     {
@@ -133,14 +143,15 @@ public static class PlotColors
                     idx = leftIndex.Count;
                     leftIndex[s.StreamOrder] = idx;
                 }
-                // A PCM channel's Frame Sync Lock and missed frames: solid, in the next hue, the 16th stream the first's again.
+                // A PCM channel's Frame Sync Lock and missed frames: solid, in the next hue, the 16th stream the
+                // first's again.
                 s.Color = StreamHues[idx % StreamHues.Count];
                 s.Dotted = false;
                 s.Strong = false;
                 continue;
             }
-            // Receiver SNR, of a recording or an antenna's log: always dotted, so it never reads as a lock curve of the same hue,
-            // and in the hues from the last end, so receiver 1 is not the color of PCM channel 1 either.
+            // Receiver SNR, of a recording or an antenna's log: always dotted, so it never reads as a lock curve of the
+            // same hue, and in the hues from the last end, so receiver 1 is not the color of PCM channel 1 either.
             int stream = Math.Max(0, s.ReceiverIndex - 1);
             s.Color = ChannelColor(SnrHue(stream), s.ChannelIndex);
             s.Dotted = true;
@@ -148,14 +159,15 @@ public static class PlotColors
         }
     }
 
-    /// <summary>The hue of a Receiver SNR stream (counted from 0): the palette taken from its last hue back, the 16th stream the
-    /// last again. A Frame Sync Lock stream takes the hues from the first on, so stream 1 of the two (and every stream number
-    /// but the 8th, which is the middle hue of both) is told apart by its color as well as its line. A lock stream k and an SNR
-    /// stream 16 - k do share a hue; a plot of fewer than eight of each never shows it.</summary>
+    /// <summary>The hue of a Receiver SNR stream (counted from 0): the palette taken from its last hue back, the 16th
+    /// stream the last again. A Frame Sync Lock stream takes the hues from the first on, so stream 1 of the two (and
+    /// every stream number but the 8th, which is the middle hue of both) is told apart by its color as well as its
+    /// line. A lock stream k and an SNR stream 16 - k do share a hue; a plot of fewer than eight of each never shows
+    /// it.</summary>
     public static Color SnrHue(int stream) => StreamHues[StreamHues.Count - 1 - (stream % StreamHues.Count)];
 
-    /// <summary>How many times lighter a channel is than its stream's hue: the combined channel (index 2) none, the first
-    /// (L or H) once and the second (R or V) twice, then one more for each channel beyond them.</summary>
+    /// <summary>How many times lighter a channel is than its stream's hue: the combined channel (index 2) none, the
+    /// first (L or H) once and the second (R or V) twice, then one more for each channel beyond them.</summary>
     public static int Weakness(int channelIndex) => channelIndex switch
     {
         CombinedChannelIndex => 0,
@@ -164,13 +176,15 @@ public static class PlotColors
         _ => Math.Max(0, channelIndex),
     };
 
-    /// <summary>The color of a receiver's channel when the receiver's color is <paramref name="receiverHue"/>: the combined
-    /// channel the hue itself, the others its lighter shades (<see cref="Weakness"/>). First drawn, Auto Color and a receiver's
-    /// swatch in Customize View all color a receiver by it.</summary>
-    public static Color ChannelColor(Color receiverHue, int channelIndex) => Shade(receiverHue, Weakness(channelIndex));
+    /// <summary>The color of a receiver's channel when the receiver's color is <paramref name="receiverHue"/>: the
+    /// combined channel the hue itself, the others its lighter shades (<see cref="Weakness"/>). First drawn, Auto Color
+    /// and a receiver's swatch in Customize View all color a receiver by it.</summary>
+    public static Color ChannelColor(Color receiverHue, int channelIndex) =>
+        Shade(receiverHue, Weakness(channelIndex));
 
     /// <summary><paramref name="color"/> made lighter <paramref name="level"/> times: per level the saturation
-    /// falls by 60 (not below 40) and the value rises by 20 (not above 255). Level 0 or below is the color itself.</summary>
+    /// falls by 60 (not below 40) and the value rises by 20 (not above 255). Level 0 or below is the color
+    /// itself.</summary>
     public static Color Shade(Color color, int level)
     {
         if (level <= 0) return color;
@@ -256,6 +270,7 @@ public static class PlotColors
                 _ => (t, p, vv),
             };
         }
-        return Color.FromRgb((byte)Div257(RoundHalfAway(r * Max16)), (byte)Div257(RoundHalfAway(g * Max16)), (byte)Div257(RoundHalfAway(b * Max16)));
+        return Color.FromRgb((byte)Div257(RoundHalfAway(r * Max16)), (byte)Div257(RoundHalfAway(g * Max16)),
+                             (byte)Div257(RoundHalfAway(b * Max16)));
     }
 }

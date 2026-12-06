@@ -17,9 +17,10 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// A dialog's anatomy, as Fluent's ContentDialog has it: content in 24 px of padding above one footer band, its buttons at the
-/// right in equal widths, the default (Enter) in the accent and a cancel (Escape). Held for every window kind the application
-/// has, in both themes, so a dialog added later that lays its own buttons out fails here.
+/// A dialog's anatomy, as Fluent's ContentDialog has it: content in 24 px of padding above one footer band, its
+/// buttons at the right in equal widths, the default (Enter) in the accent and a cancel (Escape). Held for every
+/// window kind the application has, in both themes, so a dialog added later that lays its own buttons out fails
+/// here.
 /// </summary>
 public class DialogAnatomyTests
 {
@@ -29,7 +30,8 @@ public class DialogAnatomyTests
         return ((ISolidColorBrush)b!).Color;
     }
 
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) => Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
+    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
+        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
 
     [AvaloniaTheory]
     [InlineData(false)]
@@ -54,7 +56,8 @@ public class DialogAnatomyTests
                     DialogFooter footer = Assert.Single(window.GetVisualDescendants().OfType<DialogFooter>());
                     Rect band = Frames.InWindow(footer, window);
 
-                    // A band across the foot of the window, in the base color under a divider: drawn, not only declared.
+                    // A band across the foot of the window, in the base color under a divider: drawn, not only
+                    // declared.
                     Assert.Equal((name, 0.0, window.ClientSize.Width), (name, band.Left, band.Width));
                     Assert.Equal((name, window.ClientSize.Height), (name, band.Bottom));
                     Color baseColor = Brush("SolidBackgroundFillColorBaseBrush", window.ActualThemeVariant);
@@ -67,18 +70,22 @@ public class DialogAnatomyTests
 
                     // 24 px of padding round the content: the footer's sibling in the dock.
                     var dock = Assert.IsType<DockPanel>(footer.Parent);
-                    Assert.Equal((name, new Thickness(24)), (name, Assert.Single(dock.Children, c => c != footer).Margin));
+                    Assert.Equal((name, new Thickness(24)),
+                                 (name, Assert.Single(dock.Children, c => c != footer).Margin));
 
-                    // The buttons: one width, Fluent's spacing between them, the last 24 px in from the right edge, none narrower than 96.
+                    // The buttons: one width, Fluent's spacing between them, the last 24 px in from the right edge,
+                    // none narrower than 96.
                     Button[] buttons = footer.Buttons.OfType<Button>().ToArray();
                     Assert.NotEmpty(buttons);
                     Rect[] at = buttons.Select(b => Frames.InWindow(b, window)).ToArray();
                     Assert.Single(at.Select(r => r.Width).Distinct());
                     Assert.True(at[0].Width >= 96, name + ": " + at[0].Width);
-                    for (int i = 1; i < at.Length; i++) Assert.Equal((name, 8.0), (name, at[i].Left - at[i - 1].Right));
+                    for (int i = 1; i < at.Length; i++)
+                        Assert.Equal((name, 8.0), (name, at[i].Left - at[i - 1].Right));
                     Assert.Equal((name, window.ClientSize.Width - 24), (name, at[^1].Right));
 
-                    // What belongs to the choice rather than the answer (Apply to all, All) is at the left, clear of the buttons.
+                    // What belongs to the choice rather than the answer (Apply to all, All) is at the left, clear of
+                    // the buttons.
                     if (footer.Leading is { } leading)
                     {
                         Rect left = Frames.InWindow(leading, window);
@@ -116,10 +123,15 @@ public class DialogAnatomyTests
     [AvaloniaFact]
     public void TheFootersButtonsTakeTheirLeastWidthFromTheApplicationsResource()
     {
-        // One source: App.axaml's ContentDialogButtonMinWidth (Fluent's 96), which the footer reads rather than a width of its own.
+        // One source: App.axaml's ContentDialogButtonMinWidth (Fluent's 96), which the footer reads rather than a
+        // width of its own.
         Assert.True(Application.Current!.TryFindResource("ContentDialogButtonMinWidth", out object? width));
         var ok = new Button { Content = "OK" };
-        var window = new Window { Content = DialogFooter.Compose(new TextBlock { Text = "Body" }, ok), SizeToContent = SizeToContent.WidthAndHeight };
+        var window = new Window
+        {
+            Content = DialogFooter.Compose(new TextBlock { Text = "Body" }, ok),
+            SizeToContent = SizeToContent.WidthAndHeight
+        };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(96.0, width);

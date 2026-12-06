@@ -5,10 +5,12 @@ using System.Text.Json.Serialization;
 
 namespace TmDq.App.Models.Settings;
 
-/// <summary>A file dialog of the main window that starts where it was last used (<see cref="FileDialogFolders"/>).</summary>
+/// <summary>A file dialog of the main window that starts where it was last used
+/// (<see cref="FileDialogFolders"/>).</summary>
 public enum FileDialog
 {
-    /// <summary>Open: a recording (also a recording dropped, chosen from Recent Files or named on the command line).</summary>
+    /// <summary>Open: a recording (also a recording dropped, chosen from Recent Files or named on the command
+    /// line).</summary>
     Open,
 
     /// <summary>Import CSV (also a CSV dropped or chosen from Recent Files).</summary>
@@ -90,8 +92,8 @@ public sealed record Preferences
     /// <summary>Recordings and CSVs, the newest first, at most <see cref="RecentFiles.Limit"/>.</summary>
     public IReadOnlyList<string> RecentFiles { get; init; } = Array.Empty<string>();
 
-    /// <summary>The one folder every file dialog shared before each kept its own (<see cref="Folders"/>): no longer written,
-    /// it is where a dialog not used since starts, so that nobody loses their place.</summary>
+    /// <summary>The one folder every file dialog shared before each kept its own (<see cref="Folders"/>): no longer
+    /// written, it is where a dialog not used since starts, so that nobody loses their place.</summary>
     public string? LastFolder { get; init; }
 
     /// <summary>The folder each file dialog was last used in.</summary>
@@ -106,12 +108,14 @@ public sealed record Preferences
 
     // Records compare lists by reference; two preferences with the same files are the same preferences.
     public bool Equals(Preferences? other) =>
-        other is not null && Theme == other.Theme && SidebarVisible == other.SidebarVisible && LegendVisible == other.LegendVisible &&
+        other is not null && Theme == other.Theme && SidebarVisible == other.SidebarVisible &&
+        LegendVisible == other.LegendVisible &&
         RecentFiles.SequenceEqual(other.RecentFiles) && LastFolder == other.LastFolder && Folders == other.Folders &&
         LastCalibrationFolder == other.LastCalibrationFolder;
 
     public override int GetHashCode() =>
-        HashCode.Combine(Theme, SidebarVisible, LegendVisible, RecentFiles.Count, LastFolder, Folders, LastCalibrationFolder);
+        HashCode.Combine(Theme, SidebarVisible, LegendVisible, RecentFiles.Count, LastFolder, Folders,
+                         LastCalibrationFolder);
 }
 
 /// <summary>The recent-files list's rules, v2.x's: how a file is added, and the pruning at start-up.</summary>
@@ -119,19 +123,25 @@ public static class RecentFiles
 {
     public const int Limit = 5;
 
-    /// <summary><paramref name="path"/> first, any earlier entry for it removed, at most <see cref="Limit"/>. Windows paths are
-    /// not case-sensitive: the file opened as "C:\x.ch10" from a dialog and as "c:\X.ch10" from a drop is one entry.</summary>
+    /// <summary><paramref name="path"/> first, any earlier entry for it removed, at most <see cref="Limit"/>.
+    /// Windows paths are not case-sensitive: the file opened as "C:\x.ch10" from a dialog and as "c:\X.ch10" from a
+    /// drop is one entry.</summary>
     public static IReadOnlyList<string> Add(IReadOnlyList<string> files, string path) =>
-        new[] { path }.Concat(files.Where(f => !string.Equals(f, path, StringComparison.OrdinalIgnoreCase))).Take(Limit).ToList();
+        new[] { path }.Concat(files.Where(f => !string.Equals(f, path, StringComparison.OrdinalIgnoreCase)))
+                      .Take(Limit).ToList();
 
-    /// <summary>The files that still exist, in order, at most <see cref="Limit"/>: what the list holds at start-up.</summary>
+    /// <summary>The files that still exist, in order, at most <see cref="Limit"/>: what the list holds at
+    /// start-up.</summary>
     public static IReadOnlyList<string> Prune(IEnumerable<string> files, Func<string, bool> exists) =>
         files.Where(f => f.Length > 0 && exists(f)).Take(Limit).ToList();
 
-    /// <summary>A recording or an exported CSV, by its suffix in any case: what Recent Files and drag and drop open.</summary>
+    /// <summary>A recording or an exported CSV, by its suffix in any case: what Recent Files and drag and drop
+    /// open.</summary>
     public static bool IsSupported(string path) =>
-        path.EndsWith(".ch10", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
+        path.EndsWith(".ch10", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A CSV (an export or an antenna's log), which is imported; anything else is opened as a recording.</summary>
+    /// <summary>A CSV (an export or an antenna's log), which is imported; anything else is opened as a
+    /// recording.</summary>
     public static bool IsCsv(string path) => path.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
 }

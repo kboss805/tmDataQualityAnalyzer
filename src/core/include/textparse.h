@@ -155,7 +155,8 @@ inline bool parseDouble(const std::string& text, double& out)
             }
             if (word == "inf" || word == "+inf" || word == "-inf")
             {
-                out = word[0] == '-' ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity();
+                out = word[0] == '-' ? -std::numeric_limits<double>::infinity()
+                                     : std::numeric_limits<double>::infinity();
                 return true;
             }
             return false;

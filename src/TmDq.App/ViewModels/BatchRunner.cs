@@ -12,9 +12,9 @@ using TmDq.Core;
 
 namespace TmDq.App.ViewModels;
 
-/// <summary>What a batch needs from the window it runs in: the status line (information; the batch's own end is its result), and a run
-/// with the progress dialog up (which also notes the file being run, named in the warning that a recording shares no time with the
-/// others).</summary>
+/// <summary>What a batch needs from the window it runs in: the status line (information; the batch's own end is its
+/// result), and a run with the progress dialog up (which also notes the file being run, named in the warning that a
+/// recording shares no time with the others).</summary>
 internal interface IRunHost
 {
     void SetStatus(string status);
@@ -22,8 +22,11 @@ internal interface IRunHost
     Task<RunOutcome> RunWithDialogAsync(RunRequest request);
 }
 
-/// <summary>What a batch did: the recordings it kept, the summary for the status line, and whether Cancel stopped it.</summary>
-internal sealed record BatchResult(IReadOnlyList<ProcessedSource> Sources, string Summary, string Headline, int Skipped, bool Canceled);
+/// <summary>
+/// What a batch did: the recordings it kept, the summary for the status line, and whether Cancel stopped it.
+/// </summary>
+internal sealed record BatchResult(IReadOnlyList<ProcessedSource> Sources, string Summary, string Headline, int Skipped,
+                                   bool Canceled);
 
 /// <summary>
 /// Apply Template's batch (US1.1), as v2.x's ran it: the template over several recordings, one after another, each
@@ -55,14 +58,15 @@ internal sealed class BatchRunner
     /// and the plot left on the first file.
     /// </summary>
     /// <param name="outputFolder">Where each file's CSV and images go; null exports nothing.</param>
-    public async Task<BatchResult> RunAsync(ProcessingTemplate template, IReadOnlyList<string> files, string? outputFolder,
-                                            bool reuseAppearance)
+    public async Task<BatchResult> RunAsync(ProcessingTemplate template, IReadOnlyList<string> files,
+                                            string? outputFolder, bool reuseAppearance)
     {
         int processed = 0, skipped = 0, nextSourceId = 0;
         bool canceled = false;
         var sources = new List<ProcessedSource>();
-        // Each file's name in Plot File and for its CSV and images: its name up to the first dot, made different from every one
-        // given before in this batch ("2024 (2)"), so two files of one base name (2024.11.05_run1 and _run2) never write one CSV.
+        // Each file's name in Plot File and for its CSV and images: its name up to the first dot, made different from
+        // every one given before in this batch ("2024 (2)"), so two files of one base name (2024.11.05_run1 and _run2)
+        // never write one CSV.
         var names = new Dictionary<int, string>();
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // as Windows compares file names
         _log.Success(string.Create(CultureInfo.InvariantCulture, $"Processing {files.Count} file(s)..."));
@@ -95,7 +99,8 @@ internal sealed class BatchRunner
                     continue;
                 }
                 _host.SetStatus($"Processing {name}...");
-                using RunOutcome outcome = await _host.RunWithDialogAsync(TemplateBatch.ToRunRequest(template, path, file, sourceId, _appRoot));
+                using RunOutcome outcome = await _host.RunWithDialogAsync(
+                    TemplateBatch.ToRunRequest(template, path, file, sourceId, _appRoot));
                 foreach (StreamResult result in outcome.Results) _plot.AddStream(result);
                 processed++;
                 sources.Add(new ProcessedSource(sourceId, path, template.TimeChannelIndex, template.SwapBytes,
@@ -107,16 +112,18 @@ internal sealed class BatchRunner
             }
             catch (OperationCanceledException)
             {
-                // Cancel stops the batch, as a Cancel button is expected to: this file and the ones after it are not processed.
+                // Cancel stops the batch, as a Cancel button is expected to: this file and the ones after it are not
+                // processed.
                 skipped++;
                 canceled = true;
                 _log.Warning("Batch canceled at " + baseName + ": the files after it were not processed.");
             }
             catch (Exception e) when (e is RecordingException or TmdqException or IOException)
             {
-                // A file the core or the disk could not finish is skipped like one that failed, so the batch, and the record of
-                // the files it did keep (for Save Template), carry on. The streams of it already drawn (the core refused a later
-                // one's series) go with it, as an open's do: the plot holds the files the batch kept and nothing of this one.
+                // A file the core or the disk could not finish is skipped like one that failed, so the batch, and the
+                // record of the files it did keep (for Save Template), carry on. The streams of it already drawn (the
+                // core refused a later one's series) go with it, as an open's do: the plot holds the files the batch
+                // kept and nothing of this one.
                 skipped++;
                 _plot.RemoveSource(sourceId);
                 _log.Error("Batch file failed to process: " + baseName);
@@ -127,18 +134,23 @@ internal sealed class BatchRunner
 
         // The plot opens on the first file; "All files (overlaid)" is in the Plot File selector.
         if (sources.Count > 1) _plot.SetVisibleSource(sources[0].SourceId);
-        if (sources.Count > 0) _plot.Title = names[sources[0].SourceId];   // the first file's name is never changed: none came before it
-        string headline = string.Create(CultureInfo.InvariantCulture, $"Batch {(canceled ? "canceled" : "complete")}: {processed} processed, {skipped} skipped.");
+        // the first file's name is never changed: none came before it
+        if (sources.Count > 0) _plot.Title = names[sources[0].SourceId];
+        string headline = string.Create(
+            CultureInfo.InvariantCulture,
+            $"Batch {(canceled ? "canceled" : "complete")}: {processed} processed, {skipped} skipped.");
         string summary = headline + (outputFolder is null ? "" : " Output written to " + outputFolder + ".");
         return new BatchResult(sources, summary, headline, skipped, canceled);
     }
 
     /// <summary>
     /// Each recording on its own, as v2.x's batch wrote it: its CSV (every series of that recording), then with
-    /// frame-sync data an image of the lock % and one of the missed frames, else one image; the view put back after. Each
-    /// file's are named with its name in Plot File (<paramref name="names"/>), which no other file of the batch has.
+    /// frame-sync data an image of the lock % and one of the missed frames, else one image; the view put back after.
+    /// Each file's are named with its name in Plot File (<paramref name="names"/>), which no other file of the batch
+    /// has.
     /// </summary>
-    private async Task ExportEachAsync(IReadOnlyList<ProcessedSource> sources, Dictionary<int, string> names, string folder)
+    private async Task ExportEachAsync(IReadOnlyList<ProcessedSource> sources, Dictionary<int, string> names,
+                                       string folder)
     {
         LockAxisView original = _plot.LockAxisView;
         bool frameSync = _plot.HasLockSeries || _plot.HasMissedFramesSeries;

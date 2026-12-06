@@ -15,8 +15,8 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// The menus as VS Code draws them: text only (no icons), compact rows, the row under the pointer in the accent with white
-/// text, the shortcut dimmed until then.
+/// The menus as VS Code draws them: text only (no icons), compact rows, the row under the pointer in the accent with
+/// white text, the shortcut dimmed until then.
 /// </summary>
 public class MenuStyleTests
 {
@@ -26,10 +26,11 @@ public class MenuStyleTests
         return ((ISolidColorBrush)b!).Color;
     }
 
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) => Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
+    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
+        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
 
-    /// <summary>A menu of a plain entry, one with a shortcut, a disabled section heading and a separator, in a window of its
-    /// own (a popup is not drawn into its window's frame).</summary>
+    /// <summary>A menu of a plain entry, one with a shortcut, a disabled section heading and a separator, in a window
+    /// of its own (a popup is not drawn into its window's frame).</summary>
     private static (Window Window, MenuItem Plain, MenuItem Shortcut) Menu()
     {
         var plain = new MenuItem { Header = "Export..." };
@@ -85,16 +86,21 @@ public class MenuStyleTests
         try
         {
             ThemeVariant theme = window.ActualThemeVariant;
-            Color accent = Token("AccentFillColorDefaultBrush", theme), secondary = Token("TextFillColorSecondaryBrush", theme);
+            Color accent = Token("AccentFillColorDefaultBrush", theme),
+                  secondary = Token("TextFillColorSecondaryBrush", theme);
             Color text = Token("TextFillColorPrimaryBrush", theme);
-            TextBlock Hint() => shortcut.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text is { } s && s.Contains("Ctrl"));
-            TextBlock Label(MenuItem i) => i.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == (string)i.Header!);
+            TextBlock Hint() =>
+                shortcut.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text is { } s && s.Contains("Ctrl"));
+            TextBlock Label(MenuItem i) =>
+                i.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == (string)i.Header!);
 
             // At rest: no fill, the text color, the shortcut dimmed.
             Rect row = Frames.InWindow(plain, window);
             using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
                 Assert.Equal(Token("LayerFillColorDefaultBrush", theme), DrawnAt(fb, row.Left + 3, row.Center.Y));
-            Assert.Equal((text, secondary), (((ISolidColorBrush)Label(plain).Foreground!).Color, ((ISolidColorBrush)Hint().Foreground!).Color));
+            Assert.Equal((text, secondary),
+                         (((ISolidColorBrush)Label(plain).Foreground!).Color,
+                          ((ISolidColorBrush)Hint().Foreground!).Color));
 
             // Under the pointer: the row is the accent as drawn, its text and its shortcut white.
             Hover(plain, true);
@@ -140,12 +146,16 @@ public class MenuStyleTests
     [AvaloniaFact]
     public void AFileNameInAMenuKeepsItsUnderscores()
     {
-        // Avalonia reads a lone underscore in a menu item's text as its shortcut's mark and draws none, so Recent Files and
-        // Plot File listed prn_testfile as "prntestfile".
+        // Avalonia reads a lone underscore in a menu item's text as its shortcut's mark and draws none, so Recent
+        // Files and Plot File listed prn_testfile as "prntestfile".
         var choice = new TmDq.App.ViewModels.MenuChoice("prn_testfile, sample.ch10");
         Assert.Equal("prn__testfile, sample.ch10", choice.DisplayHeader);
-        Assert.Equal("-", TmDq.App.ViewModels.MenuChoice.Separator().DisplayHeader);   // the separator's header is not text
-        var item = new MenuItem { Theme = (ControlTheme)Application.Current!.FindResource("MenuChoice")!, DataContext = choice };
+        // the separator's header is not text
+        Assert.Equal("-", TmDq.App.ViewModels.MenuChoice.Separator().DisplayHeader);
+        var item = new MenuItem
+        {
+            Theme = (ControlTheme)Application.Current!.FindResource("MenuChoice")!, DataContext = choice
+        };
         var plain = new MenuItem { Header = choice.Header };   // as it was: the header as it is
         var presenter = new MenuFlyoutPresenter();
         presenter.Items.Add(item);
@@ -155,7 +165,8 @@ public class MenuStyleTests
         Dispatcher.UIThread.RunJobs();
         try
         {
-            // The text drawn is the one with the underscore in it: wider than the one that lost it, by that underscore.
+            // The text drawn is the one with the underscore in it: wider than the one that lost it, by that
+            // underscore.
             double kept = NaturalWidth(item), lost = NaturalWidth(plain);
             Assert.True(kept > lost, $"drawn {kept} wide with the underscore, {lost} without it");
         }

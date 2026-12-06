@@ -2,9 +2,9 @@
  * @file stepconfigfile.h
  * @brief Reader of the step-config file: the calibration steps (their dB levels) a receiver's recording is held to.
  *
- * An `[[Step]]` array-of-tables TOML file lists the levels the signal generator stepped through. It is read here, beside
- * `framesyncfile.h` and `receiverparamsfile.h`, so that the Extract Calibration dialog (through the ABI) and the native
- * tests read it one way; the detection that pairs a recording's plateaus with these steps is `StepDetector`'s.
+ * An `[[Step]]` array-of-tables TOML file lists the levels the signal generator stepped through. It is read here,
+ * beside `framesyncfile.h` and `receiverparamsfile.h`, so that the Extract Calibration dialog (through the ABI) and the
+ * native tests read it one way; the detection that pairs a recording's plateaus with these steps is `StepDetector`'s.
  */
 
 #ifndef STEPCONFIGFILE_H
@@ -35,14 +35,15 @@ bool parseStepConfig(const std::filesystem::path& path, std::vector<StepDefiniti
 /**
  * @brief The step-config TOML the Extract Calibration dialog opens with.
  *
- * Almost every calibration uses the same step file, so the dialog preloads one rather than making the operator browse to
- * it each time. It prefers the file this stream last used (an earlier extraction, or a processing template's stored
+ * Almost every calibration uses the same step file, so the dialog preloads one rather than making the operator browse
+ * to it each time. It prefers the file this stream last used (an earlier extraction, or a processing template's stored
  * reference) and otherwise falls back to the shipped default.
  *
  * @param[in] appRoot   Application root holding the settings/ tree.
  * @param[in] preferred The stream's previous step file; may be empty.
- * @return @p preferred if it names an existing file; else `<appRoot>/settings/rcvr_cals/default.toml` if that exists; else
- *         empty. UTF-8 in and out, and a plain string rather than a path so the displayed form keeps its forward slashes.
+ * @return @p preferred if it names an existing file; else `<appRoot>/settings/rcvr_cals/default.toml` if that exists;
+ *         else empty. UTF-8 in and out, and a plain string rather than a path so the displayed form keeps its forward
+ *         slashes.
  */
 std::string initialStepConfigPath(const std::string& appRoot, const std::string& preferred);
 

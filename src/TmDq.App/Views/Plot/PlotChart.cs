@@ -32,14 +32,15 @@ namespace TmDq.App.Views.Plot;
 ///
 /// Two things keep a large plot responsive while it is panned or zoomed. Each long series has an index in the core
 /// (<see cref="SeriesIndex"/>), so its envelope is looked up rather than walked: what a frame costs no longer grows
-/// with the samples in view. And while a drag, the wheel or a pan or zoom key is moving a plot whose last full paint took longer than
-/// <see cref="DraftThresholdMs"/>, the data layer is painted as a draft: each band's outline without its fill and
-/// every line one device pixel wide, which Skia draws several times faster. The draft is still each column's minimum
-/// to maximum, so a one-sample dropout shows in it; the full picture is painted when the drag or the key is released or
-/// <see cref="RefineDelay"/> after the last step. An export never draws a draft.
+/// with the samples in view. And while a drag, the wheel or a pan or zoom key is moving a plot whose last full paint
+/// took longer than <see cref="DraftThresholdMs"/>, the data layer is painted as a draft: each band's outline without
+/// its fill and every line one device pixel wide, which Skia draws several times faster. The draft is still each
+/// column's minimum to maximum, so a one-sample dropout shows in it; the full picture is painted when the drag or the
+/// key is released or <see cref="RefineDelay"/> after the last step. An export never draws a draft.
 /// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "A control is not disposed by its owner: the bitmap is released when it leaves the visual tree (OnDetachedFromVisualTree).")]
+    Justification = "A control is not disposed by its owner: the bitmap is released when it leaves the visual " +
+                    "tree (OnDetachedFromVisualTree).")]
 public sealed class PlotChart : Control
 {
     public static readonly StyledProperty<PlotViewModel?> PlotProperty =
@@ -67,12 +68,14 @@ public sealed class PlotChart : Control
     /// of their draft about 40 ms; four such series take 8 ms in full, and are never drafted.</summary>
     public const double DefaultDraftThresholdMs = 30;
 
-    /// <summary>How long after the last step of a gesture (a wheel notch, a drag or a held pan or zoom key) the full picture is painted.</summary>
+    /// <summary>How long after the last step of a gesture (a wheel notch, a drag or a held pan or zoom key) the full
+    /// picture is painted.</summary>
     public static readonly TimeSpan DefaultRefineDelay = TimeSpan.FromMilliseconds(150);
 
     // Keyed by the series itself: a new series reusing an old one's id must not be drawn from the old one's geometry.
     private readonly Dictionary<PlotSeries, (int Version, ChartView View, SeriesGeometry Geometry)> _geometry = new();
-    // Depends on the values alone, which a series never changes: kept until the series goes, through any shift of its times.
+    // Depends on the values alone, which a series never changes: kept until the series goes, through any shift of its
+    // times.
     private readonly Dictionary<PlotSeries, SeriesIndex> _indexes = new();
     private RenderTargetBitmap? _backing;
     private bool _backingValid;
@@ -114,13 +117,15 @@ public sealed class PlotChart : Control
         set => SetValue(PlotProperty, value);
     }
 
-    /// <summary>How many times the data layer has been painted, drafts included: a cursor move must not add to it.</summary>
+    /// <summary>How many times the data layer has been painted, drafts included: a cursor move must not add to
+    /// it.</summary>
     public int DataLayerRenders { get; private set; }
 
     /// <summary>How many of those paints were drafts.</summary>
     public int DraftLayerRenders { get; private set; }
 
-    /// <summary>How many bitmaps the data layer has been painted into: a new one only when the chart's size in pixels changes.</summary>
+    /// <summary>How many bitmaps the data layer has been painted into: a new one only when the chart's size in pixels
+    /// changes.</summary>
     public int BackingBitmapsMade { get; private set; }
 
     /// <summary>Whether the data layer on screen is a draft.</summary>
@@ -129,10 +134,12 @@ public sealed class PlotChart : Control
     /// <summary>How long the last full (not draft) paint of the data layer took, in milliseconds.</summary>
     public double LastFullPaintMs => _lastFullPaintMs;
 
-    /// <summary>A gesture draws drafts only when the last full paint took longer than this (<see cref="DefaultDraftThresholdMs"/>).</summary>
+    /// <summary>A gesture draws drafts only when the last full paint took longer than this
+    /// (<see cref="DefaultDraftThresholdMs"/>).</summary>
     public double DraftThresholdMs { get; set; } = DefaultDraftThresholdMs;
 
-    /// <summary>How long after the last step of a gesture the full picture is painted (<see cref="DefaultRefineDelay"/>).</summary>
+    /// <summary>How long after the last step of a gesture the full picture is painted
+    /// (<see cref="DefaultRefineDelay"/>).</summary>
     public TimeSpan RefineDelay { get; set; } = DefaultRefineDelay;
 
     /// <summary>How many series have an index.</summary>
@@ -154,19 +161,22 @@ public sealed class PlotChart : Control
 
     private double TextHeight => Metrics.TextHeight;
 
-    /// <summary>How many times the text the layout is measured with has been measured: once until the font, the theme or the
-    /// scaling changes, however often the layout is asked for (each mouse move asks several times).</summary>
+    /// <summary>How many times the text the layout is measured with has been measured: once until the font, the theme
+    /// or the scaling changes, however often the layout is asked for (each mouse move asks several
+    /// times).</summary>
     public int TextMeasurements { get; private set; }
 
-    /// <summary>The height of a line of the chart's text and the width of the widest axis label, which the gutters are made
-    /// of: measured once, and again only when the font family or the scaling changes, or the theme (<see cref="PlotChart()"/>).</summary>
+    /// <summary>The height of a line of the chart's text and the width of the widest axis label, which the gutters
+    /// are made of: measured once, and again only when the font family or the scaling changes, or the theme
+    /// (<see cref="PlotChart()"/>).</summary>
     private (double TextHeight, double LabelWidth) Metrics
     {
         get
         {
             FontFamily family = TextElement.GetFontFamily(this);
             double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
-            if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale)) return (m.TextHeight, m.LabelWidth);
+            if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))
+                return (m.TextHeight, m.LabelWidth);
             double height = Math.Ceiling(Text("Xg", Palette.Foreground).Height);
             double width = Math.Ceiling(Text("-000.0", Palette.Foreground).Width);
             _metrics = (family, scale, height, width);
@@ -179,27 +189,33 @@ public sealed class PlotChart : Control
     /// the title and the headroom kept for the overlays at the top.</summary>
     public Rect PlotArea => AreaFor(Bounds.Size);
 
-    /// <summary>The values the left axis is ticked at (round ones: 0, 200, 400... for a range of 0 to 1155); none without data or
-    /// while the axis is hidden. The ticks need the core, which is loaded once there is data.</summary>
+    /// <summary>The values the left axis is ticked at (round ones: 0, 200, 400... for a range of 0 to 1155); none
+    /// without data or while the axis is hidden. The ticks need the core, which is loaded once there is
+    /// data.</summary>
     public double[] LeftTicks =>
-        Plot is { HasData: true, LeftAxisVisible: true } vm ? ChartGeometry.RoundTicks(vm.LeftMin, vm.LeftMax, YTickCount) : Array.Empty<double>();
+        Plot is { HasData: true, LeftAxisVisible: true } vm
+            ? ChartGeometry.RoundTicks(vm.LeftMin, vm.LeftMax, YTickCount)
+            : Array.Empty<double>();
 
     /// <summary>The values the right axis is ticked at, as <see cref="LeftTicks"/>.</summary>
     public double[] RightTicks =>
-        Plot is { HasData: true, RightAxisVisible: true } vm ? ChartGeometry.RoundTicks(vm.RightMin, vm.RightMax, YTickCount) : Array.Empty<double>();
+        Plot is { HasData: true, RightAxisVisible: true } vm
+            ? ChartGeometry.RoundTicks(vm.RightMin, vm.RightMax, YTickCount)
+            : Array.Empty<double>();
 
     /// <summary>
-    /// Where the SNR legend's right edge may reach in a chart of <paramref name="size"/>: the plot area's, so that it does not
-    /// cover the right axis's labels and title. (That legend lists Receiver SNR, which is what shows the right axis; a hidden
-    /// axis reserves no gutter, so the area then reaches the chart's own edge less its margin.)
+    /// Where the SNR legend's right edge may reach in a chart of <paramref name="size"/>: the plot area's, so that it
+    /// does not cover the right axis's labels and title. (That legend lists Receiver SNR, which is what shows the
+    /// right axis; a hidden axis reserves no gutter, so the area then reaches the chart's own edge less its margin.)
     /// </summary>
     public double LegendRightEdge(Size size) => AreaFor(size).Right;
 
-    /// <summary>Where the left legend's left edge may reach: the plot area's, so that it does not cover the left axis's labels.</summary>
+    /// <summary>Where the left legend's left edge may reach: the plot area's, so that it does not cover the left
+    /// axis's labels.</summary>
     public double LegendLeftEdge(Size size) => AreaFor(size).Left;
 
-    /// <summary>The top of both legends' place: the plot area's, which leaves the corner above it to the chips (View Mode,
-    /// Reset view) and the title.</summary>
+    /// <summary>The top of both legends' place: the plot area's, which leaves the corner above it to the chips (View
+    /// Mode, Reset view) and the title.</summary>
     public double LegendTop(Size size) => AreaFor(size).Top + PlotLegend.EdgeMargin;
 
     private Rect AreaFor(Size size)
@@ -273,10 +289,10 @@ public sealed class PlotChart : Control
 
     }
 
-    // The data layer is reused until the data, a range, the size or the labels change, so each notification does what it
-    // means: the series changing drops what was built for series no longer shown; a range paints the layer again; and of
-    // the plot's properties only the title is drawn (the axis label changes with the series, the zoom history, the
-    // legend's switch and the rest are not drawn).
+    // The data layer is reused until the data, a range, the size or the labels change, so each notification does what
+    // it means: the series changing drops what was built for series no longer shown; a range paints the layer again;
+    // and of the plot's properties only the title is drawn (the axis label changes with the series, the zoom history,
+    // the legend's switch and the rest are not drawn).
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PlotViewModel.Title)) OnRangesChanged(sender, e);
@@ -317,8 +333,9 @@ public sealed class PlotChart : Control
         var dpi = new Vector(96 * scale, 96 * scale);
         if (!_backingValid || _backing is null || _backing.PixelSize != pixels || _backing.Dpi != dpi)
         {
-            // A bitmap of the same size is painted again, not made again: a full-window bitmap a repaint was costly to
-            // allocate and free. Its drawing context clears it to transparent first, so nothing of the last paint shows.
+            // A bitmap of the same size is painted again, not made again: a full-window bitmap a repaint was costly
+            // to allocate and free. Its drawing context clears it to transparent first, so nothing of the last paint
+            // shows.
             if (_backing is null || _backing.PixelSize != pixels || _backing.Dpi != dpi)
             {
                 _backing?.Dispose();
@@ -338,19 +355,19 @@ public sealed class PlotChart : Control
             _backingValid = true;
             DataLayerRenders++;
         }
-        // The source rectangle is in the bitmap's pixels, not units: given as the units' size, above a scaling of 1 only
-        // its top-left part was drawn, magnified across the chart.
+        // The source rectangle is in the bitmap's pixels, not units: given as the units' size, above a scaling of 1
+        // only its top-left part was drawn, magnified across the chart.
         context.DrawImage(_backing, new Rect(0, 0, pixels.Width, pixels.Height), new Rect(size));
         RenderOverlays(context, size);
     }
 
-    /// <summary>The chart at <paramref name="size"/>, without the cursor's crosshair and zoom band: what an export draws.
-    /// Always the full picture, never a draft.</summary>
+    /// <summary>The chart at <paramref name="size"/>, without the cursor's crosshair and zoom band: what an export
+    /// draws. Always the full picture, never a draft.</summary>
     public void RenderTo(DrawingContext context, Size size) => RenderData(context, size, 0.0);
 
-    /// <summary>A step of a gesture is about to move the plot (a wheel notch, a drag's move, or a pan or zoom key, which
-    /// repeats while it is held: <see cref="PlotView"/> reports those): on a heavy plot, the frames from here are
-    /// drafts until the gesture settles (<see cref="Settle"/>, which a released drag or key calls and
+    /// <summary>A step of a gesture is about to move the plot (a wheel notch, a drag's move, or a pan or zoom key,
+    /// which repeats while it is held: <see cref="PlotView"/> reports those): on a heavy plot, the frames from here
+    /// are drafts until the gesture settles (<see cref="Settle"/>, which a released drag or key calls and
     /// <see cref="RefineDelay"/> of quiet calls too).</summary>
     internal void Moving()
     {
@@ -389,12 +406,15 @@ public sealed class PlotChart : Control
         dc.DrawText(title, new Point((size.Width - title.Width) / 2, OuterMargin / 2));
 
         // Ticks need the core, which is loaded once there is data; an empty chart draws its own (DrawEmptyTicks).
-        double[] xTicks = hasData ? ChartGeometry.TimeTicks(vm!.XViewMin, vm.XViewMax, XTickCount, vm.TimeOrigin) : Array.Empty<double>();
+        double[] xTicks = hasData
+            ? ChartGeometry.TimeTicks(vm!.XViewMin, vm.XViewMax, XTickCount, vm.TimeOrigin)
+            : Array.Empty<double>();
         double[] leftTicks = LeftTicks, rightTicks = RightTicks;
         ChartView left = ViewFor(true, area), right = ViewFor(false, area);
 
         // The grid: dotted, at the X ticks and at the Y ticks of the axis drawn (the left when both are).
-        var gridPen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Grid), 1, new ImmutableDashStyle(GridDashes, 0));
+        var gridPen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Grid), 1,
+                                       new ImmutableDashStyle(GridDashes, 0));
         if (!hasData) DrawEmptyTicks(dc, area, vm, leftVisible, gridPen);
         foreach (double t in xTicks)
         {
@@ -467,9 +487,12 @@ public sealed class PlotChart : Control
         // which costs the most to paint.
         if (g.Bands.Count > 0)
         {
-            IBrush? fill = draft ? null : new ImmutableSolidColorBrush(Color.FromArgb(BandAlpha, color.R, color.G, color.B));
-            var edge = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(BandEdgeAlpha, color.R, color.G, color.B)),
-                                        draft ? draftLine : 1);
+            IBrush? fill = draft
+                ? null
+                : new ImmutableSolidColorBrush(Color.FromArgb(BandAlpha, color.R, color.G, color.B));
+            var edge = new ImmutablePen(
+                new ImmutableSolidColorBrush(Color.FromArgb(BandEdgeAlpha, color.R, color.G, color.B)),
+                draft ? draftLine : 1);
             foreach (double[] band in g.Bands)
             {
                 var outline = new StreamGeometry();
@@ -507,14 +530,17 @@ public sealed class PlotChart : Control
         }
         // A draft's line is one device pixel, which Skia draws as a hairline without its stroker: measured, 52 dense
         // series' lines went from 32 ms to 4 ms.
-        // A dotted series is dotted at rest; a draft keeps its hairline solid, for the same reason as above. The combined
-        // polarization is a little thicker.
+        // A dotted series is dotted at rest; a draft keeps its hairline solid, for the same reason as above. The
+        // combined polarization is a little thicker.
         double width = draft ? draftLine : s.Strong ? StrongPenWidth : PenWidth;
         ImmutableDashStyle? dots = s.Dotted && !draft ? new ImmutableDashStyle(SeriesDots, 0) : null;
-        dc.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(color), width, dots, lineJoin: PenLineJoin.Bevel), line);
+        dc.DrawGeometry(null,
+                        new ImmutablePen(new ImmutableSolidColorBrush(color), width, dots, lineJoin: PenLineJoin.Bevel),
+                        line);
     }
 
-    /// <summary>The index of a long series with ordered times, built the first time it is drawn; null for the rest.</summary>
+    /// <summary>The index of a long series with ordered times, built the first time it is drawn; null for the
+    /// rest.</summary>
     private SeriesIndex? IndexFor(PlotSeries s)
     {
         if (!s.SortedX || s.Y.Length < IndexMinSamples) return null;
@@ -526,8 +552,9 @@ public sealed class PlotChart : Control
         return index;
     }
 
-    private void DrawAxes(DrawingContext dc, Size size, Rect area, PlotViewModel? vm, double[] xTicks, double[] leftTicks,
-                          double[] rightTicks, ChartView left, ChartView right, bool leftVisible, bool rightVisible)
+    private void DrawAxes(DrawingContext dc, Size size, Rect area, PlotViewModel? vm, double[] xTicks,
+                          double[] leftTicks, double[] rightTicks, ChartView left, ChartView right,
+                          bool leftVisible, bool rightVisible)
     {
         var pen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Foreground), 1);
         double textH = TextHeight;
@@ -573,9 +600,13 @@ public sealed class PlotChart : Control
 
         // The axis titles; the Y titles read bottom to top beside their axis.
         FormattedText xTitle = Text(PlotViewModel.XAxisLabel, Palette.Foreground);
-        dc.DrawText(xTitle, new Point(area.Left + (area.Width - xTitle.Width) / 2, size.Height - textH - OuterMargin / 2));
-        if (leftVisible) DrawVertical(dc, Text(vm?.LeftAxisLabel ?? PlotViewModel.LockAxisLabel, Palette.Foreground), OuterMargin, area);
-        if (rightVisible) DrawVertical(dc, Text(PlotViewModel.SnrAxisLabel, Palette.Foreground), size.Width - OuterMargin, area);
+        dc.DrawText(xTitle,
+                    new Point(area.Left + (area.Width - xTitle.Width) / 2, size.Height - textH - OuterMargin / 2));
+        if (leftVisible)
+            DrawVertical(dc, Text(vm?.LeftAxisLabel ?? PlotViewModel.LockAxisLabel, Palette.Foreground), OuterMargin,
+                         area);
+        if (rightVisible)
+            DrawVertical(dc, Text(PlotViewModel.SnrAxisLabel, Palette.Foreground), size.Width - OuterMargin, area);
     }
 
     private static void DrawVertical(DrawingContext dc, FormattedText text, double centerX, Rect area)
@@ -596,12 +627,15 @@ public sealed class PlotChart : Control
         {
             double p0 = ChartGeometry.XToPixel(view, Math.Min(_bandFrom, _bandTo));
             double p1 = ChartGeometry.XToPixel(view, Math.Max(_bandFrom, _bandTo));
-            dc.FillRectangle(new ImmutableSolidColorBrush(Color.FromArgb(ZoomBandAlpha, Palette.Foreground.R, Palette.Foreground.G, Palette.Foreground.B)),
+            dc.FillRectangle(new ImmutableSolidColorBrush(Color.FromArgb(ZoomBandAlpha, Palette.Foreground.R,
+                                                                         Palette.Foreground.G, Palette.Foreground.B)),
                              new Rect(p0, area.Top, Math.Max(0, p1 - p0), area.Height));
         }
         if (_crosshairVisible)
         {
-            var pen = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(CrosshairAlpha, Palette.Foreground.R, Palette.Foreground.G, Palette.Foreground.B)),
+            var pen = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(CrosshairAlpha, Palette.Foreground.R,
+                                                                                   Palette.Foreground.G,
+                                                                                   Palette.Foreground.B)),
                                        1, new ImmutableDashStyle(CrosshairDashes, 0));
             double px = ChartGeometry.XToPixel(view, _crosshairX);
             dc.DrawLine(pen, new Point(px, area.Top), new Point(px, area.Bottom));
@@ -704,10 +738,10 @@ public sealed class PlotChart : Control
         Cursor = vm?.HasData == true ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
     }
 
-    /// <summary>The capture went elsewhere mid-drag (a window took the mouse, the plot was replaced): the drag ends where
-    /// it is. A band is dropped without zooming, a pan settles where it got to, and the cursor is the plot's again;
-    /// otherwise the plot would pan with no button down, or keep its band drawn, until the next release (audit B5).
-    /// A release reaches here too, after it has ended the drag itself, and finds nothing to end.</summary>
+    /// <summary>The capture went elsewhere mid-drag (a window took the mouse, the plot was replaced): the drag ends
+    /// where it is. A band is dropped without zooming, a pan settles where it got to, and the cursor is the plot's
+    /// again; otherwise the plot would pan with no button down, or keep its band drawn, until the next release (audit
+    /// B5). A release reaches here too, after it has ended the drag itself, and finds nothing to end.</summary>
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);

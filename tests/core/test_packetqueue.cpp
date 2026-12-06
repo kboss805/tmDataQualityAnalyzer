@@ -34,7 +34,8 @@ PacketItem makeItem(uint64_t seq)
     PacketItem item;
     item.packetBits     = seq;
     item.baseAbsSeconds = static_cast<double>(seq) * 0.5;
-    item.payload        = std::make_shared<const std::vector<uint8_t>>(std::size_t{3}, static_cast<uint8_t>(seq & 0x7F));
+    item.payload        = std::make_shared<const std::vector<uint8_t>>(std::size_t{3},
+                                                                       static_cast<uint8_t>(seq & 0x7F));
     return item;
 }
 
@@ -285,7 +286,8 @@ TEST_CASE("PacketQueue: close releases a blocked consumer with an end-of-stream 
 
 TEST_CASE("PacketQueue: the closed queue's sentinel carries nothing")
 {
-    // A worker that reached the end of a closed queue must not mistake leftovers for data: no payload, no bits, no time.
+    // A worker that reached the end of a closed queue must not mistake leftovers for data: no payload, no bits, no
+    // time.
     PacketQueue q;
     q.close();
     const PacketItem eos = q.dequeue();

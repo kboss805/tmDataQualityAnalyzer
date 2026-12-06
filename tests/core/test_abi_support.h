@@ -1,7 +1,7 @@
-// What the parts of the C ABI's native tests share (the follow-up audit's Q5 split test_abi.cpp, once 4,200 lines, by the
-// ABI source each part exercises): the includes, the fixtures, and the helpers that run the core directly and read what
-// the ABI makes. Everything is in an anonymous namespace and every function is inline, so each part has its own copy and
-// none is reported unused.
+// What the parts of the C ABI's native tests share (the follow-up audit's Q5 split test_abi.cpp, once 4,200 lines, by
+// the ABI source each part exercises): the includes, the fixtures, and the helpers that run the core directly and read
+// what the ABI makes. Everything is in an anonymous namespace and every function is inline, so each part has its own
+// copy and none is reported unused.
 
 #ifndef TEST_ABI_SUPPORT_H
 #define TEST_ABI_SUPPORT_H
@@ -215,7 +215,8 @@ struct Case
         c.numReceivers      = numReceivers;
         c.receiverChannels  = receiverChannels;
         if (!receiverParams.empty())
-            c.receiverParamsToml = std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(receiverParams.c_str())));
+            c.receiverParamsToml =
+                std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(receiverParams.c_str())));
         for (const auto& [word, points] : calibration)
         {
             CalibrationProfile p;
@@ -283,7 +284,8 @@ private:
     bool m_done = false;
 };
 
-/// Builds and runs @p cases over @p f through buildStreamJob + PipelineRunner, exactly as abi_run.cpp does, with no ABI.
+/// Builds and runs @p cases over @p f through buildStreamJob + PipelineRunner, exactly as abi_run.cpp does, with no
+/// ABI.
 inline std::map<int, ProcessedStreamData> runCore(const StepCal& f, int sourceId, const std::vector<Case>& cases,
                                            const std::string& appRoot, bool& ok, bool swapBytes = true)
 {
@@ -324,7 +326,7 @@ struct Seen
 {
     std::mutex              mutex;
     std::condition_variable cv;
-    std::vector<std::string> events;                      ///< "log:..", "error:..", "progress:N", "stream:J", "finished:S"
+    std::vector<std::string> events;   ///< "log:..", "error:..", "progress:N", "stream:J", "finished:S"
     std::vector<tmdq_stream_result*> results;
     std::set<std::thread::id> progressThreads;
     std::vector<std::thread::id> logThreads;              ///< the thread of each "log:" event, in order
@@ -356,7 +358,11 @@ struct Seen
     static void onLog(void* u, const char* m)
     {
         Seen* s = self(u);
-        { std::lock_guard<std::mutex> l(s->mutex); s->events.push_back(std::string("log:") + m); s->logThreads.push_back(std::this_thread::get_id()); }
+        {
+            std::lock_guard<std::mutex> l(s->mutex);
+            s->events.push_back(std::string("log:") + m);
+            s->logThreads.push_back(std::this_thread::get_id());
+        }
         if (s->throwing) throw std::runtime_error("log");
     }
     static void onError(void* u, const char* m)
@@ -368,7 +374,11 @@ struct Seen
     static void onProgress(void* u, int32_t p)
     {
         Seen* s = self(u);
-        { std::lock_guard<std::mutex> l(s->mutex); s->events.push_back("progress:" + std::to_string(p)); s->progressThreads.insert(std::this_thread::get_id()); }
+        {
+            std::lock_guard<std::mutex> l(s->mutex);
+            s->events.push_back("progress:" + std::to_string(p));
+            s->progressThreads.insert(std::this_thread::get_id());
+        }
         if (s->throwing) throw std::runtime_error("progress");
     }
     static void onStream(void* u, tmdq_stream_result* r)
@@ -535,7 +545,8 @@ private:
 /// A file's bytes, or a marker that cannot be confused with any file's when it cannot be read.
 inline std::string slurp(const std::string& path)
 {
-    return fs::exists(textfile::pathFromUtf8(path)) ? readBytes(textfile::pathFromUtf8(path)) : std::string("<unreadable>");
+    return fs::exists(textfile::pathFromUtf8(path)) ? readBytes(textfile::pathFromUtf8(path))
+                                                    : std::string("<unreadable>");
 }
 
 inline std::string writeFile(const std::string& path, const std::string& bytes)
@@ -548,7 +559,8 @@ inline std::string writeFile(const std::string& path, const std::string& bytes)
 inline std::string describeSyncFile(const FrameSyncFile& f)
 {
     // An absent optional reads as 0 beside a "has" flag of 0, which is what the ABI promises.
-    return std::format("pattern=[{}] mask=[{}] has_bits={} bits={} legacy={} inverted={} has_randomized={} randomized={}",
+    return std::format("pattern=[{}] mask=[{}] has_bits={} bits={} legacy={} inverted={} has_randomized={} "
+                       "randomized={}",
                        f.pattern, f.mask, f.bitsPerFrame.has_value() ? 1 : 0, f.bitsPerFrame.value_or(0),
                        f.bitsFromLegacyKey ? 1 : 0, f.inverted ? 1 : 0, f.randomized.has_value() ? 1 : 0,
                        f.randomized.value_or(false) ? 1 : 0);
@@ -560,7 +572,8 @@ inline std::string describeSyncFile(const tmdq_frame_sync_file* file)
     i.struct_size = sizeof(i);
     if (tmdq_frame_sync_file_info_get(file, &i) != TMDQ_OK)
         return "info failed";
-    return std::format("pattern=[{}] mask=[{}] has_bits={} bits={} legacy={} inverted={} has_randomized={} randomized={}",
+    return std::format("pattern=[{}] mask=[{}] has_bits={} bits={} legacy={} inverted={} has_randomized={} "
+                       "randomized={}",
                        i.pattern_utf8, i.mask_utf8, i.has_bits_per_frame, i.bits_per_frame, i.bits_from_legacy_key,
                        i.inverted, i.has_randomized, i.randomized);
 }
@@ -594,8 +607,12 @@ inline std::string csvDifferences(const tmdq_csv* csv, const CsvParseResult& wan
         if (s.source_id != w.sourceId) diff << at + "source";
         if (s.y_min != w.yMin) diff << at + "ymin";
         if (s.y_max != w.yMax) diff << at + "ymax";
-        if (std::size_t(s.point_count) != w.xValues.size() || !sameDoubles(s.x_values, std::size_t(s.point_count), w.xValues)) diff << at + "x";
-        if (std::size_t(s.point_count) != w.yValues.size() || !sameDoubles(s.y_values, std::size_t(s.point_count), w.yValues)) diff << at + "y";
+        if (std::size_t(s.point_count) != w.xValues.size() ||
+            !sameDoubles(s.x_values, std::size_t(s.point_count), w.xValues))
+            diff << at + "x";
+        if (std::size_t(s.point_count) != w.yValues.size() ||
+            !sameDoubles(s.y_values, std::size_t(s.point_count), w.yValues))
+            diff << at + "y";
     }
     return diff.join(", ");
 }
@@ -662,11 +679,12 @@ inline tmdq_stream_result* makeResult(const ProcessedStreamData& data)
 inline ProcessedStreamData randomStream(std::mt19937& rng)
 {
     static const char* const labels[] = { "A", "Ch 13", "R\xC3\xA9""cepteur", "", "Prn 15 5M", "same" };
-    static const char* const names[] = { "L_RCVR1", "R_RCVR1", "C_RCVR1", "L_RCVR2", "X_RCVR2_RCVR3", "_RCVR5", "L_RCVR",
-                                         "L_RCVRx", "L_RCVR 7", "L_RCVR+4", "L_RCVR-2", "L_RCVR0", "L_RCVR+-3",
-                                         "L_RCVR2147483647", "L_RCVR2147483648", "L_RCVR99999999999" };
+    static const char* const names[] = { "L_RCVR1", "R_RCVR1", "C_RCVR1", "L_RCVR2", "X_RCVR2_RCVR3", "_RCVR5",
+                                         "L_RCVR", "L_RCVRx", "L_RCVR 7", "L_RCVR+4", "L_RCVR-2", "L_RCVR0",
+                                         "L_RCVR+-3", "L_RCVR2147483647", "L_RCVR2147483648", "L_RCVR99999999999" };
     static const double specials[] = { 0.0, -0.0, 1.0, -80.5, 99.9, 1e300,
-                                       std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity() };
+                                       std::numeric_limits<double>::quiet_NaN(),
+                                       std::numeric_limits<double>::infinity() };
     ProcessedStreamData d;
     d.streamLabel = labels[rng() % 6];
     d.pcmChannelId = int(rng() % 40);
@@ -777,7 +795,8 @@ inline std::string differences(tmdq_stream_result* r, const ProcessedStreamData&
     const std::size_t n = static_cast<std::size_t>(info.sample_count);
     if (!sameDoubles(info.times_sec, n, want.timesSec)) diff << "times";
     if (!sameDoubles(info.lock_percent, want.lockPercent.empty() ? 0 : n, want.lockPercent)) diff << "lock";
-    if (!sameDoubles(info.missed_frames, want.accumulatedMissedFrames.empty() ? 0 : n, want.accumulatedMissedFrames)) diff << "missed";
+    if (!sameDoubles(info.missed_frames, want.accumulatedMissedFrames.empty() ? 0 : n, want.accumulatedMissedFrames))
+        diff << "missed";
     if (static_cast<std::size_t>(info.channel_count) != want.channels.size())
     {
         diff << "channel count";
@@ -969,7 +988,8 @@ inline std::string calibrationDifferences(const tmdq_calibration* cal, const Dir
                     ch.points[p].true_db != r.profile.points[std::size_t(p)].trueDb)
                     diff << at + "point " + std::to_string(p);
         if (std::size_t(ch.plateau_level_count) != r.plateauLevels.size() ||
-            !sameDoubles(ch.plateau_levels, std::size_t(ch.plateau_level_count), r.plateauLevels)) diff << at + "levels";
+            !sameDoubles(ch.plateau_levels, std::size_t(ch.plateau_level_count), r.plateauLevels))
+            diff << at + "levels";
         if (std::size_t(ch.unresolved_count) != r.unresolvedDb.size() ||
             !sameDoubles(ch.unresolved_db, std::size_t(ch.unresolved_count), r.unresolvedDb)) diff << at + "unresolved";
     }

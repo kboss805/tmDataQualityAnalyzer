@@ -12,8 +12,9 @@ namespace TmDq.App;
 /// <summary>
 /// What the command line asks of the application at start. A recording path opens that recording, as a file
 /// association will. With TMDQ_SMOKE_REPORT set as well, the application writes one line saying how the recording
-/// went to that file and exits (0 when the stream was processed, 1 when not, 2 when the report could not be written): the installer's clean-machine test
-/// uses it to prove the whole path, native core included, on a machine that has never seen the app.
+/// went to that file and exits (0 when the stream was processed, 1 when not, 2 when the report could not be
+/// written): the installer's clean-machine test uses it to prove the whole path, native core included, on a machine
+/// that has never seen the app.
 /// </summary>
 public static class Startup
 {
@@ -28,8 +29,8 @@ public static class Startup
         return null;
     }
 
-    /// <summary>Opens the file the command line named, by its suffix as Recent Files and a drop open one: an exported CSV is
-    /// imported, anything else opened as a recording.</summary>
+    /// <summary>Opens the file the command line named, by its suffix as Recent Files and a drop open one: an exported
+    /// CSV is imported, anything else opened as a recording.</summary>
     public static Task OpenAsync(MainWindowViewModel vm, string path) => vm.OpenPathAsync(path);
 
     /// <summary>The report file to write, or null when the variable is unset.</summary>
@@ -43,7 +44,9 @@ public static class Startup
     /// <summary>"ok samples=N mean=M.MMM channel=C | status" when a lock series was plotted, else "failed | status".
     /// The channel is the stream's PCM channel id.</summary>
     public static string SmokeReport(MainWindowViewModel vm) => FirstLockSeries(vm.Plot) is { } s
-        ? FormattableString.Invariant($"ok samples={s.Y.Length} mean={(s.Y.Length == 0 ? 0 : s.Y.Average()):F3} channel={s.StreamOrder} | {vm.Status}")
+        ? FormattableString.Invariant(
+            $"ok samples={s.Y.Length} mean={(s.Y.Length == 0
+                                                ? 0 : s.Y.Average()):F3} channel={s.StreamOrder} | {vm.Status}")
         : "failed | " + vm.Status;
 
     public static void WriteSmokeReport(string path, MainWindowViewModel vm) =>
@@ -63,7 +66,8 @@ public static class Startup
         {
             WriteSmokeReport(reportPath, vm);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
+                                      or NotSupportedException)
         {
             return ExitNoReport;
         }

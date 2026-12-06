@@ -1,5 +1,5 @@
-// The shape of the C ABI's contract: the layout of every struct, the version and the revision, how a struct from a newer or
-// older host is read, and the file functions (src/core/abi/tmdq_core.cpp and abi_file.cpp).
+// The shape of the C ABI's contract: the layout of every struct, the version and the revision, how a struct from a
+// newer or older host is read, and the file functions (src/core/abi/tmdq_core.cpp and abi_file.cpp).
 
 #include "test_abi_support.h"
 
@@ -311,7 +311,8 @@ TEST_CASE("Abi: the struct layouts are pinned")
 TEST_CASE("Abi: the version and revision are reported")
 {
     CHECK(tmdq_abi_version() == 2);
-    CHECK(tmdq_abi_revision() == 4);   // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array log
+    // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array log
+    CHECK(tmdq_abi_revision() == 4);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);

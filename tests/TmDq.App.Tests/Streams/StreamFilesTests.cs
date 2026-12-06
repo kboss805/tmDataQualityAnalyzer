@@ -51,7 +51,10 @@ public sealed class StreamFilesTests : IDisposable
         Assert.Equal(StreamFiles.StepCalFolder, Name("kRcvrCalsDirName"));
         // The frame-sync folder is the app's alone (the core is handed a pattern file's contents), so what holds it is
         // the shipped tree.
-        foreach (string folder in new[] { StreamFiles.FrameSyncFolder, StreamFiles.ReceiverParamsFolder, StreamFiles.StepCalFolder })
+        foreach (string folder in new[]
+                 {
+                     StreamFiles.FrameSyncFolder, StreamFiles.ReceiverParamsFolder, StreamFiles.StepCalFolder
+                 })
             Assert.True(Directory.Exists(Path.Combine(Repo.Root, StreamFiles.SettingsFolder, folder)), folder);
     }
 
@@ -86,7 +89,8 @@ public sealed class StreamFilesTests : IDisposable
     [Fact]
     public void TheReceiverSnrDefaultsFileIsReadFieldByField()
     {
-        string root = AppRootWith("[Frame]\nFrameSync = \"abcd1234\"\nFrameSyncMask = \"ffff0000\"\nBitsPerFrame = 1600\nRandomized = true\nInverted = true\n");
+        string root = AppRootWith("[Frame]\nFrameSync = \"abcd1234\"\nFrameSyncMask = \"ffff0000\"\n" +
+                                  "BitsPerFrame = 1600\nRandomized = true\nInverted = true\n");
         Assert.Equal(("ABCD1234", "FFFF0000", 1600), StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo, root));
     }
 
@@ -94,20 +98,23 @@ public sealed class StreamFilesTests : IDisposable
     public void WhatTheReceiverSnrDefaultsFileDoesNotSayIsTheConstants()
     {
         Assert.Equal(("ABCD1234", "FFFFFFFF", 800),
-                     StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo, AppRootWith("[Frame]\nFrameSync = \"abcd1234\"\n")));
+                     StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo,
+                                                 AppRootWith("[Frame]\nFrameSync = \"abcd1234\"\n")));
     }
 
     [Fact]
     public void AFrameLengthFromTheOlderKeyIsNotADefault()
     {
         Assert.Equal(("FE6B2840", "FFFFFFFF", 800),
-                     StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo, AppRootWith("[Frame]\nWordsInMinorFrame = 64\n")));
+                     StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo,
+                                                 AppRootWith("[Frame]\nWordsInMinorFrame = 64\n")));
     }
 
     [Fact]
     public void NoReceiverSnrDefaultsFileIsTheConstants()
     {
-        Assert.Equal(("FE6B2840", "FFFFFFFF", 800), StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo, Path.Combine(_dir, "nowhere")));
+        Assert.Equal(("FE6B2840", "FFFFFFFF", 800),
+                     StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo, Path.Combine(_dir, "nowhere")));
         Assert.Equal(("FE6B2840", "FFFFFFFF", 800), StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo, null));
         Assert.Equal(("FE6B2840", "FFFFFFFF", 800), StreamDefaults.FrameSyncFor(StreamMode.ReceiverChannelInfo, ""));
     }
@@ -127,17 +134,24 @@ public sealed class StreamFilesTests : IDisposable
     [InlineData(false, true)]
     public void APatternFileRoundTripsTheFrameSyncAndBothFlags(bool inverted, bool randomized)
     {
-        StreamSetup saved = Row() with { SyncPattern = "FE6B2840", SyncMask = "FFFF0000", BitsInMinorFrame = 800, Inverted = inverted, Randomized = randomized };
+        StreamSetup saved = Row() with
+        {
+            SyncPattern = "FE6B2840", SyncMask = "FFFF0000", BitsInMinorFrame = 800, Inverted = inverted,
+            Randomized = randomized
+        };
         string path = StreamFiles.SaveFrameSync(saved, Path.Combine(_dir, "rcvr.toml"));
-        StreamSetup loaded = StreamFiles.LoadFrameSync(Row() with { Inverted = !inverted, Randomized = !randomized }, path);
+        StreamSetup loaded = StreamFiles.LoadFrameSync(Row() with { Inverted = !inverted, Randomized = !randomized },
+                                                       path);
         Assert.Equal(("FE6B2840", "FFFF0000", 800, inverted, randomized),
-                     (loaded.SyncPattern, loaded.SyncMask, loaded.BitsInMinorFrame, loaded.Inverted, loaded.Randomized));
+                     (loaded.SyncPattern, loaded.SyncMask, loaded.BitsInMinorFrame, loaded.Inverted,
+                      loaded.Randomized));
     }
 
     [Fact]
     public void APatternFileIsWrittenTrimmedAndUpperCased()
     {
-        string path = StreamFiles.SaveFrameSync(Row() with { SyncPattern = " fe6b2840 ", SyncMask = " ffff0000 " }, Path.Combine(_dir, "case.toml"));
+        string path = StreamFiles.SaveFrameSync(Row() with { SyncPattern = " fe6b2840 ", SyncMask = " ffff0000 " },
+                                                Path.Combine(_dir, "case.toml"));
         FrameSyncFileData written = FrameSyncFile.Read(path);   // as written: the reader does not fold case
         Assert.Equal(("FE6B2840", "FFFF0000"), (written.Pattern, written.Mask));
     }
@@ -167,9 +181,13 @@ public sealed class StreamFilesTests : IDisposable
     public void AnOlderPatternFileLeavesDerandomizeAloneAndClearsInvert()
     {
         string legacy = Write("legacy.toml", "[Frame]\nFrameSync = \"334AABBF\"\nBitsPerFrame = 32767\n");
-        StreamSetup shown = Row() with { SyncPattern = "FE6B2840", BitsInMinorFrame = 800, Randomized = true, Inverted = true };
+        StreamSetup shown = Row() with
+        {
+            SyncPattern = "FE6B2840", BitsInMinorFrame = 800, Randomized = true, Inverted = true
+        };
         StreamSetup loaded = StreamFiles.LoadFrameSync(shown, legacy);
-        Assert.Equal(("334AABBF", 32767, true, false), (loaded.SyncPattern, loaded.BitsInMinorFrame, loaded.Randomized, loaded.Inverted));
+        Assert.Equal(("334AABBF", 32767, true, false),
+                     (loaded.SyncPattern, loaded.BitsInMinorFrame, loaded.Randomized, loaded.Inverted));
     }
 
     [Fact]
@@ -183,15 +201,18 @@ public sealed class StreamFilesTests : IDisposable
     [Fact]
     public void AFrameLengthOutsideTheDialogsRangeIsHeldToIt()
     {
-        Assert.Equal(65536, StreamFiles.LoadFrameSync(Row(), Write("long.toml", "[Frame]\nBitsPerFrame = 100000\n")).BitsInMinorFrame);
-        Assert.Equal(64, StreamFiles.ApplyFrameSyncFile(Row(), new FrameSyncFileData("", "", 8, false, false, null)).BitsInMinorFrame);
+        Assert.Equal(65536, StreamFiles.LoadFrameSync(Row(), Write("long.toml", "[Frame]\nBitsPerFrame = 100000\n"))
+                                       .BitsInMinorFrame);
+        Assert.Equal(64, StreamFiles.ApplyFrameSyncFile(Row(), new FrameSyncFileData("", "", 8, false, false, null))
+                                    .BitsInMinorFrame);
     }
 
     [Fact]
     public void AMissingPatternFileClearsOnlyInvert()
     {
         StreamSetup shown = Row() with { SyncPattern = "FE6B2840", Inverted = true, Randomized = true };
-        Assert.Equal(shown with { Inverted = false }, StreamFiles.LoadFrameSync(shown, Path.Combine(_dir, "nowhere.toml")));
+        Assert.Equal(shown with { Inverted = false },
+                     StreamFiles.LoadFrameSync(shown, Path.Combine(_dir, "nowhere.toml")));
     }
 
     [Fact]
@@ -205,7 +226,8 @@ public sealed class StreamFilesTests : IDisposable
     [Fact]
     public void APatternFileThatCannotBeWrittenSaysSo()
     {
-        Assert.Throws<TmdqException>(() => StreamFiles.SaveFrameSync(Row(), Path.Combine(_dir, "no-such-folder", "x.toml")));
+        Assert.Throws<TmdqException>(
+            () => StreamFiles.SaveFrameSync(Row(), Path.Combine(_dir, "no-such-folder", "x.toml")));
     }
 
     // --- the receiver-parameters file ---
@@ -214,7 +236,11 @@ public sealed class StreamFilesTests : IDisposable
     public void LoadingReceiverParametersSetsWhatTheFileSaysAndMakesItTheWordMap()
     {
         string path = Write("rx.toml", "[Parameters]\nScale=33\n[Receivers]\nCount=9\n");
-        StreamSetup shown = Row() with { PolarityIndex = 1, SlopeIndex = 2, ScaleDdBPerV = 41.5, NumReceivers = 7, ReceiverChannels = 5, ReceiverParamsToml = "old.toml" };
+        StreamSetup shown = Row() with
+        {
+            PolarityIndex = 1, SlopeIndex = 2, ScaleDdBPerV = 41.5, NumReceivers = 7, ReceiverChannels = 5,
+            ReceiverParamsToml = "old.toml"
+        };
         StreamSetup loaded = StreamFiles.LoadReceiverParams(shown, path);
         Assert.Equal(shown with { ScaleDdBPerV = 33, NumReceivers = 9, ReceiverParamsToml = path }, loaded);
     }
@@ -236,7 +262,8 @@ public sealed class StreamFilesTests : IDisposable
         Assert.Equal(Path.Combine(_dir, "saved.toml"), path);
         Assert.Equal(StreamFiles.ReceiverParamsOf(row), ReceiverParamsFile.Read(path));
         // Loading what was saved gives the row back, now pointing at the file.
-        Assert.Equal(row with { ReceiverParamsToml = path }, StreamFiles.LoadReceiverParams(row with { ScaleDdBPerV = 1 }, path));
+        Assert.Equal(row with { ReceiverParamsToml = path },
+                     StreamFiles.LoadReceiverParams(row with { ScaleDdBPerV = 1 }, path));
     }
 
     [Fact]
@@ -244,11 +271,15 @@ public sealed class StreamFilesTests : IDisposable
     {
         // Two receivers on screen, but the row's file is RASA's twelve: the saved map is RASA's.
         string rasa = Path.Combine(Repo.Root, "settings", "receiver_params", "RASA.toml");
-        StreamSetup row = Row() with { BitsInMinorFrame = 800, NumReceivers = 2, ReceiverChannels = 3, ReceiverParamsToml = rasa };
+        StreamSetup row = Row() with
+        {
+            BitsInMinorFrame = 800, NumReceivers = 2, ReceiverChannels = 3, ReceiverParamsToml = rasa
+        };
         string text = File.ReadAllText(StreamFiles.SaveReceiverParams(row, Path.Combine(_dir, "rasa-map.toml")));
         Assert.Contains("[C_RCVR12]", text, StringComparison.Ordinal);
 
-        string own = File.ReadAllText(StreamFiles.SaveReceiverParams(row with { ReceiverParamsToml = "" }, Path.Combine(_dir, "own-map.toml")));
+        string own = File.ReadAllText(StreamFiles.SaveReceiverParams(row with { ReceiverParamsToml = "" },
+                                                                     Path.Combine(_dir, "own-map.toml")));
         Assert.Contains("[C_RCVR2]", own, StringComparison.Ordinal);
         Assert.DoesNotContain("RCVR3]", own, StringComparison.Ordinal);
     }
@@ -259,14 +290,16 @@ public sealed class StreamFilesTests : IDisposable
         // The default 16 x 3 map needs 48 words beyond the sync; a 160-bit frame has 10.
         StreamSetup row = Row() with { BitsInMinorFrame = 160 };
         Assert.Throws<TmdqException>(() => StreamFiles.SaveReceiverParams(row, Path.Combine(_dir, "short.toml")));
-        Assert.True(File.Exists(StreamFiles.SaveReceiverParams(row with { BitsInMinorFrame = 800 }, Path.Combine(_dir, "long.toml"))));
+        Assert.True(File.Exists(StreamFiles.SaveReceiverParams(row with { BitsInMinorFrame = 800 },
+                                                               Path.Combine(_dir, "long.toml"))));
     }
 
     [Fact]
     public void ReceiverParametersThatCannotBeWrittenSaySo()
     {
         StreamSetup row = Row() with { BitsInMinorFrame = 800 };
-        TmdqException e = Assert.Throws<TmdqException>(() => StreamFiles.SaveReceiverParams(row, Path.Combine(_dir, "no-such-folder", "x.toml")));
+        TmdqException e = Assert.Throws<TmdqException>(
+            () => StreamFiles.SaveReceiverParams(row, Path.Combine(_dir, "no-such-folder", "x.toml")));
         Assert.Contains("x.toml", e.Message, StringComparison.Ordinal);
     }
 

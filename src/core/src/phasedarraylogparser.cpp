@@ -73,7 +73,8 @@ int polarizationIndex(const std::string& text)
 
 } // namespace
 
-bool PhasedArrayLogParser::parseIsoUtc(std::string_view stamp, long long& out_days, int& out_day_of_year, double& out_seconds)
+bool PhasedArrayLogParser::parseIsoUtc(std::string_view stamp, long long& out_days, int& out_day_of_year,
+                                       double& out_seconds)
 {
     // "YYYY-MM-DDTHH:MM:SS" then an optional ".fff..." then "Z".
     constexpr std::size_t kShortest = 20;
@@ -136,7 +137,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
     std::vector<std::string_view> columns;
     splitKeepEmpty(header_line, ',', columns);
     if (columns.size() <= kLeadingColumns || textparse::trimmed(std::string(columns[0])) != "Time" ||
-        textparse::trimmed(std::string(columns[1])) != "Name" || textparse::trimmed(std::string(columns[2])) != "Polarity")
+        textparse::trimmed(std::string(columns[1])) != "Name" ||
+        textparse::trimmed(std::string(columns[2])) != "Polarity")
     {
         return result;
     }
@@ -151,7 +153,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         }
     }
 
-    // One block of three series per stream, made when a unit's first row is read, so a log of several units keeps them apart.
+    // One block of three series per stream, made when a unit's first row is read, so a log of several units keeps them
+    // apart.
     std::vector<std::string> unit_names;
     std::vector<std::vector<CsvSeries>> unit_series;   // [unit][stream * 3 + polarization]
 
@@ -190,7 +193,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
             result.baseDay = day_of_year;
             result.baseTimeOffset = seconds;
         }
-        const double elapsed = static_cast<double>(day - first_day) * TimeConstants::kSecondsPerDay + (seconds - first_seconds);
+        const double elapsed =
+            static_cast<double>(day - first_day) * TimeConstants::kSecondsPerDay + (seconds - first_seconds);
 
         const std::string unit = textparse::trimmed(std::string(fields[1]));
         std::size_t unit_index = 0;
@@ -231,7 +235,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         }
     }
 
-    // Names last, once it is known whether the log has more than one unit to tell apart; series with no sample are left out.
+    // Names last, once it is known whether the log has more than one unit to tell apart; series with no sample are
+    // left out.
     const bool several_units = unit_names.size() > 1;
     for (std::size_t u = 0; u < unit_series.size(); ++u)
     {
@@ -244,7 +249,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
                 {
                     continue;
                 }
-                s.name = (several_units ? unit_names[u] + " " : std::string()) + stream_names[j] + " " + kPolarizationLetters[p];
+                s.name = (several_units ? unit_names[u] + " " : std::string()) + stream_names[j] + " " +
+                         kPolarizationLetters[p];
                 result.series.push_back(std::move(s));
             }
         }

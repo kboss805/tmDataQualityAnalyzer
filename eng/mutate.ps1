@@ -122,13 +122,19 @@ if ($Parts -lt 1 -or $Part -lt 0 -or $Part -ge $Parts) { Fail 2 "-Part must be f
 # ---- the list -----------------------------------------------------------------------------------------------
 if (-not (Test-Path $List)) { Fail 2 "no list at $List" }
 $listPath = (Resolve-Path $List).Path
-try { $spec = Get-Content $listPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Fail 2 "$listPath is not JSON: $($_.Exception.Message)" }
+try { $spec = Get-Content $listPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+catch { Fail 2 "$listPath is not JSON: $($_.Exception.Message)" }
 $suite = [string]$spec.suite
-if (@('native', 'managed', 'app') -notcontains $suite) { Fail 2 "suite must be native, managed or app (the list says '$suite')" }
+if (@('native', 'managed', 'app') -notcontains $suite) {
+    Fail 2 "suite must be native, managed or app (the list says '$suite')"
+}
 $timeout = 420
 if ($spec.timeoutSeconds) { $timeout = [int]$spec.timeoutSeconds }
 
-function ConvertTo-StringArray($value) { if ($null -eq $value) { return @() } return @($value | ForEach-Object { [string]$_ }) }
+function ConvertTo-StringArray($value) {
+    if ($null -eq $value) { return @() }
+    return @($value | ForEach-Object { [string]$_ })
+}
 function ConvertTo-StringMap($value) {
     $map = [ordered]@{}
     if ($null -ne $value) { foreach ($p in $value.PSObject.Properties) { $map[$p.Name] = [string]$p.Value } }
@@ -146,7 +152,9 @@ foreach ($m in $mutants) {
     }
     if ($seen.ContainsKey($m.id)) { Fail 2 "two mutants are called $($m.id)" }
     $seen[$m.id] = $true
-    if ($m.expect -and @('caught', 'survived', 'compile') -notcontains $m.expect) { Fail 2 "$($m.id): expect must be caught, survived or compile" }
+    if ($m.expect -and @('caught', 'survived', 'compile') -notcontains $m.expect) {
+        Fail 2 "$($m.id): expect must be caught, survived or compile"
+    }
     if ($m.old -eq $m.new) { Fail 2 "$($m.id): old and new are the same" }
     if (-not (Test-Path (Join-Path $root $m.file))) { Fail 2 "$($m.id): no file $($m.file)" }
 }
@@ -168,18 +176,29 @@ function Say([string]$line) {
 }
 
 # ---- the tools ----------------------------------------------------------------------------------------------
-# msbuild from Visual Studio 2022, the pinned toolset (eng\common.ps1): a Visual Studio 2026 prompt is refused, not built in.
+# msbuild from Visual Studio 2022, the pinned toolset (eng\common.ps1): a Visual Studio 2026 prompt is refused, not
+# built in.
 try { Initialize-MsvcEnvironment $PSScriptRoot } catch { Fail 2 $_.Exception.Message }
 
 $outDir = Join-Path $root 'out\Release'
 $coreDll = Join-Path $outDir 'tmdq_core.dll'
 switch ($suite) {
-    'native'  { $testProject = Join-Path $root 'tests\core\tmdq_core_tests.vcxproj'; $testExe = Join-Path $outDir 'tmdq_core_tests.exe' }
-    'managed' { $testProject = Join-Path $root 'tests\TmDq.Core.Tests'; $testExe = Get-TestExePath $root 'TmDq.Core.Tests' 'Release' }
-    'app'     { $testProject = Join-Path $root 'tests\TmDq.App.Tests'; $testExe = Get-TestExePath $root 'TmDq.App.Tests' 'Release' }
+    'native'  {
+        $testProject = Join-Path $root 'tests\core\tmdq_core_tests.vcxproj'
+        $testExe = Join-Path $outDir 'tmdq_core_tests.exe'
+    }
+    'managed' {
+        $testProject = Join-Path $root 'tests\TmDq.Core.Tests'
+        $testExe = Get-TestExePath $root 'TmDq.Core.Tests' 'Release'
+    }
+    'app'     {
+        $testProject = Join-Path $root 'tests\TmDq.App.Tests'
+        $testExe = Get-TestExePath $root 'TmDq.App.Tests' 'Release'
+    }
 }
 # MSB3073 is a build step's tool failing (mt.exe, merging the manifest: c101008d), which is not the compiler's verdict.
-$lockPattern = 'LNK1104|LNK1168|LNK1201|C1041|C1090|MSB3021|MSB3026|MSB3027|MSB3073|c101008d|CS2012|being used by another process'
+$lockPattern = 'LNK1104|LNK1168|LNK1201|C1041|C1090|MSB3021|MSB3026|MSB3027|MSB3073|c101008d|CS2012|' +
+               'being used by another process'
 
 # Builds one thing, retrying while the failure is a file lock (antivirus, an exiting test process).
 function Invoke-Build([string]$what, [scriptblock]$command) {
@@ -188,7 +207,8 @@ function Invoke-Build([string]$what, [scriptblock]$command) {
         $log = & $command 2>&1 | Out-String
         if ($LASTEXITCODE -eq 0) { return @{ Ok = $true; Log = $log } }
         if ($log -notmatch $lockPattern) { break }
-        Get-ChildItem $outDir -Filter '*.pdb' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'tmdq_core_tests*' } |
+        Get-ChildItem $outDir -Filter '*.pdb' -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -like 'tmdq_core_tests*' } |
             Remove-Item -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds (3 * $attempt)
     }
@@ -203,17 +223,24 @@ function Invoke-SuiteBuild {
     if (Test-Path $testExe) { [IO.File]::Delete($testExe) }   # a stale exe must never pass for a fresh build
     $warnings = 0
     if ($suite -eq 'native') {
-        $b = Invoke-Build 'native tests' { & msbuild $testProject /t:Build /m /nologo /v:minimal /p:Configuration=Release /p:Platform=x64 }
+        $b = Invoke-Build 'native tests' {
+            & msbuild $testProject /t:Build /m /nologo /v:minimal /p:Configuration=Release /p:Platform=x64
+        }
         if (-not $b.Ok) { return $b }
         $warnings = ([regex]::Matches($b.Log, 'warning [A-Z]+\d+')).Count
     } else {
-        $dll = Invoke-Build 'tmdq_core.dll' { & msbuild (Join-Path $root 'src\core\tmdq_core.vcxproj') /t:Build /m /nologo /v:minimal /p:Configuration=Release /p:Platform=x64 }
+        $dll = Invoke-Build 'tmdq_core.dll' {
+            & msbuild (Join-Path $root 'src\core\tmdq_core.vcxproj') /t:Build /m /nologo /v:minimal `
+                /p:Configuration=Release /p:Platform=x64
+        }
         if (-not $dll.Ok) { return $dll }
         $warnings = ([regex]::Matches($dll.Log, 'warning [A-Z]+\d+')).Count
         $b = Invoke-Build (Split-Path $testProject -Leaf) { & dotnet build $testProject -c Release -nologo -v q }
         if (-not $b.Ok) { return $b }
     }
-    if (-not (Test-Path $testExe)) { return @{ Ok = $false; Locked = $false; Detail = "the build reported success but wrote no $testExe" } }
+    if (-not (Test-Path $testExe)) {
+        return @{ Ok = $false; Locked = $false; Detail = "the build reported success but wrote no $testExe" }
+    }
     return @{ Ok = $true; Warnings = $warnings }
 }
 
@@ -225,8 +252,11 @@ function Get-Product([string]$file) {
         while ($dir.Length -gt $root.Length) {
             $proj = @(Get-ChildItem $dir -Filter '*.csproj' -ErrorAction SilentlyContinue)
             if ($proj.Count -gt 0) {
-                if ($proj[0].FullName -eq (Join-Path $testProject ((Split-Path $testProject -Leaf) + '.csproj'))) { return $testExe }
-                $name = [regex]::Match((Get-Content $proj[0].FullName -Raw), '<AssemblyName>\s*([^<]+?)\s*</AssemblyName>').Groups[1].Value
+                if ($proj[0].FullName -eq (Join-Path $testProject ((Split-Path $testProject -Leaf) + '.csproj'))) {
+                    return $testExe
+                }
+                $name = [regex]::Match((Get-Content $proj[0].FullName -Raw),
+                                       '<AssemblyName>\s*([^<]+?)\s*</AssemblyName>').Groups[1].Value
                 if (-not $name) { $name = $proj[0].BaseName }   # the app's assembly is tmDataQualityAnalyzer
                 return Join-Path (Split-Path $testExe) ($name + '.dll')
             }
@@ -234,9 +264,11 @@ function Get-Product([string]$file) {
         }
         return $testExe
     }
-    if ($file -match '^eng[\/]') { return '' }   # a script a test runs as a child process: read at run time, built into nothing
-    # Files a test only reads as text: the repository's scripts, installer script, documents and workflow, and the native
-    # tests' sources when the suite is a managed one (RepoFilesTests reads their case names). Nothing is built from them.
+    # A script a test runs as a child process: read at run time, built into nothing.
+    if ($file -match '^eng[\/]') { return '' }
+    # Files a test only reads as text: the repository's scripts, installer script, documents and workflow, and the
+    # native tests' sources when the suite is a managed one (RepoFilesTests reads their case names). Nothing is built
+    # from them.
     if ($file -match '^(deploy|docs|\.github|\.claude)[\/]') { return '' }
     if ($file -match '^tests[\/]core[\/]' -and $suite -ne 'native') { return '' }
     if ($suite -eq 'native') { return $testExe }
@@ -275,10 +307,13 @@ function Invoke-Suite([string[]]$arguments, $variables) {
     $p.WaitForExit()
     $text = $so.Result + "`n" + $se.Result
     if ($suite -eq 'native') {
-        $failed = @([regex]::Matches($text, '(?m)^TEST CASE:\s+(.*?)\s*$') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+        $failed = @([regex]::Matches($text, '(?m)^TEST CASE:\s+(.*?)\s*$') |
+                    ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
         $summary = [regex]::Match($text, 'test cases:\s*\d+\s*\|[^\r\n]*').Value
     } else {
-        $failed = @([regex]::Matches($text, '(?m)^\s*(\S.*?)\s*\[FAIL\]\s*$') | ForEach-Object { $_.Groups[1].Value -replace '^TmDq\.(App|Core)\.Tests\.', '' } | Select-Object -Unique)
+        $failed = @([regex]::Matches($text, '(?m)^\s*(\S.*?)\s*\[FAIL\]\s*$') |
+                    ForEach-Object { $_.Groups[1].Value -replace '^TmDq\.(App|Core)\.Tests\.', '' } |
+                    Select-Object -Unique)
         $summary = ([regex]::Matches($text, 'Total:[^\r\n]*') | Select-Object -Last 1).Value
     }
     # How many tests ran: a filter that matches none passes, and every mutant would "survive" it.
@@ -291,12 +326,15 @@ function Invoke-Suite([string[]]$arguments, $variables) {
 # ---- the pristine bytes -------------------------------------------------------------------------------------
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $pristine = @{}
-foreach ($f in @($mutants | ForEach-Object { $_.file } | Sort-Object -Unique)) { $pristine[$f] = [IO.File]::ReadAllBytes((Join-Path $root $f)) }
+foreach ($f in @($mutants | ForEach-Object { $_.file } | Sort-Object -Unique)) {
+    $pristine[$f] = [IO.File]::ReadAllBytes((Join-Path $root $f))
+}
 function Restore([string]$file) {
     $path = Join-Path $root $file
     $want = [Convert]::ToBase64String($pristine[$file])
     foreach ($try in 1..8) {
-        try { [IO.File]::WriteAllBytes($path, $pristine[$file]) } catch { Write-Verbose "restore attempt $try of $file failed: $($_.Exception.Message)" }
+        try { [IO.File]::WriteAllBytes($path, $pristine[$file]) }
+        catch { Write-Verbose "restore attempt $try of $file failed: $($_.Exception.Message)" }
         if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) -eq $want) { return $true }
         Start-Sleep -Seconds 2
     }
@@ -311,7 +349,8 @@ if (-not $NoBaseline) {
     if ($b.Warnings -gt 0) { Say "BASELINE NOT GREEN: $($b.Warnings) compiler warning(s)"; exit 3 }
     $r = Invoke-Suite $listArgs $listEnv
     if ($r.Hung -or $r.Exit -ne 0) {
-        Say ("BASELINE NOT GREEN: exit {0}, {1} {2}" -f $r.Exit, $r.Summary, (($r.Failed | Select-Object -First 3) -join ', '))
+        Say ("BASELINE NOT GREEN: exit {0}, {1} {2}" -f
+             $r.Exit, $r.Summary, (($r.Failed | Select-Object -First 3) -join ', '))
         exit 3
     }
     if ($r.Ran -eq 0) { Say "BASELINE NOT GREEN: no test ran ($($r.Summary)); check the list's args"; exit 3 }
@@ -341,7 +380,8 @@ foreach ($m in $mutants) {
             $stamp = (Get-Item $path).LastWriteTimeUtc
             $b = Invoke-SuiteBuild
             if (-not $b.Ok) {
-                if ($b.Locked) { $verdict = 'LOCKED'; $detail = $b.Detail } else { $verdict = 'COMPILE'; $detail = $b.Detail }
+                if ($b.Locked) { $verdict = 'LOCKED'; $detail = $b.Detail }
+                else { $verdict = 'COMPILE'; $detail = $b.Detail }
             } else {
                 $product = Get-Product $m.file
                 if ($product -and (-not (Test-Path $product) -or (Get-Item $product).LastWriteTimeUtc -le $stamp)) {
@@ -357,14 +397,22 @@ foreach ($m in $mutants) {
                     if ($r.Hung) { $verdict = 'CAUGHT'; $detail = "by a hang ($($r.Summary))" }
                     elseif ($r.Exit -ne 0) {
                         $verdict = 'CAUGHT'
-                        if ($r.Failed.Count -gt 0) { $detail = (($r.Failed | Select-Object -First 3) -join ', ') + $(if ($r.Failed.Count -gt 3) { ", +$($r.Failed.Count - 3) more" } else { '' }) }
+                        if ($r.Failed.Count -gt 0) {
+                            $detail = (($r.Failed | Select-Object -First 3) -join ', ') +
+                                      $(if ($r.Failed.Count -gt 3) { ", +$($r.Failed.Count - 3) more" } else { '' })
+                        }
                         else { $detail = "exit $($r.Exit), no failing test named (a crash?)" }
-                    } elseif ($r.Ran -eq 0) { $verdict = 'NO-TESTS'; $detail = "no test ran ($($r.Summary)); check the mutant's args" }
+                    } elseif ($r.Ran -eq 0) {
+                        $verdict = 'NO-TESTS'
+                        $detail = "no test ran ($($r.Summary)); check the mutant's args"
+                    }
                     else { $verdict = 'SURVIVED'; $detail = $r.Summary }
                 }
             }
         } finally {
-            if (-not (Restore $m.file)) { Say "RESTORE FAILED after $($m.id): $($m.file) is still mutated. Stopping."; exit 4 }
+            if (-not (Restore $m.file)) {
+                Say "RESTORE FAILED after $($m.id): $($m.file) is still mutated. Stopping."; exit 4
+            }
         }
     }
     switch ($verdict) {
@@ -375,14 +423,16 @@ foreach ($m in $mutants) {
     }
     $mark = ''
     if ($m.expect) {
-        if ($verdict.ToLower() -eq $m.expect) { $mark = '' } else { $mark = "  << expected $($m.expect)"; $unmet += $m.id }
+        if ($verdict.ToLower() -eq $m.expect) { $mark = '' }
+        else { $mark = "  << expected $($m.expect)"; $unmet += $m.id }
     }
     Say ("{0,-6} {1,-9} {2}{3}" -f $m.id, $verdict, $detail, $mark)
 }
 
 # ---- the end ------------------------------------------------------------------------------------------------
 foreach ($f in $pristine.Keys) {
-    if ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root $f))) -ne [Convert]::ToBase64String($pristine[$f])) {
+    if ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root $f))) -ne
+        [Convert]::ToBase64String($pristine[$f])) {
         Say "!! $f differs from its pristine bytes"; exit 4
     }
 }
@@ -393,7 +443,8 @@ if ($applied -gt 0) { $closing = Invoke-SuiteBuild }
 Say ''
 Say ((($counts.Keys | ForEach-Object { "$_ $($counts[$_])" }) -join ', ') + ", of $($mutants.Count)")
 if ($closing -and -not $closing.Ok) {
-    Say "!! the closing build from the restored sources failed, so the tree still holds a mutant's binaries: $($closing.Detail)"
+    Say ("!! the closing build from the restored sources failed, so the tree still holds a mutant's binaries: " +
+         $closing.Detail)
     exit 4
 }
 if ($unmet.Count -gt 0) { Say ("expectations not met: " + ($unmet -join ', ')); exit 5 }

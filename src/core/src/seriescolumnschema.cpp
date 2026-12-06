@@ -15,8 +15,8 @@
 namespace
 {
     // The SNR column format is "<pcmChannelId> - <streamLabel> <channelName>", and
-    // the receiver number lives in the channel name as "_RCVR<N>" (read by receivernames::receiverNumberInName). These separators
-    // are the single source of truth for both formatting and parsing below.
+    // the receiver number lives in the channel name as "_RCVR<N>" (read by receivernames::receiverNumberInName). These
+    // separators are the single source of truth for both formatting and parsing below.
     constexpr std::string_view kIdLabelSep      = " - ";   // between "<id>" and "<streamLabel>"
     constexpr char             kLabelChannelSep = ' ';     // between "<streamLabel>" and "<channelName>"
 

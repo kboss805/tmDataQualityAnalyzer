@@ -7,7 +7,8 @@ namespace TmDq.App.Services;
 public interface ISettingsFilePicker
 {
     /// <summary>The chosen file's local path, or null if the user canceled.</summary>
-    /// <param name="folder">Where the dialog starts; null or a folder that does not exist leaves it to the platform.</param>
+    /// <param name="folder">Where the dialog starts; null or a folder that does not exist leaves it to the
+    /// platform.</param>
     Task<string?> OpenAsync(string title, string? folder);
 
     /// <summary>The path the user chose to save to, or null if they canceled.</summary>

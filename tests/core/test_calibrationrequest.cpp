@@ -206,8 +206,8 @@ TEST_CASE("CalibrationRequest: a sync pattern or mask that cannot be read is ref
 
 TEST_CASE("CalibrationRequest: a frame shorter than the main run accepts is refused before anything opens")
 {
-    // The main run refuses Bits/Frame below 64 (buildStreamJob); the extraction must read the frames the same way, so it
-    // refuses them too, with the same words, rather than opening the recording to look for frames that cannot be.
+    // The main run refuses Bits/Frame below 64 (buildStreamJob); the extraction must read the frames the same way, so
+    // it refuses them too, with the same words, rather than opening the recording to look for frames that cannot be.
     const AppRoot root(false);
     CalibrationExtractor::Request req;
     std::string error;
@@ -352,15 +352,16 @@ TEST_CASE("CalibrationRequest: the whole request, field by field, for a typical 
     REQUIRE(buildCalibrationRequest(typicalSetup(), root.path(), req, error));
     const std::string params = req.receiverParamsToml.generic_string();
     CHECK(describe(req) ==
-          "cal=cal.ch10 time=1 pcm=26 pattern=fe6b2840 mask=ffffffff len=32 bits=800 rnd=false inv=false rate=0.80000000000000004 "
-          "swap=true params=" + params + " rcv=16 ch=3 steps=0,10,20 clip=1.5,2.5");
+          "cal=cal.ch10 time=1 pcm=26 pattern=fe6b2840 mask=ffffffff len=32 bits=800 rnd=false inv=false "
+          "rate=0.80000000000000004 swap=true params=" + params + " rcv=16 ch=3 steps=0,10,20 clip=1.5,2.5");
 }
 
 TEST_CASE("CalibrationRequest: the new code agrees with the old inline code over generated inputs")
 {
     const AppRoot withDefault(true);
     const AppRoot without(false);
-    const std::vector<std::string> patterns = { "FE6B2840", "", "zz", " FE6B ", "FFFFFFFFFFFFFFFFF", "-1", "0x1F", "+AB", "a345ca5c", "334AABBF" };
+    const std::vector<std::string> patterns = { "FE6B2840", "", "zz", " FE6B ", "FFFFFFFFFFFFFFFFF",
+                                                "-1", "0x1F", "+AB", "a345ca5c", "334AABBF" };
     const std::vector<std::string> masks = { "", "FFFF0000", "xyz", "0xFF", "FFFFFFFFFFFFFFFFF", "00000000", " F0 " };
     const std::vector<std::string> params = { "", "words.toml", "dir/other words.toml" };
     const std::vector<std::string> roots = { withDefault.path(), without.path(), std::string(), "Z:/nowhere" };

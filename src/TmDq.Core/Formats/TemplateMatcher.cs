@@ -12,7 +12,9 @@ public sealed record TemplateMatchResult(bool Ok, IReadOnlyList<int> Missing, IR
 /// <summary>Whether a recording has exactly the PCM channels a processing template was made for.</summary>
 public static unsafe class TemplateMatcher
 {
-    /// <summary>Compares two channel-id sets exactly: order and repeats do not matter, and two empty sets match.</summary>
+    /// <summary>
+    /// Compares two channel-id sets exactly: order and repeats do not matter, and two empty sets match.
+    /// </summary>
     public static TemplateMatchResult Match(IReadOnlyList<int> templateIds, IReadOnlyList<int> fileIds)
     {
         Library.RequireLoaded();

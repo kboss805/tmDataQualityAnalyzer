@@ -32,8 +32,10 @@ constexpr std::size_t kChannelMinimum            = sizeof(tmdq_calibration_chann
 
 // A profile's points are handed to the host as they lie in memory, so the two layouts have to be one.
 static_assert(sizeof(CalibrationPoint) == sizeof(tmdq_cal_point), "CalibrationPoint and tmdq_cal_point differ in size");
-static_assert(offsetof(CalibrationPoint, rawAvg) == offsetof(tmdq_cal_point, raw_avg), "raw_avg is not where rawAvg is");
-static_assert(offsetof(CalibrationPoint, trueDb) == offsetof(tmdq_cal_point, true_db), "true_db is not where trueDb is");
+static_assert(offsetof(CalibrationPoint, rawAvg) == offsetof(tmdq_cal_point, raw_avg),
+              "raw_avg is not where rawAvg is");
+static_assert(offsetof(CalibrationPoint, trueDb) == offsetof(tmdq_cal_point, true_db),
+              "true_db is not where trueDb is");
 
 // The core's CalibrationOutcome is numbered as the ABI's; a channel's outcome is handed over as that number.
 static_assert(static_cast<int>(CalibrationOutcome::Calibrated) == TMDQ_CAL_CALIBRATED);
@@ -218,7 +220,8 @@ void tmdq_calibration_wait(tmdq_calibration* calibration)
         // As tmdq_run_wait: refused from one of the extraction's own callbacks, with a last error.
         if (calibration->events && calibration->events->delivering())
         {
-            tmdq::setError("tmdq_calibration_wait was called from one of the extraction's own callbacks and did not wait");
+            tmdq::setError(
+                "tmdq_calibration_wait was called from one of the extraction's own callbacks and did not wait");
             return;
         }
         (void)tmdq::guarded("tmdq_calibration_wait", [&]() -> int32_t {
@@ -233,7 +236,8 @@ void tmdq_calibration_free(tmdq_calibration* calibration)
     // As tmdq_run_free: refused from one of the extraction's own callbacks, with a last error.
     if (calibration && calibration->events && calibration->events->delivering())
     {
-        tmdq::setError("tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction was not released");
+        tmdq::setError("tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction "
+                       "was not released");
         return;
     }
     delete calibration;

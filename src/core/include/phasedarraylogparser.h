@@ -28,12 +28,12 @@ public:
     static constexpr char kPolarizationLetters[3] = {'H', 'V', 'C'};
 
     /// Parses the log. @c success is false for an unreadable file, a header that is not the log's, or a file with no
-    /// parseable sample; @c skippedRows counts the data rows left out (too few columns, a time that is not ISO 8601 UTC,
-    /// or a polarization that is none of the three).
+    /// parseable sample; @c skippedRows counts the data rows left out (too few columns, a time that is not ISO 8601
+    /// UTC, or a polarization that is none of the three).
     static CsvParseResult parse(const std::filesystem::path& path);
 
-    /// A time `YYYY-MM-DDTHH:MM:SS[.fff]Z` as the number of days since 1970-01-01, the day of the year (1-based) and the
-    /// seconds into the day. False, leaving the outputs untouched, when it is not one or a field is out of range.
+    /// A time `YYYY-MM-DDTHH:MM:SS[.fff]Z` as the number of days since 1970-01-01, the day of the year (1-based) and
+    /// the seconds into the day. False, leaving the outputs untouched, when it is not one or a field is out of range.
     static bool parseIsoUtc(std::string_view stamp, long long& out_days, int& out_day_of_year, double& out_seconds);
 };
 

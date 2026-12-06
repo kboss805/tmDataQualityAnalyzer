@@ -65,9 +65,9 @@ public:
     /// An empty, valid document, ready for setValue() + save().
     TomlDocument() = default;
 
-    /// Parses @p path. On failure the document is !ok() and empty; the callers say what failed in their own words. A file
-    /// that parses but holds nothing is ok() with no keys - "unreadable" and "empty" are different answers, and callers
-    /// here distinguish them.
+    /// Parses @p path. On failure the document is !ok() and empty; the callers say what failed in their own words. A
+    /// file that parses but holds nothing is ok() with no keys - "unreadable" and "empty" are different answers, and
+    /// callers here distinguish them.
     static TomlDocument load(const std::filesystem::path& path);
 
     /// False only when the file could not be read at all.

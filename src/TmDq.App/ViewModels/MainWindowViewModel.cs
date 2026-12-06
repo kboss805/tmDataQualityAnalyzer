@@ -26,14 +26,16 @@ namespace TmDq.App.ViewModels;
 /// (plan step 4.2).
 /// <para>Three jobs are done by types of their own, reached through this one's members: what the shell remembers
 /// (<see cref="ShellPreferences"/>), Export (<see cref="SessionExport"/>) and Apply Template's batch
-/// (<see cref="BatchRunner"/>). What it reaches outside itself is handed in as one <see cref="MainWindowServices"/>.</para>
+/// (<see cref="BatchRunner"/>). What it reaches outside itself is handed in as one
+/// <see cref="MainWindowServices"/>.</para>
 /// </summary>
 public sealed class MainWindowViewModel : ObservableObject, IRunHost
 {
     /// <summary>Recent Files with nothing in it.</summary>
     public const string NoRecentFiles = "(No recent files)";
 
-    /// <summary>What the status line and the log begin with when tmdq_core.dll is missing or is not the one this build was made for.</summary>
+    /// <summary>What the status line and the log begin with when tmdq_core.dll is missing or is not the one this build
+    /// was made for.</summary>
     public const string CoreNotLoaded = "The processing core could not be loaded: ";
 
     private readonly IRecordingPicker? _picker;
@@ -49,8 +51,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     private readonly BatchRunner _batch;
     private readonly string _appRoot;
     private readonly List<ProcessedSource> _sources = new();
-    // The recording the last run read, which a "does not overlap" warning names: set where every run goes (RunWithDialogAsync),
-    // Open and a batch alike, so no caller has to remember it.
+    // The recording the last run read, which a "does not overlap" warning names: set where every run goes
+    // (RunWithDialogAsync), Open and a batch alike, so no caller has to remember it.
     private string _lastRunFile = string.Empty;
     private List<MenuChoice>? _recentMenu;
     private string _status = "Open a Chapter 10 recording.";
@@ -78,8 +80,11 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         OpenCommand = new AsyncRelayCommand(OpenAsync, () => !IsBusy && _picker is not null);
         ImportCsvCommand = new AsyncRelayCommand(PickAndImportAsync, () => !IsBusy && _files is not null);
         ExportCommand = new AsyncRelayCommand(ExportAsync, () => !IsBusy && Plot.HasData && _exportDialog is not null);
-        SaveTemplateCommand = new AsyncRelayCommand(SaveTemplateAsync, () => !IsBusy && _sources.Count > 0 && _templateFiles is not null);
-        ApplyTemplateCommand = new AsyncRelayCommand(ApplyTemplateAsync, () => !IsBusy && _templateFiles is not null && _templateDialogs is not null);
+        SaveTemplateCommand = new AsyncRelayCommand(SaveTemplateAsync,
+                                                    () => !IsBusy && _sources.Count > 0 && _templateFiles is not null);
+        ApplyTemplateCommand = new AsyncRelayCommand(ApplyTemplateAsync,
+                                                     () => !IsBusy && _templateFiles is not null &&
+                                                           _templateDialogs is not null);
         OpenRecentCommand = new AsyncRelayCommand<string>(p => OpenPathAsync(p!), p => !IsBusy && p is not null);
         // Help is there while a run goes on, as v2.x's was: it touches nothing a run uses.
         OpenManualCommand = new AsyncRelayCommand(() => _help!.OpenManualAsync(), () => _help is not null);
@@ -108,8 +113,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         // A batch's recordings share one time axis; one that does not overlap the rest is said so, in v2.14.2's
         // words.
         Plot.NonOverlappingSource += (_, _) => Log.Warning(
-            "The most recently added source's recording time ('" + _lastRunFile + "') does not overlap the data already loaded. " +
-            PlotViewModel.GapNotice);
+            "The most recently added source's recording time ('" + _lastRunFile +
+            "') does not overlap the data already loaded. " + PlotViewModel.GapNotice);
         Plot.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PlotViewModel.HasData)) ExportCommand.NotifyCanExecuteChanged();
@@ -134,7 +139,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     private List<MenuChoice> MakeRecentMenu()
     {
         if (RecentFiles.Count == 0) return new List<MenuChoice> { new(NoRecentFiles) { IsEnabled = false } };
-        var menu = RecentFiles.Select(path => new MenuChoice(Path.GetFileName(path), OpenRecentCommand, path) { Tip = path }).ToList();
+        var menu = RecentFiles
+            .Select(path => new MenuChoice(Path.GetFileName(path), OpenRecentCommand, path) { Tip = path }).ToList();
         menu.Add(MenuChoice.Separator());
         menu.Add(new MenuChoice("Clear Recent Files", ClearRecentFilesCommand));
         return menu;
@@ -144,7 +150,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// Opens <paramref name="path"/> by its suffix, as v2.x did for Recent Files and a drop: an
     /// exported CSV is imported, anything else opened as a recording. Ignored while busy, as both are.
     /// </summary>
-    public Task OpenPathAsync(string path) => Models.Settings.RecentFiles.IsCsv(path) ? ImportCsvAsync(path) : LoadAsync(path);
+    public Task OpenPathAsync(string path) =>
+        Models.Settings.RecentFiles.IsCsv(path) ? ImportCsvAsync(path) : LoadAsync(path);
 
     /// <summary>The dark theme (v2.x's default too) or the light one (US9.0); the choice is remembered.</summary>
     public bool IsDarkTheme
@@ -153,7 +160,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         set => _shell.IsDarkTheme = value;
     }
 
-    /// <summary>The light theme, as the Settings menu's Light Theme entry shows it: checked when it is the one in use.</summary>
+    /// <summary>The light theme, as the Settings menu's Light Theme entry shows it: checked when it is the one in
+    /// use.</summary>
     public bool IsLightTheme => _shell.IsLightTheme;
 
     public IRelayCommand UseLightThemeCommand => _shell.UseLightThemeCommand;
@@ -169,7 +177,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     public IRelayCommand ToggleSidebarCommand => _shell.ToggleSidebarCommand;
 
-    [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound from the window's XAML, which binds to an instance.")]
+    [SuppressMessage("Performance", "CA1822:Mark members as static",
+        Justification = "Bound from the window's XAML, which binds to an instance.")]
     public string Title => AppInfo.Title;
 
     /// <summary>The log sidebar's contents.</summary>
@@ -178,18 +187,18 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// <summary>What the chart draws: every stream processed, on one time axis.</summary>
     public PlotViewModel Plot { get; } = new();
 
-    /// <summary>One short line saying what happened last, in plain words, for the status bar under the log and the chart:
-    /// what is being done ("Processing x.ch10..."), what finished ("Finished processing x.ch10: 3 streams."), or what
-    /// went wrong. The log keeps the detail (every path, every stream); this is the sentence that is still there with the
-    /// log hidden.</summary>
+    /// <summary>One short line saying what happened last, in plain words, for the status bar under the log and the
+    /// chart: what is being done ("Processing x.ch10..."), what finished ("Finished processing x.ch10: 3 streams."),
+    /// or what went wrong. The log keeps the detail (every path, every stream); this is the sentence that is still
+    /// there with the log hidden.</summary>
     public string Status
     {
         get => _status;
         private set => SetProperty(ref _status, value);
     }
 
-    /// <summary>How <see cref="Status"/> went: a success, a warning (done, with something left out) or an error draw a mark
-    /// and a color in the status bar; information (what is under way, the first prompt) does not.</summary>
+    /// <summary>How <see cref="Status"/> went: a success, a warning (done, with something left out) or an error draw a
+    /// mark and a color in the status bar; information (what is under way, the first prompt) does not.</summary>
     public LogLevel StatusLevel
     {
         get => _statusLevel;
@@ -224,15 +233,17 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    /// <summary>The recordings processed this session and still on the plot, as a template is captured from them; Open appends, a batch replaces them. No view
-    /// reads it: it is kept public as the tests' only window onto what Save Template would capture (a source's id and path
-    /// are not written into the template), as audit D8 decided.</summary>
+    /// <summary>The recordings processed this session and still on the plot, as a template is captured from them; Open
+    /// appends, a batch replaces them. No view reads it: it is kept public as the tests' only window onto what Save
+    /// Template would capture (a source's id and path are not written into the template), as audit D8
+    /// decided.</summary>
     public IReadOnlyList<ProcessedSource> Sources => _sources;
 
     /// <summary>Save as Template: one processed recording's rows and its series' looks, to a file (US1.1).</summary>
     public IAsyncRelayCommand SaveTemplateCommand { get; }
 
-    /// <summary>Process Multiple Files: a template run over recordings chosen together, one after another (US1.1).</summary>
+    /// <summary>Process Multiple Files: a template run over recordings chosen together, one after another
+    /// (US1.1).</summary>
     public IAsyncRelayCommand ApplyTemplateCommand { get; }
 
     // Only ever while busy: Save as Template is told when the work ends.
@@ -242,10 +253,11 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         _sources.AddRange(sources);
     }
 
-    /// <summary>The folder <paramref name="dialog"/> starts in: each file dialog where it was last used, each its own and
-    /// remembered between sessions, so that using one never moves where another starts. A dialog not used yet starts where
-    /// the one it follows was (Export where Open was, else Import CSV; the batch's recordings where its template was, its
-    /// output folder where its recordings were), else in the one folder the dialogs shared before each kept its own.</summary>
+    /// <summary>The folder <paramref name="dialog"/> starts in: each file dialog where it was last used, each its own
+    /// and remembered between sessions, so that using one never moves where another starts. A dialog not used yet
+    /// starts where the one it follows was (Export where Open was, else Import CSV; the batch's recordings where its
+    /// template was, its output folder where its recordings were), else in the one folder the dialogs shared before
+    /// each kept its own.</summary>
     public string? FolderFor(FileDialog dialog) => _shell.FolderFor(dialog, dialog switch
     {
         FileDialog.Export => new[] { FileDialog.Open, FileDialog.ImportCsv },
@@ -254,7 +266,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         _ => Array.Empty<FileDialog>(),
     });
 
-    /// <summary>The folder of <paramref name="path"/> (a file) is where <paramref name="dialog"/> starts from now on.</summary>
+    /// <summary>The folder of <paramref name="path"/> (a file) is where <paramref name="dialog"/> starts from now
+    /// on.</summary>
     private void RememberFolderOf(FileDialog dialog, string path) =>
         _shell.Remember(dialog, Path.GetDirectoryName(Path.GetFullPath(path))!);
 
@@ -274,14 +287,15 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     public IAsyncRelayCommand ExportCommand { get; }
 
     private static readonly CompositeFormat NotARecognizedCsv = CompositeFormat.Parse(
-        "ERROR: '{0}' is not a recognized CSV: neither an export of this application (a 'Time (DOY:HH:MM:SS.mmm)' column) nor an " +
-        "AV Phased Array Antenna log (the header 'Time, Name, Polarity, Stream 1, ...'), with data rows. Nothing was imported.");
+        "ERROR: '{0}' is not a recognized CSV: neither an export of this application " +
+        "(a 'Time (DOY:HH:MM:SS.mmm)' column) nor an AV Phased Array Antenna log " +
+        "(the header 'Time, Name, Polarity, Stream 1, ...'), with data rows. Nothing was imported.");
 
     private static readonly CompositeFormat CsvNotReadable = CompositeFormat.Parse(
         "ERROR: '{0}' could not be read: {1} Nothing was imported.");
 
-    /// <summary>Why a file cannot be read (it is not there, or another program holds it), or null if it can: so that a stale Recent
-    /// Files entry or a file open elsewhere is not reported as a CSV of the wrong layout.</summary>
+    /// <summary>Why a file cannot be read (it is not there, or another program holds it), or null if it can: so that a
+    /// stale Recent Files entry or a file open elsewhere is not reported as a CSV of the wrong layout.</summary>
     private static string? UnreadableBecause(string path)
     {
         try
@@ -312,11 +326,11 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     }
 
     /// <summary>
-    /// Shows a CSV, an export of this application (US6.3) or an AV phased array antenna's log (US10.0), told apart by the file and
-    /// not asked: the file read off the UI thread with "Loading..." over the chart. A file that is neither is an error, and nothing is
-    /// shown. Into an empty plot it is shown with the plot titled with its name; into a plot that shows anything it is added, as a
-    /// recording of its own named for the file, the title and everything shown left as they were, so that imports stack. Ignored
-    /// while busy.
+    /// Shows a CSV, an export of this application (US6.3) or an AV phased array antenna's log (US10.0), told apart by
+    /// the file and not asked: the file read off the UI thread with "Loading..." over the chart. A file that is neither
+    /// is an error, and nothing is shown. Into an empty plot it is shown with the plot titled with its name; into a
+    /// plot that shows anything it is added, as a recording of its own named for the file, the title and everything
+    /// shown left as they were, so that imports stack. Ignored while busy.
     /// </summary>
     public async Task ImportCsvAsync(string path)
     {
@@ -334,8 +348,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
                 Log.Error(unreadable);
                 return;
             }
-            // Whatever is imported joins what the plot shows, so that imports stack and can be compared (US6.3, US10.0); an
-            // empty plot is where one starts.
+            // Whatever is imported joins what the plot shows, so that imports stack and can be compared (US6.3,
+            // US10.0); an empty plot is where one starts.
             bool joins = Plot.HasData;
             if (!joins) ClearRun();
             NativeCore.EnsureLoaded();
@@ -367,7 +381,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     private async Task ExportAsync()
     {
-        (string image, string data, string log) = ExportViewModel.DefaultPaths(FolderFor(FileDialog.Export) ?? _appRoot, Plot.Title);
+        (string image, string data, string log) =
+            ExportViewModel.DefaultPaths(FolderFor(FileDialog.Export) ?? _appRoot, Plot.Title);
         var choice = new ExportViewModel(image, data, log, _files, Plot.HasExportableData);
         await _exportDialog!.ShowAsync(choice);
         if (choice.Accepted) await ExportAsync(choice);
@@ -377,8 +392,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// Writes what <paramref name="choice"/> asks for, in v2.x's order (the data, the image, then the log, which so
     /// carries the lines about the other two), each saying in the log where it went or that it failed; a failure does
     /// not stop the rest. Nothing without data. The data is written off the UI thread, with the window busy
-    /// meanwhile (nothing else may open, import or export); ignored while busy. The folder of the first file written is where
-    /// the next Export starts, in this session and the next.
+    /// meanwhile (nothing else may open, import or export); ignored while busy. The folder of the first file written is
+    /// where the next Export starts, in this session and the next.
     /// </summary>
     public async Task ExportAsync(ExportViewModel choice)
     {
@@ -395,7 +410,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    // ---- templates and batch (plan step 4.7, US1.1) ------------------------------------------------------------------
+    // ---- templates and batch (plan step 4.7, US1.1) ----------------------------------------------------------------
 
     /// <summary>
     /// Save as Template (US1.1): with several recordings processed, which to
@@ -414,7 +429,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         {
             if (_templateDialogs is null) return;
             var choices = _sources.Select(s => Path.GetFileName(s.FilePath) +
-                                               string.Create(CultureInfo.InvariantCulture, $" (source {s.SourceId})")).ToList();
+                                               string.Create(CultureInfo.InvariantCulture, $" (source {s.SourceId})"))
+                                   .ToList();
             if (await _templateDialogs.ChooseSourceAsync(choices) is not int chosen) return;
             index = chosen;
         }
@@ -423,14 +439,16 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         SaveTemplate(_sources[index], path);
     }
 
-    /// <summary>Writes the template captured from <paramref name="source"/> to <paramref name="path"/>, and says so.</summary>
+    /// <summary>Writes the template captured from <paramref name="source"/> to <paramref name="path"/>, and says
+    /// so.</summary>
     public bool SaveTemplate(ProcessedSource source, string path)
     {
         try
         {
             TemplateFile.Write(path, PlotTemplates.Build(source, Plot));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or
+                                      NotSupportedException)
         {
             Report("Could not save the template. See the log.", LogLevel.Error);
             Log.Error("Could not write template file: " + path);
@@ -458,8 +476,9 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         if (picked.Count == 0) return;
         RememberFolderOf(FileDialog.BatchRecordings, picked[0]);
         IReadOnlyList<FileCheck> checks;
-        // The check runs off the UI thread with no dialog up, so Open, a drop and the rest would still be there to start
-        // another load; one that did would leave the batch, once confirmed, to refuse itself (RunBatchAsync) and say nothing.
+        // The check runs off the UI thread with no dialog up, so Open, a drop and the rest would still be there to
+        // start another load; one that did would leave the batch, once confirmed, to refuse itself (RunBatchAsync) and
+        // say nothing.
         // Busy for the check; not for the confirmation, whose dialog is modal, nor for the batch, which is busy itself.
         IsBusy = true;
         try
@@ -515,7 +534,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         return template;
     }
 
-    /// <summary>The log gets the reason, in v2.14.2's words; the status bar says only that the template could not be read.</summary>
+    /// <summary>The log gets the reason, in v2.14.2's words; the status bar says only that the template could not be
+    /// read.</summary>
     private ProcessingTemplate? CouldNotRead(string reason)
     {
         Report("Could not read the template. See the log.", LogLevel.Error);
@@ -531,7 +551,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// CSV and plot images per file; the plot left on the first file; and the summary.
     /// </summary>
     /// <param name="outputFolder">Where each file's CSV and images go; null exports nothing.</param>
-    public async Task RunBatchAsync(ProcessingTemplate template, IReadOnlyList<string> files, string? outputFolder, bool reuseAppearance)
+    public async Task RunBatchAsync(ProcessingTemplate template, IReadOnlyList<string> files, string? outputFolder,
+                                    bool reuseAppearance)
     {
         if (files.Count == 0 || IsBusy) return;
         IsBusy = true;
@@ -559,10 +580,10 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     /// <summary>Opens <paramref name="path"/>, asks what to process, processes it and shows the result or the reason it
     /// failed, logging each step as v2.x did. The progress dialog is up for the run, and its Cancel
-    /// stops every stream. Canceling Configure Streams leaves the last result on screen. Ignored while busy. Nothing on the
-    /// plot is removed: with something on it the recording is added beside it (the recordings processed before and what was
-    /// imported), named in Plot File and Remove File, the plot's title unchanged; an empty plot is where a recording starts, and
-    /// is titled with its name.</summary>
+    /// stops every stream. Canceling Configure Streams leaves the last result on screen. Ignored while busy. Nothing
+    /// on the plot is removed: with something on it the recording is added beside it (the recordings processed before
+    /// and what was imported), named in Plot File and Remove File, the plot's title unchanged; an empty plot is where
+    /// a recording starts, and is titled with its name.</summary>
     public async Task LoadAsync(string path)
     {
         if (IsBusy) return;
@@ -576,7 +597,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         {
             if (!keep) ClearRun();
         }
-        // The run's source id once its streams start to arrive on the plot: what a failure among them takes back off it.
+        // The run's source id once its streams start to arrive on the plot: what a failure among them takes back off
+        // it.
         int? arriving = null;
         RememberFolderOf(FileDialog.Open, path);
         IsBusy = true;
@@ -587,8 +609,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             Ch10File file = await StreamsRun.OpenAsync(path);
             // A recording joins Recent Files once its channels are read, as in v2.x.
             _shell.AddRecentFile(path);
-            // Read outside the core: a file gone since it was opened is the recording that failed (a FileNotFoundException left to
-            // the catch below would be called the core missing).
+            // Read outside the core: a file gone since it was opened is the recording that failed (a
+            // FileNotFoundException left to the catch below would be called the core missing).
             Log.Add("  File size: " + SizeText(StreamsRun.FileSize(path)));
             Log.Add("  Time channels: " + CountText(file.TimeChannels.Count));
             Log.Add("  PCM channels: " + CountText(file.PcmChannels.Count));
@@ -598,11 +620,12 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
                 Report($"Canceled. {name} was not processed.");
                 return;
             }
-            // Read again: the plot's menu stays live while the recording opens and Configure Streams is up, so Clear Plot or Remove
-            // File may have emptied it, and the run is then a recording's first, titled with its name.
+            // Read again: the plot's menu stays live while the recording opens and Configure Streams is up, so Clear
+            // Plot or Remove File may have emptied it, and the run is then a recording's first, titled with its name.
             keep = Plot.HasData;
             ClearUnlessAdding();
-            // The run is numbered after what the plot keeps, so that a CSV imported before it never shares its source id.
+            // The run is numbered after what the plot keeps, so that a CSV imported before it never shares its source
+            // id.
             RunRequest request = choice.Request with { SourceId = Plot.NextSourceId };
             Report($"Processing {name}...");
             using RunOutcome outcome = await RunWithDialogAsync(request);
@@ -611,7 +634,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             foreach (StreamResult result in outcome.Results) Plot.AddStream(result);
             if (!keep) Plot.Title = BaseName(name);   // an added recording leaves the plot's title as it is
             // The recording, as a template is captured from it, named in the Plot File selector.
-            var processed = new ProcessedSource(request.SourceId, path, choice.TimeChannelIndex, request.SwapBytes, choice.Rows);
+            var processed = new ProcessedSource(request.SourceId, path, choice.TimeChannelIndex, request.SwapBytes,
+                                                choice.Rows);
             SetSources(keep ? _sources.Append(processed).ToList() : new[] { processed });
             Plot.SetSourceLabel(request.SourceId, SourceLabelFor(name, keep));
             Report(Describe(name, outcome), outcome.Errors.Count == 0 ? LogLevel.Success : LogLevel.Warning);
@@ -631,9 +655,9 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
         catch (TmdqException e)
         {
-            // The core refused the results (building a stream's series): said, not thrown out of the command to the crash report.
-            // The streams of it already drawn go with it, so this failure ends as every other does: an empty plot, or, for a
-            // recording being added, what was shown before it.
+            // The core refused the results (building a stream's series): said, not thrown out of the command to the
+            // crash report. The streams of it already drawn go with it, so this failure ends as every other does: an
+            // empty plot, or, for a recording being added, what was shown before it.
             if (keep && arriving is { } id) Plot.RemoveSource(id);
             else ClearUnlessAdding();
             string error = $"ERROR: {name} could not be shown: {e.Message}";
@@ -704,8 +728,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    /// <summary>A file name as the plot's title, Plot File, a template's name and a batch's per-file exports take it, as v2.x took
-    /// it: up to its first dot (all of it without one).</summary>
+    /// <summary>A file name as the plot's title, Plot File, a template's name and a batch's per-file exports take it,
+    /// as v2.x took it: up to its first dot (all of it without one).</summary>
     public static string BaseName(string fileName)
     {
         int dot = fileName.IndexOf('.', StringComparison.Ordinal);
@@ -719,18 +743,20 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         SetSources(Array.Empty<ProcessedSource>());
     }
 
-    /// <summary>A recording's name for Plot File and Remove File, made different from every one the plot already holds, for a
-    /// recording added a second time (or two of one name from different folders): "name (2)", "name (3)". Names are compared as Windows
-    /// compares file names, ignoring case ("Flight" and "flight" are one name), as a batch's are (<see cref="BatchRunner"/>).</summary>
+    /// <summary>A recording's name for Plot File and Remove File, made different from every one the plot already
+    /// holds, for a recording added a second time (or two of one name from different folders): "name (2)", "name (3)".
+    /// Names are compared as Windows compares file names, ignoring case ("Flight" and "flight" are one name), as a
+    /// batch's are (<see cref="BatchRunner"/>).</summary>
     private string UniqueSourceLabel(string label) =>
         UniqueName(label, Plot.SourceList().Select(s => s.Label).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
-    /// <summary>A file's name in Plot File and Remove File: its name up to its first dot, and, when the file joins what the plot holds
-    /// (<paramref name="joins"/>), made different from the recordings already there.</summary>
-    private string SourceLabelFor(string fileName, bool joins) => joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);
+    /// <summary>A file's name in Plot File and Remove File: its name up to its first dot, and, when the file joins
+    /// what the plot holds (<paramref name="joins"/>), made different from the recordings already there.</summary>
+    private string SourceLabelFor(string fileName, bool joins) =>
+        joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);
 
-    /// <summary><paramref name="name"/> if <paramref name="taken"/> does not hold it (by the set's own comparison), else the first
-    /// of "name (2)", "name (3)"... that it does not.</summary>
+    /// <summary><paramref name="name"/> if <paramref name="taken"/> does not hold it (by the set's own comparison),
+    /// else the first of "name (2)", "name (3)"... that it does not.</summary>
     internal static string UniqueName(string name, IReadOnlySet<string> taken)
     {
         if (!taken.Contains(name)) return name;
@@ -741,13 +767,16 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    /// <summary>The status line after a run: that it finished and how many streams it processed, and how many it could not
-    /// (the log says which, and why). The numbers of each stream are in the log and on the plot, not here.</summary>
+    /// <summary>The status line after a run: that it finished and how many streams it processed, and how many it could
+    /// not (the log says which, and why). The numbers of each stream are in the log and on the plot, not
+    /// here.</summary>
     public static string Describe(string name, RunOutcome outcome)
     {
         int done = outcome.Streams.Count, failed = outcome.Errors.Count;
         string text = string.Create(CultureInfo.InvariantCulture,
             $"Finished processing {name}: {done} {(done == 1 ? "stream" : "streams")}");
-        return failed == 0 ? text + "." : string.Create(CultureInfo.InvariantCulture, $"{text}, {failed} not processed. See the log.");
+        return failed == 0
+            ? text + "."
+            : string.Create(CultureInfo.InvariantCulture, $"{text}, {failed} not processed. See the log.");
     }
 }

@@ -12,7 +12,8 @@
 function Find-Signtool {
     # Newest Windows SDK x64 build, else whatever vcvars put on PATH. Discovered, not
     # pinned: a pinned SDK version silently demotes to the fallback after an update.
-    $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+    $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" `
+               -ErrorAction SilentlyContinue |
            Sort-Object { [version]($_.Directory.Parent.Name) } -ErrorAction SilentlyContinue |
            Select-Object -Last 1
     if ($sdk) { return $sdk.FullName }
@@ -30,17 +31,20 @@ function Invoke-Signtool {
     try {
         $p = Start-Process $Signtool -ArgumentList @('sign', '/sha1', $Thumbprint, '/tr', $Timestamp, '/td', 'sha256',
                                                      '/fd', 'sha256', "`"$File`"") -NoNewWindow -PassThru `
-                 -RedirectStandardOutput (Join-Path $logDir 'out.txt') -RedirectStandardError (Join-Path $logDir 'err.txt')
+                 -RedirectStandardOutput (Join-Path $logDir 'out.txt') `
+                 -RedirectStandardError (Join-Path $logDir 'err.txt')
         # Touch .Handle BEFORE waiting: under Windows PowerShell 5.1 a Start-Process -PassThru object that has not
         # cached its handle reads ExitCode back EMPTY once the process has exited (measured, in v2.x's release script).
         $null = $p.Handle
         if (-not $p.WaitForExit($TimeoutSeconds * 1000)) {
             $p.Kill()
-            throw "signtool timed out after $TimeoutSeconds s on $File. Most likely the signing token is locked: log in to SimplySign and re-run."
+            throw ("signtool timed out after $TimeoutSeconds s on $File. " +
+                   "Most likely the signing token is locked: log in to SimplySign and re-run.")
         }
         $p.WaitForExit()
         if ($p.ExitCode -ne 0) {
-            $why = (Get-Content (Join-Path $logDir 'out.txt'), (Join-Path $logDir 'err.txt') -ErrorAction SilentlyContinue) -join ' '
+            $why = (Get-Content (Join-Path $logDir 'out.txt'),
+                                (Join-Path $logDir 'err.txt') -ErrorAction SilentlyContinue) -join ' '
             throw "signtool failed (exit $($p.ExitCode)) on $File`: $why"
         }
     } finally {
@@ -57,8 +61,11 @@ function Test-CodeSigning {
         $probe = Join-Path $dir 'probe.exe'
         Copy-Item $Signtool $probe -Force
         # 90 s: a healthy probe measured 36 s, nearly all of it the timestamp server.
-        Invoke-Signtool -Signtool $Signtool -Thumbprint $Thumbprint -Timestamp $Timestamp -File $probe -TimeoutSeconds 90
-        if ((Get-AuthenticodeSignature $probe).Status -ne 'Valid') { throw 'the signing probe ran but its signature does not verify' }
+        Invoke-Signtool -Signtool $Signtool -Thumbprint $Thumbprint -Timestamp $Timestamp -File $probe `
+            -TimeoutSeconds 90
+        if ((Get-AuthenticodeSignature $probe).Status -ne 'Valid') {
+            throw 'the signing probe ran but its signature does not verify'
+        }
     } finally {
         Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
     }

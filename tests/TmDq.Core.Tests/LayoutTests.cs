@@ -24,7 +24,9 @@ public class LayoutTests
     {
         Assert.Equal(2, Library.ExpectedVersion);
         Assert.Equal(2, Library.AbiVersion);
-        Assert.Equal(4, Library.AbiRevision);   // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array log
+        // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array
+        // log
+        Assert.Equal(4, Library.AbiRevision);
         Assert.True(Library.AbiRevision >= Library.MinimumRevision);
         Assert.Equal(Path.GetFullPath(Env.DllPath()), Library.LoadedPath, ignoreCase: true);
     }
@@ -92,13 +94,16 @@ public class LayoutTests
 
             Row(typeof(StreamConfigNative), "PcmChannelId", 4), Row(typeof(StreamConfigNative), "LabelUtf8", 8),
             Row(typeof(StreamConfigNative), "SyncPatternUtf8", 16), Row(typeof(StreamConfigNative), "SyncMaskUtf8", 24),
-            Row(typeof(StreamConfigNative), "ReceiverParamsTomlUtf8", 32), Row(typeof(StreamConfigNative), "Calibration", 40),
+            Row(typeof(StreamConfigNative), "ReceiverParamsTomlUtf8", 32),
+            Row(typeof(StreamConfigNative), "Calibration", 40),
             Row(typeof(StreamConfigNative), "DataRateMbps", 48), Row(typeof(StreamConfigNative), "ScaleDdBPerV", 56),
             Row(typeof(StreamConfigNative), "Mode", 64), Row(typeof(StreamConfigNative), "BitsInMinorFrame", 68),
             Row(typeof(StreamConfigNative), "Randomized", 72), Row(typeof(StreamConfigNative), "Inverted", 76),
-            Row(typeof(StreamConfigNative), "SamplePeriodIndex", 80), Row(typeof(StreamConfigNative), "PolarityIndex", 84),
+            Row(typeof(StreamConfigNative), "SamplePeriodIndex", 80),
+            Row(typeof(StreamConfigNative), "PolarityIndex", 84),
             Row(typeof(StreamConfigNative), "SlopeIndex", 88), Row(typeof(StreamConfigNative), "NumReceivers", 92),
-            Row(typeof(StreamConfigNative), "ReceiverChannels", 96), Row(typeof(StreamConfigNative), "CalibrationCount", 100),
+            Row(typeof(StreamConfigNative), "ReceiverChannels", 96),
+            Row(typeof(StreamConfigNative), "CalibrationCount", 100),
 
             Row(typeof(RunRequestNative), "TimeChannelId", 4), Row(typeof(RunRequestNative), "FileNameUtf8", 8),
             Row(typeof(RunRequestNative), "AppRootUtf8", 16), Row(typeof(RunRequestNative), "Streams", 24),
@@ -118,36 +123,57 @@ public class LayoutTests
             Row(typeof(ChannelSeriesNative), "WordIndex", 4), Row(typeof(ChannelSeriesNative), "NameUtf8", 8),
             Row(typeof(ChannelSeriesNative), "Values", 16),
 
-            Row(typeof(CalibrationRequestNative), "TimeChannelId", 4), Row(typeof(CalibrationRequestNative), "CalFileNameUtf8", 8),
-            Row(typeof(CalibrationRequestNative), "AppRootUtf8", 16), Row(typeof(CalibrationRequestNative), "SyncPatternUtf8", 24),
-            Row(typeof(CalibrationRequestNative), "SyncMaskUtf8", 32), Row(typeof(CalibrationRequestNative), "ReceiverParamsTomlUtf8", 40),
-            Row(typeof(CalibrationRequestNative), "StepDb", 48), Row(typeof(CalibrationRequestNative), "DataRateMbps", 56),
-            Row(typeof(CalibrationRequestNative), "ClipStartSec", 64), Row(typeof(CalibrationRequestNative), "ClipEndSec", 72),
-            Row(typeof(CalibrationRequestNative), "PcmChannelId", 80), Row(typeof(CalibrationRequestNative), "BitsInMinorFrame", 84),
-            Row(typeof(CalibrationRequestNative), "Randomized", 88), Row(typeof(CalibrationRequestNative), "Inverted", 92),
-            Row(typeof(CalibrationRequestNative), "SwapBytes", 96), Row(typeof(CalibrationRequestNative), "NumReceivers", 100),
-            Row(typeof(CalibrationRequestNative), "ReceiverChannels", 104), Row(typeof(CalibrationRequestNative), "StepCount", 108),
+            Row(typeof(CalibrationRequestNative), "TimeChannelId", 4),
+            Row(typeof(CalibrationRequestNative), "CalFileNameUtf8", 8),
+            Row(typeof(CalibrationRequestNative), "AppRootUtf8", 16),
+            Row(typeof(CalibrationRequestNative), "SyncPatternUtf8", 24),
+            Row(typeof(CalibrationRequestNative), "SyncMaskUtf8", 32),
+            Row(typeof(CalibrationRequestNative), "ReceiverParamsTomlUtf8", 40),
+            Row(typeof(CalibrationRequestNative), "StepDb", 48),
+            Row(typeof(CalibrationRequestNative), "DataRateMbps", 56),
+            Row(typeof(CalibrationRequestNative), "ClipStartSec", 64),
+            Row(typeof(CalibrationRequestNative), "ClipEndSec", 72),
+            Row(typeof(CalibrationRequestNative), "PcmChannelId", 80),
+            Row(typeof(CalibrationRequestNative), "BitsInMinorFrame", 84),
+            Row(typeof(CalibrationRequestNative), "Randomized", 88),
+            Row(typeof(CalibrationRequestNative), "Inverted", 92),
+            Row(typeof(CalibrationRequestNative), "SwapBytes", 96),
+            Row(typeof(CalibrationRequestNative), "NumReceivers", 100),
+            Row(typeof(CalibrationRequestNative), "ReceiverChannels", 104),
+            Row(typeof(CalibrationRequestNative), "StepCount", 108),
 
             Row(typeof(CalibrationInfoNative), "ChannelCount", 4), Row(typeof(CalibrationInfoNative), "SummaryUtf8", 8),
             Row(typeof(CalibrationInfoNative), "ErrorUtf8", 16), Row(typeof(CalibrationInfoNative), "ReportUtf8", 24),
-            Row(typeof(CalibrationInfoNative), "RecordingSeconds", 32), Row(typeof(CalibrationInfoNative), "ClipIgnored", 40),
+            Row(typeof(CalibrationInfoNative), "RecordingSeconds", 32),
+            Row(typeof(CalibrationInfoNative), "ClipIgnored", 40),
 
             Row(typeof(CalibrationChannelNative), "WordIndex", 4), Row(typeof(CalibrationChannelNative), "NameUtf8", 8),
-            Row(typeof(CalibrationChannelNative), "Points", 16), Row(typeof(CalibrationChannelNative), "PlateauLevels", 24),
-            Row(typeof(CalibrationChannelNative), "UnresolvedDb", 32), Row(typeof(CalibrationChannelNative), "EdgeThreshold", 40),
-            Row(typeof(CalibrationChannelNative), "PointCount", 48), Row(typeof(CalibrationChannelNative), "PlateauLevelCount", 52),
-            Row(typeof(CalibrationChannelNative), "UnresolvedCount", 56), Row(typeof(CalibrationChannelNative), "Valid", 60),
+            Row(typeof(CalibrationChannelNative), "Points", 16),
+            Row(typeof(CalibrationChannelNative), "PlateauLevels", 24),
+            Row(typeof(CalibrationChannelNative), "UnresolvedDb", 32),
+            Row(typeof(CalibrationChannelNative), "EdgeThreshold", 40),
+            Row(typeof(CalibrationChannelNative), "PointCount", 48),
+            Row(typeof(CalibrationChannelNative), "PlateauLevelCount", 52),
+            Row(typeof(CalibrationChannelNative), "UnresolvedCount", 56),
+            Row(typeof(CalibrationChannelNative), "Valid", 60),
             Row(typeof(CalibrationChannelNative), "HadData", 64), Row(typeof(CalibrationChannelNative), "Outcome", 68),
-            Row(typeof(CalibrationChannelNative), "DetectedPlateaus", 72), Row(typeof(CalibrationChannelNative), "ExtraPlateaus", 76),
-            Row(typeof(CalibrationChannelNative), "ThresholdRelaxed", 80), Row(typeof(CalibrationChannelNative), "Saturated", 84),
+            Row(typeof(CalibrationChannelNative), "DetectedPlateaus", 72),
+            Row(typeof(CalibrationChannelNative), "ExtraPlateaus", 76),
+            Row(typeof(CalibrationChannelNative), "ThresholdRelaxed", 80),
+            Row(typeof(CalibrationChannelNative), "Saturated", 84),
             Row(typeof(CalibrationChannelNative), "SweepLevels", 88),
 
-            Row(typeof(FrameSyncFileInfoNative), "HasBitsPerFrame", 4), Row(typeof(FrameSyncFileInfoNative), "BitsPerFrame", 8),
-            Row(typeof(FrameSyncFileInfoNative), "BitsFromLegacyKey", 12), Row(typeof(FrameSyncFileInfoNative), "Inverted", 16),
-            Row(typeof(FrameSyncFileInfoNative), "HasRandomized", 20), Row(typeof(FrameSyncFileInfoNative), "Randomized", 24),
-            Row(typeof(FrameSyncFileInfoNative), "PatternUtf8", 32), Row(typeof(FrameSyncFileInfoNative), "MaskUtf8", 40),
+            Row(typeof(FrameSyncFileInfoNative), "HasBitsPerFrame", 4),
+            Row(typeof(FrameSyncFileInfoNative), "BitsPerFrame", 8),
+            Row(typeof(FrameSyncFileInfoNative), "BitsFromLegacyKey", 12),
+            Row(typeof(FrameSyncFileInfoNative), "Inverted", 16),
+            Row(typeof(FrameSyncFileInfoNative), "HasRandomized", 20),
+            Row(typeof(FrameSyncFileInfoNative), "Randomized", 24),
+            Row(typeof(FrameSyncFileInfoNative), "PatternUtf8", 32),
+            Row(typeof(FrameSyncFileInfoNative), "MaskUtf8", 40),
             Row(typeof(ReceiverParamsNative), "PolarityIndex", 4), Row(typeof(ReceiverParamsNative), "SlopeIndex", 8),
-            Row(typeof(ReceiverParamsNative), "NumReceivers", 12), Row(typeof(ReceiverParamsNative), "ReceiverChannels", 16),
+            Row(typeof(ReceiverParamsNative), "NumReceivers", 12),
+            Row(typeof(ReceiverParamsNative), "ReceiverChannels", 16),
             Row(typeof(ReceiverParamsNative), "ScaleDdBPerV", 24),
             Row(typeof(ChartViewNative), "XLower", 8), Row(typeof(ChartViewNative), "XUpper", 16),
             Row(typeof(ChartViewNative), "YLower", 24), Row(typeof(ChartViewNative), "YUpper", 32),
@@ -276,7 +302,8 @@ public class LayoutTests
     [Fact]
     public void AnErrorFromTheDllBecomesAnExceptionCarryingItsMessage()
     {
-        TmdqException e = Assert.Throws<TmdqException>(() => Ch10File.Open(Path.Combine(Path.GetTempPath(), "tmdq-no-such.ch10")));
+        TmdqException e = Assert.Throws<TmdqException>(
+            () => Ch10File.Open(Path.Combine(Path.GetTempPath(), "tmdq-no-such.ch10")));
         Assert.Equal(Status.Prepare, e.Status);
         Assert.False(string.IsNullOrWhiteSpace(e.Message));
     }

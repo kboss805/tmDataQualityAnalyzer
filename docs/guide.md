@@ -960,7 +960,8 @@ unformatted) are tuned to the code as it is, not the other way round.
   order). The code was written by hand, so what it does not hold exactly is the alignment of declarations and
   trailing comments: formatting a whole existing file changes between a quarter and a third of its lines. Nothing is
   formatted in bulk and no build checks it; format what you touch (`git clang-format`, or Format Selection). clangd's
-  `--fallback-style=none` in `.vscode/settings.json` applies only to a file with no `.clang-format`.
+  `--fallback-style=none` in `.vscode/settings.json` applies only to a file with no `.clang-format`. The 120 columns
+  themselves are held, for every language, by `RepoFilesTests` (see the C# library's tests below).
 - `.clang-tidy` is the check list the core and its tests pass today: the product has every family on but the checks
   that are style the code does not follow or idioms of its own (each is listed in the file with its reason), the tests
   only `bugprone-*`, and a finding the code holds on purpose carries a `NOLINT` with its reason beside it. It is analysis
@@ -1264,7 +1265,9 @@ step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_
 
 **The C# library** (`tests/TmDq.Core.Tests`): the struct layout against the native side (`LayoutTests`); the native
 projects' source lists against the files on disk (`NativeProjectTests`); the repository's own files
-(`RepoFilesTests`: the scripts, the installer script and the workflow ASCII-only, every .NET project's output out of a
+(`RepoFilesTests`: no line of the source, the tests, the scripts or the build files longer than 120 characters, save a
+value the format cannot break (an XML attribute or element text, a quoted YAML value, a doctest case's name), the
+scripts, the installer script and the workflow ASCII-only, every .NET project's output out of a
 platform folder, both .NET test hosts merging the shared UTF-8 manifest, the workflow's time limit and read-only token,
 every kept mutant in `eng/mutants` still naming text that is in its file exactly once (skipped while `eng\mutate.ps1` has a mutant applied, `TMDQ_MUTATING`), every native case named
 "Suite: what it holds, in words", every `-tc=` filter of a native mutant list still matching a case, and the installer script's files and the package

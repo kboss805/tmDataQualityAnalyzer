@@ -40,7 +40,8 @@ internal sealed class PlotTimeWindow
     /// <summary>Whether the window is narrower than the whole span (by <see cref="FuzzyEqual"/>).</summary>
     public bool IsZoomed => _hasData() && (!FuzzyEqual(ViewMin, 0.0) || !FuzzyEqual(ViewMax, XMax));
 
-    /// <summary>The data now ends at <paramref name="xMax"/>, and the whole of it is shown. The history is kept.</summary>
+    /// <summary>The data now ends at <paramref name="xMax"/>, and the whole of it is shown. The history is
+    /// kept.</summary>
     public void ShowSpan(double xMax)
     {
         XMax = xMax;
@@ -49,12 +50,12 @@ internal sealed class PlotTimeWindow
     }
 
     /// <summary>
-    /// Data was added and now ends at <paramref name="xMax"/> (US4.1): a window the user zoomed to stays on the times it
-    /// showed, so what was being looked at is not taken away; one that showed the whole span grows to the whole of the new
-    /// one (<see cref="ShowSpan"/>). <paramref name="moved"/> is how much later every series' elapsed time now is (a
-    /// recording or log that starts earlier than everything shown moves elapsed zero earlier): the kept window moves with it,
-    /// held inside the data. Called before the span changes, so whether the window was zoomed is read as it was. No notice:
-    /// the caller tells the chart.
+    /// Data was added and now ends at <paramref name="xMax"/> (US4.1): a window the user zoomed to stays on the times
+    /// it showed, so what was being looked at is not taken away; one that showed the whole span grows to the whole of
+    /// the new one (<see cref="ShowSpan"/>). <paramref name="moved"/> is how much later every series' elapsed time now
+    /// is (a recording or log that starts earlier than everything shown moves elapsed zero earlier): the kept window
+    /// moves with it, held inside the data. Called before the span changes, so whether the window was zoomed is read
+    /// as it was. No notice: the caller tells the chart.
     /// </summary>
     public void ShowAdded(double xMax, double moved)
     {
@@ -69,7 +70,8 @@ internal sealed class PlotTimeWindow
         ViewMax = Math.Clamp(ViewMax + moved, min, xMax);
     }
 
-    /// <summary>Shows <paramref name="min"/> to <paramref name="max"/> as given, with no history and no notice.</summary>
+    /// <summary>Shows <paramref name="min"/> to <paramref name="max"/> as given, with no history and no
+    /// notice.</summary>
     public void Show(double min, double max)
     {
         ViewMin = min;
@@ -78,9 +80,9 @@ internal sealed class PlotTimeWindow
 
     public void ClearHistory() => _history.Clear();
 
-    /// <summary>Elapsed zero moved <paramref name="seconds"/> later (the earliest recording removed): the span, the window and
-    /// every window in the history move earlier by as much, so they show the same times as before, none before 0. No notice:
-    /// the caller tells the chart.</summary>
+    /// <summary>Elapsed zero moved <paramref name="seconds"/> later (the earliest recording removed): the span, the
+    /// window and every window in the history move earlier by as much, so they show the same times as before, none
+    /// before 0. No notice: the caller tells the chart.</summary>
     public void Shift(double seconds)
     {
         XMax = Math.Max(0.0, XMax - seconds);
@@ -120,7 +122,8 @@ internal sealed class PlotTimeWindow
     }
 
     /// <summary>A discrete zoom (a band dragged out, a time window entered): the window is remembered first, so
-    /// <see cref="Back"/> returns to it; the oldest of more than <see cref="PlotViewModel.MaxZoomDepth"/> is forgotten.</summary>
+    /// <see cref="Back"/> returns to it; the oldest of more than <see cref="PlotViewModel.MaxZoomDepth"/> is
+    /// forgotten.</summary>
     public void Push(double min, double max)
     {
         _history.Add((ViewMin, ViewMax));
@@ -167,10 +170,10 @@ internal sealed class PlotTimeWindow
     }
 
     /// <summary>
-    /// The window a zoom by <paramref name="factor"/> (below 1 zooms in) about <paramref name="anchor"/> gives: the time at
-    /// the anchor stays where it is, in the window as a fraction of its width. Null when it would be narrower than a band
-    /// zoom may be. The one rule of both zooms: the wheel's (the anchor is the time under the pointer) and the keys' (the
-    /// window's center).
+    /// The window a zoom by <paramref name="factor"/> (below 1 zooms in) about <paramref name="anchor"/> gives: the
+    /// time at the anchor stays where it is, in the window as a fraction of its width. Null when it would be narrower
+    /// than a band zoom may be. The one rule of both zooms: the wheel's (the anchor is the time under the pointer) and
+    /// the keys' (the window's center).
     /// </summary>
     public (double Lower, double Upper)? ZoomedAbout(double anchor, double factor)
     {
@@ -179,7 +182,8 @@ internal sealed class PlotTimeWindow
         return upper - lower < PlotViewModel.MinZoomSpanSeconds ? null : (lower, upper);
     }
 
-    /// <summary>Scales the window about its center (below 1 zooms in): + and -. Never narrower than a band zoom may be.</summary>
+    /// <summary>Scales the window about its center (below 1 zooms in): + and -. Never narrower than a band zoom may
+    /// be.</summary>
     public void Zoom(double factor)
     {
         double span = ViewMax - ViewMin;
@@ -216,5 +220,6 @@ internal sealed class PlotTimeWindow
     }
 
     /// <summary>Equal to about twelve significant digits of the smaller magnitude (so 0 equals only 0).</summary>
-    private static bool FuzzyEqual(double a, double b) => Math.Abs(a - b) * 1000000000000.0 <= Math.Min(Math.Abs(a), Math.Abs(b));
+    private static bool FuzzyEqual(double a, double b) =>
+        Math.Abs(a - b) * 1000000000000.0 <= Math.Min(Math.Abs(a), Math.Abs(b));
 }

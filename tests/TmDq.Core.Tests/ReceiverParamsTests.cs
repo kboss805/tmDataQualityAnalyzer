@@ -54,7 +54,9 @@ public sealed class ReceiverParamsTests : IDisposable
     [Fact]
     public void EveryScalarIsReadIntoItsOwnField()
     {
-        string path = Write("all.toml", "[Parameters]\r\nPolarity=1\r\nSlope=0\r\nScale=12.25\r\n[Receivers]\r\nCount=9\r\nChannelsPerReceiver=4\r\n");
+        string path = Write("all.toml",
+                            "[Parameters]\r\nPolarity=1\r\nSlope=0\r\nScale=12.25\r\n" +
+                            "[Receivers]\r\nCount=9\r\nChannelsPerReceiver=4\r\n");
         Assert.Equal(new ReceiverParams(1, 0, 12.25, 9, 4), ReceiverParamsFile.Read(path, Shown));
     }
 
@@ -76,8 +78,13 @@ public sealed class ReceiverParamsTests : IDisposable
     public void OlderFilesCountsAreReadAndNonPositiveValuesIgnored()
     {
         Assert.Equal(Shown with { NumReceivers = 8, ReceiverChannels = 2 },
-                     ReceiverParamsFile.Read(Write("legacy.toml", "[Parameters]\r\nNumReceivers=8\r\nReceiverChannels=2\r\n"), Shown));
-        Assert.Equal(Shown, ReceiverParamsFile.Read(Write("zero.toml", "[Parameters]\r\nScale=0\r\n[Receivers]\r\nCount=-1\r\nChannelsPerReceiver=0\r\n"), Shown));
+                     ReceiverParamsFile.Read(
+                         Write("legacy.toml", "[Parameters]\r\nNumReceivers=8\r\nReceiverChannels=2\r\n"), Shown));
+        Assert.Equal(Shown,
+                     ReceiverParamsFile.Read(
+                         Write("zero.toml",
+                               "[Parameters]\r\nScale=0\r\n[Receivers]\r\nCount=-1\r\nChannelsPerReceiver=0\r\n"),
+                         Shown));
     }
 
     [Fact]
@@ -113,7 +120,8 @@ public sealed class ReceiverParamsTests : IDisposable
     {
         // 16 x 3 channels need 48 words beyond the sync; 160 bits is 10 words.
         string path = Path.Combine(_dir, "too-big.toml");
-        TmdqException e = Assert.Throws<TmdqException>(() => ReceiverParamsFile.Save(path, ReceiverParamsFile.Defaults(), null, 160));
+        TmdqException e = Assert.Throws<TmdqException>(
+            () => ReceiverParamsFile.Save(path, ReceiverParamsFile.Defaults(), null, 160));
         Assert.Equal(Status.Io, e.Status);
         Assert.False(string.IsNullOrWhiteSpace(e.Message));
         Assert.False(File.Exists(path));
@@ -126,7 +134,8 @@ public sealed class ReceiverParamsTests : IDisposable
     {
         string blocked = Path.Combine(_dir, "blocked.toml");
         Directory.CreateDirectory(blocked);
-        TmdqException e = Assert.Throws<TmdqException>(() => ReceiverParamsFile.Save(blocked, ReceiverParamsFile.Defaults(), null, 800));
+        TmdqException e = Assert.Throws<TmdqException>(
+            () => ReceiverParamsFile.Save(blocked, ReceiverParamsFile.Defaults(), null, 800));
         Assert.Equal(Status.Io, e.Status);
         Assert.Contains("Could not write 'blocked.toml'.", e.Message);
     }
@@ -145,14 +154,17 @@ public sealed class ReceiverParamsTests : IDisposable
     {
         Assert.Throws<ArgumentNullException>(() => ReceiverParamsFile.Read(null!));
         Assert.Throws<ArgumentNullException>(() => ReceiverParamsFile.Save(null!, Shown, null, 800));
-        Assert.Throws<ArgumentNullException>(() => ReceiverParamsFile.Save(Path.Combine(_dir, "x.toml"), null!, null, 800));
+        Assert.Throws<ArgumentNullException>(
+            () => ReceiverParamsFile.Save(Path.Combine(_dir, "x.toml"), null!, null, 800));
     }
 
     /// <summary>The word-map section names, in file order: every section but the seven the core skips as metadata or a
     /// placeholder (FrameSetup's reserved names; RASA's map has an [EMPTY] for each unused fourth channel).</summary>
     private static string[] Sections(string path) =>
-        Regex.Matches(TempFiles.ReadAllText(path), @"(?m)^\[([^\]]+)\]")   // a file the core just wrote: read through the retry
+        // a file the core just wrote: read through the retry
+        Regex.Matches(TempFiles.ReadAllText(path), @"(?m)^\[([^\]]+)\]")
              .Select(m => m.Groups[1].Value)
-             .Where(n => n is not ("Defaults" or "Frame" or "Parameters" or "Time" or "Receivers" or "Bounds" or "EMPTY"))
+             .Where(n => n is not ("Defaults" or "Frame" or "Parameters" or "Time" or "Receivers" or "Bounds" or
+                                   "EMPTY"))
              .ToArray();
 }

@@ -74,7 +74,8 @@ TEST_CASE("SeriesColumnSchema: the SNR series name format")
 TEST_CASE("SeriesColumnSchema: the column header adds a metric suffix")
 {
     // Left-axis metrics get a suffix so a stream's lock/missed columns don't collide.
-    CHECK(formatHeader(MetricType::FrameSyncLock, "Ch 05", 0) == std::string("Ch 05") + SeriesColumnSchema::kLockSuffix);
+    CHECK(formatHeader(MetricType::FrameSyncLock, "Ch 05", 0) ==
+          std::string("Ch 05") + SeriesColumnSchema::kLockSuffix);
     CHECK(formatHeader(MetricType::AccumulatedMissedFrames, "Ch 05", 0) ==
           std::string("Ch 05") + SeriesColumnSchema::kMissedFramesSuffix);
 }
@@ -179,7 +180,8 @@ TEST_CASE("SeriesColumnSchema: source 0 is unqualified")
     // byte-identical across releases.
     const std::string name = "40 - RCVR Data L_RCVR1";
     CHECK(formatHeader(MetricType::SNR, name, 0) == name);
-    CHECK(formatHeader(MetricType::FrameSyncLock, "Ch 05", 0) == std::string("Ch 05") + SeriesColumnSchema::kLockSuffix);
+    CHECK(formatHeader(MetricType::FrameSyncLock, "Ch 05", 0) ==
+          std::string("Ch 05") + SeriesColumnSchema::kLockSuffix);
 }
 
 TEST_CASE("SeriesColumnSchema: a non-zero source adds a qualifier")
@@ -335,7 +337,7 @@ TEST_CASE("SeriesColumnSchema: format edge cases keep their recorded behavior")
         { "missed-empty-name",     MetricType::AccumulatedMissedFrames, "",           0, " Accumulated Missed Frames" },
         { "snr-empty-name",        MetricType::SNR,                     "",           0, "" },
         { "snr-empty-qualified",   MetricType::SNR,                     "",           1, "S1| " },
-        { "max-source-id",         MetricType::FrameSyncLock,           "X",          2147483647, "S2147483647| X Lock (%)" },
+        { "max-source-id",         MetricType::FrameSyncLock,           "X",    2147483647, "S2147483647| X Lock (%)" },
         { "negative-source-id",    MetricType::SNR,                     "X",         -1, "S-1| X" },
         { "non-ascii-name",        MetricType::FrameSyncLock,           "\xC3\x89t\xC3\xA9 \xCE\xA9", 2,
           "S2| \xC3\x89t\xC3\xA9 \xCE\xA9 Lock (%)" },
@@ -350,7 +352,8 @@ TEST_CASE("SeriesColumnSchema: format edge cases keep their recorded behavior")
     // snrSeriesName() is the same kind of formatter: the id, the label and the channel, joined.
     CHECK(formatSnrName(0, "", "") == "0 -  ");
     CHECK(formatSnrName(-3, "L C", "R") == "-3 - L C R");
-    CHECK(formatSnrName(2147483647, "\xC3\x89t\xC3\xA9", "\xCE\xA9_RCVR1") == "2147483647 - \xC3\x89t\xC3\xA9 \xCE\xA9_RCVR1");
+    CHECK(formatSnrName(2147483647, "\xC3\x89t\xC3\xA9", "\xCE\xA9_RCVR1") ==
+          "2147483647 - \xC3\x89t\xC3\xA9 \xCE\xA9_RCVR1");
 }
 
 // ---------------------------------------------------------------------------------------------

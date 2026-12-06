@@ -24,7 +24,8 @@ public class LibraryTests
     {
         Library.CheckVersion("x.dll", Library.ExpectedVersion, Library.MinimumRevision);
 
-        Assert.Throws<InvalidOperationException>(() => Library.CheckVersion("x.dll", Library.ExpectedVersion - 1, Library.MinimumRevision));
+        Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("x.dll", Library.ExpectedVersion - 1, Library.MinimumRevision));
         InvalidOperationException newer = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("x.dll", Library.ExpectedVersion + 1, Library.MinimumRevision));
         Assert.Contains("x.dll", newer.Message);
@@ -37,7 +38,8 @@ public class LibraryTests
     {
         Library.CheckVersion("x.dll", Library.ExpectedVersion, Library.MinimumRevision + 1);
         Library.CheckVersion("x.dll", Library.ExpectedVersion, Library.MinimumRevision + 40);
-        Assert.Throws<InvalidOperationException>(() => Library.CheckVersion("x.dll", Library.ExpectedVersion, Library.MinimumRevision - 1));
+        Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("x.dll", Library.ExpectedVersion, Library.MinimumRevision - 1));
     }
 
     [Fact]
@@ -45,7 +47,8 @@ public class LibraryTests
     {
         // Revision 0 of version 2 has no tmdq_receiver_params_* (revision 1, plan step 4.1a): a binding that loaded it
         // would fail at the first Receiver SNR Load or Save instead of at start-up.
-        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.CheckVersion("old.dll", 2, 0));
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("old.dll", 2, 0));
         Assert.Contains("old.dll", e.Message);
     }
 
@@ -53,16 +56,18 @@ public class LibraryTests
     public void ADllWithoutTheChartGeometryIsRefused()
     {
         // Revision 1 has no tmdq_chart_* (revision 2, plan step 4.3a): the chart would fail at its first draw.
-        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.CheckVersion("old.dll", 2, 1));
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("old.dll", 2, 1));
         Assert.Contains("revision 4", e.Message);
     }
 
     [Fact]
     public void ADllWithoutTheSeriesIndexIsRefused()
     {
-        // Revision 2 has no tmdq_series_index_* or tmdq_chart_geometry_indexed (revision 3): the chart would fail at its
-        // first draw of a long series.
-        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.CheckVersion("old.dll", 2, 2));
+        // Revision 2 has no tmdq_series_index_* or tmdq_chart_geometry_indexed (revision 3): the chart would fail at
+        // its first draw of a long series.
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("old.dll", 2, 2));
         Assert.Contains("revision 4", e.Message);
         Library.CheckVersion("new.dll", 2, 4);
     }
@@ -70,8 +75,10 @@ public class LibraryTests
     [Fact]
     public void ADllWithoutThePhasedArrayLogIsRefused()
     {
-        // Revision 3 has no tmdq_phased_array_parse (revision 4, US10.0): importing an antenna's log would fail at its first use.
-        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.CheckVersion("old.dll", 2, 3));
+        // Revision 3 has no tmdq_phased_array_parse (revision 4, US10.0): importing an antenna's log would fail at its
+        // first use.
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("old.dll", 2, 3));
         Assert.Contains("revision 4", e.Message);
         Library.CheckVersion("new.dll", 2, 4);
     }
@@ -101,7 +108,8 @@ public class LibraryTests
             foreach (int wrong in new[] { managed - 8, managed + 8 })
             {
                 InvalidOperationException e = Assert.Throws<InvalidOperationException>(
-                    () => Library.CheckLayouts(Library.Mirrored, which => which == (int)id ? wrong : Native.tmdq_sizeof(which)));
+                    () => Library.CheckLayouts(Library.Mirrored,
+                                               which => which == (int)id ? wrong : Native.tmdq_sizeof(which)));
                 Assert.Contains($"for {id}:", e.Message);
                 Assert.Contains($"managed {managed} bytes, native {wrong} bytes", e.Message);
             }
@@ -114,7 +122,15 @@ public class LibraryTests
         // A swapped pair would still pass the size check on a DLL whose two structs happen to be the same size,
         // so the ids are pinned to the numbers the C header assigns.
         Assert.Equal(
-            new[] { ("ChannelInfo", 1), ("CalPoint", 2), ("CalProfile", 3), ("StreamConfig", 4), ("RunRequest", 5), ("Callbacks", 6), ("StreamInfo", 7), ("ChannelSeries", 8), ("CalibrationRequest", 9), ("CalibrationInfo", 10), ("CalibrationChannel", 11), ("FrameSyncFileInfo", 12), ("MatchInfo", 13), ("CsvInfo", 14), ("CsvSeriesInfo", 15), ("CsvColumn", 16), ("SeriesSetInfo", 17), ("SeriesSpec", 18), ("StreamKey", 19), ("TimeBaseInfo", 20), ("ImportedSeries", 21), ("ReceiverParams", 22), ("ChartView", 23), ("GeometryInfo", 24) },
+            new[]
+            {
+                ("ChannelInfo", 1), ("CalPoint", 2), ("CalProfile", 3), ("StreamConfig", 4), ("RunRequest", 5),
+                ("Callbacks", 6), ("StreamInfo", 7), ("ChannelSeries", 8), ("CalibrationRequest", 9),
+                ("CalibrationInfo", 10), ("CalibrationChannel", 11), ("FrameSyncFileInfo", 12), ("MatchInfo", 13),
+                ("CsvInfo", 14), ("CsvSeriesInfo", 15), ("CsvColumn", 16), ("SeriesSetInfo", 17), ("SeriesSpec", 18),
+                ("StreamKey", 19), ("TimeBaseInfo", 20), ("ImportedSeries", 21), ("ReceiverParams", 22),
+                ("ChartView", 23), ("GeometryInfo", 24)
+            },
             Enum.GetValues<StructId>().Select(i => (i.ToString(), (int)i)));
     }
 

@@ -98,8 +98,8 @@ uint64_t bitsBefore(const uint8_t* data, uint64_t end)
 
 /// How many of the @p count bits from @p from on complete a sync match: a bit does when the register as it stands after
 /// that bit, masked, equals @p pat. That is the test the scan makes on every bit, made here a byte at a time on the
-/// register's eight positions across it. Needs @p from >= 64 and @p mask below 2^57 (so that a window is entirely in the
-/// 64 bits kept: seven for the byte, fifty-seven for the match).
+/// register's eight positions across it. Needs @p from >= 64 and @p mask below 2^57 (so that a window is entirely in
+/// the 64 bits kept: seven for the byte, fifty-seven for the match).
 uint64_t countSyncMatches(const uint8_t* data, uint64_t from, uint64_t count, uint64_t pat, uint64_t mask)
 {
     const uint64_t end = from + count;
@@ -667,8 +667,8 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
         else
         {
             // Accumulate data word bits between sync patterns. A match ignored in lock is one of them: it is data that
-            // happens to look like the sync, and its bit belongs to the word being read. Leaving it out (as this did) read
-            // every later word of the frame one bit late.
+            // happens to look like the sync, and its bit belongs to the word being read. Leaving it out (as this did)
+            // read every later word of the frame one bit late.
             if (save_data == 1)
             {
                 data_word_bit_count++;

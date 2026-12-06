@@ -461,7 +461,8 @@ TEST_CASE("FrameProcessor: reports exactly these messages")
         {"words-past-the-frame", false,
          {tag + "processing...",
           tag + "4 bytes processed, 3 syncs found, 0 frames extracted."},
-         {tag + "sync found but no frames extracted — pattern 0x9 (4 bits), 12 bits/frame; 3 syncs, 2 boundary-aligned."}},
+         {tag + "sync found but no frames extracted — pattern 0x9 (4 bits), 12 bits/frame; "
+                "3 syncs, 2 boundary-aligned."}},
         // The mask is printed only when it constrains something.
         {"masked-pattern-no-sync", false,
          {tag + "processing...",
@@ -470,7 +471,8 @@ TEST_CASE("FrameProcessor: reports exactly these messages")
         {"sync-but-no-frames", false,
          {tag + "processing...",
           tag + "1 bytes processed, 1 syncs found, 0 frames extracted."},
-         {tag + "sync found but no frames extracted — pattern 0x9 (4 bits), 12 bits/frame; 1 syncs, 0 boundary-aligned."}},
+         {tag + "sync found but no frames extracted — pattern 0x9 (4 bits), 12 bits/frame; "
+                "1 syncs, 0 boundary-aligned."}},
         {"canceled", false,
          {tag + "processing...", tag + "processing canceled by user."},
          {}},
@@ -485,10 +487,12 @@ TEST_CASE("FrameProcessor: reports exactly these messages")
           tag + "all 1 payloads are odd-length and cannot be byte-pair swapped — "
                 "processed as Legacy Chapter 10 regardless of the setting.",
           tag + "3 bytes processed, 2 syncs found, 0 frames extracted."},
-         {tag + "sync found but no frames extracted — pattern 0x9 (4 bits), 12 bits/frame; 2 syncs, 0 boundary-aligned."}},
+         {tag + "sync found but no frames extracted — pattern 0x9 (4 bits), 12 bits/frame; "
+                "2 syncs, 0 boundary-aligned."}},
         {"some-payloads-odd", true,
          {tag + "processing...",
-          tag + "warning: byte swap skipped on 1 of 2 packets (odd length) — mixed byte order, sync may be unreliable.",
+          tag + "warning: byte swap skipped on 1 of 2 packets (odd length) — mixed byte order, "
+                "sync may be unreliable.",
           tag + "5 bytes processed, 4 syncs found, 1 frames extracted.",
           tag + "complete — 1 samples extracted, elapsed N.Ns."},
          {}},
@@ -977,7 +981,8 @@ TEST_CASE("FrameProcessor: a calibration round trip on a real recording produces
     {
         for (int c = 0; c < req.receiverChannels; c++)
         {
-            setup.addParameter(std::string(kPrefixes[c]) + "_RCVR" + std::to_string(r + 1), r * req.receiverChannels + c);
+            setup.addParameter(std::string(kPrefixes[c]) + "_RCVR" + std::to_string(r + 1),
+                               r * req.receiverChannels + c);
         }
     }
     for (int i = 0; i < setup.length(); i++)
@@ -1162,8 +1167,8 @@ TEST_CASE("FrameProcessor: each window averages its own frames, on either clock"
         FrameSetup setup;
         addWord0(setup);
         Capture cap;
-        const ProcessedStreamData receiver = runPackets(timedParams(StreamMode::ReceiverChannelInfo, rate_clock), &setup,
-                                                        packets, &cap);
+        const ProcessedStreamData receiver =
+            runPackets(timedParams(StreamMode::ReceiverChannelInfo, rate_clock), &setup, packets, &cap);
         // The completion line counts every window recorded: the four closed during the run and the one at the end.
         REQUIRE_FALSE(cap.logs.empty());
         CHECK(contains(cap.logs.back(), "complete — 5 samples extracted"));
@@ -1190,7 +1195,8 @@ TEST_CASE("FrameProcessor: a lost lock counts missed frames and leaves windows w
 
     FrameSetup setup;
     addWord0(setup);
-    const ProcessedStreamData receiver = runPackets(timedParams(StreamMode::ReceiverChannelInfo, true), &setup, {{bits}});
+    const ProcessedStreamData receiver =
+        runPackets(timedParams(StreamMode::ReceiverChannelInfo, true), &setup, {{bits}});
     checkSeries(receiver.timesSec, times, "receiver times");
     REQUIRE(receiver.channels.size() == 1);
     // Windows that had bits but no frame are recorded, at zero - not as the average of nothing.
@@ -1235,7 +1241,8 @@ TEST_CASE("FrameProcessor: a recording gap extrapolates the missed frames from t
 
     FrameSetup setup;
     addWord0(setup);
-    const ProcessedStreamData receiver = runPackets(timedParams(StreamMode::ReceiverChannelInfo, false), &setup, packets);
+    const ProcessedStreamData receiver =
+        runPackets(timedParams(StreamMode::ReceiverChannelInfo, false), &setup, packets);
     checkSeries(receiver.timesSec, times, "receiver times");
     REQUIRE(receiver.channels.size() == 1);
     checkSeries(receiver.channels[0].values, {1, 4, 0, 0, 0, 0, 0, 0, 6.5}, "receiver values");
@@ -1254,16 +1261,17 @@ TEST_CASE("FrameProcessor: a recording gap extrapolates the missed frames from t
     rated.dataRateBps = 12.0;
     const ProcessedStreamData user = runPackets(rated, &none, packets);
     checkSeries(user.lockPercent, lock, "lock percent at the operator's rate");
-    checkSeries(user.accumulatedMissedFrames, {0, 0, 15, 30, 45, 60, 60, 60, 60}, "missed frames at the operator's rate");
+    checkSeries(user.accumulatedMissedFrames, {0, 0, 15, 30, 45, 60, 60, 60, 60},
+                "missed frames at the operator's rate");
 }
 
 TEST_CASE("FrameProcessor: a clock that leaps further than the limit stops the stream instead of filling the result")
 {
     // A corrupt time stamp can put a packet years after the one before it, and every window between is a row of the
     // result: at 1 s a year is 31 million rows per stream. The first packet (bits at 1000..1027 s, one second a bit)
-    // leaves the windowing clock at 1027 s with 1 s or 0.5 s windows; a second packet then arrives some time after that.
-    // The limit is on the WINDOWS the jump closes, not its seconds: exactly kMaxWindowsPerTimeJump of them is allowed,
-    // one more is not.
+    // leaves the windowing clock at 1027 s with 1 s or 0.5 s windows; a second packet then arrives some time after
+    // that. The limit is on the WINDOWS the jump closes, not its seconds: exactly kMaxWindowsPerTimeJump of them is
+    // allowed, one more is not.
     const double limit = PCMConstants::kMaxWindowsPerTimeJump;
     const std::string first  = stream({1, 4});
     const std::string second = frame(5) + frame(6);
@@ -1304,8 +1312,9 @@ TEST_CASE("FrameProcessor: a clock that leaps further than the limit stops the s
             const ProcessedStreamData stopped = run(mode, period, (limit + 1.0) * period, over, over_ok);
             CHECK_FALSE(over_ok);
             REQUIRE(over.errors.size() == 1);
-            CHECK(over.errors[0].find(period == 1.0 ? "windows of 1 s: the time channel looks corrupt, so this stream was stopped."
-                                                     : "windows of 0.5 s: the time channel looks corrupt, so this stream was stopped.")
+            CHECK(over.errors[0].find(
+                      period == 1.0 ? "windows of 1 s: the time channel looks corrupt, so this stream was stopped."
+                                    : "windows of 0.5 s: the time channel looks corrupt, so this stream was stopped.")
                   != std::string::npos);
             CHECK(over.finished == std::vector<bool>{false});
             CHECK(stopped.timesSec.size() < 100);
@@ -1329,7 +1338,8 @@ TEST_CASE("FrameProcessor: a clock that is infinite stops the stream, which it o
     Capture events;
     bool ok = true;
     const ProcessedStreamData r =
-        runPackets(p, &none, {{stream({1, 4}), 1000.0}, {frame(5), std::numeric_limits<double>::infinity()}}, &events, &ok);
+        runPackets(p, &none, {{stream({1, 4}), 1000.0}, {frame(5), std::numeric_limits<double>::infinity()}}, &events,
+                   &ok);
     CHECK_FALSE(ok);
     REQUIRE(events.errors.size() == 1);
     CHECK(events.errors[0].find("the recording's time jumps ahead by inf s") != std::string::npos);
@@ -1549,7 +1559,8 @@ TEST_CASE("FrameProcessor: with the byte swap off a sync is found that the swap 
         double peakLock  = 0.0;
     };
     auto run = [&](bool swap) -> Outcome {
-        ProcessingParams p = makeTestParams(path, time_id, kPrnChannelId, 0x334AABBF, 32, kPrnFrameWords, kPrnFrameBits);
+        ProcessingParams p =
+            makeTestParams(path, time_id, kPrnChannelId, 0x334AABBF, 32, kPrnFrameWords, kPrnFrameBits);
         p.samplePeriodSec = 1.0;
         p.isRandomized    = false;
         p.swapBytes       = swap;
@@ -1572,7 +1583,8 @@ TEST_CASE("FrameProcessor: with the byte swap off a sync is found that the swap 
     const Outcome swapped   = run(true);
 
     CHECK_MESSAGE(unswapped.processed, "with the byte swap off the PRN-15 sync is present and processing must succeed");
-    CHECK_MESSAGE(unswapped.peakLock > 50.0, "expected lock with the byte swap off, peak was " << unswapped.peakLock << "%");
+    CHECK_MESSAGE(unswapped.peakLock > 50.0,
+                  "expected lock with the byte swap off, peak was " << unswapped.peakLock << "%");
 
     // The swap destroys the pattern, so the processor reports "no frame sync found" and returns false. That failure IS
     // the expected result here - it is exactly what the operator saw before the setting existed.
@@ -1685,7 +1697,8 @@ TEST_CASE("FrameProcessor: a failure report names the channel and the sync patte
     const std::string expected_tag = "[CH " + std::to_string(t.pcm_id) + " PCM03]";
 
     // Identity on the failure report...
-    CHECK_MESSAGE(reported.starts_with(expected_tag), "the report must lead with " << expected_tag << "; got:\n" << reported);
+    CHECK_MESSAGE(reported.starts_with(expected_tag),
+                  "the report must lead with " << expected_tag << "; got:\n" << reported);
 
     // ...and on EVERY routine message too, not just the error. A tagged error among untagged progress lines is still
     // ambiguous once four streams interleave.
@@ -1745,7 +1758,8 @@ struct Fnv
 /// data, lost stretches) cut into random packets (odd lengths, time gaps, times that step back), a random clock, window
 /// and mode. Everything the scan decides on is varied, so a change to how it reads bits or closes windows shows here.
 /// The result is folded to one number: every series value, to the last bit, and the run's reported counts.
-uint64_t scenarioHash(uint64_t seed, bool* produced_frames = nullptr, std::size_t* windows = nullptr, bool large = false)
+uint64_t scenarioHash(uint64_t seed, bool* produced_frames = nullptr, std::size_t* windows = nullptr,
+                      bool large = false)
 {
     Rng rng(seed);
 
@@ -1766,7 +1780,8 @@ uint64_t scenarioHash(uint64_t seed, bool* produced_frames = nullptr, std::size_
             sync_len = 58 + static_cast<uint32_t>((seed / 10) % 3); // too long for the scan's wide path to cover
         }
     }
-    const uint32_t extra     = static_cast<uint32_t>(rng.between(0, 3)); // bits between a frame's last word and the next sync
+    // bits between a frame's last word and the next sync
+    const uint32_t extra     = static_cast<uint32_t>(rng.between(0, 3));
     const uint32_t frame_len = sync_len + words * word_len + extra;
     const uint64_t full_mask = (1ull << sync_len) - 1;
     uint64_t pattern         = rng.next() & full_mask;
@@ -1794,12 +1809,16 @@ uint64_t scenarioHash(uint64_t seed, bool* produced_frames = nullptr, std::size_
             for (uint32_t w = 0; w < words; w++) put_value(rng.next(), word_len);
             if (large && words * word_len >= sync_len && rng.chance(25))
             {
-                // A sync-like stretch inside the frame's words, at any bit: what a locked scan counts and ignores. A long
-                // sync never matches by chance, so without these the scan's count of matches would be only the frames'.
-                const std::size_t at = frame_start + sync_len + static_cast<std::size_t>(rng.between(0, words * word_len - sync_len));
-                for (uint32_t b = 0; b < sync_len; b++) bits[at + b] = ((pattern >> (sync_len - 1 - b)) & 1) != 0 ? '1' : '0';
+                // A sync-like stretch inside the frame's words, at any bit: what a locked scan counts and ignores. A
+                // long sync never matches by chance, so without these the scan's count of matches would be only the
+                // frames'.
+                const std::size_t at =
+                    frame_start + sync_len + static_cast<std::size_t>(rng.between(0, words * word_len - sync_len));
+                for (uint32_t b = 0; b < sync_len; b++)
+                    bits[at + b] = ((pattern >> (sync_len - 1 - b)) & 1) != 0 ? '1' : '0';
             }
-            for (uint64_t pad = rng.between(0, 3) == 0 ? 0 : extra; pad > 0; pad--) // a frame now and then is the wrong length
+            // a frame now and then is the wrong length
+            for (uint64_t pad = rng.between(0, 3) == 0 ? 0 : extra; pad > 0; pad--)
                 bits += rng.chance(50) ? '1' : '0';
         }
         else if (what < 80)
@@ -1832,7 +1851,8 @@ uint64_t scenarioHash(uint64_t seed, bool* produced_frames = nullptr, std::size_
     // A window is often a whole number of bit periods, so that a bit's time lands on the window's end to the last
     // digit - or one off it, from rounding: the bit that closes the window is then a matter of the arithmetic.
     const double whole      = bit_s * static_cast<double>(rng.between(5, 200));
-    const double period     = rng.chance(10) ? 1e9 : (rng.chance(50) ? whole : whole + 0.01 * static_cast<double>(rng.between(0, 99)));
+    const double period =
+        rng.chance(10) ? 1e9 : (rng.chance(50) ? whole : whole + 0.01 * static_cast<double>(rng.between(0, 99)));
 
     std::vector<Packet> packets;
     double origin = 1000.0 + static_cast<double>(rng.between(0, 86399));
@@ -1908,8 +1928,9 @@ TEST_CASE("FrameProcessor: the scan's output on random synthetic streams is what
 {
     // Pinned from the scan before it was rewritten for speed (the per-bit loop, with a time check on every bit): the
     // rewrite must give these exact numbers, so a stream's every window, lock percentage and averaged word is the same
-    // to the last bit. Regenerate (print the hashes) only for a change that is MEANT to move the scan's output: with the
-    // environment variable TMDQ_PRINT_SCAN_PINS set, this case prints a new kPinned list in place of checking against this one.
+    // to the last bit. Regenerate (print the hashes) only for a change that is MEANT to move the scan's output: with
+    // the environment variable TMDQ_PRINT_SCAN_PINS set, this case prints a new kPinned list in place of checking
+    // against this one.
     constexpr uint64_t kPinned[] = {
         0xAF3E2E5F53E3ACBBull,
         0xCE19E4A19C34C217ull,
@@ -2002,7 +2023,8 @@ TEST_CASE("FrameProcessor: the scan's output on long synthetic streams is what i
 {
     // The same, for streams long enough to hold lock across many frames (see scenarioHash's "large"): the scan
     // that skips through a frame it is locked on must give exactly what the one that read every bit gave. Pinned from
-    // the scan before it learned to skip. TMDQ_PRINT_SCAN_PINS prints a new list in place of checking, as for the case above.
+    // the scan before it learned to skip. TMDQ_PRINT_SCAN_PINS prints a new list in place of checking, as for the
+    // case above.
     constexpr uint64_t kPinned[] = {
         0xE1EEEDDB3E0CAFD5ull,
         0xE699F3635F4E0619ull,

@@ -29,8 +29,10 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     private readonly ICalibrationFilePicker? _calibrationFiles;
 
     /// <param name="calibrationFiles">Extract Calibration's file dialogs (plan step 4.6).</param>
-    /// <param name="lastCalFolder">Where the last calibration recording came from, in an earlier session (plan step 4.8).</param>
-    public ConfigureStreamsViewModel(string recording, Ch10File file, IStreamDialogs? dialogs, ISettingsFilePicker? files, string? appRoot,
+    /// <param name="lastCalFolder">Where the last calibration recording came from, in an earlier session (plan step
+    /// 4.8).</param>
+    public ConfigureStreamsViewModel(string recording, Ch10File file, IStreamDialogs? dialogs,
+                                     ISettingsFilePicker? files, string? appRoot,
                                      ICalibrationFilePicker? calibrationFiles = null, string? lastCalFolder = null)
     {
         Recording = recording;
@@ -42,7 +44,8 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
         _timeChannels = file.TimeChannels;
         TimeChannelItems = _timeChannels.Select(StreamRules.ChannelText).ToList();
         _timeChannelIndex = Math.Max(0, _timeChannels.ToList().FindIndex(c => c.Id == file.DefaultTimeChannel));
-        Rows = new ObservableCollection<StreamRowViewModel>(file.PcmChannels.Select(c => new StreamRowViewModel(this, StreamDefaults.NewStream(c))));
+        Rows = new ObservableCollection<StreamRowViewModel>(
+            file.PcmChannels.Select(c => new StreamRowViewModel(this, StreamDefaults.NewStream(c))));
         ProcessCommand = new RelayCommand(Process, () => CanProcess);
     }
 
@@ -64,7 +67,8 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
         ? _timeChannels[TimeChannelIndex].Id
         : -1;
 
-    /// <summary>The recording's words are not byte-swapped (older equipment). File-wide, like the time channel.</summary>
+    /// <summary>The recording's words are not byte-swapped (older equipment). File-wide, like the time
+    /// channel.</summary>
     public bool LegacyChapter10 { get => _legacyChapter10; set => SetProperty(ref _legacyChapter10, value); }
 
     /// <summary>The "All" box: setting it sets every row's Process. Rows changed one at a time do not change it, as in
@@ -93,7 +97,8 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     public IReadOnlyList<StreamSetup> Setups => Rows.Select(r => r.Setup).ToList();
 
     /// <summary>The run Process starts.</summary>
-    public RunRequest ToRunRequest() => StreamRules.ToRunRequest(Recording, TimeChannelId, Setups, LegacyChapter10, _appRoot);
+    public RunRequest ToRunRequest() =>
+        StreamRules.ToRunRequest(Recording, TimeChannelId, Setups, LegacyChapter10, _appRoot);
 
     /// <summary>Opens <paramref name="row"/>'s setup dialog in its current mode, and keeps what OK gives it (and, with
     /// Apply to all, copies it to every other checked row in the same mode).</summary>
@@ -104,7 +109,8 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
         // A calibration is extracted with the time channel selected here and the recording's byte order, as the run
         // will read the data it calibrates (v2.x used the recording's first time channel whatever was chosen).
         var setup = new StreamSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot), _files, _appRoot, _lastFolder,
-                                             TimeChannelId, !LegacyChapter10, _dialogs, _calibrationFiles, _lastCalFolder);
+                                             TimeChannelId, !LegacyChapter10, _dialogs, _calibrationFiles,
+                                             _lastCalFolder);
         await _dialogs.EditStreamAsync(setup);
         _lastCalFolder = setup.LastCalFolder;
         if (!setup.Accepted) return;
@@ -167,7 +173,8 @@ public sealed class StreamRowViewModel : ObservableObject
     public int ModeIndex
     {
         get => Setup.Mode == StreamMode.FrameSyncLock ? 1 : 0;
-        set => Setup = StreamRules.WithMode(Setup, value == 1 ? StreamMode.FrameSyncLock : StreamMode.ReceiverChannelInfo);
+        set => Setup = StreamRules.WithMode(
+            Setup, value == 1 ? StreamMode.FrameSyncLock : StreamMode.ReceiverChannelInfo);
     }
 
     /// <summary>The gear is available only on a checked row, as in v2.x.</summary>

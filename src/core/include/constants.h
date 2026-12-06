@@ -30,12 +30,14 @@ namespace PCMConstants {
     inline constexpr int kCommonWordLen        = 16;    ///< Bits per word.
     inline constexpr int kNumMinorFrames       = 1;     ///< Minor frames per major frame.
     inline constexpr int kMaxChannelCount      = 0x10000; ///< Maximum channel ID range.
-    inline constexpr const char* kDefaultFrameSyncMask          = "FFFFFFFF"; ///< Default frame sync mask (all bits active).
+    /// Default frame sync mask (all bits active).
+    inline constexpr const char* kDefaultFrameSyncMask          = "FFFFFFFF";
     /// Default Frame Sync Lock pattern (PRN15). Paired with kDefaultFrameSyncLockBits
     /// below - a pattern and a frame length are only meaningful together, and a
     /// PRN15 pattern with a PRN11 frame length can never lock. Change both or neither.
     inline constexpr const char* kDefaultFrameSyncLockPattern   = "334AABBF";
-    inline constexpr const char* kDefaultReceiverSNRPattern     = "FE6B2840"; ///< Default Receiver SNR frame sync pattern.
+    /// Default Receiver SNR frame sync pattern.
+    inline constexpr const char* kDefaultReceiverSNRPattern     = "FE6B2840";
 
     /// Maximum raw 16-bit sample value for calibration math.
     inline constexpr uint16_t kMaxRawSampleValue = 0xFFFF;
@@ -105,14 +107,18 @@ namespace TimeConstants {
 /// @brief Receiver SNR: the channel prefixes, the voltage scale options and the polarity and slope defaults.
 namespace ReceiverConstants {
     inline constexpr std::array<const char*, 3> kChannelPrefixes = {"L", "R", "C"}; ///< Channel prefix labels (L/R/C).
-    inline constexpr int kNumKnownPrefixes = static_cast<int>(kChannelPrefixes.size()); ///< Number of known channel prefixes.
+    /// Number of known channel prefixes.
+    inline constexpr int kNumKnownPrefixes = static_cast<int>(kChannelPrefixes.size());
 
     /// @name Voltage scale bounds (indexed by the slope option)
     /// @{
-    inline constexpr std::array<double, 4> kSlopeVoltageLower = {-10.0, -5.0, 0.0, 0.0}; ///< Lower voltage bound per scale option.
-    inline constexpr std::array<double, 4> kSlopeVoltageUpper = {10.0, 5.0, 10.0, 5.0};  ///< Upper voltage bound per scale option.
+    /// Lower voltage bound per scale option.
+    inline constexpr std::array<double, 4> kSlopeVoltageLower = {-10.0, -5.0, 0.0, 0.0};
+    /// Upper voltage bound per scale option.
+    inline constexpr std::array<double, 4> kSlopeVoltageUpper = {10.0, 5.0, 10.0, 5.0};
     static_assert(kSlopeVoltageLower.size() == kSlopeVoltageUpper.size());
-    inline constexpr int kMaxSlopeIndex = static_cast<int>(kSlopeVoltageLower.size()) - 1; ///< Maximum valid voltage slope index.
+    /// Maximum valid voltage slope index.
+    inline constexpr int kMaxSlopeIndex = static_cast<int>(kSlopeVoltageLower.size()) - 1;
     /// @}
 
     inline constexpr int kDefaultSlopeIndex    = 3; ///< Default voltage slope index (0-5V range).
@@ -121,10 +127,14 @@ namespace ReceiverConstants {
 
 /// @brief The settings folder and what it holds, named relative to the application's root.
 namespace SettingsConstants {
-    inline constexpr const char* kSettingsDirName         = "settings";     ///< Settings directory name relative to app root.
-    inline constexpr const char* kDefaultTomlFilename     = "default.toml"; ///< Default TOML configuration filename, used in each settings subdirectory below.
-    inline constexpr const char* kReceiverParamsDirName   = "receiver_params";   ///< Receiver Parameters subdirectory name (relative to settings dir).
-    inline constexpr const char* kRcvrCalsDirName         = "rcvr_cals";         ///< Receiver/SNR step calibration subdirectory name (relative to settings dir).
+    /// Settings directory name relative to app root.
+    inline constexpr const char* kSettingsDirName         = "settings";
+    /// Default TOML configuration filename, used in each settings subdirectory below.
+    inline constexpr const char* kDefaultTomlFilename     = "default.toml";
+    /// Receiver Parameters subdirectory name (relative to settings dir).
+    inline constexpr const char* kReceiverParamsDirName   = "receiver_params";
+    /// Receiver/SNR step calibration subdirectory name (relative to settings dir).
+    inline constexpr const char* kRcvrCalsDirName         = "rcvr_cals";
 }
 
 /// @brief Constants for non-linear step calibration extraction (US5.3).

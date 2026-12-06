@@ -25,7 +25,7 @@ public enum LockAxisView
 /// the controls around it. Used on the UI thread.
 /// <para>Four jobs are done by their own types, and reached through this one: the time window and its zoom history
 /// (<see cref="PlotTimeWindow"/>), the readout's text (<see cref="PlotReadout"/>), CSV export and import
-/// (<see cref="PlotCsv"/>), and the colors (<see cref="PlotColors.Assign(System.Collections.Generic.IEnumerable{PlotSeries}, System.Collections.Generic.Dictionary{int, int})"/>).</para>
+/// (<see cref="PlotCsv"/>), and the colors (<see cref="PlotColors.Assign"/>).</para>
 /// </summary>
 public sealed class PlotViewModel : ObservableObject, IDisposable
 {
@@ -41,23 +41,25 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public const double KeyPanFraction = 0.10, KeyZoomFactor = 0.80, WheelZoomFactor = 0.85;
     public const double MissedFramesOverrideMax = 10000000.0, SnrOverrideLimit = 999.0;
 
-    /// <summary>What the log says, after the file that does not overlap the plot, of what happens to it (a recording's warning and an
-    /// import's both end with it).</summary>
+    /// <summary>What the log says, after the file that does not overlap the plot, of what happens to it (a recording's
+    /// warning and an import's both end with it).</summary>
     public const string GapNotice = "They will share one time axis with a large gap between them.";
-    // A channel's letters: a receiver's L, R and C, an antenna's H, V and C (the third is PlotColors.CombinedChannelIndex in both).
+    // A channel's letters: a receiver's L, R and C, an antenna's H, V and C (the third is
+    // PlotColors.CombinedChannelIndex in both).
     private static readonly string[] ChannelPrefixes = { "L", "R", "C" };
     private static readonly string[] PolarizationPrefixes = { "H", "V", "C" };
 
     private readonly List<PlotSeries> _series = new();
-    // The Frame Sync Lock color each stream order was given (PlotColors.Assign): kept until the plot starts again, so a stream
-    // added later takes the next color and never recolors the series already shown.
+    // The Frame Sync Lock color each stream order was given (PlotColors.Assign): kept until the plot starts again, so
+    // a stream added later takes the next color and never recolors the series already shown.
     private readonly Dictionary<int, int> _lockColors = new();
     private readonly PlotTimeWindow _window;
     // Made with the first stream: the core is loaded only once a recording has been opened.
     private TimeBase? _timeBase;
 
-    /// <summary>The plot's clock was set by an imported CSV, which states a day and a time of day but no absolute time: the time
-    /// base's absolute seconds are not those of the clock. The next recording added resolves it (<see cref="AddStream"/>).</summary>
+    /// <summary>The plot's clock was set by an imported CSV, which states a day and a time of day but no absolute
+    /// time: the time base's absolute seconds are not those of the clock. The next recording added resolves it
+    /// (<see cref="AddStream"/>).</summary>
     private bool _clockOnly;
     private int _nextId;
     private string _title = DefaultTitle;
@@ -78,8 +80,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// time axis with a gap between them).</summary>
     public event EventHandler<int>? NonOverlappingSource;
 
-    /// <summary>Raised with the id of a recording whose series <see cref="RemoveSource"/> has taken out of the plot, once it is
-    /// out, so that what keeps a record of the recordings (the main window's, for Save Template) does not keep this one.</summary>
+    /// <summary>Raised with the id of a recording whose series <see cref="RemoveSource"/> has taken out of the plot,
+    /// once it is out, so that what keeps a record of the recordings (the main window's, for Save Template) does not
+    /// keep this one.</summary>
     public event EventHandler<int>? SourceRemoved;
 
     /// <summary>Raised with a warning for the log: a time window entered outside the recording, and clamped.</summary>
@@ -117,7 +120,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     // ---- the series ---------------------------------------------------------------------------------------------
 
     /// <summary>Makes the time base's absolute seconds those of its clock (day and time of day), in the year of
-    /// <paramref name="firstAbsSeconds"/>: what an imported CSV could not say. Leaves a base with no clock as it was.</summary>
+    /// <paramref name="firstAbsSeconds"/>: what an imported CSV could not say. Leaves a base with no clock as it
+    /// was.</summary>
     private void AbsoluteFromClock(double firstAbsSeconds)
     {
         _clockOnly = false;
@@ -131,8 +135,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Adds a finished stream's series (the core's <c>buildStreamSeries</c>), as v2.x added them: a
     /// stream processed again replaces its earlier series; the shared time base moves earlier for a source that starts
-    /// earlier (every existing series shifting right with it); the series keep job order; the whole span is shown, unless
-    /// the user had zoomed in, when the window stays on the times it showed (<see cref="PlotTimeWindow.ShowAdded"/>).
+    /// earlier (every existing series shifting right with it); the series keep job order; the whole span is shown,
+    /// unless the user had zoomed in, when the window stays on the times it showed
+    /// (<see cref="PlotTimeWindow.ShowAdded"/>).
     /// </summary>
     public void AddStream(StreamResult result)
     {
@@ -144,12 +149,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _series.RemoveAll(s => new StreamKey(s.SourceId, s.StreamLabel, s.StreamOrder).IsSameStream(key));
 
         bool hadSeries = _series.Count > 0;
-        // An import set the clock and left the absolute base unset: placed by it, a recording would land at its epoch seconds, a
-        // lifetime after the import. Give the base the clock's moment, in the year this recording says (an import has no year).
+        // An import set the clock and left the absolute base unset: placed by it, a recording would land at its epoch
+        // seconds, a lifetime after the import. Give the base the clock's moment, in the year this recording says (an
+        // import has no year).
         if (!hadSeries) _clockOnly = false;
         else if (_clockOnly) AbsoluteFromClock(times[0]);
         int sourceId = result.SourceId;
-        if (hadSeries && !_series.Any(s => s.SourceId == sourceId) && !_timeBase.Overlaps(times[0], times[^1], _window.XMax))
+        if (hadSeries && !_series.Any(s => s.SourceId == sourceId) &&
+            !_timeBase.Overlaps(times[0], times[^1], _window.XMax))
         {
             NonOverlappingSource?.Invoke(this, sourceId);
         }
@@ -166,9 +173,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             for (int i = 0; i < set.Count; i++)
             {
                 SeriesSpec spec = set.Specs[i];
-                PlotSeries series = PlotSeries.Create(_nextId++, spec.Name, spec.StreamLabel, spec.Metric, spec.ReceiverIndex, spec.ChannelIndex,
-                                                      spec.StreamOrder, spec.StreamSequence, spec.SourceId, phasedArray: false, elapsed,
-                                                      set.Values(i).ToArray(), spec.YMin, spec.YMax, sorted, ShownInView(spec.Metric, _lockAxisView));
+                PlotSeries series = PlotSeries.Create(_nextId++, spec.Name, spec.StreamLabel, spec.Metric,
+                                                      spec.ReceiverIndex, spec.ChannelIndex, spec.StreamOrder,
+                                                      spec.StreamSequence, spec.SourceId, phasedArray: false, elapsed,
+                                                      set.Values(i).ToArray(), spec.YMin, spec.YMax, sorted,
+                                                      ShownInView(spec.Metric, _lockAxisView));
                 added.Add(series);
                 _series.Add(series);
             }
@@ -182,8 +191,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
         _window.ShowAdded(SpanOf(_series), Math.Max(0.0, shift));
 
-        // Only the stream just added is colored: the others keep the colors they have, which the user, Customize View or a
-        // template may have given them (a batch's earlier files, a recording added beside another).
+        // Only the stream just added is colored: the others keep the colors they have, which the user, Customize View
+        // or a template may have given them (a batch's earlier files, a recording added beside another).
         PlotColors.Assign(added, _lockColors);
         CommitAppearance();
         OnPropertyChanged(nameof(HasData));
@@ -221,11 +230,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>
     /// <see cref="ExportCsv"/> with the file written off the UI thread (the export's matched partner of
     /// <see cref="LoadCsvAsync"/>): what is written is taken on the calling thread, before the first await, so a
-    /// plot cleared or replaced meanwhile does not change the file. The snapshot shares the series' arrays: their values are
-    /// never written once a series exists, and their times are moved in place only by a run or an import (a recording that
-    /// starts earlier, <see cref="AddStream"/> and <see cref="ShowCsv"/>), which the main window, busy while it writes an
-    /// export, does not start meanwhile; Remove File, which the plot's menu offers during an export, gives the series it
-    /// moves new arrays (<see cref="AdvanceTimeBase"/>) and leaves these as they were.
+    /// plot cleared or replaced meanwhile does not change the file. The snapshot shares the series' arrays: their
+    /// values are never written once a series exists, and their times are moved in place only by a run or an import (a
+    /// recording that starts earlier, <see cref="AddStream"/> and <see cref="ShowCsv"/>), which the main window, busy
+    /// while it writes an export, does not start meanwhile; Remove File, which the plot's menu offers during an
+    /// export, gives the series it moves new arrays (<see cref="AdvanceTimeBase"/>) and leaves these as they were.
     /// </summary>
     public Task<bool> ExportCsvAsync(string path, int sourceId = -1)
     {
@@ -243,10 +252,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _isLoading, value);
     }
 
-    /// <summary>Reads a CSV, an exported one or an antenna's log (told apart by the file, <see cref="PlotCsv.Parse"/>), and, with
-    /// <paramref name="add"/> (and always for an antenna's log, US10.0), adds it to what is shown as a recording of its own; without,
-    /// it is the plot's only recording (US6.3). The main window passes <c>add</c> whenever the plot holds something, so what a
-    /// user imports always stacks, and the replacing form is what an empty plot does and what a caller gets by not asking.
+    /// <summary>Reads a CSV, an exported one or an antenna's log (told apart by the file,
+    /// <see cref="PlotCsv.Parse"/>), and, with <paramref name="add"/> (and always for an antenna's log, US10.0), adds
+    /// it to what is shown as a recording of its own; without, it is the plot's only recording (US6.3). The main
+    /// window passes <c>add</c> whenever the plot holds something, so what a user imports always stacks, and the
+    /// replacing form is what an empty plot does and what a caller gets by not asking.
     /// False, with nothing changed, for a file that is neither kind.</summary>
     public bool LoadCsv(string path, string? sourceLabel = null, bool add = false)
     {
@@ -282,8 +292,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// </summary>
     private void ShowCsv(CsvData data, CsvKind kind, string? sourceLabel, bool add, string fileName)
     {
-        // An antenna's log is always added to what the plot shows, to be compared with it (US10.0); any other CSV is when the
-        // caller asks (the main window does, whenever the plot holds something); without, the file is the plot's only recording.
+        // An antenna's log is always added to what the plot shows, to be compared with it (US10.0); any other CSV is
+        // when the caller asks (the main window does, whenever the plot holds something); without, the file is the
+        // plot's only recording.
         bool added = (add || kind == CsvKind.PhasedArrayAntenna) && _series.Count > 0;
         _timeBase ??= new TimeBase();
         int? sourceId = null;
@@ -300,13 +311,15 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             if (start > end || start + data.XMax < 0.0)
             {
                 // The file named, as a recording that does not overlap is (MainWindowViewModel: NonOverlappingSource).
-                Warning?.Invoke(this, "The log's recording time ('" + fileName + "') does not overlap the data already shown. " + GapNotice);
+                Warning?.Invoke(this, "The log's recording time ('" + fileName +
+                                      "') does not overlap the data already shown. " + GapNotice);
             }
             if (start < 0.0)
             {
                 moved = -start;
                 MoveZeroEarlier(-start);
-                // The base moves earlier by the same seconds, so a recording added next is placed against the log's clock.
+                // The base moves earlier by the same seconds, so a recording added next is placed against the log's
+                // clock.
                 if (!_clockOnly) _timeBase.Adopt(_timeBase.Info.BaseAbsSeconds + start, hasSeries: true);
                 _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);
                 start = 0.0;
@@ -320,14 +333,16 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             }
             else
             {
-                // An export holds one recording or several (a batch's, each column qualified "S<n>| "): each of its numbers
-                // is given the next free one, so that none is a recording already on the plot, and is named for the file.
+                // An export holds one recording or several (a batch's, each column qualified "S<n>| "): each of its
+                // numbers is given the next free one, so that none is a recording already on the plot, and is named
+                // for the file.
                 List<int> inFile = data.Series.Select(s => s.SourceId).Distinct().Order().ToList();
                 sourceMap = new Dictionary<int, int>();
                 for (int i = 0; i < inFile.Count; i++)
                 {
                     sourceMap[inFile[i]] = first + i;
-                    if (sourceLabel is not null) SetSourceLabel(first + i, FileSourceLabel(sourceLabel, inFile.Count, inFile[i]));
+                    if (sourceLabel is not null)
+                        SetSourceLabel(first + i, FileSourceLabel(sourceLabel, inFile.Count, inFile[i]));
                 }
             }
         }
@@ -339,25 +354,28 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);
             _clockOnly = true;   // the file has a clock and no absolute time
         }
-        // Added beside what was shown, the zoom history and the readout's pin are kept, as a run's are (AddStream): the series the
-        // pin names are still there, and the history is cleared only when elapsed zero moved (MoveZeroEarlier). A file that replaces
-        // the plot leaves nothing for either to refer to.
+        // Added beside what was shown, the zoom history and the readout's pin are kept, as a run's are (AddStream):
+        // the series the pin names are still there, and the history is cleared only when elapsed zero moved
+        // (MoveZeroEarlier). A file that replaces the plot leaves nothing for either to refer to.
         if (!added)
         {
             _window.ClearHistory();
             _readoutSeriesId = null;
         }
-        List<PlotSeries> imported = PlotCsv.Series(data, _lockAxisView, ref _nextId, kind, sourceId, startAt, sourceMap);
+        List<PlotSeries> imported =
+            PlotCsv.Series(data, _lockAxisView, ref _nextId, kind, sourceId, startAt, sourceMap);
         ShowOnlyTheCombinedChannels(imported);   // as a run's are: the rest are a click away in Customize View
         _series.AddRange(imported);
-        // A file that replaces the plot is named for its file in Plot File and Remove File as one that is added beside it is (above): a
-        // file of one recording by its name, one that holds several (a batch's export) by its name and each recording's own number.
+        // A file that replaces the plot is named for its file in Plot File and Remove File as one that is added beside
+        // it is (above): a file of one recording by its name, one that holds several (a batch's export) by its name and
+        // each recording's own number.
         if (!added && sourceLabel is not null)
         {
             List<int> inFile = imported.Select(s => s.SourceId).Distinct().ToList();
             foreach (int id in inFile) SetSourceLabel(id, FileSourceLabel(sourceLabel, inFile.Count, id));
         }
-        // Added beside what was shown, a window the user zoomed to stays on its times; a file that replaces the plot shows its span.
+        // Added beside what was shown, a window the user zoomed to stays on its times; a file that replaces the plot
+        // shows its span.
         if (added) _window.ShowAdded(SpanOf(_series), moved);
         else _window.ShowSpan(data.XMax);
         PlotColors.Assign(imported, _lockColors);   // what was shown already keeps its colors
@@ -368,10 +386,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
                 $"Skipped {data.SkippedRows} malformed row(s) while loading the CSV."));
     }
 
-    /// <summary>What Plot File and Remove File call a recording of an imported file: the file's name when it holds one recording, and
-    /// when it holds several (a batch's export) the name and the recording's own number in the file, "batch, Source 3".</summary>
+    /// <summary>What Plot File and Remove File call a recording of an imported file: the file's name when it holds one
+    /// recording, and when it holds several (a batch's export) the name and the recording's own number in the file,
+    /// "batch, Source 3".</summary>
     private static string FileSourceLabel(string fileLabel, int recordingsInFile, int numberInFile) =>
-        recordingsInFile == 1 ? fileLabel : string.Create(CultureInfo.InvariantCulture, $"{fileLabel}, Source {numberInFile}");
+        recordingsInFile == 1
+            ? fileLabel
+            : string.Create(CultureInfo.InvariantCulture, $"{fileLabel}, Source {numberInFile}");
 
     /// <summary>Removes everything, as a new recording does: the series, the time base, the zoom history, the title,
     /// the view mode and the overrides.</summary>
@@ -399,10 +420,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// when it shows them all.</summary>
     public bool EffectiveVisible(PlotSeries s) => s.Visible && Sources.IsShown(s);
 
-    // ---- the recordings, and the Plot File selector (plan step 4.7) --------------------------------------------------
+    // ---- the recordings, and the Plot File selector (plan step 4.7) ------------------------------------------------
 
-    /// <summary>The recordings the plot holds: their names, the one shown alone, their list and the id a new one takes. The
-    /// members below that name a recording are this, kept on the plot for the menus and the main window.</summary>
+    /// <summary>The recordings the plot holds: their names, the one shown alone, their list and the id a new one
+    /// takes. The members below that name a recording are this, kept on the plot for the menus and the main
+    /// window.</summary>
     public PlotSources Sources { get; }
 
     /// <summary>The recording the plot shows, or -1 for every one overlaid.</summary>
@@ -412,8 +434,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// given (<see cref="SetSourceLabel"/>), else "Source N".</summary>
     public IReadOnlyList<(int Id, string Label)> SourceList() => Sources.List();
 
-    /// <summary>The id a recording added now would take: one past the greatest the plot holds, or 0 for an empty plot. A run is
-    /// numbered with it, so that it never shares an id with data already shown (an imported CSV).</summary>
+    /// <summary>The id a recording added now would take: one past the greatest the plot holds, or 0 for an empty plot.
+    /// A run is numbered with it, so that it never shares an id with data already shown (an imported
+    /// CSV).</summary>
     public int NextSourceId => Sources.NextId;
 
     /// <summary>Names a recording in the Plot File selector.</summary>
@@ -443,20 +466,21 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Removes every series of <paramref name="sourceId"/> (a recording, a batch file or an imported CSV) from the plot, and
-    /// with them its name in Plot File, so what is kept is the other recordings' and nothing of this one: the plot, Customize
-    /// View, the readout and the next CSV export no longer have it, and its memory is free. Process the recording again to
-    /// bring it back. Removing the only recording leaves the plot as a new one starts (<see cref="Clear"/>). What is drawn is
-    /// fitted again only when it changed: with the recording shown gone, or with every recording overlaid (the window then
-    /// spans the ones that are left); with another one shown, the view is left where it is.
+    /// Removes every series of <paramref name="sourceId"/> (a recording, a batch file or an imported CSV) from the
+    /// plot, and with them its name in Plot File, so what is kept is the other recordings' and nothing of this one:
+    /// the plot, Customize View, the readout and the next CSV export no longer have it, and its memory is free.
+    /// Process the recording again to bring it back. Removing the only recording leaves the plot as a new one starts
+    /// (<see cref="Clear"/>). What is drawn is fitted again only when it changed: with the recording shown gone, or
+    /// with every recording overlaid (the window then spans the ones that are left); with another one shown, the view
+    /// is left where it is.
     /// </summary>
     /// <returns>False, with nothing changed, when no series comes from <paramref name="sourceId"/>.</returns>
     public bool RemoveSource(int sourceId) => RemoveSources(new[] { sourceId });
 
     /// <summary>
     /// <see cref="RemoveSource"/> for several recordings at once (Clear Plot): the window, the axes
-    /// and the chart are worked out and redrawn once for all of them, not once for each. <see cref="SourceRemoved"/> is raised
-    /// for each one removed, in the order given.
+    /// and the chart are worked out and redrawn once for all of them, not once for each.
+    /// <see cref="SourceRemoved"/> is raised for each one removed, in the order given.
     /// </summary>
     /// <returns>False, with nothing changed, when no series comes from any of <paramref name="sourceIds"/>.</returns>
     public bool RemoveSources(IEnumerable<int> sourceIds)
@@ -483,7 +507,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             else
             {
                 SeriesChanged?.Invoke(this, EventArgs.Empty);
-                RangesChanged?.Invoke(this, EventArgs.Empty);   // the same window, but at other elapsed times if zero moved
+                // the same window, but at other elapsed times if zero moved
+                RangesChanged?.Invoke(this, EventArgs.Empty);
             }
         }
         foreach (int id in removing) SourceRemoved?.Invoke(this, id);
@@ -491,11 +516,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// The earliest recording gone, elapsed zero moves up to the earliest sample left, as adding one that starts earlier moves
-    /// it back (<see cref="AddStream"/>): every series left, the window and the zoom history move earlier by as much, so each
-    /// sample keeps its clock time and the axis starts at 0 again. The clock is moved by the same seconds here rather than
-    /// recomputed from the absolute base, which a plot whose clock an imported CSV set does not keep. Nothing on a plot made
-    /// with no clock (<see cref="SetSeries"/>).
+    /// The earliest recording gone, elapsed zero moves up to the earliest sample left, as adding one that starts
+    /// earlier moves it back (<see cref="AddStream"/>): every series left, the window and the zoom history move
+    /// earlier by as much, so each sample keeps its clock time and the axis starts at 0 again. The clock is moved by
+    /// the same seconds here rather than recomputed from the absolute base, which a plot whose clock an imported CSV
+    /// set does not keep. Nothing on a plot made with no clock (<see cref="SetSeries"/>).
     /// </summary>
     private void AdvanceTimeBase()
     {
@@ -513,8 +538,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         double offset = clock.BaseTimeOffset + shift;
         int days = (int)Math.Floor(offset / 86400.0);
         _timeBase.SetClock(clock.BaseDay + days, offset - days * 86400.0);
-        // New arrays, one for each the series share, rather than the old ones moved: an export being written (Remove File is on
-        // the plot's menu meanwhile) holds the old ones.
+        // New arrays, one for each the series share, rather than the old ones moved: an export being written (Remove
+        // File is on the plot's menu meanwhile) holds the old ones.
         var moved = new Dictionary<double[], double[]>(ReferenceEqualityComparer.Instance);
         foreach (PlotSeries s in _series)
         {
@@ -530,9 +555,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// What shows when Receiver SNR series arrive: of each stream's channels (a receiver's L, R and C, an antenna's H, V and C)
-    /// only the combined one, which keeps a plot of many receivers readable; Customize View shows the others. A group with no
-    /// combined channel (a receiver set up with fewer than three) keeps all of its series, so nothing arrives hidden entirely.
+    /// What shows when Receiver SNR series arrive: of each stream's channels (a receiver's L, R and C, an antenna's H,
+    /// V and C) only the combined one, which keeps a plot of many receivers readable; Customize View shows the others.
+    /// A group with no combined channel (a receiver set up with fewer than three) keeps all of its series, so nothing
+    /// arrives hidden entirely.
     /// </summary>
     public static void ShowOnlyTheCombinedChannels(IEnumerable<PlotSeries> series)
     {
@@ -544,9 +570,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Whether a series of <paramref name="metric"/> belongs to <paramref name="view"/>: the left-axis metrics are shown
-    /// one at a time, by the view (when a series arrives, in the legend, in Customize View and when the view is switched), and a
-    /// Receiver SNR series, which is on the right axis, belongs to every view.</summary>
+    /// <summary>Whether a series of <paramref name="metric"/> belongs to <paramref name="view"/>: the left-axis metrics
+    /// are shown one at a time, by the view (when a series arrives, in the legend, in Customize View and when the view
+    /// is switched), and a Receiver SNR series, which is on the right axis, belongs to every view.</summary>
     internal static bool ShownInView(MetricType metric, LockAxisView view) => metric switch
     {
         MetricType.FrameSyncLock => view == LockAxisView.LockPercent,
@@ -563,8 +589,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         return xMax;
     }
 
-    /// <summary>A series' earliest and latest time: its ends when its times are in order, else found by a pass (an imported
-    /// CSV's rows need not be), NaN skipped. (<see cref="double.MaxValue"/>, <see cref="double.MinValue"/>) when it has none.</summary>
+    /// <summary>A series' earliest and latest time: its ends when its times are in order, else found by a pass (an
+    /// imported CSV's rows need not be), NaN skipped. (<see cref="double.MaxValue"/>,
+    /// <see cref="double.MinValue"/>) when it has none.</summary>
     private static (double First, double Last) Extent(PlotSeries s)
     {
         if (s.SortedX) return (s.X[0], s.X[^1]);
@@ -619,13 +646,29 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public bool HasRangeOverride => _leftMinOverride.HasValue || _leftMaxOverride.HasValue ||
                                     _rightMinOverride.HasValue || _rightMaxOverride.HasValue;
 
-    public void SetLeftMinOverride(double? value) { _leftMinOverride = value; RangesChanged?.Invoke(this, EventArgs.Empty); }
+    public void SetLeftMinOverride(double? value)
+    {
+        _leftMinOverride = value;
+        RangesChanged?.Invoke(this, EventArgs.Empty);
+    }
 
-    public void SetLeftMaxOverride(double? value) { _leftMaxOverride = value; RangesChanged?.Invoke(this, EventArgs.Empty); }
+    public void SetLeftMaxOverride(double? value)
+    {
+        _leftMaxOverride = value;
+        RangesChanged?.Invoke(this, EventArgs.Empty);
+    }
 
-    public void SetRightMinOverride(double? value) { _rightMinOverride = value; RangesChanged?.Invoke(this, EventArgs.Empty); }
+    public void SetRightMinOverride(double? value)
+    {
+        _rightMinOverride = value;
+        RangesChanged?.Invoke(this, EventArgs.Empty);
+    }
 
-    public void SetRightMaxOverride(double? value) { _rightMaxOverride = value; RangesChanged?.Invoke(this, EventArgs.Empty); }
+    public void SetRightMaxOverride(double? value)
+    {
+        _rightMaxOverride = value;
+        RangesChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Clears all four overrides: both axes scale to the data again.</summary>
     public void ResetYRange()
@@ -667,9 +710,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (_snrMax <= _snrMin) _snrMax = _snrMin + step;
     }
 
-    /// <summary>Switches the left axis between lock percentage and missed frames. The streams shown carry over: a stream
-    /// whose metric was hidden stays hidden in the other. A left maximum the user set is dropped, since it belonged to
-    /// the other metric.</summary>
+    /// <summary>Switches the left axis between lock percentage and missed frames. The streams shown carry over: a
+    /// stream whose metric was hidden stays hidden in the other. A left maximum the user set is dropped, since it
+    /// belonged to the other metric.</summary>
     public void SetLockAxisView(LockAxisView view)
     {
         if (_lockAxisView == view) return;
@@ -696,10 +739,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// not remembered in the zoom history.</summary>
     public void SetXViewByUser(double lower, double upper) => _window.SetByUser(lower, upper);
 
-    /// <summary>The window a zoom by <paramref name="factor"/> (below 1 zooms in) about <paramref name="anchorSeconds"/>
-    /// gives, the time at the anchor staying put; null when it would be narrower than <see cref="MinZoomSpanSeconds"/>.
-    /// The wheel's rule (<see cref="WheelZoomFactor"/> a notch, the pointer's time the anchor): what the view then does with
-    /// it is its own, a continuous gesture (<see cref="SetXViewByUser"/>).</summary>
+    /// <summary>The window a zoom by <paramref name="factor"/> (below 1 zooms in) about
+    /// <paramref name="anchorSeconds"/> gives, the time at the anchor staying put; null when it would be narrower than
+    /// <see cref="MinZoomSpanSeconds"/>. The wheel's rule (<see cref="WheelZoomFactor"/> a notch, the pointer's time
+    /// the anchor): what the view then does with it is its own, a continuous gesture
+    /// (<see cref="SetXViewByUser"/>).</summary>
     public (double Lower, double Upper)? WindowZoomedAbout(double anchorSeconds, double factor) =>
         _window.ZoomedAbout(anchorSeconds, factor);
 
@@ -733,12 +777,15 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// What the readout says with the cursor at time <paramref name="x"/> (pixel column <paramref name="cursorPixel"/>):
-    /// the nearest sample of any series shown, if it lies within 10 px of the cursor; or, when the readout is pinned,
-    /// that series' nearest sample wherever it is. Null when there is nothing to say.
+    /// What the readout says with the cursor at time <paramref name="x"/> (pixel column
+    /// <paramref name="cursorPixel"/>): the nearest sample of any series shown, if it lies within 10 px of the
+    /// cursor; or, when the readout is pinned, that series' nearest sample wherever it is. Null when there is nothing
+    /// to say.
     /// </summary>
     public string? Readout(double x, double cursorPixel, Func<double, double> xToPixel) =>
-        HasData ? PlotReadout.Describe(_series, EffectiveVisible, _readoutSeriesId, x, cursorPixel, xToPixel, FormatTime) : null;
+        HasData
+            ? PlotReadout.Describe(_series, EffectiveVisible, _readoutSeriesId, x, cursorPixel, xToPixel, FormatTime)
+            : null;
 
     /// <summary>Drops a pin whose series is gone (processed again, which gives new ids) or hidden, so the Readout menu
     /// never opens with nothing chosen. The readout itself already falls back to the nearest series then.</summary>
@@ -755,7 +802,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public bool HasMissedFramesSeries => _series.Any(s => s.Metric == MetricType.AccumulatedMissedFrames);
 
-    /// <summary>Whether there is another left-axis metric to switch to: the View Mode menu, its chip and V need both.</summary>
+    /// <summary>Whether there is another left-axis metric to switch to: the View Mode menu, its chip and V need
+    /// both.</summary>
     public bool CanSwitchViewMode => HasData && HasLockSeries && HasMissedFramesSeries;
 
     /// <summary>Whether the legend is wanted. It is still drawn only when it has a row; a hidden legend stays out of
@@ -769,7 +817,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>Whether the window is narrower than the whole recording.</summary>
     public bool IsZoomed => _window.IsZoomed;
 
-    /// <summary>Whether the view differs from the default (zoomed, or an axis limit set): the Reset view chip's rule.</summary>
+    /// <summary>Whether the view differs from the default (zoomed, or an axis limit set): the Reset view chip's
+    /// rule.</summary>
     public bool CanResetView => HasData && (IsZoomed || HasRangeOverride);
 
     /// <summary>The whole span and automatic scaling again: the Reset view chip, the menu's Reset View and R.</summary>
@@ -783,14 +832,17 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public void ToggleViewMode()
     {
         if (!HasLockSeries || !HasMissedFramesSeries) return;
-        SetLockAxisView(_lockAxisView == LockAxisView.LockPercent ? LockAxisView.MissedFrames : LockAxisView.LockPercent);
+        SetLockAxisView(_lockAxisView == LockAxisView.LockPercent
+                            ? LockAxisView.MissedFrames
+                            : LockAxisView.LockPercent);
     }
 
     /// <summary>Slides the window by <paramref name="fraction"/> of its width (negative is earlier): the arrow keys.
     /// Nothing when the whole recording is shown, since there is nowhere to go.</summary>
     public void PanWindow(double fraction) => _window.Pan(fraction);
 
-    /// <summary>Scales the window about its center (below 1 zooms in): + and -. Never narrower than a band zoom may be.</summary>
+    /// <summary>Scales the window about its center (below 1 zooms in): + and -. Never narrower than a band zoom may
+    /// be.</summary>
     public void ZoomWindow(double factor) => _window.Zoom(factor);
 
     /// <summary>
@@ -808,14 +860,18 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         string[] parts = text.Split(':');
         if (parts.Length != 4) return 0.0;
         static int Field(string s) =>
-            int.TryParse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
+            int.TryParse(s,
+                         NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite |
+                         NumberStyles.AllowTrailingWhite,
                          CultureInfo.InvariantCulture, out int v) ? v : 0;
-        double entered = Field(parts[0]) * 86400.0 + Field(parts[1]) * 3600.0 + Field(parts[2]) * 60.0 + Field(parts[3]);
+        double entered = Field(parts[0]) * 86400.0 + Field(parts[1]) * 3600.0 + Field(parts[2]) * 60.0 +
+                         Field(parts[3]);
         return entered - (Clock.BaseDay * 86400.0 + Clock.BaseTimeOffset);
     }
 
-    /// <summary>The rows the legends list: each series shown, of the left-axis metric in view, in plot order. A Receiver SNR
-    /// series is marked <see cref="LegendEntry.IsSnr"/>: the view lists it in the SNR legend, and the rest in the Framesync one.</summary>
+    /// <summary>The rows the legends list: each series shown, of the left-axis metric in view, in plot order. A
+    /// Receiver SNR series is marked <see cref="LegendEntry.IsSnr"/>: the view lists it in the SNR legend, and the rest
+    /// in the Framesync one.</summary>
     public IReadOnlyList<LegendEntry> LegendEntries()
     {
         var entries = new List<LegendEntry>();
@@ -823,52 +879,63 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         {
             if (!EffectiveVisible(s)) continue;
             if (!ShownInView(s.Metric, _lockAxisView)) continue;
-            entries.Add(new LegendEntry(s.Id, LegendLabel(s), s.Name, s.Color, s.Dotted, s.Strong, s.Metric == MetricType.Snr));
+            entries.Add(new LegendEntry(s.Id, LegendLabel(s), s.Name, s.Color, s.Dotted, s.Strong,
+                                        s.Metric == MetricType.Snr));
         }
         return entries;
     }
 
     /// <summary>A series as the legend names it. An SNR series' name carries the whole TMATS stream title (the CSV
-    /// columns need it), which crowds the legend, so its row is "CH&lt;channel&gt; &lt;L|R|C&gt;_RCVR&lt;n&gt;", made from the
-    /// series' own numbers; once a template has given its stream another name (<see cref="IsSnrStreamRenamed"/>), that name in place of
-    /// "CH&lt;channel&gt;". A receiver given a name (<see cref="RenameReceiver"/>) is read by the name and its channel alone,
-    /// "Pod A L", as an antenna's stream given one reads "Pod A H" (its unit's name first in a log of several units).</summary>
+    /// columns need it), which crowds the legend, so its row is
+    /// "CH&lt;channel&gt; &lt;L|R|C&gt;_RCVR&lt;n&gt;", made from the series' own numbers; once a template has given
+    /// its stream another name (<see cref="IsSnrStreamRenamed"/>), that name in place of "CH&lt;channel&gt;". A
+    /// receiver given a name (<see cref="RenameReceiver"/>) is read by the name and its channel alone, "Pod A L", as
+    /// an antenna's stream given one reads "Pod A H" (its unit's name first in a log of several units).</summary>
     public static string LegendLabel(PlotSeries s)
     {
-        if (s.IsPhasedArray && s.ReceiverName is { } given && SplitAntennaName(s) is { } parts) return parts.Lead + given + parts.Polarization;
+        if (s.IsPhasedArray && s.ReceiverName is { } given && SplitAntennaName(s) is { } parts)
+            return parts.Lead + given + parts.Polarization;
         if (!s.IsReceiverSnr) return s.Name;   // an antenna's series are named for their stream and polarization
         if (s.ReceiverName is { } named) return named + " " + ChannelLabel(s.ChannelIndex);
         string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) : PcmChannelTag(s.StreamOrder);
-        return string.Create(CultureInfo.InvariantCulture, $"{lead} {ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}");
+        return string.Create(CultureInfo.InvariantCulture,
+                             $"{lead} {ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}");
     }
 
-    /// <summary>A receiver by its own name as Customize View shows it before the receiver is given one: "RCVR 1".</summary>
-    public static string ReceiverLabel(int receiverIndex) => string.Create(CultureInfo.InvariantCulture, $"RCVR {receiverIndex}");
+    /// <summary>A receiver by its own name as Customize View shows it before the receiver is given one: "RCVR
+    /// 1".</summary>
+    public static string ReceiverLabel(int receiverIndex) =>
+        string.Create(CultureInfo.InvariantCulture, $"RCVR {receiverIndex}");
 
-    /// <summary>The same as a legend row and the CSV columns spell it, with no space ("RCVR1", as in "CH26 L_RCVR1").</summary>
-    public static string ReceiverTag(int receiverIndex) => ReceiverLabel(receiverIndex).Replace(" ", string.Empty, StringComparison.Ordinal);
+    /// <summary>The same as a legend row and the CSV columns spell it, with no space ("RCVR1", as in "CH26
+    /// L_RCVR1").</summary>
+    public static string ReceiverTag(int receiverIndex) =>
+        ReceiverLabel(receiverIndex).Replace(" ", string.Empty, StringComparison.Ordinal);
 
-    /// <summary>A series as the readout and the Readout menu name it: its own name, and a receiver given a name by its legend row
-    /// ("Pod A L"), so the name given is the one read wherever the plot names the series.</summary>
+    /// <summary>A series as the readout and the Readout menu name it: its own name, and a receiver given a name by its
+    /// legend row ("Pod A L"), so the name given is the one read wherever the plot names the series.</summary>
     public static string ReadoutName(PlotSeries s) => s.ReceiverName is null ? s.Name : LegendLabel(s);
 
     /// <summary>
-    /// The stream's name in an SNR series name, "&lt;channel id&gt; - &lt;stream name&gt; &lt;channel name&gt;": the TMATS
-    /// title unless a template gave the stream another. Read as the core's CSV import reads a column (<c>SeriesColumnSchema::parseColumnHeader</c>):
-    /// the channel name is what follows the last space. A file whose columns have no channel id (an older export's
-    /// <c>Ch 13 L_RCVR1</c>) is read the same way, with no lead. <see cref="PlotSeries.StreamLabel"/> when the name holds no stream.
+    /// The stream's name in an SNR series name, "&lt;channel id&gt; - &lt;stream name&gt; &lt;channel name&gt;": the
+    /// TMATS title unless a template gave the stream another. Read as the core's CSV import reads a column
+    /// (<c>SeriesColumnSchema::parseColumnHeader</c>): the channel name is what follows the last space. A file whose
+    /// columns have no channel id (an older export's <c>Ch 13 L_RCVR1</c>) is read the same way, with no lead.
+    /// <see cref="PlotSeries.StreamLabel"/> when the name holds no stream.
     /// </summary>
-    public static string SnrStreamName(PlotSeries s) => SnrStreamOf(s.Name) is { Length: > 0 } stream ? stream : s.StreamLabel;
+    public static string SnrStreamName(PlotSeries s) =>
+        SnrStreamOf(s.Name) is { Length: > 0 } stream ? stream : s.StreamLabel;
 
-    /// <summary>Whether <paramref name="s"/>'s stream carries another name than the one it was made with: a template that holds
-    /// one put it there (it puts each series' name back). Nothing in the application renames a Receiver SNR stream; its receivers
-    /// are named, one by one (<see cref="RenameReceiver"/>).</summary>
+    /// <summary>Whether <paramref name="s"/>'s stream carries another name than the one it was made with: a template
+    /// that holds one put it there (it puts each series' name back). Nothing in the application renames a Receiver SNR
+    /// stream; its receivers are named, one by one (<see cref="RenameReceiver"/>).</summary>
     public static bool IsSnrStreamRenamed(PlotSeries s) =>
         SnrStreamOf(s.Name) != SnrStreamOf(s.OriginalName);
 
-    // The stream's name in "<digits> - <stream> <channel>", read as the core's import splits a column: what lies between the lead
-    // "<digits> - " and the last space (all of the rest when it has no space). Without the lead (an older export's "Ch 13 L_RCVR1"),
-    // what precedes the last space; a name with no space at all is only a channel, and holds no stream.
+    // The stream's name in "<digits> - <stream> <channel>", read as the core's import splits a column: what lies
+    // between the lead "<digits> - " and the last space (all of the rest when it has no space). Without the lead (an
+    // older export's "Ch 13 L_RCVR1"), what precedes the last space; a name with no space at all is only a channel,
+    // and holds no stream.
     private static string SnrStreamOf(string name)
     {
         const string Separator = " - ";
@@ -884,25 +951,31 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         return space > 0 ? rest[..space] : rest;
     }
 
-    /// <summary>A channel's letter as Customize View shows it: a receiver's L, R or C, or, for <paramref name="phasedArray"/>, a phased
-    /// array antenna's polarization H, V or C (US10.0), the file's own language; else its number from 1.</summary>
+    /// <summary>A channel's letter as Customize View shows it: a receiver's L, R or C, or, for
+    /// <paramref name="phasedArray"/>, a phased array antenna's polarization H, V or C (US10.0), the file's own
+    /// language; else its number from 1.</summary>
     public static string ChannelLabel(int channelIndex, bool phasedArray = false)
     {
         string[] letters = phasedArray ? PolarizationPrefixes : ChannelPrefixes;
-        return channelIndex >= 0 && channelIndex < letters.Length ? letters[channelIndex] : (channelIndex + 1).ToString(CultureInfo.InvariantCulture);
+        return channelIndex >= 0 && channelIndex < letters.Length
+            ? letters[channelIndex]
+            : (channelIndex + 1).ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>A stream by its PCM channel as Customize View lists it: "CH 26".</summary>
-    public static string PcmChannelLabel(int streamOrder) => string.Create(CultureInfo.InvariantCulture, $"CH {streamOrder}");
+    public static string PcmChannelLabel(int streamOrder) =>
+        string.Create(CultureInfo.InvariantCulture, $"CH {streamOrder}");
 
     /// <summary>The same as a legend row spells it, with no space ("CH26", as in "CH26 L_RCVR1").</summary>
-    public static string PcmChannelTag(int streamOrder) => PcmChannelLabel(streamOrder).Replace(" ", string.Empty, StringComparison.Ordinal);
+    public static string PcmChannelTag(int streamOrder) =>
+        PcmChannelLabel(streamOrder).Replace(" ", string.Empty, StringComparison.Ordinal);
 
     // ---- appearance, from Customize View ------------------------------------------------------------------------
 
-    /// <summary>Renames a series to <paramref name="name"/>, trimmed; a Frame Sync Lock stream's lock and missed-frames series are
-    /// renamed together, so the name survives a switch of the view. Nothing for an id that is gone, or for an empty name: a series
-    /// with no name has no CSV header (Customize View's emptied box, and a template look that holds none, keep the name it had).</summary>
+    /// <summary>Renames a series to <paramref name="name"/>, trimmed; a Frame Sync Lock stream's lock and
+    /// missed-frames series are renamed together, so the name survives a switch of the view. Nothing for an id that is
+    /// gone, or for an empty name: a series with no name has no CSV header (Customize View's emptied box, and a
+    /// template look that holds none, keep the name it had).</summary>
     public void RenameSeries(int id, string name)
     {
         string trimmed = name.Trim();
@@ -916,14 +989,15 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Names one group of a Receiver SNR stream as Customize View shows it, from the name box every such group has: a receiver
-    /// (of a recording or of any SNR CSV) or a phased array antenna's stream (US10.0). Each SNR series of
-    /// <paramref name="sourceId"/>'s stream <paramref name="streamOrder"/>, group <paramref name="receiverIndex"/>, takes
-    /// <paramref name="name"/> (trimmed) as <see cref="PlotSeries.ReceiverName"/>, both kinds alike: the series keep their own names
-    /// (a receiver's are what the CSV columns read back by), and the name given is what the legend, the readout and the Readout menu
-    /// read (<see cref="LegendLabel"/>: "Pod A L", an antenna's "Pod A H"), so it is the plot's and the dialog's only. The group's own
-    /// name takes it away: a receiver's "RCVR n", an antenna stream's name in its log (as does any name for an antenna series whose
-    /// name has not the log's shape, which has no stream to name). Nothing for an empty name.
+    /// Names one group of a Receiver SNR stream as Customize View shows it, from the name box every such group has: a
+    /// receiver (of a recording or of any SNR CSV) or a phased array antenna's stream (US10.0). Each SNR series of
+    /// <paramref name="sourceId"/>'s stream <paramref name="streamOrder"/>, group <paramref name="receiverIndex"/>,
+    /// takes <paramref name="name"/> (trimmed) as <see cref="PlotSeries.ReceiverName"/>, both kinds alike: the series
+    /// keep their own names (a receiver's are what the CSV columns read back by), and the name given is what the
+    /// legend, the readout and the Readout menu read (<see cref="LegendLabel"/>: "Pod A L", an antenna's "Pod A H"),
+    /// so it is the plot's and the dialog's only. The group's own name takes it away: a receiver's "RCVR n", an
+    /// antenna stream's name in its log (as does any name for an antenna series whose name has not the log's shape,
+    /// which has no stream to name). Nothing for an empty name.
     /// </summary>
     public void RenameReceiver(int sourceId, int streamOrder, int receiverIndex, string name)
     {
@@ -940,12 +1014,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The name of a phased array antenna's stream (US10.0) as Customize View shows it: the name it was given
-    /// (<see cref="RenameReceiver"/>), else its log's own, "Stream 3" of "Stream 3 H" (of "SCU1 Stream 3 H" in a log of several units).
-    /// The series' whole name when it has not that shape.</summary>
-    public static string AntennaStreamName(PlotSeries s) => s.ReceiverName ?? (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);
+    /// (<see cref="RenameReceiver"/>), else its log's own, "Stream 3" of "Stream 3 H" (of "SCU1 Stream 3 H" in a log of
+    /// several units). The series' whole name when it has not that shape.</summary>
+    public static string AntennaStreamName(PlotSeries s) =>
+        s.ReceiverName ?? (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);
 
-    // An antenna series' name as the core's log reader makes it: the unit's name and a space when the log holds several units
-    // (PlotSeries.AntennaLead, which the import sets), the stream's name, then a space and the polarization letter.
+    // An antenna series' name as the core's log reader makes it: the unit's name and a space when the log holds
+    // several units (PlotSeries.AntennaLead, which the import sets), the stream's name, then a space and the
+    // polarization letter.
     private static (string Lead, string Stream, string Polarization)? SplitAntennaName(PlotSeries s)
     {
         if (!s.IsPhasedArray) return null;
@@ -973,11 +1049,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Auto Color: gives each unit of color that has a series drawn now (<see cref="EffectiveVisible"/>) the
-    /// next hue of <see cref="PlotColors.AutoColorHues"/>, in plot order, so the units shown are as different as the palette
-    /// allows. A unit is what Customize View colors as one: a recording's Frame Sync Lock stream (its lock and missed-frames
-    /// series, the one not shown too) or a Receiver SNR receiver or antenna channel (its combined channel the hue, its others
-    /// the lighter shades of it, <see cref="PlotColors.Shade"/>). Solid and dotted stay as they are, and a unit with nothing
-    /// drawn keeps its colors. One refresh; nothing when nothing is drawn.
+    /// next hue of <see cref="PlotColors.AutoColorHues"/>, in plot order, so the units shown are as different as the
+    /// palette allows. A unit is what Customize View colors as one: a recording's Frame Sync Lock stream (its lock and
+    /// missed-frames series, the one not shown too) or a Receiver SNR receiver or antenna channel (its combined
+    /// channel the hue, its others the lighter shades of it, <see cref="PlotColors.Shade"/>). Solid and dotted stay as
+    /// they are, and a unit with nothing drawn keeps its colors. One refresh; nothing when nothing is drawn.
     /// </summary>
     public void AutoColorVisible()
     {
@@ -1009,8 +1085,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Reset Colors: every series, shown or not, takes the color a plot of these series is first given
-    /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>, in plot order), whatever the user, Customize View, a template
-    /// or Auto Color gave it; a stream added after takes the next color from there. One refresh.
+    /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>, in plot order), whatever the
+    /// user, Customize View, a template or Auto Color gave it; a stream added after takes the next color from there.
+    /// One refresh.
     /// </summary>
     public void ResetColors()
     {
@@ -1018,7 +1095,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         RecolorAll();
     }
 
-    // Every series given the color a plot of them is first given, the Frame Sync Lock colors begun again, and one refresh.
+    // Every series given the color a plot of them is first given, the Frame Sync Lock colors begun again, and one
+    // refresh.
     private void RecolorAll()
     {
         _lockColors.Clear();
@@ -1034,8 +1112,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (s is not null) s.Visible = visible;
     }
 
-    /// <summary>One refresh after a batch of quiet edits, and the end of every change to the series (a run, an import, a plot
-    /// set): the SNR range again, then the chart and the legend.</summary>
+    /// <summary>One refresh after a batch of quiet edits, and the end of every change to the series (a run, an import,
+    /// a plot set): the SNR range again, then the chart and the legend.</summary>
     public void CommitAppearance()
     {
         ComputeSnrRange();
@@ -1045,8 +1123,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public PlotSeries? SeriesById(int id) => _series.Find(x => x.Id == id);
 
-    // Elapsed zero is `by` seconds earlier on the clock: every series moves that far later, and the zoom history, whose views are in the
-    // old elapsed seconds and so `by` too early, is forgotten (Zoom Back would land off by that much).
+    // Elapsed zero is `by` seconds earlier on the clock: every series moves that far later, and the zoom history,
+    // whose views are in the old elapsed seconds and so `by` too early, is forgotten (Zoom Back would land off by that
+    // much).
     private void MoveZeroEarlier(double by)
     {
         ShiftTimes(by);
@@ -1078,5 +1157,7 @@ public enum CsvLoad
     Dropped,
 }
 
-/// <summary>One legend row: the series it stands for, its label, its full name (the row's tooltip) and its color.</summary>
-public sealed record LegendEntry(int Id, string Label, string FullName, Color Color, bool Dotted = false, bool Strong = false, bool IsSnr = false);
+/// <summary>One legend row: the series it stands for, its label, its full name (the row's tooltip) and its
+/// color.</summary>
+public sealed record LegendEntry(int Id, string Label, string FullName, Color Color, bool Dotted = false,
+                                 bool Strong = false, bool IsSnr = false);

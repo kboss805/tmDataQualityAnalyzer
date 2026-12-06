@@ -5,8 +5,8 @@ using TmDq.Core;
 
 namespace TmDq.App.Models.Templates;
 
-/// <summary>A recording processed this session, as a template is captured from it: the rows Configure Streams had (every
-/// one, processed or not), the time channel's place in its list, and the byte order.</summary>
+/// <summary>A recording processed this session, as a template is captured from it: the rows Configure Streams had
+/// (every one, processed or not), the time channel's place in its list, and the byte order.</summary>
 public sealed record ProcessedSource(int SourceId, string FilePath, int TimeChannelIndex, bool SwapBytes,
                                      IReadOnlyList<StreamSetup> Rows);
 
@@ -21,7 +21,8 @@ public sealed record FileCheck(string FilePath, bool Ok, string Reason);
 /// </summary>
 public static class TemplateBatch
 {
-    /// <summary>The template's channel ids against <paramref name="fileChannelIds"/>: the ids only, never the names.</summary>
+    /// <summary>The template's channel ids against <paramref name="fileChannelIds"/>: the ids only, never the
+    /// names.</summary>
     public static TemplateMatchResult Match(ProcessingTemplate template, IEnumerable<int> fileChannelIds) =>
         TemplateMatcher.Match(template.Entries.Select(e => e.Config.PcmChannelId).ToList(), fileChannelIds.ToList());
 
@@ -35,7 +36,8 @@ public static class TemplateBatch
         return string.Join("; ", parts);
     }
 
-    /// <summary>Each file's channels read and matched against <paramref name="template"/>, in the order given.</summary>
+    /// <summary>Each file's channels read and matched against <paramref name="template"/>, in the order
+    /// given.</summary>
     public static IReadOnlyList<FileCheck> Validate(ProcessingTemplate template, IEnumerable<string> files)
     {
         var checks = new List<FileCheck>();
@@ -59,13 +61,15 @@ public static class TemplateBatch
 
     /// <summary>The run a template gives for a recording: its processed rows, over the time channel at the template's
     /// place in the recording's list (the default when the list is shorter), in the template's byte order.</summary>
-    public static RunRequest ToRunRequest(ProcessingTemplate template, string path, Ch10File file, int sourceId, string? appRoot)
+    public static RunRequest ToRunRequest(ProcessingTemplate template, string path, Ch10File file, int sourceId,
+                                          string? appRoot)
     {
         IReadOnlyList<ChannelInfo> times = file.TimeChannels;
         int timeChannelId = template.TimeChannelIndex >= 0 && template.TimeChannelIndex < times.Count
             ? times[template.TimeChannelIndex].Id
             : file.DefaultTimeChannel;
-        return StreamRules.ToRunRequest(path, timeChannelId, template.Entries.Select(e => e.Config).ToList(), !template.SwapBytes, appRoot)
+        return StreamRules.ToRunRequest(path, timeChannelId, template.Entries.Select(e => e.Config).ToList(),
+                                        !template.SwapBytes, appRoot)
             with { SourceId = sourceId };
     }
 }

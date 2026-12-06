@@ -379,7 +379,8 @@ TEST_CASE("FrameSetup: the default receiver map must leave the sync word free, a
 {
     std::string error;
     FrameSetup fits;
-    CHECK(fits.buildDefaultReceiverMap(16, 3, 49, error));     // 48 parameters, 49 words: the last slot is the sync word's
+    // 48 parameters, 49 words: the last slot is the sync word's
+    CHECK(fits.buildDefaultReceiverMap(16, 3, 49, error));
     CHECK(fits.length() == 48);
 
     FrameSetup full;

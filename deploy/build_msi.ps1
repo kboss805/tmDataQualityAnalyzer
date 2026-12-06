@@ -1,8 +1,9 @@
 # =============================================================================
 # build_msi.ps1 - the Windows Installer package (deploy\tmDataQualityAnalyzer.wxs) from the staged application.
 #
-# build_package.ps1 stages the signed application in <Stage>\app and the full manual in <Stage>\manual, then calls this to
-# turn them into tmDataQualityAnalyzer-vX.Y.Z_setup.msi. It can also be run by hand against an existing staging folder.
+# build_package.ps1 stages the signed application in <Stage>\app and the full manual in <Stage>\manual, then calls this
+# to turn them into tmDataQualityAnalyzer-vX.Y.Z_setup.msi. It can also be run by hand against an existing staging
+# folder.
 #
 # WiX is a repo-local dotnet tool pinned in dotnet-tools.json (6.0.2); its UI extension is fetched into the repository's
 # .wix\ cache (gitignored) on first use, at the same version. Nothing is installed globally.
@@ -11,7 +12,8 @@
 #   -Version        X.Y.Z, the MSI ProductVersion (AppVersion; a pre-release suffix is not a valid MSI version).
 #   -Stage          the package staging folder (deploy\staging): app\ and manual\ beneath it.
 #   -OutFile        the .msi to write.
-#   -SignCertSha1   thumbprint of the code-signing certificate (CurrentUser\My); '' (the default) builds an unsigned MSI.
+#   -SignCertSha1   thumbprint of the code-signing certificate (CurrentUser\My); '' (the default) builds an unsigned
+#                   MSI.
 #   -SignTimestamp  timestamp server.
 #
 # Written for Windows PowerShell 5.1, which is how the release scripts run.
@@ -38,8 +40,11 @@ $ManualDir  = Join-Path $Stage 'manual'
 $Work       = Join-Path $Stage 'msi'
 $RunStart   = Get-Date
 
-foreach ($needed in (Join-Path $AppDir 'tmDataQualityAnalyzer.exe'), (Join-Path $AppDir 'settings'), (Join-Path $ManualDir 'UserManual.html')) {
-    if (-not (Test-Path -LiteralPath $needed)) { throw "$needed is missing: run deploy\build_package.ps1, which stages it" }
+foreach ($needed in (Join-Path $AppDir 'tmDataQualityAnalyzer.exe'), (Join-Path $AppDir 'settings'),
+                    (Join-Path $ManualDir 'UserManual.html')) {
+    if (-not (Test-Path -LiteralPath $needed)) {
+        throw "$needed is missing: run deploy\build_package.ps1, which stages it"
+    }
 }
 if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
@@ -49,8 +54,8 @@ function ConvertTo-XmlAttribute([string]$Text) {
 }
 
 # --- settings\: one component a file, never overwritten (NeverOverwrite) and never removed (Permanent). ---
-# The operator edits these files (the Receiver SNR defaults, the word maps); neither an upgrade nor an uninstall may take
-# the edit away. Files cannot set NeverOverwrite or Permanent, so the fragment is written here.
+# The operator edits these files (the Receiver SNR defaults, the word maps); neither an upgrade nor an uninstall may
+# take the edit away. Files cannot set NeverOverwrite or Permanent, so the fragment is written here.
 $script:DirCount  = 0
 $script:FileCount = 0
 $script:Components = New-Object System.Text.StringBuilder
@@ -60,20 +65,23 @@ function Get-SettingsDirectoryXml([string]$Path, [string]$Id, [string]$Name, [in
     $inner = ''
     foreach ($dir in (Get-ChildItem -LiteralPath $Path -Directory | Sort-Object Name)) {
         $script:DirCount++
-        $inner += Get-SettingsDirectoryXml -Path $dir.FullName -Id "SettingsDir$($script:DirCount)" -Name $dir.Name -Depth ($Depth + 1)
+        $inner += Get-SettingsDirectoryXml -Path $dir.FullName -Id "SettingsDir$($script:DirCount)" `
+            -Name $dir.Name -Depth ($Depth + 1)
     }
     foreach ($file in (Get-ChildItem -LiteralPath $Path -File | Sort-Object Name)) {
         $script:FileCount++
         $fid = "SettingsFile$($script:FileCount)"
         $source = ConvertTo-XmlAttribute $file.FullName
-        $null = $script:Components.AppendLine("      <Component Id=`"$fid`" Directory=`"$Id`" NeverOverwrite=`"yes`" Permanent=`"yes`">")
+        $null = $script:Components.AppendLine(
+            "      <Component Id=`"$fid`" Directory=`"$Id`" NeverOverwrite=`"yes`" Permanent=`"yes`">")
         $null = $script:Components.AppendLine("        <File Id=`"$fid`" Source=`"$source`" KeyPath=`"yes`" />")
         $null = $script:Components.AppendLine('      </Component>')
     }
     return "$pad<Directory Id=`"$Id`" Name=`"$(ConvertTo-XmlAttribute $Name)`">`r`n$inner$pad</Directory>`r`n"
 }
 
-$directories = Get-SettingsDirectoryXml -Path (Join-Path $AppDir 'settings') -Id 'SettingsRoot' -Name 'settings' -Depth 3
+$directories = Get-SettingsDirectoryXml -Path (Join-Path $AppDir 'settings') -Id 'SettingsRoot' -Name 'settings' `
+    -Depth 3
 if ($script:FileCount -eq 0) { throw 'the staged settings folder holds no files' }
 $settingsWxs = Join-Path $Work 'Settings.wxs'
 $fragment = @"
@@ -118,12 +126,13 @@ try {
     }
     if (Test-Path -LiteralPath $OutFile) { Remove-Item -LiteralPath $OutFile -Force }
     & dotnet tool run wix build -arch x64 -ext WixToolset.UI.wixext -culture en-US `
-        -d "AppVersion=$Version" -d "RepoRoot=$Root" -d "StagingApp=$AppDir" -d "StagingManual=$ManualDir" -d "LicenseRtf=$licenseRtf" `
+        -d "AppVersion=$Version" -d "RepoRoot=$Root" -d "StagingApp=$AppDir" -d "StagingManual=$ManualDir" `
+        -d "LicenseRtf=$licenseRtf" `
         -intermediatefolder (Join-Path $Work 'obj') -o $OutFile `
         (Join-Path $Here 'tmDataQualityAnalyzer.wxs') $settingsWxs
     if ($LASTEXITCODE -ne 0) { throw 'wix build failed' }
-    # WiX leaves a .wixpdb (its build's debug data) beside the package; nothing here reads it, and a stray file in deploy\ is
-    # what a release would otherwise have to remember not to attach.
+    # WiX leaves a .wixpdb (its build's debug data) beside the package; nothing here reads it, and a stray file in
+    # deploy\ is what a release would otherwise have to remember not to attach.
     $wixPdb = [System.IO.Path]::ChangeExtension($OutFile, '.wixpdb')
     if (Test-Path -LiteralPath $wixPdb) { Remove-Item -LiteralPath $wixPdb -Force }
 } finally {
@@ -131,12 +140,12 @@ try {
 }
 
 # --- MSIINSTALLPERUSER must not be in the package. ---
-# WiX writes MSIINSTALLPERUSER=1 beside ALLUSERS=2 for a package that installs per-user or per-machine, and Windows Installer reads that
-# as "per-user by default", EVEN FROM AN ELEVATED PROMPT. A deployment tool (Group Policy, SCCM, Intune) installs as SYSTEM with
-# `msiexec /i x.msi /qn`: it would put the application in SYSTEM's own profile, where no user can run it. Without the property the
-# default is what is wanted: elevated, per-machine; not elevated, per-user (the wizard and MSIINSTALLPERUSER=1 on the command line
-# still choose per-user). WiX offers no way to leave it out, so it is deleted from the built package here, before signing, and
-# the deletion is checked.
+# WiX writes MSIINSTALLPERUSER=1 beside ALLUSERS=2 for a package that installs per-user or per-machine, and Windows
+# Installer reads that as "per-user by default", EVEN FROM AN ELEVATED PROMPT. A deployment tool (Group Policy, SCCM,
+# Intune) installs as SYSTEM with `msiexec /i x.msi /qn`: it would put the application in SYSTEM's own profile, where
+# no user can run it. Without the property the default is what is wanted: elevated, per-machine; not elevated,
+# per-user (the wizard and MSIINSTALLPERUSER=1 on the command line still choose per-user). WiX offers no way to leave
+# it out, so it is deleted from the built package here, before signing, and the deletion is checked.
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $database = $installer.OpenDatabase($OutFile, 1)
 try {
@@ -148,16 +157,22 @@ try {
     $check.Execute()
     $stillThere = $check.Fetch()
     $check.Close()
-    if ($null -ne $stillThere) { throw 'MSIINSTALLPERUSER is still in the package: a silent install from an elevated deployment tool would be per-user' }
+    if ($null -ne $stillThere) {
+        throw ('MSIINSTALLPERUSER is still in the package: ' +
+               'a silent install from an elevated deployment tool would be per-user')
+    }
     $allUsers = $database.OpenView('SELECT `Value` FROM `Property` WHERE `Property`=''ALLUSERS''')
     $allUsers.Execute()
     $allUsersRow = $allUsers.Fetch()
     $allUsers.Close()
-    if ($null -eq $allUsersRow -or $allUsersRow.StringData(1) -ne '2') { throw 'the package does not carry ALLUSERS=2: it is not a per-user-or-per-machine package' }
-    Write-Host '  per-user or per-machine: ALLUSERS=2, no MSIINSTALLPERUSER (elevated installs per-machine, others per-user)'
+    if ($null -eq $allUsersRow -or $allUsersRow.StringData(1) -ne '2') {
+        throw 'the package does not carry ALLUSERS=2: it is not a per-user-or-per-machine package'
+    }
+    Write-Host `
+        '  per-user or per-machine: ALLUSERS=2, no MSIINSTALLPERUSER (elevated installs per-machine, others per-user)'
 } finally {
-    # Every COM object is released, not just dropped: Windows Installer keeps the package open as long as one wrapper lives,
-    # and signtool then fails with "The file is being used by another process".
+    # Every COM object is released, not just dropped: Windows Installer keeps the package open as long as one wrapper
+    # lives, and signtool then fails with "The file is being used by another process".
     foreach ($com in @($allUsersRow, $allUsers, $stillThere, $check, $view, $database, $installer)) {
         if ($null -ne $com) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($com) }
     }
@@ -167,7 +182,10 @@ try {
 }
 foreach ($attempt in 1..10) {
     try { $held = [IO.File]::Open($OutFile, 'Open', 'ReadWrite', 'None'); $held.Close(); break }
-    catch { if ($attempt -eq 10) { throw "the MSI is still held open after editing it: $($_.Exception.Message)" }; Start-Sleep -Seconds 1 }
+    catch {
+        if ($attempt -eq 10) { throw "the MSI is still held open after editing it: $($_.Exception.Message)" };
+        Start-Sleep -Seconds 1
+    }
 }
 
 # --- Sign (the exe and DLL inside were signed by build_package.ps1; the package is signed too) and verify. ---
@@ -175,7 +193,9 @@ if ($SignCertSha1) {
     Invoke-Signtool -Signtool (Find-Signtool) -Thumbprint $SignCertSha1 -Timestamp $SignTimestamp -File $OutFile
     $signature = Get-AuthenticodeSignature -LiteralPath $OutFile
     if ($signature.Status -ne 'Valid') { throw "the MSI is not validly signed ($($signature.Status))" }
-    if ($signature.SignerCertificate.Thumbprint -ne $SignCertSha1) { throw "the MSI is signed, but not by certificate $SignCertSha1" }
+    if ($signature.SignerCertificate.Thumbprint -ne $SignCertSha1) {
+        throw "the MSI is signed, but not by certificate $SignCertSha1"
+    }
     Write-Host '  signed the MSI'
 }
 if (-not (Test-Path -LiteralPath $OutFile)) { throw 'the MSI was not produced' }

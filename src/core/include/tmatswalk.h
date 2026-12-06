@@ -2,8 +2,8 @@
  * @file tmatswalk.h
  * @brief The walk down a decoded TMATS tree's R records to their data sources, and the channel a data source names.
  *
- * Three places walked R record -> data source by hand (the metadata reader's channel names, its data rate lookup and the
- * packet reader's attribute table), and each read the data source's track number its own way. Both are here once.
+ * Three places walked R record -> data source by hand (the metadata reader's channel names, its data rate lookup and
+ * the packet reader's attribute table), and each read the data source's track number its own way. Both are here once.
  */
 
 #ifndef TMATSWALK_H

@@ -43,9 +43,11 @@ internal static class Menus
     {
         if (menu is MenuItem { IsSubMenuOpen: false } item && item.ItemCount > 0)
         {
-            // A submenu inside a submenu (Recent Files, in File) is made only when each one above it is open too, outermost first.
+            // A submenu inside a submenu (Recent Files, in File) is made only when each one above it is open too,
+            // outermost first.
             var above = new List<MenuItem>();
-            for (ILogical? parent = item.GetLogicalParent(); parent is MenuItem p; parent = p.GetLogicalParent()) above.Add(p);
+            for (ILogical? parent = item.GetLogicalParent(); parent is MenuItem p; parent = p.GetLogicalParent())
+                above.Add(p);
             above.Reverse();
             foreach (MenuItem p in above.Where(p => !p.IsSubMenuOpen)) p.IsSubMenuOpen = true;
             Dispatcher.UIThread.RunJobs();
@@ -56,13 +58,14 @@ internal static class Menus
         return Enumerable.Range(0, menu.ItemCount).Select(i => (object?)menu.ContainerFromIndex(i)).ToList();
     }
 
-    /// <summary>Each entry's header as the menu draws it, "-" for a separator: an entry from the data has each underscore doubled
-    /// (<c>MenuChoice.DisplayHeader</c>), which Avalonia draws as one.</summary>
+    /// <summary>Each entry's header as the menu draws it, "-" for a separator: an entry from the data has each
+    /// underscore doubled (<c>MenuChoice.DisplayHeader</c>), which Avalonia draws as one.</summary>
     public static string[] Headers(ItemsControl menu) => Entries(menu).Select(Drawn).ToArray();
 
     public static string[] Headers(IEnumerable<object?> items) => items.Select(Drawn).ToArray();
 
-    private static string Drawn(object? item) => item is MenuItem m ? ((string)m.Header!).Replace("__", "_", System.StringComparison.Ordinal) : "-";
+    private static string Drawn(object? item) =>
+        item is MenuItem m ? ((string)m.Header!).Replace("__", "_", System.StringComparison.Ordinal) : "-";
 
     public static MenuItem Item(ItemsControl menu, string header) =>
         Entries(menu).OfType<MenuItem>().Single(i => Drawn(i) == header);

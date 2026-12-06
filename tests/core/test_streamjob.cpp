@@ -70,7 +70,8 @@ struct Fixtures
     /// An application root whose settings/receiver_params/default.toml is the named fixture.
     std::string appRoot(DefaultFile kind) const
     {
-        static const char* sources[] = { nullptr, "good3.toml", "partly-outside.toml", "metadata.toml", "garbage.toml", "word-50.toml" };
+        static const char* sources[] = { nullptr,        "good3.toml",   "partly-outside.toml",
+                                         "metadata.toml", "garbage.toml", "word-50.toml" };
         const fs::path root = dir.path() / std::format("root-{}", int(kind));
         fs::create_directories(root / "settings" / "receiver_params");
         if (sources[int(kind)])
@@ -129,13 +130,15 @@ std::string joinLog(const std::vector<std::string>& log)
 /// parameter the configuration decides and the whole frame-parameter table.
 std::string digest(const Built& b)
 {
-    std::string out = std::format("{} error='{}' log=[{}]", b.ok ? "ok" : "rejected", asciiOnly(b.error), asciiOnly(joinLog(b.log)));
+    std::string out =
+        std::format("{} error='{}' log=[{}]", b.ok ? "ok" : "rejected", asciiOnly(b.error), asciiOnly(joinLog(b.log)));
     if (!b.ok)
     {
         return out;
     }
     const ProcessingParams& p = b.job.params;
-    out += std::format(" | file={} src={} time={} pcm={} sync={:x}/{:x}/{} words={} bits={} period={} rand={} inv={} swap={} mode={} rate={} label={}",
+    out += std::format(" | file={} src={} time={} pcm={} sync={:x}/{:x}/{} words={} bits={} period={} rand={} inv={} "
+                       "swap={} mode={} rate={} label={}",
                        p.filename.string(), p.sourceId, p.timeChannelId, p.pcmChannelId, p.frameSync, p.frameSyncMask,
                        p.syncPatternLength, p.wordsInMinorFrame, p.bitsInMinorFrame,
                        num(p.samplePeriodSec), int(p.isRandomized), int(p.isInverted), int(p.swapBytes), int(p.mode),
@@ -201,110 +204,238 @@ const std::vector<Case>& cases()
 {
     static const std::vector<Case> list = {
         // --- lock-only: no receiver parameters at all
-        { "lock-only-has-an-empty-setup", Adj([](StreamJobConfig& c, const Fixtures&) { c.mode = StreamMode::FrameSyncLockStats; }), DefaultFile::None, true, "ok error='' log=[]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=1 rate=0 label=Rcvr"
+        { "lock-only-has-an-empty-setup",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.mode = StreamMode::FrameSyncLockStats; }),
+          DefaultFile::None, true,
+            "ok error='' log=[]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=1 rate=0 label=Rcvr"
             " | setup: n=0" },
         { "lock-only-ignores-the-receiver-fields", Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.mode = StreamMode::FrameSyncLockStats; c.scaleDdBPerV = -1; c.slopeIndex = 99; c.receiverParamsToml = "no-such-file.toml"; }), DefaultFile::None, false, "ok error='' log=[]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=0 mode=1 rate=0 label=Rcvr"
+              c.mode = StreamMode::FrameSyncLockStats; c.scaleDdBPerV = -1; c.slopeIndex = 99;
+              c.receiverParamsToml = "no-such-file.toml"; }),
+          DefaultFile::None, false,
+            "ok error='' log=[]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=0 mode=1 rate=0 label=Rcvr"
             " | setup: n=0" },
 
         // --- an explicit receiver-parameters file, and the linear calibration
-        { "explicit-file-three-parameters", Adj([](StreamJobConfig&, const Fixtures&) {}), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "explicit-file-three-parameters", Adj([](StreamJobConfig&, const Fixtures&) {}), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "negative-polarity", Adj([](StreamJobConfig& c, const Fixtures&) { c.polarityIndex = 1; c.slopeIndex = 1; c.scaleDdBPerV = 12.5; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "negative-polarity",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.polarityIndex = 1; c.slopeIndex = 1; c.scaleDdBPerV = 12.5; }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=-0.00190737773708705 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=-0.00190737773708705 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=-0.00190737773708705 scale=-32767.5 profile=0]" },
-        { "any-other-polarity-reads-as-positive", Adj([](StreamJobConfig& c, const Fixtures&) { c.polarityIndex = 5; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "any-other-polarity-reads-as-positive",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.polarityIndex = 5; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "every-valid-slope-index-0", Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 0; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "every-valid-slope-index-0",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 0; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "every-valid-slope-index-1", Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 1; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "every-valid-slope-index-1",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 1; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00152590218966964 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00152590218966964 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00152590218966964 scale=-32767.5 profile=0]" },
-        { "every-valid-slope-index-2", Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 2; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "every-valid-slope-index-2",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 2; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00152590218966964 scale=0 profile=0]"
             " [R_RCVR1 w=1 slope=0.00152590218966964 scale=0 profile=0]"
             " [C_RCVR1 w=2 slope=0.00152590218966964 scale=0 profile=0]" },
-        { "every-valid-slope-index-3", Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 3; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "every-valid-slope-index-3",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 3; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.000762951094834821 scale=0 profile=0]"
             " [R_RCVR1 w=1 slope=0.000762951094834821 scale=0 profile=0]"
             " [C_RCVR1 w=2 slope=0.000762951094834821 scale=0 profile=0]" },
-        { "slope-index-below-the-range", Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = -1; }), DefaultFile::None, true, "rejected error='Rcvr: Slope index is invalid.' log=[]" },
-        { "slope-index-above-the-range", Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 4; }), DefaultFile::None, true, "rejected error='Rcvr: Slope index is invalid.' log=[]" },
-        { "scale-zero", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 0.0; }), DefaultFile::None, true, "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
-        { "scale-negative", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = -3.0; }), DefaultFile::None, true, "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
-        { "scale-not-a-number", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = std::numeric_limits<double>::quiet_NaN(); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "slope-index-below-the-range",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = -1; }), DefaultFile::None, true,
+            "rejected error='Rcvr: Slope index is invalid.' log=[]" },
+        { "slope-index-above-the-range",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 4; }), DefaultFile::None, true,
+            "rejected error='Rcvr: Slope index is invalid.' log=[]" },
+        { "scale-zero", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 0.0; }), DefaultFile::None, true,
+            "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
+        { "scale-negative",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = -3.0; }), DefaultFile::None, true,
+            "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
+        { "scale-not-a-number",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.scaleDdBPerV = std::numeric_limits<double>::quiet_NaN(); }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=nan scale=nan profile=0]"
             " [R_RCVR1 w=1 slope=nan scale=nan profile=0]"
             " [C_RCVR1 w=2 slope=nan scale=nan profile=0]" },
-        { "scale-tiny", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 1e-9; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "scale-tiny",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 1e-9; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=3.05180437933928e-13 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=3.05180437933928e-13 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=3.05180437933928e-13 scale=-32767.5 profile=0]" },
-        { "scale-large", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 1e6; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "scale-large",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 1e6; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=305.180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=305.180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=305.180437933928 scale=-32767.5 profile=0]" },
 
         // --- an explicit file that cannot be used
-        { "file-missing", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
-        { "file-missing-unlabeled", Adj([](StreamJobConfig& c, const Fixtures& f) { c.label.clear(); c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Ch 5: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
-        { "file-missing-named-with-backslashes", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml = "C:\\nowhere\\sub\\absent.toml"; }), DefaultFile::None, true, "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
-        { "file-is-a-folder", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("a-folder.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'a-folder.toml'. Check the word map.' log=[]" },
-        { "file-has-a-word-outside-the-frame", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("outside-only.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'outside-only.toml'. Check the word map.' log=[]" },
-        { "file-with-one-good-and-one-bad-word", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("partly-outside.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'partly-outside.toml'. Check the word map.' log=[]" },
-        { "file-with-only-metadata", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("metadata.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Receiver Parameters file contains no parameters.' log=[]" },
-        { "file-is-not-toml", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("garbage.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'garbage.toml'. Check the word map.' log=[]" },
-        { "file-is-empty", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("empty.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'empty.toml'. Check the word map.' log=[]" },
-        { "file-with-word-zero", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("word-zero.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-zero.toml'. Check the word map.' log=[]" },
-        { "word-50-in-800-bits", Adj([](StreamJobConfig& c, const Fixtures& f) { c.bitsInMinorFrame = 800; c.receiverParamsToml = f.path("word-50.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-50.toml'. Check the word map.' log=[]" },
-        { "word-50-in-801-bits", Adj([](StreamJobConfig& c, const Fixtures& f) { c.bitsInMinorFrame = 801; c.receiverParamsToml = f.path("word-50.toml"); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "file-missing",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("absent.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
+        { "file-missing-unlabeled",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.label.clear(); c.receiverParamsToml = f.path("absent.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Ch 5: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
+        { "file-missing-named-with-backslashes",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml = "C:\\nowhere\\sub\\absent.toml"; }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
+        { "file-is-a-folder",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("a-folder.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'a-folder.toml'. Check the word map.'"
+            " log=[]" },
+        { "file-has-a-word-outside-the-frame",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("outside-only.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'outside-only.toml'. Check the word map.'"
+            " log=[]" },
+        { "file-with-one-good-and-one-bad-word",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("partly-outside.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'partly-outside.toml'. Check the word map.'"
+            " log=[]" },
+        { "file-with-only-metadata",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("metadata.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Receiver Parameters file contains no parameters.' log=[]" },
+        { "file-is-not-toml",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("garbage.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'garbage.toml'. Check the word map.'"
+            " log=[]" },
+        { "file-is-empty",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("empty.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'empty.toml'. Check the word map.' log=[]" },
+        { "file-with-word-zero",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("word-zero.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-zero.toml'. Check the word map.'"
+            " log=[]" },
+        { "word-50-in-800-bits",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.bitsInMinorFrame = 800; c.receiverParamsToml = f.path("word-50.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-50.toml'. Check the word map.'"
+            " log=[]" },
+        { "word-50-in-801-bits",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.bitsInMinorFrame = 801; c.receiverParamsToml = f.path("word-50.toml"); }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=1"
             " [L_RCVR1 w=49 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "word-51-in-800-bits", Adj([](StreamJobConfig& c, const Fixtures& f) { c.bitsInMinorFrame = 800; c.receiverParamsToml = f.path("word-51.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-51.toml'. Check the word map.' log=[]" },
-        { "word-51-in-801-bits", Adj([](StreamJobConfig& c, const Fixtures& f) { c.bitsInMinorFrame = 801; c.receiverParamsToml = f.path("word-51.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-51.toml'. Check the word map.' log=[]" },
-        { "word-51-in-816-bits", Adj([](StreamJobConfig& c, const Fixtures& f) { c.bitsInMinorFrame = 816; c.receiverParamsToml = f.path("word-51.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-51.toml'. Check the word map.' log=[]" },
+        { "word-51-in-800-bits",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.bitsInMinorFrame = 800; c.receiverParamsToml = f.path("word-51.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-51.toml'. Check the word map.'"
+            " log=[]" },
+        { "word-51-in-801-bits",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.bitsInMinorFrame = 801; c.receiverParamsToml = f.path("word-51.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-51.toml'. Check the word map.'"
+            " log=[]" },
+        { "word-51-in-816-bits",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.bitsInMinorFrame = 816; c.receiverParamsToml = f.path("word-51.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Failed to load Receiver Parameters from 'word-51.toml'. Check the word map.'"
+            " log=[]" },
         { "file-name-with-non-ascii-letters", Adj([](StreamJobConfig& c, const Fixtures& f) {
-              c.receiverParamsToml = f.path("unicode-\xCE\xA9.toml"); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+              c.receiverParamsToml = f.path("unicode-\xCE\xA9.toml"); }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=1"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
         { "file-missing-with-a-non-ascii-name", Adj([](StreamJobConfig& c, const Fixtures& f) {
-              c.label = "R\xC3\xA9" "cepteur"; c.receiverParamsToml = f.path("absent-\xCE\xA9.toml"); }), DefaultFile::None, true, "rejected error='R<U+00E9>cepteur: Receiver Parameters file 'absent-<U+03A9>.toml' was not found.' log=[]" },
+              c.label = "R\xC3\xA9" "cepteur"; c.receiverParamsToml = f.path("absent-\xCE\xA9.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='R<U+00E9>cepteur: Receiver Parameters file 'absent-<U+03A9>.toml' was not found.'"
+            " log=[]" },
 
         // --- no file named: the shipped default file, then the default word map
-        { "no-file-and-no-default-builds-the-default-map", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "no-file-and-no-default-builds-the-default-map",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=6"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
@@ -312,13 +443,21 @@ const std::vector<Case>& cases()
             " [L_RCVR2 w=3 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR2 w=4 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR2 w=5 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "no-file-default-map-one-by-one", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); c.numReceivers = 1; c.receiverChannels = 1; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "no-file-default-map-one-by-one",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); c.numReceivers = 1; c.receiverChannels = 1; }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=1"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
         { "no-file-default-map-fills-all-but-the-sync-word", Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.receiverParamsToml.clear(); c.numReceivers = 7; c.receiverChannels = 7; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+              c.receiverParamsToml.clear(); c.numReceivers = 7; c.receiverChannels = 7; }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=49"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
@@ -369,19 +508,45 @@ const std::vector<Case>& cases()
             " [CH5_RCVR7 w=46 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [CH6_RCVR7 w=47 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [CH7_RCVR7 w=48 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "no-file-default-map-too-big", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); c.numReceivers = 50; c.receiverChannels = 1; }), DefaultFile::None, true, "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.' log=[]" },
-        { "no-file-default-map-no-receivers", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); c.numReceivers = 0; }), DefaultFile::None, true, "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.' log=[]" },
-        { "no-file-default-map-negative-channels", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); c.receiverChannels = -2; }), DefaultFile::None, true, "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.' log=[]" },
+        { "no-file-default-map-too-big",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); c.numReceivers = 50; c.receiverChannels = 1; }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.'"
+            " log=[]" },
+        { "no-file-default-map-no-receivers",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); c.numReceivers = 0; }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.'"
+            " log=[]" },
+        { "no-file-default-map-negative-channels",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); c.receiverChannels = -2; }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.'"
+            " log=[]" },
         { "no-file-default-map-product-overflows", Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.receiverParamsToml.clear(); c.numReceivers = 100000; c.receiverChannels = 100000; }), DefaultFile::None, true, "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.' log=[]" },
-        { "no-file-uses-the-default-file", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::Good, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+              c.receiverParamsToml.clear(); c.numReceivers = 100000; c.receiverChannels = 100000; }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Num Receivers x Receiver Channels exceeds the words available in the minor frame.'"
+            " log=[]" },
+        { "no-file-uses-the-default-file",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::Good, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "an-explicit-file-beats-the-default-file", Adj([](StreamJobConfig& c, const Fixtures& f) { c.receiverParamsToml = f.path("unicode-\xCE\xA9.toml"); }), DefaultFile::Good, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "an-explicit-file-beats-the-default-file",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.receiverParamsToml = f.path("unicode-\xCE\xA9.toml"); }),
+          DefaultFile::Good, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=1"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
         // Changed on purpose (plan step 1.5); this built SEVEN parameters, L_RCVR1 twice. A default.toml that
@@ -389,8 +554,15 @@ const std::vector<Case>& cases()
         // the fallback to the default word map APPENDED to them, so the job processed with a map nobody wrote.
         // saveReceiverParamsFile already cleared first; building a job did not. It now does, and
         // a partly usable default file falls back to the same six-parameter map as an unusable one.
-        { "default-file-partly-outside-the-frame", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::PartlyOutsideFrame, true, "ok error='' log=[  Rcvr: the default Receiver Parameters file 'default.toml' could not be used; the sequential word map for 2 x 3 receiver channels is used instead. |   Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "default-file-partly-outside-the-frame",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); }),
+          DefaultFile::PartlyOutsideFrame, true,
+            "ok error='' log=[  Rcvr: the default Receiver Parameters file 'default.toml' could not be used; the"
+            " sequential word map for 2 x 3 receiver channels is used instead. |   Rcvr: no non-linear calibration"
+            " profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=6"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
@@ -400,8 +572,15 @@ const std::vector<Case>& cases()
             " [C_RCVR2 w=5 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
         // The word-count boundary applies to the default file as it does to a named one (new in the port, from the
         // mutation check): word 50 is outside an 800-bit frame (50 words) and inside an 801-bit one (51).
-        { "default-file-with-a-word-at-the-edge-falls-back", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::WordAtTheEdge, true, "ok error='' log=[  Rcvr: the default Receiver Parameters file 'default.toml' could not be used; the sequential word map for 2 x 3 receiver channels is used instead. |   Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "default-file-with-a-word-at-the-edge-falls-back",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); }),
+          DefaultFile::WordAtTheEdge, true,
+            "ok error='' log=[  Rcvr: the default Receiver Parameters file 'default.toml' could not be used; the"
+            " sequential word map for 2 x 3 receiver channels is used instead. |   Rcvr: no non-linear calibration"
+            " profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=6"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
@@ -409,13 +588,27 @@ const std::vector<Case>& cases()
             " [L_RCVR2 w=3 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR2 w=4 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR2 w=5 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "default-file-with-a-word-at-the-edge-loads-in-a-longer-frame", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); c.bitsInMinorFrame = 801; }), DefaultFile::WordAtTheEdge, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "default-file-with-a-word-at-the-edge-loads-in-a-longer-frame",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); c.bitsInMinorFrame = 801; }),
+          DefaultFile::WordAtTheEdge, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=1"
             " [L_RCVR1 w=49 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "default-file-with-only-metadata", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::MetadataOnly, true, "rejected error='Rcvr: Receiver Parameters file contains no parameters.' log=[]" },
-        { "default-file-is-not-toml", Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::Garbage, true, "ok error='' log=[  Rcvr: the default Receiver Parameters file 'default.toml' could not be used; the sequential word map for 2 x 3 receiver channels is used instead. |   Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "default-file-with-only-metadata",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.receiverParamsToml.clear(); }),
+          DefaultFile::MetadataOnly, true,
+            "rejected error='Rcvr: Receiver Parameters file contains no parameters.' log=[]" },
+        { "default-file-is-not-toml",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.receiverParamsToml.clear(); }), DefaultFile::Garbage, true,
+            "ok error='' log=[  Rcvr: the default Receiver Parameters file 'default.toml' could not be used; the"
+            " sequential word map for 2 x 3 receiver channels is used instead. |   Rcvr: no non-linear calibration"
+            " profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=6"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
@@ -425,31 +618,50 @@ const std::vector<Case>& cases()
             " [C_RCVR2 w=5 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
 
         // --- calibration profiles
-        { "two-profiles-both-attach", Adj([](StreamJobConfig& c, const Fixtures&) { c.calibrationByWord[0] = profile(); c.calibrationByWord[2] = profile(); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 2 profile(s), attached 2 to word map.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "two-profiles-both-attach",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.calibrationByWord[0] = profile(); c.calibrationByWord[2] = profile(); }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 2 profile(s), attached 2 to word map.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=1]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=1]" },
-        { "a-profile-for-a-word-the-map-lacks", Adj([](StreamJobConfig& c, const Fixtures&) { c.calibrationByWord[9] = profile(); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 1 profile(s), attached 0 to word map.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "a-profile-for-a-word-the-map-lacks",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.calibrationByWord[9] = profile(); }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 1 profile(s), attached 0 to word map.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "an-invalid-profile-does-not-attach", Adj([](StreamJobConfig& c, const Fixtures&) { c.calibrationByWord[1] = CalibrationProfile(); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 1 profile(s), attached 0 to word map.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "an-invalid-profile-does-not-attach",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.calibrationByWord[1] = CalibrationProfile(); }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 1 profile(s), attached 0 to word map.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
         { "profiles-are-never-looked-at-in-lock-only-mode", Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.mode = StreamMode::FrameSyncLockStats; c.calibrationByWord[0] = profile(); }), DefaultFile::None, true, "ok error='' log=[]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=1 rate=0 label=Rcvr"
+              c.mode = StreamMode::FrameSyncLockStats; c.calibrationByWord[0] = profile(); }),
+          DefaultFile::None, true,
+            "ok error='' log=[]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=1 rate=0 label=Rcvr"
             " | setup: n=0" },
         { "profiles-on-the-default-map", Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.receiverParamsToml.clear(); c.calibrationByWord[4] = profile(); }), DefaultFile::None, true, "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 1 profile(s), attached 1 to word map.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+              c.receiverParamsToml.clear(); c.calibrationByWord[4] = profile(); }),
+          DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: non-linear calibration <U+2014> provided 1 profile(s), attached 1 to word map.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=6"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
@@ -459,31 +671,72 @@ const std::vector<Case>& cases()
             " [C_RCVR2 w=5 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
 
         // --- the order the checks run in
-        { "a-bad-pattern-is-reported-before-a-bad-file", Adj([](StreamJobConfig& c, const Fixtures& f) { c.syncPattern = "ZZ"; c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Invalid frame sync pattern 'ZZ'.' log=[]" },
-        { "a-short-frame-is-reported-before-a-bad-file", Adj([](StreamJobConfig& c, const Fixtures& f) { c.bitsInMinorFrame = 10; c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Bits/Frame must be >= 64.' log=[]" },
-        { "a-bad-file-is-reported-before-a-bad-scale", Adj([](StreamJobConfig& c, const Fixtures& f) { c.scaleDdBPerV = -1; c.receiverParamsToml = f.path("absent.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
-        { "no-parameters-is-reported-before-a-bad-scale", Adj([](StreamJobConfig& c, const Fixtures& f) { c.scaleDdBPerV = -1; c.receiverParamsToml = f.path("metadata.toml"); }), DefaultFile::None, true, "rejected error='Rcvr: Receiver Parameters file contains no parameters.' log=[]" },
-        { "a-bad-scale-is-reported-before-a-bad-slope", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = -1; c.slopeIndex = 99; }), DefaultFile::None, true, "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
-        { "the-descriptions-use-the-label-or-the-channel", Adj([](StreamJobConfig& c, const Fixtures&) { c.label.clear(); c.scaleDdBPerV = -1; }), DefaultFile::None, true, "rejected error='Ch 5: Scale (dB/V) must be a positive number.' log=[]" },
+        { "a-bad-pattern-is-reported-before-a-bad-file",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.syncPattern = "ZZ"; c.receiverParamsToml = f.path("absent.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Invalid frame sync pattern 'ZZ'.' log=[]" },
+        { "a-short-frame-is-reported-before-a-bad-file",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.bitsInMinorFrame = 10; c.receiverParamsToml = f.path("absent.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Bits/Frame must be >= 64.' log=[]" },
+        { "a-bad-file-is-reported-before-a-bad-scale",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.scaleDdBPerV = -1; c.receiverParamsToml = f.path("absent.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
+        { "no-parameters-is-reported-before-a-bad-scale",
+          Adj([](StreamJobConfig& c, const Fixtures& f) {
+              c.scaleDdBPerV = -1; c.receiverParamsToml = f.path("metadata.toml"); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Receiver Parameters file contains no parameters.' log=[]" },
+        { "a-bad-scale-is-reported-before-a-bad-slope",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.scaleDdBPerV = -1; c.slopeIndex = 99; }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
+        { "the-descriptions-use-the-label-or-the-channel",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.label.clear(); c.scaleDdBPerV = -1; }),
+          DefaultFile::None, true,
+            "rejected error='Ch 5: Scale (dB/V) must be a positive number.' log=[]" },
 
         // --- the worker parameters, for a receiver stream
         { "receiver-stream-parameters", Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.randomized = true; c.inverted = true; c.dataRateMbps = 2.5; c.samplePeriodIndex = 2; c.pcmChannelId = 21; }), DefaultFile::None, false, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=21 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.01 rand=1 inv=1 swap=0 mode=0 rate=2500000 label=Rcvr"
+              c.randomized = true; c.inverted = true; c.dataRateMbps = 2.5; c.samplePeriodIndex = 2;
+              c.pcmChannelId = 21; }),
+          DefaultFile::None, false,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=21 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.01 rand=1 inv=1"
+            " swap=0 mode=0 rate=2500000 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "sample-period-1s", Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = 0; }), DefaultFile::None, true, "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=1 rand=0 inv=0 swap=1 mode=0 rate=0 label=Rcvr"
+        { "sample-period-1s",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = 0; }), DefaultFile::None, true,
+            "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
+            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=1 rand=0 inv=0"
+            " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=0.00305180437933928 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
-        { "sample-period-above-the-range", Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = 7; }), DefaultFile::None, true, "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
-        { "sample-period-below-the-range", Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = -1; }), DefaultFile::None, true, "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
-        { "sample-period-just-above-the-range", Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = 3; }), DefaultFile::None, true, "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
-        { "sample-period-refused-for-a-lock-stream-too", Adj([](StreamJobConfig& c, const Fixtures&) { c.mode = StreamMode::FrameSyncLockStats; c.samplePeriodIndex = 9; }), DefaultFile::None, true, "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
+        { "sample-period-above-the-range",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = 7; }), DefaultFile::None, true,
+            "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
+        { "sample-period-below-the-range",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = -1; }), DefaultFile::None, true,
+            "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
+        { "sample-period-just-above-the-range",
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = 3; }), DefaultFile::None, true,
+            "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
+        { "sample-period-refused-for-a-lock-stream-too",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.mode = StreamMode::FrameSyncLockStats; c.samplePeriodIndex = 9; }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Sample period index is invalid.' log=[]" },
     };
     return list;
 }
@@ -508,11 +761,11 @@ TEST_CASE("streamjob: every configuration builds, or is refused, as recorded")
 
 namespace oracle {
 
-/// MainViewModel::buildStreamJob as it was, apart from its types: the application root and byte order are arguments (they
-/// were view-model members), the log lines are appended to a list (they were emitted as signals), and there is ONE line
-/// marked below - the fix for the appended default map.
-bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, const std::string& m_app_root, bool m_swap_bytes,
-                    StreamJob& out_job, std::string& error, std::vector<std::string>& log)
+/// MainViewModel::buildStreamJob as it was, apart from its types: the application root and byte order are arguments
+/// (they were view-model members), the log lines are appended to a list (they were emitted as signals), and there is
+/// ONE line marked below - the fix for the appended default map.
+bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, const std::string& m_app_root,
+                    bool m_swap_bytes, StreamJob& out_job, std::string& error, std::vector<std::string>& log)
 {
     const std::string stream_desc = cfg.label.empty() ? ("Ch " + std::to_string(cfg.pcmChannelId)) : cfg.label;
 
@@ -574,9 +827,11 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     if (cfg.receiverParamsToml.empty())
     {
         const fs::path default_rcvr_params = fs::path(m_app_root) / SettingsConstants::kSettingsDirName /
-                                             SettingsConstants::kReceiverParamsDirName / SettingsConstants::kDefaultTomlFilename;
+                                             SettingsConstants::kReceiverParamsDirName /
+                                             SettingsConstants::kDefaultTomlFilename;
         std::error_code ec;
-        if (fs::exists(default_rcvr_params, ec) && out_job.frameSetup->tryLoadingFile(default_rcvr_params, words_in_minor_frame))
+        if (fs::exists(default_rcvr_params, ec) &&
+            out_job.frameSetup->tryLoadingFile(default_rcvr_params, words_in_minor_frame))
         {
         }
         else
@@ -584,13 +839,15 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
             // CHANGED (audit B10): a default file that exists but cannot be used is no longer passed over in silence.
             if (fs::exists(default_rcvr_params, ec))
             {
-                map_warning = "the default Receiver Parameters file 'default.toml' could not be used; the sequential word map for " +
+                map_warning = "the default Receiver Parameters file 'default.toml' could not be used; the sequential "
+                              "word map for " +
                               std::to_string(cfg.numReceivers) + " x " + std::to_string(cfg.receiverChannels) +
                               " receiver channels is used instead.";
             }
             out_job.frameSetup->clearParameters();   // CHANGED: the original appended to a partial map
             std::string map_error;
-            if (!out_job.frameSetup->buildDefaultReceiverMap(cfg.numReceivers, cfg.receiverChannels, words_in_minor_frame, map_error))
+            if (!out_job.frameSetup->buildDefaultReceiverMap(cfg.numReceivers, cfg.receiverChannels,
+                                                             words_in_minor_frame, map_error))
             {
                 error = stream_desc + ": " + map_error;
                 return false;
@@ -599,13 +856,14 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     }
     else if (std::error_code ec; !fs::exists(cfg.receiverParamsToml, ec))
     {
-        error = stream_desc + ": Receiver Parameters file '" + cfg.receiverParamsToml.filename().string() + "' was not found.";
+        error = stream_desc + ": Receiver Parameters file '" + cfg.receiverParamsToml.filename().string() +
+                "' was not found.";
         return false;
     }
     else if (!out_job.frameSetup->tryLoadingFile(cfg.receiverParamsToml, words_in_minor_frame))
     {
-        error = stream_desc + ": Failed to load Receiver Parameters from '" + cfg.receiverParamsToml.filename().string() +
-                "'. Check the word map.";
+        error = stream_desc + ": Failed to load Receiver Parameters from '" +
+                cfg.receiverParamsToml.filename().string() + "'. Check the word map.";
         return false;
     }
     if (out_job.frameSetup->length() == 0)
@@ -638,12 +896,14 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     if (!cfg.calibrationByWord.empty())
     {
         const int attached = out_job.frameSetup->attachCalibrationProfiles(cfg.calibrationByWord);
-        log.push_back("  " + stream_desc + ": non-linear calibration \xE2\x80\x94 provided " + std::to_string(cfg.calibrationByWord.size()) +
-                      " profile(s), attached " + std::to_string(attached) + " to word map.");
+        log.push_back("  " + stream_desc + ": non-linear calibration \xE2\x80\x94 provided " +
+                      std::to_string(cfg.calibrationByWord.size()) + " profile(s), attached " +
+                      std::to_string(attached) + " to word map.");
     }
     else
     {
-        log.push_back("  " + stream_desc + ": no non-linear calibration profiles configured \xE2\x80\x94 using linear calibration.");
+        log.push_back("  " + stream_desc +
+                      ": no non-linear calibration profiles configured \xE2\x80\x94 using linear calibration.");
     }
 
     return true;
@@ -674,19 +934,23 @@ TEST_CASE("streamjob: the builder makes every generated job as the code it repla
 
     // Receiver-parameters files by name ("" = none named, "absent.toml" = a path with no file behind it).
     static const std::vector<std::string> tomls = {
-        "", "", "", "", "", "good3.toml", "good3.toml", "absent.toml", "partly-outside.toml", "outside-only.toml", "metadata.toml",
-        "garbage.toml", "empty.toml", "word-zero.toml", "word-50.toml", "word-51.toml", "a-folder.toml",
+        "", "", "", "", "", "good3.toml", "good3.toml", "absent.toml", "partly-outside.toml", "outside-only.toml",
+        "metadata.toml", "garbage.toml", "empty.toml", "word-zero.toml", "word-50.toml", "word-51.toml",
+        "a-folder.toml",
     };
-    static const std::vector<std::string> patterns = { "FE6B2840", "fe6b2840", "334AABBF", "", "ZZ", "  AB  ", "0xFE6B2840", "1FFFFFFFFFFFFFFFF", "A" };
+    static const std::vector<std::string> patterns = { "FE6B2840", "fe6b2840", "334AABBF", "", "ZZ", "  AB  ",
+                                                       "0xFE6B2840", "1FFFFFFFFFFFFFFFF", "A" };
     static const std::vector<std::string> masks = { "", "FFFFFFFF", "FFFF0000", "XYZ", " ", "0", "1FFFFFFFFFFFFFFFF" };
     static const std::vector<int> bits = { 800, 801, 816, 64, 63, 0, -5, 65536, 8000, 32767, 1000000 };
-    static const std::vector<double> scales = { 10.0, 12.5, 1.0, 0.0, -3.0, 1e-9, 1e6, std::numeric_limits<double>::quiet_NaN(),
+    static const std::vector<double> scales = { 10.0, 12.5, 1.0, 0.0, -3.0, 1e-9, 1e6,
+                                                std::numeric_limits<double>::quiet_NaN(),
                                                 std::numeric_limits<double>::infinity() };
     static const std::vector<int> counts = { 2, 3, 1, 7, 50, 0, -1, 100000, 4, 16 };
     static const std::vector<std::string> labels = { "Rcvr", "", "Stream", "R\xC3\xA9" "cepteur \xCE\xA9" };
 
     Rng rng(20261028u);
-    int built = 0, rejected = 0, receiver = 0, fell_back = 0, with_profiles = 0, from_default_file = 0, errors_with_file_names = 0;
+    int built = 0, rejected = 0, receiver = 0, fell_back = 0, with_profiles = 0, from_default_file = 0,
+        errors_with_file_names = 0;
     for (int n = 0; n < kCases; ++n)
     {
         StreamJobConfig cfg;
@@ -699,7 +963,8 @@ TEST_CASE("streamjob: the builder makes every generated job as the code it repla
         cfg.randomized = rng.chance(30);
         cfg.inverted = rng.chance(30);
         cfg.dataRateMbps = rng.chance(50) ? 0.0 : rng.below(100) / 8.0;
-        cfg.samplePeriodIndex = rng.below(12) == 0 ? rng.below(6) + 3 : rng.below(3);   // an unknown index is refused, so it is rare
+        // an unknown index is refused, so it is rare
+        cfg.samplePeriodIndex = rng.below(12) == 0 ? rng.below(6) + 3 : rng.below(3);
         cfg.polarityIndex = rng.below(4) - 1;
         cfg.slopeIndex = rng.chance(80) ? rng.below(4) : rng.below(8) - 2;
         cfg.scaleDdBPerV = rng.chance(70) ? 10.0 : rng.pick(scales);
@@ -758,7 +1023,8 @@ TEST_CASE("streamjob: the builder makes every generated job as the code it repla
                 {
                     ++from_default_file;
                 }
-                if (want.ok && want.job.frameSetup && want.job.frameSetup->length() == cfg.numReceivers * cfg.receiverChannels)
+                if (want.ok && want.job.frameSetup &&
+                    want.job.frameSetup->length() == cfg.numReceivers * cfg.receiverChannels)
                 {
                     ++fell_back;
                 }

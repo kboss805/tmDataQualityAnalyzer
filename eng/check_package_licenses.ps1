@@ -17,7 +17,8 @@
         file, so a later version that changes its license fails again and needs a fresh review.
       - anything else (no license, a missing nuspec) fails.
 
-    PackageLicenses.targets runs it after restore in every .NET project (Directory.Build.targets imports it); it is also runnable alone.
+    PackageLicenses.targets runs it after restore in every .NET project (Directory.Build.targets imports it); it is
+    also runnable alone.
 
     Works under Windows PowerShell 5.1 and PowerShell 7.
 
@@ -54,7 +55,10 @@ function Fail([string]$message) {
 # PSModulePath and cannot load the module Get-FileHash lives in.
 function Get-Sha256([string]$path) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
-    try { return (($sha.ComputeHash([System.IO.File]::ReadAllBytes($path)) | ForEach-Object { $_.ToString('X2') }) -join '') }
+    try {
+        return (($sha.ComputeHash([System.IO.File]::ReadAllBytes($path)) |
+                 ForEach-Object { $_.ToString('X2') }) -join '')
+    }
     finally { $sha.Dispose() }
 }
 
@@ -116,13 +120,16 @@ foreach ($package in $packages) {
         $type = $license.type
         $value = $license.'#text'
         if ($type -eq 'expression') {
-            if (-not (Test-Expression $value)) { $verdict = "license '$value' is not on the allow-list ($($Allowed -join ', '))" }
+            if (-not (Test-Expression $value)) {
+                $verdict = "license '$value' is not on the allow-list ($($Allowed -join ', '))"
+            }
         } elseif ($type -eq 'file') {
             $file = Join-Path (Split-Path $nuspec) $value
             if (-not (Test-Path -LiteralPath $file)) {
                 $verdict = "license file '$value' is not in the package"
             } elseif (-not $review -or -not $review.Sha256) {
-                $verdict = "license is a file ('$value'), not an SPDX expression; read it and add the package to `$Reviewed, or drop it"
+                $verdict = "license is a file ('$value'), not an SPDX expression; " +
+                           "read it and add the package to `$Reviewed, or drop it"
             } elseif ((Get-Sha256 $file) -ne $review.Sha256) {
                 $verdict = "license file '$value' is not the one reviewed (its SHA-256 changed); read it again"
             }
@@ -132,9 +139,12 @@ foreach ($package in $packages) {
     } elseif ($metadata.licenseUrl) {
         $url = [string]$metadata.licenseUrl
         if ($url -match '^https?://licenses\.nuget\.org/(.+)$') {
-            if (-not (Test-Expression ([uri]::UnescapeDataString($Matches[1])))) { $verdict = "license URL '$url' names a license not on the allow-list" }
+            if (-not (Test-Expression ([uri]::UnescapeDataString($Matches[1])))) {
+                $verdict = "license URL '$url' names a license not on the allow-list"
+            }
         } elseif (-not $review -or $review.Url -ne $url) {
-            $verdict = "has only a license URL ('$url'); read it and add the package to `$Reviewed with that URL, or drop it"
+            $verdict = "has only a license URL ('$url'); " +
+                       "read it and add the package to `$Reviewed with that URL, or drop it"
         }
     } else {
         $verdict = 'declares no license'

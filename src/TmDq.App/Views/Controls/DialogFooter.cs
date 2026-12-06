@@ -9,10 +9,11 @@ using Avalonia.Styling;
 namespace TmDq.App.Views.Controls;
 
 /// <summary>
-/// A dialog's footer, as Fluent's ContentDialog lays its command space out: a band across the bottom of the window in the
-/// base color under a divider, the buttons at the right in equal widths with the spacing Fluent gives them, and the
-/// default button (Enter) in the accent. Every dialog has this one footer, in XAML or built in code, so none lays its own.
-/// <see cref="Leading"/> is for what belongs to the choice rather than to the answer ("Apply to all", "All"), at the left.
+/// A dialog's footer, as Fluent's ContentDialog lays its command space out: a band across the bottom of the window in
+/// the base color under a divider, the buttons at the right in equal widths with the spacing Fluent gives them, and
+/// the default button (Enter) in the accent. Every dialog has this one footer, in XAML or built in code, so none lays
+/// its own. <see cref="Leading"/> is for what belongs to the choice rather than to the answer ("Apply to all",
+/// "All"), at the left.
 /// </summary>
 public sealed class DialogFooter : Border
 {
@@ -31,7 +32,8 @@ public sealed class DialogFooter : Border
         Grid.SetColumn(_buttons, 1);
         _row.Children.Add(_buttons);
         Child = _row;
-        // The buttons' widths are the footer's: equal, and not narrower than Fluent's (App.axaml's ContentDialogButtonMinWidth).
+        // The buttons' widths are the footer's: equal, and not narrower than Fluent's (App.axaml's
+        // ContentDialogButtonMinWidth).
         var button = new Style(x => x.OfType<Button>());
         button.Setters.Add(new Setter(MinWidthProperty, new DynamicResourceExtension("ContentDialogButtonMinWidth")));
         button.Setters.Add(new Setter(Button.HorizontalContentAlignmentProperty, HorizontalAlignment.Center));

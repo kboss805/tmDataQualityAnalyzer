@@ -22,7 +22,8 @@ internal sealed class SessionExport
     private readonly Action<string, LogLevel> _report;
 
     /// <param name="report">The status line: what the Export dialog did, in a sentence.</param>
-    public SessionExport(PlotViewModel plot, SessionLog log, IPlotImageExporter? images, Action<string, LogLevel> report)
+    public SessionExport(PlotViewModel plot, SessionLog log, IPlotImageExporter? images,
+                         Action<string, LogLevel> report)
     {
         _plot = plot;
         _log = log;
@@ -52,7 +53,8 @@ internal sealed class SessionExport
         if (choice.ExportData)
         {
             _report("Exporting data...", LogLevel.Info);
-            Note(await CsvAsync(choice.DataPath, -1, "Data exported to ", "Error: Failed to export data to "), "data", choice.DataPath);
+            Note(await CsvAsync(choice.DataPath, -1, "Data exported to ", "Error: Failed to export data to "), "data",
+                 choice.DataPath);
         }
         if (choice.ExportImage) Note(await ImageAsync(choice.ImagePath), "plot image", choice.ImagePath);
         if (choice.ExportLog)
@@ -65,7 +67,8 @@ internal sealed class SessionExport
         // One sentence for the status bar (the log has each path): what was written, and what was not.
         if (failed.Count == 0) _report("Exported " + Sentence(done) + ".", LogLevel.Success);
         else if (done.Count == 0) _report("Could not export " + Sentence(failed) + ". See the log.", LogLevel.Error);
-        else _report("Exported " + Sentence(done) + ". Could not export " + Sentence(failed) + ". See the log.", LogLevel.Warning);
+        else _report("Exported " + Sentence(done) + ". Could not export " + Sentence(failed) + ". See the log.",
+                     LogLevel.Warning);
         return first;
     }
 
@@ -73,10 +76,13 @@ internal sealed class SessionExport
     private static string Sentence(List<string> items) =>
         items.Count <= 1 ? string.Concat(items) : string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1];
 
-    /// <summary>One recording's series as CSV, as a batch writes each file's: "Exported:" or "Failed to export CSV:".</summary>
-    public Task<bool> SourceCsvAsync(string path, int sourceId) => CsvAsync(path, sourceId, "Exported: ", "Failed to export CSV: ");
+    /// <summary>One recording's series as CSV, as a batch writes each file's: "Exported:" or "Failed to export
+    /// CSV:".</summary>
+    public Task<bool> SourceCsvAsync(string path, int sourceId) =>
+        CsvAsync(path, sourceId, "Exported: ", "Failed to export CSV: ");
 
-    /// <summary>The plot as an image at <paramref name="path"/> (its format by its suffix), and the log told which.</summary>
+    /// <summary>The plot as an image at <paramref name="path"/> (its format by its suffix), and the log told
+    /// which.</summary>
     public async Task<bool> ImageAsync(string path)
     {
         (string Path, ImageFormat Format)? written = _images is null ? null : await _images.ExportAsync(path);

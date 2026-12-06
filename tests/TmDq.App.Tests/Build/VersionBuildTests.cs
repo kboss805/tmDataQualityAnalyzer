@@ -35,7 +35,8 @@ public sealed class VersionBuildTests : IDisposable
             $"  <Import Project=\"{props}\" />\n" +
             "  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>\n" +
             "</Project>\n");
-        File.WriteAllText(Path.Combine(_dir, "versioned", "Empty.cs"), "namespace Versioned { internal static class Empty { } }\n");
+        File.WriteAllText(Path.Combine(_dir, "versioned", "Empty.cs"),
+                          "namespace Versioned { internal static class Empty { } }\n");
         string outDir = Path.Combine(_dir, "out") + Path.DirectorySeparatorChar;
         var (exit, output) = BuildTool.Run(_dir, project, "-p:TmDqVersionSource=" + headerPath, "-p:OutDir=" + outDir);
         return (exit, output, Path.Combine(outDir, "Versioned.dll"));
@@ -68,7 +69,8 @@ public sealed class VersionBuildTests : IDisposable
     [InlineData("kMajor")]
     public void AHeaderMissingANumberStopsTheBuild(string missing)
     {
-        string header = HeaderWith("7", "81", "902").Replace($"static constexpr int {missing} =", $"static constexpr int {missing}Gone =");
+        string header = HeaderWith("7", "81", "902")
+            .Replace($"static constexpr int {missing} =", $"static constexpr int {missing}Gone =");
         var r = Build(header);
         Assert.True(r.Exit != 0, "the build succeeded without " + missing + ":\n" + r.Output);
         Assert.Contains("Could not read AppVersion (kMajor/kMinor/kPatch)", r.Output);

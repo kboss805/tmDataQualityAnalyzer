@@ -13,7 +13,8 @@ public abstract class DialogViewModel : ObservableObject
 {
     protected DialogViewModel() => CancelCommand = new RelayCommand(Close);
 
-    /// <summary>Raised when the dialog's accepting command or Cancel closes it; <see cref="Accepted"/> says which.</summary>
+    /// <summary>Raised when the dialog's accepting command or Cancel closes it; <see cref="Accepted"/> says
+    /// which.</summary>
     public event EventHandler? CloseRequested;
 
     /// <summary>Whether the dialog was closed by its accepting command and not by Cancel.</summary>
@@ -21,7 +22,8 @@ public abstract class DialogViewModel : ObservableObject
 
     public IRelayCommand CancelCommand { get; }
 
-    /// <summary>Closes the dialog as accepted. A command's own guard (what it needs before it may run) comes first.</summary>
+    /// <summary>Closes the dialog as accepted. A command's own guard (what it needs before it may run) comes
+    /// first.</summary>
     protected void Accept()
     {
         Accepted = true;

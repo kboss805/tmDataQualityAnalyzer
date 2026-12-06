@@ -29,7 +29,8 @@ public sealed class AutoColorTests
     [Fact]
     public void AutoColorGivesTheFourteenHuesFarthestFirstAndNeverTheGold()
     {
-        // The palette less the gold, the red first, then each time the hue farthest (in OKLab) from those already taken.
+        // The palette less the gold, the red first, then each time the hue farthest (in OKLab) from those already
+        // taken.
         Assert.Equal(new[]
         {
             "204,0,0", "70,160,255", "10,100,50", "120,40,190", "130,170,20", "255,140,0", "210,30,140",
@@ -37,7 +38,8 @@ public sealed class AutoColorTests
         }, PlotColors.AutoColorHues.Select(RgbText));
         Assert.Equal(PlotColors.StreamHues.Count - 1, PlotColors.AutoColorHues.Distinct().Count());
         Assert.DoesNotContain(PlotColors.AutoColorExcluded, PlotColors.AutoColorHues);
-        Assert.Contains(PlotColors.AutoColorExcluded, PlotColors.StreamHues);   // the one left out is the palette's gold
+        // the one left out is the palette's gold
+        Assert.Contains(PlotColors.AutoColorExcluded, PlotColors.StreamHues);
         // The 15th unit takes the first hue again, the 16th the second.
         Assert.Equal(PlotColors.AutoColorHues[0], PlotColors.AutoHue(14));
         Assert.Equal(PlotColors.AutoColorHues[1], PlotColors.AutoHue(15));
@@ -47,8 +49,8 @@ public sealed class AutoColorTests
     [Fact]
     public void EachHueTakenIsTheFarthestFromThoseBeforeIt()
     {
-        // Checked from the definition, not from the list above: hue k's least distance to hues 0..k-1 is at least that of
-        // every hue after it, and a later hue that is as far comes later in the palette.
+        // Checked from the definition, not from the list above: hue k's least distance to hues 0..k-1 is at least
+        // that of every hue after it, and a later hue that is as far comes later in the palette.
         IReadOnlyList<Color> order = PlotColors.AutoColorHues;
         List<Color> pool = PlotColors.StreamHues.Where(h => h != PlotColors.AutoColorExcluded).ToList();
         Assert.Equal(pool[0], order[0]);
@@ -58,27 +60,32 @@ public sealed class AutoColorTests
             for (int later = k + 1; later < order.Count; later++)
             {
                 Assert.True(Least(order[k]) >= Least(order[later]),
-                            $"hue {k} ({RgbText(order[k])}) is nearer those before it than hue {later} ({RgbText(order[later])})");
-                if (Least(order[k]) == Least(order[later])) Assert.True(pool.IndexOf(order[k]) < pool.IndexOf(order[later]));
+                            $"hue {k} ({RgbText(order[k])}) is nearer those before it than " +
+                            $"hue {later} ({RgbText(order[later])})");
+                if (Least(order[k]) == Least(order[later]))
+                    Assert.True(pool.IndexOf(order[k]) < pool.IndexOf(order[later]));
             }
         }
         // The first two are far apart and every hue is clearly apart from those before it.
         Assert.All(Enumerable.Range(1, order.Count - 1),
-                   k => Assert.True(order.Take(k).Min(t => PlotColors.OkDistance(order[k], t)) > 0.05, $"hue {k} is too near another"));
+                   k => Assert.True(order.Take(k).Min(t => PlotColors.OkDistance(order[k], t)) > 0.05,
+                                    $"hue {k} is too near another"));
     }
 
     [Fact]
     public void EveryHueAutoColorGivesReadsOnBothThemesAndTheGoldDoesNot()
     {
-        // "Work on both themes": each hue is drawn as it is on the light theme's white and on the dark theme's gray, at least
-        // the contrast the light theme holds a series to; the gold is not on the white, which is why it is left out, and it
-        // is the only one of the palette that is not.
+        // "Work on both themes": each hue is drawn as it is on the light theme's white and on the dark theme's gray,
+        // at least the contrast the light theme holds a series to; the gold is not on the white, which is why it is
+        // left out, and it is the only one of the palette that is not.
         double least = ChartPalette.Light.MinSeriesContrast;
         Assert.Equal(2.0, least);
         foreach (Color hue in PlotColors.AutoColorHues)
         {
-            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Light.Background) >= least, RgbText(hue) + " on the light theme");
-            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Dark.Background) >= least, RgbText(hue) + " on the dark theme");
+            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Light.Background) >= least,
+                        RgbText(hue) + " on the light theme");
+            Assert.True(ChartPalette.Contrast(hue, ChartPalette.Dark.Background) >= least,
+                        RgbText(hue) + " on the dark theme");
             Assert.Equal(hue, ChartPalette.Light.SeriesColor(hue));   // drawn as given, not darkened
         }
         Assert.True(ChartPalette.Contrast(PlotColors.AutoColorExcluded, ChartPalette.Light.Background) < least);
@@ -87,8 +94,9 @@ public sealed class AutoColorTests
 
     // ---- what it colors ---------------------------------------------------------------------------------------------
 
-    /// <summary>Two lock streams (Ch 6 shown; Ch 5 with nothing shown), then stream 40's three receivers of three channels
-    /// (only each one's combined channel shown, receiver 2 not at all) and stream 41's one receiver of one channel.</summary>
+    /// <summary>Two lock streams (Ch 6 shown; Ch 5 with nothing shown), then stream 40's three receivers of three
+    /// channels (only each one's combined channel shown, receiver 2 not at all) and stream 41's one receiver of one
+    /// channel.</summary>
     private static PlotViewModel Plot()
     {
         var plot = new PlotViewModel();
@@ -102,7 +110,8 @@ public sealed class AutoColorTests
         series.Add(Snr(id, 41, 3, 1, 0));                // 19
         plot.SetSeries(series);
         foreach (PlotSeries s in plot.Series)
-            if (s.Metric == MetricType.Snr && s.StreamOrder == 40) s.Visible = s.ChannelIndex == PlotColors.CombinedChannelIndex && s.ReceiverIndex != 2;
+            if (s.Metric == MetricType.Snr && s.StreamOrder == 40)
+                s.Visible = s.ChannelIndex == PlotColors.CombinedChannelIndex && s.ReceiverIndex != 2;
         plot.SeriesById(2)!.Visible = false;            // Ch 5: nothing drawn
         return plot;
     }
@@ -122,7 +131,8 @@ public sealed class AutoColorTests
 
         Assert.Equal(1, told);   // one refresh, as Customize View's OK
         // Drawn, in plot order: Ch 6, receiver 1 of stream 40, its receiver 3, stream 41's receiver.
-        Color ch6 = PlotColors.AutoHue(0), r1 = PlotColors.AutoHue(1), r3 = PlotColors.AutoHue(2), s41 = PlotColors.AutoHue(3);
+        Color ch6 = PlotColors.AutoHue(0), r1 = PlotColors.AutoHue(1), r3 = PlotColors.AutoHue(2),
+              s41 = PlotColors.AutoHue(3);
         Assert.Equal(ch6, ColorOf(plot, 0));
         Assert.Equal(ch6, ColorOf(plot, 1));   // its missed frames, not shown, with it: the two are one stream
         // A receiver: the combined channel the hue, the others its lighter shades, shown or not.
@@ -156,13 +166,20 @@ public sealed class AutoColorTests
         Assert.Equal(ColorOf(plot, 2), ColorOf(plot, 3));
 
         plot.AutoColorVisible();
-        Assert.Equal(new[] { PlotColors.AutoHue(0), PlotColors.AutoHue(1), PlotColors.AutoHue(2), PlotColors.AutoHue(3) },
+        Assert.Equal(new[]
+                     {
+                         PlotColors.AutoHue(0), PlotColors.AutoHue(1), PlotColors.AutoHue(2), PlotColors.AutoHue(3)
+                     },
                      plot.Series.OrderBy(s => s.Id).Select(s => s.Color));
 
-        // With Plot File showing recording 1 alone, only its units are drawn: they take the first hues, recording 0's keep theirs.
+        // With Plot File showing recording 1 alone, only its units are drawn: they take the first hues, recording 0's
+        // keep theirs.
         plot.SetVisibleSource(1);
         plot.AutoColorVisible();
-        Assert.Equal(new[] { PlotColors.AutoHue(0), PlotColors.AutoHue(0), PlotColors.AutoHue(2), PlotColors.AutoHue(1) },
+        Assert.Equal(new[]
+                     {
+                         PlotColors.AutoHue(0), PlotColors.AutoHue(0), PlotColors.AutoHue(2), PlotColors.AutoHue(1)
+                     },
                      plot.Series.OrderBy(s => s.Id).Select(s => s.Color));
     }
 
@@ -209,7 +226,7 @@ public sealed class AutoColorTests
         Assert.True(resetTold > 0, "Reset Colors is not told that the plot changed");
     }
 
-    // ---- Reset Colors ---------------------------------------------------------------------------------------------------
+    // ---- Reset Colors -----------------------------------------------------------------------------------------------
 
     [Fact]
     public async Task ResetColorsAsksAndOnOkGivesEverySeriesItsFirstColor()
@@ -263,17 +280,20 @@ public sealed class AutoColorTests
         plot.ResetColors();
 
         var fresh = new PlotViewModel();
-        fresh.SetSeries(Plot().Series.Select(s => PlotFixtures.Make(s.Id, s.Name, s.Metric, s.StreamOrder, s.StreamSequence,
-                                                                     s.X, s.Y, s.ReceiverIndex, s.ChannelIndex, s.SourceId)));
-        Assert.Equal(fresh.Series.Select(s => (s.Id, s.Color, s.Dotted, s.Strong)), plot.Series.Select(s => (s.Id, s.Color, s.Dotted, s.Strong)));
+        fresh.SetSeries(Plot().Series.Select(s => PlotFixtures.Make(
+            s.Id, s.Name, s.Metric, s.StreamOrder, s.StreamSequence,
+            s.X, s.Y, s.ReceiverIndex, s.ChannelIndex, s.SourceId)));
+        Assert.Equal(fresh.Series.Select(s => (s.Id, s.Color, s.Dotted, s.Strong)),
+                     plot.Series.Select(s => (s.Id, s.Color, s.Dotted, s.Strong)));
         Assert.Equal(PlotColors.StreamHues[0], ColorOf(plot, 0));   // Ch 6, the first lock stream
     }
 
     [Fact]
     public void ResetColorsBeginsTheLockColorsAgainEvenForAStreamWhoseNeighborWasRemoved()
     {
-        // Two recordings' lock streams take the first two hues; with the first removed, the second still has its second hue and the
-        // plot still remembers it. Reset Colors gives "the color a plot of these series is first given": the first hue, not the memory.
+        // Two recordings' lock streams take the first two hues; with the first removed, the second still has its
+        // second hue and the plot still remembers it. Reset Colors gives "the color a plot of these series is first
+        // given": the first hue, not the memory.
         double[] x = { 0.0, 1.0 };
         var plot = new PlotViewModel();
         plot.SetSeries(new[]

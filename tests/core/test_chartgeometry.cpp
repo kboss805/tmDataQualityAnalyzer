@@ -89,7 +89,8 @@ struct Old
         return s;
     }
 
-    // rebuildSeriesGeometry, with the decimation threshold it read from PlotConstants (2). Returns whether it decimated.
+    // rebuildSeriesGeometry, with the decimation threshold it read from PlotConstants (2). Returns whether it
+    // decimated.
     bool rebuild(const std::vector<double>& xs, const std::vector<double>& ys, bool sortedX, bool leftAxis,
                  std::vector<OldLine>& out_segments, std::vector<std::vector<OldPoint>>& out_bands) const
     {
@@ -227,7 +228,8 @@ struct Old
         }
         if (step == 0.0) step = std::ceil(raw / 86400.0) * 86400.0;
         const double first = std::ceil((lower + origin) / step) * step;
-        for (double clock = first; clock <= upper + origin + step * 1e-9; clock += step) ticks.push_back(clock - origin);
+        for (double clock = first; clock <= upper + origin + step * 1e-9; clock += step)
+            ticks.push_back(clock - origin);
         return ticks;
     }
 };
@@ -305,7 +307,8 @@ TEST_CASE("ChartGeometry: a series' line and band are the code it replaced, over
     auto chance = [&](double p) { return std::bernoulli_distribution(p)(rng); };
     auto pick = [&](int a, int b) { return std::uniform_int_distribution<int>(a, b)(rng); };
 
-    int decimated = 0, sparse = 0, culled = 0, unsorted = 0, gaps = 0, several_bands = 0, degenerate = 0, mismatched = 0;
+    int decimated = 0, sparse = 0, culled = 0, unsorted = 0, gaps = 0, several_bands = 0, degenerate = 0,
+        mismatched = 0;
     for (int trial = 0; trial < 3000; ++trial)
     {
         // The series: a size around and across the decimation threshold, mostly ordered in time.
@@ -389,8 +392,8 @@ TEST_CASE("ChartGeometry: a series' line and band are the code it replaced, over
         std::vector<std::vector<OldPoint>> bands;
         const bool oldDecimated = o.rebuild(oxs, oys, pairedSorted, leftAxis, segments, bands);
         const chart::SeriesGeometry g = chart::buildSeriesGeometry(xs, ys, pairedSorted, viewOf(o, leftAxis));
-        INFO("trial " << trial << ": " << paired << " samples, " << g.segments.size() << " segments vs " << segments.size()
-                      << ", " << g.bands.size() << " bands vs " << bands.size());
+        INFO("trial " << trial << ": " << paired << " samples, " << g.segments.size() << " segments vs "
+                      << segments.size() << ", " << g.bands.size() << " bands vs " << bands.size());
         CHECK(sameGeometry(g, segments, bands));
         CHECK(g.decimated == oldDecimated);
 
@@ -747,7 +750,8 @@ TEST_CASE("ChartGeometry: round ticks are the multiples of a 1, 2 or 5 step insi
     // ...and a data maximum divided by five (1155 gave 231, 462, 693...) gives round ones instead, the top of the axis
     // not being a tick.
     CHECK(chart::roundTickValues(0.0, 1155.0, 6) == V{0.0, 200.0, 400.0, 600.0, 800.0, 1000.0});
-    CHECK(chart::roundTickValues(0.0, 100.0, 5) == V{0.0, 20.0, 40.0, 60.0, 80.0, 100.0});   // about the count asked for
+    // about the count asked for
+    CHECK(chart::roundTickValues(0.0, 100.0, 5) == V{0.0, 20.0, 40.0, 60.0, 80.0, 100.0});
     // The step is the nearest of the ladder, not the next up: 231 -> 200, 25 -> 20, 800 -> 1000, 1.5 -> 2, 7 -> 10.
     CHECK(chart::roundTickValues(0.0, 4.0, 5) == V{0.0, 1.0, 2.0, 3.0, 4.0});
     CHECK(chart::roundTickValues(0.0, 7.0, 2) == V{0.0});
@@ -781,8 +785,8 @@ TEST_CASE("ChartGeometry: round ticks are the multiples of a 1, 2 or 5 step insi
     CHECK(chart::roundTickValues(0.0, kInf, 5).empty());
     CHECK(chart::roundTickValues(kNaN, 5.0, 5).empty());
 
-    // Whatever the range: inside it, ascending, evenly spaced, a step of 1, 2 or 5 times a power of ten, and about as many
-    // as were asked for.
+    // Whatever the range: inside it, ascending, evenly spaced, a step of 1, 2 or 5 times a power of ten, and about as
+    // many as were asked for.
     std::mt19937 rng(21);
     auto uniform = [&](double a, double b) { return std::uniform_real_distribution<double>(a, b)(rng); };
     for (int trial = 0; trial < 5000; ++trial)
@@ -878,7 +882,8 @@ TEST_CASE("ChartGeometry: a series' index summarizes any run of finite values as
     auto chance = [&](double p) { return std::bernoulli_distribution(p)(rng); };
     auto pick = [&](int a, int b) { return std::uniform_int_distribution<int>(a, b)(rng); };
 
-    auto agrees = [&](const std::vector<double>& ys, const chart::SeriesIndex& index, std::size_t first, std::size_t last) {
+    auto agrees = [&](const std::vector<double>& ys, const chart::SeriesIndex& index, std::size_t first,
+                      std::size_t last) {
         double mn = kInf, mx = -kInf, sum = 0.0, scale = 0.0;
         for (std::size_t k = first; k < last; ++k)
         {
@@ -913,7 +918,8 @@ TEST_CASE("ChartGeometry: a series' index summarizes any run of finite values as
         std::vector<double> ys(static_cast<std::size_t>(n));
         for (double& v : ys) v = chance(0.001) ? uniform(-1e6, 1e6) : uniform(-50.0, 150.0);
         if (chance(0.5))
-            for (int k = pick(1, 6); k > 0; --k) ys[static_cast<std::size_t>(pick(0, n - 1))] = chance(0.5) ? kNaN : -kInf;
+            for (int k = pick(1, 6); k > 0; --k)
+                ys[static_cast<std::size_t>(pick(0, n - 1))] = chance(0.5) ? kNaN : -kInf;
         std::vector<std::size_t> bad;
         for (std::size_t i = 0; i < ys.size(); ++i)
             if (!std::isfinite(ys[i])) bad.push_back(i);
@@ -925,7 +931,8 @@ TEST_CASE("ChartGeometry: a series' index summarizes any run of finite values as
             const std::size_t expected = next == bad.end() ? ys.size() : *next;
             REQUIRE(index.nextNonFinite(from) == expected);
             if (from >= ys.size() || expected == from) continue;
-            const std::size_t last = from + 1 + static_cast<std::size_t>(pick(0, static_cast<int>(expected - from - 1)));
+            const std::size_t last =
+                from + 1 + static_cast<std::size_t>(pick(0, static_cast<int>(expected - from - 1)));
             CHECK(agrees(ys, index, from, last));
             ++runs;
             if (last - from > 64 * static_cast<std::size_t>(kBlock)) ++long_runs;
@@ -965,7 +972,8 @@ TEST_CASE("ChartGeometry: the envelope looked up in an index is the envelope wal
             for (int k = pick(1, 8); k > 0; --k)
             {
                 const int at = pick(0, n - 1), len = chance(0.7) ? 1 : pick(2, 60);
-                for (int j = at; j < std::min(n, at + len); ++j) ys[static_cast<std::size_t>(j)] = chance(0.5) ? kNaN : kInf;
+                for (int j = at; j < std::min(n, at + len); ++j)
+                    ys[static_cast<std::size_t>(j)] = chance(0.5) ? kNaN : kInf;
             }
             ++with_gaps;
         }
@@ -1085,7 +1093,8 @@ TEST_CASE("ChartGeometry: looked up, a dense series still reaches a single-sampl
     for (int c = 0; c < 4; ++c)
     {
         CHECK(band[static_cast<std::size_t>(c)].x == c);
-        CHECK(band[static_cast<std::size_t>(c)].y == 0.0);                              // the tops: 100, the top of the plot
+        // the tops: 100, the top of the plot
+        CHECK(band[static_cast<std::size_t>(c)].y == 0.0);
         CHECK(band[static_cast<std::size_t>(7 - c)].y == (c == 2 ? 100.0 : 0.0));       // sample 520 is in column 2
     }
     REQUIRE(g.segments.size() == 3);

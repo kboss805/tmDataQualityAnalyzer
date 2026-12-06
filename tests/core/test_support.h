@@ -86,7 +86,8 @@ inline std::string utf8(const char8_t* text)
 
 /// The repository root: the first folder above the working directory, or above this header's own location, that
 /// holds `tmdq.sln`. The second is what makes the committed fixtures (`tests/fixtures`, `settings/`) reachable however
-/// the executable is started; MSBuild hands the compiler absolute paths, so `__FILE__` is one. Empty if neither finds it.
+/// the executable is started; MSBuild hands the compiler absolute paths, so `__FILE__` is one. Empty if neither finds
+/// it.
 inline fs::path repoRoot()
 {
     std::error_code ec;
@@ -117,7 +118,8 @@ inline fs::path repoFile(const fs::path& relative)
     return file;
 }
 
-/// A committed recording under `tests/data/test files`, required to exist (a missing one is a broken checkout, not a skip).
+/// A committed recording under `tests/data/test files`, required to exist (a missing one is a broken checkout, not a
+/// skip).
 inline fs::path recordingFile(const std::string& name)
 {
     return repoFile(fs::path("tests") / "data" / "test files" / name);
@@ -145,7 +147,8 @@ inline std::string asciiOnly(const std::string& s)
         bool ok = extra > 0;
         for (int k = 1; ok && k <= extra; ++k)
         {
-            ok = i + static_cast<std::size_t>(k) < s.size() && (static_cast<unsigned char>(s[i + static_cast<std::size_t>(k)]) & 0xC0) == 0x80;
+            ok = i + static_cast<std::size_t>(k) < s.size() &&
+                 (static_cast<unsigned char>(s[i + static_cast<std::size_t>(k)]) & 0xC0) == 0x80;
             if (ok)
             {
                 cp = (cp << 6) | (static_cast<unsigned char>(s[i + static_cast<std::size_t>(k)]) & 0x3F);
@@ -201,8 +204,8 @@ inline std::string utf16le(const std::string& text, bool bom = true)
     return out;
 }
 
-/// The small committed recording most native tests run: `step_cal, example.ch10`, one PCM channel with 800-bit frames and
-/// sync FE6B2840, and the ids of its time channel and first PCM channel.
+/// The small committed recording most native tests run: `step_cal, example.ch10`, one PCM channel with 800-bit frames
+/// and sync FE6B2840, and the ids of its time channel and first PCM channel.
 struct StepCalFixture
 {
     fs::path path;
@@ -231,9 +234,9 @@ inline std::uint32_t firstPacketLength(const std::string& bytes)
     return length;
 }
 
-/// Rewrites the data-length field (bytes 8 to 11) of the packet header at @p offset in @p bytes, and its header checksum
-/// (bytes 22 and 23) to match, the way irig106 checks it: the 16-bit sum of the header's first eleven little-endian
-/// words. The result is a header the library accepts that claims @p data_length bytes of data.
+/// Rewrites the data-length field (bytes 8 to 11) of the packet header at @p offset in @p bytes, and its header
+/// checksum (bytes 22 and 23) to match, the way irig106 checks it: the 16-bit sum of the header's first eleven
+/// little-endian words. The result is a header the library accepts that claims @p data_length bytes of data.
 inline void setPacketDataLength(std::string& bytes, std::size_t offset, std::uint32_t data_length)
 {
     REQUIRE(offset + 24 <= bytes.size());

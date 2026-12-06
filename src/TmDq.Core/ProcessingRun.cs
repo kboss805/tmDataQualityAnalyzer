@@ -68,10 +68,14 @@ public sealed unsafe class ProcessingRun : IDisposable
         }
     }
 
-    /// <summary>The first exception an observer method threw, or null. It was caught, not allowed to unwind the native thread.</summary>
+    /// <summary>
+    /// The first exception an observer method threw, or null. It was caught, not allowed to unwind the native thread.
+    /// </summary>
     public Exception? ObserverException => _bridge.ObserverException;
 
-    /// <summary>Asks the run to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false). Safe from any thread.</summary>
+    /// <summary>
+    /// Asks the run to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false). Safe from any thread.
+    /// </summary>
     public void Cancel()
     {
         try
@@ -85,8 +89,8 @@ public sealed unsafe class ProcessingRun : IDisposable
     }
 
     /// <summary>
-    /// Blocks until every thread of the run has ended, so every observer call has returned. From one of the observer's own
-    /// methods it returns at once: it would be waiting for itself.
+    /// Blocks until every thread of the run has ended, so every observer call has returned. From one of the observer's
+    /// own methods it returns at once: it would be waiting for itself.
     /// </summary>
     public void Wait()
     {
@@ -101,10 +105,10 @@ public sealed unsafe class ProcessingRun : IDisposable
     }
 
     /// <summary>
-    /// Cancels a run still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/> on another
-    /// thread keeps the run open until it returns, so the run is canceled first. From one of the observer's own methods
-    /// (<see cref="IRunObserver.OnFinished"/>, say) it cannot wait for the thread it is on: it cancels, and the release is
-    /// carried out, from another thread, as soon as that method has returned.
+    /// Cancels a run still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/> on
+    /// another thread keeps the run open until it returns, so the run is canceled first. From one of the observer's own
+    /// methods (<see cref="IRunObserver.OnFinished"/>, say) it cannot wait for the thread it is on: it cancels, and the
+    /// release is carried out, from another thread, as soon as that method has returned.
     /// </summary>
     public void Dispose()
     {

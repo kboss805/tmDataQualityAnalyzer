@@ -1,6 +1,7 @@
-// stepplateaus: the primitives the step detector is built from, tested directly (follow-up audit S4). The walk over a run of
-// values that moves one way was written twice - once to take the first run long enough, once to take the longest - and is
-// one function now; these cases hold what counts as a run, and test_stepdetector.cpp holds both uses of it through detect().
+// stepplateaus: the primitives the step detector is built from, tested directly (follow-up audit S4). The walk over a
+// run of values that moves one way was written twice - once to take the first run long enough, once to take the
+// longest - and is one function now; these cases hold what counts as a run, and test_stepdetector.cpp holds both uses
+// of it through detect().
 
 #include <utility>
 #include <vector>
@@ -86,7 +87,8 @@ TEST_CASE("StepPlateaus: transitionDirection is the sign of a change beyond the 
 TEST_CASE("StepPlateaus: sortByRawAvg puts the points in ascending raw order, each with its own level")
 {
     std::vector<CalibrationPoint> points;
-    for (const auto& [raw, db] : std::vector<std::pair<double, double>>{{30.0, 3.0}, {10.0, 1.0}, {20.0, 2.0}, {5.0, 0.5}})
+    for (const auto& [raw, db] :
+         std::vector<std::pair<double, double>>{{30.0, 3.0}, {10.0, 1.0}, {20.0, 2.0}, {5.0, 0.5}})
     {
         CalibrationPoint p;
         p.rawAvg = raw;

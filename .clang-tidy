@@ -1,8 +1,8 @@
 # tmDataQualityAnalyzer - static analysis of the C++ core (src/core) and its tests (tests/core).
 #
-# TUNED TO THE CODE: the checks on are the ones the code already passes or fails only in a few places that were looked at
-# (each of those carries a NOLINT with its reason, as the PCM byte-buffer walks always have), and each check that is off
-# says why. A new finding is therefore a finding about new code. The naming checks are the C++ naming rule of
+# TUNED TO THE CODE: the checks on are the ones the code already passes or fails only in a few places that were looked
+# at (each of those carries a NOLINT with its reason, as the PCM byte-buffer walks always have), and each check that is
+# off says why. A new finding is therefore a finding about new code. The naming checks are the C++ naming rule of
 # docs/guide.md (Naming Conventions) for what the code already follows; what it does not (snake_case parameters and
 # locals, which are written camelCase in new code only) is not checked, so it is not rewritten in bulk.
 #
@@ -10,7 +10,8 @@
 # (.vscode/settings.json passes --clang-tidy). To run it by hand over the core:
 #   py eng/gen_compile_flags.py                       (once per checkout and worktree: compile_flags.txt)
 #   clang-tidy src/core/src/frameprocessor.cpp        (the clang-tidy of Visual Studio's LLVM, 20 or newer: the MSVC STL
-#                                                      static-asserts on an older clang, which is what Visual Studio 2022's has)
+#                                                      static-asserts on an older clang, which is what Visual Studio
+#                                                      2022's has)
 # Never --fix across the tree, and never on third_party/ (protected, and not matched by HeaderFilterRegex).
 
 # OFF, AND WHY (a check is listed here, in its group, or not at all):
@@ -22,7 +23,8 @@
 #    -math-missing-parentheses, -use-concise-preprocessor-directives, -uppercase-literal-suffix, -isolate-declaration,
 #    -use-std-min-max, -container-contains, -named-parameter, -redundant-casting, -avoid-nested-conditional-operator,
 #    -make-member-function-const, -convert-member-functions-to-static, -simplify-boolean-expr,
-#    -inconsistent-declaration-parameter-name; misc-const-correctness, -include-cleaner (the headers carry IWYU pragmas).
+#    -inconsistent-declaration-parameter-name; misc-const-correctness, -include-cleaner (the headers carry IWYU
+#    pragmas).
 #  - The code's own idioms: the core is indexed with operator[] throughout (a bounds-checked access is `at`, which the
 #    code reaches for where an index is not known good) and walks the recording's bytes by pointer
 #    (cppcoreguidelines-pro-bounds-avoid-unchecked-container-access, -pro-bounds-pointer-arithmetic,
@@ -34,8 +36,9 @@
 #    (cppcoreguidelines-owning-memory).
 #  - Where the C ABI and the C library are the boundary: the ABI's enums are plain C and int-sized
 #    (cppcoreguidelines-use-enum-class, performance-enum-size) and its constants are macros
-#    (cppcoreguidelines-macro-usage); a handle crosses as a reinterpret_cast (cppcoreguidelines-pro-type-reinterpret-cast,
-#    -pro-type-const-cast); irig106's own structs are C (cppcoreguidelines-avoid-non-const-global-variables).
+#    (cppcoreguidelines-macro-usage); a handle crosses as a reinterpret_cast
+#    (cppcoreguidelines-pro-type-reinterpret-cast, -pro-type-const-cast); irig106's own structs are C
+#    (cppcoreguidelines-avoid-non-const-global-variables).
 #  - Not worth its noise on code that runs once per file or per click: performance-inefficient-string-concatenation and
 #    -inefficient-vector-operation (the settings files and the calibration text); bugprone-easily-swappable-parameters
 #    and -implicit-widening-of-multiplication-result (every (int, int) function; byte counts that are constants).

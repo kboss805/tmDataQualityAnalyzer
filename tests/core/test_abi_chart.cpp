@@ -129,7 +129,8 @@ TEST_CASE("Abi: the ticks and the range check are the core's")
         CHECK(std::equal(plain.begin(), plain.end(), got.begin()));
         CHECK(got[plain.size()] == -1.0);   // nothing past what there is
         std::fill(got.begin(), got.end(), -1.0);
-        REQUIRE(tmdq_chart_time_ticks(lower, upper, count, origin, got.data(), int32_t(got.size())) == int(timed.size()));
+        REQUIRE(tmdq_chart_time_ticks(lower, upper, count, origin, got.data(), int32_t(got.size()))
+                == int(timed.size()));
         CHECK(std::equal(timed.begin(), timed.end(), got.begin()));
         CHECK(got[timed.size()] == -1.0);
         const std::vector<double> round = chart::roundTickValues(lower, upper, count);
@@ -354,9 +355,10 @@ TEST_CASE("Abi: a series index is used only when it fits and bad arguments are r
     for (int pass = 0; pass < 3; ++pass)
     {
         g = nullptr;
-        const int32_t status = pass == 0   ? tmdq_chart_geometry_indexed(xs.data(), ys.data(), 1024, 0, other, &view, &g)
-                               : pass == 1 ? tmdq_chart_geometry(xs.data(), ys.data(), 1024, 1, &view, &g)
-                                           : tmdq_chart_geometry_indexed(xs.data(), ys.data(), 1024, 1, nullptr, &view, &g);
+        const int32_t status =
+            pass == 0   ? tmdq_chart_geometry_indexed(xs.data(), ys.data(), 1024, 0, other, &view, &g)
+            : pass == 1 ? tmdq_chart_geometry(xs.data(), ys.data(), 1024, 1, &view, &g)
+                        : tmdq_chart_geometry_indexed(xs.data(), ys.data(), 1024, 1, nullptr, &view, &g);
         REQUIRE(status == int(TMDQ_OK));
         REQUIRE(tmdq_geometry_band(g, 0, &points, &count) == int(TMDQ_OK));
         CHECK(points[1] == 0.0);

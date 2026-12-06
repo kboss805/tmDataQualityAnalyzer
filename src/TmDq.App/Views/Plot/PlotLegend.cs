@@ -14,17 +14,20 @@ using TmDq.App.ViewModels.Plot;
 namespace TmDq.App.Views.Plot;
 
 /// <summary>
-/// A legend that floats over the chart (plan step 4.4, US4.0): a translucent rounded box under a title, of rows, each a line
-/// swatch in the series' color and its label, that scrolls once it reaches its cap (a fraction of the chart, so a dense plot
-/// cannot bury the data) and can be dragged anywhere inside the chart. The chart has two, "Framesync Series" at the top left
-/// and "SNR Series" at the top right, so which entry is which metric is never a guess. Each sits in its corner of the plot area
-/// until it is dragged (the right one stopping short of the right axis's labels, when that axis is shown), and is kept inside
-/// the chart afterwards. What one lists is the plot's business (<see cref="PlotViewModel.LegendEntries"/>); this only lays it out.
+/// A legend that floats over the chart (plan step 4.4, US4.0): a translucent rounded box under a title, of rows, each
+/// a line swatch in the series' color and its label, that scrolls once it reaches its cap (a fraction of the chart,
+/// so a dense plot cannot bury the data) and can be dragged anywhere inside the chart. The chart has two, "Framesync
+/// Series" at the top left and "SNR Series" at the top right, so which entry is which metric is never a guess. Each
+/// sits in its corner of the plot area until it is dragged (the right one stopping short of the right axis's labels,
+/// when that axis is shown), and is kept inside the chart afterwards. What one lists is the plot's business
+/// (<see cref="PlotViewModel.LegendEntries"/>); this only lays it out.
 /// </summary>
 public sealed class PlotLegend : Border
 {
-    public const double EdgeMargin = 8, ContentMargin = 6, RowSpacing = 3, SwatchLength = 22, SwatchThickness = 3, StrongSwatchThickness = 4;
-    public const double CornerRadiusPx = 8, MaxWidthFraction = 0.45, MaxHeightFraction = 0.60, MinCapWidth = 80, MinCapHeight = 60;
+    public const double EdgeMargin = 8, ContentMargin = 6, RowSpacing = 3, SwatchLength = 22, SwatchThickness = 3,
+                        StrongSwatchThickness = 4;
+    public const double CornerRadiusPx = 8, MaxWidthFraction = 0.45, MaxHeightFraction = 0.60, MinCapWidth = 80,
+                        MinCapHeight = 60;
     public const byte BackgroundAlpha = 185;
 
     // The Fluent theme's vertical scroll bar, which never auto-hides here, is 16 px wide. The rows always leave that
@@ -38,9 +41,14 @@ public sealed class PlotLegend : Border
 
     private readonly StackPanel _rows = new() { Spacing = RowSpacing, Margin = new Thickness(0, 0, ScrollGutter, 0) };
     private readonly ScrollViewer _scroll;
-    private readonly TextBlock _title = new() { FontWeight = FontWeight.SemiBold, FontSize = PlotChart.FontSize, Margin = new Thickness(0, 0, 0, TitleGap) };
+    private readonly TextBlock _title = new()
+    {
+        FontWeight = FontWeight.SemiBold, FontSize = PlotChart.FontSize, Margin = new Thickness(0, 0, 0, TitleGap)
+    };
     private Size _host;
-    private double _edge;   // the side it sits against until it is dragged: the plot area's left edge, or its right edge, less the right axis's labels
+    // The side it sits against until it is dragged: the plot area's left edge, or its right edge, less the right
+    // axis's labels.
+    private double _edge;
     private double _top;    // the top of its place until it is dragged
     private bool _dragging, _userMoved;
     private Point _dragStart, _startPos;
@@ -68,7 +76,8 @@ public sealed class PlotLegend : Border
         Child = body;
     }
 
-    /// <summary>The corner it sits in until it is dragged: the left for the Framesync legend, the right for the SNR one.</summary>
+    /// <summary>The corner it sits in until it is dragged: the left for the Framesync legend, the right for the SNR
+    /// one.</summary>
     public Corner Side { get; set; } = Corner.Right;
 
     /// <summary>What the legend is called: its heading, over the rows.</summary>
@@ -135,7 +144,8 @@ public sealed class PlotLegend : Border
             foreach (Border swatch in ((Panel)row).Children.OfType<Border>())
             {
                 IBrush brush = new ImmutableSolidColorBrush(p.SeriesColor((Color)swatch.Tag!));
-                if (swatch.Child is Avalonia.Controls.Shapes.Line dots) dots.Stroke = brush;   // a dotted series' swatch is its dots
+                // A dotted series' swatch is its dots.
+                if (swatch.Child is Avalonia.Controls.Shapes.Line dots) dots.Stroke = brush;
                 else swatch.Background = brush;
             }
         }
@@ -143,7 +153,10 @@ public sealed class PlotLegend : Border
 
     private StackPanel Row(LegendEntry e)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Background = Brushes.Transparent };
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 6, Background = Brushes.Transparent
+        };
         // As thick as the line it stands for: the combined polarization is a little thicker.
         double thickness = e.Strong ? StrongSwatchThickness : SwatchThickness;
         var swatch = new Border
@@ -201,7 +214,9 @@ public sealed class PlotLegend : Border
             MoveTo(Position);
             return;
         }
-        Canvas.SetLeft(this, Side == Corner.Left ? Math.Max(EdgeMargin, _edge + EdgeMargin) : Math.Max(EdgeMargin, _edge - Width - EdgeMargin));
+        Canvas.SetLeft(this, Side == Corner.Left
+            ? Math.Max(EdgeMargin, _edge + EdgeMargin)
+            : Math.Max(EdgeMargin, _edge - Width - EdgeMargin));
         Canvas.SetTop(this, Math.Max(EdgeMargin, _top));
     }
 

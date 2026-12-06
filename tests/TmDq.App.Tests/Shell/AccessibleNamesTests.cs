@@ -20,11 +20,11 @@ using static TmDq.App.Tests.AroundTheChartSupport;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// What a screen reader is told about the controls: every control a person operates has a name that says what it is, and no two
-/// in one window say the same. A control gets its name from its own text; a text box or a combo box has none, because the label
-/// beside it is a separate element, and a button drawn as an icon font glyph is named by a private-use character no screen
-/// reader can say. Held for every window the application has, and for the windows that are filled with rows (the streams
-/// of a recording, the series of a plot), whose controls are made per row.
+/// What a screen reader is told about the controls: every control a person operates has a name that says what it is,
+/// and no two in one window say the same. A control gets its name from its own text; a text box or a combo box has
+/// none, because the label beside it is a separate element, and a button drawn as an icon font glyph is named by a
+/// private-use character no screen reader can say. Held for every window the application has, and for the windows
+/// that are filled with rows (the streams of a recording, the series of a plot), whose controls are made per row.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class AccessibleNamesTests
@@ -40,8 +40,8 @@ public sealed class AccessibleNamesTests
     /// <summary>Said aloud: it holds a letter or a digit. A glyph from an icon font does not.</summary>
     private static bool CanBeSpoken(string name) => name.Any(char.IsLetterOrDigit);
 
-    /// <summary>The problems of <paramref name="window"/>, one line each: a control with no name that can be spoken, and a name
-    /// two controls share.</summary>
+    /// <summary>The problems of <paramref name="window"/>, one line each: a control with no name that can be spoken,
+    /// and a name two controls share.</summary>
     private static List<string> Problems(string what, Window window)
     {
         var problems = new List<string>();
@@ -89,7 +89,8 @@ public sealed class AccessibleNamesTests
         foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
         {
             // The stream setup dialog takes its words from its view model (the "Apply to all" box reads "Apply to all
-            // Frame Sync Lock streams"), so a window with none has a box with no text: the test below holds it, with one.
+            // Frame Sync Lock streams"), so a window with none has a box with no text: the test below holds it, with
+            // one.
             if (kind == typeof(StreamSetupWindow))
             {
                 window.Close();
@@ -104,16 +105,20 @@ public sealed class AccessibleNamesTests
     public void TheRowsAndTheSetupDialogsOfARecordingAreNamed()
     {
         string prn = Repo.Recording("prn_testfile, sample.ch10");
-        var configure = new ConfigureStreamsViewModel(prn, StreamsRun.Open(prn), new FakeStreamDialogs(), null, Repo.Root);
+        var configure = new ConfigureStreamsViewModel(prn, StreamsRun.Open(prn), new FakeStreamDialogs(), null,
+                                                      Repo.Root);
         Assert.NotEmpty(configure.Rows);
-        var problems = new List<string>(ProblemsOfShown("ConfigureStreamsWindow with rows", new ConfigureStreamsWindow { DataContext = configure }));
+        var problems = new List<string>(ProblemsOfShown("ConfigureStreamsWindow with rows",
+                                                        new ConfigureStreamsWindow { DataContext = configure }));
 
         var customize = new CustomizeViewModel(Mixed(), new FakePrompts());
         Assert.NotEmpty(customize.LockRows);
-        problems.AddRange(ProblemsOfShown("CustomizeViewWindow with rows", new CustomizeViewWindow { DataContext = customize }));
+        problems.AddRange(ProblemsOfShown("CustomizeViewWindow with rows",
+                                          new CustomizeViewWindow { DataContext = customize }));
 
-        // Its Receiver SNR tab, every receiver open: each receiver's channels are "L", "R" and "C" on screen, so their boxes need
-        // names that say whose they are (the tab was never shown here, and three receivers' "L" went unheard as one).
+        // Its Receiver SNR tab, every receiver open: each receiver's channels are "L", "R" and "C" on screen, so their
+        // boxes need names that say whose they are (the tab was never shown here, and three receivers' "L" went unheard
+        // as one).
         var snr = new CustomizeViewModel(Mixed(), new FakePrompts());
         Assert.NotNull(snr.SelectedSnrStream);
         foreach (ReceiverGroup g in snr.SelectedSnrStream!.Receivers) g.IsExpanded = true;
@@ -123,9 +128,10 @@ public sealed class AccessibleNamesTests
         {
             snrWindow.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(9, snrWindow.GetVisualDescendants().OfType<CheckBox>().Count(c => c.DataContext is ChannelItem));
-            // A receiver's open/close toggle says what it does: read from its header alone it would be "RCVR 1", a name unique
-            // and speakable, so the rules below would not miss it.
+            Assert.Equal(9,
+                         snrWindow.GetVisualDescendants().OfType<CheckBox>().Count(c => c.DataContext is ChannelItem));
+            // A receiver's open/close toggle says what it does: read from its header alone it would be "RCVR 1", a
+            // name unique and speakable, so the rules below would not miss it.
             Assert.Equal(new[] { "Open or close RCVR 1", "Open or close RCVR 2", "Open or close RCVR 3" },
                          snrWindow.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.Name == "ExpanderHeader")
                              .Select(t => ControlAutomationPeer.CreatePeerForElement(t).GetName()));
@@ -139,16 +145,20 @@ public sealed class AccessibleNamesTests
         // The stream setup dialog of a frame sync stream, and of a receiver one (which shows the receiver half too).
         Ch10File file = StreamsRun.Open(prn);
         Ch10File step = StreamsRun.Open(Repo.Recording("step_cal, example.ch10"));
-        StreamSetup lockRow = StreamRules.ForEditing(StreamDefaults.NewStream(file.PcmChannels[0]) with { Process = true }, Repo.Root);
+        StreamSetup lockRow = StreamRules.ForEditing(
+            StreamDefaults.NewStream(file.PcmChannels[0]) with { Process = true }, Repo.Root);
         problems.AddRange(ProblemsOfShown("StreamSetupWindow, lock", new StreamSetupWindow
         {
-            DataContext = new StreamSetupViewModel(lockRow, null, Repo.Root, null, file.DefaultTimeChannel, true, new FakeStreamDialogs(), null),
+            DataContext = new StreamSetupViewModel(lockRow, null, Repo.Root, null, file.DefaultTimeChannel, true,
+                                                   new FakeStreamDialogs(), null),
         }));
-        StreamSetup snrRow = StreamRules.ForEditing(StreamRules.WithMode(StreamDefaults.NewStream(step.PcmChannels[0]), StreamMode.ReceiverChannelInfo)
-                                                    with { Process = true }, Repo.Root);
+        StreamSetup snrRow = StreamRules.ForEditing(
+            StreamRules.WithMode(StreamDefaults.NewStream(step.PcmChannels[0]), StreamMode.ReceiverChannelInfo)
+                with { Process = true }, Repo.Root);
         problems.AddRange(ProblemsOfShown("StreamSetupWindow, receiver", new StreamSetupWindow
         {
-            DataContext = new StreamSetupViewModel(snrRow, null, Repo.Root, null, step.DefaultTimeChannel, true, new FakeStreamDialogs(), null),
+            DataContext = new StreamSetupViewModel(snrRow, null, Repo.Root, null, step.DefaultTimeChannel, true,
+                                                   new FakeStreamDialogs(), null),
         }));
 
         Assert.True(problems.Count == 0, string.Join("\n", problems));
@@ -162,13 +172,17 @@ public sealed class AccessibleNamesTests
         {
             Content = new StackPanel
             {
-                Children = { new TextBlock { Text = "Rate" }, new TextBox(), new Button { Content = "" }, new Button { Content = "Go" }, new Button { Content = "Go" } },
+                Children = { new TextBlock { Text = "Rate" }, new TextBox(),
+                             new Button { Content = "" }, new Button { Content = "Go" },
+                             new Button { Content = "Go" } },
             },
         };
         List<string> problems = ProblemsOfShown("test window", window);
         Assert.Equal(3, problems.Count);
         Assert.Contains(problems, p => p.Contains("TextBox", StringComparison.Ordinal));
-        Assert.Contains(problems, p => p.Contains("Button", StringComparison.Ordinal) && p.Contains("no name", StringComparison.Ordinal));
+        Assert.Contains(problems,
+                        p => p.Contains("Button", StringComparison.Ordinal) &&
+                             p.Contains("no name", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains("'Go', which", StringComparison.Ordinal));
     }
 }

@@ -31,13 +31,15 @@ public sealed class MainWindowServices
     /// <summary>The Export dialog; without it Export is unavailable.</summary>
     public IExportDialog? ExportDialog { get; init; }
 
-    /// <summary>What writes the plot as an image; without it an image export fails, and a batch writes no images.</summary>
+    /// <summary>What writes the plot as an image; without it an image export fails, and a batch writes no
+    /// images.</summary>
     public IPlotImageExporter? ImageExporter { get; init; }
 
     /// <summary>Save Template's and Process Multiple Files' file dialogs; without them both are unavailable.</summary>
     public ITemplateFilePicker? TemplateFiles { get; init; }
 
-    /// <summary>The batch confirmation and the choice of recording; without them Apply Template is unavailable.</summary>
+    /// <summary>The batch confirmation and the choice of recording; without them Apply Template is
+    /// unavailable.</summary>
     public ITemplateDialogs? TemplateDialogs { get; init; }
 
     /// <summary>Help's User Manual and About; without it both are unavailable.</summary>

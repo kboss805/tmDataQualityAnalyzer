@@ -60,9 +60,10 @@ bool PipelineRunner::start(std::vector<StreamJob> jobs, std::shared_ptr<Pipeline
         error = "A processing run is already in progress.";
         return false;
     }
-    // Everything after the claim runs inside a boundary: a start that throws (a path the code page cannot spell, memory,
-    // a thread that will not start) gives back what it built and the claim with it, or this runner would refuse every
-    // start after it. It is a failed start like any other: false, with the reason, and nothing reported to the sink.
+    // Everything after the claim runs inside a boundary: a start that throws (a path the code page cannot spell,
+    // memory, a thread that will not start) gives back what it built and the claim with it, or this runner would
+    // refuse every start after it. It is a failed start like any other: false, with the reason, and nothing reported
+    // to the sink.
     bool started = false;
     if (!containExceptions([&]() { started = startRun(std::move(jobs), std::move(events), error); },
                            [&](const char* what) { error = std::format("The run could not start: {}.", what); }))
@@ -271,9 +272,9 @@ void PipelineRunner::finish()
     }
     const bool success = m_any_success && !m_canceled && !m_failed;
     const std::shared_ptr<PipelineEvents> events = m_events;
-    // Before the report, so running() reads false once the end is reported. A handler that starts the next run from inside the
-    // report is still refused ("could not start"): start() joins the driver thread, which is this one. The hosts start the
-    // next run from their own thread (one runner per run, through the ABI).
+    // Before the report, so running() reads false once the end is reported. A handler that starts the next run from
+    // inside the report is still refused ("could not start"): start() joins the driver thread, which is this one. The
+    // hosts start the next run from their own thread (one runner per run, through the ABI).
     m_running = false;
     // On the reader thread, the last thing it does: a sink that throws must not take the host down with it.
     containExceptions([&]() { events->processingFinished(success); }, [](const char*) {});

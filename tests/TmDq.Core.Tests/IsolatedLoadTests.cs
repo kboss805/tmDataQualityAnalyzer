@@ -63,7 +63,8 @@ public class NotLoadedProbe
     [Fact]
     public void Probe()
     {
-        Assert.SkipUnless(Environment.GetEnvironmentVariable(Variable) == "1", "runs in a child process, see IsolatedLoadTests");
+        Assert.SkipUnless(Environment.GetEnvironmentVariable(Variable) == "1",
+                          "runs in a child process, see IsolatedLoadTests");
 
         string good = Env.DllPath();
 
@@ -71,25 +72,47 @@ public class NotLoadedProbe
         Assert.Null(Library.LoadedPath);
         Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => Library.AbiVersion).Message);
         Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => Library.AbiRevision).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => Ch10File.Open(Env.StepCal)).Message);
-        var request = new RunRequest(Env.StepCal, 1, new[] { new StreamConfig { PcmChannelId = 26, SyncPattern = "FE6B2840", BitsInMinorFrame = 800 } });
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => ProcessingRun.Start(request)).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(() => Ch10File.Open(Env.StepCal)).Message);
+        var request = new RunRequest(
+            Env.StepCal, 1,
+            new[] { new StreamConfig { PcmChannelId = 26, SyncPattern = "FE6B2840", BitsInMinorFrame = 800 } });
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(() => ProcessingRun.Start(request)).Message);
         Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => StepFile.Parse(good)).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => StepFile.InitialPath(null, null)).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(() => StepFile.InitialPath(null, null)).Message);
         var calibration = new CalibrationRequest
         {
-            FileName = Env.StepCal, TimeChannelId = 1, PcmChannelId = 26, SyncPattern = "FE6B2840", BitsInMinorFrame = 800, Steps = new[] { 0.0, 6.0 },
+            FileName = Env.StepCal, TimeChannelId = 1, PcmChannelId = 26, SyncPattern = "FE6B2840",
+            BitsInMinorFrame = 800, Steps = new[] { 0.0, 6.0 },
         };
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => CalibrationRun.Start(calibration)).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => FrameSyncFile.Read(good)).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => FrameSyncFile.Write(good, "AB", "", 64, false, false)).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => TemplateMatcher.Match(new[] { 1 }, new[] { 1 })).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(() => CalibrationRun.Start(calibration)).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(() => FrameSyncFile.Read(good)).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(
+                            () => FrameSyncFile.Write(good, "AB", "", 64, false, false)).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(
+                            () => TemplateMatcher.Match(new[] { 1 }, new[] { 1 })).Message);
         Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => CsvFile.Parse(good)).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => CsvFile.Write(good, new[] { new CsvColumn(MetricType.Snr, "A", 0, new[] { 0.0 }, new[] { 0.0 }) }, 1, 0)).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => ClockTime.Format(1, 0, 0)).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(
+                            () => CsvFile.Write(
+                                good, new[] { new CsvColumn(MetricType.Snr, "A", 0, new[] { 0.0 }, new[] { 0.0 }) },
+                                1, 0)).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(() => ClockTime.Format(1, 0, 0)).Message);
         Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => new TimeBase()).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => new StreamKey(0, "A", 1).IsSameStream(new StreamKey(0, "A", 1))).Message);
-        Assert.Contains("Library.Load", Assert.Throws<InvalidOperationException>(() => ImportedStreams.AssignOrders(new[] { new ImportedSeriesInfo(MetricType.Snr, "A", 0, 1) })).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(
+                            () => new StreamKey(0, "A", 1).IsSameStream(new StreamKey(0, "A", 1))).Message);
+        Assert.Contains("Library.Load",
+                        Assert.Throws<InvalidOperationException>(
+                            () => ImportedStreams.AssignOrders(
+                                new[] { new ImportedSeriesInfo(MetricType.Snr, "A", 0, 1) })).Message);
         Assert.Null(Library.LoadedPath);
 
         // A file that is not a library is refused, and leaves nothing loaded...

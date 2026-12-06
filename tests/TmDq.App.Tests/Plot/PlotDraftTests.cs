@@ -67,10 +67,12 @@ public sealed class PlotDraftTests
     {
         Rect a = s.Area;
         using ILockedFramebuffer fb = s.Frame();
-        return Frames.Near(fb, new Rect(a.X + inArea.X, a.Y + inArea.Y, inArea.Width, inArea.Height), plot.Series[0].Color);
+        return Frames.Near(fb, new Rect(a.X + inArea.X, a.Y + inArea.Y, inArea.Width, inArea.Height),
+                           plot.Series[0].Color);
     }
 
-    private static int InkInArea(ShownChart s, PlotViewModel plot) => Ink(s, plot, new Rect(0, 0, s.Area.Width, s.Area.Height));
+    private static int InkInArea(ShownChart s, PlotViewModel plot) =>
+        Ink(s, plot, new Rect(0, 0, s.Area.Width, s.Area.Height));
 
     /// <summary>The first series' ink just above the bottom of the plot, in the dropout's column and away from it:
     /// only the dropout reaches down there.</summary>
@@ -96,7 +98,8 @@ public sealed class PlotDraftTests
         double fullPaint = s.Chart.LastFullPaintMs;
         Assert.True(fullPaint > 0);
 
-        s.Window.MouseWheel(s.At(s.Chart.PlotArea.Center.X, s.Chart.PlotArea.Center.Y), new Vector(0, 1), RawInputModifiers.None);
+        s.Window.MouseWheel(s.At(s.Chart.PlotArea.Center.X, s.Chart.PlotArea.Center.Y), new Vector(0, 1),
+                            RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         int draft = InkInArea(s, plot);
         Assert.True(s.Chart.DraftShown);
@@ -120,7 +123,8 @@ public sealed class PlotDraftTests
         int settled = InkInArea(s, plot);
         Assert.False(s.Chart.DraftShown);
         Assert.Equal(1, s.Chart.DraftLayerRenders);
-        Assert.True(settled * 2 > full * 1.5, $"settled the plot drew {settled} pixels of the series; before the gesture, {full}");
+        Assert.True(settled * 2 > full * 1.5,
+                    $"settled the plot drew {settled} pixels of the series; before the gesture, {full}");
         (atDropout, elsewhere) = DropoutInk(s, plot);
         Assert.True(atDropout >= 10);
         Assert.Equal(0, elsewhere);
@@ -138,7 +142,8 @@ public sealed class PlotDraftTests
         s.Chart.DraftThresholdMs = 0;
         s.Chart.RefineDelay = TimeSpan.FromHours(1);   // only the end of the drag can settle it here
         IPointer? pointer = null;
-        s.Chart.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Bubble, handledEventsToo: true);
+        s.Chart.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Bubble,
+                           handledEventsToo: true);
         Point grab = s.At(s.Chart.PlotArea.Center.X, s.Chart.PlotArea.Center.Y);
         s.Window.MouseDown(grab, MouseButton.Left, RawInputModifiers.None);
         s.Window.MouseMove(grab + new Point(-40, 0), RawInputModifiers.LeftMouseButton);
@@ -205,7 +210,8 @@ public sealed class PlotDraftTests
             using (s.Frame()) { }
         }
         Assert.False(s.Chart.DraftShown, "the full picture did not come back after the gesture stopped");
-        Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(75), $"settled {clock.Elapsed.TotalMilliseconds} ms after the wheel, well before its 100 ms delay");
+        Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(75),
+                    $"settled {clock.Elapsed.TotalMilliseconds} ms after the wheel, well before its 100 ms delay");
         s.Window.Close();
     }
 
@@ -225,10 +231,14 @@ public sealed class PlotDraftTests
 
         // A small plot at the default threshold: it paints in a few milliseconds, so it is not drafted.
         var small = new PlotViewModel();
-        small.SetSeries(new[] { PlotFixtures.Lock(0, "s", 1, 0, Enumerable.Range(0, 200).Select(i => (double)i).ToArray(),
-                                                  Enumerable.Range(0, 200).Select(i => 50.0 + i % 7).ToArray()) });
+        small.SetSeries(new[]
+        {
+            PlotFixtures.Lock(0, "s", 1, 0, Enumerable.Range(0, 200).Select(i => (double)i).ToArray(),
+                              Enumerable.Range(0, 200).Select(i => 50.0 + i % 7).ToArray())
+        });
         ShownChart t = Show(small);
-        Assert.True(t.Chart.LastFullPaintMs < PlotChart.DefaultDraftThresholdMs, $"a 200-sample plot took {t.Chart.LastFullPaintMs} ms");
+        Assert.True(t.Chart.LastFullPaintMs < PlotChart.DefaultDraftThresholdMs,
+                    $"a 200-sample plot took {t.Chart.LastFullPaintMs} ms");
         t.Window.MouseWheel(t.At(300, 200), new Vector(0, 1), RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         using (t.Frame()) { }
@@ -297,7 +307,8 @@ public sealed class PlotDraftTests
         s.Window.Close();
     }
 
-    /// <summary>Shows <paramref name="plot"/> at a display scaling of <paramref name="scale"/>, painted in full once.</summary>
+    /// <summary>Shows <paramref name="plot"/> at a display scaling of <paramref name="scale"/>, painted in full
+    /// once.</summary>
     private static ShownChart ShowScaled(PlotViewModel plot, double scale)
     {
         ShownChart s = Show(plot);
@@ -365,7 +376,8 @@ public sealed class PlotDraftTests
         ShownChart s = ShowScaled(plot, scale);
         Color color = plot.Series[0].Color;
         double full = Thickness(s, scale, s.Chart.LeftToPixel(50), color);
-        Assert.True(full > PlotChart.PenWidth * scale * 0.8, $"the full picture's line is {full} device pixels thick at {scale}x");
+        Assert.True(full > PlotChart.PenWidth * scale * 0.8,
+                    $"the full picture's line is {full} device pixels thick at {scale}x");
         Draft(s);
         double draft = Thickness(s, scale, s.Chart.LeftToPixel(50), color);
         Assert.InRange(draft, 0.6, 1.4);
@@ -382,7 +394,10 @@ public sealed class PlotDraftTests
         // edge one unit thick would be 2 device pixels at 2x).
         double[] xs = Enumerable.Range(0, Samples).Select(i => i * 0.01).ToArray();
         var plot = new PlotViewModel();
-        plot.SetSeries(new[] { PlotFixtures.Lock(0, "band", 1, 0, xs, xs.Select((_, i) => i % 2 == 0 ? 40.0 : 60.0).ToArray()) });
+        plot.SetSeries(new[]
+        {
+            PlotFixtures.Lock(0, "band", 1, 0, xs, xs.Select((_, i) => i % 2 == 0 ? 40.0 : 60.0).ToArray())
+        });
         ShownChart s = ShowScaled(plot, scale);
         Draft(s);
         double edge = Thickness(s, scale, s.Chart.LeftToPixel(60), plot.Series[0].Color);
@@ -413,12 +428,15 @@ public sealed class PlotDraftTests
         if (sinceFirst.Elapsed >= TimeSpan.FromMilliseconds(900))
         {
             s.Window.Close();
-            Assert.Skip($"the machine stalled ({sinceFirst.ElapsedMilliseconds} ms to the check): the first delay may have run out");
+            Assert.Skip($"the machine stalled ({sinceFirst.ElapsedMilliseconds} ms to the check): " +
+                        "the first delay may have run out");
         }
         Assert.True(s.Chart.DraftShown, "an earlier step's delay settled the gesture");
-        while (s.Chart.DraftShown && sinceSecond.Elapsed < TimeSpan.FromSeconds(5)) Pump(s, TimeSpan.FromMilliseconds(10));
+        while (s.Chart.DraftShown && sinceSecond.Elapsed < TimeSpan.FromSeconds(5))
+            Pump(s, TimeSpan.FromMilliseconds(10));
         Assert.False(s.Chart.DraftShown);
-        Assert.True(sinceSecond.Elapsed >= TimeSpan.FromMilliseconds(750), $"settled {sinceSecond.Elapsed.TotalMilliseconds} ms after the last step");
+        Assert.True(sinceSecond.Elapsed >= TimeSpan.FromMilliseconds(750),
+                    $"settled {sinceSecond.Elapsed.TotalMilliseconds} ms after the last step");
         s.Window.Close();
 
         static void Pump(ShownChart s, TimeSpan time)

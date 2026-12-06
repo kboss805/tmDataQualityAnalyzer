@@ -32,6 +32,35 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   New tests `EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother` and `EachDialogsFolderIsReadAndSetByItsOwnName`:
   **the app baseline moves to 956 passed** (Total 990, 34 not run).
 
+- **Every line of the source, the tests, the scripts and the build files is 120 characters or less, and CI holds it.**
+  `.editorconfig` had said `max_line_length = 120` for years, but nothing checked it: 3,838 lines in 307 files were longer
+  (2,476 of C#, 745 of C++, 297 of PowerShell, the rest AXAML, WiX, MSBuild and Python), and #446 added 35 after new code was
+  meant to keep to it. The user chose to wrap them all before v3.7.2 rather than raise the limit or only hold new code to it.
+  They were wrapped as layout only: line breaks, indentation and comments re-flowed. The few token changes are a string
+  literal split where nothing else would do (`"a " + "b"`, C++ adjacent literals, the value unchanged), a trailing comment
+  moved to its own line above its code, a backtick continuation where a PowerShell command's arguments could break
+  nowhere else, a `(...)` around a split string that a `throw` or `-f` takes, the `NOLINTNEXTLINE` in `framesetup.cpp`
+  with its reason moved to the line above, and two `<see cref>`s to `PlotColors.Assign` that named its whole signature
+  (it has no overload). A new `RepoFilesTests` case,
+  `NoLineOfTheSourceTheTestsTheScriptsOrTheBuildFilesIsLongerThan120Characters`, fails on any longer line in `.cs`,
+  `.cpp`, `.h`, `.ps1`, `.psd1`, `.py`, `.axaml`, `.wxs`, the project files, the workflow and the root dotfiles, except a
+  value the format cannot break: an XML line that is one attribute, a tag with one attribute or one element with its text
+  (a newline in an `Exec` command runs a second command, in a tooltip it shows as spaces; 31 such lines, the tooltips, the
+  `mt.exe` and license-check commands, two installer texts and the native projects' include paths), a YAML line that is
+  one quoted value (`.clang-tidy`'s
+  namespace regex), and a doctest `TEST_CASE` name, which a failure prints and a search must find whole (eight). Docs,
+  JSON (the mutant lists' anchors are lines of code), the generated manual and `.sln` are not held. One test read the
+  installer script's `SetLaunchApplicationExe` element as one line; it now matches it with any whitespace between the
+  attributes, and the element is wrapped. **Checked:** a comparison of every changed file with `HEAD`, whitespace and
+  comments ignored and split strings joined, shows no other token changed; the MSBuild properties the wrapped property
+  functions set (`Version`, `TmDqKitsRoot`, `TmDqLicenseScript`, `TmDqVersionRead`) evaluate to the same values; every
+  suite is green (`eng\ci_local.ps1`). The wrapping moved 43 kept mutants' text: 37 were re-anchored onto the new layout
+  with their edit unchanged, 6 by hand (a moved comment or a split string inside the anchor). All 43 were re-run: 42
+  CAUGHT, and H23 SURVIVED as its `expect` says. One, `phased-array-import` I6, had stopped compiling before this
+  change (deleting the branch left `System.Globalization`'s `using` unused, IDE0005); it now swaps the two labels
+  instead, and is CAUGHT.
+  **The managed baseline moves to 451 passed** (the new case).
+
 ### v3.7.1 — Maintenance: open, import and batch name and clear files alike
 
 A maintenance release of the work after v3.7.0: the run-versus-import differences the sweep after v3.6.1 listed, each

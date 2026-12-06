@@ -20,9 +20,9 @@ namespace TmDq.App.Tests;
 
 /// <summary>
 /// <see cref="App.Compose"/>, where the application is put together: the platform's side of every service the main
-/// window's view model is given, the preferences it remembers, the theme they ask for and the theme's switch. Every other
-/// test builds its view model with fakes, so nothing else notices a service left out (a menu entry that does nothing) or a
-/// theme toggle that changes no window.
+/// window's view model is given, the preferences it remembers, the theme they ask for and the theme's switch. Every
+/// other test builds its view model with fakes, so nothing else notices a service left out (a menu entry that does
+/// nothing) or a theme toggle that changes no window.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public class CompositionRootTests : IDisposable
@@ -61,11 +61,13 @@ public class CompositionRootTests : IDisposable
         var window = new MainWindow();
         MainWindowViewModel vm = _app.Compose(window, null, _root, _appData);
 
-        // Each entry is unavailable without the service behind it (the view model's own tests hold that), so one that is
-        // available has its service. Export also needs data, and a CSV import is the way to have it with no recording.
+        // Each entry is unavailable without the service behind it (the view model's own tests hold that), so one that
+        // is available has its service. Export also needs data, and a CSV import is the way to have it with no
+        // recording.
         Assert.Equal((true, true, true, true, true),
-                     (vm.OpenCommand.CanExecute(null), vm.ImportCsvCommand.CanExecute(null), vm.ApplyTemplateCommand.CanExecute(null),
-                      vm.OpenManualCommand.CanExecute(null), vm.ShowAboutCommand.CanExecute(null)));
+                     (vm.OpenCommand.CanExecute(null), vm.ImportCsvCommand.CanExecute(null),
+                      vm.ApplyTemplateCommand.CanExecute(null), vm.OpenManualCommand.CanExecute(null),
+                      vm.ShowAboutCommand.CanExecute(null)));
         Assert.False(vm.ExportCommand.CanExecute(null));
         string csv = TempFiles.NewPath("compose", ".csv");
         File.WriteAllText(csv, Csv, new UTF8Encoding(false));
@@ -135,7 +137,8 @@ public class CompositionRootTests : IDisposable
         _app.Compose(new MainWindow(), null, _root, _appData);
         Assert.True(File.Exists(Path.Combine(_appData, "tmDataQualityAnalyzer", PreferencesStore.FileName)));
 
-        string portableRoot = TempFiles.NewPath("compose-portable"), otherData = TempFiles.NewPath("compose-appdata-2");
+        string portableRoot = TempFiles.NewPath("compose-portable"),
+               otherData = TempFiles.NewPath("compose-appdata-2");
         Directory.CreateDirectory(portableRoot);
         File.WriteAllText(Path.Combine(portableRoot, PreferencesStore.PortableMarker), "");
         try
@@ -180,7 +183,8 @@ public class CompositionRootTests : IDisposable
 
             // And a recording is processed with no Configure Streams to answer (a dialog would never be answered).
             window.Show();
-            Assert.Equal(Startup.ExitProcessed, await Startup.RunSmokeAsync(vm, Repo.Recording("prn_testfile, sample.ch10"), report));
+            Assert.Equal(Startup.ExitProcessed,
+                         await Startup.RunSmokeAsync(vm, Repo.Recording("prn_testfile, sample.ch10"), report));
             Assert.StartsWith("ok samples=116 ", File.ReadAllText(report));
             Assert.False(Directory.Exists(PreferencesFolder));   // the recording was remembered in memory only
         }

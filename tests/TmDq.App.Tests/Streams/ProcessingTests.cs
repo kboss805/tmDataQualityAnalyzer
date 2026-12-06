@@ -98,7 +98,8 @@ public sealed class ProcessingTests
     private static StreamConfig StepCalSnr(string? label = "RCVR") => new()
     {
         PcmChannelId = 26, Label = label, Mode = StreamMode.ReceiverChannelInfo,
-        SyncPattern = ReceiverSnrDefaults.Pattern, SyncMask = "FFFFFFFF", BitsInMinorFrame = ReceiverSnrDefaults.BitsInMinorFrame,
+        SyncPattern = ReceiverSnrDefaults.Pattern, SyncMask = "FFFFFFFF",
+        BitsInMinorFrame = ReceiverSnrDefaults.BitsInMinorFrame,
     };
 
     private static RunRequest StepCalRequest(params StreamConfig[] streams)
@@ -139,12 +140,18 @@ public sealed class ProcessingTests
         log.Success("done");
         log.Add("ERROR in the text, logged as information", LogLevel.Info);
 
-        Assert.Equal(new[] { LogLevel.Info, LogLevel.Warning, LogLevel.Error, LogLevel.Warning, LogLevel.Success, LogLevel.Info },
-                     log.Entries.Select(e => e.Level));
+        Assert.Equal(
+            new[]
+            {
+                LogLevel.Info, LogLevel.Warning, LogLevel.Error, LogLevel.Warning, LogLevel.Success, LogLevel.Info
+            },
+            log.Entries.Select(e => e.Level));
         Assert.All(log.Entries, e => Assert.Equal(Clock, e.Time));
         Assert.Equal("13:05:09  Opening: a.ch10", log.Entries[0].Line);
-        Assert.Equal("13:05:09  Opening: a.ch10\n13:05:09  [CH 13] WARNING: two\n13:05:09  first line\n  second line\n  third line\n" +
-                     "13:05:09  a warning\n13:05:09  done\n13:05:09  ERROR in the text, logged as information", log.PlainText);
+        Assert.Equal("13:05:09  Opening: a.ch10\n13:05:09  [CH 13] WARNING: two\n13:05:09  first line\n" +
+                     "  second line\n  third line\n" +
+                     "13:05:09  a warning\n13:05:09  done\n13:05:09  ERROR in the text, logged as information",
+                     log.PlainText);
     }
 
     [Fact]
@@ -160,7 +167,8 @@ public sealed class ProcessingTests
     {
         public override DateTimeOffset GetUtcNow() => new(2026, 10, 31, 13, 5, 9, TimeSpan.Zero);
 
-        public override TimeZoneInfo LocalTimeZone { get; } = TimeZoneInfo.CreateCustomTimeZone("plus two", TimeSpan.FromHours(2), "plus two", "plus two");
+        public override TimeZoneInfo LocalTimeZone { get; } =
+            TimeZoneInfo.CreateCustomTimeZone("plus two", TimeSpan.FromHours(2), "plus two", "plus two");
     }
 
     [Fact]
@@ -169,8 +177,15 @@ public sealed class ProcessingTests
         var request = new RunRequest(@"C:\rec\flight 7.ch10", 1, new[]
         {
             new StreamConfig { PcmChannelId = 13, Label = "CH-01 PRN 15 5M", SyncPattern = "334AABBF" },
-            new StreamConfig { PcmChannelId = 7, Label = null, SyncPattern = "334AABBF", SamplePeriod = SamplePeriod.HundredMilliseconds },
-            new StreamConfig { PcmChannelId = 8, Label = "", SyncPattern = "334AABBF", SamplePeriod = SamplePeriod.TenMilliseconds },
+            new StreamConfig
+            {
+                PcmChannelId = 7, Label = null, SyncPattern = "334AABBF",
+                SamplePeriod = SamplePeriod.HundredMilliseconds
+            },
+            new StreamConfig
+            {
+                PcmChannelId = 8, Label = "", SyncPattern = "334AABBF", SamplePeriod = SamplePeriod.TenMilliseconds
+            },
         });
         Assert.Equal(new[]
         {
@@ -204,7 +219,8 @@ public sealed class ProcessingTests
         System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
         try
         {
-            Assert.Equal(("77.3 MB", "1.0 KB"), (MainWindowViewModel.SizeText(81013684L), MainWindowViewModel.SizeText(1023L)));
+            Assert.Equal(("77.3 MB", "1.0 KB"),
+                         (MainWindowViewModel.SizeText(81013684L), MainWindowViewModel.SizeText(1023L)));
         }
         finally
         {
@@ -282,7 +298,8 @@ public sealed class ProcessingTests
         Assert.Single(run, l => l == "[CH 26 RCVR] processing...");
         // A stream's result is reported after that stream's last line.
         int completed = run.IndexOf($"  RCVR: {s.SampleCount} samples, {s.ChannelCount} channel(s)");
-        Assert.True(completed > run.IndexOf("[CH 26 RCVR] processing..."), "the stream's line is missing or out of place");
+        Assert.True(completed > run.IndexOf("[CH 26 RCVR] processing..."),
+                    "the stream's line is missing or out of place");
         Assert.True(s.SampleCount > 0 && s.ChannelCount > 0);
         Assert.DoesNotContain(log.Lines, l => l.Error);
     }
@@ -295,21 +312,24 @@ public sealed class ProcessingTests
         Ch10File file = Ch10File.Open(StepCal);
         RunRequest request = FirstChannelRun.Request(StepCal, file);
         var log = new RecordingLog();
-        NothingProcessedException e = await Assert.ThrowsAsync<NothingProcessedException>(() => StreamsRun.RunAsync(request, null, log, TestContext.Current.CancellationToken));
+        NothingProcessedException e = await Assert.ThrowsAsync<NothingProcessedException>(
+            () => StreamsRun.RunAsync(request, null, log, TestContext.Current.CancellationToken));
         (bool Error, string Text) error = Assert.Single(log.Lines, l => l.Error);
         Assert.Contains("no frame sync found", error.Text);
         Assert.Equal($"{file.PcmChannels[0].Name} (channel 26): {error.Text}", e.Message);
         Assert.DoesNotContain(log.Lines, l => l.Text.Contains("samples,", StringComparison.Ordinal));
     }
 
-    /// <summary>A log that fails on the line a completed stream makes, as a log with a bug or a full disk would.</summary>
+    /// <summary>A log that fails on the line a completed stream makes, as a log with a bug or a full disk would.
+    /// </summary>
     private sealed class FailingLog : IRunLog
     {
         public List<(bool Error, string Text)> Lines { get; } = new();
 
         public void Line(string message)
         {
-            if (message.Contains("samples,", StringComparison.Ordinal)) throw new InvalidOperationException("the log is full");
+            if (message.Contains("samples,", StringComparison.Ordinal))
+                throw new InvalidOperationException("the log is full");
             lock (Lines) Lines.Add((false, message));
         }
 
@@ -336,10 +356,12 @@ public sealed class ProcessingTests
     {
         RunRequest request = StepCalRequest(StepCalSnr(), StepCalSnr("bad") with { SyncPattern = "XYZ" });
         var log = new RecordingLog();
-        RecordingException e = await Assert.ThrowsAsync<RecordingException>(() => StreamsRun.RunAsync(request, null, log, TestContext.Current.CancellationToken));
+        RecordingException e = await Assert.ThrowsAsync<RecordingException>(
+            () => StreamsRun.RunAsync(request, null, log, TestContext.Current.CancellationToken));
         Assert.IsNotType<NothingProcessedException>(e);
         Assert.Contains("bad", e.Message);
-        Assert.Equal(new[] { "  RCVR: no non-linear calibration profiles configured — using linear calibration." }, log.Texts);
+        Assert.Equal(new[] { "  RCVR: no non-linear calibration profiles configured — using linear calibration." },
+                     log.Texts);
     }
 
     [Fact]
@@ -350,7 +372,8 @@ public sealed class ProcessingTests
         var log = new RecordingLog();
         using var cancel = new CancellationTokenSource();
         cancel.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => StreamsRun.RunAsync(request, null, log, cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => StreamsRun.RunAsync(request, null, log, cancel.Token));
         Assert.Empty(log.Lines);
     }
 
@@ -381,7 +404,8 @@ public sealed class ProcessingTests
             catch (Exception e) { thrown = e; }
         });
         runner.Start();
-        Assert.True(parked.Wait(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken), "the reader never reported progress");
+        Assert.True(parked.Wait(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken),
+                    "the reader never reported progress");
         Assert.InRange(firstReport, 0, 99);   // still reading
         cancel.Cancel();
         release.Set();
@@ -405,7 +429,10 @@ public sealed class ProcessingTests
     public async Task TheLogTellsTheStoryOfARunAsV214Did()
     {
         var vm = new MainWindowViewModel(new MainWindowServices { Clock = new StoppedClock() });
-        Assert.Equal(new[] { "tmDataQualityAnalyzer v" + AppInfo.Version, "Load a Chapter 10 file to configure per-stream processing." }, Texts(vm));
+        Assert.Equal(new[]
+        {
+            "tmDataQualityAnalyzer v" + AppInfo.Version, "Load a Chapter 10 file to configure per-stream processing."
+        }, Texts(vm));
         // The core reports on its own threads; the log, which the sidebar shows, may only change on the UI thread.
         var offTheUiThread = new List<string>();
         vm.Log.Entries.CollectionChanged += (_, e) =>
@@ -419,7 +446,8 @@ public sealed class ProcessingTests
 
         NativeCore.EnsureLoaded();
         RunRequest request = FirstChannelRun.Request(Prn, Ch10File.Open(Prn));
-        string[] opening = { "Opening: prn_testfile, sample.ch10", "  File size: 77.3 MB", "  Time channels: 1", "  PCM channels: 4" };
+        string[] opening =
+            { "Opening: prn_testfile, sample.ch10", "  File size: 77.3 MB", "  Time channels: 1", "  PCM channels: 4" };
         Assert.Equal(opening.Concat(StreamsRun.Summary(request)), lines.Skip(2).Take(10));
         // The reader's first line after the summary; the stream's own first line may come before it (the core keeps
         // order per source only, as TheRunLogsTheJobLinesThenTheSummaryThenWhatTheRunSays says).
@@ -480,7 +508,8 @@ public sealed class ProcessingTests
         // they reach it.
         Assert.NotEmpty(dialog.Progress);
         Assert.Equal(100, dialog.Progress[^1]);
-        Assert.True(dialog.Progress.Zip(dialog.Progress.Skip(1)).All(p => p.First <= p.Second), "progress went backwards");
+        Assert.True(dialog.Progress.Zip(dialog.Progress.Skip(1)).All(p => p.First <= p.Second),
+                    "progress went backwards");
         Assert.All(dialog.Progress, p => Assert.InRange(p, 0, 100));
         // TestQtProcessingEvents' progressArrivesOnTheTargetsThreadInOrder: the core reports on its own threads, and
         // every report reaches the dialog on the UI thread.
@@ -493,7 +522,10 @@ public sealed class ProcessingTests
     {
         // US3.2 asks for the progress bar while SNR data is processed, as US3.0 does for lock statistics.
         var dialog = new FakeProcessingDialog();
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Given(StepCalRequest(StepCalSnr())), ProcessingDialog = dialog });
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            Configurator = FakeConfigurator.Given(StepCalRequest(StepCalSnr())), ProcessingDialog = dialog
+        });
         await vm.LoadAsync(StepCal);
         Assert.Single(dialog.Shown);
         Assert.Equal(1, dialog.Closed);
@@ -533,7 +565,8 @@ public sealed class ProcessingTests
     public async Task NoProgressDialogWhenNothingIsProcessed()
     {
         var dialog = new FakeProcessingDialog();
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled(), ProcessingDialog = dialog });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { Configurator = FakeConfigurator.Canceled(), ProcessingDialog = dialog });
         await vm.LoadAsync(Prn);
         Assert.Empty(dialog.Shown);
         Assert.Equal(0, dialog.Closed);
@@ -543,7 +576,8 @@ public sealed class ProcessingTests
     public async Task CancelInTheProgressDialogStopsTheRunAndAddsNothing()
     {
         var dialog = new FakeProcessingDialog();
-        var vm = new MainWindowViewModel(new MainWindowServices { ProcessingDialog = dialog, Clock = new StoppedClock() });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { ProcessingDialog = dialog, Clock = new StoppedClock() });
         await vm.LoadAsync(Prn);
         Assert.NotNull(Startup.FirstLockSeries(vm.Plot));
 
@@ -554,9 +588,12 @@ public sealed class ProcessingTests
         Assert.True(canceled.IsCanceling);
         Assert.False(canceled.CancelCommand.CanExecute(null));
         Assert.Equal(2, dialog.Closed);
-        Assert.Single(PlotFixtures.Locks(vm));   // the recording already on the plot stays; the canceled one added nothing
+        // the recording already on the plot stays; the canceled one added nothing
+        Assert.Single(PlotFixtures.Locks(vm));
         Assert.False(vm.IsBusy);
-        Assert.Equal(("Canceled. prn_testfile, sample.ch10 was not processed.", LogLevel.Warning), (vm.Status, vm.StatusLevel));   // a run stopped is a warning; a dialog closed is not
+        // a run stopped is a warning; a dialog closed is not
+        Assert.Equal(("Canceled. prn_testfile, sample.ch10 was not processed.", LogLevel.Warning),
+                     (vm.Status, vm.StatusLevel));
         List<string> lines = Texts(vm);
         int second = lines.LastIndexOf("Adding: prn_testfile, sample.ch10");
         Assert.DoesNotContain(lines.Skip(second), t => t.StartsWith("Processing complete", StringComparison.Ordinal));
@@ -630,10 +667,14 @@ public sealed class ProcessingTests
         owner.Close();
     }
 
-    private static (LogView View, SelectableTextBlock Text, ScrollViewer Scroll, Window Window) ShowLog(IList<LogEntry> entries, double height = 300)
+    private static (LogView View, SelectableTextBlock Text, ScrollViewer Scroll, Window Window) ShowLog(
+        IList<LogEntry> entries, double height = 300)
     {
         var view = new LogView { Entries = entries, Width = 400, Height = height };
-        var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight, Background = Brushes.White };
+        var window = new Window
+        {
+            Content = view, SizeToContent = SizeToContent.WidthAndHeight, Background = Brushes.White
+        };
         // Grayscale text: subpixel antialiasing gives black glyphs colored fringes, which a color count would misread.
         TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);
         Shown(window);
@@ -659,7 +700,12 @@ public sealed class ProcessingTests
         Run[] runs = text.Inlines!.OfType<Run>().ToArray();
         // Information has no color of its own: it inherits the text color, which a theme sets.
         IBrush? Of(StatusLevel level) => StatusPaint.BrushOf(level, window.ActualThemeVariant);
-        Assert.Equal(new IBrush?[] { text.Foreground, Of(StatusLevel.Critical), Of(StatusLevel.Caution), Of(StatusLevel.Success) }, runs.Select(r => r.Foreground));
+        Assert.Equal(
+            new IBrush?[]
+            {
+                text.Foreground, Of(StatusLevel.Critical), Of(StatusLevel.Caution), Of(StatusLevel.Success)
+            },
+            runs.Select(r => r.Foreground));
         Assert.False(runs[0].IsSet(TextElement.ForegroundProperty));
 
         // Drawn: each line's band holds its color and none of the others.
@@ -667,7 +713,8 @@ public sealed class ProcessingTests
         var lines = text.TextLayout.TextLines;
         Assert.Equal(4, lines.Count);
         // Fluent's critical, caution and success in the light theme's shade, and the text color.
-        Color red = Color.Parse("#C42B1C"), gold = Color.Parse("#9D5D00"), green = Color.Parse("#0F7B0F"), black = Colors.Black;
+        Color red = Color.Parse("#C42B1C"), gold = Color.Parse("#9D5D00"), green = Color.Parse("#0F7B0F"),
+              black = Colors.Black;
         using ILockedFramebuffer fb = Frames.Capture(window).Lock();
         double top = block.Top;
         var seen = new List<(int Black, int Red, int Gold, int Green)>();
@@ -675,7 +722,8 @@ public sealed class ProcessingTests
         {
             // The middle half of the line: a descender of the line above reaches into the top of its band.
             var band = new Rect(block.Left, top + line.Height / 4, block.Width, line.Height / 2);
-            seen.Add((Frames.Near(fb, band, black), Frames.Near(fb, band, red), Frames.Near(fb, band, gold), Frames.Near(fb, band, green)));
+            seen.Add((Frames.Near(fb, band, black), Frames.Near(fb, band, red), Frames.Near(fb, band, gold),
+                      Frames.Near(fb, band, green)));
             top += line.Height;
         }
         string all = string.Join("; ", seen);
@@ -698,7 +746,8 @@ public sealed class ProcessingTests
         var (_, text, _, window) = ShowLog(log.Entries);
         try
         {
-            Assert.Equal(Color.Parse("#C42B1C"), ((ISolidColorBrush)text.Inlines!.OfType<Run>().First().Foreground!).Color);
+            Assert.Equal(Color.Parse("#C42B1C"),
+                         ((ISolidColorBrush)text.Inlines!.OfType<Run>().First().Foreground!).Color);
             app.ApplyTheme(true);
             Dispatcher.UIThread.RunJobs();
             Run[] runs = text.Inlines!.OfType<Run>().ToArray();
@@ -734,7 +783,8 @@ public sealed class ProcessingTests
         log.Add(string.Join(" ", Enumerable.Repeat("a long message that does not fit on one line", 6)));
         var (view, text, _, window) = ShowLog(log.Entries);
         Assert.True(text.TextLayout.TextLines.Count >= 3, $"{text.TextLayout.TextLines.Count} line(s)");
-        Assert.True(text.Bounds.Width <= view.Bounds.Width, $"the text ({text.Bounds.Width}) is wider than the log ({view.Bounds.Width})");
+        Assert.True(text.Bounds.Width <= view.Bounds.Width,
+                    $"the text ({text.Bounds.Width}) is wider than the log ({view.Bounds.Width})");
         window.Close();
     }
 
@@ -785,12 +835,14 @@ public sealed class ProcessingTests
         Control chart = window.FindControl<PlotView>("PlotView")!;
         Rect p = Frames.InWindow(panel, window), c = Frames.InWindow(chart, window);
         Assert.True(p.Right <= c.Left, $"the log ({p}) is not left of the chart ({c})");
-        // Its 400 px column, flush: no margin of its own (it was 400 itself once, its own minimum pushing it past its column).
+        // Its 400 px column, flush: no margin of its own (it was 400 itself once, its own minimum pushing it past its
+        // column).
         Assert.Equal(window.Body.ColumnDefinitions[0].ActualWidth, p.Width);
         Assert.Equal(400, window.Body.ColumnDefinitions[0].ActualWidth);
         Assert.True(p.Height > window.ClientSize.Height * 0.8);
 
-        SelectableTextBlock text = window.FindControl<LogView>("Log")!.GetLogicalDescendants().OfType<SelectableTextBlock>().Single();
+        SelectableTextBlock text = window.FindControl<LogView>("Log")!.GetLogicalDescendants()
+                                         .OfType<SelectableTextBlock>().Single();
         Assert.Equal(vm.Log.PlainText, TextShown(text));
         vm.Log.Warning("added later");
         Dispatcher.UIThread.RunJobs();

@@ -11,9 +11,9 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Processing a recording leaves what was imported from CSV files on the plot, so that the two can be compared: an antenna's
-/// log (US10.0) or this application's own export is kept, the recordings processed before are kept too (Open stacks), and the
-/// new run is numbered so that it never shares a source id with an import.
+/// Processing a recording leaves what was imported from CSV files on the plot, so that the two can be compared: an
+/// antenna's log (US10.0) or this application's own export is kept, the recordings processed before are kept too (Open
+/// stacks), and the new run is numbered so that it never shares a source id with an import.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
@@ -26,7 +26,8 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
         _recordings = recordings;
     }
 
-    // A short recording: processing it costs a fraction of the whole sample, and these tests need a recording, not its numbers.
+    // A short recording: processing it costs a fraction of the whole sample, and these tests need a recording, not its
+    // numbers.
     private string Prn => _recordings.First;
 
     private static string AntennaLog => Repo.Recording("av_snr_log.csv");
@@ -44,11 +45,14 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
 
         Assert.Equal(90, vm.Plot.Series.Count(s => s.IsPhasedArray));   // the log is all still there
         Assert.Contains(vm.Plot.Series, s => s.Metric == MetricType.FrameSyncLock);   // and so is the run
-        Assert.Equal("av_snr_log", vm.Plot.Title);                     // the log named the plot first, and an Open adds beside it
+        // the log named the plot first, and an Open adds beside it
+        Assert.Equal("av_snr_log", vm.Plot.Title);
         Assert.Equal(new[] { "av_snr_log", PrnName }, vm.Plot.SourceList().Select(x => x.Label));
-        Assert.Single(vm.Sources);                                      // Save Template is offered the recording, not the log
+        // Save Template is offered the recording, not the log
+        Assert.Single(vm.Sources);
         int runId = vm.Sources[0].SourceId;
-        Assert.DoesNotContain(vm.Plot.Series.Where(s => s.IsPhasedArray), s => s.SourceId == runId);   // the run has an id of its own
+        // the run has an id of its own
+        Assert.DoesNotContain(vm.Plot.Series.Where(s => s.IsPhasedArray), s => s.SourceId == runId);
     }
 
     [AvaloniaFact]
@@ -62,7 +66,8 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
 
         await vm.LoadAsync(Prn);
 
-        Assert.Equal(90 + 2 * run, vm.Plot.Series.Count);               // the recording again, beside the first: nothing replaced
+        // the recording again, beside the first: nothing replaced
+        Assert.Equal(90 + 2 * run, vm.Plot.Series.Count);
         Assert.Equal(90, vm.Plot.Series.Count(s => s.IsPhasedArray));
         Assert.Equal(2, vm.Sources.Count);
         Assert.Equal(3, vm.Plot.SourceList().Count);
@@ -112,7 +117,8 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
             MainWindowViewModel vm = new MainWindowViewModel();
             await vm.ImportCsvAsync(csv);
 
-            Assert.Equal(MainWindowViewModel.BaseName(Path.GetFileName(csv)), Assert.Single(vm.Plot.SourceList()).Label);
+            Assert.Equal(MainWindowViewModel.BaseName(Path.GetFileName(csv)),
+                         Assert.Single(vm.Plot.SourceList()).Label);
         }
         finally
         {
@@ -131,7 +137,8 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
             Assert.True(vm.Plot.ExportCsv(csv));
             Assert.Equal(PrnName, Assert.Single(vm.Plot.SourceList()).Label);
 
-            Assert.True(vm.Plot.LoadCsv(csv));   // straight into the plot (no add), which replaces what it held, with no name given
+            // straight into the plot (no add), which replaces what it held, with no name given
+            Assert.True(vm.Plot.LoadCsv(csv));
 
             Assert.Equal("Source 0", Assert.Single(vm.Plot.SourceList()).Label);
         }
@@ -194,7 +201,8 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
 
             await vm.ImportCsvAsync(csv);
 
-            Assert.NotEmpty(vm.Sources);                                // the run stays: imports stack, they do not replace
+            // the run stays: imports stack, they do not replace
+            Assert.NotEmpty(vm.Sources);
             Assert.True(vm.Plot.Series.Count > run);
             Assert.Equal(PrnName, vm.Plot.Title);
             // The imported series are a recording of their own, named for the file and not the run's number.

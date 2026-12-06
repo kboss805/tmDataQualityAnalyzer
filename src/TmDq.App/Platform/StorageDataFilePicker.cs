@@ -20,8 +20,8 @@ public sealed class StorageDataFilePicker : IDataFilePicker
 
     public StorageDataFilePicker(TopLevel owner) => _owner = owner;
 
-    /// <summary>What Import from CSV offers: CSV files only, an export of this application or an antenna's log (US6.3, US10.0), starting at
-    /// <paramref name="start"/>.</summary>
+    /// <summary>What Import from CSV offers: CSV files only, an export of this application or an antenna's log
+    /// (US6.3, US10.0), starting at <paramref name="start"/>.</summary>
     public static FilePickerOpenOptions CsvOptions(IStorageFolder? start) => new()
     {
         Title = "Import from CSV",
@@ -32,7 +32,8 @@ public sealed class StorageDataFilePicker : IDataFilePicker
 
     public async Task<string?> OpenCsvAsync(string? folder)
     {
-        var files = await _owner.StorageProvider.OpenFilePickerAsync(CsvOptions(await StorageDialogs.StartFolderAsync(_owner.StorageProvider, folder)));
+        var files = await _owner.StorageProvider.OpenFilePickerAsync(
+            CsvOptions(await StorageDialogs.StartFolderAsync(_owner.StorageProvider, folder)));
         return StorageDialogs.FirstPath(files);
     }
 
@@ -49,7 +50,8 @@ public sealed class StorageDataFilePicker : IDataFilePicker
             Title = title,
             FileTypeChoices = types,
             SuggestedFileName = Path.GetFileName(current),
-            SuggestedStartLocation = await StorageDialogs.StartFolderAsync(_owner.StorageProvider, Path.GetDirectoryName(current)),
+            SuggestedStartLocation = await StorageDialogs.StartFolderAsync(_owner.StorageProvider,
+                                                                           Path.GetDirectoryName(current)),
         });
         return file?.TryGetLocalPath();
     }

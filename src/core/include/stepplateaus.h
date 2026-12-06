@@ -1,11 +1,12 @@
 /**
  * @file stepplateaus.h
  * @brief The plateau primitives the step detector (US5.3) is built from: the derivative and its noise, the stable
- *        samples, the confirmed plateaus, the levels they settle at, and the walk over a run of levels that moves one way.
+ *        samples, the confirmed plateaus, the levels they settle at, and the walk over a run of levels that moves one
+ *        way.
  *
- * `StepDetector::detect` and its saturated-top fallback (`stepsaturated.h`) both work on these, so they are here and not
- * in either. Each is a pure function of its arguments; the native tests (test_stepplateaus.cpp, and test_stepdetector.cpp
- * through `detect`) pin them.
+ * `StepDetector::detect` and its saturated-top fallback (`stepsaturated.h`) both work on these, so they are here and
+ * not in either. Each is a pure function of its arguments; the native tests (test_stepplateaus.cpp, and
+ * test_stepdetector.cpp through `detect`) pin them.
  */
 
 #ifndef STEPPLATEAUS_H
@@ -88,13 +89,13 @@ enum class RunWalk
 };
 
 /**
- * @brief Calls @p visit with every maximal run of @p values whose consecutive changes each exceed @p threshold in the same
- *        direction, in order, until it returns `RunWalk::Stop`.
+ * @brief Calls @p visit with every maximal run of @p values whose consecutive changes each exceed @p threshold in the
+ *        same direction, in order, until it returns `RunWalk::Stop`.
  *
- * A change within the threshold is not a transition and starts no run; a run ends where the direction reverses or a change
- * falls within the threshold, and the next run is looked for from that last value (a reversal is the start of the next
- * run). This is the walk both the full-sweep selection (the FIRST run long enough) and the saturated-top fallback (the
- * LONGEST run) make, and the one rule of what counts as one run.
+ * A change within the threshold is not a transition and starts no run; a run ends where the direction reverses or a
+ * change falls within the threshold, and the next run is looked for from that last value (a reversal is the start of
+ * the next run). This is the walk both the full-sweep selection (the FIRST run long enough) and the saturated-top
+ * fallback (the LONGEST run) make, and the one rule of what counts as one run.
  */
 template <class Visit>
 void forEachMonotonicRun(const std::vector<double>& values, double threshold, Visit&& visit)

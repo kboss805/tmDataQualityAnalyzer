@@ -56,8 +56,8 @@ struct CalibrationExtractorTestAccess
 
 namespace {
 
-/// How the bits are recovered, from the hex text the dialogs hold. The one place these tests make an Acquisition, so it is
-/// decoded the way the application decodes it.
+/// How the bits are recovered, from the hex text the dialogs hold. The one place these tests make an Acquisition, so it
+/// is decoded the way the application decodes it.
 void setAcquisition(CalibrationExtractor::Request& req, const std::string& pattern, int bits, bool randomized,
                     double rate_mbps, bool swap_bytes)
 {
@@ -132,9 +132,9 @@ std::vector<StepDefinition> dummySteps()
     return steps;
 }
 
-/// Observes one extraction: every report it makes, in the order they arrive, and whether it finished. The ONE place these
-/// tests attach to the extractor's reports or wait for its end. The reports arrive on the extractor's own threads (and
-/// start()'s own failures on the caller's), so everything is under a lock.
+/// Observes one extraction: every report it makes, in the order they arrive, and whether it finished. The ONE place
+/// these tests attach to the extractor's reports or wait for its end. The reports arrive on the extractor's own threads
+/// (and start()'s own failures on the caller's), so everything is under a lock.
 class Recorder final : public ProcessingEvents, public std::enable_shared_from_this<Recorder>
 {
 public:
@@ -189,9 +189,9 @@ public:
         }
     }
 
-    /// Parks the first thread that logs a line containing @p needle, inside logMessage(), until release(). That freezes the
-    /// reader or the worker at a chosen point in a real run, so a test can act at exactly that moment instead of racing
-    /// for it.
+    /// Parks the first thread that logs a line containing @p needle, inside logMessage(), until release(). That freezes
+    /// the reader or the worker at a chosen point in a real run, so a test can act at exactly that moment instead of
+    /// racing for it.
     void parkOn(std::string needle)
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -211,7 +211,8 @@ public:
         m_cv.notify_all();
     }
     /// Throws std::bad_alloc from inside logMessage() on the thread that logs the first line containing @p needle: a
-    /// failure inside the extraction's reader or driver thread, at a chosen point, as running out of memory there would be.
+    /// failure inside the extraction's reader or driver thread, at a chosen point, as running out of memory there would
+    /// be.
     void throwOn(std::string needle)
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -255,7 +256,7 @@ public:
     bool                     done    = false;
     bool                     success = false;
     std::string              summary;                     ///< The message that came with the finish.
-    std::vector<std::string> errors;                      ///< Errors reported (a failure is reported before it finishes).
+    std::vector<std::string> errors;   ///< Errors reported (a failure is reported before it finishes).
     std::vector<std::string> log;
     std::vector<int>         progress;
     std::vector<std::string> events;                      ///< "log", "progress" and "finished", in arrival order.
@@ -356,17 +357,18 @@ void buildRealRequest(CalibrationExtractor::Request& req)
     req.timeChannelId = time_id;
     req.pcmChannelId  = pcm_id;
     // 8000 bits is this recording's true minor-frame length; RNRZ-L; 0.8 Mbps drives the adaptive extract period. An
-    // ordinary Chapter 10 recording, so it needs the byte swap. Stated rather than inherited, because this flag must match
-    // whatever the main run uses - that is the mirror invariant this suite exists to protect.
+    // ordinary Chapter 10 recording, so it needs the byte swap. Stated rather than inherited, because this flag must
+    // match whatever the main run uses - that is the mirror invariant this suite exists to protect.
     setAcquisition(req, "FE6B2840", 8000, /*randomized*/ true, /*rate*/ 0.8, /*swap*/ true);
     req.numReceivers     = 16;
     req.receiverChannels = 3;
     req.steps            = steps;
 }
 
-/// A Request over step_cal, example.ch10 with the given step file and receiver-parameters word map (both relative to the
-/// repository root).
-void buildStepCalRequest(CalibrationExtractor::Request& req, const fs::path& step_toml, const fs::path& receiver_params)
+/// A Request over step_cal, example.ch10 with the given step file and receiver-parameters word map (both relative to
+/// the repository root).
+void buildStepCalRequest(CalibrationExtractor::Request& req, const fs::path& step_toml,
+                         const fs::path& receiver_params)
 {
     const fs::path file = recordingFile("step_cal, example.ch10");
     Chapter10Reader reader;
@@ -394,10 +396,11 @@ CalibrationExtractor::Request stepCalRequest()
     return req;
 }
 
-// What an extraction of step_cal with the shipped 11-step file and word map comes to, channel by channel, recorded from the
-// extractor when this suite was ported: "name outcome plateaus points edge-threshold sum-of-profile-raw-counts". The two
-// runs differ only in their clips (none, then 6 s at the start and 2 s at the end), so an extraction that ignored a clip, or
-// measured with the wrong window, would read differently. Every number is the extractor's own.
+// What an extraction of step_cal with the shipped 11-step file and word map comes to, channel by channel, recorded
+// from the extractor when this suite was ported: "name outcome plateaus points edge-threshold
+// sum-of-profile-raw-counts". The two runs differ only in their clips (none, then 6 s at the start and 2 s at the
+// end), so an extraction that ignored a clip, or measured with the wrong window, would read differently. Every number
+// is the extractor's own.
 const char* const kGoldenUnclipped[] = {
     "L_RCVR1 0 9 9 39.9 265191.6",
     "R_RCVR1 0 11 9 28.5 255941.8",
@@ -599,8 +602,8 @@ TEST_CASE("CalibrationExtractor: the real file calibrates receiver 3 only")
     CHECK(static_cast<int>(results.size()) == req.numReceivers * req.receiverChannels);
 
     // The real stepped SNR sweep is present only on RCVR3 = words 6/7/8 (L/R/C); every other receiver word is low-level
-    // noise and MUST fall back to linear (the detector rejects flat/inactive channels). So exactly those three words get
-    // a valid non-linear profile.
+    // noise and MUST fall back to linear (the detector rejects flat/inactive channels). So exactly those three words
+    // get a valid non-linear profile.
     std::set<int> calibrated_words;
     for (const CalibrationChannelResult& r : results)
     {
@@ -611,8 +614,8 @@ TEST_CASE("CalibrationExtractor: the real file calibrates receiver 3 only")
     }
     CHECK(calibrated_words == std::set<int>{6, 7, 8});
 
-    // With no word-map file the extractor builds the sequential grid from the counts: receivers in order, three channels
-    // each, named L, R, C. (Swap the two counts and the same 48 words are named differently.)
+    // With no word-map file the extractor builds the sequential grid from the counts: receivers in order, three
+    // channels each, named L, R, C. (Swap the two counts and the same 48 words are named differently.)
     for (const CalibrationChannelResult& r : results)
     {
         if (r.word == 6)  CHECK(r.name == "L_RCVR3");
@@ -623,18 +626,19 @@ TEST_CASE("CalibrationExtractor: the real file calibrates receiver 3 only")
 
 TEST_CASE("CalibrationExtractor: the byte order reaches the extraction")
 {
-    // The extractor must mirror every raw-affecting flag of the main run - the project invariant that already cost one bug
-    // when isInverted was missing. When byte order became settable, the extractor kept using the ProcessingParams default
-    // instead of the operator's choice, so extracting for a stream whose byte order differed from that default would build
-    // a profile from a different bitstream than the run it was meant to calibrate. Nothing would have reported it: the
-    // profile attaches and the numbers are simply wrong.
+    // The extractor must mirror every raw-affecting flag of the main run - the project invariant that already cost one
+    // bug when isInverted was missing. When byte order became settable, the extractor kept using the ProcessingParams
+    // default instead of the operator's choice, so extracting for a stream whose byte order differed from that default
+    // would build a profile from a different bitstream than the run it was meant to calibrate. Nothing would have
+    // reported it: the profile attaches and the numbers are simply wrong.
     //
-    // Asserted behaviorally rather than by inspecting the params: with the wrong byte order the sync pattern is destroyed
-    // and extraction cannot succeed, which is only observable if the flag actually reaches the scan.
+    // Asserted behaviorally rather than by inspecting the params: with the wrong byte order the sync pattern is
+    // destroyed and extraction cannot succeed, which is only observable if the flag actually reaches the scan.
     CalibrationExtractor::Request req;
     buildRealRequest(req);
 
-    // buildRealRequest sets the byte order this recording needs; flipping it is the only difference between the two runs.
+    // buildRealRequest sets the byte order this recording needs; flipping it is the only difference between the two
+    // runs.
     req.acquisition.swapBytes = false;
     CalibrationExtractor extractor;
     std::string summary;
@@ -785,8 +789,9 @@ std::vector<CalibrationChannelResult> reportScenario(const std::string& scenario
     }
     else if (scenario == "step-file-levels")
     {
-        // Receiver 3: one level over the step file is the ordinary lead-in (no warning from that channel), and the warning
-        // names the MOST levels any of its channels held. Receiver 4: exactly two over, which is where the warning starts.
+        // Receiver 3: one level over the step file is the ordinary lead-in (no warning from that channel), and the
+        // warning names the MOST levels any of its channels held. Receiver 4: exactly two over, which is where the
+        // warning starts.
         expected_steps = 8;
         const int levels3[] = {9, 12, 10};
         for (std::size_t i = 0; i < 3; i++)
@@ -804,15 +809,15 @@ std::vector<CalibrationChannelResult> reportScenario(const std::string& scenario
     }
     else if (scenario == "saturated-tops")
     {
-        // Two railed channels of one receiver: the report holds at the HIGHER top, and lists every step either could not
-        // measure, once each, in the order met.
+        // Two railed channels of one receiver: the report holds at the HIGHER top, and lists every step either could
+        // not measure, once each, in the order met.
         v.push_back(railedResult("L_RCVR2", 48.0, {54.0, 60.0}));
         v.push_back(railedResult("R_RCVR2", 37.5, {42.5}));
     }
     else if (scenario == "saturated-inverted")
     {
-        // An inverted receiver's raw count falls as the signal climbs, so its profile (sorted by raw count) has its highest
-        // dB at the FIRST point, not the last.
+        // An inverted receiver's raw count falls as the signal climbs, so its profile (sorted by raw count) has its
+        // highest dB at the FIRST point, not the last.
         CalibrationChannelResult r = railedResult("L_RCVR3", 37.5, {42.5});
         std::reverse(r.profile.points.begin(), r.profile.points.end());
         v.push_back(r);
@@ -825,8 +830,8 @@ std::vector<CalibrationChannelResult> reportScenario(const std::string& scenario
     }
     else if (scenario == "unnamed-flat-beside-calibrated")
     {
-        // The word-map hint is about numbered receivers: unnamed channels are one group by construction, so one swept and
-        // one flat is nothing to compare.
+        // The word-map hint is about numbered receivers: unnamed channels are one group by construction, so one swept
+        // and one flat is nothing to compare.
         v.push_back(channelResult("AGC_A", O::Calibrated, 6));
         v.push_back(flatResult("AGC_B", 7.0));
     }
@@ -913,8 +918,8 @@ TEST_CASE("CalibrationExtractor: calibrationReport produces exactly this report"
           "aside as lead-in. If those are real steps, every step is paired with the wrong level:",
           "  Receiver 3 — 11 levels in the recording, 8 in the step file",
           "",
-          "Check the word map — in these receivers one channel swept and another never moved. A word map that does not "
-          "match the recording files one receiver's words under another's name; otherwise a channel may be dead:",
+          "Check the word map — in these receivers one channel swept and another never moved. A word map that does "
+          "not match the recording files one receiver's words under another's name; otherwise a channel may be dead:",
           "  Receiver 2 — C calibrated; L, R never moved",
           "",
           "Fell back to linear calibration:",
@@ -933,8 +938,8 @@ TEST_CASE("CalibrationExtractor: calibrationReport produces exactly this report"
           "",
           "Calibrated: receiver 2.",
           "",
-          "Calibrated only with a relaxed threshold — steps are close to the noise floor, so these receivers are worth "
-          "checking:",
+          "Calibrated only with a relaxed threshold — steps are close to the noise floor, so these receivers are "
+          "worth checking:",
           "  Receiver 2 — L, C"}},
         {"flat-levels",
          {"Applied non-linear calibration to 0 of 5 channel(s).",
@@ -980,8 +985,8 @@ TEST_CASE("CalibrationExtractor: calibrationReport produces exactly this report"
         {"flat-without-levels",
          {"Applied non-linear calibration to 1 of 2 channel(s).",
           "",
-          "Check the word map — in these receivers one channel swept and another never moved. A word map that does not "
-          "match the recording files one receiver's words under another's name; otherwise a channel may be dead:",
+          "Check the word map — in these receivers one channel swept and another never moved. A word map that does "
+          "not match the recording files one receiver's words under another's name; otherwise a channel may be dead:",
           "  Receiver 5 — R calibrated; L never moved",
           "",
           "Fell back to linear calibration:",
@@ -1040,8 +1045,8 @@ TEST_CASE("CalibrationExtractor: the summary names receivers and why they fell b
     // 3 (rcvr 1) + 2 (rcvr 2's L and R) + 3 (rcvr 3) = 8 of 12.
     CHECK_MESSAGE(contains(summary, "8 of 12 channel(s)"), summary);
 
-    // Receivers whose every channel calibrated are named together, in one line - the point of the request. Receiver 2 is
-    // NOT in that list: it was partial.
+    // Receivers whose every channel calibrated are named together, in one line - the point of the request. Receiver 2
+    // is NOT in that list: it was partial.
     CHECK_MESSAGE(contains(summary, "Calibrated: receivers 1, 3."), summary);
 
     // A partly calibrated receiver is spelled out rather than hidden in the count, naming both the channels that worked
@@ -1082,7 +1087,8 @@ TEST_CASE("CalibrationExtractor: the summary flags a short step file and a misma
     }
     const std::string short_report = calibrationReport(short_file, 8);
     CHECK_MESSAGE(contains(short_report, "Check the step file"), short_report);
-    CHECK_MESSAGE(contains(short_report, "Receiver 3 — 11 levels in the recording, 8 in the step file"), short_report);
+    CHECK_MESSAGE(contains(short_report, "Receiver 3 — 11 levels in the recording, 8 in the step file"),
+                  short_report);
 
     // One extra level is the ordinary turn-on transient the detector is built to drop; warning on it would fire on
     // healthy recordings and teach operators to ignore it.
@@ -1117,15 +1123,15 @@ TEST_CASE("CalibrationExtractor: the summary flags a short step file and a misma
 TEST_CASE("CalibrationExtractor: the real step_cal recording pairs every step correctly")
 {
     // step_cal, example.ch10: a real step-calibration recording from receivers far out of alignment. Its sweep is 0 to
-    // 60 dB in 6 dB steps - eleven levels, the first being the level each channel holds before the generator steps up -
-    // so it is extracted with the 11-step settings/rcvr_cals/default.toml. Each dwell lasts ~4.9 s, and a channel's noise
-    // grows with its level: ~3 counts on its low steps, ~60 on its high ones.
+    // 60 dB in 6 dB steps - eleven levels, the first being the level each channel holds before the generator steps up
+    // - so it is extracted with the 11-step settings/rcvr_cals/default.toml. Each dwell lasts ~4.9 s, and a channel's
+    // noise grows with its level: ~3 counts on its low steps, ~60 on its high ones.
     //
     // Acquisition parameters (found by probing; nothing else locks): NRZ-L, byte-swapped, 800-bit minor frames at
-    // 800 kbps on PCM channel 26. The shipped sequential word map (three words per receiver) is what the main run uses -
-    // NOT receiver_params/RASA.toml, despite the 800-bit frame matching RASA's: RASA's stride-4 card layout treats words
-    // 3, 7, 11, 15 ... as empty, which on this recording skips real channels and mis-attributes every receiver above 1 -
-    // it reports live channels as dead with nothing pointing at the map as the cause.
+    // 800 kbps on PCM channel 26. The shipped sequential word map (three words per receiver) is what the main run
+    // uses - NOT receiver_params/RASA.toml, despite the 800-bit frame matching RASA's: RASA's stride-4 card layout
+    // treats words 3, 7, 11, 15 ... as empty, which on this recording skips real channels and mis-attributes every
+    // receiver above 1 - it reports live channels as dead with nothing pointing at the map as the cause.
     const CalibrationExtractor::Request req = stepCalRequest();
     const std::vector<StepDefinition>& steps = req.steps;
     REQUIRE(steps.size() == 11);
@@ -1168,9 +1174,9 @@ TEST_CASE("CalibrationExtractor: the real step_cal recording pairs every step co
 
         if (r.saturated)
         {
-            // Receiver 1 alone: its gain is set too high for this sweep, so its top two steps both sit on the 65472 rail
-            // and carry no measurement. It is calibrated over the range it could still resolve, and readings hold at the
-            // top of that range instead of being extrapolated past it.
+            // Receiver 1 alone: its gain is set too high for this sweep, so its top two steps both sit on the 65472
+            // rail and carry no measurement. It is calibrated over the range it could still resolve, and readings hold
+            // at the top of that range instead of being extrapolated past it.
             CHECK(receivernames::receiverIndexFromName(r.name) == 1);
             CHECK(pts.back().trueDb == 48.0);
             CHECK_MESSAGE((std::count(r.unresolvedDb.begin(), r.unresolvedDb.end(), 54.0) > 0
@@ -1178,8 +1184,8 @@ TEST_CASE("CalibrationExtractor: the real step_cal recording pairs every step co
                           r.name);
             CHECK(interpolateCalibration(65472.0, r.profile) == 48.0);
             // Every step from 0 to 48 dB is measured - including L_RCVR1's 24 dB dwell, whose plateau noise shatters.
-            // Left as a hole it was bridged linearly from 18 to 30 dB and read 23.09 dB; the dwell grid locates it so it
-            // is measured instead.
+            // Left as a hole it was bridged linearly from 18 to 30 dB and read 23.09 dB; the dwell grid locates it so
+            // it is measured instead.
             CHECK(pts.size() == steps.size() - 2);
             CHECK(r.unresolvedDb == std::vector<double>({54.0, 60.0}));
         }
@@ -1249,12 +1255,12 @@ TEST_CASE("CalibrationExtractor: the extraction logs one line per channel with d
                 const bool mismatch = r.detectedPlateaus != intSize(req.steps);
                 CHECK_MESSAGE(contains(line, " — MISMATCH") == mismatch, line);
 
-                // And the note that goes with the outcome: why a channel fell back, how far a railed one is calibrated, or
-                // nothing at all for an ordinary success.
+                // And the note that goes with the outcome: why a channel fell back, how far a railed one is calibrated,
+                // or nothing at all for an ordinary success.
                 if (!r.profile.valid)
                 {
-                    CHECK_MESSAGE(contains(line, std::string(" — ") + calibrationOutcomeText(r.outcome) + ", edge threshold " +
-                                                     fixed(r.edgeThreshold, 1) + " raw counts"),
+                    CHECK_MESSAGE(contains(line, std::string(" — ") + calibrationOutcomeText(r.outcome) +
+                                                     ", edge threshold " + fixed(r.edgeThreshold, 1) + " raw counts"),
                                   line);
                 }
                 else if (r.saturated)
@@ -1264,8 +1270,9 @@ TEST_CASE("CalibrationExtractor: the extraction logs one line per channel with d
                     {
                         top = std::max(top, p.trueDb);
                     }
-                    CHECK_MESSAGE(contains(line, " — top step(s) railed; calibrated " + std::to_string(r.profile.points.size()) +
-                                                     " of " + std::to_string(req.steps.size()) +
+                    CHECK_MESSAGE(contains(line, " — top step(s) railed; calibrated " +
+                                                     std::to_string(r.profile.points.size()) + " of " +
+                                                     std::to_string(req.steps.size()) +
                                                      " step(s), readings hold at " + fixed(top, 0) + " dB"),
                                   line);
                 }
@@ -1289,9 +1296,9 @@ TEST_CASE("CalibrationExtractor: the extraction logs one line per channel with d
 
 TEST_CASE("CalibrationExtractor: a non-ASCII channel name survives the extraction, its log and its report")
 {
-    // A hand-written receiver-parameters TOML may name its channels anything. Here three live words of step_cal are named
-    // with an accented letter, a Greek capital sigma and an omega, so the name goes through the word map, the per-channel
-    // log line and the report.
+    // A hand-written receiver-parameters TOML may name its channels anything. Here three live words of step_cal are
+    // named with an accented letter, a Greek capital sigma and an omega, so the name goes through the word map, the
+    // per-channel log line and the report.
     CalibrationExtractor::Request req = stepCalRequest();
 
     const std::vector<std::string> names = {utf8(u8"Récepteur Ω"), utf8(u8"Gain Σ"), "Plain"};
@@ -1379,8 +1386,8 @@ TEST_CASE("CalibrationExtractor: a word map that cannot be used is reported befo
         const fs::path toml = dir.file("map.toml");
         if (scenario != "missing")
         {
-            // An 800-bit frame is 50 words, so word 60 is past it by a little and word 9999 by a lot; the third has no word
-            // map at all.
+            // An 800-bit frame is 50 words, so word 60 is past it by a little and word 9999 by a lot; the third has no
+            // word map at all.
             writeBytes(toml, scenario == "word-outside-frame"         ? "[L_RCVR1]\nWord = 9999\n"
                              : scenario == "word-just-past-the-frame" ? "[L_RCVR1]\nWord = 60\n"
                                                                       : "[Parameters]\nPolarity = 0\n");
@@ -1398,9 +1405,9 @@ TEST_CASE("CalibrationExtractor: a word map that cannot be used is reported befo
 
 TEST_CASE("CalibrationExtractor: an unusable default word map is passed over for the sequential map, as the main run passes it over")
 {
-    // Audit B10. The shipped default.toml exists but names a word past the 800-bit (50-word) frame. The main run used to
-    // pass it over in silence for the sequential map while the extraction failed, though the extractor's profiles are
-    // matched to the main run's channels by word. Now both resolve it the one way, and both say so.
+    // Audit B10. The shipped default.toml exists but names a word past the 800-bit (50-word) frame. The main run used
+    // to pass it over in silence for the sequential map while the extraction failed, though the extractor's profiles
+    // are matched to the main run's channels by word. Now both resolve it the one way, and both say so.
     TempDir dir;
     const fs::path settings = dir.path() / "settings" / "receiver_params";
     fs::create_directories(settings);
@@ -1492,8 +1499,8 @@ TEST_CASE("CalibrationExtractor: a recording that cannot be opened is reported")
 
 TEST_CASE("CalibrationExtractor: a canceled extraction says so and leaves no results")
 {
-    // Canceled from the first report that arrives off the calling thread, which is while the (second-long) extraction is
-    // still reading the recording.
+    // Canceled from the first report that arrives off the calling thread, which is while the (second-long) extraction
+    // is still reading the recording.
     const CalibrationExtractor::Request req = stepCalRequest();
 
     CalibrationExtractor extractor;
@@ -1542,8 +1549,8 @@ TEST_CASE("CalibrationExtractor: a run begins with its sample period and summari
 
     // The message that comes with a success counts the channels that calibrated.
     CHECK(recorder->summary ==
-          "Calibrated " + std::to_string(calibratedCount(extractor)) + " of " + std::to_string(extractor.results().size()) +
-              " channel(s).");
+          "Calibrated " + std::to_string(calibratedCount(extractor)) + " of " +
+              std::to_string(extractor.results().size()) + " channel(s).");
     CHECK(extractor.error().empty());
 }
 
@@ -1597,15 +1604,16 @@ TEST_CASE("CalibrationExtractor: a worker failure is reported with its own reaso
     CHECK(recorder->errors == std::vector<std::string>{recorder->summary});
     CHECK(recorder->events.back() == "finished");
     // The worker's own message also went out as a log line, as it always has.
-    CHECK_MESSAGE(std::count(recorder->log.begin(), recorder->log.end(), recorder->summary) > 0, joinLines(recorder->log));
+    CHECK_MESSAGE(std::count(recorder->log.begin(), recorder->log.end(), recorder->summary) > 0,
+                  joinLines(recorder->log));
 }
 
 TEST_CASE("CalibrationExtractor: a throw on either of its threads fails the extraction with the reason, not the process")
 {
     // An exception out of a thread's function ends the host application. The sink is the seam: it is called on the
-    // reader's thread ("Reading Chapter 10 file..."), on the driver thread while the worker runs ("processing..."), and
-    // on the driver thread again while the steps are detected (a line per channel: the third, so two results are already
-    // made and must be dropped). Without the boundary each row ends
+    // reader's thread ("Reading Chapter 10 file..."), on the driver thread while the worker runs ("processing..."),
+    // and on the driver thread again while the steps are detected (a line per channel: the third, so two results are
+    // already made and must be dropped). Without the boundary each row ends
     // the test executable.
     const CalibrationExtractor::Request req = stepCalRequest();
     struct Row { const char* name; const char* needle; const char* summary; };
@@ -1639,9 +1647,9 @@ TEST_CASE("CalibrationExtractor: a throw on either of its threads fails the extr
 TEST_CASE("CalibrationExtractor: a read that throws part-way fails the extraction rather than calibrating from the part read")
 {
     // The worker is parked before its first packet, so packets wait in the queue; once they do, the reader is asked to
-    // report its progress at its next packet (not after its 100 ms throttle), and that report throws. The worker then ends
-    // early with real packets in hand: profiles detected from them would be taken for the whole sweep. Every wait is on
-    // something a thread does, none on time.
+    // report its progress at its next packet (not after its 100 ms throttle), and that report throws. The worker then
+    // ends early with real packets in hand: profiles detected from them would be taken for the whole sweep. Every wait
+    // is on something a thread does, none on time.
     const CalibrationExtractor::Request req = stepCalRequest();
     CalibrationExtractor extractor;
     auto recorder = std::make_shared<Recorder>(extractor);
@@ -1702,9 +1710,9 @@ TEST_CASE("CalibrationExtractor: a cancel can come from another thread")
     CalibrationExtractor extractor;
     auto recorder = std::make_shared<Recorder>(extractor);
     recorder->start(req);
-    // The extraction takes about a second; cancel it once it has begun (its reader's first line), from a thread that is
-    // not the caller's and not the extraction's. Not after a fixed time: a slow start would then cancel nothing yet, and
-    // a fast machine would cancel after it had finished.
+    // The extraction takes about a second; cancel it once it has begun (its reader's first line), from a thread that
+    // is not the caller's and not the extraction's. Not after a fixed time: a slow start would then cancel nothing
+    // yet, and a fast machine would cancel after it had finished.
     std::thread canceler([&extractor, &recorder]() {
         recorder->waitForLog("Reading Chapter 10 file", 60000);
         extractor.cancel();
@@ -1800,9 +1808,9 @@ TEST_CASE("CalibrationExtractor: the extraction reports its progress")
 
 TEST_CASE("CalibrationExtractor: clips beyond the recording are reported")
 {
-    // Clip Start + Clip End that add up to more than the recording are ignored and the whole recording is used - so the
-    // result looks fine while the values the operator typed did nothing. The extractor now says so, and the dialog shows
-    // it.
+    // Clip Start + Clip End that add up to more than the recording are ignored and the whole recording is used - so
+    // the result looks fine while the values the operator typed did nothing. The extractor now says so, and the
+    // dialog shows it.
     CalibrationExtractor::Request req = stepCalRequest();
 
     // 6 s + 60 s on a ~65 s recording: nothing would be left, so both are ignored.
@@ -1837,8 +1845,8 @@ TEST_CASE("CalibrationExtractor: clips beyond the recording are reported")
 
 TEST_CASE("CalibrationExtractor: a clip that takes the whole recording from one end is reported and ignored")
 {
-    // Either clip alone can be more than the recording. It is then ignored (the whole recording is used), and the warning
-    // names the total of the two, which here is the one that was typed.
+    // Either clip alone can be more than the recording. It is then ignored (the whole recording is used), and the
+    // warning names the total of the two, which here is the one that was typed.
     for (const bool at_start : {true, false})
     {
         INFO((at_start ? "clip start" : "clip end"));
@@ -1851,17 +1859,17 @@ TEST_CASE("CalibrationExtractor: a clip that takes the whole recording from one 
         CHECK(extractor.clipIgnored());
         CHECK(calibratedCount(extractor) == 12);
         CHECK_MESSAGE(std::count(recorder->log.begin(), recorder->log.end(),
-                                 "Clip Start + Clip End (1000.0 s) exceed the recording (65.4 s); both were ignored and "
-                                 "the whole recording was used.") == 1,
+                                 "Clip Start + Clip End (1000.0 s) exceed the recording (65.4 s); both were ignored "
+                                 "and the whole recording was used.") == 1,
                       joinLines(recorder->log));
     }
 }
 
 TEST_CASE("CalibrationExtractor: a clip really removes the seconds it names")
 {
-    // Taking 20 s off the start of the 65.4 s recording removes the first four of the eleven levels, so only receiver 1
-    // (whose pairing survives with fewer plateaus than steps because it rails) still calibrates; taking 20 s off the end
-    // removes the top ones and nothing calibrates. Unclipped, all twelve do.
+    // Taking 20 s off the start of the 65.4 s recording removes the first four of the eleven levels, so only receiver
+    // 1 (whose pairing survives with fewer plateaus than steps because it rails) still calibrates; taking 20 s off
+    // the end removes the top ones and nothing calibrates. Unclipped, all twelve do.
     {
         CalibrationExtractor::Request req = stepCalRequest();
         req.clipStartSec = 20.0;
@@ -1933,8 +1941,8 @@ TEST_CASE("CalibrationExtractor: each channel of the step_cal extraction comes t
 
 TEST_CASE("CalibrationExtractor: the extraction window is sized from the frame rate")
 {
-    // The window averages ten frames, kept between 100 and 200 ms. The line that says so is reported while start() is still
-    // setting up, so each row only needs the first report and then a cancel.
+    // The window averages ten frames, kept between 100 and 200 ms. The line that says so is reported while start() is
+    // still setting up, so each row only needs the first report and then a cancel.
     struct Row
     {
         int         bits;
@@ -1973,8 +1981,8 @@ TEST_CASE("CalibrationExtractor: the extraction window is sized from the frame r
 
 TEST_CASE("CalibrationExtractor: a slower recording is windowed at the longer period and measured in its own time")
 {
-    // At 40 kbit/s an 800-bit frame lasts 20 ms, so ten of them are the 200 ms ceiling, and the same 6,539,016 bytes last
-    // twenty times as long as at 800 kbit/s: 1,308 s of recording, in 200 ms windows.
+    // At 40 kbit/s an 800-bit frame lasts 20 ms, so ten of them are the 200 ms ceiling, and the same 6,539,016 bytes
+    // last twenty times as long as at 800 kbit/s: 1,308 s of recording, in 200 ms windows.
     CalibrationExtractor::Request req = stepCalRequest();
     req.acquisition.dataRateMbps = 0.04;
 
@@ -1982,7 +1990,8 @@ TEST_CASE("CalibrationExtractor: a slower recording is windowed at the longer pe
     auto recorder = std::make_shared<Recorder>(extractor);
     REQUIRE_MESSAGE(recorder->run(req), recorder->summary);
     REQUIRE_FALSE(recorder->log.empty());
-    CHECK(recorder->log.front() == "Calibration extraction sample period: 200.00 ms (~10 frames/window at 800-bit frames).");
+    CHECK(recorder->log.front() ==
+          "Calibration extraction sample period: 200.00 ms (~10 frames/window at 800-bit frames).");
     CHECK_MESSAGE(std::abs(extractor.recordingSeconds() - 1308.0) < 1.0, extractor.recordingSeconds());
 }
 
@@ -2004,9 +2013,9 @@ TEST_CASE("CalibrationExtractor: a cancel from the very first report, before the
 
 TEST_CASE("CalibrationExtractor: a cancel wakes a worker that is waiting for packets")
 {
-    // A worker waiting on an empty queue is woken by closing it; its abort flag alone cannot reach it. The reader is parked
-    // before it has produced anything, so nothing else can end the worker: it has to be the cancel, and it has to be seen
-    // before the reader is released.
+    // A worker waiting on an empty queue is woken by closing it; its abort flag alone cannot reach it. The reader is
+    // parked before it has produced anything, so nothing else can end the worker: it has to be the cancel, and it has
+    // to be seen before the reader is released.
     const CalibrationExtractor::Request req = stepCalRequest();
 
     CalibrationExtractor extractor;
@@ -2056,8 +2065,8 @@ TEST_CASE("CalibrationExtractor: a cancel that lands after the worker has finish
 
 TEST_CASE("CalibrationExtractor: an extractor starts clean after any kind of run")
 {
-    // One extractor, several runs in turn. Nothing of one is left in the next: not its clip flag, its length, its error,
-    // its results, or the cancel that ended it.
+    // One extractor, several runs in turn. Nothing of one is left in the next: not its clip flag, its length, its
+    // error, its results, or the cancel that ended it.
     const CalibrationExtractor::Request good = stepCalRequest();
     CalibrationExtractor extractor;
     auto run = [&](const CalibrationExtractor::Request& req, bool cancel_first = false) {
@@ -2080,7 +2089,8 @@ TEST_CASE("CalibrationExtractor: an extractor starts clean after any kind of run
     REQUIRE(second->success);
     CHECK_FALSE(extractor.clipIgnored());
 
-    // ...then one that fails before it starts: the old results, length and flag are gone, and the reason is the new one's.
+    // ...then one that fails before it starts: the old results, length and flag are gone, and the reason is the new
+    // one's.
     CalibrationExtractor::Request bad = good;
     bad.steps.clear();
     CHECK_FALSE(run(bad)->success);
@@ -2126,15 +2136,16 @@ TEST_CASE("CalibrationExtractor: the default word map takes every word of the fr
         else
         {
             CHECK(recorder->errors ==
-                  std::vector<std::string>{"Num Receivers x Receiver Channels exceeds the words available in the minor frame."});
+                  std::vector<std::string>{
+                      "Num Receivers x Receiver Channels exceeds the words available in the minor frame."});
         }
     }
 }
 
 TEST_CASE("CalibrationExtractor: a channel calibrated with a relaxed threshold says so in its log line")
 {
-    // Four expected steps against a recording that sweeps eleven: the nominal edge threshold cannot resolve so few levels,
-    // and some channels only pair after it is lowered. The note on their line gives the threshold that worked.
+    // Four expected steps against a recording that sweeps eleven: the nominal edge threshold cannot resolve so few
+    // levels, and some channels only pair after it is lowered. The note on their line gives the threshold that worked.
     CalibrationExtractor::Request req = stepCalRequest();
     req.steps = {StepDefinition{0.0}, StepDefinition{6.0}, StepDefinition{12.0}, StepDefinition{18.0}};
 
@@ -2157,8 +2168,8 @@ TEST_CASE("CalibrationExtractor: a channel calibrated with a relaxed threshold s
             if (line.starts_with(prefix))
             {
                 lines++;
-                CHECK_MESSAGE(contains(line, " — calibrated with a relaxed edge threshold (" + fixed(r.edgeThreshold, 1) +
-                                                 " raw counts)"),
+                CHECK_MESSAGE(contains(line, " — calibrated with a relaxed edge threshold (" +
+                                                 fixed(r.edgeThreshold, 1) + " raw counts)"),
                               line);
             }
         }
@@ -2169,8 +2180,8 @@ TEST_CASE("CalibrationExtractor: a channel calibrated with a relaxed threshold s
 
 TEST_CASE("CalibrationExtractor: the extractor is no longer running while it reports the end")
 {
-    // running() goes false BEFORE the end is reported, so a handler that wants to start the next run is not turned away by
-    // the run that is still reporting it. Looked at from inside the report.
+    // running() goes false BEFORE the end is reported, so a handler that wants to start the next run is not turned away
+    // by the run that is still reporting it. Looked at from inside the report.
     const CalibrationExtractor::Request req = stepCalRequest();
 
     {

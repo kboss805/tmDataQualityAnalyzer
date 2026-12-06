@@ -20,14 +20,14 @@ internal static class TempFiles
 
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(50);
 
-    /// <summary>A path in the temp folder that no other test is using: <c>tmdq-&lt;stem&gt;-&lt;guid&gt;&lt;suffix&gt;</c>.
-    /// Nothing is created. The stem says whose it is, so a leftover can be traced; a suffix makes it a file name
-    /// (<c>".csv"</c>), or leave it empty for a folder.</summary>
+    /// <summary>A path in the temp folder that no other test is using:
+    /// <c>tmdq-&lt;stem&gt;-&lt;guid&gt;&lt;suffix&gt;</c>. Nothing is created. The stem says whose it is, so a
+    /// leftover can be traced; a suffix makes it a file name (<c>".csv"</c>), or leave it empty for a folder.</summary>
     public static string NewPath(string stem, string suffix = "") =>
         Path.Combine(Path.GetTempPath(), "tmdq-" + stem + "-" + Guid.NewGuid().ToString("N") + suffix);
 
-    /// <summary>A new path (<see cref="NewPath"/>) with <paramref name="text"/> written to it as UTF-8 without a byte order mark: a
-    /// small input file (a CSV) a test reads. The caller deletes it.</summary>
+    /// <summary>A new path (<see cref="NewPath"/>) with <paramref name="text"/> written to it as UTF-8 without a byte
+    /// order mark: a small input file (a CSV) a test reads. The caller deletes it.</summary>
     public static string WriteText(string stem, string suffix, string text)
     {
         string path = NewPath(stem, suffix);
@@ -41,20 +41,22 @@ internal static class TempFiles
     /// <summary>Deletes a folder, as Directory.Delete does (a folder that does not exist is an error).</summary>
     public static void DeleteDirectory(string path, bool recursive = false) => DeleteDirectory(path, recursive, Window);
 
-    /// <summary>Removes a scratch folder a test made and does not care whether it goes: for the folders of the tests that
-    /// run a build tool (dotnet, msbuild) or a script, whose child process can still hold a file in it as the test ends,
-    /// and a folder left in %TEMP% is no failure of the product. Waits out the window like <see cref="DeleteDirectory(string, bool)"/>,
-    /// then gives up quietly. Never for a file the library under test opened: that one must fail the test when it is not
-    /// released, which is what <see cref="Delete(string)"/> and <see cref="DeleteDirectory(string, bool)"/> are for. The
-    /// one exception is the manual-figures fixture, which renders pictures and asserts nothing about release, and whose
-    /// recording copies the strict <c>TemplateBatchTests</c> holds to that rule over the same path.</summary>
+    /// <summary>Removes a scratch folder a test made and does not care whether it goes: for the folders of the tests
+    /// that run a build tool (dotnet, msbuild) or a script, whose child process can still hold a file in it as the test
+    /// ends, and a folder left in %TEMP% is no failure of the product. Waits out the window like
+    /// <see cref="DeleteDirectory(string, bool)"/>, then gives up quietly. Never for a file the library under test
+    /// opened: that one must fail the test when it is not released, which is what <see cref="Delete(string)"/> and
+    /// <see cref="DeleteDirectory(string, bool)"/> are for. The one exception is the manual-figures fixture, which
+    /// renders pictures and asserts nothing about release, and whose recording copies the strict
+    /// <c>TemplateBatchTests</c> holds to that rule over the same path.</summary>
     /// <returns>Whether the folder is gone.</returns>
     public static bool TryDeleteDirectory(string path) => TryDeleteDirectory(path, Window);
 
     /// <summary>Reads a file, as File.ReadAllBytes does (a file that does not exist is an error at once).</summary>
     public static byte[] ReadAllBytes(string path) => ReadAllBytes(path, Window);
 
-    /// <summary>Reads a file as text, as File.ReadAllText does (a file that does not exist is an error at once).</summary>
+    /// <summary>Reads a file as text, as File.ReadAllText does (a file that does not exist is an error at once).
+    /// </summary>
     public static string ReadAllText(string path) => Retry(() => File.ReadAllText(path), Window);
 
     internal static byte[] ReadAllBytes(string path, TimeSpan window) => Retry(() => File.ReadAllBytes(path), window);

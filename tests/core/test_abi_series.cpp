@@ -1,5 +1,5 @@
-// Series construction through the C ABI (src/core/abi/abi_series.cpp): a stream becomes the series the core builds, the time
-// base, stream keys, imported stream orders.
+// Series construction through the C ABI (src/core/abi/abi_series.cpp): a stream becomes the series the core builds, the
+// time base, stream keys, imported stream orders.
 
 #include "test_abi_support.h"
 
@@ -30,7 +30,8 @@ TEST_CASE("Abi: a stream becomes the series the core builds")
             nan += std::isnan(s.yMin) || std::isinf(s.yMax);
     }
     // The generator really reached each kind of stream.
-    REQUIRE_MESSAGE((withLock > 800 && withMissed > 700 && withChannels > 900 && empty > 20 && nan > 20), std::format("{} {} {} {} {}", withLock, withMissed, withChannels, empty, nan));
+    REQUIRE_MESSAGE((withLock > 800 && withMissed > 700 && withChannels > 900 && empty > 20 && nan > 20),
+                    std::format("{} {} {} {} {}", withLock, withMissed, withChannels, empty, nan));
 
     // A known stream, so the oracle is not the only witness: lock %, missed frames and two receiver channels.
     ProcessedStreamData known;
@@ -131,7 +132,8 @@ TEST_CASE("Abi: the time base moves like the core")
             }
             else if (op == 2 || op == 3)
             {
-                const double first = (rng() % 5 == 0) ? 0.0 : 1.7e9 + double(rng() % 100000) / 8.0 + (rng() % 2) * 86400.0 * 400;
+                const double first =
+                    (rng() % 5 == 0) ? 0.0 : 1.7e9 + double(rng() % 100000) / 8.0 + (rng() % 2) * 86400.0 * 400;
                 const bool has = rng() % 2;
                 double shift = -1.0;
                 REQUIRE(tmdq_time_base_adopt(abi, first, has ? 1 : 0, &shift) == int(TMDQ_OK));
@@ -169,7 +171,9 @@ TEST_CASE("Abi: the time base moves like the core")
         }
         tmdq_time_base_free(abi);
     }
-    REQUIRE_MESSAGE((adopted > 2000 && shifted > 200 && advanced > 1000 && moved > 100 && overlapped > 100 && apart > 100), std::format("{} {} {} {} {} {}", adopted, shifted, advanced, moved, overlapped, apart));
+    REQUIRE_MESSAGE(
+        (adopted > 2000 && shifted > 200 && advanced > 1000 && moved > 100 && overlapped > 100 && apart > 100),
+        std::format("{} {} {} {} {} {}", adopted, shifted, advanced, moved, overlapped, apart));
 
     // Arguments.
     tmdq_time_base* base = reinterpret_cast<tmdq_time_base*>(std::uintptr_t{1});
@@ -289,7 +293,8 @@ TEST_CASE("Abi: imported stream orders are assigned like the core")
         }
         const std::vector<ImportedSeries> before = want;
         assignImportedStreamOrders(want);
-        REQUIRE(tmdq_assign_imported_stream_orders(pointers.empty() ? nullptr : pointers.data(), int(pointers.size())) == int(TMDQ_OK));
+        REQUIRE(tmdq_assign_imported_stream_orders(pointers.empty() ? nullptr : pointers.data(), int(pointers.size()))
+                == int(TMDQ_OK));
         for (std::size_t i = 0; i < want.size(); ++i)
         {
             REQUIRE_MESSAGE(wire[i].stream_order == want[i].streamOrder, std::format("run {} series {}", run, i));
@@ -310,7 +315,8 @@ TEST_CASE("Abi: imported stream orders are assigned like the core")
             ++(sibling ? lockWithSibling : lockWithoutSibling);
         }
     }
-    REQUIRE_MESSAGE((snr > 1000 && lockWithSibling > 300 && lockWithoutSibling > 500), std::format("{} {} {}", snr, lockWithSibling, lockWithoutSibling));
+    REQUIRE_MESSAGE((snr > 1000 && lockWithSibling > 300 && lockWithoutSibling > 500),
+                    std::format("{} {} {}", snr, lockWithSibling, lockWithoutSibling));
 
     // Arguments.
     tmdq_imported_series one{};

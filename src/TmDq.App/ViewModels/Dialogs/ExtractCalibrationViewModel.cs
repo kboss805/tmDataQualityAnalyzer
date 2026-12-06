@@ -31,7 +31,9 @@ public enum CalibrationStatusKind
 /// least one channel calibrated; it gives the profiles, the two files, the clips and the report.
 /// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Each extraction's cancellation source is disposed when the next replaces it; the last holds no handle (no timer, no wait handle is asked of it), is canceled when the dialog closes (CancelExtraction), and goes with the dialog.")]
+    Justification = "Each extraction's cancellation source is disposed when the next replaces it; the last holds " +
+                    "no handle (no timer, no wait handle is asked of it), is canceled when the dialog closes " +
+                    "(CancelExtraction), and goes with the dialog.")]
 public sealed class ExtractCalibrationViewModel : DialogViewModel
 {
     public const string Title = "Extract Calibration";
@@ -55,15 +57,18 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     // The latest extraction asked for: an earlier one still waiting or running is canceled, and its result dropped.
     private int _extractVersion;
     private CancellationTokenSource? _extractCancel;
-    // The extraction running, which the next one waits out before it starts: never two at once, nor two progress dialogs.
+    // The extraction running, which the next one waits out before it starts: never two at once, nor two progress
+    // dialogs.
     private Task _running = Task.CompletedTask;
 
     /// <param name="initialStepPath">The step file the stream last used; it is loaded if it exists, else the shipped
     /// default.</param>
     /// <param name="stepFolder">Where the step file's Browse starts once one was chosen this session.</param>
-    /// <param name="calFolder">Where the calibration recording's Browse starts once one was chosen this session.</param>
+    /// <param name="calFolder">Where the calibration recording's Browse starts once one was chosen this
+    /// session.</param>
     public ExtractCalibrationViewModel(CalibrationBase calibrationBase, string? appRoot, string? initialStepPath,
-                                       ICalibrationFilePicker? files = null, string? stepFolder = null, string? calFolder = null)
+                                       ICalibrationFilePicker? files = null, string? stepFolder = null,
+                                       string? calFolder = null)
     {
         _base = calibrationBase;
         _appRoot = appRoot;
@@ -92,32 +97,36 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     /// again, so a value typed digit by digit is extracted once, when the typing stops.</summary>
     public static readonly TimeSpan ClipSettleTime = TimeSpan.FromMilliseconds(600);
 
-    /// <summary>The wait after a typed clip (<see cref="ClipSettleTime"/>), canceled by the next keystroke; a test stands in
-    /// with one it ends itself.</summary>
+    /// <summary>The wait after a typed clip (<see cref="ClipSettleTime"/>), canceled by the next keystroke; a test
+    /// stands in with one it ends itself.</summary>
     public Func<CancellationToken, Task> ClipSettle { get; set; } = token => Task.Delay(ClipSettleTime, token);
 
-    /// <summary>What the calibration run is given besides the files and clips. No view reads it: it is kept public as the
-    /// tests' only window onto the request the stream's settings make, as audit D8 decided.</summary>
+    /// <summary>What the calibration run is given besides the files and clips. No view reads it: it is kept public as
+    /// the tests' only window onto the request the stream's settings make, as audit D8 decided.</summary>
     public CalibrationBase Base => _base;
 
-    /// <summary>What lists the calibration recording's channels once it is chosen: the core, unless a test stands in.</summary>
+    /// <summary>What lists the calibration recording's channels once it is chosen: the core, unless a test stands
+    /// in.</summary>
     public Func<string, RecordingChannels> ReadChannels { get; set; } = RecordingChannels.Read;
 
-    // The calibration recording is often not the recording the stream was set up on, and its step cals can be on another
-    // channel of it. Once it is chosen the dialog lists its PCM and time channels, starts on the stream's own (or, where
-    // the recording has none by that id, the first PCM channel and the recording's default time channel) and extracts
-    // again when either is changed.
+    // The calibration recording is often not the recording the stream was set up on, and its step cals can be on
+    // another channel of it. Once it is chosen the dialog lists its PCM and time channels, starts on the stream's own
+    // (or, where the recording has none by that id, the first PCM channel and the recording's default time channel)
+    // and extracts again when either is changed.
 
-    /// <summary>"&lt;id&gt; - &lt;name&gt;" for each PCM channel of the calibration recording; empty until one is chosen.</summary>
+    /// <summary>"&lt;id&gt; - &lt;name&gt;" for each PCM channel of the calibration recording; empty until one is
+    /// chosen.</summary>
     public IReadOnlyList<string> CalPcmItems { get; private set; } = Array.Empty<string>();
 
     /// <summary>The same for its time channels; empty when it has none.</summary>
     public IReadOnlyList<string> CalTimeItems { get; private set; } = Array.Empty<string>();
 
-    /// <summary>True once the calibration recording's channels are listed, which is when the dialog shows them.</summary>
+    /// <summary>True once the calibration recording's channels are listed, which is when the dialog shows
+    /// them.</summary>
     public bool HasCalChannels => _calPcm.Count > 0;
 
-    /// <summary>Says when the stream's PCM channel is not in the calibration recording and another was selected.</summary>
+    /// <summary>Says when the stream's PCM channel is not in the calibration recording and another was
+    /// selected.</summary>
     public string ChannelNote { get; private set; } = string.Empty;
 
     public bool HasChannelNote => ChannelNote.Length > 0;
@@ -145,10 +154,13 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     }
 
     /// <summary>The PCM channel the extraction reads: the selected one, else the stream's own.</summary>
-    public int PcmChannelId => _calPcmIndex >= 0 && _calPcmIndex < _calPcm.Count ? _calPcm[_calPcmIndex].Id : _base.PcmChannelId;
+    public int PcmChannelId =>
+        _calPcmIndex >= 0 && _calPcmIndex < _calPcm.Count ? _calPcm[_calPcmIndex].Id : _base.PcmChannelId;
 
-    /// <summary>The time channel the extraction reads: the selected one, else the one chosen in Configure Streams.</summary>
-    public int TimeChannelId => _calTimeIndex >= 0 && _calTimeIndex < _calTime.Count ? _calTime[_calTimeIndex].Id : _base.TimeChannelId;
+    /// <summary>The time channel the extraction reads: the selected one, else the one chosen in Configure
+    /// Streams.</summary>
+    public int TimeChannelId =>
+        _calTimeIndex >= 0 && _calTimeIndex < _calTime.Count ? _calTime[_calTimeIndex].Id : _base.TimeChannelId;
 
     public string StepPath => _stepPath;
 
@@ -166,9 +178,9 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
 
     public CalibrationStatusKind CalKind => _calKind;
 
-    // The two clips are plain text boxes (no up/down arrows). What is typed is held in the *Text strings; text that is a
-    // number from 0 to ClipMaximum becomes the clip and extracts again once the typing stops (ClipSettle), and anything else
-    // is a problem that holds OK and leaves the clip, and the calibration, as they were.
+    // The two clips are plain text boxes (no up/down arrows). What is typed is held in the *Text strings; text that is
+    // a number from 0 to ClipMaximum becomes the clip and extracts again once the typing stops (ClipSettle), and
+    // anything else is a problem that holds OK and leaves the clip, and the calibration, as they were.
 
     /// <summary>Seconds left off the start of the calibration recording before steps are detected (0 to 100,000); a
     /// change extracts again at once. Setting it types it into <see cref="ClipStartText"/>.</summary>
@@ -202,7 +214,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     private void SetClipStartText(string? value, bool typed)
     {
         if (!SetProperty(ref _clipStartText, value ?? string.Empty, nameof(ClipStartText))) return;
-        if (TakeClip(_clipStartText, "Clip Start", ref _clipStartProblem) is decimal clip && SetProperty(ref _clipStart, clip, nameof(ClipStart)))
+        if (TakeClip(_clipStartText, "Clip Start", ref _clipStartProblem) is decimal clip &&
+            SetProperty(ref _clipStart, clip, nameof(ClipStart)))
             _ = ExtractAsync(afterTyping: typed);
         ClipProblemsChanged();
     }
@@ -210,7 +223,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     private void SetClipEndText(string? value, bool typed)
     {
         if (!SetProperty(ref _clipEndText, value ?? string.Empty, nameof(ClipEndText))) return;
-        if (TakeClip(_clipEndText, "Clip End", ref _clipEndProblem) is decimal clip && SetProperty(ref _clipEnd, clip, nameof(ClipEnd)))
+        if (TakeClip(_clipEndText, "Clip End", ref _clipEndProblem) is decimal clip &&
+            SetProperty(ref _clipEnd, clip, nameof(ClipEnd)))
             _ = ExtractAsync(afterTyping: typed);
         ClipProblemsChanged();
     }
@@ -220,17 +234,20 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     public double ClipEndSec => (double)_clipEnd;
 
     /// <summary>What is wrong with the clips as typed, one line each, or empty.</summary>
-    public string ClipProblemText => string.Join(Environment.NewLine, new[] { _clipStartProblem, _clipEndProblem }.OfType<string>());
+    public string ClipProblemText =>
+        string.Join(Environment.NewLine, new[] { _clipStartProblem, _clipEndProblem }.OfType<string>());
 
     public bool HasClipProblem => _clipStartProblem is not null || _clipEndProblem is not null;
 
-    /// <summary>The clip the text is, or null with the reason in <paramref name="problem"/> (null when it is one).</summary>
+    /// <summary>The clip the text is, or null with the reason in <paramref name="problem"/> (null when it is
+    /// one).</summary>
     private static decimal? TakeClip(string text, string name, ref string? problem)
     {
         decimal? clip = NumberText.ParseDecimal(text);
         problem = text.Trim().Length == 0 ? name + " is empty."
             : clip is null ? name + " must be a number."
-            : clip is < 0m or > ClipMaximum ? string.Create(CultureInfo.InvariantCulture, $"{name} must be from 0 to {ClipMaximum:0} s.")
+            : clip is < 0m or > ClipMaximum
+                ? string.Create(CultureInfo.InvariantCulture, $"{name} must be from 0 to {ClipMaximum:0} s.")
             : null;
         return problem is null ? clip : null;
     }
@@ -257,7 +274,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
 
     public string? CalFolder { get; private set; }
 
-    /// <summary>The last extraction started (a change of clip starts one without waiting for it); null before any.</summary>
+    /// <summary>The last extraction started (a change of clip starts one without waiting for it); null before
+    /// any.</summary>
     public Task? Extraction { get; private set; }
 
     public IAsyncRelayCommand BrowseStepCommand { get; }
@@ -266,7 +284,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
 
     public IRelayCommand OkCommand { get; }
 
-    /// <summary>Loads <paramref name="path"/> as the step file and extracts again (what Browse does once a file is chosen).</summary>
+    /// <summary>Loads <paramref name="path"/> as the step file and extracts again (what Browse does once a file is
+    /// chosen).</summary>
     public Task LoadStepFileAsync(string path)
     {
         StepFolder = Path.GetDirectoryName(path);
@@ -274,8 +293,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         return Extraction ?? Task.CompletedTask;
     }
 
-    /// <summary>Takes <paramref name="path"/> as the calibration recording and extracts (what Browse does once a file is
-    /// chosen). Refused, with the reason in its status, while the stream has no frame sync pattern.</summary>
+    /// <summary>Takes <paramref name="path"/> as the calibration recording and extracts (what Browse does once a file
+    /// is chosen). Refused, with the reason in its status, while the stream has no frame sync pattern.</summary>
     public async Task LoadCalibrationAsync(string path)
     {
         if (_base.SyncPattern.Trim().Length == 0)
@@ -287,11 +306,13 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         _calPath = path;
         OnPropertyChanged(nameof(CalPath));
         OnPropertyChanged(nameof(CalName));
-        // A clip typed for the last recording, still waiting, is of that one: this one is extracted once its channels are listed.
+        // A clip typed for the last recording, still waiting, is of that one: this one is extracted once its channels
+        // are listed.
         CancelExtraction();
 
         int version = ++_loadVersion;
-        // The recording's channels first (its TMATS only, off the UI thread): the extraction below reads the ones chosen.
+        // The recording's channels first (its TMATS only, off the UI thread): the extraction below reads the ones
+        // chosen.
         RecordingChannels channels;
         try
         {
@@ -314,7 +335,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     }
 
     /// <summary>Lists <paramref name="channels"/> and selects what the extraction starts on: the stream's own channels
-    /// where the recording has them, else its first PCM channel and its default time channel. Null clears the lists.</summary>
+    /// where the recording has them, else its first PCM channel and its default time channel. Null clears the
+    /// lists.</summary>
     private void SetChannels(RecordingChannels? channels)
     {
         _calPcm = channels?.Pcm ?? Array.Empty<ChannelInfo>();
@@ -324,15 +346,20 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         int pcm = _calPcm.ToList().FindIndex(c => c.Id == _base.PcmChannelId);
         int time = _calTime.ToList().FindIndex(c => c.Id == _base.TimeChannelId);
         bool timeLacking = time < 0 && _calTime.Count > 0;
-        if (time < 0 && channels is not null) time = _calTime.ToList().FindIndex(c => c.Id == channels.DefaultTimeChannel);
+        if (time < 0 && channels is not null)
+            time = _calTime.ToList().FindIndex(c => c.Id == channels.DefaultTimeChannel);
         _calPcmIndex = _calPcm.Count == 0 ? -1 : Math.Max(0, pcm);
         _calTimeIndex = _calTime.Count == 0 ? -1 : Math.Max(0, time);
         // Each channel the stream names that the recording does not have is said, with the one selected in its place.
         var notes = new List<string>();
         if (_calPcm.Count > 0 && pcm < 0)
-            notes.Add(string.Create(CultureInfo.InvariantCulture, $"The recording has no channel {_base.PcmChannelId}: channel {_calPcm[_calPcmIndex].Id} is selected."));
+            notes.Add(string.Create(CultureInfo.InvariantCulture,
+                                    $"The recording has no channel {_base.PcmChannelId}: " +
+                                    $"channel {_calPcm[_calPcmIndex].Id} is selected."));
         if (timeLacking)
-            notes.Add(string.Create(CultureInfo.InvariantCulture, $"The recording has no time channel {_base.TimeChannelId}: time channel {_calTime[_calTimeIndex].Id} is selected."));
+            notes.Add(string.Create(CultureInfo.InvariantCulture,
+                                    $"The recording has no time channel {_base.TimeChannelId}: " +
+                                    $"time channel {_calTime[_calTimeIndex].Id} is selected."));
         ChannelNote = string.Join(" ", notes);
         OnPropertyChanged(nameof(CalPcmItems));
         OnPropertyChanged(nameof(CalTimeItems));
@@ -393,8 +420,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     /// recording's status line and OK available once a channel calibrated. Only the latest asked for counts: one still
     /// waiting or running is canceled and its result dropped, and the new one starts once it has stopped, so there is
     /// never more than one at a time. After a clip typed into its box (<paramref name="afterTyping"/>) it waits
-    /// <see cref="ClipSettle"/> first, which the next keystroke cuts short. The task never fails: whatever goes wrong is
-    /// said in the recording's status line.
+    /// <see cref="ClipSettle"/> first, which the next keystroke cuts short. The task never fails: whatever goes wrong
+    /// is said in the recording's status line.
     /// </summary>
     private Task ExtractAsync(bool afterTyping = false)
     {
@@ -416,8 +443,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         return run;
     }
 
-    /// <summary>The dialog is closing: an extraction waiting for the typing to stop, or running, is canceled and its result
-    /// dropped. The dialog's host calls it once the window has closed, however it was closed.</summary>
+    /// <summary>The dialog is closing: an extraction waiting for the typing to stop, or running, is canceled and its
+    /// result dropped. The dialog's host calls it once the window has closed, however it was closed.</summary>
     public void CancelExtraction()
     {
         _extractVersion++;
@@ -425,14 +452,15 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     }
 
     [SuppressMessage("Design", "CA1031:Do not catch general exception types",
-        Justification = "Started without being awaited (a clip, a channel or a step file changed): a failure is said in the status line, not lost in a task no one reads.")]
+        Justification = "Started without being awaited (a clip, a channel or a step file changed): a failure is " +
+                        "said in the status line, not lost in a task no one reads.")]
     private async Task ExtractLatestAsync(int version, bool afterTyping, CancellationToken cancel)
     {
         try
         {
             if (afterTyping) await ClipSettle(cancel);
-            // The one before is canceled already; it is waited out, so that its progress dialog has gone before this one's
-            // comes up (the dialog shows one at a time).
+            // The one before is canceled already; it is waited out, so that its progress dialog has gone before this
+            // one's comes up (the dialog shows one at a time).
             try
             {
                 await _running;
@@ -452,7 +480,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         }
         catch (Exception e)
         {
-            if (version == _extractVersion) SetCal(CalibrationStatusKind.Fail, "The calibration could not be extracted: " + e.Message);
+            if (version == _extractVersion)
+                SetCal(CalibrationStatusKind.Fail, "The calibration could not be extracted: " + e.Message);
         }
     }
 
@@ -481,7 +510,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
                 // Cancel in the progress dialog stops it, and so does another extraction asked for meanwhile.
                 using (progress.Token.Register(run.Cancel))
                 using (cancel.Register(run.Cancel))
-                    await Task.Run(run.Wait, CancellationToken.None);   // the run is stopped by its Cancel, not by abandoning the wait
+                    // the run is stopped by its Cancel, not by abandoning the wait
+                    await Task.Run(run.Wait, CancellationToken.None);
             }
             finally
             {
@@ -521,7 +551,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
             // The clips are dropped when they would leave nothing to measure; without this the operator would see a
             // result that ignored the values they typed.
             string warning = string.Create(CultureInfo.InvariantCulture,
-                $"Clip Start + Clip End ({ClipStartSec + ClipEndSec:F1} s) exceed the recording ({result.RecordingSeconds:F1} s) - clips ignored.");
+                $"Clip Start + Clip End ({ClipStartSec + ClipEndSec:F1} s) exceed the recording " +
+                $"({result.RecordingSeconds:F1} s) - clips ignored.");
             SetCalibrated(profiles.Count > 0, profiles, warning + "\n\n" + report);
             SetCal(CalibrationStatusKind.Warn, warning + " " + result.Summary);
         }
@@ -575,7 +606,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
 
     private async Task BrowseStepAsync()
     {
-        string? path = await _files!.OpenStepFileAsync(StreamFiles.LoadFolder(_appRoot, StreamFiles.StepCalFolder, StepFolder));
+        string? path = await _files!.OpenStepFileAsync(
+            StreamFiles.LoadFolder(_appRoot, StreamFiles.StepCalFolder, StepFolder));
         if (path is not null) await LoadStepFileAsync(path);
     }
 

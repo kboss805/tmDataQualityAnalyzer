@@ -72,7 +72,8 @@ jobs:
         shell: powershell
         run: |
           # The build, test and release scripts, analyzed with the rules in eng\PSScriptAnalyzerSettings.psd1. Needs no
-          # toolchain, so it fails fast; the script installs PSScriptAnalyzer for the user when the runner image has none.
+          # toolchain, so it fails fast; the script installs PSScriptAnalyzer for the user when the runner image has
+          # none.
           powershell -ExecutionPolicy Bypass -File eng\check_scripts.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
@@ -94,7 +95,8 @@ jobs:
           dotnet --version
           cmd /c "cl 2>&1" | Select-Object -First 1
           Write-Host "Visual Studio $env:VisualStudioVersion, MSVC $env:VCToolsVersion"
-          # The pin, again in so many words, whatever TMDQ_VS_RANGE says: fail rather than quietly build with another compiler.
+          # The pin, again in so many words, whatever TMDQ_VS_RANGE says: fail rather than quietly build with another
+          # compiler.
           if ($env:VisualStudioVersion -ne '17.0') {
             throw "CI must build with Visual Studio 2022 (17.0), as releases are, and got '$env:VisualStudioVersion'"
           }
@@ -157,9 +159,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The native tests in Debug, on a runner of their own so the run takes as long as before. The `ci` job builds the core in
-  # Debug and tests only Release; a Debug-only failure (an evaluation order the compiler chose differently, an assert) was
-  # found by hand once (PR #369) and would otherwise wait for the next developer to build Debug. Not a required check yet.
+  # The native tests in Debug, on a runner of their own so the run takes as long as before. The `ci` job builds the
+  # core in Debug and tests only Release; a Debug-only failure (an evaluation order the compiler chose differently, an
+  # assert) was found by hand once (PR #369) and would otherwise wait for the next developer to build Debug. Not a
+  # required check yet.
   native-debug:
     runs-on: windows-2022
     timeout-minutes: 45

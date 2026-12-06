@@ -26,11 +26,13 @@ public class SeriesTests
 
     // --- reading the recorded answers
 
-    private static string Unhex(string hex) => hex == "-" ? string.Empty : Encoding.UTF8.GetString(Convert.FromHexString(hex));
+    private static string Unhex(string hex) =>
+        hex == "-" ? string.Empty : Encoding.UTF8.GetString(Convert.FromHexString(hex));
 
     private static double D(string text) => double.Parse(text, CultureInfo.InvariantCulture);
 
-    private static string[][] Answers(string kind) => SeriesDigest.Lines.Where(l => l.StartsWith(kind + "|")).Select(l => l.Split('|')).ToArray();
+    private static string[][] Answers(string kind) =>
+        SeriesDigest.Lines.Where(l => l.StartsWith(kind + "|")).Select(l => l.Split('|')).ToArray();
 
     private static double Sum(ReadOnlySpan<double> values)
     {
@@ -68,7 +70,11 @@ public class SeriesTests
         var request = new RunRequest(Env.StepCal, 1, new[]
         {
             new StreamConfig { PcmChannelId = 26, Label = "Ch 26 é", SyncPattern = pattern, BitsInMinorFrame = 800 },
-            new StreamConfig { PcmChannelId = 26, Label = "rx", Mode = StreamMode.ReceiverChannelInfo, SyncPattern = pattern, BitsInMinorFrame = 800 },
+            new StreamConfig
+            {
+                PcmChannelId = 26, Label = "rx", Mode = StreamMode.ReceiverChannelInfo, SyncPattern = pattern,
+                BitsInMinorFrame = 800
+            },
         })
         {
             SourceId = 3,
@@ -125,7 +131,8 @@ public class SeriesTests
                 string at = $"job {job} base {baseAbs:R}";
 
                 ReadOnlySpan<double> elapsed = set.ElapsedSeconds;
-                if (elapsed.Length != int.Parse(e[3]) || Sum(elapsed) != D(e[4]) || elapsed[0] != D(e[5]) || elapsed[^1] != D(e[6]) || set.Count != int.Parse(e[7]))
+                if (elapsed.Length != int.Parse(e[3]) || Sum(elapsed) != D(e[4]) || elapsed[0] != D(e[5]) ||
+                    elapsed[^1] != D(e[6]) || set.Count != int.Parse(e[7]))
                 {
                     wrong.Add($"{at}: elapsed or count");
                     continue;
@@ -153,10 +160,14 @@ public class SeriesTests
                     string[] w = want[i];
                     SeriesSpec g = set.Specs[i];
                     ReadOnlySpan<double> values = set.Values(i);
-                    bool ok = (int)g.Metric == int.Parse(w[4]) && g.Name == Unhex(w[5]) && g.StreamLabel == Unhex(w[6]) &&
-                              g.ReceiverIndex == int.Parse(w[7]) && g.ChannelIndex == int.Parse(w[8]) && g.StreamOrder == int.Parse(w[9]) &&
-                              g.StreamSequence == int.Parse(w[10]) && g.SourceId == int.Parse(w[11]) && g.YMin == D(w[12]) && g.YMax == D(w[13]) &&
-                              g.ValueCount == int.Parse(w[14]) && values.Length == g.ValueCount && Sum(values) == D(w[15]) &&
+                    bool ok = (int)g.Metric == int.Parse(w[4]) && g.Name == Unhex(w[5]) &&
+                              g.StreamLabel == Unhex(w[6]) &&
+                              g.ReceiverIndex == int.Parse(w[7]) && g.ChannelIndex == int.Parse(w[8]) &&
+                              g.StreamOrder == int.Parse(w[9]) &&
+                              g.StreamSequence == int.Parse(w[10]) && g.SourceId == int.Parse(w[11]) &&
+                              g.YMin == D(w[12]) && g.YMax == D(w[13]) &&
+                              g.ValueCount == int.Parse(w[14]) && values.Length == g.ValueCount &&
+                              Sum(values) == D(w[15]) &&
                               values[0] == D(w[16]) && values[^1] == D(w[17]);
                     if (!ok)
                     {
@@ -182,17 +193,22 @@ public class SeriesTests
         try
         {
             using SeriesSet lockSet = results[0].BuildSeries(0.0);
-            Assert.Equal(new[] { MetricType.FrameSyncLock, MetricType.AccumulatedMissedFrames }, lockSet.Specs.Select(s => s.Metric));
+            Assert.Equal(new[] { MetricType.FrameSyncLock, MetricType.AccumulatedMissedFrames },
+                         lockSet.Specs.Select(s => s.Metric));
             Assert.Equal(results[0].LockPercent.ToArray(), lockSet.Values(0).ToArray());
             Assert.Equal(results[0].MissedFrames.ToArray(), lockSet.Values(1).ToArray());
-            Assert.All(lockSet.Specs, s => Assert.Equal(("Ch 26 é", "Ch 26 é", 26, 0, 3), (s.Name, s.StreamLabel, s.StreamOrder, s.StreamSequence, s.SourceId)));
+            Assert.All(lockSet.Specs,
+                       s => Assert.Equal(("Ch 26 é", "Ch 26 é", 26, 0, 3),
+                                         (s.Name, s.StreamLabel, s.StreamOrder, s.StreamSequence, s.SourceId)));
 
             using SeriesSet rxSet = results[1].BuildSeries(0.0);
-            Assert.Equal(results[1].ChannelCount, rxSet.Count);                     // a series per receiver channel, no lock series
+            // a series per receiver channel, no lock series
+            Assert.Equal(results[1].ChannelCount, rxSet.Count);
             Assert.All(rxSet.Specs, s => Assert.Equal(MetricType.Snr, s.Metric));
             for (int i = 0; i < rxSet.Count; i++)
             {
-                Assert.Equal("26 - rx " + results[1].ChannelName(i), rxSet.Specs[i].Name);       // "<channel> - <label> <name>", as the CSV spells it
+                // "<channel> - <label> <name>", as the CSV spells it
+                Assert.Equal("26 - rx " + results[1].ChannelName(i), rxSet.Specs[i].Name);
                 Assert.Equal(results[1].ChannelValues(i).ToArray(), rxSet.Values(i).ToArray());
                 Assert.Equal(1, rxSet.Specs[i].StreamSequence);
             }
@@ -262,18 +278,24 @@ public class SeriesTests
                 case "reset": tb.Reset(); break;
                 case "clock": tb.SetClock(int.Parse(op[2]), D(op[3])); break;
                 case "overlaps": result = tb.Overlaps(D(op[2]), D(op[3]), D(op[4])) ? "1" : "0"; break;
-                case "adopt": result = tb.Adopt(D(op[2]), op[3] == "1").ToString("R", CultureInfo.InvariantCulture); break;
-                case "advance": result = tb.Advance(op[2] == "1" ? D(op[3]) : null).ToString("R", CultureInfo.InvariantCulture); break;
+                case "adopt":
+                    result = tb.Adopt(D(op[2]), op[3] == "1").ToString("R", CultureInfo.InvariantCulture);
+                    break;
+                case "advance":
+                    result = tb.Advance(op[2] == "1" ? D(op[3]) : null).ToString("R", CultureInfo.InvariantCulture);
+                    break;
                 default: throw new InvalidOperationException(ops[i]);
             }
 
             TimeBaseInfo info = tb.Info;
             bool sameResult = result == "-" ? want[3] == "-" : want[3] != "-" && D(result) == D(want[3]);
             bool same = want[2] == op[1] && sameResult &&
-                        info.BaseDay == int.Parse(want[4]) && info.BaseAbsSeconds == D(want[5]) && info.BaseTimeOffset == D(want[6]);
+                        info.BaseDay == int.Parse(want[4]) && info.BaseAbsSeconds == D(want[5]) &&
+                        info.BaseTimeOffset == D(want[6]);
             if (!same)
             {
-                wrong.Add($"step {i} ({ops[i]}): result {result}, base {info}; the core: {string.Join("|", want.Skip(3))}");
+                wrong.Add($"step {i} ({ops[i]}): result {result}, base {info}; " +
+                          $"the core: {string.Join("|", want.Skip(3))}");
             }
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
@@ -311,7 +333,8 @@ public class SeriesTests
         Assert.Equal(0.0, tb.Adopt(900.0, hasSeries: true));
         Assert.Equal(750.0, tb.Info.BaseAbsSeconds);
 
-        // A source went and the earliest remaining sample is 40 s after the base: the base moves up and series shift left.
+        // A source went and the earliest remaining sample is 40 s after the base: the base moves up and series shift
+        // left.
         Assert.Equal(40.0, tb.Advance(40.0));
         Assert.Equal(790.0, tb.Info.BaseAbsSeconds);
         Assert.Equal(0.0, tb.Advance(null));                         // nothing left: nothing to move
@@ -359,7 +382,8 @@ public class SeriesTests
 
             Assert.True(a.IsSameStream(b) == core, $"{f[1]}: the core says {core}");
             Assert.True(b.IsSameStream(a) == core, $"{f[1]}: not symmetric");
-            Assert.True((a == b) == core, $"{f[1]}: == disagrees with the core");        // the managed equality is the same rule
+            // the managed equality is the same rule
+            Assert.True((a == b) == core, $"{f[1]}: == disagrees with the core");
         }
         Assert.Contains(q, x => x[2] == "1");
         Assert.Contains(q, x => x[2] == "0");
@@ -374,7 +398,8 @@ public class SeriesTests
         Assert.True(none.IsSameStream(empty));                     // the core reads null as ""
         Assert.False(none == empty);                               // == does not
 
-        TmdqException nul = Assert.Throws<TmdqException>(() => new StreamKey(0, "A\0B", 1).IsSameStream(new StreamKey(0, "A", 1)));
+        TmdqException nul = Assert.Throws<TmdqException>(
+            () => new StreamKey(0, "A\0B", 1).IsSameStream(new StreamKey(0, "A", 1)));
         Assert.Equal(Status.BadArgument, nul.Status);              // refused, not cut short to "A" and found the same
     }
 
@@ -398,7 +423,8 @@ public class SeriesTests
             for (int k = 0; k < int.Parse(head[2]); k++)
             {
                 string[] s = ops[++i].Split(' ');
-                series.Add(new ImportedSeriesInfo((MetricType)int.Parse(s[1]), Unhex(s[2]), int.Parse(s[3]), int.Parse(s[4])));
+                series.Add(new ImportedSeriesInfo((MetricType)int.Parse(s[1]), Unhex(s[2]), int.Parse(s[3]),
+                                                  int.Parse(s[4])));
             }
 
             string[] want = answers.Single(a => a[1] == head[1]);
@@ -447,7 +473,8 @@ public class SeriesTests
     [Fact]
     public void NullListsAreRefusedAndNothingIsAnEmptyList()
     {
-        Assert.Throws<ArgumentNullException>(() => ImportedStreams.AssignOrders((IReadOnlyList<ImportedSeriesInfo>)null!));
+        Assert.Throws<ArgumentNullException>(
+            () => ImportedStreams.AssignOrders((IReadOnlyList<ImportedSeriesInfo>)null!));
         Assert.Throws<ArgumentNullException>(() => ImportedStreams.AssignOrders((IReadOnlyList<CsvSeries>)null!));
         Assert.Empty(ImportedStreams.AssignOrders(Array.Empty<ImportedSeriesInfo>()));
     }

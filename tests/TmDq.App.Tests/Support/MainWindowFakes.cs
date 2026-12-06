@@ -6,7 +6,9 @@ using TmDq.App.ViewModels.Dialogs;
 
 namespace TmDq.App.Tests;
 
-/// <summary>The Export dialog without its window: it keeps the view model it was shown and lets the test answer it.</summary>
+/// <summary>
+/// The Export dialog without its window: it keeps the view model it was shown and lets the test answer it.
+/// </summary>
 internal sealed class FakeExportDialog : IExportDialog
 {
     public ExportViewModel? Shown { get; private set; }

@@ -197,7 +197,15 @@ TEST_CASE("Ch10Setup: a data length that does not fit its packet is refused befo
     // irig106 reads the packet length's worth and checks the data length against nothing; the decoders and the reader's
     // copy of a PCM packet then trust the data length. No handle is given (-1): a refusal comes before the read, and a
     // header that passes goes on to the read, which a handle of -1 fails.
-    struct Row { const char* name; std::uint32_t packet; std::uint8_t flags; std::uint32_t data; std::uint32_t floor; PacketRead result; };
+    struct Row
+    {
+        const char* name;
+        std::uint32_t packet;
+        std::uint8_t flags;
+        std::uint32_t data;
+        std::uint32_t floor;
+        PacketRead result;
+    };
     const Row rows[] = {
         {"all of the body",                    100, 0,                          76, 0, PacketRead::ReadError},
         {"one byte past the body",             100, 0,                          77, 0, PacketRead::BadLength},
@@ -230,7 +238,8 @@ TEST_CASE("Ch10Setup: a data length that does not fit its packet is refused befo
 
 TEST_CASE("Ch10Setup: a TMATS packet whose data length does not fit it is refused, not decoded")
 {
-    // The TMATS decoder reads ulDataLen - 4 bytes of text from the buffer: past the packet, or, under four, four billion.
+    // The TMATS decoder reads ulDataLen - 4 bytes of text from the buffer: past the packet, or, under four, four
+    // billion.
     const std::string all = readBytes(recordingFile("step_cal, example.ch10"));
     const std::uint32_t first = firstPacketLength(all);
     REQUIRE(first > 200);

@@ -11,11 +11,13 @@ using TmDq.Core;
 
 namespace TmDq.App.Models.Templates;
 
-/// <summary>A series' name and color, kept in a template so a batch run's series look as they did when it was saved.</summary>
+/// <summary>A series' name and color, kept in a template so a batch run's series look as they did when it was
+/// saved.</summary>
 /// <param name="ReceiverIndex">The receiver (1-based) for an SNR series, 0 otherwise.</param>
 /// <param name="ChannelIndex">The channel within the receiver for an SNR series, 0 otherwise.</param>
-/// <param name="ReceiverName">The name the series' receiver was given in Customize View ("Pod A"), which the legend and the readout
-/// read; null where it has none, and then the file holds no such key, so a template without names is written as it always was.</param>
+/// <param name="ReceiverName">The name the series' receiver was given in Customize View ("Pod A"), which the legend
+/// and the readout read; null where it has none, and then the file holds no such key, so a template without names is
+/// written as it always was.</param>
 public sealed record SeriesAppearance(MetricType Metric, int ReceiverIndex, int ChannelIndex, string Name, Color Color,
                                       string? ReceiverName = null);
 
@@ -58,13 +60,14 @@ public static class TemplateFile
     public const int CurrentSchemaVersion = 1;
     private const int MaxSamplePeriodIndex = 2;
     private const string LockMode = "FrameSyncLock", ReceiverMode = "ReceiverChannelInfo";
-    /// <summary>What a key a template lacks falls back to: a new row's value (the channel and label are required of a template's
-    /// row, so the placeholders here are never read).</summary>
+    /// <summary>What a key a template lacks falls back to: a new row's value (the channel and label are required of a
+    /// template's row, so the placeholders here are never read).</summary>
     private static readonly StreamSetup Fallback = new() { PcmChannelId = 0, Label = "" };
 
     // ---- reading ---------------------------------------------------------------------------------------------------
 
-    /// <summary>Reads a template from <paramref name="text"/>; <paramref name="error"/> is the parser's word for invalid JSON.</summary>
+    /// <summary>Reads a template from <paramref name="text"/>; <paramref name="error"/> is the parser's word for
+    /// invalid JSON.</summary>
     public static TemplateLoad Parse(string text, out ProcessingTemplate? template, out string error)
     {
         template = null;
@@ -83,7 +86,8 @@ public static class TemplateFile
         {
             JsonElement root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return TemplateLoad.InvalidFormat;
-            if (!root.TryGetProperty("schemaVersion", out JsonElement version) || version.ValueKind != JsonValueKind.Number)
+            if (!root.TryGetProperty("schemaVersion", out JsonElement version) ||
+                version.ValueKind != JsonValueKind.Number)
                 return TemplateLoad.UnsupportedSchemaVersion;
             int schemaVersion = Int(root, "schemaVersion", 0);
             if (schemaVersion > CurrentSchemaVersion) return TemplateLoad.UnsupportedSchemaVersion;
@@ -94,15 +98,18 @@ public static class TemplateFile
             foreach (JsonElement entry in entries.EnumerateArray())
             {
                 if (entry.ValueKind != JsonValueKind.Object) continue;
-                if (!entry.TryGetProperty("config", out JsonElement config) || config.ValueKind != JsonValueKind.Object) continue;
+                if (!entry.TryGetProperty("config", out JsonElement config) ||
+                    config.ValueKind != JsonValueKind.Object) continue;
                 if (ReadConfig(config) is not { } setup) continue;
                 var looks = new List<SeriesAppearance>();
-                if (entry.TryGetProperty("appearance", out JsonElement appearance) && appearance.ValueKind == JsonValueKind.Array)
+                if (entry.TryGetProperty("appearance", out JsonElement appearance) &&
+                    appearance.ValueKind == JsonValueKind.Array)
                     foreach (JsonElement a in appearance.EnumerateArray())
                         if (a.ValueKind == JsonValueKind.Object) looks.Add(ReadAppearance(a));
                 read.Add(new TemplateEntry(setup, looks));
             }
-            template = new ProcessingTemplate(Str(root, "appVersion", ""), Str(root, "name", ""), Int(root, "timeChannelIndex", 0),
+            template = new ProcessingTemplate(Str(root, "appVersion", ""), Str(root, "name", ""),
+                                              Int(root, "timeChannelIndex", 0),
                                               Bool(root, "swapBytes", true), read) { SchemaVersion = schemaVersion };
             return TemplateLoad.Loaded;
         }
@@ -114,7 +121,9 @@ public static class TemplateFile
     {
         if (!json.TryGetProperty("pcmChannelId", out _) || !json.TryGetProperty("label", out _)) return null;
         StreamSetup d = Fallback;
-        StreamMode mode = Str(json, "mode", LockMode) == LockMode ? StreamMode.FrameSyncLock : StreamMode.ReceiverChannelInfo;
+        StreamMode mode = Str(json, "mode", LockMode) == LockMode
+            ? StreamMode.FrameSyncLock
+            : StreamMode.ReceiverChannelInfo;
         string pattern = FrameSyncDefaults.Pattern, mask = FrameSyncDefaults.Mask;
         int bits = FrameSyncDefaults.BitsInMinorFrame;
         bool randomized = false, inverted = false;
@@ -177,20 +186,24 @@ public static class TemplateFile
         };
         // A color is hex ("#aarrggbb", "#rrggbb") or a name; anything else reads as black, as v2.x read it.
         Color color = Color.TryParse(Str(json, "color", ""), out Color c) ? c : Colors.Black;
-        return new SeriesAppearance(metric, Int(json, "receiverIndex", 0), Int(json, "channelIndex", 0), Str(json, "name", ""), color,
+        return new SeriesAppearance(metric, Int(json, "receiverIndex", 0), Int(json, "channelIndex", 0),
+                                    Str(json, "name", ""), color,
                                     Str(json, "receiverName", "") is { Length: > 0 } receiver ? receiver : null);
     }
 
     // Typed reads, as v2.x's: the default unless the value is of the type (for an int, a whole number in range).
     private static int Int(JsonElement o, string key, int fallback) =>
-        o.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double d) &&
+        o.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number &&
+        v.TryGetDouble(out double d) &&
         d == Math.Floor(d) && d >= int.MinValue && d <= int.MaxValue ? (int)d : fallback;
 
     private static double Double(JsonElement o, string key, double fallback) =>
         o.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : fallback;
 
     private static bool Bool(JsonElement o, string key, bool fallback) =>
-        o.TryGetProperty(key, out JsonElement v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : fallback;
+        o.TryGetProperty(key, out JsonElement v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? v.GetBoolean()
+            : fallback;
 
     private static string Str(JsonElement o, string key, string fallback) =>
         o.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : fallback;
@@ -224,11 +237,13 @@ public static class TemplateFile
     /// <summary>Writes <paramref name="template"/> to <paramref name="path"/> as v2.14.2 wrote it.</summary>
     /// <exception cref="IOException">The file cannot be written.</exception>
     public static void Write(string path, ProcessingTemplate template) =>
-        File.WriteAllText(path, ToJson(template).Replace("\n", "\r\n", StringComparison.Ordinal), new UTF8Encoding(false));
+        File.WriteAllText(path, ToJson(template).Replace("\n", "\r\n", StringComparison.Ordinal),
+                          new UTF8Encoding(false));
 
     private static object EntryToJson(TemplateEntry entry)
     {
-        var o = new SortedDictionary<string, object>(StringComparer.Ordinal) { ["config"] = ConfigToJson(entry.Config) };
+        var o = new SortedDictionary<string, object>(StringComparer.Ordinal)
+        { ["config"] = ConfigToJson(entry.Config) };
         // Appearance is left out entirely when nothing was captured.
         if (entry.Appearance.Count > 0)
             o["appearance"] = entry.Appearance.Select(a =>
@@ -244,7 +259,8 @@ public static class TemplateFile
                     ["receiverIndex"] = a.ReceiverIndex,
                     ["channelIndex"] = a.ChannelIndex,
                     ["name"] = a.Name,
-                    ["color"] = string.Create(CultureInfo.InvariantCulture, $"#{a.Color.A:x2}{a.Color.R:x2}{a.Color.G:x2}{a.Color.B:x2}"),
+                    ["color"] = string.Create(CultureInfo.InvariantCulture,
+                                              $"#{a.Color.A:x2}{a.Color.R:x2}{a.Color.G:x2}{a.Color.B:x2}"),
                 };
                 // A receiver's name only where one was given: a template without one is written as v2.14.2 wrote it.
                 if (a.ReceiverName is not null) look["receiverName"] = a.ReceiverName;

@@ -45,7 +45,10 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         string key = (type == "runtimepack" ? "runtimepack." : "") + id + "/" + version;
         var runtime = (files ?? new[] { $"lib/net10.0/{id}.dll" }).ToDictionary(f => f, f => (object)new { });
         _target[key] = new Dictionary<string, object> { ["runtime"] = runtime };
-        _libraries[key] = new Dictionary<string, object> { ["type"] = type, ["path"] = (id + "/" + version).ToLowerInvariant() };
+        _libraries[key] = new Dictionary<string, object>
+        {
+            ["type"] = type, ["path"] = (id + "/" + version).ToLowerInvariant()
+        };
         return folder;
     }
 
@@ -128,7 +131,8 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         var offenders = new List<string>();
         foreach (string folder in new[] { "eng", Path.Combine("deploy") })
         {
-            foreach (string path in Directory.EnumerateFiles(Path.Combine(Repo.Root, folder), "*.ps1", SearchOption.AllDirectories))
+            foreach (string path in Directory.EnumerateFiles(Path.Combine(Repo.Root, folder), "*.ps1",
+                                                             SearchOption.AllDirectories))
             {
                 byte[] bytes = File.ReadAllBytes(path);
                 bool bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
@@ -142,7 +146,8 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     public void APackagesOwnLicenseFileIsQuotedInsteadOfATemplate()
     {
         string folder = AddPackage("Native.Lib", "2.0.0", "<license type=\"file\">LICENSE</license>");
-        File.WriteAllText(Path.Combine(folder, "LICENSE"), "Copyright 2018 The Native Authors.\nBSD license text, verbatim.");
+        File.WriteAllText(Path.Combine(folder, "LICENSE"),
+                          "Copyright 2018 The Native Authors.\nBSD license text, verbatim.");
         var r = Run();
         Assert.True(r.Exit == 0, r.Output);
         Assert.Contains("BSD license text, verbatim.", r.Notices);
@@ -167,20 +172,26 @@ public sealed class ThirdPartyNoticesTests : IDisposable
         // SkiaSharp's and HarfBuzzSharp's native packages carry the same 140 KB file.
         foreach (string id in new[] { "Skia.Natives", "HarfBuzz.Natives" })
         {
-            string folder = AddPackage(id, "1.0.0", Mit, copyright: "Copyright Microsoft", files: new[] { $"runtimes/win-x64/native/lib{id}.dll" });
-            File.WriteAllText(Path.Combine(folder, "THIRD-PARTY-NOTICES.txt"), "Skia: Copyright Google. BSD-3-Clause text.");
+            string folder = AddPackage(id, "1.0.0", Mit, copyright: "Copyright Microsoft",
+                                       files: new[] { $"runtimes/win-x64/native/lib{id}.dll" });
+            File.WriteAllText(Path.Combine(folder, "THIRD-PARTY-NOTICES.txt"),
+                              "Skia: Copyright Google. BSD-3-Clause text.");
         }
         var r = Run();
         Assert.True(r.Exit == 0, r.Output);
         Assert.Equal(1, Count(r.Notices, "Skia: Copyright Google. BSD-3-Clause text."));
-        Assert.Matches("Third-party notices carried by .*HarfBuzz\\.Natives 1\\.0\\.0.*Skia\\.Natives 1\\.0\\.0", r.Notices);
+        Assert.Matches("Third-party notices carried by .*HarfBuzz\\.Natives 1\\.0\\.0.*Skia\\.Natives 1\\.0\\.0",
+                       r.Notices);
     }
 
     [Fact]
     public void TheRuntimePackIsIncludedUnderItsPackageName()
     {
-        string folder = AddPackage("Microsoft.NETCore.App.Runtime.win-x64", "10.0.14", Mit, files: new[] { "runtimes/win-x64/lib/net10.0/System.Private.CoreLib.dll" }, type: "runtimepack");
-        File.WriteAllText(Path.Combine(folder, "LICENSE.TXT"), "The MIT License (MIT)\nCopyright (c) .NET Foundation and Contributors");
+        string folder = AddPackage("Microsoft.NETCore.App.Runtime.win-x64", "10.0.14", Mit,
+                                   files: new[] { "runtimes/win-x64/lib/net10.0/System.Private.CoreLib.dll" },
+                                   type: "runtimepack");
+        File.WriteAllText(Path.Combine(folder, "LICENSE.TXT"),
+                          "The MIT License (MIT)\nCopyright (c) .NET Foundation and Contributors");
         File.WriteAllText(Path.Combine(folder, "THIRD-PARTY-NOTICES.TXT"), ".NET Runtime uses third-party libraries.");
         var r = Run();
         Assert.True(r.Exit == 0, r.Output);
@@ -207,7 +218,8 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     [Fact]
     public void ALicenseWithNoFileAndNoTemplateIsAnErrorNotASummary()
     {
-        AddPackage("Odd.License", "1.0.0", "<license type=\"expression\">Apache-2.0</license>", copyright: "Copyright O");
+        AddPackage("Odd.License", "1.0.0", "<license type=\"expression\">Apache-2.0</license>",
+                   copyright: "Copyright O");
         var r = Run();
         Assert.True(r.Exit != 0, "an Apache-2.0 package without its license file was summarized:\n" + r.Notices);
         Assert.Contains("Odd.License 1.0.0", r.Output);
@@ -250,7 +262,8 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     [Fact]
     public void ProjectUrlsLoseTheirTrackingQueryStrings()
     {
-        AddPackage("Tracked", "1.0.0", Mit, copyright: "Copyright T", url: "https://example.org/?utm_source=nuget&amp;utm_medium=referral");
+        AddPackage("Tracked", "1.0.0", Mit, copyright: "Copyright T",
+                   url: "https://example.org/?utm_source=nuget&amp;utm_medium=referral");
         var r = Run();
         Assert.True(r.Exit == 0, r.Output);
         Assert.Contains("(https://example.org/)", r.Notices);

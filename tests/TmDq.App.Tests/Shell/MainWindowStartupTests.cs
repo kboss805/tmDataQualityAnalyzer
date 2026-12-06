@@ -41,8 +41,8 @@ public sealed class MainWindowStartupTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("tmDataQualityAnalyzer v" + VersionTests.HeaderVersion(), vm.Log.Entries[0].Text);
-        // The status bar under the log and the chart says the status (the first prompt), not the version: that is the log's
-        // first line and Help > About. The log and the chart reach the bar, and the bar the window's bottom.
+        // The status bar under the log and the chart says the status (the first prompt), not the version: that is the
+        // log's first line and Help > About. The log and the chart reach the bar, and the bar the window's bottom.
         Assert.Equal(vm.Status, window.FindControl<TextBlock>("StatusText")!.Text);
         Assert.Null(window.FindControl<TextBlock>("VersionLabel"));
         Rect bar = Frames.InWindow(window.StatusBar, window);
@@ -59,7 +59,8 @@ public sealed class MainWindowStartupTests
         // proof that the headless platform really renders there.
         MainWindow window = Show();
         Border log = window.FindControl<Border>("LogPanel")!;
-        Control text = window.FindControl<LogView>("Log")!.GetLogicalDescendants().OfType<SelectableTextBlock>().Single();
+        Control text = window.FindControl<LogView>("Log")!.GetLogicalDescendants().OfType<SelectableTextBlock>()
+                             .Single();
         var chart = (PlotChart)window.FindControl<PlotView>("PlotView")!.Chart;
         using ILockedFramebuffer fb = Frames.Capture(window).Lock();
         Rect panel = Frames.InWindow(log, window), t = Frames.InWindow(text, window);
@@ -72,7 +73,8 @@ public sealed class MainWindowStartupTests
         int inEmpty = Frames.CountDifferent(fb, cell, Frames.Pixel(fb, (int)cell.Center.X, (int)cell.Center.Y));
 
         // "hh:mm:ss  tmDataQualityAnalyzer v3.1.0" in the default font covers well over a hundred pixels.
-        Assert.True(inFirstLine > 100, $"only {inFirstLine} pixels of the log's first line differ from its background");
+        Assert.True(inFirstLine > 100,
+                    $"only {inFirstLine} pixels of the log's first line differ from its background");
         Assert.Equal(0, inEmpty);
         window.Close();
     }
@@ -96,8 +98,10 @@ public sealed class MainWindowStartupTests
     [InlineData(1920, 1032, 1.25, 1536, 825)]   // 1080p at 125 %: the whole working area, no more
     [InlineData(1366, 728, 1.0, 1366, 728)]     // a small laptop screen
     [InlineData(0, 0, 1.0, 1920, 1080)]         // no working area reported: the default
-    public void TheDefaultSizeFitsTheScreensWorkingArea(int width, int height, double scaling, double expectWidth, double expectHeight)
+    public void TheDefaultSizeFitsTheScreensWorkingArea(int width, int height, double scaling, double expectWidth,
+                                                        double expectHeight)
     {
-        Assert.Equal(new Size(expectWidth, expectHeight), MainWindow.FitDefaultSize(new PixelRect(0, 0, width, height), scaling));
+        Assert.Equal(new Size(expectWidth, expectHeight),
+                     MainWindow.FitDefaultSize(new PixelRect(0, 0, width, height), scaling));
     }
 }

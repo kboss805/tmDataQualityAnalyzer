@@ -12,5 +12,6 @@ public sealed class PlotViewImageExporter : IPlotImageExporter
 
     public PlotViewImageExporter(PlotView view) => _view = view;
 
-    public Task<(string Path, ImageFormat Format)?> ExportAsync(string path) => PlotImageExport.ExportAsync(_view, path);
+    public Task<(string Path, ImageFormat Format)?> ExportAsync(string path) =>
+        PlotImageExport.ExportAsync(_view, path);
 }

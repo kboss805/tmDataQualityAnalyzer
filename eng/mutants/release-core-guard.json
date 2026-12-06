@@ -54,8 +54,8 @@
     {
       "id": "R7",
       "file": "eng/check_release_core.ps1",
-      "old": "-or ($Dll -and $PSBoundParameters.ContainsKey('Imports'))",
-      "new": "-or $false",
+      "old": "-or\n    ($Dll -and $PSBoundParameters.ContainsKey('Imports'))",
+      "new": "-or\n    $false",
       "expect": "caught",
       "note": "both a DLL and a list are accepted, and one of them is silently ignored"
     },

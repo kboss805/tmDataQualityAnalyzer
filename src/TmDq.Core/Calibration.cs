@@ -94,7 +94,10 @@ public sealed record CalibrationChannel(
     bool Saturated,
     int SweepLevels)
 {
-    /// <summary>The profile to hand to a run (<see cref="StreamConfig.Calibration"/>), which ignores it unless <see cref="Valid"/>.</summary>
+    /// <summary>
+    /// The profile to hand to a run (<see cref="StreamConfig.Calibration"/>), which ignores it unless
+    /// <see cref="Valid"/>.
+    /// </summary>
     public CalibrationProfile ToProfile() => new(WordIndex, Valid, Points);
 }
 
@@ -108,14 +111,17 @@ public sealed record CalibrationResult(
     IReadOnlyList<CalibrationChannel> Channels)
 {
     /// <summary>The usable profiles, ready to pass to a run.</summary>
-    public IReadOnlyList<CalibrationProfile> Profiles() => Channels.Where(c => c.Valid).Select(c => c.ToProfile()).ToArray();
+    public IReadOnlyList<CalibrationProfile> Profiles() =>
+        Channels.Where(c => c.Valid).Select(c => c.ToProfile()).ToArray();
 }
 
 /// <summary>Reading the step-config files the calibration is paired against.</summary>
 public static unsafe class StepFile
 {
     /// <summary>The expected steps of an `[[Step]]` step-config file, in file order.</summary>
-    /// <exception cref="TmdqException">The file cannot be read or holds no step (<see cref="Status.Prepare"/>), with the parser's reason.</exception>
+    /// <exception cref="TmdqException">
+    /// The file cannot be read or holds no step (<see cref="Status.Prepare"/>), with the parser's reason.
+    /// </exception>
     public static IReadOnlyList<double> Parse(string path)
     {
         Library.RequireLoaded();
@@ -144,7 +150,8 @@ public static unsafe class StepFile
         using var arena = new Arena();
         IntPtr root = (IntPtr)arena.Utf8(appRoot);
         IntPtr wanted = (IntPtr)arena.Utf8(preferred);
-        return Text.Snprintf((buffer, capacity) => Native.tmdq_step_config_initial_path((byte*)root, (byte*)wanted, (byte*)buffer, capacity));
+        return Text.Snprintf((buffer, capacity) =>
+            Native.tmdq_step_config_initial_path((byte*)root, (byte*)wanted, (byte*)buffer, capacity));
     }
 }
 

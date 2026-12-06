@@ -128,8 +128,8 @@
     {
       "id": "K16",
       "file": "src/TmDq.App/Models/Logging/CrashReporter.cs",
-      "old": "return frames.Length == 0 ? \"\" :",
-      "new": "return false ? \"\" :",
+      "old": "return frames.Length == 0\n            ? \"\"\n            :",
+      "new": "return false\n            ? \"\"\n            :",
       "expect": "caught",
       "note": "an object that is not an exception still gets an offsets heading with nothing under it"
     },
@@ -168,7 +168,7 @@
     {
       "id": "A1",
       "file": "src/TmDq.App/App.axaml.cs",
-      "old": "        (crash ?? CrashHandling.Current)?.AttachLog(() => vm.Log.PlainText);   // what the user was doing, in a crash report\n",
+      "old": "        // What the user was doing, in a crash report.\n        (crash ?? CrashHandling.Current)?.AttachLog(() => vm.Log.PlainText);\n",
       "new": "",
       "args": [
         "-class",

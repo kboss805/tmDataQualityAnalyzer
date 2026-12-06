@@ -14,8 +14,8 @@ public static class PlotTemplates
     /// <summary>
     /// A template captured from <paramref name="source"/>, as v2.x captured it: this
     /// application's version, the recording's name up to its first dot, the time channel's place and the byte order,
-    /// every row, and for each row the name and color of every series it gave (of that recording, on its channel), with the
-    /// name its receiver was given, where it was given one.
+    /// every row, and for each row the name and color of every series it gave (of that recording, on its channel),
+    /// with the name its receiver was given, where it was given one.
     /// </summary>
     public static ProcessingTemplate Build(ProcessedSource source, PlotViewModel plot) => new(
         AppInfo.Version,
@@ -25,14 +25,15 @@ public static class PlotTemplates
         source.Rows.Select(row => new TemplateEntry(
             row,
             plot.Series.Where(s => s.StreamId == (source.SourceId, row.PcmChannelId))
-                .Select(s => new SeriesAppearance(s.Metric, s.ReceiverIndex, s.ChannelIndex, s.Name, s.Color, s.ReceiverName))
+                .Select(s => new SeriesAppearance(s.Metric, s.ReceiverIndex, s.ChannelIndex, s.Name, s.Color,
+                                                  s.ReceiverName))
                 .ToList())).ToList());
 
     /// <summary>
     /// Puts <paramref name="template"/>'s names and colors back on <paramref name="sourceId"/>'s series, as v2.x
     /// put them back: each look goes to the first series of that recording with its channel, metric,
-    /// receiver and channel index, and a receiver's name to that series' receiver (a look without one leaves the receiver as it
-    /// is); then one refresh.
+    /// receiver and channel index, and a receiver's name to that series' receiver (a look without one leaves the
+    /// receiver as it is); then one refresh.
     /// </summary>
     public static void ApplyAppearance(ProcessingTemplate template, int sourceId, PlotViewModel plot)
     {
@@ -40,12 +41,14 @@ public static class PlotTemplates
             foreach (SeriesAppearance look in entry.Appearance)
             {
                 PlotSeries? s = plot.Series.FirstOrDefault(x => x.StreamId == (sourceId, entry.Config.PcmChannelId) &&
-                                                                x.Metric == look.Metric && x.ReceiverIndex == look.ReceiverIndex &&
+                                                                x.Metric == look.Metric &&
+                                                                x.ReceiverIndex == look.ReceiverIndex &&
                                                                 x.ChannelIndex == look.ChannelIndex);
                 if (s is null) continue;
                 plot.RenameSeries(s.Id, look.Name);
                 plot.RecolorSeries(s.Id, look.Color);
-                if (look.ReceiverName is { } receiver) plot.RenameReceiver(sourceId, s.StreamOrder, s.ReceiverIndex, receiver);
+                if (look.ReceiverName is { } receiver)
+                    plot.RenameReceiver(sourceId, s.StreamOrder, s.ReceiverIndex, receiver);
             }
         plot.CommitAppearance();
     }

@@ -61,7 +61,8 @@ internal static unsafe partial class Native
     // --- runs
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_run_start(RunRequestNative* request, CallbacksNative* callbacks, out RunHandle run);
+    internal static partial int tmdq_run_start(
+        RunRequestNative* request, CallbacksNative* callbacks, out RunHandle run);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -85,7 +86,8 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_stream_result_channel(StreamResultHandle result, int index, ChannelSeriesNative* series);
+    internal static partial int tmdq_stream_result_channel(
+        StreamResultHandle result, int index, ChannelSeriesNative* series);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -110,11 +112,13 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_step_config_initial_path(byte* appRootUtf8, byte* preferredUtf8, byte* buffer, int capacity);
+    internal static partial int tmdq_step_config_initial_path(
+        byte* appRootUtf8, byte* preferredUtf8, byte* buffer, int capacity);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_calibration_start(CalibrationRequestNative* request, CallbacksNative* callbacks, out CalibrationRunHandle calibration);
+    internal static partial int tmdq_calibration_start(
+        CalibrationRequestNative* request, CallbacksNative* callbacks, out CalibrationRunHandle calibration);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -138,7 +142,8 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_calibration_channel_result(CalibrationRunHandle calibration, int index, CalibrationChannelNative* channel);
+    internal static partial int tmdq_calibration_channel_result(
+        CalibrationRunHandle calibration, int index, CalibrationChannelNative* channel);
 
     // --- the formats
     [LibraryImport(Dll)]
@@ -155,14 +160,17 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_frame_sync_file_write(byte* pathUtf8, byte* patternUtf8, byte* maskUtf8, int bitsPerFrame, int inverted, int randomized);
+    internal static partial int tmdq_frame_sync_file_write(
+        byte* pathUtf8, byte* patternUtf8, byte* maskUtf8, int bitsPerFrame, int inverted, int randomized);
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_receiver_params_read(byte* pathUtf8, ReceiverParamsNative* defaults, ReceiverParamsNative* result);
+    internal static partial int tmdq_receiver_params_read(
+        byte* pathUtf8, ReceiverParamsNative* defaults, ReceiverParamsNative* result);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_receiver_params_save(byte* pathUtf8, ReceiverParamsNative* parameters, byte* wordMapSourceUtf8, int numWordsInMinorFrame);
+    internal static partial int tmdq_receiver_params_save(
+        byte* pathUtf8, ReceiverParamsNative* parameters, byte* wordMapSourceUtf8, int numWordsInMinorFrame);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -170,7 +178,8 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_template_match(int* templateIds, int templateCount, int* fileIds, int fileCount, out IntPtr match);
+    internal static partial int tmdq_template_match(
+        int* templateIds, int templateCount, int* fileIds, int fileCount, out IntPtr match);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -203,16 +212,19 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_csv_write(byte* pathUtf8, CsvColumnNative** columns, int count, int baseDay, double baseTimeOffset);
+    internal static partial int tmdq_csv_write(
+        byte* pathUtf8, CsvColumnNative** columns, int count, int baseDay, double baseTimeOffset);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_clock_time_format(int baseDay, double baseTimeOffset, double elapsed, int includeMilliseconds, byte* buffer, int capacity);
+    internal static partial int tmdq_clock_time_format(
+        int baseDay, double baseTimeOffset, double elapsed, int includeMilliseconds, byte* buffer, int capacity);
 
     // --- series construction
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_stream_result_series(StreamResultHandle result, double baseAbsSeconds, out SeriesSetHandle set);
+    internal static partial int tmdq_stream_result_series(
+        StreamResultHandle result, double baseAbsSeconds, out SeriesSetHandle set);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -256,15 +268,18 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_time_base_overlaps(TimeBaseHandle timeBase, double newMinAbs, double newMaxAbs, double existingMaxElapsed, out int overlaps);
+    internal static partial int tmdq_time_base_overlaps(
+        TimeBaseHandle timeBase, double newMinAbs, double newMaxAbs, double existingMaxElapsed, out int overlaps);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_time_base_adopt(TimeBaseHandle timeBase, double firstAbsSeconds, int hasSeries, out double shift);
+    internal static partial int tmdq_time_base_adopt(
+        TimeBaseHandle timeBase, double firstAbsSeconds, int hasSeries, out double shift);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_time_base_advance(TimeBaseHandle timeBase, int hasEarliest, double earliestElapsed, out double shift);
+    internal static partial int tmdq_time_base_advance(
+        TimeBaseHandle timeBase, int hasEarliest, double earliestElapsed, out double shift);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -301,11 +316,13 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_chart_round_ticks(double lower, double upper, int count, double* ticks, int capacity);
+    internal static partial int tmdq_chart_round_ticks(
+        double lower, double upper, int count, double* ticks, int capacity);
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_chart_time_ticks(double lower, double upper, int count, double origin, double* ticks, int capacity);
+    internal static partial int tmdq_chart_time_ticks(
+        double lower, double upper, int count, double origin, double* ticks, int capacity);
 
     // --- a series' index (revision 3)
     [LibraryImport(Dll)]
@@ -322,5 +339,7 @@ internal static unsafe partial class Native
 
     [LibraryImport(Dll)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-    internal static partial int tmdq_chart_geometry_indexed(double* xs, double* ys, int count, int sortedX, SeriesIndexHandle index, ChartViewNative* view, out IntPtr geometry);
+    internal static partial int tmdq_chart_geometry_indexed(
+        double* xs, double* ys, int count, int sortedX, SeriesIndexHandle index, ChartViewNative* view,
+        out IntPtr geometry);
 }

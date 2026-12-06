@@ -51,7 +51,8 @@ public sealed class SoakTests
 
     public static IEnumerable<object[]> Runs()
     {
-        string[] only = (Environment.GetEnvironmentVariable("TMDQ_SOAK_ONLY") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+        string[] only = (Environment.GetEnvironmentVariable("TMDQ_SOAK_ONLY") ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries);
         return LoadRuns().Select(r => (string)r!["name"]!)
                          .Where(n => only.Length == 0 || only.Contains(n))
                          .Select(n => new object[] { n });
@@ -73,7 +74,10 @@ public sealed class SoakTests
         var view = new PlotView { Width = 1600, Height = 900 };
         var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight };
         var configurator = new SoakConfigurator(run);
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = configurator, ImageExporter = new PlotViewImageExporter(view), AppRoot = Repo.Root });
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            Configurator = configurator, ImageExporter = new PlotViewImageExporter(view), AppRoot = Repo.Root
+        });
         view.Plot = vm.Plot;
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -82,7 +86,8 @@ public sealed class SoakTests
         {
             if (run.ContainsKey("template"))
             {
-                ProcessingTemplate? template = vm.ReadTemplate(Path.Combine(Path.GetDirectoryName(ManifestPath)!, (string)run["template"]!));
+                ProcessingTemplate? template =
+                    vm.ReadTemplate(Path.Combine(Path.GetDirectoryName(ManifestPath)!, (string)run["template"]!));
                 Assert.NotNull(template);
                 string[] recordings = run["recordings"]!.AsArray().Select(r => Data((string)r!)).ToArray();
                 var clock = Stopwatch.StartNew();
@@ -110,12 +115,15 @@ public sealed class SoakTests
         foreach (string csv in Directory.GetFiles(dir, "*.csv").OrderBy(f => f, StringComparer.Ordinal))
         {
             byte[] bytes = File.ReadAllBytes(csv);
-            files[Path.GetFileName(csv)] = new JsonArray((long)bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+            files[Path.GetFileName(csv)] =
+                new JsonArray((long)bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }
         result["files"] = files;
         result["peakWorkingSetMb"] = Math.Round(Process.GetCurrentProcess().PeakWorkingSet64 / 1048576.0, 1);
-        result["log"] = new JsonArray(configurator.Log.Concat(vm.Log.Entries.Select(e => e.Level + " " + e.Text)).Select(l => (JsonNode)l!).ToArray());
-        File.WriteAllText(Path.Combine(dir, "result.json"), result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        result["log"] = new JsonArray(configurator.Log.Concat(vm.Log.Entries.Select(e => e.Level + " " + e.Text))
+                                                   .Select(l => (JsonNode)l!).ToArray());
+        File.WriteAllText(Path.Combine(dir, "result.json"),
+                          result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
         // What v2.14.2 wrote for this run, file by file.
         JsonObject? qt = run["qt"]?["files"]?.AsObject();
@@ -125,7 +133,8 @@ public sealed class SoakTests
         {
             JsonArray mine = files[file]!.AsArray();
             Assert.True(((long)expected![0]!, (string)expected[1]!) == ((long)mine[0]!, (string)mine[1]!),
-                        $"{name}/{file}: {(long)mine[0]!} bytes, SHA-256 {(string)mine[1]!}; the Qt application wrote {(long)expected[0]!} bytes, {(string)expected[1]!}");
+                        $"{name}/{file}: {(long)mine[0]!} bytes, SHA-256 {(string)mine[1]!}; " +
+                        $"the Qt application wrote {(long)expected[0]!} bytes, {(string)expected[1]!}");
         }
         if (outRoot is not { Length: > 0 }) Directory.Delete(dir, recursive: true);
     }
@@ -134,7 +143,9 @@ public sealed class SoakTests
     private static string Data(string relative)
     {
         string path = Path.Combine(Repo.Root, "tests", "data", relative);
-        Assert.True(File.Exists(path), $"the soak needs {path}, which is not on this machine (the full and local recordings are not committed)");
+        Assert.True(File.Exists(path),
+                    $"the soak needs {path}, which is not on this machine " +
+                    "(the full and local recordings are not committed)");
         return path;
     }
 
@@ -142,9 +153,9 @@ public sealed class SoakTests
 
     /// <summary>
     /// Configure Streams as the user would leave it for a run: the real dialog's view model over the recording, each
-    /// of the run's channels set up and checked as its setup dialog's OK leaves it (with Apply Calibration's calibration,
-    /// extracted by the real Extract Calibration view model, where the run has one), then Process. What it hands
-    /// back is what <see cref="DialogConfigurator"/> hands back.
+    /// of the run's channels set up and checked as its setup dialog's OK leaves it (with Apply Calibration's
+    /// calibration, extracted by the real Extract Calibration view model, where the run has one), then Process. What
+    /// it hands back is what <see cref="DialogConfigurator"/> hands back.
     /// </summary>
     private sealed class SoakConfigurator : IStreamConfigurator
     {
@@ -161,12 +172,16 @@ public sealed class SoakTests
 
         public async Task<StreamsChoice?> ConfigureAsync(string path, Ch10File file)
         {
-            var dialog = new ConfigureStreamsViewModel(path, file, null, null, Repo.Root) { LegacyChapter10 = !(bool)_run["swapBytes"]! };
+            var dialog = new ConfigureStreamsViewModel(path, file, null, null, Repo.Root)
+            {
+                LegacyChapter10 = !(bool)_run["swapBytes"]!
+            };
             foreach (JsonNode? node in _run["streams"]!.AsArray())
             {
                 JsonObject s = node!.AsObject();
                 StreamRowViewModel row = dialog.Rows.Single(r => r.Setup.PcmChannelId == (int)s["channel"]!);
-                StreamMode mode = (string)s["mode"]! == "snr" ? StreamMode.ReceiverChannelInfo : StreamMode.FrameSyncLock;
+                StreamMode mode = (string)s["mode"]! == "snr" ? StreamMode.ReceiverChannelInfo
+                                                              : StreamMode.FrameSyncLock;
                 string receiverParams = (string)s["receiverParams"]!;
                 StreamSetup setup = row.Setup with
                 {
@@ -206,12 +221,14 @@ public sealed class SoakTests
 
         /// <summary>Apply Calibration: the Extract Calibration dialog over the setup as it stands, its clips set, the
         /// calibration recording chosen, and OK keeping what it extracted.</summary>
-        private async Task<StreamSetup> CalibratedAsync(StreamSetup s, JsonObject cal, int timeChannelId, bool swapBytes)
+        private async Task<StreamSetup> CalibratedAsync(StreamSetup s, JsonObject cal, int timeChannelId,
+                                                        bool swapBytes)
         {
-            var calibrationBase = new CalibrationBase(timeChannelId, s.PcmChannelId, s.SyncPattern.Trim().ToUpperInvariant(),
-                                                      s.SyncMask.Trim().ToUpperInvariant(), s.BitsInMinorFrame, s.Randomized,
-                                                      s.Inverted, s.DataRateMbps, swapBytes, s.ReceiverParamsToml,
-                                                      s.NumReceivers, s.ReceiverChannels);
+            var calibrationBase = new CalibrationBase(timeChannelId, s.PcmChannelId,
+                                                      s.SyncPattern.Trim().ToUpperInvariant(),
+                                                      s.SyncMask.Trim().ToUpperInvariant(), s.BitsInMinorFrame,
+                                                      s.Randomized, s.Inverted, s.DataRateMbps, swapBytes,
+                                                      s.ReceiverParamsToml, s.NumReceivers, s.ReceiverChannels);
             var extract = new ExtractCalibrationViewModel(calibrationBase, Repo.Root, Settings((string)cal["steps"]!))
             {
                 ClipStart = (decimal)(double)cal["clipStart"]!,

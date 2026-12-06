@@ -91,7 +91,10 @@ foreach ($file in Get-ChildItem $listDir -Filter '*.json' | Sort-Object Name) {
             }
         }
     }
-    if ($why) { $hits += [pscustomobject]@{ Path = $file.FullName; Rel = $rel; Suite = $suite; Count = @($spec.mutants).Count; Why = $why } }
+    if ($why) {
+        $hits += [pscustomobject]@{ Path = $file.FullName; Rel = $rel; Suite = $suite;
+                                    Count = @($spec.mutants).Count; Why = $why }
+    }
 }
 
 if ($hits.Count -eq 0) {
@@ -100,7 +103,8 @@ if ($hits.Count -eq 0) {
 }
 
 $total = ($hits | Measure-Object -Property Count -Sum).Sum
-Write-Host "$($hits.Count) kept list(s), $total mutant(s), reached by the change against $Base ($(@($changed).Count) file(s)):"
+Write-Host `
+    "$($hits.Count) kept list(s), $total mutant(s), reached by the change against $Base ($(@($changed).Count) file(s)):"
 foreach ($h in $hits) { Write-Host ('  {0,-48} {1,-8} {2,4}  {3}' -f $h.Rel, $h.Suite, $h.Count, $h.Why) }
 
 if (-not $Run) {
@@ -113,7 +117,8 @@ $worst = 0
 foreach ($h in $hits) {
     Write-Host ''
     Write-Host "=== $($h.Rel) ===" -ForegroundColor Cyan
-    $mutateArgs = @('-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'mutate.ps1'), '-List', $h.Path, '-Parts', $Parts, '-Part', $Part)
+    $mutateArgs = @('-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'mutate.ps1'), '-List', $h.Path,
+                    '-Parts', $Parts, '-Part', $Part)
     & powershell @mutateArgs
     if ($LASTEXITCODE -ne 0 -and $worst -eq 0) { $worst = $LASTEXITCODE }
 }

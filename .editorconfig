@@ -11,6 +11,8 @@ indent_style = space
 indent_size = 4
 insert_final_newline = true
 trim_trailing_whitespace = true
+# Held in CI for the source, the tests, the scripts and the build files by RepoFilesTests (tests/TmDq.Core.Tests),
+# which names the few lines the formats cannot break.
 max_line_length = 120
 
 # The formats that were written with two spaces. The templates v2.x wrote, under tests/, are compared byte for byte
@@ -98,7 +100,8 @@ dotnet_diagnostic.CA5392.severity = none
 # C#: code style, set to how the code is already written
 # ---------------------------------------------------------------------------------------------------------------
 [*.cs]
-# One namespace a file, declared with a semicolon (audit C6): the whole tree is file-scoped, and a block one is a build error.
+# One namespace a file, declared with a semicolon (audit C6): the whole tree is file-scoped, and a block one is a
+# build error.
 csharp_style_namespace_declarations = file_scoped:warning
 
 # Unused usings are a warning (and, with warnings as errors, a build error).

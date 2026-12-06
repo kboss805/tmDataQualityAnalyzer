@@ -4,8 +4,9 @@ using System.Runtime.InteropServices;
 namespace TmDq.App.Platform;
 
 /// <summary>
-/// The operating system's own message box, for the one message that cannot wait for Avalonia: the application is closing
-/// on an unhandled exception, and its windows may be the thing that failed. Blocks until the user dismisses it.
+/// The operating system's own message box, for the one message that cannot wait for Avalonia: the application is
+/// closing on an unhandled exception, and its windows may be the thing that failed. Blocks until the user dismisses
+/// it.
 /// </summary>
 public static class NativeMessageBox
 {
@@ -18,5 +19,6 @@ public static class NativeMessageBox
 
     /// <summary>Shows <paramref name="text"/> under <paramref name="caption"/> and waits for OK.</summary>
     public static void Show(string caption, string text) =>
-        _ = MessageBox(IntPtr.Zero, text, caption, IconError | TopMost);   // OK is the only button: the answer says nothing
+        // OK is the only button: the answer says nothing.
+        _ = MessageBox(IntPtr.Zero, text, caption, IconError | TopMost);
 }

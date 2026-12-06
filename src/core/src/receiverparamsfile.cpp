@@ -107,7 +107,8 @@ bool saveReceiverParamsFile(const std::filesystem::path& path,
 std::filesystem::path defaultReceiverParamsFile(const std::string& appRoot)
 {
     return textfile::pathFromUtf8(appRoot + "/" + SettingsConstants::kSettingsDirName + "/" +
-                                  SettingsConstants::kReceiverParamsDirName + "/" + SettingsConstants::kDefaultTomlFilename);
+                                  SettingsConstants::kReceiverParamsDirName + "/" +
+                                  SettingsConstants::kDefaultTomlFilename);
 }
 
 bool resolveReceiverWordMap(FrameSetup& setup, const std::filesystem::path& explicitFile,

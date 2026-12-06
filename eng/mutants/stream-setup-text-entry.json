@@ -32,8 +32,8 @@
     {
       "id": "T3",
       "file": "src/TmDq.App/ViewModels/NumberText.cs",
-      "old": " && double.IsFinite(v) ? v : null;",
-      "new": " ? v : null;",
+      "old": "&& double.IsFinite(v)\n            ? v\n            : null;",
+      "new": "? v\n            : null;",
       "expect": "caught",
       "note": "NaN and Infinity are numbers"
     },
@@ -64,8 +64,8 @@
     {
       "id": "T7",
       "file": "src/TmDq.App/ViewModels/NumberText.cs",
-      "old": "        return double.Parse(fixedPoint, CultureInfo.InvariantCulture) == value ? fixedPoint : value.ToString(\"R\", CultureInfo.InvariantCulture);",
-      "new": "        return fixedPoint;",
+      "old": "return double.Parse(fixedPoint, CultureInfo.InvariantCulture) == value\n            ? fixedPoint\n            : value.ToString(\"R\", CultureInfo.InvariantCulture);",
+      "new": "return fixedPoint;",
       "expect": "caught",
       "note": "a number is shown to three decimals even when that changes it (0.0005 as 0.001)"
     },
@@ -96,8 +96,8 @@
     {
       "id": "T11",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "public string BitsPerFrameText { get => _bitsPerFrameText; set => Set(ref _bitsPerFrameText, value ?? string.Empty); }",
-      "new": "public string BitsPerFrameText { get => _bitsPerFrameText; set => Set(ref _bitsPerFrameText, value); }",
+      "old": "public string BitsPerFrameText\n    {\n        get => _bitsPerFrameText;\n        set => Set(ref _bitsPerFrameText, value ?? string.Empty);\n    }",
+      "new": "public string BitsPerFrameText\n    {\n        get => _bitsPerFrameText;\n        set => Set(ref _bitsPerFrameText, value);\n    }",
       "expect": "caught",
       "note": "a box that reports no text breaks the check"
     },
@@ -176,7 +176,7 @@
     {
       "id": "P2",
       "file": "src/TmDq.App/Views/Dialogs/PromptWindows.cs",
-      "old": "_decimals == 0 ? NumberText.ParseInteger(Field.Text ?? \"\") : NumberText.ParseNumber(Field.Text ?? \"\")",
+      "old": "_decimals == 0\n        ? NumberText.ParseInteger(Field.Text ?? \"\")\n        : NumberText.ParseNumber(Field.Text ?? \"\")",
       "new": "NumberText.ParseNumber(Field.Text ?? \"\")",
       "expect": "caught",
       "note": "a prompt with no decimals takes 12.5"
@@ -200,8 +200,8 @@
     {
       "id": "N2",
       "file": "src/TmDq.App/ViewModels/NumberText.cs",
-      "old": "        return decimal.Parse(fixedPoint, CultureInfo.InvariantCulture) == value ? fixedPoint : value.ToString(CultureInfo.InvariantCulture);",
-      "new": "        return fixedPoint;",
+      "old": "return decimal.Parse(fixedPoint, CultureInfo.InvariantCulture) == value\n            ? fixedPoint\n            : value.ToString(CultureInfo.InvariantCulture);",
+      "new": "return fixedPoint;",
       "expect": "caught",
       "note": "a clip of 0.25 is shown as 0.3"
     },

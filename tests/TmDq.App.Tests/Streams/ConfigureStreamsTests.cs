@@ -36,7 +36,8 @@ public sealed class ConfigureStreamsTests
     public void EveryPcmChannelIsARowAndNothingIsCheckedYet()
     {
         ConfigureStreamsViewModel vm = Dialog();
-        Assert.Equal(new[] { "CH-01 PRN 15 5M", "CH-02 PRN 15 20M", "CH-03 PRN 11 1M", "CH-04 PRN 11 5M" }, vm.Rows.Select(r => r.Label));
+        Assert.Equal(new[] { "CH-01 PRN 15 5M", "CH-02 PRN 15 20M", "CH-03 PRN 11 1M", "CH-04 PRN 11 5M" },
+                     vm.Rows.Select(r => r.Label));
         Assert.All(vm.Rows, r =>
         {
             Assert.False(r.Process);
@@ -94,7 +95,10 @@ public sealed class ConfigureStreamsTests
     [Fact]
     public async Task CancelingTheDialogChangesNothing()
     {
-        var dialogs = new FakeStreamDialogs { OnEdit = d => { d.DataRateText = "4"; d.CancelCommand.Execute(null); return Task.CompletedTask; } };
+        var dialogs = new FakeStreamDialogs
+        {
+            OnEdit = d => { d.DataRateText = "4"; d.CancelCommand.Execute(null); return Task.CompletedTask; }
+        };
         ConfigureStreamsViewModel vm = Dialog(dialogs);
         vm.Rows[0].Process = true;
         StreamSetup before = vm.Rows[0].Setup;
@@ -136,14 +140,18 @@ public sealed class ConfigureStreamsTests
     [Fact]
     public async Task ApplyToAllCopiesToTheOtherCheckedRowsOfTheMode()
     {
-        var dialogs = new FakeStreamDialogs { OnEdit = FakeStreamDialogs.Ok(d => { d.SyncPattern = "A345CA5C"; d.ApplyToAll = true; }) };
+        var dialogs = new FakeStreamDialogs
+        {
+            OnEdit = FakeStreamDialogs.Ok(d => { d.SyncPattern = "A345CA5C"; d.ApplyToAll = true; })
+        };
         ConfigureStreamsViewModel vm = Dialog(dialogs);
         vm.Rows[0].Process = true;
         vm.Rows[1].Process = true;
         vm.Rows[2].Process = true;
         vm.Rows[2].ModeIndex = 0;   // Receiver SNR: another mode
         await vm.Rows[0].ConfigureCommand.ExecuteAsync(null);
-        Assert.Equal(new[] { "A345CA5C", "A345CA5C", "334AABBF", "334AABBF" }, vm.Rows.Select(r => r.Setup.SyncPattern));
+        Assert.Equal(new[] { "A345CA5C", "A345CA5C", "334AABBF", "334AABBF" },
+                     vm.Rows.Select(r => r.Setup.SyncPattern));
         Assert.Equal(new[] { true, true, false, false }, vm.Rows.Select(r => r.IsReady));
     }
 
@@ -222,7 +230,8 @@ public sealed class ConfigureStreamsTests
             await c.Rows[2].ConfigureCommand.ExecuteAsync(null);
             c.ProcessCommand.Execute(null);
         };
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = new DialogConfigurator(dialogs, files, Repo.Root) });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { Configurator = new DialogConfigurator(dialogs, files, Repo.Root) });
         await vm.LoadAsync(Prn);
 
         IReadOnlyList<PlotSeries> locks = PlotFixtures.Locks(vm);
@@ -238,7 +247,8 @@ public sealed class ConfigureStreamsTests
     public async Task CancelingConfigureStreamsKeepsTheLastResult()
     {
         var dialogs = new FakeStreamDialogs();
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
         dialogs.OnConfigure = async c =>
         {
             c.Rows[0].Process = true;
@@ -253,7 +263,8 @@ public sealed class ConfigureStreamsTests
         dialogs.OnConfigure = c => { c.CancelCommand.Execute(null); return Task.CompletedTask; };
         await vm.LoadAsync(Prn);
         Assert.Same(shown, Startup.FirstLockSeries(vm.Plot));
-        Assert.Equal(("Canceled. prn_testfile, sample.ch10 was not processed.", LogLevel.Info), (vm.Status, vm.StatusLevel));
+        Assert.Equal(("Canceled. prn_testfile, sample.ch10 was not processed.", LogLevel.Info),
+                     (vm.Status, vm.StatusLevel));
         Assert.False(vm.IsBusy);
         Assert.Equal(2, dialogs.ConfigureCalls);
     }
@@ -270,7 +281,8 @@ public sealed class ConfigureStreamsTests
             await c.Rows[0].ConfigureCommand.ExecuteAsync(null);
             c.ProcessCommand.Execute(null);
         };
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
         await vm.LoadAsync(Repo.Recording("step_cal, example.ch10"));
         Assert.Empty(PlotFixtures.Locks(vm));
         Assert.Equal("Finished processing step_cal, example.ch10: 1 stream.", vm.Status);
@@ -289,11 +301,15 @@ public sealed class ConfigureStreamsTests
             await c.Rows[3].ConfigureCommand.ExecuteAsync(null);
             c.ProcessCommand.Execute(null);
         };
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
         await vm.LoadAsync(Prn);
         Assert.Equal(new[] { 13 }, PlotFixtures.Locks(vm).Select(s => s.StreamOrder));
         // The bar says how many were not processed and where to look; the log says which, and why.
-        Assert.Equal(("Finished processing prn_testfile, sample.ch10: 1 stream, 1 not processed. See the log.", LogLevel.Warning), (vm.Status, vm.StatusLevel));
+        Assert.Equal(
+            ("Finished processing prn_testfile, sample.ch10: 1 stream, 1 not processed. See the log.",
+             LogLevel.Warning),
+            (vm.Status, vm.StatusLevel));
         Assert.Contains(vm.Log.Entries, e => e.Text.Contains("CH-04", StringComparison.Ordinal));
     }
 
@@ -304,7 +320,8 @@ public sealed class ConfigureStreamsTests
         string copy = Recordings.WriteTwoTimeChannels(TempFiles.NewPath("app-twotime", ".ch10"));
         try
         {
-            var vm = new ConfigureStreamsViewModel(copy, StreamsRun.Open(copy), new FakeStreamDialogs(), null, Repo.Root);
+            var vm = new ConfigureStreamsViewModel(copy, StreamsRun.Open(copy), new FakeStreamDialogs(), null,
+                                                   Repo.Root);
             Assert.Equal(new[] { "1 - IRIG-B", "16 - CH-04 PRN 11 5M" }, vm.TimeChannelItems);
             Assert.Equal(3, vm.Rows.Count);
             Assert.Equal((0, 1), (vm.TimeChannelIndex, vm.TimeChannelId));   // the core's default: the first
@@ -341,14 +358,18 @@ public sealed class ConfigureStreamsTests
         var snr = new StreamSummary(1, "B", 1, 3);
         // A sentence: that it finished and how many streams; the numbers of each stream are on the plot and in the log.
         Assert.Equal("Finished processing f.ch10: 1 stream.",
-                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(new[] { lockStream }, Array.Empty<StreamResult>(), Array.Empty<string>())));
+                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(
+                         new[] { lockStream }, Array.Empty<StreamResult>(), Array.Empty<string>())));
         Assert.Equal("Finished processing f.ch10: 2 streams.",
-                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(new[] { lockStream, snr }, Array.Empty<StreamResult>(), Array.Empty<string>())));
+                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(
+                         new[] { lockStream, snr }, Array.Empty<StreamResult>(), Array.Empty<string>())));
         // What was not processed is counted, and the reasons are in the log, not here.
         Assert.Equal("Finished processing f.ch10: 2 streams, 1 not processed. See the log.",
-                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(new[] { lockStream, snr }, Array.Empty<StreamResult>(), new[] { "B: no sync." })));
+                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(
+                         new[] { lockStream, snr }, Array.Empty<StreamResult>(), new[] { "B: no sync." })));
         Assert.Equal("Finished processing f.ch10: 1 stream, 2 not processed. See the log.",
-                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(new[] { lockStream }, Array.Empty<StreamResult>(), new[] { "B: no sync.", "C: no sync." })));
+                     MainWindowViewModel.Describe("f.ch10", new RunOutcome(
+                         new[] { lockStream }, Array.Empty<StreamResult>(), new[] { "B: no sync.", "C: no sync." })));
     }
 
     [Fact]

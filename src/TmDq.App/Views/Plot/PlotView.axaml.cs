@@ -14,10 +14,11 @@ namespace TmDq.App.Views.Plot;
 
 /// <summary>
 /// The plot window's whole content (plan step 4.4), less the drawing (4.3b's
-/// <see cref="PlotChart"/>) and export (4.5): the chart, with nothing around it (US4.1), and over it the chip bar at the
-/// top left and the legends, Framesync Series at the top left and SNR Series at the top right, of the plot area. Every control is in the right-click menu or on a chip, and the most used
-/// have single keys: all of them declared in the AXAML and bound to the plot's <see cref="PlotCommands"/>, which this
-/// view makes for its plot with its <see cref="Prompts"/>.
+/// <see cref="PlotChart"/>) and export (4.5): the chart, with nothing around it (US4.1), and over it the chip bar at
+/// the top left and the legends, Framesync Series at the top left and SNR Series at the top right, of the plot area.
+/// Every control is in the right-click menu or on a chip, and the most used have single keys: all of them declared in
+/// the AXAML and bound to the plot's <see cref="PlotCommands"/>, which this view makes for its plot with its
+/// <see cref="Prompts"/>.
 /// </summary>
 public sealed partial class PlotView : UserControl
 {
@@ -60,7 +61,8 @@ public sealed partial class PlotView : UserControl
         foreach (KeyBinding binding in Root.KeyBindings)
         {
             if (binding.Gesture is not { } gesture || !gesture.Matches(e)) continue;
-            if (binding.Command is { } command && IsStep(commands, command) && command.CanExecute(binding.CommandParameter))
+            if (binding.Command is { } command && IsStep(commands, command) &&
+                command.CanExecute(binding.CommandParameter))
             {
                 Chart.Moving();
                 _steppingKey = e.Key;
@@ -139,8 +141,9 @@ public sealed partial class PlotView : UserControl
 
     private void OnSeriesChanged(object? sender, EventArgs e) => ShowLegend();
 
-    /// <summary>The legends for the plot as it is now: its Receiver SNR series in the SNR legend, the rest in the Framesync one.
-    /// A legend with nothing to list is not drawn, and the user's choice to hide the legend hides both.</summary>
+    /// <summary>The legends for the plot as it is now: its Receiver SNR series in the SNR legend, the rest in the
+    /// Framesync one. A legend with nothing to list is not drawn, and the user's choice to hide the legend hides
+    /// both.</summary>
     private void ShowLegend()
     {
         PlotViewModel? vm = Plot;
@@ -148,7 +151,9 @@ public sealed partial class PlotView : UserControl
         Size host = Overlay.Bounds.Size;
         IReadOnlyList<LegendEntry> all = hasData ? vm!.LegendEntries() : Array.Empty<LegendEntry>();
         bool wanted = vm?.LegendVisible ?? true;
-        FrameSyncLegend.Show(all.Where(e => !e.IsSnr).ToList(), wanted, host, Chart.LegendLeftEdge(host), Chart.LegendTop(host));
-        SnrLegend.Show(all.Where(e => e.IsSnr).ToList(), wanted, host, Chart.LegendRightEdge(host), Chart.LegendTop(host));
+        FrameSyncLegend.Show(all.Where(e => !e.IsSnr).ToList(), wanted, host, Chart.LegendLeftEdge(host),
+                             Chart.LegendTop(host));
+        SnrLegend.Show(all.Where(e => e.IsSnr).ToList(), wanted, host, Chart.LegendRightEdge(host),
+                       Chart.LegendTop(host));
     }
 }

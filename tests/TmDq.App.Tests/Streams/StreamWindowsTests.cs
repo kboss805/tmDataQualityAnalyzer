@@ -38,7 +38,11 @@ public sealed class StreamWindowsTests
         new(Prn, StreamsRun.Open(Prn), dialogs ?? new FakeStreamDialogs(), new FakeFilePicker(), Repo.Root);
 
     private static StreamSetup Row(StreamMode mode) =>
-        new() { PcmChannelId = 13, Label = "CH-01 PRN 15 5M", Mode = mode, SettingsMode = mode, Process = true, TmatsDataRateMbps = 5 };
+        new()
+        {
+            PcmChannelId = 13, Label = "CH-01 PRN 15 5M", Mode = mode, SettingsMode = mode, Process = true,
+            TmatsDataRateMbps = 5
+        };
 
     private static List<Grid> RowGrids(Window w) =>
         w.FindControl<ItemsControl>("Rows")!.GetVisualDescendants().OfType<Grid>()
@@ -87,7 +91,8 @@ public sealed class StreamWindowsTests
         Assert.Equal(line, Center(Label("Legacy Chapter 10")), 0.5);
         Assert.Equal(line, Center(legacy), 0.5);
         Assert.Equal(time.Bounds.Height, legacy.Bounds.Height, 0.5);   // no taller than the box: the row is one line
-        Assert.True(InWindow(Label("Legacy Chapter 10"), w).Right <= InWindow(legacy, w).X, "the label is beside the switch, not over it");
+        Assert.True(InWindow(Label("Legacy Chapter 10"), w).Right <= InWindow(legacy, w).X,
+                    "the label is beside the switch, not over it");
 
         // Legacy Chapter 10 is docked to the right edge, in line with the stream list's last column, and well clear of
         // the time channel's box.
@@ -147,13 +152,15 @@ public sealed class StreamWindowsTests
             {
                 app.ApplyTheme(dark);
                 var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
-                TextBlock[] headers = w.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("header")).ToArray();
+                TextBlock[] headers = w.GetVisualDescendants().OfType<TextBlock>()
+                                       .Where(t => t.Classes.Contains("header")).ToArray();
                 Assert.Equal(new[] { "Process", "Channel", "Mode", "Configure", "Ready" }, headers.Select(h => h.Text));
                 Assert.All(headers, h =>
                 {
                     Color c = Assert.IsAssignableFrom<ISolidColorBrush>(h.Foreground).Color;
                     double luminance = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
-                    Assert.True(dark ? luminance > 0.6 : luminance < 0.4, $"'{h.Text}' is {c} in the {(dark ? "dark" : "light")} theme");
+                    Assert.True(dark ? luminance > 0.6 : luminance < 0.4,
+                                $"'{h.Text}' is {c} in the {(dark ? "dark" : "light")} theme");
                 });
                 w.Close();
             }
@@ -217,7 +224,8 @@ public sealed class StreamWindowsTests
     public async Task EachRowsReadyMarkIsInTheStatusColorOfItsState()
     {
         // Light theme: Fluent's success (ready), critical (blocks processing) and neutral (the rest).
-        ConfigureStreamsViewModel vm = Configure(new FakeStreamDialogs { OnEdit = FakeStreamDialogs.Ok(d => d.DataRateText = "4") });
+        ConfigureStreamsViewModel vm = Configure(
+            new FakeStreamDialogs { OnEdit = FakeStreamDialogs.Ok(d => d.DataRateText = "4") });
         vm.Rows[0].Process = true;
         await vm.Rows[0].ConfigureCommand.ExecuteAsync(null);   // configured: ready
         vm.Rows[1].Process = true;                              // selected, not configured: blocks
@@ -232,15 +240,16 @@ public sealed class StreamWindowsTests
             seen.Add((mark.Text!, expected));
         }
         // The three states are all on show, so the mapping is held for each.
-        Assert.Equal(new[] { "#0F7B0F", "#72000000", "#C42B1C" }, seen.Select(x => x.Item2).Distinct().OrderBy(x => x, StringComparer.Ordinal));
+        Assert.Equal(new[] { "#0F7B0F", "#72000000", "#C42B1C" },
+                     seen.Select(x => x.Item2).Distinct().OrderBy(x => x, StringComparer.Ordinal));
         w.Close();
     }
 
     [AvaloniaFact]
     public void TheOnOffSettingsAreSwitchesAndTheChoicesAreBoxes()
     {
-        // Fluent's toggle switch is for a setting that is on or off (Derandomize, Invert Data, Legacy Chapter 10); a box is
-        // for choosing among several (a stream to process, Apply to all, All).
+        // Fluent's toggle switch is for a setting that is on or off (Derandomize, Invert Data, Legacy Chapter 10); a
+        // box is for choosing among several (a stream to process, Apply to all, All).
         var vm = new StreamSetupViewModel(Row(StreamMode.FrameSyncLock), new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
         var derandomize = w.FindControl<ToggleSwitch>("Derandomize")!;
@@ -286,7 +295,10 @@ public sealed class StreamWindowsTests
         // The user's decision of 2026-11-21: no up/down arrows in either stream-setup dialog, only validation.
         foreach (StreamMode mode in new[] { StreamMode.FrameSyncLock, StreamMode.ReceiverChannelInfo })
         {
-            var w = Shown(new StreamSetupWindow { DataContext = new StreamSetupViewModel(Row(mode), new FakeFilePicker(), null, null) });
+            var w = Shown(new StreamSetupWindow
+            {
+                DataContext = new StreamSetupViewModel(Row(mode), new FakeFilePicker(), null, null)
+            });
             Assert.Empty(w.GetVisualDescendants().OfType<NumericUpDown>());
             Assert.Empty(w.GetVisualDescendants().OfType<ButtonSpinner>());
             Assert.Empty(w.GetVisualDescendants().OfType<RepeatButton>());
@@ -342,19 +354,25 @@ public sealed class StreamWindowsTests
     {
         var vm = new StreamSetupViewModel(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
-        foreach ((string name, string typed) in new[] { ("BitsPerFrame", "800"), ("DataRate", "0.8"), ("Scale", "12.5"), ("NumReceivers", "4"), ("ReceiverChannels", "5") })
+        foreach ((string name, string typed) in new[]
+                 {
+                     ("BitsPerFrame", "800"), ("DataRate", "0.8"), ("Scale", "12.5"), ("NumReceivers", "4"),
+                     ("ReceiverChannels", "5")
+                 })
             w.FindControl<TextBox>(name)!.Text = typed;
         Dispatcher.UIThread.RunJobs();
         StreamSetup s = vm.ToSetup();
-        Assert.Equal((800, 0.8, 12.5, 4, 5), (s.BitsInMinorFrame, s.DataRateMbps, s.ScaleDdBPerV, s.NumReceivers, s.ReceiverChannels));
+        Assert.Equal((800, 0.8, 12.5, 4, 5),
+                     (s.BitsInMinorFrame, s.DataRateMbps, s.ScaleDdBPerV, s.NumReceivers, s.ReceiverChannels));
         w.Close();
     }
 
     [AvaloniaFact]
     public void TheReceiverSnrDialogShowsTheReceiverSettingsLaidOut()
     {
-        var vm = new StreamSetupViewModel(Row(StreamMode.ReceiverChannelInfo) with { PolarityIndex = 1, SlopeIndex = 2 },
-                                          new FakeFilePicker(), null, null);
+        var vm = new StreamSetupViewModel(
+            Row(StreamMode.ReceiverChannelInfo) with { PolarityIndex = 1, SlopeIndex = 2 },
+            new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
         Control group = w.FindControl<Control>("ReceiverGroup")!;
         Assert.True(group.IsVisible);
@@ -365,10 +383,14 @@ public sealed class StreamWindowsTests
         Assert.Equal("16", w.FindControl<TextBox>("NumReceivers")!.Text);
         Assert.Equal("3", w.FindControl<TextBox>("ReceiverChannels")!.Text);
         // Everything fits in the window the content sized.
-        foreach (string name in new[] { "SyncPattern", "LoadFrameSync", "SaveReceiverParams", "OkButton", "CancelButton" })
+        foreach (string name in new[]
+                 {
+                     "SyncPattern", "LoadFrameSync", "SaveReceiverParams", "OkButton", "CancelButton"
+                 })
         {
             Rect r = Frames.InWindow(w.FindControl<Control>(name)!, w);
-            Assert.True(r.Right <= w.ClientSize.Width + 0.5 && r.Bottom <= w.ClientSize.Height + 0.5, $"{name} {r} in {w.ClientSize}");
+            Assert.True(r.Right <= w.ClientSize.Width + 0.5 && r.Bottom <= w.ClientSize.Height + 0.5,
+                        $"{name} {r} in {w.ClientSize}");
         }
         w.Close();
     }
@@ -385,7 +407,8 @@ public sealed class StreamWindowsTests
         TextBlock problems = w.FindControl<TextBlock>("Problems")!;
         Assert.True(problems.IsVisible);
         Assert.Equal(StreamRules.PatternRequired, problems.Text);
-        Assert.Equal(Color.Parse("#C42B1C"), ((ISolidColorBrush)problems.Foreground!).Color);   // Fluent's critical, light
+        // Fluent's critical, light
+        Assert.Equal(Color.Parse("#C42B1C"), ((ISolidColorBrush)problems.Foreground!).Color);
         Assert.False(w.FindControl<Button>("OkButton")!.IsEffectivelyEnabled);
 
         sync.Text = "FE6B2840";

@@ -1,6 +1,7 @@
-// The naming rules of a receiver parameter, "<channel>_RCVR<N>": the prefix for a channel position, the name made from a
-// channel and a receiver, and the number and the channel part read back from a name (ported in plan step 2.4 with the
-// FrameSetup suite they came out of; the series builder and the CSV column schema read names with the same rules).
+// The naming rules of a receiver parameter, "<channel>_RCVR<N>": the prefix for a channel position, the name made from
+// a channel and a receiver, and the number and the channel part read back from a name (ported in plan step 2.4 with
+// the FrameSetup suite they came out of; the series builder and the CSV column schema read names with the same
+// rules).
 
 #include <string>
 

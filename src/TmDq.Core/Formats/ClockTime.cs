@@ -12,6 +12,7 @@ public static unsafe class ClockTime
     {
         Library.RequireLoaded();
         return Text.Snprintf((buffer, capacity) =>
-            Native.tmdq_clock_time_format(baseDay, baseTimeOffset, elapsed, includeMilliseconds ? 1 : 0, (byte*)buffer, capacity));
+            Native.tmdq_clock_time_format(baseDay, baseTimeOffset, elapsed, includeMilliseconds ? 1 : 0,
+                                          (byte*)buffer, capacity));
     }
 }

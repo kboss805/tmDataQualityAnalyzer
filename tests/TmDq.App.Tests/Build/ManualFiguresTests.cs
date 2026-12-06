@@ -50,7 +50,9 @@ public sealed class ManualFiguresTests : IDisposable
 {
     public const string OutputVariable = "TMDQ_MANUAL_FIGURES";
 
-    /// <summary>Written beside the figures when they are kept: the version of the application that rendered them.</summary>
+    /// <summary>
+    /// Written beside the figures when they are kept: the version of the application that rendered them.
+    /// </summary>
     public const string RenderedVersionFile = "rendered-version.txt";
 
     private readonly string _out;
@@ -63,8 +65,8 @@ public sealed class ManualFiguresTests : IDisposable
         _keep = !string.IsNullOrEmpty(folder);
         _out = _keep ? folder! : TempFiles.NewPath("figures");
         Directory.CreateDirectory(_out);
-        // Four figures show the log, whose first line names the version: the figures say which version rendered them, and
-        // eng\check_release_consistency.ps1 refuses a release whose figures were rendered by another one.
+        // Four figures show the log, whose first line names the version: the figures say which version rendered them,
+        // and eng\check_release_consistency.ps1 refuses a release whose figures were rendered by another one.
         if (_keep) File.WriteAllText(Path.Combine(_out, RenderedVersionFile), AppInfo.Version + "\n");
         Directory.CreateDirectory(_scratch);
         NativeCore.EnsureLoaded();
@@ -81,9 +83,9 @@ public sealed class ManualFiguresTests : IDisposable
         TempFiles.TryDeleteDirectory(_scratch);
     }
 
-    /// <summary>The calibration walkthrough shows the step file as text, not as a picture of an editor: what it shows must
-    /// be lines of the file the application ships (<c>settings\rcvr_cals\TRC.toml</c>), in its order, so the manual cannot
-    /// describe a file that is not there.</summary>
+    /// <summary>The calibration walkthrough shows the step file as text, not as a picture of an editor: what it shows
+    /// must be lines of the file the application ships (<c>settings\rcvr_cals\TRC.toml</c>), in its order, so the
+    /// manual cannot describe a file that is not there.</summary>
     [Fact]
     public void TheStepFileTheWalkthroughShowsIsLinesOfTheOneTheApplicationShips()
     {
@@ -105,7 +107,8 @@ public sealed class ManualFiguresTests : IDisposable
             checkedLines++;
         }
         Assert.True(checkedLines >= 8, $"only {checkedLines} lines were compared");
-        Assert.Contains("db = 60.0", shown, StringComparison.Ordinal);   // the file's last level: an excerpt that stops short says "eleven steps" of a file it cuts
+        // the file's last level: an excerpt that stops short says "eleven steps" of a file it cuts
+        Assert.Contains("db = 60.0", shown, StringComparison.Ordinal);
     }
 
     /// <summary>The folder a dialog shows where the scene's files really are (the checkout, or a scratch folder named
@@ -119,16 +122,20 @@ public sealed class ManualFiguresTests : IDisposable
 
     private static ProcessingTemplate PrnTemplate()
     {
-        Assert.Equal(TemplateLoad.Loaded, TemplateFile.Read(Path.Combine(Repo.Root, "tests", "TmDq.App.Tests", "Templates", "prn-sample.json"),
-                                                             out ProcessingTemplate? t, out _));
+        Assert.Equal(TemplateLoad.Loaded,
+                     TemplateFile.Read(
+                         Path.Combine(Repo.Root, "tests", "TmDq.App.Tests", "Templates", "prn-sample.json"),
+                         out ProcessingTemplate? t, out _));
         return t!;
     }
 
     // ---- scenes ------------------------------------------------------------------------------------------------
 
-    /// <summary>Every service a command needs to be available, as the application has them; none is asked anything.</summary>
-    private sealed class AppServices : IRecordingPicker, IDataFilePicker, IExportDialog, ITemplateFilePicker, ITemplateDialogs,
-                                       ISettingsFilePicker, ICalibrationFilePicker
+    /// <summary>
+    /// Every service a command needs to be available, as the application has them; none is asked anything.
+    /// </summary>
+    private sealed class AppServices : IRecordingPicker, IDataFilePicker, IExportDialog, ITemplateFilePicker,
+                                       ITemplateDialogs, ISettingsFilePicker, ICalibrationFilePicker
     {
         public static readonly AppServices Any = new();
         public Task<string?> OpenAsync(string title, string? folder) => Task.FromResult<string?>(null);
@@ -141,31 +148,36 @@ public sealed class ManualFiguresTests : IDisposable
         public Task ShowAsync(ExportViewModel vm) => Task.CompletedTask;
         public Task<string?> OpenTemplateAsync(string? folder) => Task.FromResult<string?>(null);
         public Task<string?> SaveTemplateAsync(string? folder) => Task.FromResult<string?>(null);
-        public Task<IReadOnlyList<string>> OpenRecordingsAsync(string? folder) => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+        public Task<IReadOnlyList<string>> OpenRecordingsAsync(string? folder) =>
+            Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
         public Task<string?> PickFolderAsync(string? folder) => Task.FromResult<string?>(null);
         public Task ConfirmBatchAsync(BatchApplyViewModel vm) => Task.CompletedTask;
         public Task<int?> ChooseSourceAsync(IReadOnlyList<string> choices) => Task.FromResult<int?>(null);
     }
 
-    private static MainWindowViewModel WithServices(IStreamConfigurator configurator, IProcessingDialog? progress = null)
+    private static MainWindowViewModel WithServices(IStreamConfigurator configurator,
+                                                    IProcessingDialog? progress = null)
     {
         AppServices s = AppServices.Any;
         return new MainWindowViewModel(new MainWindowServices
         {
-            Picker = s, Configurator = configurator, ProcessingDialog = progress, Files = s, ExportDialog = s, TemplateFiles = s,
-            TemplateDialogs = s, AppRoot = Repo.Root, Clock = new FigureClock(),
+            Picker = s, Configurator = configurator, ProcessingDialog = progress, Files = s, ExportDialog = s,
+            TemplateFiles = s, TemplateDialogs = s, AppRoot = Repo.Root, Clock = new FigureClock(),
         });
     }
 
-    /// <summary>The log's clock in a figure: stopped, so every line has the same time in every capture. (A clock that
-    /// moved on at each line would not do: how many progress lines a run logs before a capture is the run's own.)</summary>
+    /// <summary>The log's clock in a figure: stopped, so every line has the same time in every capture. (A clock
+    /// that moved on at each line would not do: how many progress lines a run logs before a capture is the run's
+    /// own.)</summary>
     private sealed class FigureClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2026, 11, 3, 9, 41, 7, TimeSpan.Zero);
 
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
-    /// <summary>The progress dialog of a run, shown at the first report past 70 % to the callback it is made with.</summary>
+    /// <summary>
+    /// The progress dialog of a run, shown at the first report past 70 % to the callback it is made with.
+    /// </summary>
     private sealed class CapturingDialog : IProcessingDialog
     {
         private readonly Action<ProcessingViewModel> _at;
@@ -183,7 +195,8 @@ public sealed class ManualFiguresTests : IDisposable
     /// <summary>The PRN sample's two streams that carry data, as the template v2.14.2 saved has them
     /// (CH-01 on PRN 15, CH-03 on PRN 11), processed; and, with <paramref name="withBadStream"/>, CH-04 on PRN 15,
     /// which finds no sync.</summary>
-    private static async Task<MainWindowViewModel> PrnProcessed(bool withBadStream = false, IProcessingDialog? progress = null,
+    private static async Task<MainWindowViewModel> PrnProcessed(bool withBadStream = false,
+                                                                IProcessingDialog? progress = null,
                                                                 Action<MainWindowViewModel>? before = null)
     {
         ProcessingTemplate template = PrnTemplate();
@@ -191,8 +204,10 @@ public sealed class ManualFiguresTests : IDisposable
         {
             List<StreamSetup> rows = template.Entries.Select(e => e.Config).ToList();
             if (withBadStream)
-                rows[3] = StreamDefaults.NewStream(file.PcmChannels.Single(c => c.Id == 16)) with { Process = true, Configured = true };
-            RunRequest request = StreamRules.ToRunRequest(path, file.DefaultTimeChannel, rows, legacyChapter10: false, Repo.Root);
+                rows[3] = StreamDefaults.NewStream(file.PcmChannels.Single(c => c.Id == 16))
+                          with { Process = true, Configured = true };
+            RunRequest request = StreamRules.ToRunRequest(path, file.DefaultTimeChannel, rows, legacyChapter10: false,
+                                                          Repo.Root);
             return new StreamsChoice(request, rows, 0);
         }), progress);
         before?.Invoke(vm);
@@ -203,7 +218,8 @@ public sealed class ManualFiguresTests : IDisposable
     private static StreamConfig StepCalSnr(IReadOnlyList<CalibrationProfile>? profiles = null) => new()
     {
         PcmChannelId = 26, Label = "CH-16 AGC STEP CALS 800K", Mode = StreamMode.ReceiverChannelInfo,
-        SyncPattern = ReceiverSnrDefaults.Pattern, SyncMask = "FFFFFFFF", BitsInMinorFrame = ReceiverSnrDefaults.BitsInMinorFrame,
+        SyncPattern = ReceiverSnrDefaults.Pattern, SyncMask = "FFFFFFFF",
+        BitsInMinorFrame = ReceiverSnrDefaults.BitsInMinorFrame,
         Calibration = profiles ?? Array.Empty<CalibrationProfile>(),
     };
 
@@ -211,8 +227,9 @@ public sealed class ManualFiguresTests : IDisposable
     private static async Task<MainWindowViewModel> StepCalProcessed(IReadOnlyList<CalibrationProfile>? profiles = null)
     {
         MainWindowViewModel vm = WithServices(FakeConfigurator.Choosing((path, file) =>
-            new StreamsChoice(new RunRequest(path, file.DefaultTimeChannel, new[] { StepCalSnr(profiles) }) { AppRoot = Repo.Root },
-                              Array.Empty<StreamSetup>(), 0)));
+            new StreamsChoice(
+                new RunRequest(path, file.DefaultTimeChannel, new[] { StepCalSnr(profiles) }) { AppRoot = Repo.Root },
+                Array.Empty<StreamSetup>(), 0)));
         await vm.LoadAsync(StepCal);
         return vm;
     }
@@ -223,7 +240,10 @@ public sealed class ManualFiguresTests : IDisposable
 
     private static async Task<ExtractCalibrationViewModel> Extracted(decimal clipStart = 0m, decimal clipEnd = 0m)
     {
-        var e = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, AppServices.Any) { ClipStart = clipStart, ClipEnd = clipEnd };
+        var e = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, AppServices.Any)
+        {
+            ClipStart = clipStart, ClipEnd = clipEnd
+        };
         await e.LoadCalibrationAsync(StepCal);
         if (e.Extraction is { } running) await running;
         return e;
@@ -250,10 +270,11 @@ public sealed class ManualFiguresTests : IDisposable
         return window;
     }
 
-    /// <summary>An expander's chevron is created turned over (180 degrees) and turns to its rest at the first render ticks, over
-    /// a few tens of milliseconds of the clock: a window drawn before, or between the ticks that carry it there, shows a chevron
-    /// half turned, which is how the receiver tree's figure came out differently from one capture to the next. Not run for
-    /// every window: the progress dialog's capture is taken inside a run's report, where the jobs it runs would be the run's.</summary>
+    /// <summary>An expander's chevron is created turned over (180 degrees) and turns to its rest at the first render
+    /// ticks, over a few tens of milliseconds of the clock: a window drawn before, or between the ticks that carry it
+    /// there, shows a chevron half turned, which is how the receiver tree's figure came out differently from one
+    /// capture to the next. Not run for every window: the progress dialog's capture is taken inside a run's report,
+    /// where the jobs it runs would be the run's.</summary>
     private static T AtRest<T>(T window) where T : Window
     {
         for (int tick = 0; tick < 3; tick++)
@@ -292,27 +313,30 @@ public sealed class ManualFiguresTests : IDisposable
         return shot;
     }
 
-    /// <summary>The two wordings in a run's log that differ from one run to the next, as the core words them: a "NN% read..."
-    /// line is logged at the first progress check (time-gated) past each tenth of the file, so NN is 42 in one run and
-    /// 41 in the next; and a stream's "elapsed N.Ns" is wall-clock time. A figure shows the canonical wording (the tenth,
-    /// and two seconds: "41% read...", "elapsed 2.0s").</summary>
+    /// <summary>The two wordings in a run's log that differ from one run to the next, as the core words them: a
+    /// "NN% read..." line is logged at the first progress check (time-gated) past each tenth of the file, so NN is 42
+    /// in one run and 41 in the next; and a stream's "elapsed N.Ns" is wall-clock time. A figure shows the canonical
+    /// wording (the tenth, and two seconds: "41% read...", "elapsed 2.0s").</summary>
     internal static string SteadyText(string text)
     {
         text = System.Text.RegularExpressions.Regex.Replace(text, @"^(\d)\d% read\.\.\.$", "${1}1% read...");
         return System.Text.RegularExpressions.Regex.Replace(text, @"elapsed \d+\.\d+s\.", "elapsed 2.0s.");
     }
 
-    /// <summary>The log's lines as a figure shows them: <see cref="SteadyText"/> on each, and the lines the reader's thread and
-    /// the streams' threads log together, which race, set in one order: the reader's "Reading...", the streams' start lines,
-    /// the reader's percentages, then each stream's results; a stream's own lines keep their order and the streams are
-    /// taken in the order of their channels. Any other line ends such a run of lines.</summary>
+    /// <summary>The log's lines as a figure shows them: <see cref="SteadyText"/> on each, and the lines the reader's
+    /// thread and the streams' threads log together, which race, set in one order: the reader's "Reading...", the
+    /// streams' start lines, the reader's percentages, then each stream's results; a stream's own lines keep their
+    /// order and the streams are taken in the order of their channels. Any other line ends such a run of lines.
+    /// </summary>
     /// <summary>The reader's progress lines a figure shows, in place of whichever this run logged.</summary>
-    internal static readonly string[] CanonicalPercents = { "21% read...", "41% read...", "61% read...", "81% read..." };
+    internal static readonly string[] CanonicalPercents =
+        { "21% read...", "41% read...", "61% read...", "81% read..." };
 
     internal static List<Models.Logging.LogEntry> Steady(IReadOnlyList<Models.Logging.LogEntry> entries)
     {
         List<Models.Logging.LogEntry> steady = entries.Select(e => e with { Text = SteadyText(e.Text) }).ToList();
-        var byTag = new Dictionary<string, int>();   // "CH-03 PRN 11 1M" -> 15, from the lines that say "[CH 15 CH-03 PRN 11 1M] ..."
+        // "CH-03 PRN 11 1M" -> 15, from the lines that say "[CH 15 CH-03 PRN 11 1M] ..."
+        var byTag = new Dictionary<string, int>();
         foreach (Models.Logging.LogEntry e in steady)
             if (System.Text.RegularExpressions.Regex.Match(e.Text, @"^\[CH (\d+) (.+?)\] ") is { Success: true } m)
                 byTag[m.Groups[2].Value] = int.Parse(m.Groups[1].Value);
@@ -320,9 +344,11 @@ public sealed class ManualFiguresTests : IDisposable
         // The channel of the stream a line belongs to: the one it names, or the one whose sample count it gives.
         int? Stream(Models.Logging.LogEntry e)
         {
-            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(e.Text, @"^\[CH (\d+) ");
+            System.Text.RegularExpressions.Match m =
+                System.Text.RegularExpressions.Regex.Match(e.Text, @"^\[CH (\d+) ");
             if (m.Success) return int.Parse(m.Groups[1].Value);
-            System.Text.RegularExpressions.Match s = System.Text.RegularExpressions.Regex.Match(e.Text, @"^\s*(.+?): \d+ samples, ");
+            System.Text.RegularExpressions.Match s =
+                System.Text.RegularExpressions.Regex.Match(e.Text, @"^\s*(.+?): \d+ samples, ");
             return s.Success && byTag.TryGetValue(s.Groups[1].Value, out int channel) ? channel : null;
         }
 
@@ -340,8 +366,8 @@ public sealed class ManualFiguresTests : IDisposable
             int j = i;
             while (j < steady.Count && Place(steady[j]) is not null) j++;
             List<Models.Logging.LogEntry> run = steady.GetRange(i, j - i);
-            // Which tenths the reader logs depends on when its time-gated check fell (21, 41, 61 and 81 % one run; 21, 51 and 81 %
-            // the next): a figure shows one set, whatever this run logged.
+            // Which tenths the reader logs depends on when its time-gated check fell (21, 41, 61 and 81 % one run; 21,
+            // 51 and 81 % the next): a figure shows one set, whatever this run logged.
             if (run.FindIndex(IsPercent) is int first and >= 0)
             {
                 Models.Logging.LogEntry like = run[first];
@@ -355,7 +381,8 @@ public sealed class ManualFiguresTests : IDisposable
         }
         return steady;
 
-        static bool IsPercent(Models.Logging.LogEntry e) => System.Text.RegularExpressions.Regex.IsMatch(e.Text, @"^\d+% read\.\.\.$");
+        static bool IsPercent(Models.Logging.LogEntry e) =>
+            System.Text.RegularExpressions.Regex.IsMatch(e.Text, @"^\d+% read\.\.\.$");
     }
 
     private static void SteadyLog(MainWindowViewModel vm)
@@ -374,9 +401,11 @@ public sealed class ManualFiguresTests : IDisposable
     [InlineData("42% read...", "41% read...")]
     [InlineData("11% read...", "11% read...")]
     [InlineData("93% read...", "91% read...")]
-    [InlineData("[CH 13 CH-01 PRN 15 5M] complete — 116 samples extracted, elapsed 1.9s.", "[CH 13 CH-01 PRN 15 5M] complete — 116 samples extracted, elapsed 2.0s.")]
+    [InlineData("[CH 13 CH-01 PRN 15 5M] complete — 116 samples extracted, elapsed 1.9s.",
+                "[CH 13 CH-01 PRN 15 5M] complete — 116 samples extracted, elapsed 2.0s.")]
     [InlineData("elapsed 12.34s.", "elapsed 2.0s.")]
-    [InlineData("Processing complete — results plotted from memory.", "Processing complete — results plotted from memory.")]
+    [InlineData("Processing complete — results plotted from memory.",
+                "Processing complete — results plotted from memory.")]
     [InlineData("File size: 77.3 MB", "File size: 77.3 MB")]
     public void TheRunsTwoUnsteadyWordingsAreSetToTheirCanonicalForm(string logged, string shown) =>
         Assert.Equal(shown, SteadyText(logged));
@@ -388,18 +417,22 @@ public sealed class ManualFiguresTests : IDisposable
         var logged = new[]
         {
             L("--- Processing 3 stream(s) concurrently ---"),
-            L("[CH 15 CH-03 PRN 11 1M] processing..."), L("Reading Chapter 10 file..."), L("[CH 16 CH-04 PRN 11 5M] processing..."),
+            L("[CH 15 CH-03 PRN 11 1M] processing..."), L("Reading Chapter 10 file..."),
+            L("[CH 16 CH-04 PRN 11 5M] processing..."),
             L("11% read..."), L("[CH 13 CH-01 PRN 15 5M] processing..."), L("42% read..."),
             L("[CH 16 CH-04 PRN 11 5M] 0 bytes processed."), L("[CH 15 CH-03 PRN 11 1M] 5 bytes processed."),
-            L("[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 1.9s."), L("  CH-03 PRN 11 1M: 109 samples, 0 channel(s)"),
+            L("[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 1.9s."),
+            L("  CH-03 PRN 11 1M: 109 samples, 0 channel(s)"),
             L("Processing complete — results plotted from memory."),
         };
         Assert.Equal(new[]
         {
             "--- Processing 3 stream(s) concurrently ---",
-            "Reading Chapter 10 file...", "[CH 13 CH-01 PRN 15 5M] processing...", "[CH 15 CH-03 PRN 11 1M] processing...",
+            "Reading Chapter 10 file...", "[CH 13 CH-01 PRN 15 5M] processing...",
+            "[CH 15 CH-03 PRN 11 1M] processing...",
             "[CH 16 CH-04 PRN 11 5M] processing...", "21% read...", "41% read...", "61% read...", "81% read...",
-            "[CH 15 CH-03 PRN 11 1M] 5 bytes processed.", "[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 2.0s.",
+            "[CH 15 CH-03 PRN 11 1M] 5 bytes processed.",
+            "[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 2.0s.",
             "  CH-03 PRN 11 1M: 109 samples, 0 channel(s)", "[CH 16 CH-04 PRN 11 5M] 0 bytes processed.",
             "Processing complete — results plotted from memory.",
         }, Steady(logged).Select(e => e.Text));
@@ -415,7 +448,9 @@ public sealed class ManualFiguresTests : IDisposable
         using WriteableBitmap frame = Frames.Capture(window);
         using ILockedFramebuffer fb = frame.Lock();
         var bitmap = new SKBitmap(new SKImageInfo(fb.Size.Width, fb.Size.Height,
-                                                  fb.Format == PixelFormat.Rgba8888 ? SKColorType.Rgba8888 : SKColorType.Bgra8888, SKAlphaType.Premul));
+                                                  fb.Format == PixelFormat.Rgba8888 ? SKColorType.Rgba8888
+                                                                                    : SKColorType.Bgra8888,
+                                                  SKAlphaType.Premul));
         var row = new byte[fb.Size.Width * 4];
         for (int y = 0; y < fb.Size.Height; y++)
         {
@@ -431,7 +466,10 @@ public sealed class ManualFiguresTests : IDisposable
     /// list's entries the menu item theme they would have been made with.</para></summary>
     private static Window MenuOf(IEnumerable<object?> items, object? dataContext = null, ControlTheme? theme = null)
     {
-        var presenter = new MenuFlyoutPresenter { ItemsSource = items.ToList(), DataContext = dataContext, ItemContainerTheme = theme };
+        var presenter = new MenuFlyoutPresenter
+        {
+            ItemsSource = items.ToList(), DataContext = dataContext, ItemContainerTheme = theme
+        };
         return Shown(new Window { Content = presenter, SizeToContent = SizeToContent.WidthAndHeight });
     }
 
@@ -451,12 +489,17 @@ public sealed class ManualFiguresTests : IDisposable
 
     /// <summary>Writes <paramref name="name"/>: <paramref name="base"/> with each layer drawn over it where given,
     /// with a soft shadow as a popup has, then cut to <paramref name="crop"/> when given.</summary>
-    private void Save(string name, SKBitmap @base, IEnumerable<(SKBitmap Layer, SKPointI At)>? layers = null, SKRectI? crop = null)
+    private void Save(string name, SKBitmap @base, IEnumerable<(SKBitmap Layer, SKPointI At)>? layers = null,
+                      SKRectI? crop = null)
     {
-        using var surface = SKSurface.Create(new SKImageInfo(@base.Width, @base.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using var surface = SKSurface.Create(
+            new SKImageInfo(@base.Width, @base.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
         SKCanvas canvas = surface.Canvas;
         canvas.DrawBitmap(@base, 0, 0);
-        using var shadow = new SKPaint { ImageFilter = SKImageFilter.CreateDropShadow(0, 4, 6, 6, new SKColor(0, 0, 0, 110)) };
+        using var shadow = new SKPaint
+        {
+            ImageFilter = SKImageFilter.CreateDropShadow(0, 4, 6, 6, new SKColor(0, 0, 0, 110))
+        };
         foreach ((SKBitmap layer, SKPointI at) in layers ?? Array.Empty<(SKBitmap, SKPointI)>())
             canvas.DrawBitmap(layer, at.X, at.Y, shadow);
         using SKImage image = crop is { } c ? surface.Snapshot(c) : surface.Snapshot();
@@ -526,8 +569,13 @@ public sealed class ManualFiguresTests : IDisposable
             using SKBitmap subMenu = Capture(file);
             var menuAt = new SKPointI(button.Left, button.Bottom + 2);
             Save("walk-app-01-hamburger.png", window,
-                 new[] { (menu, menuAt), (subMenu, new SKPointI(menuAt.X + (int)entry.X - 4, menuAt.Y + (int)entry.Y - 4)) },
-                 SKRectI.Create(0, 0, Math.Min(window.Width, button.Left + menu.Width + subMenu.Width + 40), Math.Min(window.Height, button.Bottom + menu.Height + 60)));
+                 new[]
+                 {
+                     (menu, menuAt),
+                     (subMenu, new SKPointI(menuAt.X + (int)entry.X - 4, menuAt.Y + (int)entry.Y - 4))
+                 },
+                 SKRectI.Create(0, 0, Math.Min(window.Width, button.Left + menu.Width + subMenu.Width + 40),
+                                Math.Min(window.Height, button.Bottom + menu.Height + 60)));
             file.Close();
         }
         app.Close();
@@ -539,24 +587,34 @@ public sealed class ManualFiguresTests : IDisposable
         var yAxes = (MenuItem)items.OfType<MenuItem>().Single(i => (string)i.Header! == "Y Axes");
         var customize = (MenuItem)items.OfType<MenuItem>().Single(i => (string)i.Header! == "Customize View");
         Window context = MenuOf(items, view.Commands);
-        Assert.Contains(items.OfType<MenuItem>(), i => (string)i.Header! == "Plot File" && !i.IsEnabled);   // "stay disabled until they apply"
+        // "stay disabled until they apply"
+        Assert.Contains(items.OfType<MenuItem>(), i => (string)i.Header! == "Plot File" && !i.IsEnabled);
         var at = new SKPointI(chart.Left + 260, chart.Top + 120);
         using (SKBitmap menu = Capture(context))
         {
             Save("Main Context Menu.png", window, new[] { (menu, at) }, chart);
-            // The Customize View submenu beside it: the three ways to change how the series look, which the caption names.
+            // The Customize View submenu beside it: the three ways to change how the series look, which the caption
+            // names.
             List<object?> looksItems = Take(customize);
-            Assert.Equal(new[] { "Manual Override...", "Auto Color", "Reset Colors..." }, looksItems.OfType<MenuItem>().Select(i => (string)i.Header!));
+            Assert.Equal(new[] { "Manual Override...", "Auto Color", "Reset Colors..." },
+                         looksItems.OfType<MenuItem>().Select(i => (string)i.Header!));
             Window looks = MenuOf(looksItems, view.Commands);
             Point looksAt = customize.TranslatePoint(new Point(customize.Bounds.Width, 0), context)!.Value;
             using (SKBitmap looksMenu = Capture(looks))
-                Save("Customize View Submenu.png", window, new[] { (menu, at), (looksMenu, new SKPointI(at.X + (int)looksAt.X - 4, at.Y + (int)looksAt.Y - 4)) }, chart);
+                Save("Customize View Submenu.png", window,
+                     new[]
+                     {
+                         (menu, at), (looksMenu, new SKPointI(at.X + (int)looksAt.X - 4, at.Y + (int)looksAt.Y - 4))
+                     },
+                     chart);
             looks.Close();
             // Its submenu's items, once the menu is drawn with them (an item with none draws no arrow).
             Window axes = MenuOf(Take(yAxes), view.Commands);
             Point item = yAxes.TranslatePoint(new Point(yAxes.Bounds.Width, 0), context)!.Value;
             using (SKBitmap subMenu = Capture(axes))
-                Save("Y Axes Submenu.png", window, new[] { (menu, at), (subMenu, new SKPointI(at.X + (int)item.X - 4, at.Y + (int)item.Y - 4)) }, chart);
+                Save("Y Axes Submenu.png", window,
+                     new[] { (menu, at), (subMenu, new SKPointI(at.X + (int)item.X - 4, at.Y + (int)item.Y - 4)) },
+                     chart);
             axes.Close();
         }
         context.Close();
@@ -572,19 +630,27 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Contains(bad.Log.Entries, e => e.Level == Models.Logging.LogLevel.Error);
         MainWindow w = MainWindowOf(bad);
         Save("walk-err-01-log-error.png", w);
-        Assert.All(bad.Log.Entries.Where(e => e.Text.Contains("% read")), e => Assert.Matches(@"^\d1% read\.\.\.$", e.Text));   // captured steady
+        // captured steady
+        Assert.All(bad.Log.Entries.Where(e => e.Text.Contains("% read")),
+                   e => Assert.Matches(@"^\d1% read\.\.\.$", e.Text));
         w.Close();
 
-        // Processing under way, caught in a real run: the progress dialog over the window, the log filling in beside it.
+        // Processing under way, caught in a real run: the progress dialog over the window, the log filling in beside
+        // it.
         MainWindow? main = null;
         bool caught = false;
         var dialog = new CapturingDialog(p =>
         {
-            p.Progress = 70;   // the first report past 70 % says 70, 71 or 73, by how long the read took: the bar is drawn at 70
+            // the first report past 70 % says 70, 71 or 73, by how long the read took: the bar is drawn at 70
+            p.Progress = 70;
             using SKBitmap window = Capture(main!, settle: false);
             Window progress = Shown(new ProcessingWindow { DataContext = p });
             using (SKBitmap box = Capture(progress, settle: false))
-                Save("walk-fs-04-processing.png", window, new[] { (box, new SKPointI((window.Width - box.Width) / 2 + 200, (window.Height - box.Height) / 2)) });
+                Save("walk-fs-04-processing.png", window,
+                     new[]
+                     {
+                         (box, new SKPointI((window.Width - box.Width) / 2 + 200, (window.Height - box.Height) / 2))
+                     });
             progress.Close();
             caught = true;
         });
@@ -592,7 +658,8 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.True(caught, "the run never reported 70 %");
 
         // Set Time Window, opened on the window shown.
-        Window time = Shown(new TimeWindowPromptWindow(vm.Plot.FormatTime(vm.Plot.XViewMin), vm.Plot.FormatTime(vm.Plot.XViewMax)));
+        Window time = Shown(new TimeWindowPromptWindow(vm.Plot.FormatTime(vm.Plot.XViewMin),
+                                                       vm.Plot.FormatTime(vm.Plot.XViewMax)));
         Save("walk-app-03-time-window.png", time);
         time.Close();
 
@@ -610,7 +677,8 @@ public sealed class ManualFiguresTests : IDisposable
         // The walkthrough's own choice, the one every later figure of the PRN recording shows: CH-01 and CH-03, the two
         // streams that carry data, are on and ready; CH-02 and CH-04 are off. Process is free to run.
         Ch10File prn = StreamsRun.Open(Prn);
-        var configure = new ConfigureStreamsViewModel(Prn, prn, new FakeStreamDialogs(), AppServices.Any, Repo.Root, AppServices.Any);
+        var configure = new ConfigureStreamsViewModel(Prn, prn, new FakeStreamDialogs(), AppServices.Any, Repo.Root,
+                                                      AppServices.Any);
         List<StreamSetup> template = PrnTemplate().Entries.Select(e => e.Config).ToList();
         configure.Rows[0].Setup = template[0] with { Process = true };
         configure.Rows[2].Setup = template[2] with { Process = true };
@@ -627,7 +695,8 @@ public sealed class ManualFiguresTests : IDisposable
 
         // A step calibration recording's stream switched to Receiver SNR, ready.
         Ch10File step = StreamsRun.Open(StepCal);
-        var snr = new ConfigureStreamsViewModel(StepCal, step, new FakeStreamDialogs(), AppServices.Any, Repo.Root, AppServices.Any);
+        var snr = new ConfigureStreamsViewModel(StepCal, step, new FakeStreamDialogs(), AppServices.Any, Repo.Root,
+                                                AppServices.Any);
         snr.Rows[0].Process = true;
         snr.Rows[0].ModeIndex = 0;
         snr.Rows[0].Setup = StreamRules.ForEditing(snr.Rows[0].Setup, Repo.Root) with { Configured = true };
@@ -637,16 +706,26 @@ public sealed class ManualFiguresTests : IDisposable
         window.Close();
 
         // The frame sync setup dialog on a new stream: PRN 15, which is what a stream starts on.
-        StreamSetup lockRow = StreamRules.ForEditing(StreamDefaults.NewStream(prn.PcmChannels[0]) with { Process = true }, Repo.Root);
+        StreamSetup lockRow = StreamRules.ForEditing(
+            StreamDefaults.NewStream(prn.PcmChannels[0]) with { Process = true }, Repo.Root);
         Assert.Equal(FrameSyncDefaults.Pattern, lockRow.SyncPattern);
-        window = Shown(new StreamSetupWindow { DataContext = new StreamSetupViewModel(lockRow, AppServices.Any, Repo.Root, null, prn.DefaultTimeChannel, true, new FakeStreamDialogs(), AppServices.Any) });
+        window = Shown(new StreamSetupWindow
+        {
+            DataContext = new StreamSetupViewModel(lockRow, AppServices.Any, Repo.Root, null, prn.DefaultTimeChannel,
+                                                   true, new FakeStreamDialogs(), AppServices.Any)
+        });
         Save("walk-fs-03-framesync-setup.png", window);
         window.Close();
 
         // The receiver setup dialog: the frame sync half above, the receiver half below.
-        StreamSetup snrRow = StreamRules.ForEditing(StreamRules.WithMode(StreamDefaults.NewStream(step.PcmChannels[0]), StreamMode.ReceiverChannelInfo)
-                                                    with { Process = true }, Repo.Root);
-        window = Shown(new StreamSetupWindow { DataContext = new StreamSetupViewModel(snrRow, AppServices.Any, Repo.Root, null, step.DefaultTimeChannel, true, new FakeStreamDialogs(), AppServices.Any) });
+        StreamSetup snrRow = StreamRules.ForEditing(
+            StreamRules.WithMode(StreamDefaults.NewStream(step.PcmChannels[0]), StreamMode.ReceiverChannelInfo)
+            with { Process = true }, Repo.Root);
+        window = Shown(new StreamSetupWindow
+        {
+            DataContext = new StreamSetupViewModel(snrRow, AppServices.Any, Repo.Root, null, step.DefaultTimeChannel,
+                                                   true, new FakeStreamDialogs(), AppServices.Any)
+        });
         Save("walk-snr-02-receiver-setup.png", window);
         window.Close();
     }
@@ -654,11 +733,13 @@ public sealed class ManualFiguresTests : IDisposable
     [AvaloniaFact]
     public async Task TheReceiverPlotsAndStepCalibration()
     {
-        // Linear: 48 channels of sixteen receivers, and a plot opens with each receiver's combined channel only, so the legend lists sixteen.
+        // Linear: 48 channels of sixteen receivers, and a plot opens with each receiver's combined channel only, so the
+        // legend lists sixteen.
         MainWindowViewModel linear = await StepCalProcessed();
         Assert.Equal(48, linear.Plot.Series.Count);
         Assert.Equal(16, linear.Plot.LegendEntries().Count);
-        Assert.All(linear.Plot.LegendEntries(), e => Assert.StartsWith("CH26 C_RCVR", e.Label, StringComparison.Ordinal));
+        Assert.All(linear.Plot.LegendEntries(),
+                   e => Assert.StartsWith("CH26 C_RCVR", e.Label, StringComparison.Ordinal));
         Assert.False(linear.Plot.LeftAxisVisible);   // "no left-hand axis"
         MainWindow w = MainWindowOf(linear);
         SKRectI chart = Bounds(PlotViewOf(w), w);
@@ -711,14 +792,16 @@ public sealed class ManualFiguresTests : IDisposable
         Save("walk-cust-01-lock-tab.png", window);
         window.Close();
 
-        // The Receiver SNR tab: one receiver expanded, only its combined channel shown (how a plot opens), so its box is partly set.
+        // The Receiver SNR tab: one receiver expanded, only its combined channel shown (how a plot opens), so its box
+        // is partly set.
         MainWindowViewModel snr = await StepCalProcessed();
         var snrView = new CustomizeViewModel(snr.Plot, new NoPlotPrompts());
         ReceiverGroup first = snrView.SelectedSnrStream!.Receivers.First();
         first.IsExpanded = true;
         Assert.Equal(new[] { false, false, true }, first.Channels.Select(c => c.IsChecked));
         Assert.Null(first.IsChecked);
-        Assert.All(snrView.SelectedSnrStream!.Receivers, r => Assert.Equal(r.Label, r.Name));   // a name box beside each receiver's color, holding its name
+        // a name box beside each receiver's color, holding its name
+        Assert.All(snrView.SelectedSnrStream!.Receivers, r => Assert.Equal(r.Label, r.Name));
         window = new CustomizeViewWindow { DataContext = snrView };
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));
@@ -739,7 +822,8 @@ public sealed class ManualFiguresTests : IDisposable
         AppServices s = AppServices.Any;
         var vm = new MainWindowViewModel(new MainWindowServices
         {
-            Picker = s, Files = s, ExportDialog = s, TemplateFiles = s, TemplateDialogs = s, AppRoot = Repo.Root, Clock = new FigureClock(),
+            Picker = s, Files = s, ExportDialog = s, TemplateFiles = s, TemplateDialogs = s, AppRoot = Repo.Root,
+            Clock = new FigureClock(),
         });
         await vm.ImportCsvAsync(sample);
         Assert.Equal(90, vm.Plot.Series.Count);
@@ -755,7 +839,8 @@ public sealed class ManualFiguresTests : IDisposable
         ReceiverGroup stream = view.SelectedSnrStream!.Receivers.First();
         stream.IsExpanded = true;
         Assert.Equal(new[] { "H", "V", "C" }, stream.Channels.Select(c => c.Label));
-        Assert.All(view.SelectedSnrStream.Receivers, r => Assert.Equal(r.Label, r.Name));   // a name box beside each stream's color, holding its name
+        // a name box beside each stream's color, holding its name
+        Assert.All(view.SelectedSnrStream.Receivers, r => Assert.Equal(r.Label, r.Name));
         Window window = new CustomizeViewWindow { DataContext = view };
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));
@@ -766,8 +851,9 @@ public sealed class ManualFiguresTests : IDisposable
     [AvaloniaFact]
     public async Task TheBatchConfirmationAndPlotFile()
     {
-        // The template a user saves names each series for its stream (which is what they saw when they saved it), not "Fifteen" and
-        // "Eleven" as the fixture does for the soak's sake. The files are named as files, since the selector lists recordings.
+        // The template a user saves names each series for its stream (which is what they saw when they saved it), not
+        // "Fifteen" and "Eleven" as the fixture does for the soak's sake. The files are named as files, since the
+        // selector lists recordings.
         ProcessingTemplate fixture = PrnTemplate();
         ProcessingTemplate template = fixture with
         {
@@ -783,8 +869,12 @@ public sealed class ManualFiguresTests : IDisposable
             return path;
         }).ToList();
         IReadOnlyList<FileCheck> checks = TemplateBatch.Validate(template, copies.Append(StepCal).ToList());
-        Assert.Equal(new[] { true, true, true, false }, checks.Select(c => c.Ok));   // "three files match and one is rejected"
-        Window window = Shown(new BatchApplyWindow { DataContext = new BatchApplyViewModel(checks, Path.Combine(ShownFolder, "Exports"), AppServices.Any) });
+        // "three files match and one is rejected"
+        Assert.Equal(new[] { true, true, true, false }, checks.Select(c => c.Ok));
+        Window window = Shown(new BatchApplyWindow
+        {
+            DataContext = new BatchApplyViewModel(checks, Path.Combine(ShownFolder, "Exports"), AppServices.Any)
+        });
         Save("walk-batch-02-apply-dialog.png", window);
         window.Close();
 
@@ -807,7 +897,9 @@ public sealed class ManualFiguresTests : IDisposable
         Point item = plotFile.TranslatePoint(new Point(plotFile.Bounds.Width, 0), context)!.Value;
         using (SKBitmap menu = Capture(context))
         using (SKBitmap subMenu = Capture(sub))
-            Save("walk-batch-03-plot-file-menu.png", shot, new[] { (menu, at), (subMenu, new SKPointI(at.X + (int)item.X - 4, at.Y + (int)item.Y - 4)) }, chart);
+            Save("walk-batch-03-plot-file-menu.png", shot,
+                 new[] { (menu, at), (subMenu, new SKPointI(at.X + (int)item.X - 4, at.Y + (int)item.Y - 4)) },
+                 chart);
         context.Close();
         sub.Close();
         w.Close();

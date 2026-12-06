@@ -38,7 +38,9 @@ internal static class Frames
         return v & 0xFFFFFF;
     }
 
-    /// <summary>How many pixels of <paramref name="area"/> (in window coordinates) differ from <paramref name="background"/>.</summary>
+    /// <summary>
+    /// How many pixels of <paramref name="area"/> (in window coordinates) differ from <paramref name="background"/>.
+    /// </summary>
     public static int CountDifferent(ILockedFramebuffer fb, Rect area, uint background)
     {
         int count = 0;
@@ -70,7 +72,8 @@ internal static class Frames
     /// <summary>A control's bounds in its window's coordinates.</summary>
     public static Rect InWindow(Control control, Visual window)
     {
-        Point topLeft = control.TranslatePoint(new Point(0, 0), window) ?? throw new InvalidOperationException(control.Name + " is not in the window");
+        Point topLeft = control.TranslatePoint(new Point(0, 0), window)
+                        ?? throw new InvalidOperationException(control.Name + " is not in the window");
         return new Rect(topLeft, control.Bounds.Size);
     }
 }

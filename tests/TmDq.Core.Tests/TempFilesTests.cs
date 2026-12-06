@@ -18,7 +18,8 @@ public class TempFilesTests
 
     /// <summary>Holds a file open with no sharing at all, as a scanner can, and lets go after the delay, on a thread of
     /// its own. Not a thread-pool task: on a two-core CI runner with the suite running in parallel, a task waited
-    /// longer than the whole window for a pool thread, so the file was never released in time (CI on PR #221).</summary>
+    /// longer than the whole window for a pool thread, so the file was never released in time (CI on PR
+    /// #221).</summary>
     private static Thread HoldFor(string path, TimeSpan delay)
     {
         var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -34,9 +35,11 @@ public class TempFilesTests
     [Fact]
     public void ANewPathIsUniqueUnderTheTempFolderAndNothingIsCreatedThere()
     {
-        string a = TempFiles.NewPath("probe", ".csv"), b = TempFiles.NewPath("probe", ".csv"), folder = TempFiles.NewPath("probe");
+        string a = TempFiles.NewPath("probe", ".csv"), b = TempFiles.NewPath("probe", ".csv"),
+               folder = TempFiles.NewPath("probe");
         Assert.NotEqual(a, b);
-        Assert.Equal(Path.GetFullPath(Path.GetTempPath()), Path.GetFullPath(Path.GetDirectoryName(a)!) + Path.DirectorySeparatorChar);
+        Assert.Equal(Path.GetFullPath(Path.GetTempPath()),
+                     Path.GetFullPath(Path.GetDirectoryName(a)!) + Path.DirectorySeparatorChar);
         Assert.StartsWith("tmdq-probe-", Path.GetFileName(a), StringComparison.Ordinal);
         Assert.EndsWith(".csv", a, StringComparison.Ordinal);
         Assert.DoesNotContain('.', Path.GetFileName(folder));
@@ -55,7 +58,8 @@ public class TempFilesTests
         Thread release = HoldFor(path, TimeSpan.FromMilliseconds(400));
         TempFiles.Delete(path);
         Assert.False(File.Exists(path));
-        Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300), $"it did not wait for the release ({clock.ElapsedMilliseconds} ms)");
+        Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300),
+                    $"it did not wait for the release ({clock.ElapsedMilliseconds} ms)");
         Assert.True(release.Join(TimeSpan.FromSeconds(10)), "the holding thread did not finish");
     }
 
@@ -69,7 +73,8 @@ public class TempFilesTests
         {
             Stopwatch clock = Stopwatch.StartNew();
             Assert.Throws<IOException>(() => TempFiles.Delete(path, TimeSpan.FromMilliseconds(300)));
-            Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300), $"it gave up early ({clock.ElapsedMilliseconds} ms)");
+            Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300),
+                        $"it gave up early ({clock.ElapsedMilliseconds} ms)");
             Assert.True(File.Exists(path));
         }
         TempFiles.Delete(path);
@@ -88,7 +93,8 @@ public class TempFilesTests
             Stopwatch clock = Stopwatch.StartNew();
             Thread release = HoldFor(path, TimeSpan.FromMilliseconds(400));
             Assert.Equal("written", TempFiles.ReadAllText(path));
-            Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300), $"it did not wait for the release ({clock.ElapsedMilliseconds} ms)");
+            Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300),
+                        $"it did not wait for the release ({clock.ElapsedMilliseconds} ms)");
             Assert.True(release.Join(TimeSpan.FromSeconds(10)), "the holding thread did not finish");
 
             release = HoldFor(path, TimeSpan.FromMilliseconds(400));
@@ -113,7 +119,8 @@ public class TempFilesTests
             {
                 Stopwatch clock = Stopwatch.StartNew();
                 Assert.Throws<IOException>(() => TempFiles.ReadAllBytes(path, TimeSpan.FromMilliseconds(300)));
-                Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300), $"it gave up early ({clock.ElapsedMilliseconds} ms)");
+                Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(300),
+                            $"it gave up early ({clock.ElapsedMilliseconds} ms)");
             }
         }
         finally
@@ -129,7 +136,8 @@ public class TempFilesTests
         Stopwatch clock = Stopwatch.StartNew();
         Assert.Throws<FileNotFoundException>(() => TempFiles.ReadAllBytes(NewPath()));
         Assert.Throws<FileNotFoundException>(() => TempFiles.ReadAllText(NewPath()));
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1), $"a missing file was retried ({clock.ElapsedMilliseconds} ms)");
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1),
+                    $"a missing file was retried ({clock.ElapsedMilliseconds} ms)");
     }
 
     [Fact]
@@ -171,7 +179,8 @@ public class TempFilesTests
         // As Directory.Delete, and not retried: a folder that is not there will not appear.
         Stopwatch clock = Stopwatch.StartNew();
         Assert.Throws<DirectoryNotFoundException>(() => TempFiles.DeleteDirectory(NewPath(""), recursive: true));
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1), $"a missing folder was retried ({clock.ElapsedMilliseconds} ms)");
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1),
+                    $"a missing folder was retried ({clock.ElapsedMilliseconds} ms)");
     }
 
     [Fact]
@@ -205,7 +214,8 @@ public class TempFilesTests
         File.WriteAllText(Path.Combine(dir, "left-behind.txt"), "x");
         try
         {
-            Assert.Throws<IOException>(() => TempFiles.DeleteDirectory(dir, recursive: false, TimeSpan.FromMilliseconds(200)));
+            Assert.Throws<IOException>(
+                () => TempFiles.DeleteDirectory(dir, recursive: false, TimeSpan.FromMilliseconds(200)));
             Assert.True(Directory.Exists(dir));
         }
         finally
@@ -226,7 +236,8 @@ public class TempFilesTests
         {
             Stopwatch clock = Stopwatch.StartNew();
             Assert.Throws<UnauthorizedAccessException>(() => TempFiles.Delete(path, TimeSpan.FromMilliseconds(200)));
-            Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(200), $"an access denial was not retried ({clock.ElapsedMilliseconds} ms)");
+            Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(200),
+                        $"an access denial was not retried ({clock.ElapsedMilliseconds} ms)");
             Assert.True(File.Exists(path));
         }
         finally

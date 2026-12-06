@@ -28,16 +28,20 @@ public sealed class ExportViewModel : DialogViewModel
     /// <param name="files">The save dialogs Browse opens; null leaves Browse unavailable.</param>
     /// <param name="dataAvailable">False when the plot holds nothing Export Data writes (an antenna's log alone,
     /// US10.0): the data row's box cannot be ticked.</param>
-    public ExportViewModel(string imagePath, string dataPath, string logPath, IDataFilePicker? files = null, bool dataAvailable = true)
+    public ExportViewModel(string imagePath, string dataPath, string logPath, IDataFilePicker? files = null,
+                           bool dataAvailable = true)
     {
         DataAvailable = dataAvailable;
         _imagePath = imagePath;
         _dataPath = dataPath;
         _logPath = logPath;
         _files = files;
-        BrowseImageCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Image), () => _files is not null && ExportImage);
-        BrowseDataCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Data), () => _files is not null && ExportData);
-        BrowseLogCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Log), () => _files is not null && ExportLog);
+        BrowseImageCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Image),
+                                                   () => _files is not null && ExportImage);
+        BrowseDataCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Data),
+                                                  () => _files is not null && ExportData);
+        BrowseLogCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Log),
+                                                 () => _files is not null && ExportLog);
         ExportCommand = new RelayCommand(Accept, () => CanExport);
     }
 
@@ -50,7 +54,8 @@ public sealed class ExportViewModel : DialogViewModel
     {
         string name = string.IsNullOrEmpty(plotTitle) ? "plot" : plotTitle;
         foreach (char c in "\\/:*?\"<>|") name = name.Replace(c, '_');
-        return (Path.Combine(folder, name + ".png"), Path.Combine(folder, name + ".csv"), Path.Combine(folder, name + "_log.txt"));
+        return (Path.Combine(folder, name + ".png"), Path.Combine(folder, name + ".csv"),
+                Path.Combine(folder, name + "_log.txt"));
     }
 
     public bool ExportImage
@@ -64,7 +69,8 @@ public sealed class ExportViewModel : DialogViewModel
         }
     }
 
-    /// <summary>Whether the plot has data Export Data can write; when not, the box is disabled and stays unticked.</summary>
+    /// <summary>Whether the plot has data Export Data can write; when not, the box is disabled and stays
+    /// unticked.</summary>
     public bool DataAvailable { get; }
 
     public bool ExportData
@@ -123,7 +129,8 @@ public sealed class ExportViewModel : DialogViewModel
     /// <summary>Some box ticked, and every ticked row with a path.</summary>
     public bool CanExport =>
         (ExportImage || ExportData || ExportLog) &&
-        (!ExportImage || ImagePath.Length > 0) && (!ExportData || DataPath.Length > 0) && (!ExportLog || LogPath.Length > 0);
+        (!ExportImage || ImagePath.Length > 0) && (!ExportData || DataPath.Length > 0) &&
+        (!ExportLog || LogPath.Length > 0);
 
     public IAsyncRelayCommand BrowseImageCommand { get; }
 

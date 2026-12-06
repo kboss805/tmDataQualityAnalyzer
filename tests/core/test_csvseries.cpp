@@ -164,16 +164,16 @@ CsvParseResult parseBytes(const TempDir& dir, const std::string& bytes)
     return CsvSeriesParser::parse(path);
 }
 
-/// Everything an import produces, as one line per fact: whether it loaded, the skipped rows, the base time, the span, and
-/// every series' identity and samples.
+/// Everything an import produces, as one line per fact: whether it loaded, the skipped rows, the base time, the span,
+/// and every series' identity and samples.
 std::string importDigest(const CsvParseResult& r)
 {
     if (!r.success)
     {
         return "fail";
     }
-    std::string out = std::format("ok skipped={} base={}/{} xmax={} n={}", r.skippedRows, r.baseDay, num(r.baseTimeOffset),
-                                  num(r.xMax), r.series.size());
+    std::string out = std::format("ok skipped={} base={}/{} xmax={} n={}", r.skippedRows, r.baseDay,
+                                  num(r.baseTimeOffset), num(r.xMax), r.series.size());
     // The parser yields a frame-sync series with no order; the plot gives it the order of its stream when it takes the
     // result in (assignImportedStreamOrders), and the order is part of what each case records.
     std::vector<ImportedSeries> imported;
@@ -188,8 +188,9 @@ std::string importDigest(const CsvParseResult& r)
         const char metric = s.metricType == MetricType::SNR            ? 'S'
                             : s.metricType == MetricType::FrameSyncLock ? 'L'
                                                                         : 'M';
-        out += std::format(" | [{}] {} label={} {} order={} rcv={} ch={} src={} :", i, asciiOnly(s.name), asciiOnly(s.streamLabel),
-                           metric, imported[i].streamOrder, s.receiverIndex, s.channelIndex, s.sourceId);
+        out += std::format(" | [{}] {} label={} {} order={} rcv={} ch={} src={} :", i, asciiOnly(s.name),
+                           asciiOnly(s.streamLabel), metric, imported[i].streamOrder, s.receiverIndex,
+                           s.channelIndex, s.sourceId);
         for (std::size_t j = 0; j < s.xValues.size(); ++j)
         {
             out += std::format(" {},{}", num(s.xValues[j]), num(s.yValues[j]));
@@ -201,13 +202,13 @@ std::string importDigest(const CsvParseResult& r)
 /// The same result as exact bits, every field: what the generated comparison digests.
 std::string bitsDigest(const CsvParseResult& r)
 {
-    std::string out = std::format("{} {} {} {} {} n={}", int(r.success), r.baseDay, bits(r.baseTimeOffset), bits(r.xMax),
-                                  r.skippedRows, r.series.size());
+    std::string out = std::format("{} {} {} {} {} n={}", int(r.success), r.baseDay, bits(r.baseTimeOffset),
+                                  bits(r.xMax), r.skippedRows, r.series.size());
     for (const CsvSeries& s : r.series)
     {
-        out += std::format("\n[{}|{}|{}|{}|{}|{}|{}|{}|{}] x={} y={}", s.name, s.streamLabel, int(s.metricType), s.receiverIndex,
-                           s.channelIndex, s.streamOrder, s.sourceId, bits(s.yMin), bits(s.yMax), bitsOf(s.xValues),
-                           bitsOf(s.yValues));
+        out += std::format("\n[{}|{}|{}|{}|{}|{}|{}|{}|{}] x={} y={}", s.name, s.streamLabel, int(s.metricType),
+                           s.receiverIndex, s.channelIndex, s.streamOrder, s.sourceId, bits(s.yMin), bits(s.yMax),
+                           bitsOf(s.xValues), bitsOf(s.yValues));
     }
     return out;
 }
@@ -236,9 +237,9 @@ ProcessedStreamData lockStream(const std::string& label, int channel, const std:
 constexpr double kBase = 3 * 86400.0 + 7 * 3600.0 + 8 * 60.0 + 9.0;
 
 /// What a host does between a processed stream and the writer: the time base is the earliest first sample, each stream
-/// becomes its series on that base (buildStreamSeries), and the writer gets one column per series, for one source or for
-/// every source (a negative @p source_id). None of the cases adds a source that starts earlier than one already there,
-/// so the base never moves and the streams are built once at the end.
+/// becomes its series on that base (buildStreamSeries), and the writer gets one column per series, for one source or
+/// for every source (a negative @p source_id). None of the cases adds a source that starts earlier than one already
+/// there, so the base never moves and the streams are built once at the end.
 struct Export
 {
     bool wrote = false;
@@ -306,16 +307,26 @@ const std::vector<ImportCase>& importCases()
     static const std::vector<ImportCase> cases = {
         { "basic-lock", kOneLock, "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50 1,60" },
-        { "no-trailing-newline", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,50\n1:00:00:01.000,60", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "no-trailing-newline",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,50\n1:00:00:01.000,60",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50 1,60" },
-        { "crlf", kTimeHeader + ",A Lock (%)\r\n1:00:00:00.000,50\r\n1:00:00:01.000,60\r\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "crlf",
+          kTimeHeader + ",A Lock (%)\r\n1:00:00:00.000,50\r\n1:00:00:01.000,60\r\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50 1,60" },
         { "lone-cr-line-ends", kTimeHeader + ",A Lock (%)\r1:00:00:00.000,50\r1:00:00:01.000,60\r", "fail" },
-        { "mixed-line-ends", kTimeHeader + ",A Lock (%)\r\n1:00:00:00.000,50\n1:00:00:01.000,60\r\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "mixed-line-ends",
+          kTimeHeader + ",A Lock (%)\r\n1:00:00:00.000,50\n1:00:00:01.000,60\r\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50 1,60" },
-        { "blank-lines-between-rows", kTimeHeader + ",A Lock (%)\n\n1:00:00:00.000,50\n\n\n1:00:00:01.000,60\n\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "blank-lines-between-rows",
+          kTimeHeader + ",A Lock (%)\n\n1:00:00:00.000,50\n\n\n1:00:00:01.000,60\n\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50 1,60" },
-        { "whitespace-only-line-is-a-short-row", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,50\n   \n1:00:00:01.000,60\n", "ok skipped=1 base=1/0 xmax=1 n=1"
+        { "whitespace-only-line-is-a-short-row",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,50\n   \n1:00:00:01.000,60\n",
+          "ok skipped=1 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50 1,60" },
         { "utf8-bom", std::string("\xEF\xBB\xBF") + kOneLock, "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50 1,60" },
@@ -331,7 +342,9 @@ const std::vector<ImportCase>& importCases()
         // Two bytes of the UTF-8 mark and a third that is not its last are not a mark, and not a header either.
         { "utf8-mark-lookalike", std::string("\xEF\xBB\x20", 3) + kOneLock, "fail" },
         // The last line of a UTF-16 file is one character with no line end: a short row, and still a line.
-        { "utf16-one-character-last-line", utf16le(kTimeHeader + ",A Lock (%)\n1:00:00:00.000,50\nx"), "ok skipped=1 base=1/0 xmax=0 n=1"
+        { "utf16-one-character-last-line",
+          utf16le(kTimeHeader + ",A Lock (%)\n1:00:00:00.000,50\nx"),
+          "ok skipped=1 base=1/0 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50" },
 
         // --- the header line
@@ -341,42 +354,63 @@ const std::vector<ImportCase>& importCases()
         { "header-only-no-newline", kTimeHeader + ",A Lock (%)", "fail" },
         { "time-column-alone", kTimeHeader + "\n1:00:00:00.000\n", "fail" },
         { "wrong-time-header", std::string("Day,Time,A Lock (%)\n1,00:00:00,50\n"), "fail" },
-        { "time-header-is-case-sensitive", std::string("time (DOY:HH:MM:SS.mmm),A Lock (%)\n1:00:00:00.000,50\n"), "fail" },
-        { "time-header-padded", std::string("  ") + kTimeHeader + " \t,A Lock (%)\n1:00:00:00.000,50\n", "ok skipped=0 base=1/0 xmax=0 n=1"
+        { "time-header-is-case-sensitive",
+          std::string("time (DOY:HH:MM:SS.mmm),A Lock (%)\n1:00:00:00.000,50\n"),
+          "fail" },
+        { "time-header-padded",
+          std::string("  ") + kTimeHeader + " \t,A Lock (%)\n1:00:00:00.000,50\n",
+          "ok skipped=0 base=1/0 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50" },
         // Changed on purpose (plan step 1.2); it read as the lock series "A" before. Trimming is ASCII-only
         // in the core, as in textparse.h everywhere else, so a no-break space stays part of the name and
         // the column no longer ends in " Lock (%)". The application never writes one.
-        { "header-padded-with-a-unicode-space", kTimeHeader + ",\xC2\xA0" "A Lock (%)\xC2\xA0\n1:00:00:00.000,50\n", "ok skipped=0 base=1/0 xmax=0 n=1"
+        { "header-padded-with-a-unicode-space",
+          kTimeHeader + ",\xC2\xA0" "A Lock (%)\xC2\xA0\n1:00:00:00.000,50\n",
+          "ok skipped=0 base=1/0 xmax=0 n=1"
             " | [0] <U+00A0>A Lock (%)<U+00A0> label= S order=0 rcv=0 ch=0 src=0 : 0,50" },
-        { "series-header-padded", kTimeHeader + ",  A Lock (%) \n1:00:00:00.000,50\n", "ok skipped=0 base=1/0 xmax=0 n=1"
+        { "series-header-padded",
+          kTimeHeader + ",  A Lock (%) \n1:00:00:00.000,50\n",
+          "ok skipped=0 base=1/0 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50" },
-        { "trailing-comma-in-header", kTimeHeader + ",A Lock (%),\n1:00:00:00.000,50,7\n", "ok skipped=0 base=1/0 xmax=0 n=2"
+        { "trailing-comma-in-header",
+          kTimeHeader + ",A Lock (%),\n1:00:00:00.000,50,7\n",
+          "ok skipped=0 base=1/0 xmax=0 n=2"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,50"
             " | [1]  label= S order=0 rcv=0 ch=0 src=0 : 0,7" },
         { "empty-series-header", kTimeHeader + ",,A Lock (%)\n1:00:00:00.000,1,2\n", "ok skipped=0 base=1/0 xmax=0 n=2"
             " | [0]  label= S order=0 rcv=0 ch=0 src=0 : 0,1"
             " | [1] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2" },
-        { "duplicate-series-headers", kTimeHeader + ",A Lock (%),A Lock (%)\n1:00:00:00.000,1,2\n", "ok skipped=0 base=1/0 xmax=0 n=2"
+        { "duplicate-series-headers",
+          kTimeHeader + ",A Lock (%),A Lock (%)\n1:00:00:00.000,1,2\n",
+          "ok skipped=0 base=1/0 xmax=0 n=2"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1"
             " | [1] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2" },
-        { "non-ascii-names", kTimeHeader + ",R\xC3\xA9" "cepteur \xCE\xA9 Lock (%)\n1:00:00:00.000,50\n", "ok skipped=0 base=1/0 xmax=0 n=1"
+        { "non-ascii-names",
+          kTimeHeader + ",R\xC3\xA9" "cepteur \xCE\xA9 Lock (%)\n1:00:00:00.000,50\n",
+          "ok skipped=0 base=1/0 xmax=0 n=1"
             " | [0] R<U+00E9>cepteur <U+03A9> label=R<U+00E9>cepteur <U+03A9> L order=1 rcv=0 ch=0 src=0 : 0,50" },
         // The same names saved as UTF-16: a character above U+00FF carries a high byte, which ASCII text never does.
-        { "non-ascii-names-utf16le", utf16le(kTimeHeader + ",R\xC3\xA9" "cepteur \xCE\xA9 Lock (%)\n1:00:00:00.000,50\n"), "ok skipped=0 base=1/0 xmax=0 n=1"
+        { "non-ascii-names-utf16le",
+          utf16le(kTimeHeader + ",R\xC3\xA9" "cepteur \xCE\xA9 Lock (%)\n1:00:00:00.000,50\n"),
+          "ok skipped=0 base=1/0 xmax=0 n=1"
             " | [0] R<U+00E9>cepteur <U+03A9> label=R<U+00E9>cepteur <U+03A9> L order=1 rcv=0 ch=0 src=0 : 0,50" },
         // Changed on purpose (plan step 1.2); the whole file failed to load before. A byte that is not
         // valid UTF-8 (a Latin-1 "e-acute" from a re-saved file) made v2.14.2's text read give up on
         // the file. The core keeps the bytes; the plot shows the replacement character in that one name.
-        { "invalid-utf8-in-a-name", kTimeHeader + ",R\xE9" "cepteur Lock (%)\n1:00:00:00.000,50\n", "ok skipped=0 base=1/0 xmax=0 n=1"
+        { "invalid-utf8-in-a-name",
+          kTimeHeader + ",R\xE9" "cepteur Lock (%)\n1:00:00:00.000,50\n",
+          "ok skipped=0 base=1/0 xmax=0 n=1"
             " | [0] R<U+FFFD>cepteur label=R<U+FFFD>cepteur L order=1 rcv=0 ch=0 src=0 : 0,50" },
-        { "no-csv-quoting", kTimeHeader + ",\"A,B Lock (%)\"\n1:00:00:00.000,\"5\",6\n", "ok skipped=0 base=1/0 xmax=0 n=2"
+        { "no-csv-quoting",
+          kTimeHeader + ",\"A,B Lock (%)\"\n1:00:00:00.000,\"5\",6\n",
+          "ok skipped=0 base=1/0 xmax=0 n=2"
             " | [0] \"A label= S order=0 rcv=0 ch=0 src=0 :"
             " | [1] B Lock (%)\" label= S order=0 rcv=0 ch=1 src=0 : 0,6" },
 
         // --- the series' identity
         { "all-three-kinds", kTimeHeader + ",A Lock (%),A Accumulated Missed Frames,40 - Ch A L_RCVR2\n"
-                                              "1:00:00:00.000,90,0,-80.5\n1:00:00:01.000,91,1,-79.5\n", "ok skipped=0 base=1/0 xmax=1 n=3"
+                                              "1:00:00:00.000,90,0,-80.5\n1:00:00:01.000,91,1,-79.5\n",
+          "ok skipped=0 base=1/0 xmax=1 n=3"
             " | [0] A label=A L order=41 rcv=0 ch=0 src=0 : 0,90 1,91"
             " | [1] A label=A M order=41 rcv=0 ch=0 src=0 : 0,0 1,1"
             " | [2] 40 - Ch A L_RCVR2 label=Ch A S order=40 rcv=2 ch=0 src=0 : 0,-80.5 1,-79.5" },
@@ -411,77 +445,133 @@ const std::vector<ImportCase>& importCases()
             " | [2] A label=A M order=2 rcv=0 ch=0 src=2 : 0,3" },
 
         // --- the data rows
-        { "short-row-skipped", kTimeHeader + ",A Lock (%),B Lock (%)\n1:00:00:00.000,1,2\n1:00:00:01.000,3\n1:00:00:02.000,5,6\n", "ok skipped=1 base=1/0 xmax=2 n=2"
+        { "short-row-skipped",
+          kTimeHeader + ",A Lock (%),B Lock (%)\n1:00:00:00.000,1,2\n1:00:00:01.000,3\n1:00:00:02.000,5,6\n",
+          "ok skipped=1 base=1/0 xmax=2 n=2"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 2,5"
             " | [1] B label=B L order=2 rcv=0 ch=0 src=0 : 0,2 2,6" },
-        { "extra-fields-ignored", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1,2,3\n1:00:00:01.000,4,5\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "extra-fields-ignored",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1,2,3\n1:00:00:01.000,4,5\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 1,4" },
-        { "empty-cell-leaves-the-series-sparse", kTimeHeader + ",A Lock (%),B Lock (%)\n1:00:00:00.000,1,\n1:00:00:01.000,,4\n1:00:00:02.000,5,6\n", "ok skipped=0 base=1/0 xmax=2 n=2"
+        { "empty-cell-leaves-the-series-sparse",
+          kTimeHeader + ",A Lock (%),B Lock (%)\n1:00:00:00.000,1,\n1:00:00:01.000,,4\n1:00:00:02.000,5,6\n",
+          "ok skipped=0 base=1/0 xmax=2 n=2"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 2,5"
             " | [1] B label=B L order=2 rcv=0 ch=0 src=0 : 1,4 2,6" },
-        { "unparseable-cell-skipped", kTimeHeader + ",A Lock (%),B Lock (%)\n1:00:00:00.000,x,2\n1:00:00:01.000,3,4\n", "ok skipped=0 base=1/0 xmax=1 n=2"
+        { "unparseable-cell-skipped",
+          kTimeHeader + ",A Lock (%),B Lock (%)\n1:00:00:00.000,x,2\n1:00:00:01.000,3,4\n",
+          "ok skipped=0 base=1/0 xmax=1 n=2"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 1,3"
             " | [1] B label=B L order=2 rcv=0 ch=0 src=0 : 0,2 1,4" },
-        { "cell-padding-and-signs", kTimeHeader + ",A Lock (%)\n1:00:00:00.000, 5 \n1:00:00:01.000,+6\n1:00:00:02.000,-7\n1:00:00:03.000,\t8\t\n", "ok skipped=0 base=1/0 xmax=3 n=1"
+        { "cell-padding-and-signs",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000, 5 \n1:00:00:01.000,+6\n1:00:00:02.000,-7\n1:00:00:03.000,\t8\t\n",
+          "ok skipped=0 base=1/0 xmax=3 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,5 1,6 2,-7 3,8" },
         // Changed on purpose (plan step 1.2); the cell read as 5 before. v2.14.2's number parser ignored
         // Unicode spaces around a number; the core's (textparse.h) ignores ASCII ones only, so this cell
         // is not a number and is skipped like any other. The application never writes one.
-        { "cell-padded-with-a-unicode-space", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,\xC2\xA0" "5\xC2\xA0\n1:00:00:01.000,6\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "cell-padded-with-a-unicode-space",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,\xC2\xA0" "5\xC2\xA0\n1:00:00:01.000,6\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 1,6" },
-        { "cell-number-forms", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1e2\n1:00:00:01.000,.5\n1:00:00:02.000,5.\n1:00:00:03.000,1E-1\n1:00:00:04.000,0x10\n1:00:00:05.000,1_0\n", "ok skipped=0 base=1/0 xmax=3 n=1"
+        { "cell-number-forms",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1e2\n1:00:00:01.000,.5\n1:00:00:02.000,5.\n"
+                        "1:00:00:03.000,1E-1\n1:00:00:04.000,0x10\n1:00:00:05.000,1_0\n",
+          "ok skipped=0 base=1/0 xmax=3 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,100 1,0.5 2,5 3,0.1" },
-        { "cell-special-values", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,nan\n1:00:00:01.000,inf\n1:00:00:02.000,-inf\n1:00:00:03.000,NaN\n1:00:00:04.000,Infinity\n1:00:00:05.000,+inf\n", "ok skipped=0 base=1/0 xmax=5 n=1"
+        { "cell-special-values",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,nan\n1:00:00:01.000,inf\n1:00:00:02.000,-inf\n"
+                        "1:00:00:03.000,NaN\n1:00:00:04.000,Infinity\n1:00:00:05.000,+inf\n",
+          "ok skipped=0 base=1/0 xmax=5 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,nan 1,inf 2,-inf 3,nan 5,inf" },
-        { "cell-overflow-and-denormal", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1e999\n1:00:00:01.000,1e-999\n1:00:00:02.000,4.9e-324\n", "ok skipped=0 base=1/0 xmax=2 n=1"
+        { "cell-overflow-and-denormal",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1e999\n1:00:00:01.000,1e-999\n1:00:00:02.000,4.9e-324\n",
+          "ok skipped=0 base=1/0 xmax=2 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 2,4.94065645841e-324" },
-        { "cell-with-a-decimal-comma", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1;5\n1:00:00:01.000,2\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "cell-with-a-decimal-comma",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,1;5\n1:00:00:01.000,2\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 1,2" },
-        { "cell-with-non-ascii-digit", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,\xD9\xA5\n1:00:00:01.000,2\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "cell-with-non-ascii-digit",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00.000,\xD9\xA5\n1:00:00:01.000,2\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 1,2" },
         { "every-row-bad", kTimeHeader + ",A Lock (%)\nnot a time,1\nalso not,2\n", "fail" },
         { "every-cell-bad", kTimeHeader + ",A Lock (%)\n1:00:00:00.000,x\n1:00:00:01.000,y\n", "fail" },
 
         // --- the timestamp
-        { "time-fields-unpadded", kTimeHeader + ",A Lock (%)\n1:0:0:0,1\n1:0:0:1.5,2\n", "ok skipped=0 base=1/0 xmax=1.5 n=1"
+        { "time-fields-unpadded",
+          kTimeHeader + ",A Lock (%)\n1:0:0:0,1\n1:0:0:1.5,2\n",
+          "ok skipped=0 base=1/0 xmax=1.5 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 1.5,2" },
-        { "time-fields-padded-wide", kTimeHeader + ",A Lock (%)\n001:00:00:00.000,1\n0001:00:00:01.000,2\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "time-fields-padded-wide",
+          kTimeHeader + ",A Lock (%)\n001:00:00:00.000,1\n0001:00:00:01.000,2\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 1,2" },
-        { "time-fields-spaced", kTimeHeader + ",A Lock (%)\n 1 : 0 : 0 : 0 ,1\n1:00:00: 1.5,2\n", "ok skipped=0 base=1/0 xmax=1.5 n=1"
+        { "time-fields-spaced",
+          kTimeHeader + ",A Lock (%)\n 1 : 0 : 0 : 0 ,1\n1:00:00: 1.5,2\n",
+          "ok skipped=0 base=1/0 xmax=1.5 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 1.5,2" },
-        { "time-fields-signed", kTimeHeader + ",A Lock (%)\n+1:+0:+0:+0,1\n1:00:00:01,2\n", "ok skipped=0 base=1/0 xmax=1 n=1"
+        { "time-fields-signed",
+          kTimeHeader + ",A Lock (%)\n+1:+0:+0:+0,1\n1:00:00:01,2\n",
+          "ok skipped=0 base=1/0 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 1,2" },
-        { "time-negative-day", kTimeHeader + ",A Lock (%)\n-1:00:00:00,1\n0:00:00:00,2\n", "ok skipped=0 base=-1/0 xmax=86400 n=1"
+        { "time-negative-day",
+          kTimeHeader + ",A Lock (%)\n-1:00:00:00,1\n0:00:00:00,2\n",
+          "ok skipped=0 base=-1/0 xmax=86400 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 86400,2" },
-        { "time-out-of-range-fields", kTimeHeader + ",A Lock (%)\n1:25:61:75.5,1\n1:00:00:00,2\n", "ok skipped=0 base=1/93735.5 xmax=0 n=1"
+        { "time-out-of-range-fields",
+          kTimeHeader + ",A Lock (%)\n1:25:61:75.5,1\n1:00:00:00,2\n",
+          "ok skipped=0 base=1/93735.5 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 -93735.5,2" },
-        { "time-three-fields", kTimeHeader + ",A Lock (%)\n1:00:00,1\n1:00:00:01,2\n", "ok skipped=1 base=1/1 xmax=0 n=1"
+        { "time-three-fields",
+          kTimeHeader + ",A Lock (%)\n1:00:00,1\n1:00:00:01,2\n",
+          "ok skipped=1 base=1/1 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2" },
-        { "time-five-fields", kTimeHeader + ",A Lock (%)\n1:00:00:00:00,1\n1:00:00:01,2\n", "ok skipped=1 base=1/1 xmax=0 n=1"
+        { "time-five-fields",
+          kTimeHeader + ",A Lock (%)\n1:00:00:00:00,1\n1:00:00:01,2\n",
+          "ok skipped=1 base=1/1 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2" },
-        { "time-fraction-in-a-whole-field", kTimeHeader + ",A Lock (%)\n1.5:00:00:00,1\n1:00:00:01,2\n", "ok skipped=1 base=1/1 xmax=0 n=1"
+        { "time-fraction-in-a-whole-field",
+          kTimeHeader + ",A Lock (%)\n1.5:00:00:00,1\n1:00:00:01,2\n",
+          "ok skipped=1 base=1/1 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2" },
-        { "time-exponent-seconds", kTimeHeader + ",A Lock (%)\n1:00:00:1e1,1\n1:00:00:01,2\n", "ok skipped=0 base=1/10 xmax=0 n=1"
+        { "time-exponent-seconds",
+          kTimeHeader + ",A Lock (%)\n1:00:00:1e1,1\n1:00:00:01,2\n",
+          "ok skipped=0 base=1/10 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 -9,2" },
-        { "time-empty-field", kTimeHeader + ",A Lock (%)\n1::00:00,1\n1:00:00:01,2\n", "ok skipped=1 base=1/1 xmax=0 n=1"
+        { "time-empty-field",
+          kTimeHeader + ",A Lock (%)\n1::00:00,1\n1:00:00:01,2\n",
+          "ok skipped=1 base=1/1 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2" },
-        { "time-crossing-midnight", kTimeHeader + ",A Lock (%)\n1:23:59:59.500,1\n2:00:00:00.250,2\n", "ok skipped=0 base=1/86399.5 xmax=0.75 n=1"
+        { "time-crossing-midnight",
+          kTimeHeader + ",A Lock (%)\n1:23:59:59.500,1\n2:00:00:00.250,2\n",
+          "ok skipped=0 base=1/86399.5 xmax=0.75 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 0.75,2" },
-        { "time-going-backwards", kTimeHeader + ",A Lock (%)\n1:00:00:05,1\n1:00:00:01,2\n1:00:00:09,3\n", "ok skipped=0 base=1/5 xmax=4 n=1"
+        { "time-going-backwards",
+          kTimeHeader + ",A Lock (%)\n1:00:00:05,1\n1:00:00:01,2\n1:00:00:09,3\n",
+          "ok skipped=0 base=1/5 xmax=4 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 -4,2 4,3" },
         { "time-repeated", kTimeHeader + ",A Lock (%)\n1:00:00:01,1\n1:00:00:01,2\n", "ok skipped=0 base=1/1 xmax=0 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,1 0,2" },
-        { "first-good-row-sets-the-base", kTimeHeader + ",A Lock (%)\nbad,1\n2:03:04:05.250,2\n2:03:04:06.250,3\n", "ok skipped=1 base=2/11045.25 xmax=1 n=1"
+        { "first-good-row-sets-the-base",
+          kTimeHeader + ",A Lock (%)\nbad,1\n2:03:04:05.250,2\n2:03:04:06.250,3\n",
+          "ok skipped=1 base=2/11045.25 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2 1,3" },
         { "first-row-with-an-unparseable-value-still-sets-the-base",
           kTimeHeader + ",A Lock (%)\n2:03:04:05.250,x\n2:03:04:06.250,3\n", "ok skipped=0 base=2/11045.25 xmax=1 n=1"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 1,3" },
         { "a-first-row-with-too-few-fields-does-not-set-the-base",
-          kTimeHeader + ",A Lock (%),B Lock (%)\n2:03:04:05.250,1\n2:03:04:06.250,2,3\n", "ok skipped=1 base=2/11046.25 xmax=0 n=2"
+          kTimeHeader + ",A Lock (%),B Lock (%)\n2:03:04:05.250,1\n2:03:04:06.250,2,3\n",
+          "ok skipped=1 base=2/11046.25 xmax=0 n=2"
             " | [0] A label=A L order=1 rcv=0 ch=0 src=0 : 0,2"
             " | [1] B label=B L order=2 rcv=0 ch=0 src=0 : 0,3" },
-        { "many-columns", kTimeHeader + ",c1 Lock (%),c2 Lock (%),c3 Lock (%),c4 Lock (%),c5 Lock (%),c6 Lock (%),c7 Lock (%),c8 Lock (%)\n"
-                                         "1:00:00:00,1,2,3,4,5,6,7,8\n1:00:00:01,9,10,11,12,13,14,15,16\n", "ok skipped=0 base=1/0 xmax=1 n=8"
+        { "many-columns",
+          kTimeHeader + ",c1 Lock (%),c2 Lock (%),c3 Lock (%),c4 Lock (%),c5 Lock (%),c6 Lock (%),c7 Lock (%),"
+                        "c8 Lock (%)\n"
+                        "1:00:00:00,1,2,3,4,5,6,7,8\n1:00:00:01,9,10,11,12,13,14,15,16\n",
+          "ok skipped=0 base=1/0 xmax=1 n=8"
             " | [0] c1 label=c1 L order=1 rcv=0 ch=0 src=0 : 0,1 1,9"
             " | [1] c2 label=c2 L order=2 rcv=0 ch=0 src=0 : 0,2 1,10"
             " | [2] c3 label=c3 L order=3 rcv=0 ch=0 src=0 : 0,3 1,11"
@@ -524,7 +614,9 @@ const std::vector<ExportCase>& exportCases()
 {
     static const std::vector<ExportCase> cases = {
         { "one-stream",
-          [](Streams& streams) { streams.push_back(lockStream("Ch 5", 5, { kBase, kBase + 1, kBase + 2 }, { 90, 95, 100 }, { 0, 1, 1 })); },
+          [](Streams& streams) {
+              streams.push_back(lockStream("Ch 5", 5, { kBase, kBase + 1, kBase + 2 }, { 90, 95, 100 }, { 0, 1, 1 }));
+          },
           -1, "Time (DOY:HH:MM:SS.mmm),Ch 5 Lock (%),Ch 5 Accumulated Missed Frames\\r\\n"
             "004:07:08:09.000,90.000000,0.000000\\r\\n"
             "004:07:08:10.000,95.000000,1.000000\\r\\n"
@@ -535,14 +627,17 @@ const std::vector<ExportCase>& exportCases()
               streams.push_back(lockStream("A", 1, { kBase, kBase + 1 }, { 10, 20 }, { 0, 1 }));
               streams.push_back(lockStream("B", 2, { kBase + 0.5, kBase + 1 }, { 30, 40 }, { 2, 3 }));
           },
-          -1, "Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames,B Lock (%),B Accumulated Missed Frames\\r\\n"
+          -1,
+          "Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames,B Lock (%),B Accumulated Missed Frames\\r\\n"
             "004:07:08:09.000,10.000000,0.000000,,\\r\\n"
             "004:07:08:09.500,,,30.000000,2.000000\\r\\n"
             "004:07:08:10.000,20.000000,1.000000,40.000000,3.000000\\r\\n"
             "" },
         { "milliseconds-round-half-up",
           [](Streams& streams) {
-              streams.push_back(lockStream("A", 1, { kBase, kBase + 0.0004, kBase + 0.0005, kBase + 0.0006, kBase + 0.0015, kBase + 0.0025 },
+              streams.push_back(lockStream("A", 1,
+                                          { kBase, kBase + 0.0004, kBase + 0.0005, kBase + 0.0006, kBase + 0.0015,
+                                            kBase + 0.0025 },
                                           { 1, 2, 3, 4, 5, 6 }, { 0, 0, 0, 0, 0, 0 }));
           },
           -1, "Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames\\r\\n"
@@ -555,7 +650,9 @@ const std::vector<ExportCase>& exportCases()
           // Out of order, steps of 1/16 and 1/8 s: a median step of 125 ms is a 100 ms rate, so each time moves to the
           // nearest tenth of a second (.8125 to .8, .9375 to .9, 1.0625 to 1.1, 1.1875 to 1.2).
           [](Streams& streams) {
-              streams.push_back(lockStream("A", 1, { kBase + 1, kBase + 1 - 0.0625, kBase + 1 - 0.1875, kBase + 1 + 0.0625, kBase + 1 + 0.1875 },
+              streams.push_back(lockStream("A", 1,
+                                          { kBase + 1, kBase + 1 - 0.0625, kBase + 1 - 0.1875, kBase + 1 + 0.0625,
+                                            kBase + 1 + 0.1875 },
                                           { 1, 2, 3, 4, 5 }, { 0, 0, 0, 0, 0 }));
           },
           -1, "Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames\\r\\n"
@@ -567,8 +664,11 @@ const std::vector<ExportCase>& exportCases()
             "" },
         { "six-decimal-ties-and-extremes",
           [](Streams& streams) {
-              streams.push_back(lockStream("A", 1, { kBase, kBase + 1, kBase + 2, kBase + 3, kBase + 4, kBase + 5, kBase + 6, kBase + 7 },
-                                          { 0.0078125, 0.0234375, 99.9999995, 1e-7, -0.0000005, 1e10, 123456789.123456789, -0.0 },
+              streams.push_back(lockStream("A", 1,
+                                          { kBase, kBase + 1, kBase + 2, kBase + 3, kBase + 4, kBase + 5, kBase + 6,
+                                            kBase + 7 },
+                                          { 0.0078125, 0.0234375, 99.9999995, 1e-7, -0.0000005, 1e10,
+                                            123456789.123456789, -0.0 },
                                           { 0, 0, 0, 0, 0, 0, 0, 0 }));
           },
           -1, "Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames\\r\\n"
@@ -584,7 +684,8 @@ const std::vector<ExportCase>& exportCases()
         { "not-a-number-and-infinity",
           [](Streams& streams) {
               streams.push_back(lockStream("A", 1, { kBase, kBase + 1, kBase + 2 },
-                                          { std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+                                          { std::numeric_limits<double>::quiet_NaN(),
+                                            std::numeric_limits<double>::infinity(),
                                             -std::numeric_limits<double>::infinity() },
                                           { 0, 0, 0 }));
           },
@@ -595,7 +696,8 @@ const std::vector<ExportCase>& exportCases()
             "" },
         { "two-samples-in-one-millisecond-the-last-wins",
           [](Streams& streams) {
-              streams.push_back(lockStream("A", 1, { kBase, kBase + 1, kBase + 1.0001, kBase + 2 }, { 1, 2, 3, 4 }, { 0, 0, 0, 0 }));
+              streams.push_back(
+                  lockStream("A", 1, { kBase, kBase + 1, kBase + 1.0001, kBase + 2 }, { 1, 2, 3, 4 }, { 0, 0, 0, 0 }));
           },
           -1, "Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames\\r\\n"
             "004:07:08:09.000,1.000000,0.000000\\r\\n"
@@ -621,7 +723,8 @@ const std::vector<ExportCase>& exportCases()
             "" },
         { "a-recording-starting-just-before-midnight-and-a-long-one",
           [](Streams& streams) {
-              streams.push_back(lockStream("A", 1, { 86399.999, 86400.0, 2 * 86400.0 + 3661.5 }, { 1, 2, 3 }, { 0, 0, 0 }));
+              streams.push_back(
+                  lockStream("A", 1, { 86399.999, 86400.0, 2 * 86400.0 + 3661.5 }, { 1, 2, 3 }, { 0, 0, 0 }));
           },
           -1, "Time (DOY:HH:MM:SS.mmm),A Lock (%),A Accumulated Missed Frames\\r\\n"
             "001:23:59:59.999,1.000000,0.000000\\r\\n"
@@ -637,9 +740,12 @@ const std::vector<ExportCase>& exportCases()
         { "an-empty-and-a-non-ascii-label",
           [](Streams& streams) {
               streams.push_back(lockStream("", 1, { kBase, kBase + 1 }, { 1, 2 }, { 0, 0 }));
-              streams.push_back(lockStream("R\xC3\xA9" "cepteur \xCE\xA9", 2, { kBase, kBase + 1 }, { 3, 4 }, { 0, 0 }));
+              streams.push_back(
+                  lockStream("R\xC3\xA9" "cepteur \xCE\xA9", 2, { kBase, kBase + 1 }, { 3, 4 }, { 0, 0 }));
           },
-          -1, "Time (DOY:HH:MM:SS.mmm), Lock (%), Accumulated Missed Frames,R\\xc3\\xa9cepteur \\xce\\xa9 Lock (%),R\\xc3\\xa9cepteur \\xce\\xa9 Accumulated Missed Frames\\r\\n"
+          -1,
+          "Time (DOY:HH:MM:SS.mmm), Lock (%), Accumulated Missed Frames,R\\xc3\\xa9cepteur \\xce\\xa9 Lock (%),"
+          "R\\xc3\\xa9cepteur \\xce\\xa9 Accumulated Missed Frames\\r\\n"
             "004:07:08:09.000,1.000000,0.000000,3.000000,0.000000\\r\\n"
             "004:07:08:10.000,2.000000,0.000000,4.000000,0.000000\\r\\n"
             "" },
@@ -648,7 +754,9 @@ const std::vector<ExportCase>& exportCases()
               streams.push_back(lockStream("Ch 5", 5, { kBase, kBase + 1 }, { 1, 2 }, { 0, 1 }, 0));
               streams.push_back(lockStream("Ch 5", 5, { kBase + 1, kBase + 2 }, { 3, 4 }, { 0, 2 }, 2));
           },
-          -1, "Time (DOY:HH:MM:SS.mmm),Ch 5 Lock (%),Ch 5 Accumulated Missed Frames,S2| Ch 5 Lock (%),S2| Ch 5 Accumulated Missed Frames\\r\\n"
+          -1,
+          "Time (DOY:HH:MM:SS.mmm),Ch 5 Lock (%),Ch 5 Accumulated Missed Frames,S2| Ch 5 Lock (%),"
+          "S2| Ch 5 Accumulated Missed Frames\\r\\n"
             "004:07:08:09.000,1.000000,0.000000,,\\r\\n"
             "004:07:08:10.000,2.000000,1.000000,3.000000,0.000000\\r\\n"
             "004:07:08:11.000,,,4.000000,2.000000\\r\\n"
@@ -836,9 +944,10 @@ TEST_CASE("csvseries: the core reads every generated file as the code it replace
         bom += bytes.starts_with("\xEF\xBB\xBF");
         utf16 += bytes.starts_with("\xFF\xFE") || bytes.starts_with("\xFE\xFF");
     }
-    // What v2.14.2's importer answered for the same 400 files (recorded), and the counts of what they were. One departure, on
-    // purpose (v3.5.1): the span is the largest time, not the last row's, so the 76 files whose rows are out of time order have a
-    // larger xMax. With xMax taken v2.14.2's way the digest is 7563245506736825023, as recorded: nothing else moved.
+    // What v2.14.2's importer answered for the same 400 files (recorded), and the counts of what they were. One
+    // departure, on purpose (v3.5.1): the span is the largest time, not the last row's, so the 76 files whose rows are
+    // out of time order have a larger xMax. With xMax taken v2.14.2's way the digest is 7563245506736825023, as
+    // recorded: nothing else moved.
     CHECK(f.h == 6022506852956961405ULL);
     CHECK(loaded == 350);
     CHECK(failed == 50);
@@ -873,7 +982,8 @@ std::vector<GeneratedSeries> generateSeries(Rng& rng)
     static const std::vector<double> values = {
         0.0, -0.0, 1.0, -1.0, 99.9999995, 0.0078125, 0.0234375, -0.0078125, 1e-7, -5e-7, 1e10, 123456789.123456789,
         0.5, 2.5, -2.5, 100.0, 0.000001, 0.0000005, std::numeric_limits<double>::infinity(),
-        -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN(), 1e300, 4.9e-324, 12345.6789012,
+        -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN(), 1e300, 4.9e-324,
+        12345.6789012,
     };
     std::vector<GeneratedSeries> all;
     const int count = rng.below(6);
@@ -969,8 +1079,8 @@ double referencePeriodMs(std::vector<double> times)
     return best;
 }
 
-/// The whole export by the rule above: every sample to the nearest multiple of its column's period on the clock, one row
-/// per distinct time held in a map, the last sample of a column in a slot winning.
+/// The whole export by the rule above: every sample to the nearest multiple of its column's period on the clock, one
+/// row per distinct time held in a map, the last sample of a column in a slot winning.
 std::string referenceExport(const std::vector<CsvColumn>& columns, const CsvTimeBase& base)
 {
     std::string out = kTimeHeader;
@@ -984,11 +1094,13 @@ std::string referenceExport(const std::vector<CsvColumn>& columns, const CsvTime
     {
         const CsvColumn& c = columns[i];
         const std::size_t n = std::min(c.xValues.size(), c.yValues.size());
-        const double period = referencePeriodMs(std::vector<double>(c.xValues.begin(), c.xValues.begin() + static_cast<std::ptrdiff_t>(n)));
+        const double period = referencePeriodMs(
+            std::vector<double>(c.xValues.begin(), c.xValues.begin() + static_cast<std::ptrdiff_t>(n)));
         for (std::size_t j = 0; j < n; ++j)
         {
             const double slots = (base.baseTimeOffset + c.xValues[j]) * 1000.0 / period;
-            const double whole = slots >= 0.0 ? std::floor(slots + 0.5 + 1e-4) : -std::floor(-slots + 0.5 + 1e-4);   // 1e-4: the tie tolerance
+            // 1e-4: the tie tolerance
+            const double whole = slots >= 0.0 ? std::floor(slots + 0.5 + 1e-4) : -std::floor(-slots + 0.5 + 1e-4);
             rows[static_cast<std::int64_t>(whole * period)][i] = c.yValues[j];
         }
     }
@@ -1016,7 +1128,8 @@ TEST_CASE("csvseries: the core writes every generated series as the plain refere
     Rng rng(20261023u);
     TempDir dir;
     const fs::path path = dir.file("export.csv");
-    int written = 0, declined = 0, multi_source = 0, with_nonfinite = 0, with_empty_cells = 0, big = 0, coarser_grid = 0;
+    int written = 0, declined = 0, multi_source = 0, with_nonfinite = 0, with_empty_cells = 0, big = 0,
+        coarser_grid = 0;
     for (int n = 0; n < kCases; ++n)
     {
         const std::vector<GeneratedSeries> all = generateSeries(rng);
@@ -1108,8 +1221,9 @@ TEST_CASE("csvseries: the numbers a cell or a stamp field may hold read as v2.14
         "1e5", "1E5", "1e", "1e+", "1e-", "e5", ".", "5.", ".5", "-.5", "+.5", "-.", "+.", "0x10", "0X1p3", "0b101",
         "1_0", "1 0", "1,5", "1.5.5", "--5", "+-5", "-+5", "++5", "1e400", "-1e400", "1e-400", "4.9e-324",
         "2.2250738585072011e-308", "1.7976931348623157e308", "1.7976931348623159e308", "00005", "5e0005", "5e+05",
-        " 5", "5 ", " 5 ", "\t5\n", "5\x0b", "5\x0c", "5\r", "\n5", "5f", "5d", "5l", "1e1e1", "0", "-0", "+0", "0.0", "-0.0",
-        "123456789012345678901234567890", "0.1", "0.30000000000000004", "1e22", "1e23", "9007199254740993", "100", "007",
+        " 5", "5 ", " 5 ", "\t5\n", "5\x0b", "5\x0c", "5\r", "\n5", "5f", "5d", "5l", "1e1e1", "0", "-0", "+0", "0.0",
+        "-0.0", "123456789012345678901234567890", "0.1", "0.30000000000000004", "1e22", "1e23", "9007199254740993",
+        "100", "007",
         "2147483647", "2147483648", "-2147483648", "-2147483649", "+2147483647", "1.", "1.e5", ".e5", "E5",
     };
     // Plus a few thousand strings over the alphabet where the cases above live.
@@ -1196,24 +1310,27 @@ TEST_CASE("csvseries: a column whose times and values differ in number writes th
     const std::string header = "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n";
 
     const std::vector<double> long_x = { 0, 1, 2, 3 }, short_y = { 10, 20 };
-    REQUIRE(CsvSeriesWriter::write(path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, long_x, short_y } }, base));
+    REQUIRE(CsvSeriesWriter::write(
+        path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, long_x, short_y } }, base));
     CHECK(readBytes(path) == header + "004:07:08:09.000,10.000000\r\n004:07:08:10.000,20.000000\r\n");
 
     const std::vector<double> short_x = { 0, 1 }, long_y = { 1, 2, 3, 4 };
-    REQUIRE(CsvSeriesWriter::write(path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, short_x, long_y } }, base));
+    REQUIRE(CsvSeriesWriter::write(
+        path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, short_x, long_y } }, base));
     CHECK(readBytes(path) == header + "004:07:08:09.000,1.000000\r\n004:07:08:10.000,2.000000\r\n");
 
     // A column with no samples still has its header, and with no sample anywhere that is all the file holds.
     const std::vector<double> none;
-    REQUIRE(CsvSeriesWriter::write(path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, none, none } }, base));
+    REQUIRE(CsvSeriesWriter::write(
+        path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, none, none } }, base));
     CHECK(readBytes(path) == header);
 }
 
 TEST_CASE("csvseries: a large export crosses the flush threshold intact")
 {
-    // The writer hands its buffer to the file whenever it passes a mebibyte; every other test writes a few hundred bytes,
-    // so a flush that lost or repeated a chunk would pass them all. 30,000 rows of three columns is about 1.5 MB, and
-    // its digest is the one v2.14.2's exported bytes had.
+    // The writer hands its buffer to the file whenever it passes a mebibyte; every other test writes a few hundred
+    // bytes, so a flush that lost or repeated a chunk would pass them all. 30,000 rows of three columns is about 1.5
+    // MB, and its digest is the one v2.14.2's exported bytes had.
     constexpr int kRows = 30000;
     std::vector<GeneratedSeries> all(3);
     for (int c = 0; c < 3; ++c)
@@ -1241,15 +1358,19 @@ TEST_CASE("csvseries: an export replaces the file that was there")
 {
     TempDir dir;
     const fs::path path = dir.file("replace.csv");
-    const std::vector<double> longer_x = { 0, 1, 2, 3 }, longer_y = { 1, 2, 3, 4 }, shorter_x = { 0 }, shorter_y = { 9 };
-    REQUIRE(CsvSeriesWriter::write(path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, longer_x, longer_y } },
-                                   CsvTimeBase{ 3, 25689.0 }));
-    REQUIRE(CsvSeriesWriter::write(path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "B", 0, shorter_x, shorter_y } },
-                                   CsvTimeBase{ 3, 25689.0 }));
+    const std::vector<double> longer_x = { 0, 1, 2, 3 }, longer_y = { 1, 2, 3, 4 }, shorter_x = { 0 },
+                              shorter_y = { 9 };
+    REQUIRE(CsvSeriesWriter::write(
+        path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "A", 0, longer_x, longer_y } },
+        CsvTimeBase{ 3, 25689.0 }));
+    REQUIRE(CsvSeriesWriter::write(
+        path, std::vector<CsvColumn>{ { MetricType::FrameSyncLock, "B", 0, shorter_x, shorter_y } },
+        CsvTimeBase{ 3, 25689.0 }));
     const std::string replaced = readBytes(path);
     CHECK(contains(replaced, "B Lock"));
     CHECK_FALSE(contains(replaced, "A Lock"));
-    CHECK(std::count(replaced.begin(), replaced.end(), '\n') == 2);   // the header and the one row, nothing left of the longer file
+    // the header and the one row, nothing left of the longer file
+    CHECK(std::count(replaced.begin(), replaced.end(), '\n') == 2);
 }
 
 TEST_CASE("csvseries: a CSV in a folder with a non-ASCII name is written and read back")
@@ -1279,7 +1400,8 @@ TEST_CASE("csvseries: writing nothing writes no file, and an unwritable path fai
     CHECK_FALSE(CsvSeriesWriter::write(none, {}, CsvTimeBase{ 3, 25689.0 }));
     CHECK_FALSE(fs::exists(none));
 
-    CHECK_FALSE(CsvSeriesWriter::write(dir.file("no_such_folder_for_tmdq") / "out.csv", one, CsvTimeBase{ 3, 25689.0 }));
+    CHECK_FALSE(CsvSeriesWriter::write(dir.file("no_such_folder_for_tmdq") / "out.csv", one,
+                                       CsvTimeBase{ 3, 25689.0 }));
     CHECK_FALSE(fs::exists(dir.file("no_such_folder_for_tmdq")));
 }
 
@@ -1299,7 +1421,8 @@ TEST_CASE("csvseries: export, import and export again is byte for byte the same"
     std::vector<CsvColumn> columns;
     for (const CsvSeries& s : r.series)
     {
-        columns.push_back({ s.metricType, s.name, s.sourceId, std::span<const double>(s.xValues), std::span<const double>(s.yValues) });
+        columns.push_back({ s.metricType, s.name, s.sourceId, std::span<const double>(s.xValues),
+                            std::span<const double>(s.yValues) });
     }
     const fs::path path = dir.file("again.csv");
     REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ r.baseDay, r.baseTimeOffset }));
@@ -1313,13 +1436,15 @@ TEST_CASE("csvseries: export, import and export again is byte for byte the same"
 TEST_CASE("csvseries: channels whose windows end a few milliseconds apart share one row per second")
 {
     // One recording, three channels each reporting once a second, their windows ending at .946, .961 and .976 of each
-    // second (the first sample is not on a second, as a recording's never is). Each channel's samples used to take a row
-    // of their own, three rows a second with two of the three cells empty; on the grid of their rate they share one.
+    // second (the first sample is not on a second, as a recording's never is). Each channel's samples used to take a
+    // row of their own, three rows a second with two of the three cells empty; on the grid of their rate they share
+    // one.
     const std::vector<double> a = { kBase + 0.946, kBase + 1.946, kBase + 2.946 };
     const std::vector<double> b = { kBase + 0.961, kBase + 1.961, kBase + 2.961 };
     const std::vector<double> c = { kBase + 0.976, kBase + 1.976, kBase + 2.976 };
     TempDir dir;
-    const Export e = exportOf(dir, { lockStream("A", 1, a, { 1, 4, 7 }, { 0, 0, 0 }), lockStream("B", 2, b, { 2, 5, 8 }, { 0, 0, 1 }),
+    const Export e = exportOf(dir, { lockStream("A", 1, a, { 1, 4, 7 }, { 0, 0, 0 }),
+                                     lockStream("B", 2, b, { 2, 5, 8 }, { 0, 0, 1 }),
                                      lockStream("C", 3, c, { 3, 6, 9 }, { 0, 1, 2 }) }, -1);
     REQUIRE(e.wrote);
     CHECK(escaped(e.bytes) ==
@@ -1332,10 +1457,11 @@ TEST_CASE("csvseries: channels whose windows end a few milliseconds apart share 
 
 TEST_CASE("csvseries: a column whose samples sit exactly half a period off the grid loses none")
 {
-    // A recording that starts half a period past a grid line (a 100 ms column whose windows end at .050, .150, ...) has times that
-    // are halfway between two slots, made by adding the period over and over, so each is halfway only to within the noise of
-    // the sums. Rounded on their own they fell to either side of halfway by chance: two samples in one slot, the second winning,
-    // and none in the next. Seven rates, 40 starts each, 600 samples: every sample has a row, and the rows are in order.
+    // A recording that starts half a period past a grid line (a 100 ms column whose windows end at .050, .150, ...)
+    // has times that are halfway between two slots, made by adding the period over and over, so each is halfway only
+    // to within the noise of the sums. Rounded on their own they fell to either side of halfway by chance: two
+    // samples in one slot, the second winning, and none in the next. Seven rates, 40 starts each, 600 samples: every
+    // sample has a row, and the rows are in order.
     std::uint64_t seed = 12345;
     const auto next = [&seed] {
         seed = seed * 6364136223846793005ULL + 1442695040888963407ULL;
@@ -1346,7 +1472,8 @@ TEST_CASE("csvseries: a column whose samples sit exactly half a period off the g
         INFO("period " << period);
         for (int trial = 0; trial < 40; ++trial)
         {
-            const double start = std::floor(next() * 80000.0) + 0.5 * period;   // whole seconds into the day, then half a period
+            // whole seconds into the day, then half a period
+            const double start = std::floor(next() * 80000.0) + 0.5 * period;
             std::vector<double> times;
             std::vector<double> values;
             double x = start;
@@ -1367,11 +1494,15 @@ TEST_CASE("csvseries: a column whose samples sit exactly half a period off the g
 
 TEST_CASE("csvseries: a time a little off halfway rounds to the nearer slot, and only one at halfway goes up")
 {
-    // The tie tolerance (1e-4 of a period) must not widen into rounding that is wrong: on a 100 ms grid 49.9 ms is nearer the
-    // slot before and 50.1 ms the one after, and exactly 50 ms goes up, as halfway always did.
+    // The tie tolerance (1e-4 of a period) must not widen into rounding that is wrong: on a 100 ms grid 49.9 ms is
+    // nearer the slot before and 50.1 ms the one after, and exactly 50 ms goes up, as halfway always did.
     TempDir dir;
     const auto rows = [&](double offset) {
-        return escaped(exportOf(dir, { lockStream("A", 1, { kBase + offset, kBase + offset + 0.1, kBase + offset + 0.2 }, { 1, 2, 3 }, {}) }, -1).bytes);
+        return escaped(exportOf(dir,
+                                { lockStream("A", 1, { kBase + offset, kBase + offset + 0.1, kBase + offset + 0.2 },
+                                             { 1, 2, 3 }, {}) },
+                                -1)
+                           .bytes);
     };
     CHECK(rows(0.0499) ==
           "Time (DOY:HH:MM:SS.mmm),A Lock (%)\\r\\n"
@@ -1391,8 +1522,12 @@ TEST_CASE("csvseries: a 100 ms column and a 10 ms column are written on tenths a
     TempDir dir;
     // Tenths, each time a few milliseconds off its tenth, and a second channel a few more off.
     const Export tenths = exportOf(
-        dir, { lockStream("A", 1, { kBase, kBase + 0.103, kBase + 0.198, kBase + 0.304, kBase + 0.399 }, { 1, 2, 3, 4, 5 }, {}),
-               lockStream("B", 2, { kBase + 0.012, kBase + 0.111, kBase + 0.213, kBase + 0.309, kBase + 0.412 }, { 6, 7, 8, 9, 10 }, {}) }, -1);
+        dir,
+        { lockStream("A", 1, { kBase, kBase + 0.103, kBase + 0.198, kBase + 0.304, kBase + 0.399 }, { 1, 2, 3, 4, 5 },
+                     {}),
+          lockStream("B", 2, { kBase + 0.012, kBase + 0.111, kBase + 0.213, kBase + 0.309, kBase + 0.412 },
+                     { 6, 7, 8, 9, 10 }, {}) },
+        -1);
     REQUIRE(tenths.wrote);
     CHECK(escaped(tenths.bytes) ==
           "Time (DOY:HH:MM:SS.mmm),A Lock (%),B Lock (%)\\r\\n"
@@ -1403,7 +1538,10 @@ TEST_CASE("csvseries: a 100 ms column and a 10 ms column are written on tenths a
           "004:07:08:09.400,5.000000,10.000000\\r\\n");
 
     const Export hundredths = exportOf(
-        dir, { lockStream("A", 1, { kBase, kBase + 0.0104, kBase + 0.0197, kBase + 0.0303, kBase + 0.0398 }, { 1, 2, 3, 4, 5 }, {}) }, -1);
+        dir,
+        { lockStream("A", 1, { kBase, kBase + 0.0104, kBase + 0.0197, kBase + 0.0303, kBase + 0.0398 },
+                     { 1, 2, 3, 4, 5 }, {}) },
+        -1);
     REQUIRE(hundredths.wrote);
     CHECK(escaped(hundredths.bytes) ==
           "Time (DOY:HH:MM:SS.mmm),A Lock (%)\\r\\n"
@@ -1441,7 +1579,10 @@ TEST_CASE("csvseries: a column with no steady rate keeps its times to the millis
 {
     // Gaps of .3, 1.4, .05 and 3.25 s have no rate to read; moving them to a grid would invent one.
     TempDir dir;
-    const Export e = exportOf(dir, { lockStream("A", 1, { kBase, kBase + 0.3, kBase + 1.7, kBase + 1.75, kBase + 5.0 }, { 1, 2, 3, 4, 5 }, {}) }, -1);
+    const Export e = exportOf(
+        dir,
+        { lockStream("A", 1, { kBase, kBase + 0.3, kBase + 1.7, kBase + 1.75, kBase + 5.0 }, { 1, 2, 3, 4, 5 }, {}) },
+        -1);
     REQUIRE(e.wrote);
     CHECK(escaped(e.bytes) ==
           "Time (DOY:HH:MM:SS.mmm),A Lock (%)\\r\\n"
@@ -1457,7 +1598,8 @@ TEST_CASE("csvseries: a column slower than the longest grid keeps its times to t
     // A sample every ten minutes is past the 100 s grid, and rounding it to that would move a time by up to 50 s; the
     // same column every 100 s is on the grid, whose multiples of the clock it takes.
     TempDir dir;
-    const Export slow = exportOf(dir, { lockStream("A", 1, { kBase + 1.25, kBase + 601.25, kBase + 1201.25 }, { 1, 2, 3 }, {}) }, -1);
+    const Export slow = exportOf(
+        dir, { lockStream("A", 1, { kBase + 1.25, kBase + 601.25, kBase + 1201.25 }, { 1, 2, 3 }, {}) }, -1);
     REQUIRE(slow.wrote);
     CHECK(escaped(slow.bytes) ==
           "Time (DOY:HH:MM:SS.mmm),A Lock (%)\\r\\n"
@@ -1465,7 +1607,8 @@ TEST_CASE("csvseries: a column slower than the longest grid keeps its times to t
           "004:07:18:10.250,2.000000\\r\\n"
           "004:07:28:10.250,3.000000\\r\\n");
 
-    const Export edge = exportOf(dir, { lockStream("A", 1, { kBase + 1.25, kBase + 101.25, kBase + 201.25 }, { 1, 2, 3 }, {}) }, -1);
+    const Export edge = exportOf(
+        dir, { lockStream("A", 1, { kBase + 1.25, kBase + 101.25, kBase + 201.25 }, { 1, 2, 3 }, {}) }, -1);
     REQUIRE(edge.wrote);
     CHECK(escaped(edge.bytes) ==
           "Time (DOY:HH:MM:SS.mmm),A Lock (%)\\r\\n"
@@ -1481,7 +1624,8 @@ TEST_CASE("csvseries: an export read back and exported again is the same bytes, 
     const std::vector<double> a = { kBase + 0.946, kBase + 1.946, kBase + 2.946, kBase + 3.946 };
     const std::vector<double> b = { kBase + 0.976, kBase + 1.976, kBase + 2.976, kBase + 3.976 };
     const std::vector<double> c = { kBase + 1.0, kBase + 1.103, kBase + 1.198, kBase + 1.304 };
-    const Export first = exportOf(dir, { lockStream("A", 1, a, { 1, 2, 3, 4 }, { 0, 0, 1, 1 }), lockStream("B", 2, b, { 5, 6, 7, 8 }, { 0, 1, 1, 2 }),
+    const Export first = exportOf(dir, { lockStream("A", 1, a, { 1, 2, 3, 4 }, { 0, 0, 1, 1 }),
+                                         lockStream("B", 2, b, { 5, 6, 7, 8 }, { 0, 1, 1, 2 }),
                                          lockStream("C", 3, c, { 9, 10, 11, 12 }, {}) }, -1);
     REQUIRE(first.wrote);
     const CsvParseResult r = parseBytes(dir, first.bytes);
@@ -1489,7 +1633,8 @@ TEST_CASE("csvseries: an export read back and exported again is the same bytes, 
     std::vector<CsvColumn> columns;
     for (const CsvSeries& s : r.series)
     {
-        columns.push_back({ s.metricType, s.name, s.sourceId, std::span<const double>(s.xValues), std::span<const double>(s.yValues) });
+        columns.push_back({ s.metricType, s.name, s.sourceId, std::span<const double>(s.xValues),
+                            std::span<const double>(s.yValues) });
     }
     const fs::path path = dir.file("regridded.csv");
     REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ r.baseDay, r.baseTimeOffset }));
@@ -1498,35 +1643,41 @@ TEST_CASE("csvseries: an export read back and exported again is the same bytes, 
 
 TEST_CASE("csvseries: the integer clock stamp reads as the floating-point one")
 {
-    for (const std::int64_t ms : { std::int64_t{ 0 }, std::int64_t{ 1 }, std::int64_t{ 999 }, std::int64_t{ 1000 }, std::int64_t{ 86399999 },
-                                   std::int64_t{ 86400000 }, std::int64_t{ 172800001 }, std::int64_t{ 31536000000 }, std::int64_t{ -1 },
-                                   std::int64_t{ -1000 }, std::int64_t{ -86400000 }, std::int64_t{ -86400001 } })
+    for (const std::int64_t ms : { std::int64_t{ 0 }, std::int64_t{ 1 }, std::int64_t{ 999 }, std::int64_t{ 1000 },
+                                   std::int64_t{ 86399999 }, std::int64_t{ 86400000 }, std::int64_t{ 172800001 },
+                                   std::int64_t{ 31536000000 }, std::int64_t{ -1 }, std::int64_t{ -1000 },
+                                   std::int64_t{ -86400000 }, std::int64_t{ -86400001 } })
     {
         INFO("ms " << ms);
-        CHECK(clocktime::formatMilliseconds(5, ms) == clocktime::format(5, 0.0, static_cast<double>(ms) / 1000.0, true));
+        CHECK(clocktime::formatMilliseconds(5, ms) ==
+              clocktime::format(5, 0.0, static_cast<double>(ms) / 1000.0, true));
     }
 }
 
 TEST_CASE("csvseries: a fraction that rounds up to a whole second carries into the stamp instead of printing .1000")
 {
-    // The cursor's time label (tmdq_clock_time_format) split the fraction off after the fields, so 3600.9996 s read "01:00:00.1000".
+    // The cursor's time label (tmdq_clock_time_format) split the fraction off after the fields, so 3600.9996 s read
+    // "01:00:00.1000".
     CHECK(clocktime::format(5, 0.0, 3600.9996, true) == "005:01:00:01.000");
     CHECK(clocktime::format(5, 0.0, 59.9996, true) == "005:00:01:00.000");
     CHECK(clocktime::format(5, 0.0, 86399.9996, true) == "006:00:00:00.000");
     CHECK(clocktime::format(5, 0.0, 0.9994, true) == "005:00:00:00.999");     // below the half: stays
     CHECK(clocktime::format(5, 0.0, 12.3456, true) == "005:00:00:12.346");
-    CHECK(clocktime::format(5, 0.0, 3600.9996, false) == "005:01:00:00");     // no milliseconds: truncated, as it always was
+    // no milliseconds: truncated, as it always was
+    CHECK(clocktime::format(5, 0.0, 3600.9996, false) == "005:01:00:00");
 }
 
 TEST_CASE("csvseries: a file whose rows are out of time order spans to its largest time, and a time below zero is a first row")
 {
     TempDir dir;
     // Rows out of order: the span is the largest time after the first row's, not the last row's.
-    const CsvParseResult unsorted = parseBytes(dir, kTimeHeader + ",A Lock (%)\n1:00:00:10.000,1\n1:00:00:30.000,2\n1:00:00:20.000,3\n");
+    const CsvParseResult unsorted =
+        parseBytes(dir, kTimeHeader + ",A Lock (%)\n1:00:00:10.000,1\n1:00:00:30.000,2\n1:00:00:20.000,3\n");
     REQUIRE(unsorted.success);
     CHECK(unsorted.series[0].xValues == std::vector<double>{0.0, 20.0, 10.0});
     CHECK(unsorted.xMax == 20.0);
-    // A first stamp that reads below zero is the base, as any first stamp is: the next row is a minute after it, not a second base.
+    // A first stamp that reads below zero is the base, as any first stamp is: the next row is a minute after it, not a
+    // second base.
     const CsvParseResult negative = parseBytes(dir, kTimeHeader + ",A Lock (%)\n1:00:-1:00.000,1\n1:00:00:00.000,2\n");
     REQUIRE(negative.success);
     CHECK(negative.baseTimeOffset == -60.0);
@@ -1545,7 +1696,8 @@ TEST_CASE("csvseries: days and hours far apart are counted wide, not wrapped")
     CHECK(days.series[0].xValues == std::vector<double>{0.0, 99999.0 * 86400.0});
     CHECK(days.xMax == 99999.0 * 86400.0);
 
-    const CsvParseResult hours = parseBytes(dir, kTimeHeader + ",A Lock (%)\n0:00:00:00.000,1\n0:1000000:30:00.000,2\n");
+    const CsvParseResult hours =
+        parseBytes(dir, kTimeHeader + ",A Lock (%)\n0:00:00:00.000,1\n0:1000000:30:00.000,2\n");
     REQUIRE(hours.success);
     REQUIRE(hours.series.size() == 1);
     CHECK(hours.series[0].xValues == std::vector<double>{0.0, 1000000.0 * 3600.0 + 1800.0});

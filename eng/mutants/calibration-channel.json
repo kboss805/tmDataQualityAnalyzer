@@ -208,8 +208,8 @@
     {
       "id": "EX6",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
-      "old": "            if (version == _extractVersion) SetCal(CalibrationStatusKind.Fail, \"The calibration could not be extracted: \" + e.Message);",
-      "new": "            _ = e;",
+      "old": "if (version == _extractVersion)\n                SetCal(CalibrationStatusKind.Fail, \"The calibration could not be extracted: \" + e.Message);",
+      "new": "_ = e;",
       "args": [ "-class", "TmDq.App.Tests.CalibrationChannelTests", "-stopOnFail" ],
       "expect": "caught",
       "note": "an unexpected failure leaves the status at Processing, with nothing running"
@@ -235,8 +235,8 @@
     {
       "id": "EX9",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
-      "old": "is extracted once its channels are listed.\r\n        CancelExtraction();",
-      "new": "is extracted once its channels are listed.\r\n        _ = _extractVersion;",
+      "old": "        // are listed.\n        CancelExtraction();",
+      "new": "        // are listed.\n        _ = _extractVersion;",
       "args": [ "-class", "TmDq.App.Tests.CalibrationChannelTests", "-stopOnFail" ],
       "expect": "caught",
       "note": "a clip typed for the last recording, still waiting, is extracted against the recording chosen since"

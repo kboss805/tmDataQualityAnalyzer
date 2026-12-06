@@ -7,9 +7,9 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// The recordings a plot holds, on their own (<see cref="PlotSources"/>): their names, the one shown alone, the list in the order
-/// first met, the id a new one takes, and what removing some does to the names, the one shown and the title. The plot's own
-/// cases (<c>RemoveFileTests</c>, <c>TemplateTests</c>) hold what it does with them.
+/// The recordings a plot holds, on their own (<see cref="PlotSources"/>): their names, the one shown alone, the list in
+/// the order first met, the id a new one takes, and what removing some does to the names, the one shown and the title.
+/// The plot's own cases (<c>RemoveFileTests</c>, <c>TemplateTests</c>) hold what it does with them.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class PlotSourcesTests

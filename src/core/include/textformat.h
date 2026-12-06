@@ -40,7 +40,8 @@ inline bool isExactTie(double magnitude, int decimals)
         return false;
     }
     int exponent = 0;
-    const double fraction = std::frexp(magnitude, &exponent);   // magnitude = fraction * 2^exponent, fraction in [0.5, 1)
+    // magnitude = fraction * 2^exponent, fraction in [0.5, 1)
+    const double fraction = std::frexp(magnitude, &exponent);
     std::uint64_t mantissa = static_cast<std::uint64_t>(std::ldexp(fraction, 53));   // exact: a double holds 53 bits
     int power = exponent - 53;
     const int trailing = std::countr_zero(mantissa);

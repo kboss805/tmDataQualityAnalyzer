@@ -47,7 +47,8 @@ public class CalibrationTests
     {
         var collector = new Collector();
         using CalibrationRun run = CalibrationRun.Start(request, collector);
-        Assert.True(collector.WaitFinished(Timeout), "the calibration did not finish: " + string.Join(" | ", collector.Events));
+        Assert.True(collector.WaitFinished(Timeout),
+                    "the calibration did not finish: " + string.Join(" | ", collector.Events));
         run.Wait();
         Assert.Null(run.ObserverException);
         Assert.False(run.IsRunning);
@@ -69,7 +70,8 @@ public class CalibrationTests
         string missing = TempFiles.NewPath("no-steps", ".toml");
         TmdqException e = Assert.Throws<TmdqException>(() => StepFile.Parse(missing));
         Assert.Equal(Status.Prepare, e.Status);
-        Assert.Equal($"Could not open step-config file '{Path.GetFileName(missing)}'.", e.Message);       // the parser quotes the file name
+        // the parser quotes the file name
+        Assert.Equal($"Could not open step-config file '{Path.GetFileName(missing)}'.", e.Message);
 
         string empty = TempFiles.NewPath("empty-steps", ".toml");
         File.WriteAllText(empty, "# no steps here\n");
@@ -248,11 +250,13 @@ public class CalibrationTests
 
         var receiver = new StreamConfig
         {
-            PcmChannelId = 26, Label = "step", Mode = StreamMode.ReceiverChannelInfo, SyncPattern = "FE6B2840", BitsInMinorFrame = 800,
+            PcmChannelId = 26, Label = "step", Mode = StreamMode.ReceiverChannelInfo, SyncPattern = "FE6B2840",
+            BitsInMinorFrame = 800,
             Calibration = result.Profiles(),
         };
         var collector = new Collector();
-        using ProcessingRun run = ProcessingRun.Start(new RunRequest(Env.StepCal, 1, new[] { receiver }) { AppRoot = Env.RepoRoot }, collector);
+        using ProcessingRun run = ProcessingRun.Start(
+            new RunRequest(Env.StepCal, 1, new[] { receiver }) { AppRoot = Env.RepoRoot }, collector);
         Assert.True(collector.WaitFinished(Timeout));
         run.Wait();
 
@@ -272,7 +276,8 @@ public class CalibrationTests
 
     // --- every setting reaches the extractor
 
-    private static (bool Ok, int Channels, int Calibrated, int Plateaus, double Seconds, double Raw, double Db) Totals(CalibrationResult r, bool ok)
+    private static (bool Ok, int Channels, int Calibrated, int Plateaus, double Seconds, double Raw, double Db) Totals(
+        CalibrationResult r, bool ok)
     {
         double raw = 0, db = 0;
         foreach (CalibrationChannel c in r.Channels)
@@ -283,7 +288,8 @@ public class CalibrationTests
                 db += p.TrueDb;
             }
         }
-        return (ok, r.Channels.Count, r.Channels.Count(c => c.Valid), r.Channels.Sum(c => c.DetectedPlateaus), r.RecordingSeconds, raw, db);
+        return (ok, r.Channels.Count, r.Channels.Count(c => c.Valid), r.Channels.Sum(c => c.DetectedPlateaus),
+                r.RecordingSeconds, raw, db);
     }
 
     private static void AssertCase(string name, CalibrationRequest request)
@@ -319,7 +325,8 @@ public class CalibrationTests
         // Each of these changes one thing, and the core's result for it differs from the base's (so a setting the
         // library forgot to carry would give the base's numbers). Several make the extraction fail outright:
         // the wrong code format or a mask that matches nothing finds no sync, which is a result too.
-        AssertCase("clips", Request(r => r with { ClipStartSec = 2.0, ClipEndSec = 5.0 }));     // asymmetric: a swap would show
+        // asymmetric: a swap would show
+        AssertCase("clips", Request(r => r with { ClipStartSec = 2.0, ClipEndSec = 5.0 }));
         AssertCase("random", Request(r => r with { Randomized = true }));
         AssertCase("invert", Request(r => r with { Inverted = true }));
         AssertCase("rate", Request(r => r with { DataRateMbps = 0.4 }));
@@ -331,7 +338,8 @@ public class CalibrationTests
     [Fact]
     public void TheByteOrderOfTheFileAndThePcmChannelReachTheExtractor()
     {
-        // Without the swap the pattern is destroyed and nothing syncs; a channel that is not in the file cannot be opened.
+        // Without the swap the pattern is destroyed and nothing syncs; a channel that is not in the file cannot be
+        // opened.
         (Collector plain, CalibrationResult noSwap) = RunToTheEnd(Request(r => r with { SwapBytes = false }));
         Assert.False(plain.Success);
         Assert.Empty(noSwap.Channels);
@@ -349,11 +357,13 @@ public class CalibrationTests
         string noRoot = TempFiles.NewPath("no-root");
 
         // Two receivers of one channel are L_RCVR1 and L_RCVR2; one receiver of two channels is L_RCVR1 and R_RCVR1.
-        (_, CalibrationResult wide) = RunToTheEnd(Request(r => r with { AppRoot = noRoot, NumReceivers = 2, ReceiverChannels = 1 }));
+        (_, CalibrationResult wide) = RunToTheEnd(
+            Request(r => r with { AppRoot = noRoot, NumReceivers = 2, ReceiverChannels = 1 }));
         Assert.Equal(new[] { "L_RCVR1", "L_RCVR2" }, wide.Channels.Select(c => c.Name));
         AssertCase("grid-2x1", Request(r => r with { AppRoot = noRoot, NumReceivers = 2, ReceiverChannels = 1 }));
 
-        (_, CalibrationResult tall) = RunToTheEnd(Request(r => r with { AppRoot = noRoot, NumReceivers = 1, ReceiverChannels = 2 }));
+        (_, CalibrationResult tall) = RunToTheEnd(
+            Request(r => r with { AppRoot = noRoot, NumReceivers = 1, ReceiverChannels = 2 }));
         Assert.Equal(new[] { "L_RCVR1", "R_RCVR1" }, tall.Channels.Select(c => c.Name));
         AssertCase("grid-1x2", Request(r => r with { AppRoot = noRoot, NumReceivers = 1, ReceiverChannels = 2 }));
     }
@@ -363,16 +373,19 @@ public class CalibrationTests
     {
         string root = TempFiles.NewPath("cal-root");
         Directory.CreateDirectory(Path.Combine(root, "settings", "receiver_params"));
-        File.WriteAllText(Path.Combine(root, "settings", "receiver_params", "default.toml"), "[C_RCVR1]\nWord = 3\n[R_RCVR1]\nWord = 4\n");
+        File.WriteAllText(Path.Combine(root, "settings", "receiver_params", "default.toml"),
+                          "[C_RCVR1]\nWord = 3\n[R_RCVR1]\nWord = 4\n");
         string named = Path.Combine(root, "one.toml");
         File.WriteAllText(named, "[L_RCVR1]\nWord = 2\n");
         try
         {
             (_, CalibrationResult own) = RunToTheEnd(Request(r => r with { AppRoot = root }));
             Assert.Equal(new[] { "C_RCVR1", "R_RCVR1" }, own.Channels.Select(c => c.Name));
-            Assert.Equal(new[] { 2, 3 }, own.Channels.Select(c => c.WordIndex));       // "Word = 3" is the third word, index 2
+            // "Word = 3" is the third word, index 2
+            Assert.Equal(new[] { 2, 3 }, own.Channels.Select(c => c.WordIndex));
 
-            (_, CalibrationResult file) = RunToTheEnd(Request(r => r with { AppRoot = root, ReceiverParamsToml = named }));
+            (_, CalibrationResult file) = RunToTheEnd(
+                Request(r => r with { AppRoot = root, ReceiverParamsToml = named }));
             CalibrationChannel only = Assert.Single(file.Channels);
             Assert.Equal("L_RCVR1", only.Name);
             Assert.Equal(1, only.WordIndex);
@@ -401,14 +414,17 @@ public class CalibrationTests
     public void ACalibrationSettingTheExtractorCannotUseIsAJobErrorWithTheCoresMessage()
     {
         var spy = new Collector();
-        TmdqException pattern = Assert.Throws<TmdqException>(() => CalibrationRun.Start(Request(r => r with { SyncPattern = "zz" }), spy));
+        TmdqException pattern = Assert.Throws<TmdqException>(
+            () => CalibrationRun.Start(Request(r => r with { SyncPattern = "zz" }), spy));
         Assert.Equal(Status.Job, pattern.Status);
         Assert.Equal("Invalid frame sync pattern 'zz'.", pattern.Message);
 
-        TmdqException empty = Assert.Throws<TmdqException>(() => CalibrationRun.Start(Request(r => r with { SyncPattern = "" }), spy));
+        TmdqException empty = Assert.Throws<TmdqException>(
+            () => CalibrationRun.Start(Request(r => r with { SyncPattern = "" }), spy));
         Assert.Equal("Invalid frame sync pattern ''.", empty.Message);
 
-        TmdqException mask = Assert.Throws<TmdqException>(() => CalibrationRun.Start(Request(r => r with { SyncMask = "xyz" }), spy));
+        TmdqException mask = Assert.Throws<TmdqException>(
+            () => CalibrationRun.Start(Request(r => r with { SyncMask = "xyz" }), spy));
         Assert.Equal(Status.Job, mask.Status);
         Assert.Equal("Invalid frame sync mask 'xyz'.", mask.Message);
 
@@ -418,7 +434,8 @@ public class CalibrationTests
     [Fact]
     public void AnIncompleteRequestIsABadArgument()
     {
-        TmdqException none = Assert.Throws<TmdqException>(() => CalibrationRun.Start(Request(r => r with { FileName = "" })));
+        TmdqException none = Assert.Throws<TmdqException>(
+            () => CalibrationRun.Start(Request(r => r with { FileName = "" })));
         Assert.Equal(Status.BadArgument, none.Status);
         Assert.Throws<ArgumentNullException>(() => CalibrationRun.Start(null!));
     }
@@ -444,7 +461,8 @@ public class CalibrationTests
 
         // No steps at all is refused the same way, in the extractor's own words.
         var spy = new Collector();
-        using CalibrationRun noSteps = CalibrationRun.Start(Request(r => r with { Steps = Array.Empty<double>() }), spy);
+        using CalibrationRun noSteps = CalibrationRun.Start(
+            Request(r => r with { Steps = Array.Empty<double>() }), spy);
         Assert.Equal(1, spy.FinishedCount);
         Assert.False(spy.Success);
         CalibrationResult why = noSteps.GetResult();
@@ -478,7 +496,8 @@ public class CalibrationTests
         // The summary says it was canceled. The error is a race with the worker: a cancel that lands after the
         // worker has found its sync leaves it empty, one that lands before leaves the worker's own "no frame sync
         // found" (seen on the CI runner, never on the development machine). Either is the core's behavior.
-        Assert.True(result.Error.Length == 0 || result.Error.Contains("no frame sync found"), "unexpected error after a cancel: " + result.Error);
+        Assert.True(result.Error.Length == 0 || result.Error.Contains("no frame sync found"),
+                    "unexpected error after a cancel: " + result.Error);
     }
 
     [Fact]
@@ -529,7 +548,11 @@ public class CalibrationTests
         run.Wait();
         Assert.Equal(12, run.GetResult().Channels.Count(c => c.Valid));
 
-        var d = new CalibrationRequest { FileName = "f", TimeChannelId = 1, PcmChannelId = 2, SyncPattern = "AB", BitsInMinorFrame = 800, Steps = Array.Empty<double>() };
+        var d = new CalibrationRequest
+        {
+            FileName = "f", TimeChannelId = 1, PcmChannelId = 2, SyncPattern = "AB", BitsInMinorFrame = 800,
+            Steps = Array.Empty<double>()
+        };
         Assert.True(d.SwapBytes);
         Assert.False(d.Randomized);
         Assert.False(d.Inverted);

@@ -50,7 +50,8 @@ public class StatusBarTests
         return ((ISolidColorBrush)b!).Color;
     }
 
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) => Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
+    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
+        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
 
     [AvaloniaTheory]
     [InlineData(false)]
@@ -65,18 +66,23 @@ public class StatusBarTests
         {
             Rect bar = Frames.InWindow(window.StatusBar, window), body = Frames.InWindow(window.Body, window);
             // Across the foot of the window, 24 px, the chart and the log ending where it begins.
-            Assert.Equal((0.0, window.ClientSize.Width, 24.0, window.ClientSize.Height), (bar.Left, bar.Width, bar.Height, bar.Bottom));
+            Assert.Equal((0.0, window.ClientSize.Width, 24.0, window.ClientSize.Height),
+                         (bar.Left, bar.Width, bar.Height, bar.Bottom));
             Assert.Equal(bar.Top, body.Bottom);
             // The chrome's color under a divider's hairline: drawn.
-            Color chrome = Token("SolidBackgroundFillColorBaseBrush", window), divider = Token("DividerStrokeColorDefaultBrush", window);
+            Color chrome = Token("SolidBackgroundFillColorBaseBrush", window),
+                  divider = Token("DividerStrokeColorDefaultBrush", window);
             using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
             {
                 Assert.Equal(chrome, DrawnAt(fb, 2, bar.Top + 8));
                 Assert.Equal(divider, DrawnAt(fb, 2, bar.Top));
             }
-            // It says the status, in the caption size, with the whole of it in the tooltip; the first prompt has no mark.
-            Assert.Equal(("Open a Chapter 10 recording.", "Open a Chapter 10 recording.", false), (window.StatusText.Text, ToolTip.GetTip(window.StatusText), window.StatusMark.IsVisible));
-            Assert.Equal((12.0, TextTrimming.CharacterEllipsis), (window.StatusText.FontSize, window.StatusText.TextTrimming));
+            // It says the status, in the caption size, with the whole of it in the tooltip; the first prompt has no
+            // mark.
+            Assert.Equal(("Open a Chapter 10 recording.", "Open a Chapter 10 recording.", false),
+                         (window.StatusText.Text, ToolTip.GetTip(window.StatusText), window.StatusMark.IsVisible));
+            Assert.Equal((12.0, TextTrimming.CharacterEllipsis),
+                         (window.StatusText.FontSize, window.StatusText.TextTrimming));
 
             // With the log hidden it is the one place the outcome shows.
             vm.SidebarVisible = false;
@@ -105,20 +111,28 @@ public class StatusBarTests
         {
             await vm.ImportCsvAsync(csv);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(("Imported " + Path.GetFileName(csv) + ".", "✓", true), (window.StatusText.Text, window.StatusMark.Text, window.StatusMark.IsVisible));
-            Assert.Equal(Token("SystemFillColorSuccessBrush", window), ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
+            Assert.Equal(("Imported " + Path.GetFileName(csv) + ".", "✓", true),
+                         (window.StatusText.Text, window.StatusMark.Text, window.StatusMark.IsVisible));
+            Assert.Equal(Token("SystemFillColorSuccessBrush", window),
+                         ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
 
             // An error: the sentence, a cross in the critical color. (The text stays the text color.)
             Assert.Null(vm.ReadTemplate(Path.Combine(Path.GetTempPath(), "tmdq-no-such-template.json")));
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(("Could not read the template. See the log.", "✗"), (window.StatusText.Text, window.StatusMark.Text));
-            Assert.Equal(Token("SystemFillColorCriticalBrush", window), ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
-            Assert.Equal(Token("TextFillColorPrimaryBrush", window), ((ISolidColorBrush)window.StatusText.Foreground!).Color);
+            Assert.Equal(("Could not read the template. See the log.", "✗"),
+                         (window.StatusText.Text, window.StatusMark.Text));
+            Assert.Equal(Token("SystemFillColorCriticalBrush", window),
+                         ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
+            Assert.Equal(Token("TextFillColorPrimaryBrush", window),
+                         ((ISolidColorBrush)window.StatusText.Foreground!).Color);
 
             // And it is drawn: the mark's area differs from the bar's background.
             Rect mark = Frames.InWindow(window.StatusMark, window);
             using ILockedFramebuffer fb = Frames.Capture(window).Lock();
-            Assert.True(Frames.CountDifferent(fb, mark, Token("SolidBackgroundFillColorBaseBrush", window).ToUInt32() & 0xFFFFFF) > 5, "the mark is not drawn");
+            Assert.True(
+                Frames.CountDifferent(fb, mark,
+                                      Token("SolidBackgroundFillColorBaseBrush", window).ToUInt32() & 0xFFFFFF) > 5,
+                "the mark is not drawn");
         }
         finally
         {
@@ -131,9 +145,12 @@ public class StatusBarTests
     [Fact]
     public void EachLevelHasItsMarkAndItsStatusColorAndInformationHasNeither()
     {
-        Assert.Equal(new[] { "", "✓", "⚠", "✗" }, new[] { LogLevel.Info, LogLevel.Success, LogLevel.Warning, LogLevel.Error }.Select(StatusPaint.MarkOf));
+        Assert.Equal(new[] { "", "✓", "⚠", "✗" },
+                     new[] { LogLevel.Info, LogLevel.Success, LogLevel.Warning, LogLevel.Error }
+                         .Select(StatusPaint.MarkOf));
         Assert.Equal(new StatusLevel?[] { null, StatusLevel.Success, StatusLevel.Caution, StatusLevel.Critical },
-                     new[] { LogLevel.Info, LogLevel.Success, LogLevel.Warning, LogLevel.Error }.Select(LogView.StatusOf));
+                     new[] { LogLevel.Info, LogLevel.Success, LogLevel.Warning, LogLevel.Error }
+                         .Select(LogView.StatusOf));
     }
 
     [AvaloniaFact]
@@ -149,7 +166,8 @@ public class StatusBarTests
             Assert.Equal("Imported " + Path.GetFileName(csv) + ".", ToolTip.GetTip(window.StatusText));
             Rect bar = Frames.InWindow(window.StatusBar, window), text = Frames.InWindow(window.StatusText, window);
             Assert.True(text.Right <= bar.Right, $"the text ({text.Right}) runs past the bar ({bar.Right})");
-            Assert.True(window.StatusText.TextLayout.TextLines[0].HasCollapsed, "the long sentence was not collapsed to an ellipsis");
+            Assert.True(window.StatusText.TextLayout.TextLines[0].HasCollapsed,
+                        "the long sentence was not collapsed to an ellipsis");
         }
         finally
         {

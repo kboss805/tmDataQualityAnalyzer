@@ -10,9 +10,9 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// A crash leaves a report (<see cref="CrashReporter"/>) and tells the user once (<see cref="CrashHandling"/>). Before this the
-/// process simply vanished. The process-wide hooks are not installed here (only <c>Program.Main</c> does that): these tests call
-/// what the hooks call.
+/// A crash leaves a report (<see cref="CrashReporter"/>) and tells the user once (<see cref="CrashHandling"/>). Before
+/// this the process simply vanished. The process-wide hooks are not installed here (only <c>Program.Main</c> does
+/// that): these tests call what the hooks call.
 /// </summary>
 public class CrashReportTests : IDisposable
 {
@@ -38,7 +38,8 @@ public class CrashReportTests : IDisposable
 
     private CrashReporter Reporter() => new(_folder, "9.8.7", _clock);
 
-    /// <summary>An exception that has been thrown, so that it has a stack trace as one the runtime reports does.</summary>
+    /// <summary>An exception that has been thrown, so that it has a stack trace as one the runtime reports does.
+    /// </summary>
     private static InvalidOperationException Thrown(string message, Exception? inner = null)
     {
         try
@@ -64,7 +65,9 @@ public class CrashReportTests : IDisposable
     }
 
     private string[] Reports() =>
-        Directory.Exists(_folder) ? Directory.GetFiles(_folder, "crash-*.txt").OrderBy(f => f, StringComparer.Ordinal).ToArray() : Array.Empty<string>();
+        Directory.Exists(_folder)
+            ? Directory.GetFiles(_folder, "crash-*.txt").OrderBy(f => f, StringComparer.Ordinal).ToArray()
+            : Array.Empty<string>();
 
     [Fact]
     public void AReportNamesTheVersionTheTimeThePlaceAndTheExceptionWithItsInnerOne()
@@ -81,7 +84,8 @@ public class CrashReportTests : IDisposable
         Assert.Contains("System.InvalidOperationException: the outer failure", text);
         Assert.Contains("System.IO.IOException: the inner failure", text);
         Assert.Contains("CrashReportTests.Thrown", text);   // the stack trace
-        Assert.DoesNotContain("\n", text.Replace("\r\n", "", StringComparison.Ordinal), StringComparison.Ordinal);   // CR LF throughout
+        // CR LF throughout
+        Assert.DoesNotContain("\n", text.Replace("\r\n", "", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -91,8 +95,8 @@ public class CrashReportTests : IDisposable
 
         string text = File.ReadAllText(path!);
         Assert.Contains("Frames with IL offsets", text);
-        // The release carries no symbols, so a method and an offset are what its symbols ZIP turns into a line: one per frame,
-        // four hex digits, for the outer exception's frame and for the inner one's.
+        // The release carries no symbols, so a method and an offset are what its symbols ZIP turns into a line: one per
+        // frame, four hex digits, for the outer exception's frame and for the inner one's.
         Assert.Matches(@"  TmDq\.App\.Tests\.CrashReportTests\.Thrown IL_[0-9a-f]{4}\r\n", text);
         Assert.Matches(@"  TmDq\.App\.Tests\.CrashReportTests\.ThrownInner IL_[0-9a-f]{4}\r\n", text);
     }
@@ -111,7 +115,8 @@ public class CrashReportTests : IDisposable
     [Fact]
     public void AnObjectWhoseTextThrowsIsNamedByItsTypeAndTheReportIsStillWritten()
     {
-        // The class promises that writing never throws: a ToString override that throws must not escape the crash handler.
+        // The class promises that writing never throws: a ToString override that throws must not escape the crash
+        // handler.
         Assert.True(Reporter().TryWrite("x", new UnprintableError(), out string? path));
 
         Assert.NotNull(path);
@@ -121,8 +126,8 @@ public class CrashReportTests : IDisposable
         Assert.Contains("no session log was attached", text);   // the rest of the report follows
     }
 
-    // An object, not an exception: UnhandledException can hand over either, and an Exception subclass here would need the
-    // standard constructors for nothing.
+    // An object, not an exception: UnhandledException can hand over either, and an Exception subclass here would need
+    // the standard constructors for nothing.
     private sealed class UnprintableError
     {
         public override string ToString() => throw new InvalidOperationException("no text");
@@ -169,13 +174,15 @@ public class CrashReportTests : IDisposable
         InvalidOperationException error = Thrown("boom");
 
         Assert.True(reporter.TryWrite("the dispatcher", error, out string? first));
-        Assert.False(reporter.TryWrite("the process", error, out string? again));   // it reaches the process hook as well
+        // it reaches the process hook as well
+        Assert.False(reporter.TryWrite("the process", error, out string? again));
         Assert.NotNull(first);
         Assert.Null(again);
         Assert.Single(Reports());
 
         Assert.True(reporter.TryWrite("the process", Thrown("a different one"), out string? other));
-        Assert.NotEqual(first, other);   // the same millisecond, the clock being stopped: a second name, not an overwrite
+        // the same millisecond, the clock being stopped: a second name, not an overwrite
+        Assert.NotEqual(first, other);
         Assert.Equal(2, Reports().Length);
         Assert.Contains("boom", File.ReadAllText(first!));
     }
@@ -209,7 +216,8 @@ public class CrashReportTests : IDisposable
         {
             var reporter = new CrashReporter(Path.Combine(blocker, "reports"), "9.8.7", _clock);
 
-            Assert.True(reporter.TryWrite("x", Thrown("boom"), out string? path));   // handled, though nothing could be written
+            // handled, though nothing could be written
+            Assert.True(reporter.TryWrite("x", Thrown("boom"), out string? path));
 
             Assert.Null(path);
         }
@@ -273,7 +281,8 @@ public class CrashReportTests : IDisposable
     [Fact]
     public void WithNoOneToTellTheReportIsStillWritten()
     {
-        new CrashHandling(Reporter(), null).Raised("the process", Thrown("boom"));   // the installer's smoke run: no box
+        // the installer's smoke run: no box
+        new CrashHandling(Reporter(), null).Raised("the process", Thrown("boom"));
 
         Assert.Single(Reports());
     }

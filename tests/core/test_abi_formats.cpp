@@ -18,7 +18,9 @@ TEST_CASE("Abi: a frame sync file is read like the core")
         {"bits-too-small", "[Frame]\nBitsPerFrame = 3\nFrameSync = \"AB\"\n"},
         {"bits-and-legacy", "[Frame]\nBitsPerFrame = 800\nWordsInMinorFrame = 50\n"},
         {"no-randomized", "[Frame]\nBitsPerFrame = 800\nFrameSync = \"FE6B2840\"\nInverted = true\n"},
-        {"randomized", "[Frame]\nBitsPerFrame = 800\nFrameSync = \"FE6B2840\"\nFrameSyncMask = \"FFFF0000\"\nRandomized = true\nInverted = false\n"},
+        {"randomized",
+         "[Frame]\nBitsPerFrame = 800\nFrameSync = \"FE6B2840\"\nFrameSyncMask = \"FFFF0000\"\nRandomized = true\n"
+         "Inverted = false\n"},
         {"empty-values", "[Frame]\nFrameSync = \"\"\nFrameSyncMask = \"\"\n"},
         {"bom", std::string("\xEF\xBB\xBF[Frame]\nBitsPerFrame = 8000\nFrameSync = \"334AABBF\"\n")},
         {"non-ascii", std::string("[Frame]\nFrameSync = \"\xC3\xA9\xC3\xA8\"\nBitsPerFrame = 800\n")},
@@ -83,8 +85,10 @@ TEST_CASE("Abi: a frame sync file is written like the core")
         const std::string viaCore = dir.filePath(std::format("core{}.toml", n));
         ++n;
         const std::string utf8 = viaAbi;
-        REQUIRE(tmdq_frame_sync_file_write(utf8.c_str(), a.pattern, a.mask, a.bits, a.inverted, a.randomized) == int(TMDQ_OK));
-        REQUIRE(writeFrameSyncFile(textfile::pathFromUtf8(viaCore), a.pattern, a.mask, a.bits, a.inverted != 0, a.randomized != 0));
+        REQUIRE(tmdq_frame_sync_file_write(utf8.c_str(), a.pattern, a.mask, a.bits, a.inverted, a.randomized)
+                == int(TMDQ_OK));
+        REQUIRE(writeFrameSyncFile(textfile::pathFromUtf8(viaCore), a.pattern, a.mask, a.bits, a.inverted != 0,
+                                   a.randomized != 0));
         CHECK(slurp(viaAbi) == slurp(viaCore));
 
         // And it reads back as what was written.
@@ -123,7 +127,9 @@ TEST_CASE("Abi: template matching agrees with the core")
         if ((info.ok != 0) != want.ok || std::size_t(info.missing_count) != want.missing.size() ||
             std::size_t(info.extra_count) != want.extra.size())
             return false;
-        for (int32_t i = 0; i < info.missing_count; ++i) if (info.missing[i] != want.missing[std::size_t(i)]) return false;
+        for (int32_t i = 0; i < info.missing_count; ++i)
+            if (info.missing[i] != want.missing[std::size_t(i)])
+                return false;
         for (int32_t i = 0; i < info.extra_count; ++i) if (info.extra[i] != want.extra[std::size_t(i)]) return false;
         return true;
     };
@@ -187,8 +193,9 @@ TEST_CASE("Abi: template matching agrees with the core")
 TEST_CASE("Abi: a CSV is parsed like the core")
 {
     // Two real exports of v2.x, trimmed to their header and a few rows (tests/fixtures): a wide one of one stream's
-    // receiver channels, and a sparse one of four streams' lock and missed frames, one row to a stream. Committed, so the
-    // case covers the same files on every machine; the files written below are what the rest of the comparison stands on.
+    // receiver channels, and a sparse one of four streams' lock and missed frames, one row to a stream. Committed, so
+    // the case covers the same files on every machine; the files written below are what the rest of the comparison
+    // stands on.
     std::vector<std::string> files;
     for (const char* name : { "csv_export_snr_plot.csv", "csv_export_four_streams.csv" })
     {
@@ -234,7 +241,8 @@ TEST_CASE("Abi: a CSV is parsed like the core")
         REQUIRE_MESSAGE(diff.empty(), (path + ": " + diff));
         tmdq_csv_free(csv);
     }
-    REQUIRE_MESSAGE((sawSkipped && sawStreamOrder), "the files should include a skipped row and a stream order, or the comparison proves little");
+    REQUIRE_MESSAGE((sawSkipped && sawStreamOrder),
+                    "the files should include a skipped row and a stream order, or the comparison proves little");
 
     // Files the parser refuses: not there, junk, the wrong header, a header and no data.
     const std::string junk = writeFile(dir.filePath("junk.csv"), "this is not a series file\n1,2,3\n");
@@ -301,7 +309,8 @@ TEST_CASE("Abi: a phased array log is parsed like the core, and refused when it 
     tmdq_csv_free(csv);
 
     // A file that is not the log, the application's own CSV among them, and arguments that cannot be used.
-    const std::string ours = writeFile(dir.filePath("ours.csv"), "Time (DOY:HH:MM:SS.mmm),A Lock (%)\n120:00:00:00.000,5\n");
+    const std::string ours =
+        writeFile(dir.filePath("ours.csv"), "Time (DOY:HH:MM:SS.mmm),A Lock (%)\n120:00:00:00.000,5\n");
     for (const std::string& path : { tempUtf8() + "/tst_abi_no_such_array.csv", ours })
     {
         tmdq_csv* none = reinterpret_cast<tmdq_csv*>(std::uintptr_t{1});
@@ -312,14 +321,16 @@ TEST_CASE("Abi: a phased array log is parsed like the core, and refused when it 
     CHECK(tmdq_phased_array_parse(nullptr, &csv) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_phased_array_parse(log.c_str(), nullptr) == int(TMDQ_ERR_BADARG));
     tmdq_csv* ours_csv = nullptr;
-    CHECK(tmdq_csv_parse(log.c_str(), &ours_csv) == int(TMDQ_ERR_PREPARE));   // and the application's parser refuses the log
+    // and the application's parser refuses the log
+    CHECK(tmdq_csv_parse(log.c_str(), &ours_csv) == int(TMDQ_ERR_PREPARE));
 }
 TEST_CASE("Abi: a CSV is written like the core")
 {
     Scratch dir;
 
-    // Columns that exercise the writer: every metric, two sources, a name with non-ASCII text (a comma cannot be written: the format has no quoting),
-    // times that fall in the same millisecond, a column with more times than values, and an empty one.
+    // Columns that exercise the writer: every metric, two sources, a name with non-ASCII text (a comma cannot be
+    // written: the format has no quoting), times that fall in the same millisecond, a column with more times than
+    // values, and an empty one.
     CsvColumns cols;
     cols.add(TMDQ_METRIC_FRAME_SYNC_LOCK, "Ch 13", 0, {0.0, 1.0, 2.0, 2.0004}, {99.5, 100.0, 12.25, 13.5});
     cols.add(TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES, "Ch 13", 0, {0.0, 1.0, 2.0}, {0.0, 3.0, 7.0});
@@ -332,7 +343,8 @@ TEST_CASE("Abi: a CSV is written like the core")
     const std::string viaAbi = dir.filePath("abi.csv");
     const std::string viaCore = dir.filePath("core.csv");
     const std::string utf8 = viaAbi;
-    REQUIRE(tmdq_csv_write(utf8.c_str(), cols.pointers.data(), int(cols.pointers.size()), 120, 77125.5) == int(TMDQ_OK));
+    REQUIRE(tmdq_csv_write(utf8.c_str(), cols.pointers.data(), int(cols.pointers.size()), 120, 77125.5)
+            == int(TMDQ_OK));
     REQUIRE(CsvSeriesWriter::write(textfile::pathFromUtf8(viaCore), cols.core, CsvTimeBase{120, 77125.5}));
     CHECK(slurp(viaAbi) == slurp(viaCore));
     REQUIRE(slurp(viaAbi).size() > 200);
@@ -340,8 +352,10 @@ TEST_CASE("Abi: a CSV is written like the core")
     // The time base reaches the stamps.
     const std::string viaOtherBase = dir.filePath("other.csv");
     const std::string otherUtf8 = viaOtherBase;
-    REQUIRE(tmdq_csv_write(otherUtf8.c_str(), cols.pointers.data(), int(cols.pointers.size()), 7, 100.25) == int(TMDQ_OK));
-    REQUIRE(CsvSeriesWriter::write(textfile::pathFromUtf8(dir.filePath("other-core.csv")), cols.core, CsvTimeBase{7, 100.25}));
+    REQUIRE(tmdq_csv_write(otherUtf8.c_str(), cols.pointers.data(), int(cols.pointers.size()), 7, 100.25)
+            == int(TMDQ_OK));
+    REQUIRE(CsvSeriesWriter::write(textfile::pathFromUtf8(dir.filePath("other-core.csv")), cols.core,
+                                   CsvTimeBase{7, 100.25}));
     CHECK(slurp(viaOtherBase) == slurp(dir.filePath("other-core.csv")));
     REQUIRE(slurp(viaOtherBase) != slurp(viaAbi));
 
@@ -386,7 +400,8 @@ TEST_CASE("Abi: a CSV is written like the core")
     tmdq_csv_column noName = cols.wire[0];
     noName.name_utf8 = nullptr;
     const tmdq_csv_column* withNoName[] = { &noName };
-    REQUIRE(tmdq_csv_write(dir.filePath("noname.csv").c_str(), withNoName, 1, 0, 0.0) == int(TMDQ_OK));   // a NULL name reads as empty
+    // a NULL name reads as empty
+    REQUIRE(tmdq_csv_write(dir.filePath("noname.csv").c_str(), withNoName, 1, 0, 0.0) == int(TMDQ_OK));
 
     // A path that cannot be created is an I/O error.
     const std::string dirPath = dir.path();
@@ -476,10 +491,12 @@ TEST_CASE("Abi: a receiver parameters file is read like the core")
     // application's defaults, and values no file below gives, so a field read from the wrong key shows).
     Scratch s;
     const std::vector<std::pair<std::string, std::string>> files = {
-        {"full", "[Parameters]\r\nPolarity=1\r\nSlope=2\r\nScale=17.5\r\n[Receivers]\r\nCount=12\r\nChannelsPerReceiver=4\r\n"},
+        {"full",
+         "[Parameters]\r\nPolarity=1\r\nSlope=2\r\nScale=17.5\r\n[Receivers]\r\nCount=12\r\nChannelsPerReceiver=4\r\n"},
         {"scale-only", "[Parameters]\r\nScale=33\r\n"},
         {"legacy-counts", "[Parameters]\r\nNumReceivers=9\r\nReceiverChannels=2\r\n"},
-        {"both-count-keys", "[Parameters]\r\nNumReceivers=9\r\nReceiverChannels=2\r\n[Receivers]\r\nCount=5\r\nChannelsPerReceiver=6\r\n"},
+        {"both-count-keys",
+         "[Parameters]\r\nNumReceivers=9\r\nReceiverChannels=2\r\n[Receivers]\r\nCount=5\r\nChannelsPerReceiver=6\r\n"},
         {"receivers-without-channels", "[Receivers]\r\nCount=7\r\n[Parameters]\r\nReceiverChannels=8\r\n"},
         {"not-positive", "[Parameters]\r\nScale=0\r\n[Receivers]\r\nCount=-3\r\nChannelsPerReceiver=0\r\n"},
         {"negative-scale", "[Parameters]\r\nScale=-4.5\r\n"},
@@ -516,7 +533,8 @@ TEST_CASE("Abi: a receiver parameters file is read like the core")
     // Hand-checked, so the comparison is not the only witness: RASA is 12 receivers of 3 channels.
     tmdq_receiver_params rasa{};
     rasa.struct_size = sizeof(rasa);
-    REQUIRE(tmdq_receiver_params_read(utf8Of(repoFile("settings/receiver_params/RASA.toml")).c_str(), nullptr, &rasa) == int(TMDQ_OK));
+    REQUIRE(tmdq_receiver_params_read(utf8Of(repoFile("settings/receiver_params/RASA.toml")).c_str(), nullptr, &rasa)
+            == int(TMDQ_OK));
     CHECK(rasa.num_receivers == 12);
     CHECK(rasa.receiver_channels == 3);
 
@@ -551,7 +569,8 @@ TEST_CASE("Abi: a receiver parameters file is saved like the core")
         INFO(c.name);
         const std::string viaAbi = s.filePath(std::string(c.name) + "-abi.toml");
         const std::string viaCore = s.filePath(std::string(c.name) + "-core.toml");
-        const int32_t status = tmdq_receiver_params_save(viaAbi.c_str(), &c.params, c.nullSource ? nullptr : c.source.c_str(), c.words);
+        const int32_t status =
+            tmdq_receiver_params_save(viaAbi.c_str(), &c.params, c.nullSource ? nullptr : c.source.c_str(), c.words);
         const std::string abiError = tmdq_last_error();
         std::string coreError;
         const bool coreOk = saveReceiverParamsFile(textfile::pathFromUtf8(viaCore), coreParams(c.params),

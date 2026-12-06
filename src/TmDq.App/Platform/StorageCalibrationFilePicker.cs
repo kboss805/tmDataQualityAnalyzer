@@ -9,7 +9,8 @@ namespace TmDq.App.Platform;
 public sealed class StorageCalibrationFilePicker : ICalibrationFilePicker
 {
     private static readonly FilePickerFileType Toml = new("TOML Files") { Patterns = new[] { "*.toml" } };
-    private static readonly FilePickerFileType Ch10 = new("Chapter 10 Files") { Patterns = new[] { "*.ch10", "*.c10" } };
+    private static readonly FilePickerFileType Ch10 =
+        new("Chapter 10 Files") { Patterns = new[] { "*.ch10", "*.c10" } };
 
     private readonly TopLevel _owner;
 

@@ -48,7 +48,8 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
 
   <PropertyGroup>
-    <!-- At the repository root, in the ignored out\ beside the DLL, and out\obj\ (a folder of its own for the objects). -->
+    <!-- At the repository root, in the ignored out\ beside the DLL, and out\obj\ (a folder of its own for the
+         objects). -->
     <OutDir>$(MSBuildThisFileDirectory)..\..\out\$(Configuration)\</OutDir>
     <IntDir>$(MSBuildThisFileDirectory)..\..\out\obj\$(PlatformToolset)\$(Configuration)\tests\</IntDir>
     <TargetName>tmdq_core_tests</TargetName>
@@ -87,10 +88,10 @@
       <DebugInformationFormat>OldStyle</DebugInformationFormat>
       <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\..\third_party\doctest;$(MSBuildThisFileDirectory)..\..\src\core\include;$(MSBuildThisFileDirectory)..\..\third_party\irig106\include;$(MSBuildThisFileDirectory)..\..\src\core\abi;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <!-- DOCTEST_CONFIG_USE_STD_HEADERS: doctest's documented switch to include <tuple> and friends instead of
-           forward-declaring them in namespace std. MSVC 14.51 (Visual Studio 2026, which windows-latest carries; CI pins windows-2022) rejects the
-           forward declaration with C5285 ("specializing this standard library template is forbidden"); 14.44 does
-           not. Set for the whole project, because the vendored header must not be edited and every translation unit
-           has to see the same doctest.
+           forward-declaring them in namespace std. MSVC 14.51 (Visual Studio 2026, which windows-latest carries; CI
+           pins windows-2022) rejects the forward declaration with C5285 ("specializing this standard library
+           template is forbidden"); 14.44 does not. Set for the whole project, because the vendored header must not
+           be edited and every translation unit has to see the same doctest.
            TMDQ_ABI_STATIC: the C ABI is compiled into this executable (below) rather than imported from the DLL, so
            TMDQ_API is empty. -->
       <PreprocessorDefinitions>UNICODE;_UNICODE;WIN32;WIN64;DOCTEST_CONFIG_USE_STD_HEADERS;TMDQ_ABI_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -172,10 +173,10 @@
     <ClCompile Include="test_tmatswalk.cpp" />
   </ItemGroup>
 
-  <!-- The precompiled header (test_pch.h): test_pch.cpp creates it; every test_*.cpp uses it, with the header forced in as
-       the first include. main.cpp does not match test_*.cpp and is left out (it defines DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-       before doctest.h); neither are the core's sources or irig106's C files below. Order matters: an Update applies to the
-       items declared before it, and the last one wins. -->
+  <!-- The precompiled header (test_pch.h): test_pch.cpp creates it; every test_*.cpp uses it, with the header forced
+       in as the first include. main.cpp does not match test_*.cpp and is left out (it defines
+       DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN before doctest.h); neither are the core's sources or irig106's C files
+       below. Order matters: an Update applies to the items declared before it, and the last one wins. -->
   <ItemGroup>
     <ClCompile Include="test_pch.cpp" />
     <ClCompile Update="test_*.cpp">
@@ -222,7 +223,8 @@
   </ItemGroup>
 
   <!-- The C ABI, src\core\abi\*.cpp: every source tmdq_core.vcxproj builds besides the core, compiled in here so
-       the test_abi_*.cpp files call tmdq_* as a host would, without loading the DLL. NativeProjectTests checks the two lists agree. -->
+       the test_abi_*.cpp files call tmdq_* as a host would, without loading the DLL. NativeProjectTests checks the
+       two lists agree. -->
   <ItemGroup>
     <ClCompile Include="..\..\src\core\abi\abi_calibration.cpp" />
     <ClCompile Include="..\..\src\core\abi\abi_chart.cpp" />

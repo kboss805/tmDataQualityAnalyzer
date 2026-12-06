@@ -209,8 +209,8 @@ if ($AllCores) {
 # --- run ---------------------------------------------------------------------
 Write-Host ''
 Write-Host "Running the throughput benchmark." -ForegroundColor Cyan
-# The last logged run (out\throughput_Release.txt, 2026-11-07, before the locked-frame skip-ahead of #343 made it faster) spent
-# 34 s in the solo and parallel runs together on the development machine.
+# The last logged run (out\throughput_Release.txt, 2026-11-07, before the locked-frame skip-ahead of #343 made it
+# faster) spent 34 s in the solo and parallel runs together on the development machine.
 Write-Host "This takes about a minute or less - four channel probes, four solo runs, one parallel run."
 Write-Host ''
 
@@ -254,7 +254,8 @@ foreach ($l in $benchLines) { Write-Host ("  " + ($l -replace '^\s*\[benchmark-h
 # A benchmark that did not RUN is the quiet failure this script exists to prevent: the
 # totals look healthy and nothing was measured. Require doctest to say that exactly the
 # benchmark case ran and passed, rather than trusting an exit code.
-$summary = Select-String -Path $Log -Pattern 'test cases:\s+(\d+)\s+\|\s+(\d+) passed\s+\|\s+(\d+) failed' | Select-Object -Last 1
+$summary = Select-String -Path $Log -Pattern 'test cases:\s+(\d+)\s+\|\s+(\d+) passed\s+\|\s+(\d+) failed' |
+    Select-Object -Last 1
 if (-not $summary) {
     Write-Host "FAILED - doctest printed no summary; the run died before reporting (exit $code)." -ForegroundColor Red
     exit 1

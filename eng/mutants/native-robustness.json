@@ -302,8 +302,8 @@
     {
       "id": "W1",
       "file": "src/core/src/framesetup.cpp",
-      "old": "    return static_cast<int>((std::int64_t{bits_in_minor_frame} + PCMConstants::kCommonWordLen - 1) / PCMConstants::kCommonWordLen);",
-      "new": "    return (bits_in_minor_frame + PCMConstants::kCommonWordLen - 1) / PCMConstants::kCommonWordLen;",
+      "old": "return static_cast<int>((std::int64_t{bits_in_minor_frame} + PCMConstants::kCommonWordLen - 1) /\n                            PCMConstants::kCommonWordLen);",
+      "new": "return (bits_in_minor_frame + PCMConstants::kCommonWordLen - 1) / PCMConstants::kCommonWordLen;",
       "args": ["-tc=FrameSetup: *"],
       "expect": "caught",
       "note": "rounded up in int: a bit count near INT_MAX overflows to a negative word count"

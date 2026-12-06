@@ -1,6 +1,7 @@
 /**
  * @file calibrationrequest.cpp
- * @brief Implementation of buildCalibrationRequest - the Extract Calibration dialog's settings as an extraction request.
+ * @brief Implementation of buildCalibrationRequest - the Extract Calibration dialog's settings as an extraction
+ * request.
  */
 
 #include "calibrationrequest.h"

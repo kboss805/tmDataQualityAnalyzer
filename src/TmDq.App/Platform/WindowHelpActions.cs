@@ -19,8 +19,8 @@ public sealed class WindowHelpActions : IHelpActions
 
     public static string AboutText =>
         "TM Data Quality Analyzer\n\nVersion " + AppInfo.Version + "\n\n" +
-        "Analyzes framesync lock statistics and receiver SNR data from IRIG 106 Chapter 10 PCM recordings and plots the " +
-        "results over time.";
+        "Analyzes framesync lock statistics and receiver SNR data from IRIG 106 Chapter 10 PCM recordings and " +
+        "plots the results over time.";
 
     public async Task OpenManualAsync()
     {

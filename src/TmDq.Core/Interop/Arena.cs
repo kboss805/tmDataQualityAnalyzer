@@ -12,7 +12,8 @@ namespace TmDq.Core;
 internal sealed unsafe class Arena : IDisposable
 {
     /// <summary>UTF-8 that throws on a lone surrogate instead of writing U+FFFD for it.</summary>
-    private static readonly UTF8Encoding s_strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+    private static readonly UTF8Encoding s_strictUtf8 =
+        new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private readonly List<IntPtr> _blocks = new();
 
@@ -41,7 +42,8 @@ internal sealed unsafe class Arena : IDisposable
         T* copy = Alloc<T>(values.Count);
         if (values is T[] array)
         {
-            array.CopyTo(new Span<T>(copy, array.Length));   // the plot's samples: one block copy, not an indexer call a value
+            // the plot's samples: one block copy, not an indexer call a value
+            array.CopyTo(new Span<T>(copy, array.Length));
             return copy;
         }
 
@@ -58,9 +60,9 @@ internal sealed unsafe class Arena : IDisposable
     public T** AllocPointers<T>(int count) where T : unmanaged => (T**)Alloc(Bytes(count, (nuint)sizeof(void*)));
 
     /// <summary>
-    /// The bytes of <paramref name="count"/> elements of <paramref name="size"/> bytes each, none for a negative count. In
-    /// pointer-sized arithmetic, checked: in 32 bits, 536,870,912 doubles came to 0 bytes, and the copy then wrote 4 GB
-    /// into a block of one.
+    /// The bytes of <paramref name="count"/> elements of <paramref name="size"/> bytes each, none for a negative
+    /// count. In pointer-sized arithmetic, checked: in 32 bits, 536,870,912 doubles came to 0 bytes, and the copy then
+    /// wrote 4 GB into a block of one.
     /// </summary>
     /// <exception cref="OverflowException">The product does not fit in the address space.</exception>
     internal static nuint Bytes(int count, nuint size) => checked((nuint)Math.Max(count, 0) * size);
@@ -76,7 +78,8 @@ internal sealed unsafe class Arena : IDisposable
     /// <summary>
     /// A NUL-terminated UTF-8 copy of <paramref name="text"/>, or null for a null string. Text UTF-8 cannot carry as it
     /// is, is refused rather than changed: a lone UTF-16 surrogate (which a Windows file name may hold) would become
-    /// U+FFFD, and a NUL would end the text early, so the core would be handed another path or name than the one asked for.
+    /// U+FFFD, and a NUL would end the text early, so the core would be handed another path or name than the one asked
+    /// for.
     /// </summary>
     /// <exception cref="TmdqException"><see cref="Status.BadArgument"/>, saying why, for such text (the callers' own
     /// failures are TmdqException too, so a host reports it as it reports a file the core cannot open).</exception>
@@ -89,7 +92,8 @@ internal sealed unsafe class Arena : IDisposable
 
         if (text.Contains('\0', StringComparison.Ordinal))
         {
-            throw new TmdqException(Status.BadArgument, "the name or path holds a NUL character, which would cut it short");
+            throw new TmdqException(Status.BadArgument,
+                "the name or path holds a NUL character, which would cut it short");
         }
 
         int length;
@@ -100,7 +104,8 @@ internal sealed unsafe class Arena : IDisposable
         catch (EncoderFallbackException e)
         {
             throw new TmdqException(Status.BadArgument,
-                $"the name or path holds a character that is not valid Unicode (a lone surrogate, U+{(int)e.CharUnknown:X4})");
+                $"the name or path holds a character that is not valid Unicode " +
+                $"(a lone surrogate, U+{(int)e.CharUnknown:X4})");
         }
 
         byte* p = (byte*)Alloc((nuint)length + 1);

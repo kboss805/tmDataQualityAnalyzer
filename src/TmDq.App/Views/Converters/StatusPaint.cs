@@ -25,12 +25,14 @@ public enum StatusLevel
 /// </summary>
 public static class StatusPaint
 {
-    /// <summary>Paints a text with its status color, following the theme: <c>v:Status.Level="{Binding ...}"</c>.</summary>
+    /// <summary>Paints a text with its status color, following the theme:
+    /// <c>v:Status.Level="{Binding ...}"</c>.</summary>
     public static readonly AttachedProperty<StatusLevel?> LevelProperty =
         AvaloniaProperty.RegisterAttached<TextBlock, StatusLevel?>("Level", typeof(StatusPaint));
 
     /// <summary>A status line's level (the log's levels: information has no color of its own) as a status.</summary>
-    public static readonly IValueConverter OfLog = new FuncValueConverter<LogLevel, StatusLevel?>(l => LogView.StatusOf(l));
+    public static readonly IValueConverter OfLog =
+        new FuncValueConverter<LogLevel, StatusLevel?>(l => LogView.StatusOf(l));
 
     /// <summary>The mark before a status line: a tick for a success, a warning sign, a cross for an error.</summary>
     public static readonly IValueConverter Mark = new FuncValueConverter<LogLevel, string>(l => MarkOf(l));
@@ -39,11 +41,13 @@ public static class StatusPaint
     public static readonly IValueConverter Match = new FuncValueConverter<bool, StatusLevel?>(ok => OfMatch(ok));
 
     /// <summary>Extract Calibration's two status lines (<see cref="Of"/>).</summary>
-    public static readonly IValueConverter Calibration = new FuncValueConverter<CalibrationStatusKind, StatusLevel?>(k => Of(k));
+    public static readonly IValueConverter Calibration =
+        new FuncValueConverter<CalibrationStatusKind, StatusLevel?>(k => Of(k));
 
     static StatusPaint() => LevelProperty.Changed.AddClassHandler<TextBlock>((text, e) =>
     {
-        if (e.NewValue is StatusLevel level) text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable(BrushKey(level)));
+        if (e.NewValue is StatusLevel level)
+            text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable(BrushKey(level)));
         else text.ClearValue(TextBlock.ForegroundProperty);
     });
 
@@ -84,5 +88,8 @@ public static class StatusPaint
 
     /// <summary>The level's brush in a theme: for what is drawn from code at one moment (the log's lines).</summary>
     public static IBrush? BrushOf(StatusLevel level, ThemeVariant? theme) =>
-        Application.Current is { } app && app.TryFindResource(BrushKey(level), theme ?? ThemeVariant.Default, out object? found) ? found as IBrush : null;
+        Application.Current is { } app &&
+        app.TryFindResource(BrushKey(level), theme ?? ThemeVariant.Default, out object? found)
+            ? found as IBrush
+            : null;
 }

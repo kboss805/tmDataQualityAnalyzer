@@ -25,11 +25,11 @@ namespace TmDq.App.Tests;
 
 /// <summary>
 /// Open to chart, end to end: open a recording, process its first PCM channel with the Frame Sync Lock defaults
-/// through the native core, and show the lock percentage (plan step 3.4 built this first). The committed PRN sample's first PCM
-/// channel is 13, "CH-01 PRN 15 5M", whose numbers with these settings the managed tests already pin (116 one-second
-/// windows, mean 93.531893 %), so the app is held to a known answer, and to the core's own result for the same run.
-/// One class on purpose: a test here points TMDQ_CORE_DLL elsewhere, and xunit runs a class's tests one at a time
-/// (and the classes of <see cref="NativeCoreCollection"/> one at a time with it).
+/// through the native core, and show the lock percentage (plan step 3.4 built this first). The committed PRN
+/// sample's first PCM channel is 13, "CH-01 PRN 15 5M", whose numbers with these settings the managed tests already
+/// pin (116 one-second windows, mean 93.531893 %), so the app is held to a known answer, and to the core's own
+/// result for the same run. One class on purpose: a test here points TMDQ_CORE_DLL elsewhere, and xunit runs a
+/// class's tests one at a time (and the classes of <see cref="NativeCoreCollection"/> one at a time with it).
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class OpenToChartTests
@@ -52,7 +52,8 @@ public sealed class OpenToChartTests
         Assert.Equal(100.0, s.Y.Max());
         Assert.False(vm.IsBusy);
         // The bar's sentence: that it finished and how many streams. Its numbers are on the plot and in the log.
-        Assert.Equal(("Finished processing prn_testfile, sample.ch10: 1 stream.", LogLevel.Success), (vm.Status, vm.StatusLevel));
+        Assert.Equal(("Finished processing prn_testfile, sample.ch10: 1 stream.", LogLevel.Success),
+                     (vm.Status, vm.StatusLevel));
     }
 
     [AvaloniaFact]
@@ -71,7 +72,8 @@ public sealed class OpenToChartTests
             SyncMask = "FFFFFFFF", BitsInMinorFrame = 32767, SamplePeriod = SamplePeriod.OneSecond,
         };
         var collector = new Collector();
-        using (ProcessingRun run = ProcessingRun.Start(new RunRequest(Prn, file.DefaultTimeChannel, new[] { config }), collector))
+        using (ProcessingRun run = ProcessingRun.Start(new RunRequest(Prn, file.DefaultTimeChannel, new[] { config }),
+                                                       collector))
             run.Wait();
         ProcessedStream direct = Assert.Single(collector.Results);
         // The plot's values are the core's, one point a window.
@@ -82,7 +84,10 @@ public sealed class OpenToChartTests
     private sealed class Collector : IRunObserver
     {
         public List<ProcessedStream> Results { get; } = new();
-        public void OnStreamCompleted(StreamResult result) { using (result) lock (Results) Results.Add(result.ToProcessed()); }
+        public void OnStreamCompleted(StreamResult result)
+        {
+            using (result) lock (Results) Results.Add(result.ToProcessed());
+        }
     }
 
     [AvaloniaFact]
@@ -153,9 +158,11 @@ public sealed class OpenToChartTests
         // length or checksum moves (the native reader's tests make the same edit). The file still opens: it simply
         // offers nothing to process, which must be said, not crash the app on an empty channel list.
         byte[] bytes = File.ReadAllBytes(Repo.Recording("step_cal, example.ch10"));
-        byte[] from = System.Text.Encoding.ASCII.GetBytes(@"R-1\CHE-27:T;"), to = System.Text.Encoding.ASCII.GetBytes(@"R-1\CHE-27:F;");
+        byte[] from = System.Text.Encoding.ASCII.GetBytes(@"R-1\CHE-27:T;"),
+               to = System.Text.Encoding.ASCII.GetBytes(@"R-1\CHE-27:F;");
         int at = IndexOf(bytes, from);
-        Assert.True(at >= 0 && IndexOf(bytes, from, at + 1) < 0, "the channel-enabled key is not in the recording exactly once");
+        Assert.True(at >= 0 && IndexOf(bytes, from, at + 1) < 0,
+                    "the channel-enabled key is not in the recording exactly once");
         to.CopyTo(bytes, at);
         string copy = TempFiles.NewPath("app-nopcm", ".ch10");
         File.WriteAllBytes(copy, bytes);
@@ -189,8 +196,8 @@ public sealed class OpenToChartTests
     [AvaloniaFact]
     public async Task AFailedLoadLeavesThePreviousRecordingsSeriesWhereTheyWere()
     {
-        // Open stacks, so a recording that fails is one that was not added: what was on the plot is still there, and the status
-        // says which one failed.
+        // Open stacks, so a recording that fails is one that was not added: what was on the plot is still there, and
+        // the status says which one failed.
         var vm = new MainWindowViewModel();
         await vm.LoadAsync(Prn);
         var first = Startup.FirstLockSeries(vm.Plot);
@@ -230,7 +237,8 @@ public sealed class OpenToChartTests
     public async Task AMissingNativeCoreIsReportedNotThrown()
     {
         string? before = Environment.GetEnvironmentVariable("TMDQ_CORE_DLL");
-        Environment.SetEnvironmentVariable("TMDQ_CORE_DLL", Path.Combine(Path.GetTempPath(), "tmdq-no-such-core", "tmdq_core.dll"));
+        Environment.SetEnvironmentVariable("TMDQ_CORE_DLL",
+                                           Path.Combine(Path.GetTempPath(), "tmdq-no-such-core", "tmdq_core.dll"));
         try
         {
             var vm = new MainWindowViewModel();
@@ -238,7 +246,8 @@ public sealed class OpenToChartTests
             Assert.Null(Startup.FirstLockSeries(vm.Plot));
             Assert.False(vm.IsBusy);
             Assert.StartsWith("The processing core could not be loaded: ", vm.Status);
-            Assert.Equal((vm.Status, Models.Logging.LogLevel.Error), (vm.Log.Entries[^1].Text, vm.Log.Entries[^1].Level));
+            Assert.Equal((vm.Status, Models.Logging.LogLevel.Error),
+                         (vm.Log.Entries[^1].Text, vm.Log.Entries[^1].Level));
         }
         finally
         {
@@ -297,7 +306,8 @@ public sealed class OpenToChartTests
         PlotChart chart = window.FindControl<PlotView>("PlotView")!.Chart;
         Assert.Same(vm.Plot, chart.Plot);
         Rect area = Frames.InWindow(chart, window);
-        Rect plot = new Rect(area.X + chart.PlotArea.X + 2, area.Y + chart.PlotArea.Y + 2, chart.PlotArea.Width - 4, chart.PlotArea.Height - 4);
+        Rect plot = new Rect(area.X + chart.PlotArea.X + 2, area.Y + chart.PlotArea.Y + 2, chart.PlotArea.Width - 4,
+                             chart.PlotArea.Height - 4);
 
         // The series are drawn in color; the grid, the axes and the background are grays.
         static int Colored(ILockedFramebuffer fb, Rect r)
@@ -324,7 +334,8 @@ public sealed class OpenToChartTests
         using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
             after = Colored(fb, plot);
 
-        // An empty chart is its grid with nothing plotted; 116 points across the plot are a line hundreds of pixels long.
+        // An empty chart is its grid with nothing plotted; 116 points across the plot are a line hundreds of pixels
+        // long.
         Assert.Equal(0, before);
         Assert.True(after > 500, $"only {after} pixels of the plot were drawn");
         window.Close();
@@ -335,7 +346,9 @@ public sealed class OpenToChartTests
     {
         string header = File.ReadAllText(Repo.File(Path.Combine("src", "core", "include", "constants.h")));
         string Text(string name) => Regex.Match(header, name + @"\s*=\s*""([0-9A-Fa-f]+)""").Groups[1].Value;
-        int Number(string name) => int.Parse(Regex.Match(header, @"int\s+" + name + @"\s*=\s*(\d+)\s*;").Groups[1].Value, CultureInfo.InvariantCulture);
+        int Number(string name) =>
+            int.Parse(Regex.Match(header, @"int\s+" + name + @"\s*=\s*(\d+)\s*;").Groups[1].Value,
+                      CultureInfo.InvariantCulture);
         Assert.Equal(FrameSyncDefaults.Pattern, Text("kDefaultFrameSyncLockPattern"));
         Assert.Equal(FrameSyncDefaults.Mask, Text("kDefaultFrameSyncMask"));
         Assert.Equal(FrameSyncDefaults.BitsInMinorFrame, Number("kDefaultFrameSyncLockBits"));
@@ -388,8 +401,8 @@ public sealed class OpenToChartTests
     [Fact]
     public void ARecordingThatCannotBeReadForItsSizeIsTheRecordingThatFailedNotTheCore()
     {
-        // Read after the core opened it: a file gone (or locked) since is a FileNotFoundException, which the window took for the
-        // core missing ("The processing core could not be loaded").
+        // Read after the core opened it: a file gone (or locked) since is a FileNotFoundException, which the window
+        // took for the core missing ("The processing core could not be loaded").
         string gone = Path.Combine(Path.GetTempPath(), "gone since it was opened.ch10");
         RecordingException e = Assert.Throws<RecordingException>(() => StreamsRun.FileSize(gone));
         Assert.StartsWith("gone since it was opened.ch10 could not be read: ", e.Message, StringComparison.Ordinal);
@@ -456,7 +469,8 @@ public sealed class OpenToChartTests
         var vm = new MainWindowViewModel();
         await vm.LoadAsync(Prn);
         string report = Startup.SmokeReport(vm);
-        Assert.StartsWith("ok samples=116 mean=93.532 channel=13 | Finished processing prn_testfile, sample.ch10: ", report);
+        Assert.StartsWith("ok samples=116 mean=93.532 channel=13 | Finished processing prn_testfile, sample.ch10: ",
+                          report);
         string file = TempFiles.NewPath("smoke", ".txt");
         try
         {
