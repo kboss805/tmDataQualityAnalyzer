@@ -32,8 +32,8 @@
     {
       "id": "S1",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "ExportViewModel.DefaultPaths(LastExportFolder ?? LastFolder ?? _appRoot, Plot.Title);",
-      "new": "ExportViewModel.DefaultPaths(LastExportFolder ?? LastFolder ?? AppContext.BaseDirectory, Plot.Title);",
+      "old": "ExportViewModel.DefaultPaths(FolderFor(FileDialog.Export) ?? _appRoot, Plot.Title);",
+      "new": "ExportViewModel.DefaultPaths(FolderFor(FileDialog.Export) ?? AppContext.BaseDirectory, Plot.Title);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
       "note": "Export opens in the process's folder, not the root the application was handed"

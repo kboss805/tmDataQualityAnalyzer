@@ -1,0 +1,181 @@
+{
+  "suite": "app",
+  "args": [
+    "-class",
+    "TmDq.App.Tests.PreferencesTests",
+    "-class",
+    "TmDq.App.Tests.TemplateBatchTests",
+    "-class",
+    "TmDq.App.Tests.ExportImportTests"
+  ],
+  "mutants": [
+    {
+      "id": "FD1",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "_picker!.PickRecordingAsync(FolderFor(FileDialog.Open));",
+      "new": "_picker!.PickRecordingAsync(null);",
+      "expect": "caught",
+      "note": "Open gives the dialog no folder, so the platform's memory, which any file dialog last moved, decides"
+    },
+    {
+      "id": "FD2",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        RememberFolderOf(FileDialog.Open, path);",
+      "new": "        RememberFolderOf(FileDialog.ImportCsv, path);",
+      "expect": "caught",
+      "note": "a recording opened moves Import CSV's folder, not Open's"
+    },
+    {
+      "id": "FD3",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        RememberFolderOf(FileDialog.ImportCsv, path);",
+      "new": "        RememberFolderOf(FileDialog.Open, path);",
+      "expect": "caught",
+      "note": "a CSV imported moves Open's folder, not Import CSV's"
+    },
+    {
+      "id": "FD4",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "OpenCsvAsync(FolderFor(FileDialog.ImportCsv));",
+      "new": "OpenCsvAsync(FolderFor(FileDialog.Open));",
+      "expect": "caught",
+      "note": "Import CSV asks in Open's folder"
+    },
+    {
+      "id": "FD5",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "if (written is not null) RememberFolderOf(FileDialog.Export, written);",
+      "new": "if (written is not null) RememberFolderOf(FileDialog.Open, written);",
+      "expect": "caught",
+      "note": "an export moves Open's folder and Export forgets where it wrote"
+    },
+    {
+      "id": "FD6",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        FileDialog.Export => new[] { FileDialog.Open, FileDialog.ImportCsv },",
+      "new": "        FileDialog.Export => new[] { FileDialog.ImportCsv },",
+      "expect": "caught",
+      "note": "Export not used yet does not start where Open was"
+    },
+    {
+      "id": "FD7",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        FileDialog.Export => new[] { FileDialog.Open, FileDialog.ImportCsv },",
+      "new": "        FileDialog.Export => new[] { FileDialog.Open },",
+      "expect": "caught",
+      "note": "Export not used yet, after an import alone, does not start where the CSV came from"
+    },
+    {
+      "id": "FD8",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        FileDialog.BatchRecordings => new[] { FileDialog.BatchTemplate },",
+      "new": "        FileDialog.BatchRecordings => Array.Empty<FileDialog>(),",
+      "expect": "caught",
+      "note": "the batch's recordings, not chosen yet, do not start where its template was"
+    },
+    {
+      "id": "FD9",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        FileDialog.BatchOutput => new[] { FileDialog.BatchRecordings },",
+      "new": "        FileDialog.BatchOutput => new[] { FileDialog.BatchTemplate },",
+      "expect": "caught",
+      "note": "the batch's output folder, not used yet, is proposed where the template was, not the recordings"
+    },
+    {
+      "id": "FD10",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        RememberFolderOf(FileDialog.BatchTemplate, templatePath);",
+      "new": "        RememberFolderOf(FileDialog.SaveTemplate, templatePath);",
+      "expect": "caught",
+      "note": "the batch's template moves Save as Template's folder, not its own"
+    },
+    {
+      "id": "FD11",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);",
+      "new": "",
+      "expect": "caught",
+      "note": "the batch's recordings folder is not remembered"
+    },
+    {
+      "id": "FD12",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        if (outputFolder is not null) _shell.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));",
+      "new": "",
+      "expect": "caught",
+      "note": "the batch's output folder is not remembered"
+    },
+    {
+      "id": "FD13",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "checks, FolderFor(FileDialog.BatchOutput) ?? _appRoot, _templateFiles)",
+      "new": "checks, FolderFor(FileDialog.BatchRecordings) ?? _appRoot, _templateFiles)",
+      "expect": "caught",
+      "note": "the batch's output box proposes the recordings' folder, not the output folder last used"
+    },
+    {
+      "id": "FD14",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "SaveTemplateAsync(FolderFor(FileDialog.SaveTemplate));",
+      "new": "SaveTemplateAsync(FolderFor(FileDialog.BatchTemplate));",
+      "expect": "caught",
+      "note": "Save as Template asks in the batch template's folder"
+    },
+    {
+      "id": "FD15",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        RememberFolderOf(FileDialog.SaveTemplate, path);",
+      "new": "        RememberFolderOf(FileDialog.Open, path);",
+      "expect": "caught",
+      "note": "a template saved moves Open's folder, not Save as Template's"
+    },
+    {
+      "id": "FD16",
+      "file": "src/TmDq.App/ViewModels/ShellPreferences.cs",
+      "old": " ?? _store.Current.LastFolder;",
+      "new": ";",
+      "expect": "caught",
+      "note": "a dialog not used yet loses the one folder the dialogs shared before: everybody loses their place"
+    },
+    {
+      "id": "FD17",
+      "file": "src/TmDq.App/ViewModels/ShellPreferences.cs",
+      "old": "before.Select(b => folders[b]).FirstOrDefault(f => f is not null)",
+      "new": "before.Select(b => folders[b]).LastOrDefault(f => f is not null)",
+      "expect": "caught",
+      "note": "a dialog not used yet follows the last of the dialogs it follows, not the first (Export follows Import CSV over Open)"
+    },
+    {
+      "id": "FD18",
+      "file": "src/TmDq.App/Models/Settings/PreferencesStore.cs",
+      "old": "                Folders = read.Folders ?? new FileDialogFolders(),",
+      "new": "",
+      "expect": "caught",
+      "note": "a file with \"Folders\": null leaves the folders null"
+    },
+    {
+      "id": "FD19",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": " && Folders == other.Folders &&",
+      "new": " &&",
+      "expect": "caught",
+      "note": "a change of a dialog's folder alone is not a change, so it is never written"
+    },
+    {
+      "id": "FD20",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": "        FileDialog.BatchOutput => this with { BatchOutput = folder },",
+      "new": "        FileDialog.BatchOutput => this with { BatchRecordings = folder },",
+      "expect": "caught",
+      "note": "the batch's output folder is written into its recordings folder"
+    },
+    {
+      "id": "FD21",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": "        FileDialog.Export => Export,",
+      "new": "        FileDialog.Export => Open,",
+      "expect": "caught",
+      "note": "Export reads Open's folder"
+    }
+  ]
+}

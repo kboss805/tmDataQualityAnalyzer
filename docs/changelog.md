@@ -10,6 +10,28 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **Each file dialog keeps its own folder, between sessions too.** Asked by the user: "each save and open option to remember
+  its last choice", so that switching from one kind of work to another never means browsing back. Before, Open gave the
+  platform's dialog no folder at all, so it opened wherever any of the application's file dialogs was last used (after an
+  Export, in the export folder); Import CSV and the template dialogs shared one folder (`LastFolder`) that a recording, a CSV
+  or a template each moved; and Export's own folder lasted only for the session. Now `Preferences.Folders`
+  (`FileDialogFolders`, keyed by `FileDialog`) keeps seven, each moved only by its own dialog: Open (also a recording dropped,
+  chosen from Recent Files or named on the command line), Import CSV (also a CSV dropped or from Recent Files), Export, Save as
+  Template, and Process Multiple Files' template, recordings and output folder, each of the three its own at the user's choice.
+  Open hands its folder to the dialog (`IRecordingPicker.PickRecordingAsync(folder)`). A dialog not used yet starts where the
+  one it follows was (Export where Open was, else Import CSV; the batch's recordings where its template was, its output folder
+  where its recordings were), else in `LastFolder`, the one folder the dialogs shared before, which is no longer written, so
+  nobody loses their place. Configure Streams' Load, Save and Extract Calibration already kept their own folders and are as
+  they were. The manual's Export paragraph and its "Settings between sessions" item say so; no figure shows it.
+  **Checked:** a new list, `eng/mutants/file-dialog-folders.json`, FD1 to FD21, every dialog's folder read, written, followed
+  and kept: all CAUGHT. FD5 (Export writing its folder into Open's) first SURVIVED, because Export reads Open's folder until it
+  has its own, so the folder read back looked right; `ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext` now reads
+  both slots. S1 (`calibration-observer.json`) and SA1 (`csv-export-async.json`) re-anchored onto the new line, both CAUGHT.
+  New tests `EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother` and `EachDialogsFolderIsReadAndSetByItsOwnName`:
+  **the app baseline moves to 956 passed** (Total 990, 34 not run).
+
 ### v3.7.1 — Maintenance: open, import and batch name and clear files alike
 
 A maintenance release of the work after v3.7.0: the run-versus-import differences the sweep after v3.6.1 listed, each

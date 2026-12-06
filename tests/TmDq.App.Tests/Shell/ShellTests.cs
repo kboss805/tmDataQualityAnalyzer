@@ -238,7 +238,7 @@ public sealed class ShellTests : IDisposable
     {
         // US6.3: Open stays Chapter-10-only, Import CSV is CSV-only; v2.x's filters, with no "All files" to
         // reach a CSV through Open.
-        FilePickerOpenOptions open = StorageRecordingPicker.Options;
+        FilePickerOpenOptions open = StorageRecordingPicker.Options(null);
         Assert.False(open.AllowMultiple);
         FilePickerFileType recordings = Assert.Single(open.FileTypeFilter!);
         Assert.Equal(new[] { "*.ch10" }, recordings.Patterns);

@@ -5,9 +5,73 @@ using System.Text.Json.Serialization;
 
 namespace TmDq.App.Models.Settings;
 
+/// <summary>A file dialog of the main window that starts where it was last used (<see cref="FileDialogFolders"/>).</summary>
+public enum FileDialog
+{
+    /// <summary>Open: a recording (also a recording dropped, chosen from Recent Files or named on the command line).</summary>
+    Open,
+
+    /// <summary>Import CSV (also a CSV dropped or chosen from Recent Files).</summary>
+    ImportCsv,
+
+    /// <summary>Export: the image, the CSV and the log are proposed in its folder.</summary>
+    Export,
+
+    /// <summary>Save as Template.</summary>
+    SaveTemplate,
+
+    /// <summary>Process Multiple Files: the template.</summary>
+    BatchTemplate,
+
+    /// <summary>Process Multiple Files: the recordings.</summary>
+    BatchRecordings,
+
+    /// <summary>Process Multiple Files: the folder each file's CSV and images are exported to.</summary>
+    BatchOutput,
+}
+
+/// <summary>The folder each file dialog was last used in, each its own: using one never moves where another starts.
+/// Null for a dialog not used yet.</summary>
+public sealed record FileDialogFolders
+{
+    public string? Open { get; init; }
+    public string? ImportCsv { get; init; }
+    public string? Export { get; init; }
+    public string? SaveTemplate { get; init; }
+    public string? BatchTemplate { get; init; }
+    public string? BatchRecordings { get; init; }
+    public string? BatchOutput { get; init; }
+
+    /// <summary>The folder <paramref name="dialog"/> was last used in, or null.</summary>
+    public string? this[FileDialog dialog] => dialog switch
+    {
+        FileDialog.Open => Open,
+        FileDialog.ImportCsv => ImportCsv,
+        FileDialog.Export => Export,
+        FileDialog.SaveTemplate => SaveTemplate,
+        FileDialog.BatchTemplate => BatchTemplate,
+        FileDialog.BatchRecordings => BatchRecordings,
+        FileDialog.BatchOutput => BatchOutput,
+        _ => throw new ArgumentOutOfRangeException(nameof(dialog), dialog, null),
+    };
+
+    /// <summary>These folders with <paramref name="dialog"/>'s set to <paramref name="folder"/>.</summary>
+    public FileDialogFolders With(FileDialog dialog, string? folder) => dialog switch
+    {
+        FileDialog.Open => this with { Open = folder },
+        FileDialog.ImportCsv => this with { ImportCsv = folder },
+        FileDialog.Export => this with { Export = folder },
+        FileDialog.SaveTemplate => this with { SaveTemplate = folder },
+        FileDialog.BatchTemplate => this with { BatchTemplate = folder },
+        FileDialog.BatchRecordings => this with { BatchRecordings = folder },
+        FileDialog.BatchOutput => this with { BatchOutput = folder },
+        _ => throw new ArgumentOutOfRangeException(nameof(dialog), dialog, null),
+    };
+}
+
 /// <summary>
 /// What the application remembers between sessions (plan step 4.8): the theme, the log sidebar, the plot's legend,
-/// the recent files, the folder the last recording came from and the folder the last calibration recording came
+/// the recent files, the folder each file dialog was last used in and the folder the last calibration recording came
 /// from. (v2.x kept the same things in an INI file, which v3.0.x imported on its first run; from v3.1.0 that
 /// file is not read.)
 /// </summary>
@@ -26,8 +90,12 @@ public sealed record Preferences
     /// <summary>Recordings and CSVs, the newest first, at most <see cref="RecentFiles.Limit"/>.</summary>
     public IReadOnlyList<string> RecentFiles { get; init; } = Array.Empty<string>();
 
-    /// <summary>Where the last recording, CSV or template came from: where the file dialogs start.</summary>
+    /// <summary>The one folder every file dialog shared before each kept its own (<see cref="Folders"/>): no longer written,
+    /// it is where a dialog not used since starts, so that nobody loses their place.</summary>
     public string? LastFolder { get; init; }
+
+    /// <summary>The folder each file dialog was last used in.</summary>
+    public FileDialogFolders Folders { get; init; } = new();
 
     /// <summary>Where Extract Calibration's last calibration recording came from.</summary>
     public string? LastCalibrationFolder { get; init; }
@@ -39,9 +107,11 @@ public sealed record Preferences
     // Records compare lists by reference; two preferences with the same files are the same preferences.
     public bool Equals(Preferences? other) =>
         other is not null && Theme == other.Theme && SidebarVisible == other.SidebarVisible && LegendVisible == other.LegendVisible &&
-        RecentFiles.SequenceEqual(other.RecentFiles) && LastFolder == other.LastFolder && LastCalibrationFolder == other.LastCalibrationFolder;
+        RecentFiles.SequenceEqual(other.RecentFiles) && LastFolder == other.LastFolder && Folders == other.Folders &&
+        LastCalibrationFolder == other.LastCalibrationFolder;
 
-    public override int GetHashCode() => HashCode.Combine(Theme, SidebarVisible, LegendVisible, RecentFiles.Count, LastFolder, LastCalibrationFolder);
+    public override int GetHashCode() =>
+        HashCode.Combine(Theme, SidebarVisible, LegendVisible, RecentFiles.Count, LastFolder, Folders, LastCalibrationFolder);
 }
 
 /// <summary>The recent-files list's rules, v2.x's: how a file is added, and the pruning at start-up.</summary>
