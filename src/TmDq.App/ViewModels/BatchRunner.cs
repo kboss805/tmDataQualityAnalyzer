@@ -50,8 +50,9 @@ internal sealed class BatchRunner
     /// Runs <paramref name="template"/> over <paramref name="files"/> on a cleared plot: each file checked again and
     /// run with the template's rows, kept in the plot as a recording of its own, named for the Plot File selector,
     /// with the template's names and colors when asked; a file that is gone, no longer matches, or fails is skipped
-    /// and said so, and nothing of it stays on the plot. Cancel in the progress dialog stops the batch: the files after it are skipped and the ones processed
-    /// stay. Then, when a folder is given, each processed file's CSV and images; and the plot left on the first file.
+    /// and said so, and nothing of it stays on the plot. Cancel in the progress dialog stops the batch: the files after
+    /// it are skipped and the ones processed stay. Then, when a folder is given, each processed file's CSV and images;
+    /// and the plot left on the first file.
     /// </summary>
     /// <param name="outputFolder">Where each file's CSV and images go; null exports nothing.</param>
     public async Task<BatchResult> RunAsync(ProcessingTemplate template, IReadOnlyList<string> files, string? outputFolder,

@@ -12,6 +12,15 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A series' recording and channel are compared through `PlotSeries.StreamId` everywhere.** Found by the cleanup sweep
+  after #443: #437 added `StreamId` (the pair `(SourceId, StreamOrder)`), but three places still spelled the pair out,
+  `PlotTemplates.Build` and `ApplyAppearance` and the stream labels `CustomizeViewModel` looks up; they read `StreamId` now,
+  and nothing a user sees changes. The sweep's other finding, a 158-character doc line on `BatchRunner.RunAsync` (#441), is
+  wrapped at 120. **Checked:** new mutants in `plot-sources.json`, each comparison losing its recording or its channel: SI1 to
+  SI5 all CAUGHT. SI4 (`ApplyAppearance` matching a look on any channel of its recording) first SURVIVED: no test had a series
+  of the same recording on another channel ahead of the one a look is for, so
+  `ATemplatesLooksGoBackOnOneRecordingsMatchingSeriesInOneRefresh` has that decoy now.
+
 - **`eng\mutants_reanchor.ps1` re-anchors the kept mutants a re-indent moved, and names the rest.** A kept mutant names exact
   text, so a change that re-indents it leaves the mutant matching nothing, and `RepoFilesTests` fails until it is re-anchored by
   hand: #316 did 28 that way. The script finds each mutant's old text once in its file with the same line breaks and only its

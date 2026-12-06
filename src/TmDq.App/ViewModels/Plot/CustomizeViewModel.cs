@@ -47,7 +47,7 @@ public sealed class CustomizeViewModel : ObservableObject
 
         var labels = new Dictionary<(int Source, int Stream), string>();
         foreach (PlotSeries s in plot.Series)
-            labels.TryAdd((s.SourceId, s.StreamOrder), s.StreamLabel);
+            labels.TryAdd(s.StreamId, s.StreamLabel);
 
         // The plot's series that satisfy `where`, by stream, in the order the dialog lists them.
         IEnumerable<IGrouping<(int Source, int Stream), PlotSeries>> StreamsOf(System.Func<PlotSeries, bool> where) =>
