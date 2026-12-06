@@ -10,7 +10,12 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v3.7.2 — Each file dialog keeps its own folder
+
+A patch release: each of the application's file dialogs now opens where it was last used, between sessions too (#446),
+which the user judged polish to an existing story rather than a new one. With it, the 120-column limit `.editorconfig`
+had always stated is kept by every line of code and held by the managed suite (#447). The manual's prose moved with
+#446; the full render changed only the four figures that show the log's version line.
 
 - **Each file dialog keeps its own folder, between sessions too.** Asked by the user: "each save and open option to remember
   its last choice", so that switching from one kind of work to another never means browsing back. Before, Open gave the
