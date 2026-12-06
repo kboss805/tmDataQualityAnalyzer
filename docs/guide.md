@@ -526,9 +526,9 @@ profile, so a batch processes with the linear calibration.
 - **`MainWindow` / `MainWindowViewModel`** (`ViewModels`, `Views`): the shell - its own title bar (snap layouts on the
   maximize button), the hamburger menu (four submenus: File, Import/Export, Settings, Help; no Exit), Recent Files, drag and drop, the
   log sidebar (Ctrl+B), the themes, and the commands behind them: Open, Import from CSV, Export, Save Template, Process
-  Multiple Files. Three jobs are types of their own: `ShellPreferences` (Recent Files, the theme, the sidebar, the last
-  folder, the legend's choice), `SessionExport` (the data, the image and the log written out; Export proposes the folder it
-  last wrote to in the session, `LastExportFolder`, before the last folder opened from, which alone is a preference) and `BatchRunner` (Apply
+  Multiple Files. Three jobs are types of their own: `ShellPreferences` (Recent Files, the theme, the sidebar, each file
+  dialog's folder, the legend's choice), `SessionExport` (the data, the image and the log written out, proposed in Export's
+  own folder) and `BatchRunner` (Apply
   Template's batch and each file's export). Opening a recording (`LoadAsync`) stacks: with something on the plot it removes
   nothing, appends to `Sources`, numbers the run `Plot.NextSourceId` so it never shares a source id with an import, names the recording apart from the plot's others
   (`UniqueSourceLabel`, through `UniqueName`: "name (2)"), colors its series without recoloring what is shown, and leaves the plot's title; failing or canceling it changes nothing.
@@ -654,7 +654,14 @@ profile, so a batch processes with the linear calibration.
   back); the batch confirmation (`BatchApplyViewModel` and its window).
 - **Preferences** (`Models/Settings`: `Preferences`, `PreferencesStore`): `preferences.json` in
   `%APPDATA%\tmDataQualityAnalyzer` (beside the exe for a portable copy), the defaults on a first run. v3.0.x imported
-  v2.x's INI file there on its first run; the import went in v3.1.0, and an INI file left there is not read.
+  v2.x's INI file there on its first run; the import went in v3.1.0, and an INI file left there is not read. **Each file
+  dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save as Template, and
+  Process Multiple Files' template, recordings and output folder), so that using one never moves where another starts; Open
+  hands its folder to the platform's dialog, whose own memory any dialog of the application moves.
+  `MainWindowViewModel.FolderFor` reads one: where it was last used; else, not used yet, where the dialog it follows was
+  (Export after Open, then Import CSV; the batch's recordings after its template, its output after its recordings); else
+  `LastFolder`, the one folder they all shared before, no longer written. Configure Streams' Load, Save and Extract
+  Calibration keep their own folders as before.
 - **Help** (`Models/Help/HelpManual`, `Platform/WindowHelpActions`): the manual compiled in (`assets/usermanual.html`),
   or the full one beside the exe; About in a box over the main window.
 
@@ -1309,7 +1316,8 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `OpenStacksTests` (Open on a plot that shows something: the plot kept, the new recording beside it, names told apart, a failed or canceled open changes nothing, an empty plot is where one starts).
 - **The shell:** `ShellTests` (title bar, menu, Recent Files, keys, drag and drop, the sidebar and its divider, themes, Help), `StatusBarTests` (the bar's place, color and hairline, its marks, its trimming), `MenuStyleTests` (no icons, the accent row and white text, the dimmed shortcut, the row height and inset), `DialogAnatomyTests`
   (every window kind's footer band, padding, button widths and spacing, accent and cancel, in both themes; a status text following the theme), `PreferencesTests`
-  (the preferences file, and v2.x's INI file left unread), `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request
+  (the preferences file, v2.x's INI file left unread, and each file dialog starting where it was last used, never moved by
+  another), `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request
   Windows is given on a real window, which Windows versions need it, and windows left alone), `AccessibleNamesTests` (every control a person
   operates, in every window and in the windows filled with rows, has a name a screen reader can say, and no two in a window share one).
 - **The layers:** `LayerTests` reads every model, view model and service type as compiled, its methods' code

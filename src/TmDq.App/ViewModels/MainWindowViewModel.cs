@@ -242,15 +242,21 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         _sources.AddRange(sources);
     }
 
-    /// <summary>The folder of the last recording opened, CSV imported or template used: where Import CSV and the
-    /// template dialogs start, and where Export proposes to write until it has written somewhere this session
-    /// (<see cref="LastExportFolder"/>), remembered between sessions (v2.x's
-    /// <c>LastCh10Directory</c>, which v3.1.0 no longer reads).</summary>
-    public string? LastFolder
+    /// <summary>The folder <paramref name="dialog"/> starts in: each file dialog where it was last used, each its own and
+    /// remembered between sessions, so that using one never moves where another starts. A dialog not used yet starts where
+    /// the one it follows was (Export where Open was, else Import CSV; the batch's recordings where its template was, its
+    /// output folder where its recordings were), else in the one folder the dialogs shared before each kept its own.</summary>
+    public string? FolderFor(FileDialog dialog) => _shell.FolderFor(dialog, dialog switch
     {
-        get => _shell.LastFolder;
-        private set => _shell.LastFolder = value;
-    }
+        FileDialog.Export => new[] { FileDialog.Open, FileDialog.ImportCsv },
+        FileDialog.BatchRecordings => new[] { FileDialog.BatchTemplate },
+        FileDialog.BatchOutput => new[] { FileDialog.BatchRecordings },
+        _ => Array.Empty<FileDialog>(),
+    });
+
+    /// <summary>The folder of <paramref name="path"/> (a file) is where <paramref name="dialog"/> starts from now on.</summary>
+    private void RememberFolderOf(FileDialog dialog, string path) =>
+        _shell.Remember(dialog, Path.GetDirectoryName(Path.GetFullPath(path))!);
 
     public IAsyncRelayCommand OpenCommand { get; }
 
@@ -295,13 +301,13 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     private async Task OpenAsync()
     {
-        string? path = await _picker!.PickRecordingAsync();
+        string? path = await _picker!.PickRecordingAsync(FolderFor(FileDialog.Open));
         if (path is not null) await LoadAsync(path);
     }
 
     private async Task PickAndImportAsync()
     {
-        string? path = await _files!.OpenCsvAsync(LastFolder);
+        string? path = await _files!.OpenCsvAsync(FolderFor(FileDialog.ImportCsv));
         if (path is not null) await ImportCsvAsync(path);
     }
 
@@ -316,7 +322,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     {
         if (IsBusy) return;
         string name = Path.GetFileName(path);
-        LastFolder = Path.GetDirectoryName(Path.GetFullPath(path));
+        RememberFolderOf(FileDialog.ImportCsv, path);
         IsBusy = true;
         try
         {
@@ -359,13 +365,9 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    /// <summary>The folder Export last wrote a file to in this session, where the next Export starts; null until it has. A
-    /// session's memory, not a preference: it is not kept between sessions.</summary>
-    public string? LastExportFolder { get; private set; }
-
     private async Task ExportAsync()
     {
-        (string image, string data, string log) = ExportViewModel.DefaultPaths(LastExportFolder ?? LastFolder ?? _appRoot, Plot.Title);
+        (string image, string data, string log) = ExportViewModel.DefaultPaths(FolderFor(FileDialog.Export) ?? _appRoot, Plot.Title);
         var choice = new ExportViewModel(image, data, log, _files, Plot.HasExportableData);
         await _exportDialog!.ShowAsync(choice);
         if (choice.Accepted) await ExportAsync(choice);
@@ -376,7 +378,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// carries the lines about the other two), each saying in the log where it went or that it failed; a failure does
     /// not stop the rest. Nothing without data. The data is written off the UI thread, with the window busy
     /// meanwhile (nothing else may open, import or export); ignored while busy. The folder of the first file written is where
-    /// the next Export starts, for the rest of the session.
+    /// the next Export starts, in this session and the next.
     /// </summary>
     public async Task ExportAsync(ExportViewModel choice)
     {
@@ -385,7 +387,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         try
         {
             string? written = await _export.WriteAsync(choice);
-            if (written is not null) LastExportFolder = Path.GetDirectoryName(Path.GetFullPath(written));
+            if (written is not null) RememberFolderOf(FileDialog.Export, written);
         }
         finally
         {
@@ -416,7 +418,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             if (await _templateDialogs.ChooseSourceAsync(choices) is not int chosen) return;
             index = chosen;
         }
-        string? path = await _templateFiles!.SaveTemplateAsync(LastFolder);
+        string? path = await _templateFiles!.SaveTemplateAsync(FolderFor(FileDialog.SaveTemplate));
         if (string.IsNullOrEmpty(path)) return;
         SaveTemplate(_sources[index], path);
     }
@@ -434,7 +436,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             Log.Error("Could not write template file: " + path);
             return false;
         }
-        LastFolder = Path.GetDirectoryName(Path.GetFullPath(path));
+        RememberFolderOf(FileDialog.SaveTemplate, path);
         Report("Saved template " + Path.GetFileName(path) + ".", LogLevel.Success);
         Log.Success("Template saved: " + Path.GetFileName(path));
         return true;
@@ -447,13 +449,14 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     private async Task ApplyTemplateAsync()
     {
         if (IsBusy) return;
-        string? templatePath = await _templateFiles!.OpenTemplateAsync(LastFolder);
+        string? templatePath = await _templateFiles!.OpenTemplateAsync(FolderFor(FileDialog.BatchTemplate));
         if (string.IsNullOrEmpty(templatePath)) return;
         if (ReadTemplate(templatePath) is not { } template) return;
-        LastFolder = Path.GetDirectoryName(Path.GetFullPath(templatePath));
+        RememberFolderOf(FileDialog.BatchTemplate, templatePath);
 
-        IReadOnlyList<string> picked = await _templateFiles.OpenRecordingsAsync(LastFolder);
+        IReadOnlyList<string> picked = await _templateFiles.OpenRecordingsAsync(FolderFor(FileDialog.BatchRecordings));
         if (picked.Count == 0) return;
+        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);
         IReadOnlyList<FileCheck> checks;
         // The check runs off the UI thread with no dialog up, so Open, a drop and the rest would still be there to start
         // another load; one that did would leave the batch, once confirmed, to refuse itself (RunBatchAsync) and say nothing.
@@ -476,10 +479,12 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         {
             IsBusy = false;
         }
-        var confirm = new BatchApplyViewModel(checks, LastFolder ?? _appRoot, _templateFiles);
+        var confirm = new BatchApplyViewModel(checks, FolderFor(FileDialog.BatchOutput) ?? _appRoot, _templateFiles);
         await _templateDialogs!.ConfirmBatchAsync(confirm);
         if (!confirm.Accepted || confirm.Matched.Count == 0) return;
-        await RunBatchAsync(template, confirm.Matched, confirm.ExportPerFile ? confirm.OutputFolder.Trim() : null, confirm.ReuseAppearance);
+        string? outputFolder = confirm.ExportPerFile ? confirm.OutputFolder.Trim() : null;
+        if (outputFolder is not null) _shell.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));
+        await RunBatchAsync(template, confirm.Matched, outputFolder, confirm.ReuseAppearance);
     }
 
     /// <summary>The template at <paramref name="path"/>, or null with the reason in the log, in v2.14.2's
@@ -573,7 +578,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
         // The run's source id once its streams start to arrive on the plot: what a failure among them takes back off it.
         int? arriving = null;
-        LastFolder = Path.GetDirectoryName(Path.GetFullPath(path));
+        RememberFolderOf(FileDialog.Open, path);
         IsBusy = true;
         try
         {

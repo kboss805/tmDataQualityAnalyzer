@@ -67,9 +67,13 @@ internal sealed class FakeRecordingPicker : IRecordingPicker
 
     public int Asked { get; private set; }
 
-    public Task<string?> PickRecordingAsync()
+    /// <summary>The folder each ask said to open in, in order.</summary>
+    public System.Collections.Generic.List<string?> Folders { get; } = new();
+
+    public Task<string?> PickRecordingAsync(string? folder)
     {
         Asked++;
+        Folders.Add(folder);
         return Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : _answer);
     }
 }

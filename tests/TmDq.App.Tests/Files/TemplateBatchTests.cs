@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using TmDq.App.Models.Export;
 using TmDq.App.Models.Processing;
+using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
 using TmDq.App.Models.Templates;
 using TmDq.App.Platform;
@@ -595,7 +596,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal("1 of 2 selected file(s) match the template and will be processed.", shown.Summary);
         Assert.Equal(new[] { "flight 1.ch10", "step_cal, example.ch10  —  missing channel(s): 13, 14, 15, 16; extra channel(s): 26" },
                      shown.Rows.Select(r => r.Text));
-        Assert.Equal(Path.GetDirectoryName(Fixture("prn-sample.json")), shown.OutputFolder);   // where the template came from
+        // Each of its three dialogs not used yet: the recordings start where the template was, the output folder where the
+        // recordings are.
+        Assert.Equal(_dir, shown.OutputFolder);
         Assert.Equal(new[] { ("template", (string?)null), ("recordings", Path.GetDirectoryName(Fixture("prn-sample.json"))) }, files.Asked);
         Assert.Equal(before, vm.Log.Entries.Count);
 
@@ -625,6 +628,17 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal("Batch complete: 1 processed, 0 skipped. Output written to " + output + ".", vm.Log.Entries[^1].Text);
         Assert.True(File.Exists(Path.Combine(output, "flight 1.csv")));
         Assert.Equal("CH-01 PRN 15 5M", vm.Plot.Series[0].Name);
+
+        // Each of the three starts where it was last used, each its own; Open's is not moved by the batch.
+        string fixtures = Path.GetDirectoryName(Fixture("prn-sample.json"))!;
+        Assert.Equal((fixtures, _dir, output), (vm.FolderFor(FileDialog.BatchTemplate), vm.FolderFor(FileDialog.BatchRecordings),
+                                                vm.FolderFor(FileDialog.BatchOutput)));
+        Assert.Null(vm.FolderFor(FileDialog.Open));
+        files.Asked.Clear();
+        dialogs.OnConfirm = null;
+        await vm.ApplyTemplateCommand.ExecuteAsync(null);
+        Assert.Equal(new[] { ("template", (string?)fixtures), ("recordings", _dir) }, files.Asked);
+        Assert.Equal(output, dialogs.Shown!.OutputFolder);
 
         // A template that cannot be used stops there; no files are asked for.
         files.Asked.Clear();
@@ -668,7 +682,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         await vm.SaveTemplateCommand.ExecuteAsync(null);
         Assert.Equal("Template saved: mine.json", vm.Log.Entries[^1].Text);
         Assert.Equal(("Saved template mine.json.", Models.Logging.LogLevel.Success), (vm.Status, vm.StatusLevel));
-        Assert.Equal(_dir, vm.LastFolder);
+        Assert.Equal(_dir, vm.FolderFor(FileDialog.SaveTemplate));
+        Assert.Equal(Path.GetDirectoryName(Prn), vm.FolderFor(FileDialog.Open));   // not moved by the template
         Assert.Equal(TemplateLoad.Loaded, TemplateFile.Read(files.SavePath, out ProcessingTemplate? t, out _));
         Assert.Equal(("prn_testfile, sample", 4), (t!.Name, t.Entries.Count));
         Assert.Equal(new[] { "Renamed", "Renamed" }, t.Entries[0].Appearance.Select(a => a.Name));
@@ -679,6 +694,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         files.SavePath = null;
         await vm.SaveTemplateCommand.ExecuteAsync(null);
         Assert.False(File.Exists(Path.Combine(_dir, "mine.json")));
+        Assert.Equal(("save", (string?)_dir), files.Asked[^1]);   // asked where the last template was saved
         string nowhere = Path.Combine(_dir, "missing", "t.json");
         Assert.False(vm.SaveTemplate(vm.Sources[0], nowhere));
         Assert.Equal((Models.Logging.LogLevel.Error, "Could not write template file: " + nowhere), (vm.Log.Entries[^1].Level, vm.Log.Entries[^1].Text));

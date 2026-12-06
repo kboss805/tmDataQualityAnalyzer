@@ -19,6 +19,7 @@ using SkiaSharp;
 using TmDq.App.Models.Export;
 using TmDq.App.Models.Logging;
 using TmDq.App.Models.Processing;
+using TmDq.App.Models.Settings;
 using TmDq.App.Platform;
 using TmDq.App.Services;
 using TmDq.App.ViewModels;
@@ -795,7 +796,7 @@ public sealed class ExportImportTests
             Assert.Equal(5, vm.Plot.Series.Count);
             Assert.Equal(MainWindowViewModel.BaseName(name), vm.Plot.Title);
             Assert.Equal(("Imported " + name + ".", LogLevel.Success), (vm.Status, vm.StatusLevel));
-            Assert.Equal(Path.GetDirectoryName(path), vm.LastFolder);
+            Assert.Equal(Path.GetDirectoryName(path), vm.FolderFor(FileDialog.ImportCsv));
             Assert.False(vm.IsBusy);
         }
         finally
@@ -954,7 +955,7 @@ public sealed class ExportImportTests
             // Waited for as that, not polled for a log line in a run that might have finished first (audit Q3).
             await reached.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
             Assert.True(vm.IsBusy);
-            Assert.Equal(Path.GetDirectoryName(recording), vm.LastFolder);   // where Export and Import CSV will start
+            Assert.Equal(Path.GetDirectoryName(recording), vm.FolderFor(FileDialog.Open));   // where Open will start
             Assert.False(vm.ImportCsvCommand.CanExecute(null));
             Assert.False(vm.ExportCommand.CanExecute(null));
             Assert.True((import, export) is ( > 0, > 0), $"told {import} and {export} times");
@@ -1025,7 +1026,7 @@ public sealed class ExportImportTests
     }
 
     [Fact]
-    public async Task ExportProposesTheFolderItLastWroteToForTheRestOfTheSession()
+    public async Task ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext()
     {
         string csv = WriteCsv(TwoStreams), folder = TempPath(""), other = TempPath("");
         Directory.CreateDirectory(folder);
@@ -1033,32 +1034,37 @@ public sealed class ExportImportTests
         try
         {
             var dialog = new FakeExportDialog();
-            var vm = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, ImageExporter = new FakeImages() });
+            var store = new PreferencesStore(new Preferences());
+            var vm = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, ImageExporter = new FakeImages(), Preferences = store });
             await vm.ImportCsvAsync(csv);
-            Assert.Null(vm.LastExportFolder);
+            Assert.Null(store.Current.Folders.Export);   // an import is not an export
 
             // The log alone, written into another folder than the CSV's: the next Export starts there, not in the CSV's folder.
             (string image, string data, string log) = ExportViewModel.DefaultPaths(folder, vm.Plot.Title);
             await vm.ExportAsync(new ExportViewModel(image, data, log) { ExportImage = false, ExportLog = true });
-            Assert.Equal(Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar), vm.LastExportFolder);
+            Assert.Equal(Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar), vm.FolderFor(FileDialog.Export));
+            // Export's own folder, which Open's (where Export starts until it has written) does not stand in for; Open's not moved.
+            Assert.Equal((Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar), (string?)null),
+                         (store.Current.Folders.Export, store.Current.Folders.Open));
             await vm.ExportCommand.ExecuteAsync(null);   // canceled
             Assert.Equal((image, data, log), (dialog.Shown!.ImagePath, dialog.Shown.DataPath, dialog.Shown.LogPath));
 
             // The first file written names the folder: here the data, in another folder than the log.
             (_, string otherData, _) = ExportViewModel.DefaultPaths(other, vm.Plot.Title);
             await vm.ExportAsync(new ExportViewModel(image, otherData, log) { ExportImage = false, ExportData = true, ExportLog = true });
-            Assert.Equal(Path.GetFullPath(other).TrimEnd(Path.DirectorySeparatorChar), vm.LastExportFolder);
+            Assert.Equal(Path.GetFullPath(other).TrimEnd(Path.DirectorySeparatorChar), vm.FolderFor(FileDialog.Export));
 
             // An export that wrote nothing leaves it where it was.
             string missing = Path.Combine(TempPath(""), "no-such-folder", "x.csv");
             await vm.ExportAsync(new ExportViewModel(image, missing, log) { ExportImage = false, ExportData = true });
-            Assert.Equal(Path.GetFullPath(other).TrimEnd(Path.DirectorySeparatorChar), vm.LastExportFolder);
+            Assert.Equal(Path.GetFullPath(other).TrimEnd(Path.DirectorySeparatorChar), vm.FolderFor(FileDialog.Export));
 
-            // Another session starts in the folder it last opened from, as before: the export folder is not kept.
-            var fresh = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog });
-            await fresh.ImportCsvAsync(csv);
-            await fresh.ExportCommand.ExecuteAsync(null);
-            Assert.Equal(ExportViewModel.DefaultPaths(Path.GetDirectoryName(csv)!, fresh.Plot.Title).Image, dialog.Shown!.ImagePath);
+            // Importing again moves Import CSV's folder, not Export's; and another session starts where Export last wrote.
+            await vm.ImportCsvAsync(csv);
+            var next = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, Preferences = store });
+            next.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, X2, X2) });
+            await next.ExportCommand.ExecuteAsync(null);
+            Assert.Equal(ExportViewModel.DefaultPaths(other, next.Plot.Title).Image, dialog.Shown!.ImagePath);
         }
         finally
         {

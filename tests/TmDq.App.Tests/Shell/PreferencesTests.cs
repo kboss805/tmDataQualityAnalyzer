@@ -95,8 +95,9 @@ public sealed class PreferencesTests : IDisposable
         File.WriteAllText(Path.Combine(bad, PreferencesStore.FileName), "{ not json");
         Assert.Equal(new Preferences(), PreferencesStore.Load(bad).Current);
         string partial = Folder("partial");
-        File.WriteAllText(Path.Combine(partial, PreferencesStore.FileName), "{\"SidebarVisible\": false, \"Theme\": null, \"RecentFiles\": null}");
+        File.WriteAllText(Path.Combine(partial, PreferencesStore.FileName), "{\"SidebarVisible\": false, \"Theme\": null, \"RecentFiles\": null, \"Folders\": null}");
         Assert.Equal(new Preferences { SidebarVisible = false }, PreferencesStore.Load(partial).Current);
+        Assert.NotNull(PreferencesStore.Load(partial).Current.Folders);
         string holes = Folder("holes");
         File.WriteAllText(Path.Combine(holes, PreferencesStore.FileName), "{\"RecentFiles\": [null, \"C:\\\\a.ch10\"]}");
         Assert.Equal(new[] { @"C:\a.ch10" }, PreferencesStore.Load(holes, _ => true).Current.RecentFiles);   // an entry that is null skipped
@@ -111,10 +112,16 @@ public sealed class PreferencesTests : IDisposable
         string folder = Folder("writes");
         PreferencesStore store = PreferencesStore.Load(folder, _ => true);
         string file = Path.Combine(folder, PreferencesStore.FileName);
-        store.Update(p => p with { RecentFiles = new[] { @"C:\a.ch10" }, LastCalibrationFolder = @"D:\cal" });
+        var folders = new FileDialogFolders
+        {
+            Open = @"D:\open", ImportCsv = @"D:\import", Export = @"D:\export", SaveTemplate = @"D:\save",
+            BatchTemplate = @"D:\template", BatchRecordings = @"D:\recordings", BatchOutput = @"D:\output",
+        };
+        store.Update(p => p with { RecentFiles = new[] { @"C:\a.ch10" }, LastCalibrationFolder = @"D:\cal", Folders = folders });
         Preferences reread = PreferencesStore.Load(folder, _ => true).Current;
         Assert.Equal(new[] { @"C:\a.ch10" }, reread.RecentFiles);
         Assert.Equal(@"D:\cal", reread.LastCalibrationFolder);
+        Assert.Equal(folders, reread.Folders);   // each dialog's own, by name
 
         // The same preferences again are not written (a copy of the list is the same list).
         File.SetLastWriteTimeUtc(file, new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc));
@@ -163,25 +170,83 @@ public sealed class PreferencesTests : IDisposable
         Assert.NotEqual(a, a with { LegendVisible = false });
         Assert.NotEqual(a, a with { LastFolder = "f" });
         Assert.NotEqual(a, a with { LastCalibrationFolder = "f" });
+        Assert.NotEqual(a, a with { Folders = new FileDialogFolders { Export = "f" } });
+        Assert.Equal(a, a with { Folders = new FileDialogFolders() });
         Assert.False(a.Equals(null));
         Assert.False(new Preferences { Theme = "light" }.IsDark);
         Assert.True(new Preferences { Theme = "anything" }.IsDark);   // all but "light" is dark, as v2.x read it
     }
 
+    [Fact]
+    public void EachDialogsFolderIsReadAndSetByItsOwnName()
+    {
+        var folders = new FileDialogFolders();
+        FileDialog[] all = Enum.GetValues<FileDialog>();
+        foreach (FileDialog d in all) folders = folders.With(d, d.ToString());
+        Assert.Equal(all.Select(d => d.ToString()), all.Select(d => folders[d]));
+        Assert.Equal(new FileDialogFolders
+        {
+            Open = "Open", ImportCsv = "ImportCsv", Export = "Export", SaveTemplate = "SaveTemplate",
+            BatchTemplate = "BatchTemplate", BatchRecordings = "BatchRecordings", BatchOutput = "BatchOutput",
+        }, folders);
+        Assert.Throws<ArgumentOutOfRangeException>(() => folders[(FileDialog)99]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => folders.With((FileDialog)99, "x"));
+    }
+
     // ---- the main window keeps each preference --------------------------------------------------------------------
 
     [Fact]
-    public async Task TheMainWindowRemembersItsFolderItsRecentFilesAndItsChoices()
+    public async Task EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother()
+    {
+        // From the one folder every dialog shared before each kept its own: each starts there until it is used.
+        string legacy = Folder("legacy");
+        var store = new PreferencesStore(new Preferences { LastFolder = legacy });
+        var picker = new FakeRecordingPicker(Prn);
+        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled(), Preferences = store, Picker = picker });
+        Assert.All(Enum.GetValues<FileDialog>(), d => Assert.Equal(legacy, vm.FolderFor(d)));
+
+        // Open asks in its folder, and its recording's folder is Open's from then on: Export follows it until it has written.
+        await vm.OpenCommand.ExecuteAsync(null);
+        string recordings = Path.GetDirectoryName(Prn)!;
+        Assert.Equal(new[] { legacy }, picker.Folders);
+        Assert.Equal((recordings, legacy, recordings), (vm.FolderFor(FileDialog.Open), vm.FolderFor(FileDialog.ImportCsv), vm.FolderFor(FileDialog.Export)));
+        await vm.OpenCommand.ExecuteAsync(null);
+        Assert.Equal(new[] { legacy, recordings }, picker.Folders);
+
+        // An import moves Import CSV's, and not Open's.
+        string csvs = Folder("csvs"), csv = Path.Combine(csvs, "export.csv");
+        vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
+        Assert.True(vm.Plot.ExportCsv(csv));
+        await vm.ImportCsvAsync(csv);
+        Assert.Equal((recordings, csvs), (vm.FolderFor(FileDialog.Open), vm.FolderFor(FileDialog.ImportCsv)));
+        Assert.Equal(recordings, vm.FolderFor(FileDialog.Export));   // Open's before Import CSV's
+        await vm.OpenCommand.ExecuteAsync(null);
+        Assert.Equal(recordings, picker.Folders[^1]);   // Open starts where it was, not where the CSV came from
+
+        // Kept between sessions, each its own; the shared folder is no longer written.
+        var next = new MainWindowViewModel(new MainWindowServices { Preferences = store });
+        Assert.Equal((recordings, csvs, legacy), (next.FolderFor(FileDialog.Open), next.FolderFor(FileDialog.ImportCsv), store.Current.LastFolder));
+        Assert.Equal(new FileDialogFolders { Open = recordings, ImportCsv = csvs }, store.Current.Folders);
+
+        // Export follows Import CSV when Open was never used; with nothing used and nothing shared, each is the platform's choice.
+        var importOnly = new MainWindowViewModel(new MainWindowServices { Preferences = new PreferencesStore(new Preferences()) });
+        Assert.All(Enum.GetValues<FileDialog>(), d => Assert.Null(importOnly.FolderFor(d)));
+        await importOnly.ImportCsvAsync(csv);
+        Assert.Equal((csvs, (string?)null), (importOnly.FolderFor(FileDialog.Export), importOnly.FolderFor(FileDialog.Open)));
+    }
+
+    [Fact]
+    public async Task TheMainWindowRemembersItsFoldersItsRecentFilesAndItsChoices()
     {
         var store = new PreferencesStore(new Preferences { LastFolder = @"C:\before", LegendVisible = false, Theme = "light", SidebarVisible = false });
         var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled(), Preferences = store });
-        Assert.Equal((@"C:\before", false, false, false), (vm.LastFolder, vm.Plot.LegendVisible, vm.IsDarkTheme, vm.SidebarVisible));
+        Assert.Equal((@"C:\before", false, false, false), (vm.FolderFor(FileDialog.Open), vm.Plot.LegendVisible, vm.IsDarkTheme, vm.SidebarVisible));
 
         // A recording joins Recent Files once its channels are read, even when Configure Streams is then canceled, by
         // its full path however it was named.
         await vm.LoadAsync(Path.Combine(Path.GetDirectoryName(Prn)!, ".", Path.GetFileName(Prn)));
         Assert.Equal(new[] { Prn }, vm.RecentFiles);
-        Assert.Equal(Path.GetDirectoryName(Prn), store.Current.LastFolder);
+        Assert.Equal(Path.GetDirectoryName(Prn), store.Current.Folders.Open);
         Assert.Equal(new[] { Prn }, store.Current.RecentFiles);
 
         // A file that is not a recording does not.
@@ -225,7 +290,7 @@ public sealed class PreferencesTests : IDisposable
 
         // Without a store the defaults hold, in memory.
         var plain = new MainWindowViewModel();
-        Assert.Equal(((string?)null, true, true, true, 0), (plain.LastFolder, plain.IsDarkTheme, plain.SidebarVisible, plain.Plot.LegendVisible, plain.RecentFiles.Count));
+        Assert.Equal(((string?)null, true, true, true, 0), (plain.FolderFor(FileDialog.Open), plain.IsDarkTheme, plain.SidebarVisible, plain.Plot.LegendVisible, plain.RecentFiles.Count));
     }
 
     [Fact]

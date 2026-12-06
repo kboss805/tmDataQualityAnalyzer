@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TmDq.App.Models.Settings;
@@ -9,7 +10,7 @@ namespace TmDq.App.ViewModels;
 
 /// <summary>
 /// What the shell remembers between sessions (plan step 4.8), each change written at once: Recent Files, the theme
-/// (US9.0), the log sidebar, the last folder and the legend's visibility. The main window reaches it through its own
+/// (US9.0), the log sidebar, each file dialog's folder and the legend's visibility. The main window reaches it through its own
 /// members, which pass its notices on.
 /// </summary>
 internal sealed class ShellPreferences : ObservableObject
@@ -74,13 +75,19 @@ internal sealed class ShellPreferences : ObservableObject
 
     public IRelayCommand ToggleSidebarCommand { get; }
 
-    /// <summary>The folder of the last recording opened, CSV imported or template used. Nothing is told of a change:
-    /// it is read when a dialog opens.</summary>
-    public string? LastFolder
+    /// <summary>The folder <paramref name="dialog"/> starts in: where it was last used; else, for a dialog not used yet,
+    /// where the first of <paramref name="before"/> that has been used was (the dialogs it follows); else the one folder the
+    /// dialogs shared before each kept its own. Nothing is told of a change: it is read when a dialog opens.</summary>
+    public string? FolderFor(FileDialog dialog, params FileDialog[] before)
     {
-        get => _store.Current.LastFolder;
-        set => _store.Update(p => p with { LastFolder = value });
+        FileDialogFolders folders = _store.Current.Folders;
+        return folders[dialog] ?? before.Select(b => folders[b]).FirstOrDefault(f => f is not null)
+               ?? _store.Current.LastFolder;
     }
+
+    /// <summary><paramref name="folder"/> is where <paramref name="dialog"/> starts from now on, in this session and the next.</summary>
+    public void Remember(FileDialog dialog, string folder) =>
+        _store.Update(p => p with { Folders = p.Folders.With(dialog, folder) });
 
     /// <summary>Whether the legend is wanted (US4.0, US4.1).</summary>
     public bool LegendVisible

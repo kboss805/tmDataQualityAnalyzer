@@ -55,6 +55,7 @@ public sealed class PreferencesStore
             {
                 Theme = read.Theme ?? Preferences.DarkTheme,
                 RecentFiles = (read.RecentFiles ?? Array.Empty<string>()).Where(f => f is not null).ToList(),
+                Folders = read.Folders ?? new FileDialogFolders(),
             };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)

@@ -135,7 +135,7 @@ public sealed class ManualFiguresTests : IDisposable
         public Task<string?> SaveAsync(string title, string? folder) => Task.FromResult<string?>(null);
         public Task<string?> OpenStepFileAsync(string? folder) => Task.FromResult<string?>(null);
         public Task<string?> OpenCalibrationRecordingAsync(string? folder) => Task.FromResult<string?>(null);
-        public Task<string?> PickRecordingAsync() => Task.FromResult<string?>(null);
+        public Task<string?> PickRecordingAsync(string? folder) => Task.FromResult<string?>(null);
         public Task<string?> OpenCsvAsync(string? folder) => Task.FromResult<string?>(null);
         public Task<string?> SaveExportAsync(ExportKind kind, string current) => Task.FromResult<string?>(null);
         public Task ShowAsync(ExportViewModel vm) => Task.CompletedTask;
