@@ -36,7 +36,8 @@ public static class PlotImageExport
             {
                 case ImageFormat.Png:
                 {
-                    using SKSurface surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
+                    using SKSurface surface = SKSurface.Create(
+                        new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
                     surface.Canvas.Clear(SKColors.Transparent);
                     await DrawAsync(surface.Canvas, view, size);
                     using SKImage image = surface.Snapshot();

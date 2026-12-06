@@ -26,7 +26,8 @@
 
     The packages are looked for in the folders restore used, read from the app's obj\project.assets.json
     (packageFolders: the global packages folder, then any fallback folders), as eng\check_package_licenses.ps1 reads
-    them, so a NuGet.config or NUGET_PACKAGES that moved the folder is followed. -PackagesFolder names one folder instead.
+    them, so a NuGet.config or NUGET_PACKAGES that moved the folder is followed. -PackagesFolder names one folder
+    instead.
 #>
 param(
     [Parameter(Mandatory = $true)] [string]$DepsFile,
@@ -67,7 +68,9 @@ if (-not $AssetsFile) { $AssetsFile = Join-Path $root 'src\TmDq.App\obj\project.
 if ($PackagesFolder) {
     $packageFolders = @($PackagesFolder)
 } else {
-    if (-not (Test-Path -LiteralPath $AssetsFile)) { throw "no assets file at $AssetsFile (restore the app first, or pass -PackagesFolder)" }
+    if (-not (Test-Path -LiteralPath $AssetsFile)) {
+        throw "no assets file at $AssetsFile (restore the app first, or pass -PackagesFolder)"
+    }
     $assets = Get-Content -LiteralPath $AssetsFile -Raw -Encoding UTF8 | ConvertFrom-Json
     $packageFolders = @($assets.packageFolders.PSObject.Properties | ForEach-Object { $_.Name })
     if ($packageFolders.Count -eq 0) { throw "$AssetsFile names no packages folder" }
@@ -99,7 +102,8 @@ $notices = [ordered]@{}         # notices text -> list of packages carrying it
 $summary = New-Object System.Collections.Generic.List[string]
 foreach ($p in ($shipped | Sort-Object Id)) {
     $relative = Join-Path $p.Id.ToLowerInvariant() $p.Version.ToLowerInvariant()
-    $dir = $packageFolders | ForEach-Object { Join-Path $_ $relative } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    $dir = $packageFolders | ForEach-Object { Join-Path $_ $relative } |
+           Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $dir) { throw "$($p.Id) $($p.Version): not found under $($packageFolders -join '; ') (restore first)" }
     $nuspecPath = Join-Path $dir ($p.Id.ToLowerInvariant() + '.nuspec')
 
@@ -107,28 +111,36 @@ foreach ($p in ($shipped | Sort-Object Id)) {
     if (Test-Path -LiteralPath $nuspecPath) {
         [xml]$x = Get-Content -LiteralPath $nuspecPath -Raw -Encoding UTF8
         $m = $x.package.metadata
-        if ($m.license) { $license = if ($m.license.type -eq 'expression') { $m.license.'#text' } else { 'see license text' } }
+        if ($m.license) {
+            $license = if ($m.license.type -eq 'expression') { $m.license.'#text' } else { 'see license text' }
+        }
         $copyright = (($m.copyright + '') -replace '\s+', ' ').Trim()
         $url = (($m.projectUrl + '') -replace '\?.*$', '').Trim()   # no tracking query strings
     }
 
     # The package's own license file wins over a template.
-    $licenseFile = Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^(LICENSE|LICENCE|License)(\.(txt|md))?$' } | Select-Object -First 1
+    $licenseFile = Get-ChildItem -LiteralPath $dir -File |
+                   Where-Object { $_.Name -match '^(LICENSE|LICENCE|License)(\.(txt|md))?$' } |
+                   Select-Object -First 1
     if ($licenseFile) {
         $body = Read-Text $licenseFile.FullName
         if (-not $license) { $license = 'see license text' }
     } elseif ($license -eq 'MIT') {
-        if (-not $copyright) { throw "$($p.Id) $($p.Version): MIT without a license file or a copyright line to fill it with" }
+        if (-not $copyright) {
+            throw "$($p.Id) $($p.Version): MIT without a license file or a copyright line to fill it with"
+        }
         $line = if ($copyright -match '^(Copyright|\(c\)|\u00A9)') { $copyright } else { "Copyright (c) $copyright" }
         $body = "MIT License`r`n`r`n$line`r`n`r`n$MitText"
     } else {
-        throw "$($p.Id) $($p.Version): license '$license' has no license file to quote and no template here; add one deliberately"
+        throw "$($p.Id) $($p.Version): license '$license' has no license file to quote and no template here; " +
+              "add one deliberately"
     }
     if (-not $sections.Contains($body)) { $sections[$body] = New-Object System.Collections.Generic.List[string] }
     $sections[$body].Add(("{0} {1}" -f $p.Id, $p.Version) + $(if ($url) { "  ($url)" } else { '' }))
     $summary.Add(('  {0,-44} {1,-20} {2}' -f $p.Id, $p.Version, $license))
 
-    foreach ($n in (Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^(THIRD-PARTY-NOTICES|ThirdPartyNotices)' })) {
+    foreach ($n in (Get-ChildItem -LiteralPath $dir -File |
+                    Where-Object { $_.Name -match '^(THIRD-PARTY-NOTICES|ThirdPartyNotices)' })) {
         $text = Read-Text $n.FullName
         if (-not $notices.Contains($text)) { $notices[$text] = New-Object System.Collections.Generic.List[string] }
         $notices[$text].Add("$($p.Id) $($p.Version)")
@@ -155,8 +167,10 @@ if (-not $NoNativeCore) {
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('TM Data Quality Analyzer - third-party notices')
 [void]$sb.AppendLine('')
-[void]$sb.AppendLine('TM Data Quality Analyzer is free software under the GNU General Public License v3.0 (see LICENSE.txt).')
-[void]$sb.AppendLine('It includes the third-party software listed below. Each is used under its own license, reproduced in full')
+[void]$sb.AppendLine(
+    'TM Data Quality Analyzer is free software under the GNU General Public License v3.0 (see LICENSE.txt).')
+[void]$sb.AppendLine(
+    'It includes the third-party software listed below. Each is used under its own license, reproduced in full')
 [void]$sb.AppendLine('in this file together with the copyright notices it requires.')
 [void]$sb.AppendLine('')
 foreach ($l in $summary) { [void]$sb.AppendLine($l) }

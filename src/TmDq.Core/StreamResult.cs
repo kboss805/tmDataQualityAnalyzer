@@ -98,7 +98,9 @@ public sealed unsafe class StreamResult : IDisposable
         get
         {
             ThrowIfDisposed();
-            return _info.MissedFrames is null ? default : new ReadOnlySpan<double>(_info.MissedFrames, _info.SampleCount);
+            return _info.MissedFrames is null
+                ? default
+                : new ReadOnlySpan<double>(_info.MissedFrames, _info.SampleCount);
         }
     }
 
@@ -109,10 +111,14 @@ public sealed unsafe class StreamResult : IDisposable
         return Text.Read(Fetch(index).NameUtf8);
     }
 
-    /// <summary>The zero-based word within the minor frame the <paramref name="index"/>'th series is read from.</summary>
+    /// <summary>
+    /// The zero-based word within the minor frame the <paramref name="index"/>'th series is read from.
+    /// </summary>
     public int ChannelWord(int index) => Fetch(index).WordIndex;
 
-    /// <summary>The calibrated values of the <paramref name="index"/>'th series, parallel to <see cref="TimesSec"/>.</summary>
+    /// <summary>
+    /// The calibrated values of the <paramref name="index"/>'th series, parallel to <see cref="TimesSec"/>.
+    /// </summary>
     public ReadOnlySpan<double> ChannelValues(int index) => new(Fetch(index).Values, _info.SampleCount);
 
     /// <summary>Copies the whole result into managed arrays, which outlive this object.</summary>
@@ -138,7 +144,9 @@ public sealed unsafe class StreamResult : IDisposable
         return new SeriesSet(set);
     }
 
-    /// <summary>Which stream this is: the same stream run again is the same only if source, label and channel all agree.</summary>
+    /// <summary>
+    /// Which stream this is: the same stream run again is the same only if source, label and channel all agree.
+    /// </summary>
     public StreamKey Key
     {
         get
@@ -165,7 +173,9 @@ public sealed unsafe class StreamResult : IDisposable
         ObjectDisposedException.ThrowIf(_handle.IsClosed, this);
     }
 
-    /// <summary>Holds the result open for a call and the copy of what it returns (see <see cref="NativeHandle.Lease"/>).</summary>
+    /// <summary>
+    /// Holds the result open for a call and the copy of what it returns (see <see cref="NativeHandle.Lease"/>).
+    /// </summary>
     private HandleLease Lease()
     {
         ThrowIfDisposed();   // names this object, where the handle's own refusal would name the handle

@@ -164,21 +164,23 @@ TEST_CASE("StepConfigFile: parseStepConfig matches are case-insensitive")
     TempDir dir;
     std::vector<StepDefinition> steps;
     std::string error;
-    REQUIRE_MESSAGE(parseBytes(dir, "case.toml", "[[STEP]]\n  DB   =   3.5  \n[[step]]\nDb = 7\n", steps, error), error);
+    REQUIRE_MESSAGE(parseBytes(dir, "case.toml", "[[STEP]]\n  DB   =   3.5  \n[[step]]\nDb = 7\n", steps, error),
+                    error);
     CHECK(dbs(steps) == std::vector<double>{3.5, 7.0});
 }
 
 TEST_CASE("StepConfigFile: parseStepConfig header must be exactly [[Step]] to count")
 {
     // The header comparison is against the whole trimmed line, so decoration on it means it is NOT a step header: a
-    // trailing comment, inner spaces, a longer name. Whatever follows then sits in no step and is ignored. Pinned as the
-    // current behavior - a header with a comment silently losing its step deserves its own decision, not to be changed
-    // as a side effect of a port.
+    // trailing comment, inner spaces, a longer name. Whatever follows then sits in no step and is ignored. Pinned as
+    // the current behavior - a header with a comment silently losing its step deserves its own decision, not to be
+    // changed as a side effect of a port.
     TempDir dir;
     std::vector<StepDefinition> steps;
     std::string error;
     REQUIRE_MESSAGE(parseBytes(dir, "headers.toml",
-                               "[[Step]] # the first one\ndb = 1\n[[ Step ]]\ndb = 2\n[[Steps]]\ndb = 3\n[[Step]]\ndb = 4\n",
+                               "[[Step]] # the first one\ndb = 1\n[[ Step ]]\ndb = 2\n[[Steps]]\ndb = 3\n"
+                               "[[Step]]\ndb = 4\n",
                                steps, error),
                     error);
     CHECK(dbs(steps) == std::vector<double>{4.0});
@@ -227,7 +229,8 @@ TEST_CASE("StepConfigFile: parseStepConfig value rules")
         INFO(row.name);
         std::vector<StepDefinition> steps;
         std::string error;
-        REQUIRE_MESSAGE(parseBytes(dir, "value.toml", std::string("[[Step]]\ndb = ") + row.text + "\n", steps, error), error);
+        REQUIRE_MESSAGE(parseBytes(dir, "value.toml", std::string("[[Step]]\ndb = ") + row.text + "\n", steps, error),
+                        error);
         REQUIRE(steps.size() == std::size_t{1});
         CHECK(steps[0].db == row.expected);
     }
@@ -238,8 +241,8 @@ TEST_CASE("StepConfigFile: parseStepConfig keeps file order and the last db wins
     TempDir dir;
     std::vector<StepDefinition> steps;
     std::string error;
-    REQUIRE_MESSAGE(parseBytes(dir, "order.toml", "[[Step]]\ndb = 30\n[[Step]]\ndb = 10\n[[Step]]\ndb = 20\ndb = 21\n", steps,
-                               error),
+    REQUIRE_MESSAGE(parseBytes(dir, "order.toml",
+                               "[[Step]]\ndb = 30\n[[Step]]\ndb = 10\n[[Step]]\ndb = 20\ndb = 21\n", steps, error),
                     error);
     CHECK(dbs(steps) == std::vector<double>{30.0, 10.0, 21.0});
 }

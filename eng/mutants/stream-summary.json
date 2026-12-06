@@ -16,8 +16,8 @@
     {
       "id": "S1",
       "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
-      "old": "            // Nothing of the arrays is copied: the result keeps them in native memory for the plot, and what is said of the\n            // stream here is a line and a count.\n",
-      "new": "            _ = result.ToProcessed();\n",
+      "old": "            // Nothing of the arrays is copied: the result keeps them in native memory for the plot, and what is said\n            // of the stream here is a line and a count.\n",
+      "new": "            _ = result.ToProcessed();",
       "expect": "caught",
       "note": "every stream's arrays are copied to managed memory again, for a log line"
     },

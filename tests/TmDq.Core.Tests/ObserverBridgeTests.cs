@@ -5,9 +5,9 @@ using Xunit;
 namespace TmDq.Core.Tests;
 
 /// <summary>
-/// <see cref="ObserverBridge.IsDelivering"/>: the binding's knowledge of which thread is inside a run's callback, which a
-/// release asked for from there is deferred by (a free the native library would refuse). The callbacks are called here as
-/// the library calls them, through the function pointers it is given.
+/// <see cref="ObserverBridge.IsDelivering"/>: the binding's knowledge of which thread is inside a run's callback,
+/// which a release asked for from there is deferred by (a free the native library would refuse). The callbacks are
+/// called here as the library calls them, through the function pointers it is given.
 /// </summary>
 public unsafe class ObserverBridgeTests
 {
@@ -78,7 +78,8 @@ public unsafe class ObserverBridgeTests
         CallEvery(callbacks);
 
         Assert.Equal(new[] { "log:True", "log-after:True", "error:True", "error-after:True",
-                             "progress:True", "progress-after:True", "finished:True", "finished-after:True" }, probe.Seen);
+                             "progress:True", "progress-after:True", "finished:True", "finished-after:True" },
+                     probe.Seen);
         Assert.False(bridge.IsDelivering);
     }
 

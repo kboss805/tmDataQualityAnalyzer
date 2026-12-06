@@ -30,10 +30,10 @@
   </UserControl.Styles>
   <!-- Everything here binds to the plot's commands (PlotCommands), which the view makes for its plot. -->
   <Grid x:Name="Root" x:FieldModifier="public" x:DataType="plot:PlotCommands">
-    <!-- The plot's keys, which act only while the chart has focus (a bare letter taken application-wide would be lost to
-         every text box): L the legend, V the metric, R both axes, Backspace one zoom back, Home the whole span (keeping a
-         Y limit set), the arrows a tenth of the window, + and - the window about its center (the keypad's too). Every one
-         acts on data, so without any the key goes on unhandled. -->
+    <!-- The plot's keys, which act only while the chart has focus (a bare letter taken application-wide would be lost
+         to every text box): L the legend, V the metric, R both axes, Backspace one zoom back, Home the whole span
+         (keeping a Y limit set), the arrows a tenth of the window, + and - the window about its center (the keypad's
+         too). Every one acts on data, so without any the key goes on unhandled. -->
     <Grid.KeyBindings>
       <KeyBinding Gesture="L" Command="{Binding ToggleLegendCommand}" />
       <KeyBinding Gesture="V" Command="{Binding ToggleViewModeCommand}" />
@@ -47,21 +47,23 @@
       <KeyBinding Gesture="OemMinus" Command="{Binding ZoomOutCommand}" />
     </Grid.KeyBindings>
     <pv:PlotChart x:Name="Chart" x:FieldModifier="public">
-      <!-- The right-click menu, as v2.x had it: Set Plot Title first; Plot File; Remove File; Clear Plot; View Mode, its key in its title (a submenu
-           can show no key of its own); Customize View (Manual Override, Auto Color, Reset Colors); Show Legend; Readout; X Axis; Y Axes; Reset View. Everything that
-           acts on data is disabled until there is some. Export is not here: it is a file operation, in the main menu (plan
-           step 4.5). A key shown on an item is advertised only: the keys are the plot's (above). -->
+      <!-- The right-click menu, as v2.x had it: Set Plot Title first; Plot File; Remove File; Clear Plot; View Mode,
+           its key in its title (a submenu can show no key of its own); Customize View (Manual Override, Auto Color,
+           Reset Colors); Show Legend; Readout; X Axis; Y Axes; Reset View. Everything that acts on data is disabled
+           until there is some. Export is not here: it is a file operation, in the main menu (plan step 4.5). A key
+           shown on an item is advertised only: the keys are the plot's (above). -->
       <pv:PlotChart.ContextMenu>
         <ContextMenu x:Name="ChartMenu" x:FieldModifier="public">
           <MenuItem Header="Set Plot Title..." Command="{Binding SetTitleCommand}" />
           <Separator />
-          <!-- Which processed file to view: every one overlaid, or one, once there is more than one (a batch, a second Open, an
-               import; plan step 4.7, US1.1). -->
+          <!-- Which processed file to view: every one overlaid, or one, once there is more than one (a batch, a
+               second Open, an import; plan step 4.7, US1.1). -->
           <MenuItem Header="Plot File" IsEnabled="{Binding CanChoosePlotFile}"
                     ItemsSource="{Binding PlotFiles}" ItemContainerTheme="{StaticResource RadioChoice}" />
           <!-- Drops every series of one recording, batch file or imported CSV, keeping the others. -->
           <MenuItem Header="Remove File..." Command="{Binding RemoveFileCommand}" />
-          <!-- Starts again: with Open and imports stacking, nothing replaces the plot, so this is how it is emptied. -->
+          <!-- Starts again: with Open and imports stacking, nothing replaces the plot, so this is how it is
+               emptied. -->
           <MenuItem Header="Clear Plot..." Command="{Binding ClearPlotCommand}" />
           <MenuItem Header="View Mode  (V)" IsEnabled="{Binding CanSwitchViewMode}">
             <MenuItem Header="Lock Percentage" ToggleType="Radio" IsChecked="{Binding IsLockPercentView, Mode=OneWay}"
@@ -70,8 +72,9 @@
                       Command="{Binding ShowMissedFramesCommand}" />
           </MenuItem>
           <Separator />
-          <!-- The series' look, three ways: Manual Override, the dialog (which series are shown, their names and colors); Auto
-               Color, the series drawn now in the most different hues of the palette; Reset Colors, every series its first color. -->
+          <!-- The series' look, three ways: Manual Override, the dialog (which series are shown, their names and
+               colors); Auto Color, the series drawn now in the most different hues of the palette; Reset Colors,
+               every series its first color. -->
           <MenuItem Header="Customize View" IsEnabled="{Binding HasData}">
             <MenuItem Header="Manual Override..." Command="{Binding CustomizeCommand}" />
             <MenuItem Header="Auto Color" Command="{Binding AutoColorCommand}" />
@@ -104,28 +107,37 @@
         </ContextMenu>
       </pv:PlotChart.ContextMenu>
     </pv:PlotChart>
-    <!-- Over the chart, and only where its children are: the canvas has no background, so the rest reaches the chart. -->
+    <!-- Over the chart, and only where its children are: the canvas has no background, so the rest reaches the
+         chart. -->
     <Canvas x:Name="Overlay" x:FieldModifier="public">
-      <!-- The View Mode chip only when there is another metric to switch to, named for the one it switches TO; the Reset
-           chip only once the view differs from the default. With neither, the bar has no size. -->
-      <StackPanel x:Name="ChipBar" x:FieldModifier="public" Orientation="Horizontal" Spacing="4" Canvas.Left="8" Canvas.Top="8"
+      <!-- The View Mode chip only when there is another metric to switch to, named for the one it switches TO; the
+           Reset chip only once the view differs from the default. With neither, the bar has no size. -->
+      <StackPanel x:Name="ChipBar" x:FieldModifier="public" Orientation="Horizontal" Spacing="4" Canvas.Left="8"
+                  Canvas.Top="8"
                   IsVisible="{Binding HasData, FallbackValue=False}">
-        <Button x:Name="ViewModeChip" x:FieldModifier="public" Classes="chip" IsVisible="{Binding CanSwitchViewMode, FallbackValue=False}"
-                Content="{Binding ViewModeChipText}" ToolTip.Tip="{Binding ViewModeChipTip}" Command="{Binding ToggleViewModeCommand}" />
-        <Button x:Name="ResetChip" x:FieldModifier="public" Classes="chip" Content="Reset view" IsVisible="{Binding CanResetView, FallbackValue=False}"
+        <Button x:Name="ViewModeChip" x:FieldModifier="public" Classes="chip"
+                IsVisible="{Binding CanSwitchViewMode, FallbackValue=False}"
+                Content="{Binding ViewModeChipText}" ToolTip.Tip="{Binding ViewModeChipTip}"
+                Command="{Binding ToggleViewModeCommand}" />
+        <Button x:Name="ResetChip" x:FieldModifier="public" Classes="chip" Content="Reset view"
+                IsVisible="{Binding CanResetView, FallbackValue=False}"
                 ToolTip.Tip="Restore the full time span and automatic axis scaling (or double-click the chart)"
                 Command="{Binding ResetViewCommand}" />
       </StackPanel>
-      <!-- Two legends, one for each metric, so that which entry is which is never a guess: Frame Sync Lock (and missed frames) at
-           the top left, Receiver SNR at the top right. -->
+      <!-- Two legends, one for each metric, so that which entry is which is never a guess: Frame Sync Lock (and
+           missed frames) at the top left, Receiver SNR at the top right. -->
       <pv:PlotLegend x:Name="FrameSyncLegend" x:FieldModifier="public" Title="Framesync Series" Side="Left" />
       <pv:PlotLegend x:Name="SnrLegend" x:FieldModifier="public" Title="SNR Series" Side="Right" />
     </Canvas>
     <!-- While a CSV is read for the plot (plan step 4.5); it takes no input. -->
-    <Border x:Name="LoadingLabel" x:FieldModifier="public" IsVisible="{Binding IsLoading, FallbackValue=False}" IsHitTestVisible="False"
-            HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16,8" CornerRadius="{DynamicResource OverlayCornerRadius}"
-            Background="{DynamicResource LoadingBackground}" BorderBrush="{DynamicResource LoadingBorder}" BorderThickness="1">
-      <TextBlock Text="Loading..." FontSize="{DynamicResource BodyTextBlockFontSize}" Foreground="{DynamicResource LoadingForeground}" />
+    <Border x:Name="LoadingLabel" x:FieldModifier="public" IsVisible="{Binding IsLoading, FallbackValue=False}"
+            IsHitTestVisible="False"
+            HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16,8"
+            CornerRadius="{DynamicResource OverlayCornerRadius}"
+            Background="{DynamicResource LoadingBackground}" BorderBrush="{DynamicResource LoadingBorder}"
+            BorderThickness="1">
+      <TextBlock Text="Loading..." FontSize="{DynamicResource BodyTextBlockFontSize}"
+                 Foreground="{DynamicResource LoadingForeground}" />
     </Border>
   </Grid>
 </UserControl>

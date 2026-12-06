@@ -89,8 +89,9 @@ TEST_CASE("TmatsWalk: a tree with no R records, or R records with no data source
 
 TEST_CASE("TmatsWalk: a track number is the channel the data source names, or none")
 {
-    // Absent (a null field, "<none>" here), empty, blank, negative, text, a number with something after it and one too big
-    // for an int name no channel; digits read as the number, with surrounding whitespace, a leading '+' and zeros.
+    // Absent (a null field, "<none>" here), empty, blank, negative, text, a number with something after it and one too
+    // big for an int name no channel; digits read as the number, with surrounding whitespace, a leading '+' and
+    // zeros.
     const Tree tree({{"<none>", "", " ", "-1", "-27", "abc", "7x", "99999999999", "0", "5", "05", " 12 ", "+5"}});
     CHECK(walked(tree) == std::vector<std::string>{"-", "-", "-", "-", "-", "-", "-", "-", "0", "5", "5", "12", "5"});
 }

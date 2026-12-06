@@ -27,9 +27,11 @@ public class RunTests
 
     // --- the streams under test
 
-    private static StreamConfig Prn(int channel = 13, SamplePeriod period = SamplePeriod.OneSecond, string pattern = "334AABBF") => new()
+    private static StreamConfig Prn(int channel = 13, SamplePeriod period = SamplePeriod.OneSecond,
+                                    string pattern = "334AABBF") => new()
     {
-        PcmChannelId = channel, Label = "Ch " + channel, SyncPattern = pattern, BitsInMinorFrame = 32767, SamplePeriod = period,
+        PcmChannelId = channel, Label = "Ch " + channel, SyncPattern = pattern, BitsInMinorFrame = 32767,
+        SamplePeriod = period,
     };
 
     private static StreamConfig StepCal(StreamMode mode = StreamMode.FrameSyncLock, string label = "step") => new()
@@ -39,7 +41,8 @@ public class RunTests
 
     private static StreamConfig Trc(StreamMode mode = StreamMode.FrameSyncLock) => new()
     {
-        PcmChannelId = 13, Label = "trc", Mode = mode, SyncPattern = "FE6B2840", BitsInMinorFrame = 8000, Randomized = true,
+        PcmChannelId = 13, Label = "trc", Mode = mode, SyncPattern = "FE6B2840", BitsInMinorFrame = 8000,
+        Randomized = true,
     };
 
     private static RunRequest Request(string file, params StreamConfig[] streams) => new(file, 1, streams)
@@ -90,7 +93,8 @@ public class RunTests
             sum);
     }
 
-    private static void AssertLock(ProcessedStream s, int n, double mean, double min, double max, double missed, double span)
+    private static void AssertLock(ProcessedStream s, int n, double mean, double min, double max, double missed,
+                                   double span)
     {
         Digest d = Of(s);
         Assert.Equal(n, d.N);
@@ -166,13 +170,16 @@ public class RunTests
     [Fact]
     public void StreamsOfBothModesInOneRunEachGiveTheirOwnResult()
     {
-        var request = Request(Env.StepCal, StepCal(StreamMode.FrameSyncLock, "lock stream"), StepCal(StreamMode.ReceiverChannelInfo, "receiver stream")) with { SourceId = 7 };
+        var request = Request(Env.StepCal, StepCal(StreamMode.FrameSyncLock, "lock stream"),
+                              StepCal(StreamMode.ReceiverChannelInfo, "receiver stream")) with { SourceId = 7 };
         Collector c = RunToTheEnd(request);
         Assert.True(c.Success);
         Assert.Equal(2, c.Results.Count);
         ProcessedStream lockStream = c.Results[0], receiver = c.Results[1];
-        Assert.Equal((0, 7, "lock stream", StreamMode.FrameSyncLock), (lockStream.JobIndex, lockStream.SourceId, lockStream.Label, lockStream.Mode));
-        Assert.Equal((1, 7, "receiver stream", StreamMode.ReceiverChannelInfo), (receiver.JobIndex, receiver.SourceId, receiver.Label, receiver.Mode));
+        Assert.Equal((0, 7, "lock stream", StreamMode.FrameSyncLock),
+                     (lockStream.JobIndex, lockStream.SourceId, lockStream.Label, lockStream.Mode));
+        Assert.Equal((1, 7, "receiver stream", StreamMode.ReceiverChannelInfo),
+                     (receiver.JobIndex, receiver.SourceId, receiver.Label, receiver.Mode));
         AssertLock(lockStream, 66, 99.999303, 99.953998, 100.0, 0.0, 65.0);
         Assert.Equal(32628.981247, Of(receiver).Sum, 5);
     }
@@ -206,18 +213,21 @@ public class RunTests
         TmdqException e = Assert.Throws<TmdqException>(() => ProcessingRun.Start(Request(missing, Prn())));
         Assert.Equal(Status.Prepare, e.Status);
 
-        TmdqException ghost = Assert.Throws<TmdqException>(() => ProcessingRun.Start(Request(Env.Prn, Prn(channel: 99))));
+        TmdqException ghost = Assert.Throws<TmdqException>(
+            () => ProcessingRun.Start(Request(Env.Prn, Prn(channel: 99))));
         Assert.Equal(Status.Prepare, ghost.Status);
     }
 
     [Fact]
     public void AnIncompleteRequestIsABadArgument()
     {
-        TmdqException none = Assert.Throws<TmdqException>(() => ProcessingRun.Start(new RunRequest(Env.Prn, 1, Array.Empty<StreamConfig>())));
+        TmdqException none = Assert.Throws<TmdqException>(
+            () => ProcessingRun.Start(new RunRequest(Env.Prn, 1, Array.Empty<StreamConfig>())));
         Assert.Equal(Status.BadArgument, none.Status);
         Assert.Equal("No streams selected for processing. Configure streams first.", none.Message);
 
-        TmdqException time = Assert.Throws<TmdqException>(() => ProcessingRun.Start(new RunRequest(Env.Prn, -1, new[] { Prn() })));
+        TmdqException time = Assert.Throws<TmdqException>(
+            () => ProcessingRun.Start(new RunRequest(Env.Prn, -1, new[] { Prn() })));
         Assert.Equal(Status.BadArgument, time.Status);
         Assert.Equal("Invalid time channel.", time.Message);
 
@@ -229,7 +239,8 @@ public class RunTests
     [Fact]
     public void AnObserverIsToldInTheDocumentedOrder()
     {
-        Collector c = RunToTheEnd(Request(Env.StepCal, StepCal(StreamMode.FrameSyncLock, "a"), StepCal(StreamMode.ReceiverChannelInfo, "b")));
+        Collector c = RunToTheEnd(Request(Env.StepCal, StepCal(StreamMode.FrameSyncLock, "a"),
+                                          StepCal(StreamMode.ReceiverChannelInfo, "b")));
         IReadOnlyList<string> events = c.Events;
 
         Assert.Equal("finished:1", events[^1]);                      // LAST
@@ -249,7 +260,8 @@ public class RunTests
     public void AnObserverThatThrowsDoesNotBreakTheRun()
     {
         var c = new Collector { Throwing = true };
-        using ProcessingRun run = ProcessingRun.Start(Request(Env.StepCal, StepCal(), StepCal(StreamMode.ReceiverChannelInfo)), c);
+        using ProcessingRun run = ProcessingRun.Start(
+            Request(Env.StepCal, StepCal(), StepCal(StreamMode.ReceiverChannelInfo)), c);
         Assert.True(c.WaitFinished(Timeout));
         run.Wait();
 
@@ -307,7 +319,8 @@ public class RunTests
     {
         StreamResult? kept = null;
         var observer = new KeepFirst(r => kept = r);
-        using (ProcessingRun run = ProcessingRun.Start(Request(Env.StepCal, StepCal(StreamMode.ReceiverChannelInfo)), observer))
+        using (ProcessingRun run = ProcessingRun.Start(
+                   Request(Env.StepCal, StepCal(StreamMode.ReceiverChannelInfo)), observer))
         {
             Assert.True(observer.Done.Wait(Timeout, TestContext.Current.CancellationToken));
             run.Wait();
@@ -329,7 +342,11 @@ public class RunTests
         Assert.Throws<ObjectDisposedException>(() => kept.ChannelName(0));
         Assert.Equal(66, copy.TimesSec.Length);     // the copy does not depend on the native result
         Assert.Equal(48, copy.Channels.Count);
-        TmdqException range = Assert.Throws<TmdqException>(() => { using var again = KeepOne(); again.ChannelName(48); });
+        TmdqException range = Assert.Throws<TmdqException>(() =>
+        {
+            using var again = KeepOne();
+            again.ChannelName(48);
+        });
         Assert.Equal(Status.BadArgument, range.Status);
     }
 
@@ -337,7 +354,8 @@ public class RunTests
     {
         StreamResult? one = null;
         var observer = new KeepFirst(r => one = r);
-        using ProcessingRun run = ProcessingRun.Start(Request(Env.StepCal, StepCal(StreamMode.ReceiverChannelInfo)), observer);
+        using ProcessingRun run = ProcessingRun.Start(
+            Request(Env.StepCal, StepCal(StreamMode.ReceiverChannelInfo)), observer);
         Assert.True(observer.Done.Wait(Timeout, TestContext.Current.CancellationToken));
         run.Wait();
         return one!;
@@ -367,7 +385,11 @@ public class RunTests
         double SumOf(StreamConfig config) => Of(Assert.Single(RunToTheEnd(Request(Env.StepCal, config)).Results)).Sum;
 
         StreamConfig plain = StepCal(StreamMode.ReceiverChannelInfo);
-        var points = new[] { new CalibrationPoint(0, -10), new CalibrationPoint(1000, 0), new CalibrationPoint(30000, 40), new CalibrationPoint(65535, 60) };
+        var points = new[]
+        {
+            new CalibrationPoint(0, -10), new CalibrationPoint(1000, 0), new CalibrationPoint(30000, 40),
+            new CalibrationPoint(65535, 60)
+        };
         StreamConfig profiled = plain with { Calibration = new[] { new CalibrationProfile(1, true, points) } };
         StreamConfig ignored = plain with { Calibration = new[] { new CalibrationProfile(1, false, points) } };
 
@@ -380,9 +402,11 @@ public class RunTests
     [Fact]
     public void ADifferentSamplePeriodReachesTheJob()
     {
-        Collector c = RunToTheEnd(Request(Env.StepCal, StepCal() with { SamplePeriod = SamplePeriod.HundredMilliseconds }));
+        Collector c = RunToTheEnd(
+            Request(Env.StepCal, StepCal() with { SamplePeriod = SamplePeriod.HundredMilliseconds }));
         ProcessedStream s = Assert.Single(c.Results);
-        Assert.True(s.TimesSec.Length > 600, $"100 ms over 65 s should give about 650 samples, not {s.TimesSec.Length}");
+        Assert.True(s.TimesSec.Length > 600,
+                    $"100 ms over 65 s should give about 650 samples, not {s.TimesSec.Length}");
     }
 
     [Fact]
@@ -427,7 +451,8 @@ public class RunTests
             }
             ProcessedStream s = c.Results[0];
             Digest d = Of(s);
-            return $"{d.N}|{d.LockMean:R}|{d.LastMissed:R}|{d.Channels}|{d.First}|{d.Last}|{d.Sum:R}|{s.Label}|{s.Mode}";
+            return $"{d.N}|{d.LockMean:R}|{d.LastMissed:R}|{d.Channels}|{d.First}|{d.Last}|{d.Sum:R}|" +
+                   $"{s.Label}|{s.Mode}";
         }
         catch (TmdqException e)
         {
@@ -450,11 +475,13 @@ public class RunTests
             ("sample period", StepCal(), c => c with { SamplePeriod = SamplePeriod.HundredMilliseconds }, false),
             ("bits in the minor frame", StepCal(), c => c with { BitsInMinorFrame = 700 }, false),
             ("label", StepCal(), c => c with { Label = "another" }, false),
-            ("scale", StepCal(StreamMode.ReceiverChannelInfo), c => c with { ScaleDdBPerV = c.ScaleDdBPerV * 2 }, false),
+            ("scale", StepCal(StreamMode.ReceiverChannelInfo),
+             c => c with { ScaleDdBPerV = c.ScaleDdBPerV * 2 }, false),
             ("polarity", StepCal(StreamMode.ReceiverChannelInfo), c => c with { PolarityIndex = 1 }, false),
             ("slope", StepCal(StreamMode.ReceiverChannelInfo), c => c with { SlopeIndex = 2 }, false),
             ("receiver count", StepCal(StreamMode.ReceiverChannelInfo), c => c with { NumReceivers = 2 }, true),
-            ("channels per receiver", StepCal(StreamMode.ReceiverChannelInfo), c => c with { ReceiverChannels = 1 }, true),
+            ("channels per receiver", StepCal(StreamMode.ReceiverChannelInfo),
+             c => c with { ReceiverChannels = 1 }, true),
         };
 
         foreach (var (name, original, change, noAppRoot) in cases)
@@ -469,8 +496,10 @@ public class RunTests
 
             string before = Fingerprint(baseRequest);
             string after = Fingerprint(changedRequest);
-            Assert.True(before != "no result" && !before.StartsWith("refused"), $"{name}: the unchanged stream must run: {before}");
-            Assert.True(before != after, $"{name}: changing it should change the result, so the library is not carrying it");
+            Assert.True(before != "no result" && !before.StartsWith("refused"),
+                        $"{name}: the unchanged stream must run: {before}");
+            Assert.True(before != after,
+                        $"{name}: changing it should change the result, so the library is not carrying it");
         }
     }
 
@@ -490,7 +519,8 @@ public class RunTests
     public void ASamplePeriodTheCoreDoesNotKnowIsRefusedNotRunAs100Milliseconds(int index)
     {
         Env.EnsureLoaded();
-        TmdqException e = Assert.Throws<TmdqException>(() => RunToTheEnd(Request(Env.StepCal, StepCal() with { SamplePeriod = (SamplePeriod)index })));
+        TmdqException e = Assert.Throws<TmdqException>(
+            () => RunToTheEnd(Request(Env.StepCal, StepCal() with { SamplePeriod = (SamplePeriod)index })));
         Assert.Contains("Sample period index is invalid.", e.Message);
     }
 
@@ -514,13 +544,15 @@ public class RunTests
         {
             StreamConfig receiver = StepCal(StreamMode.ReceiverChannelInfo);
 
-            ProcessedStream own = Assert.Single(RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = root }).Results);
+            ProcessedStream own = Assert.Single(
+                RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = root }).Results);
             ChannelData only = Assert.Single(own.Channels);
             Assert.Equal("C_RCVR1", only.Name);
             Assert.Equal(6, only.WordIndex);       // "Word = 7" in the file is the seventh word, index 6
 
             // No root: the built-in 16 receivers of 3 channels.
-            ProcessedStream none = Assert.Single(RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = null }).Results);
+            ProcessedStream none = Assert.Single(
+                RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = null }).Results);
             Assert.Equal(48, none.Channels.Count);
 
             // And the shipped map, from the repository root.
@@ -537,12 +569,20 @@ public class RunTests
     public void CalibrationProfilesAreCarriedWordForWordAndPointForPoint()
     {
         ProcessedStream Run(params CalibrationProfile[] profiles) =>
-            Assert.Single(RunToTheEnd(Request(Env.StepCal, StepCal(StreamMode.ReceiverChannelInfo) with { Calibration = profiles })).Results);
+            Assert.Single(RunToTheEnd(
+                Request(Env.StepCal, StepCal(StreamMode.ReceiverChannelInfo) with { Calibration = profiles })).Results);
         double[] Word(ProcessedStream s, int word) => s.Channels.Single(c => c.WordIndex == word).Values;
         double Sum(ProcessedStream s) => s.Channels.Sum(c => c.Values.Sum());
 
-        var low = new[] { new CalibrationPoint(0, -10), new CalibrationPoint(1000, 0), new CalibrationPoint(30000, 40), new CalibrationPoint(65535, 60) };
-        var high = new[] { new CalibrationPoint(0, 5), new CalibrationPoint(20000, 15), new CalibrationPoint(65535, 25) };
+        var low = new[]
+        {
+            new CalibrationPoint(0, -10), new CalibrationPoint(1000, 0), new CalibrationPoint(30000, 40),
+            new CalibrationPoint(65535, 60)
+        };
+        var high = new[]
+        {
+            new CalibrationPoint(0, 5), new CalibrationPoint(20000, 15), new CalibrationPoint(65535, 25)
+        };
 
         ProcessedStream plain = Run();
         ProcessedStream one = Run(new CalibrationProfile(1, true, low));
@@ -558,11 +598,13 @@ public class RunTests
         // A profile maps the raw count onto its own dB range and never leaves it (out of range clamps), and it is
         // the same monotonic map for every sample: where the linear values order two samples, the profiled ones
         // order them the same way (or the opposite way for every pair, if the receiver is inverted).
-        foreach ((int word, double lo, double hi, ProcessedStream profiled) in new[] { (1, -10.0, 60.0, one), (6, 5.0, 25.0, six) })
+        foreach ((int word, double lo, double hi, ProcessedStream profiled) in
+                 new[] { (1, -10.0, 60.0, one), (6, 5.0, 25.0, six) })
         {
             double[] linear = Word(plain, word), values = Word(profiled, word);
             Assert.All(values, v => Assert.InRange(v, lo, hi));
-            Assert.True(values.Distinct().Count() > 2, $"word {word}: a profile of several points should give several values");
+            Assert.True(values.Distinct().Count() > 2,
+                        $"word {word}: a profile of several points should give several values");
             int direction = 0;
             for (int i = 0; i < linear.Length; i++)
             {
@@ -583,7 +625,8 @@ public class RunTests
     public void TheFirstExceptionAnObserverThrewIsTheOneKept()
     {
         var observer = new ThrowsNumbered();
-        using ProcessingRun run = ProcessingRun.Start(Request(Env.StepCal, StepCal(), StepCal(StreamMode.ReceiverChannelInfo)), observer);
+        using ProcessingRun run = ProcessingRun.Start(
+            Request(Env.StepCal, StepCal(), StepCal(StreamMode.ReceiverChannelInfo)), observer);
         Assert.True(observer.Done.Wait(Timeout, TestContext.Current.CancellationToken));
         run.Wait();
 
@@ -676,14 +719,16 @@ public class RunTests
             using StreamResult result = KeepOneOf(big);
             Assert.True(result.TimesSec.Length > 6000);
 
-            // A series set pins the stream's data until it is disposed: one never disposed would keep it alive past the result.
+            // A series set pins the stream's data until it is disposed: one never disposed would keep it alive past
+            // the result.
             using (SeriesSet set = result.BuildSeries(0.0))
             {
                 Assert.Equal(result.ChannelCount, set.Count);
             }
         }
         long grown = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        Assert.True(grown < 40L * 1024 * 1024, $"private memory grew by {grown / (1024 * 1024)} MiB over thirty disposed results");
+        Assert.True(grown < 40L * 1024 * 1024,
+                    $"private memory grew by {grown / (1024 * 1024)} MiB over thirty disposed results");
     }
 
     [Fact]
@@ -696,7 +741,8 @@ public class RunTests
             StreamConfig named = StepCal(StreamMode.ReceiverChannelInfo) with { ReceiverParamsToml = path };
             ProcessedStream s = Assert.Single(RunToTheEnd(Request(Env.StepCal, named)).Results);
 
-            // Not the shipped map's 48 channels: the two this file names, at the words it names (one-based in the file).
+            // Not the shipped map's 48 channels: the two this file names, at the words it names (one-based in the
+            // file).
             Assert.Equal(new[] { "L_RCVR1", "R_RCVR1" }, s.Channels.Select(c => c.Name));
             Assert.Equal(new[] { 1, 4 }, s.Channels.Select(c => c.WordIndex));
         }
@@ -729,7 +775,9 @@ public class RunTests
         Assert.Equal(32767, d.BitsInMinorFrame);
         Assert.Equal(SamplePeriod.OneSecond, d.SamplePeriod);
         // The receiver settings are the core's defaults (ReceiverParamsTests holds those to their values).
-        Assert.Equal(ReceiverParamsFile.Defaults(), new ReceiverParams(d.PolarityIndex, d.SlopeIndex, d.ScaleDdBPerV, d.NumReceivers, d.ReceiverChannels));
+        Assert.Equal(ReceiverParamsFile.Defaults(),
+                     new ReceiverParams(d.PolarityIndex, d.SlopeIndex, d.ScaleDdBPerV, d.NumReceivers,
+                                        d.ReceiverChannels));
         Assert.False(d.Randomized);
         Assert.False(d.Inverted);
         Assert.Equal(0.0, d.DataRateMbps);

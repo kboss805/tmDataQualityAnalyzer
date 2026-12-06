@@ -1,5 +1,5 @@
-// Runs through the C ABI (src/core/abi/abi_run.cpp): a run is the run the core makes, what it reports and in what order,
-// cancel, free and wait (and from its own callback), every setting of a stream reaching the job, bad arguments.
+// Runs through the C ABI (src/core/abi/abi_run.cpp): a run is the run the core makes, what it reports and in what
+// order, cancel, free and wait (and from its own callback), every setting of a stream reaching the job, bad arguments.
 
 #include "test_abi_support.h"
 
@@ -121,7 +121,8 @@ TEST_CASE("Abi: waiting on a run from its own finished callback is an error not 
     tmdq_run_wait(run);
 
     CHECK(!seen.waitThrew);
-    CHECK_MESSAGE(seen.waitError == "tmdq_run_wait was called from one of the run's own callbacks and did not wait", seen.waitError);
+    CHECK_MESSAGE(seen.waitError == "tmdq_run_wait was called from one of the run's own callbacks and did not wait",
+                  seen.waitError);
     CHECK(seen.finishedSuccess == 1);   // and the run itself was not disturbed
 }
 
@@ -143,7 +144,9 @@ TEST_CASE("Abi: freeing a run from its own finished callback is refused and the 
     tmdq_run_wait(run);
 
     CHECK(!seen.waitThrew);
-    CHECK_MESSAGE(seen.waitError == "tmdq_run_free was called from one of the run's own callbacks: the run was not released", seen.waitError);
+    CHECK_MESSAGE(seen.waitError
+                      == "tmdq_run_free was called from one of the run's own callbacks: the run was not released",
+                  seen.waitError);
     CHECK(seen.finishedSuccess == 1);
     CHECK(seen.finishedCount == 1);
     CHECK(tmdq_run_running(run) == 0);
@@ -155,8 +158,8 @@ TEST_CASE("Abi: only a run's own callback is refused and only while it is runnin
     const std::thread::id caller = std::this_thread::get_id();
 
     // A callback that has returned leaves nothing behind on its thread: start delivers the job builder's lines to `log`
-    // on the calling thread, and that same thread may then wait, which really waits (the run has ended when it returns).
-    // (a calibration profile gives the job builder something to say).
+    // on the calling thread, and that same thread may then wait, which really waits (the run has ended when it
+    // returns). (a calibration profile gives the job builder something to say).
     Case profiled = receiverCase(f);
     profiled.calibration[1] = { {0.0, -10.0}, {1000.0, 0.0}, {30000.0, 40.0}, {65535.0, 60.0} };
     Request request(f, { profiled });
@@ -210,7 +213,8 @@ TEST_CASE("Abi: a non-linear profile reaches the job")
     bool someDiffer = false, someSame = false;
     for (std::size_t i = 0; i < a.channels.size(); ++i)
         (a.channels[i].values == b.channels[i].values ? someSame : someDiffer) = true;
-    REQUIRE_MESSAGE((someDiffer && someSame), "the fixture should be changed by the profile on one word and not on the others");
+    REQUIRE_MESSAGE((someDiffer && someSame),
+                    "the fixture should be changed by the profile on one word and not on the others");
 
     Request request(f, { plain, profiled });
     Seen seen;
@@ -322,7 +326,8 @@ TEST_CASE("Abi: bad arguments to the run functions are refused")
     r = good.req;
     r.stream_count = 0;
     CHECK(tmdq_run_start(&r, &callbacks, &run) == int(TMDQ_ERR_BADARG));
-    CHECK(std::string(tmdq_last_error()) == std::string("No streams selected for processing. Configure streams first."));
+    CHECK(std::string(tmdq_last_error())
+          == std::string("No streams selected for processing. Configure streams first."));
     r = good.req;
     r.streams = nullptr;
     CHECK(tmdq_run_start(&r, &callbacks, &run) == int(TMDQ_ERR_BADARG));
@@ -566,7 +571,8 @@ TEST_CASE("Abi: a successful call clears the last error")
     CHECK(std::string(tmdq_last_error()) == std::string());
     tmdq_channel_series series{};
     series.struct_size = sizeof(series);
-    CHECK(tmdq_stream_result_channel(seen.results.at(0), 0, &series) == int(TMDQ_ERR_BADARG));   // a lock stream has none
+    // a lock stream has none
+    CHECK(tmdq_stream_result_channel(seen.results.at(0), 0, &series) == int(TMDQ_ERR_BADARG));
     REQUIRE(!std::string(tmdq_last_error()).empty());
 }
 
@@ -604,7 +610,8 @@ TEST_CASE("Abi: the byte order of the file reaches the job")
     const auto plain = runCore(f, 0, cases, rootUtf8(), okNoSwap, false);
     REQUIRE(okSwap);
     REQUIRE((okNoSwap || plain.empty()));   // an unswapped run may find no lock at all, which is also a result
-    REQUIRE_MESSAGE((plain.empty() || plain.at(0).lockPercent != swapped.at(0).lockPercent), "the fixture should decode differently without the swap");
+    REQUIRE_MESSAGE((plain.empty() || plain.at(0).lockPercent != swapped.at(0).lockPercent),
+                    "the fixture should decode differently without the swap");
 
     Request request(f, cases);
     request.req.swap_bytes = 0;
@@ -618,14 +625,16 @@ TEST_CASE("Abi: the byte order of the file reaches the job")
     else
     {
         REQUIRE(endedWell);
-        REQUIRE_MESSAGE(differences(seenPlain.byJob().at(0), plain.at(0)).empty(), differences(seenPlain.byJob().at(0), plain.at(0)));
+        REQUIRE_MESSAGE(differences(seenPlain.byJob().at(0), plain.at(0)).empty(),
+                        differences(seenPlain.byJob().at(0), plain.at(0)));
     }
 
     Request swappedRequest(f, cases);
     swappedRequest.req.swap_bytes = 1;
     Seen seenSwapped;
     REQUIRE(runToTheEnd(swappedRequest, seenSwapped));
-    REQUIRE_MESSAGE(differences(seenSwapped.byJob().at(0), swapped.at(0)).empty(), differences(seenSwapped.byJob().at(0), swapped.at(0)));
+    REQUIRE_MESSAGE(differences(seenSwapped.byJob().at(0), swapped.at(0)).empty(),
+                    differences(seenSwapped.byJob().at(0), swapped.at(0)));
 }
 
 TEST_CASE("Abi: a receiver parameters file and the app root reach the job")
@@ -650,7 +659,8 @@ TEST_CASE("Abi: a receiver parameters file and the app root reach the job")
     Request namedRequest(f, { named });
     Seen seenNamed;
     REQUIRE(runToTheEnd(namedRequest, seenNamed));
-    REQUIRE_MESSAGE(differences(seenNamed.byJob().at(0), wantNamed.at(0)).empty(), differences(seenNamed.byJob().at(0), wantNamed.at(0)));
+    REQUIRE_MESSAGE(differences(seenNamed.byJob().at(0), wantNamed.at(0)).empty(),
+                    differences(seenNamed.byJob().at(0), wantNamed.at(0)));
 
     // (2) No file named: the one under the application root, if it has one.
     const Case plain = receiverCase(f);
@@ -662,7 +672,8 @@ TEST_CASE("Abi: a receiver parameters file and the app root reach the job")
     rootRequest.req.app_root_utf8 = rootRequest.appRoot.c_str();
     Seen seenRoot;
     REQUIRE(runToTheEnd(rootRequest, seenRoot));
-    REQUIRE_MESSAGE(differences(seenRoot.byJob().at(0), wantRoot.at(0)).empty(), differences(seenRoot.byJob().at(0), wantRoot.at(0)));
+    REQUIRE_MESSAGE(differences(seenRoot.byJob().at(0), wantRoot.at(0)).empty(),
+                    differences(seenRoot.byJob().at(0), wantRoot.at(0)));
 
     // (3) No application root at all (NULL): the default word map, which is not either of the above.
     const auto wantNone = runCore(f, 0, { plain }, std::string(), ok);
@@ -672,7 +683,8 @@ TEST_CASE("Abi: a receiver parameters file and the app root reach the job")
     noneRequest.req.app_root_utf8 = nullptr;
     Seen seenNone;
     REQUIRE(runToTheEnd(noneRequest, seenNone));
-    REQUIRE_MESSAGE(differences(seenNone.byJob().at(0), wantNone.at(0)).empty(), differences(seenNone.byJob().at(0), wantNone.at(0)));
+    REQUIRE_MESSAGE(differences(seenNone.byJob().at(0), wantNone.at(0)).empty(),
+                    differences(seenNone.byJob().at(0), wantNone.at(0)));
 }
 
 TEST_CASE("Abi: the first profile of a word wins")
@@ -809,7 +821,8 @@ TEST_CASE("Abi: every setting of a stream reaches the job")
     add("randomized", lockCase(f), [](Case& c) { c.randomized = true; }, project);
     add("inverted", lockCase(f), [](Case& c) { c.inverted = true; }, project);
     add("data rate", lockCase(f), [](Case& c) { c.rateMbps = 0.4; }, project);
-    add("sample period", lockCase(f), [](Case& c) { c.periodIndex = TimeConstants::kDefaultSamplePeriodIndex + 1; }, project);
+    add("sample period", lockCase(f), [](Case& c) { c.periodIndex = TimeConstants::kDefaultSamplePeriodIndex + 1; },
+        project);
     add("scale", receiverCase(f), [](Case& c) { c.scale = c.scale * 2.0; }, project);
     add("polarity", receiverCase(f), [](Case& c) { c.polarityIndex = c.polarityIndex == 0 ? 1 : 0; }, project);
     add("slope", receiverCase(f), [](Case& c) { c.slopeIndex = c.slopeIndex - 1; }, project);
@@ -825,7 +838,8 @@ TEST_CASE("Abi: every setting of a stream reaches the job")
         const auto variant = runCore(f, 0, { row.variant }, row.appRoot, okVariant);
         REQUIRE_MESSAGE((okBase && base.size() == 1), (name + ": the unchanged stream must run"));
         REQUIRE_MESSAGE(okVariant, (name + ": the changed stream must build and run"));
-        REQUIRE_MESSAGE((variant.empty() || !sameStream(variant.at(0), base.at(0))), (name + ": changing it should change the core's result, or the row proves nothing"));
+        REQUIRE_MESSAGE((variant.empty() || !sameStream(variant.at(0), base.at(0))),
+                        (name + ": changing it should change the core's result, or the row proves nothing"));
 
         Request request(f, { row.variant });
         request.appRoot = row.appRoot;

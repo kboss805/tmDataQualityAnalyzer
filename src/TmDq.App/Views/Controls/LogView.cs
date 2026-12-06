@@ -11,9 +11,10 @@ using TmDq.App.Views.Converters;
 namespace TmDq.App.Views.Controls;
 
 /// <summary>
-/// The log sidebar: every line of the session's log, timestamped and colored by level (an error, a warning and a success
-/// in Fluent's status colors, in the theme's shade; the rest in the text color), in one block of text so a selection can
-/// run across lines. A line's own line breaks and runs of spaces are kept. It follows the newest line.
+/// The log sidebar: every line of the session's log, timestamped and colored by level (an error, a warning and a
+/// success in Fluent's status colors, in the theme's shade; the rest in the text color), in one block of text so a
+/// selection can run across lines. A line's own line breaks and runs of spaces are kept. It follows the newest
+/// line.
 /// </summary>
 public sealed class LogView : UserControl
 {
@@ -27,7 +28,10 @@ public sealed class LogView : UserControl
 
     public LogView()
     {
-        _text = new SelectableTextBlock { Name = "LogText", TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(4) };
+        _text = new SelectableTextBlock
+        {
+            Name = "LogText", TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(4)
+        };
         // No horizontal scrolling (the default): a long line wraps.
         _scroll = new ScrollViewer { Name = "LogScroll", Content = _text };
         Content = _scroll;
@@ -89,7 +93,8 @@ public sealed class LogView : UserControl
         InlineCollection inlines = _text.Inlines!;
         if (inlines.Count > 0) inlines.Add(new LineBreak());
         var run = new Run(entry.Line);
-        if (StatusOf(entry.Level) is { } level && StatusPaint.BrushOf(level, ActualThemeVariant) is { } brush) run.Foreground = brush;
+        if (StatusOf(entry.Level) is { } level && StatusPaint.BrushOf(level, ActualThemeVariant) is { } brush)
+            run.Foreground = brush;
         inlines.Add(run);
         _shown++;
     }

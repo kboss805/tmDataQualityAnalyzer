@@ -42,7 +42,8 @@ public sealed class ChartMenuCommandTests
         await commands.SetTimeWindowAsync();
         Assert.Equal((plot.FormatTime(0.5), plot.FormatTime(1.5)), prompts.LastWindow);
         Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
-        Assert.Equal(new[] { "Stop \"000:00:00:09\" is outside the file time range - clamped to file bounds." }, warnings);
+        Assert.Equal(new[] { "Stop \"000:00:00:09\" is outside the file time range - clamped to file bounds." },
+                     warnings);
         await commands.SetTimeWindowAsync();   // canceled
         plot.ZoomBack();                       // the one window remembered is the one before the entry
         Assert.Equal((0.5, 1.5), (plot.XViewMin, plot.XViewMax));
@@ -73,7 +74,9 @@ public sealed class ChartMenuCommandTests
         Assert.Equal("Minimum accumulated missed frames:", prompts.LastNumber.Label);
         Assert.Equal(plot.LeftMax - 1.0, prompts.LastNumber.Max);
         await commands.SetLeftMaxAsync();
-        Assert.Equal(("Set Left Y-Axis Maximum", "Maximum accumulated missed frames:", plot.LeftMax, 1.0, 10000000.0, 0), prompts.LastNumber);
+        Assert.Equal(
+            ("Set Left Y-Axis Maximum", "Maximum accumulated missed frames:", plot.LeftMax, 1.0, 10000000.0, 0),
+            prompts.LastNumber);
         Assert.False(plot.HasRangeOverride);   // both canceled
 
         prompts.Answers.Enqueue(-12.5);

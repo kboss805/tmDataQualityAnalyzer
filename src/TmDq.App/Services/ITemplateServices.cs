@@ -14,17 +14,20 @@ public interface ITemplateFilePicker
     /// <summary>Where to save a template, or null if the user canceled.</summary>
     Task<string?> SaveTemplateAsync(string? folder);
 
-    /// <summary>The recordings to run a template over (several at once), or an empty list if the user canceled.</summary>
+    /// <summary>The recordings to run a template over (several at once), or an empty list if the user
+    /// canceled.</summary>
     Task<IReadOnlyList<string>> OpenRecordingsAsync(string? folder);
 
     /// <summary>The folder chosen for a batch's per-file export, or null if the user canceled.</summary>
     Task<string?> PickFolderAsync(string? folder);
 }
 
-/// <summary>Shows the template commands' dialogs modally. An interface so the view model can be tested without windows.</summary>
+/// <summary>Shows the template commands' dialogs modally. An interface so the view model can be tested without
+/// windows.</summary>
 public interface ITemplateDialogs
 {
-    /// <summary>Shows the batch confirmation; returns when it closes (<see cref="DialogViewModel.Accepted"/> says how).</summary>
+    /// <summary>Shows the batch confirmation; returns when it closes (<see cref="DialogViewModel.Accepted"/> says
+    /// how).</summary>
     Task ConfirmBatchAsync(BatchApplyViewModel vm);
 
     /// <summary>Which of <paramref name="choices"/> to capture a template from; null if the user canceled.</summary>

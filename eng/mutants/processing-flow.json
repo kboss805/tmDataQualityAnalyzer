@@ -222,7 +222,7 @@
     {
       "id": "SM4",
       "file": "src/TmDq.App/CrashHandling.cs",
-      "old": "\"It is a text file that contains the full paths of the files and folders you used, which can include your user \" +",
+      "old": "\"It is a text file that contains the full paths of the files and folders you used, which can include \" +",
       "new": "\"\" +",
       "args": [ "-method", "TmDq.App.Tests.CrashReportTests.TheMessageSaysWhereTheReportIsOrThatItCouldNotBeSavedAndWhere" ],
       "expect": "caught",

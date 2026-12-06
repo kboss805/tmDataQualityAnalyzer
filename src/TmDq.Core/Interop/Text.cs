@@ -7,7 +7,8 @@ namespace TmDq.Core;
 internal static unsafe class Text
 {
     /// <summary>A UTF-8 string the library owns, or an empty string for null.</summary>
-    public static string Read(byte* utf8) => utf8 is null ? string.Empty : Marshal.PtrToStringUTF8((IntPtr)utf8) ?? string.Empty;
+    public static string Read(byte* utf8) =>
+        utf8 is null ? string.Empty : Marshal.PtrToStringUTF8((IntPtr)utf8) ?? string.Empty;
 
     /// <summary>How many buffers a two-call helper (<see cref="Snprintf"/>, the chart's ticks) tries, each sized to the
     /// last answer, before it gives up on an answer that keeps growing.</summary>
@@ -19,8 +20,8 @@ internal static unsafe class Text
     /// calls; the function wrote what fitted) is asked again with a buffer of its new size, up to
     /// <see cref="BufferAttempts"/> buffers. A negative return is an error.
     /// </summary>
-    /// <exception cref="TmdqException"><see cref="Status.BadArgument"/> for a negative return; <see cref="Status.Internal"/>
-    /// for text that still did not fit the last buffer.</exception>
+    /// <exception cref="TmdqException"><see cref="Status.BadArgument"/> for a negative return;
+    /// <see cref="Status.Internal"/> for text that still did not fit the last buffer.</exception>
     public static string Snprintf(Func<IntPtr, int, int> call)
     {
         int needed = Library.NonNegative(call(IntPtr.Zero, 0));
@@ -42,6 +43,7 @@ internal static unsafe class Text
                 needed = written;   // truncated: it is longer now than it was when measured
             }
         }
-        throw new TmdqException(Status.Internal, $"the text kept growing between the calls: {BufferAttempts} buffers were too small for it");
+        throw new TmdqException(Status.Internal,
+            $"the text kept growing between the calls: {BufferAttempts} buffers were too small for it");
     }
 }

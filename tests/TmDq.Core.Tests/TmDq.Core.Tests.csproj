@@ -10,8 +10,8 @@
     library opens files with the C runtime's NARROW open(), which reads that code page: without it a non-ASCII
     path cannot reach the core from managed code. The SDK's ApplicationManifest property embeds a manifest in the
     managed assembly, NOT in the apphost exe that is the actual process, so it is merged into the exe after the
-    build with mt.exe (the Windows SDK, found by eng\WindowsSdkTools.targets). A test asserts the code page, so a missing
-    manifest fails loudly instead of quietly skipping the non-ASCII check.
+    build with mt.exe (the Windows SDK, found by eng\WindowsSdkTools.targets). A test asserts the code page, so a
+    missing manifest fails loudly instead of quietly skipping the non-ASCII check.
   -->
 
   <PropertyGroup>

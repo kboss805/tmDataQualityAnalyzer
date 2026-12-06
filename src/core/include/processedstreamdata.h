@@ -40,13 +40,19 @@ struct ProcessedStreamData
 {
     std::string streamLabel;        ///< Display label of the source stream, e.g. "Ch 32" (UTF-8).
     int        pcmChannelId = -1;   ///< Source PCM channel ID.
-    int        jobIndex     = 0;    ///< 0-based position of this stream in the original job list; used to preserve legend order regardless of parallel completion order.
-    int        sourceId     = 0;    ///< Id of the .ch10 file (multi-file session) this stream came from; 0 for the first/only source. Two sources can legitimately reuse the same pcmChannelId, so identity checks that key on pcmChannelId must also key on sourceId to avoid cross-source collisions.
+    /// 0-based position of this stream in the original job list; used to preserve legend order regardless of parallel
+    /// completion order.
+    int        jobIndex     = 0;
+    /// Id of the .ch10 file (multi-file session) this stream came from; 0 for the first/only source. Two sources can
+    /// legitimately reuse the same pcmChannelId, so identity checks that key on pcmChannelId must also key on sourceId
+    /// to avoid cross-source collisions.
+    int        sourceId     = 0;
     StreamMode mode = StreamMode::ReceiverChannelInfo; ///< Mode used to produce this data.
 
     std::vector<double> timesSec;       ///< Absolute IRIG seconds per output sample.
     std::vector<double> lockPercent;    ///< Frame-sync lock percentage (0..100) per output sample.
-    std::vector<double> accumulatedMissedFrames; ///< Cumulative missed frames count per output sample (monotonic, parallel to timesSec).
+    /// Cumulative missed frames count per output sample (monotonic, parallel to timesSec).
+    std::vector<double> accumulatedMissedFrames;
     std::vector<ProcessedChannelSeries> channels; ///< SNR channel series (empty in lock-only mode).
 
     /// @return true if at least one output sample was recorded.

@@ -19,7 +19,8 @@ public sealed class PreferencesStore
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private readonly string? _file;
 
-    /// <param name="file">The file each change is written to; null keeps the preferences in memory (the tests' store).</param>
+    /// <param name="file">The file each change is written to; null keeps the preferences in memory (the tests'
+    /// store).</param>
     public PreferencesStore(Preferences current, string? file = null)
     {
         Current = current;
@@ -30,7 +31,9 @@ public sealed class PreferencesStore
 
     /// <summary>Where the preferences live for an application in <paramref name="appDirectory"/>.</summary>
     public static string FolderFor(string appDirectory, string appData) =>
-        File.Exists(Path.Combine(appDirectory, PortableMarker)) ? Path.Combine(appDirectory, FolderName) : Path.Combine(appData, FolderName);
+        File.Exists(Path.Combine(appDirectory, PortableMarker))
+            ? Path.Combine(appDirectory, FolderName)
+            : Path.Combine(appData, FolderName);
 
     /// <summary>
     /// The preferences in <paramref name="folder"/>: this application's file when there is one, else the defaults,
@@ -41,7 +44,8 @@ public sealed class PreferencesStore
         exists ??= File.Exists;
         string file = Path.Combine(folder, FileName);
         Preferences loaded = File.Exists(file) ? Read(file) ?? new Preferences() : new Preferences();
-        var store = new PreferencesStore(loaded with { RecentFiles = RecentFiles.Prune(loaded.RecentFiles, exists) }, file);
+        var store = new PreferencesStore(loaded with { RecentFiles = RecentFiles.Prune(loaded.RecentFiles, exists) },
+                                         file);
         if (!File.Exists(file)) store.Save();
         return store;
     }

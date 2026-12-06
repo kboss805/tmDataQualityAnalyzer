@@ -14,16 +14,16 @@
     found.
 
     It does nothing cleverer, on purpose. A search for the closest text was tried and dropped: tried on the lists before
-    #437 (a fold of duplicated code), it placed 1 of the 21 mutants that needed it, on a line of the same shape in another
-    method, where the mutant would have tested other code than it says and still been caught; the rest had their mutated
-    text rewritten, which only the author can mutate again. So every other mutant that needs it is named, with the reason,
-    and left: its old text in the file more than once (which one it meant is the author's), or not in it even with its
-    spacing changed (the code was rewritten, or moved to another file).
+    #437 (a fold of duplicated code), it placed 1 of the 21 mutants that needed it, on a line of the same shape in
+    another method, where the mutant would have tested other code than it says and still been caught; the rest had
+    their mutated text rewritten, which only the author can mutate again. So every other mutant that needs it is
+    named, with the reason, and left: its old text in the file more than once (which one it meant is the author's), or
+    not in it even with its spacing changed (the code was rewritten, or moved to another file).
 
     Without -Apply it only prints what it would do: the list, the id, then the old and the new text before and after.
-    With -Apply it writes each one into its list in place: only the mutant's "old" and "new" change, every other byte of
-    the list stays, so a list is never reformatted. Then run those mutants again (eng\mutate.ps1 -List <list> -Only <ids>,
-    which the script prints): moved text can need its test moved too.
+    With -Apply it writes each one into its list in place: only the mutant's "old" and "new" change, every other byte
+    of the list stays, so a list is never reformatted. Then run those mutants again (eng\mutate.ps1 -List <list> -Only
+    <ids>, which the script prints): moved text can need its test moved too.
 
     Exit code: 0 when every mutant's old text is in its file exactly once, or is re-anchored; 1 when some mutant is left
     for you; 2 for a bad invocation.
@@ -46,16 +46,21 @@ if (-not $Root) { $Root = Join-Path $PSScriptRoot '..' }
 if (-not (Test-Path $Root)) { Write-Host "no tree at $Root" -ForegroundColor Red; exit 2 }
 $Root = (Resolve-Path $Root).Path
 $List = @($List | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-if ($List.Count -eq 0) { $List = @(Get-ChildItem (Join-Path $Root 'eng\mutants') -Filter '*.json' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }) }
+if ($List.Count -eq 0) {
+    $List = @(Get-ChildItem (Join-Path $Root 'eng\mutants') -Filter '*.json' -ErrorAction SilentlyContinue |
+              ForEach-Object { $_.FullName })
+}
 if ($List.Count -eq 0) { Write-Host "no mutant lists under $Root\eng\mutants" -ForegroundColor Red; exit 2 }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 # Non-overlapping occurrences, as eng\mutate.ps1 counts them.
-function Get-OccurrenceCount([string]$text, [string]$part) { return ([regex]::Matches($text, [regex]::Escape($part))).Count }
+function Get-OccurrenceCount([string]$text, [string]$part) {
+    return ([regex]::Matches($text, [regex]::Escape($part))).Count
+}
 
-# The old text found once in the file's text with only its spaces and tabs changed: @{ Text; Runs } where Runs pairs each
-# run of the old text (whitespace or not) with its start in the old text and in the text found; or $null.
+# The old text found once in the file's text with only its spaces and tabs changed: @{ Text; Runs } where Runs pairs
+# each run of the old text (whitespace or not) with its start in the old text and in the text found; or $null.
 function Find-Reindented([string]$text, [string]$old) {
     if ($old.Trim().Length -eq 0) { return $null }
     $runs = @([regex]::Matches($old, '\s+|\S+') | ForEach-Object { $_ })
@@ -82,11 +87,13 @@ function Find-Reindented([string]$text, [string]$old) {
     $shifts = New-Object 'System.Collections.Generic.HashSet[int]'
     for ($i = 0; $i -lt $runs.Count; $i++) {
         $group = $found[0].Groups[$i + 1]
-        $pairs += @{ Old = $runs[$i].Index; OldLength = $runs[$i].Length; Found = $group.Index - $found[0].Index; FoundLength = $group.Length }
+        $pairs += @{ Old = $runs[$i].Index; OldLength = $runs[$i].Length; Found = $group.Index - $found[0].Index;
+                     FoundLength = $group.Length }
         # How far each line after a break moved: the spaces after the run's last break, now less then.
         $oldRun = $runs[$i].Value
         if ($oldRun.Contains("`n") -and $group.Value.Contains("`n") -and -not ($i -eq $runs.Count - 1)) {
-            [void]$shifts.Add(($group.Value.Length - $group.Value.LastIndexOf("`n")) - ($oldRun.Length - $oldRun.LastIndexOf("`n")))
+            [void]$shifts.Add(($group.Value.Length - $group.Value.LastIndexOf("`n")) -
+                              ($oldRun.Length - $oldRun.LastIndexOf("`n")))
         }
     }
     # The lines moved alike (a re-indent): what a mutant adds on a new line moves with them. Moved unlike: as written.
@@ -116,7 +123,9 @@ function Get-FoundPosition($match, [int]$at) {
     foreach ($pair in $match.Runs) {
         if ($at -lt $pair.Old -or $at -ge $pair.Old + $pair.OldLength) { continue }
         $offset = $at - $pair.Old
-        if ($pair.FoundLength -eq $pair.OldLength -or $offset -eq 0) { return $pair.Found + [Math]::Min($offset, $pair.FoundLength) }
+        if ($pair.FoundLength -eq $pair.OldLength -or $offset -eq 0) {
+            return $pair.Found + [Math]::Min($offset, $pair.FoundLength)
+        }
         return $pair.Found + $pair.FoundLength
     }
     return $match.Text.Length
@@ -128,7 +137,8 @@ function Get-Carried([string]$old, [string]$replacement, $match) {
     $p = 0
     while ($p -lt $old.Length -and $p -lt $replacement.Length -and $old[$p] -eq $replacement[$p]) { $p++ }
     $s = 0
-    while ($s -lt $old.Length - $p -and $s -lt $replacement.Length - $p -and $old[$old.Length - 1 - $s] -eq $replacement[$replacement.Length - 1 - $s]) { $s++ }
+    while ($s -lt $old.Length - $p -and $s -lt $replacement.Length - $p -and
+           $old[$old.Length - 1 - $s] -eq $replacement[$replacement.Length - 1 - $s]) { $s++ }
     $from = Get-FoundPosition $match $p
     $to = Get-FoundPosition $match ($old.Length - $s)
     if ($to -lt $from) { $to = $from }
@@ -149,10 +159,18 @@ function Get-Proposal($mutant) {
     if ($count -eq 1) { return $null }
     if ($count -gt 1) { return @{ Reason = "its old text is in $relative $count times: widen it to the one it means" } }
     $match = Find-Reindented $text $old
-    if ($null -eq $match) { return @{ Reason = "its old text is not in $relative, even with its spacing changed: the code was rewritten or moved" } }
-    if ($match.Times) { return @{ Reason = "its old text is in $relative $($match.Times) times with its spacing changed: widen it to the one it means" } }
+    if ($null -eq $match) {
+        return @{ Reason = "its old text is not in $relative, even with its spacing changed: " +
+                           "the code was rewritten or moved" }
+    }
+    if ($match.Times) {
+        return @{ Reason = "its old text is in $relative $($match.Times) times with its spacing changed: " +
+                           "widen it to the one it means" }
+    }
     $carried = Get-Carried $old $replacement $match
-    if ($carried -eq $match.Text) { return @{ Reason = "carried onto the re-indented text it would change nothing: write it again" } }
+    if ($carried -eq $match.Text) {
+        return @{ Reason = "carried onto the re-indented text it would change nothing: write it again" }
+    }
     return @{ Old = $match.Text; New = $carried }
 }
 
@@ -168,7 +186,9 @@ function ConvertTo-JsonLiteral([string]$value) {
             "`n" { [void]$sb.Append('\n') }
             "`r" { [void]$sb.Append('\r') }
             "`t" { [void]$sb.Append('\t') }
-            default { if ([int]$ch -lt 0x20) { [void]$sb.Append(('\u{0:x4}' -f [int]$ch)) } else { [void]$sb.Append($ch) } }
+            default {
+                if ([int]$ch -lt 0x20) { [void]$sb.Append(('\u{0:x4}' -f [int]$ch)) } else { [void]$sb.Append($ch) }
+            }
         }
     }
     [void]$sb.Append('"')
@@ -199,7 +219,8 @@ foreach ($listPath in $List) {
     $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $listText = $utf8.GetString($bytes)
     if ($bom) { $listText = $listText.Substring(1) }
-    try { $spec = $listText | ConvertFrom-Json } catch { Write-Host "$name is not JSON: $($_.Exception.Message)" -ForegroundColor Red; exit 2 }
+    try { $spec = $listText | ConvertFrom-Json }
+    catch { Write-Host "$name is not JSON: $($_.Exception.Message)" -ForegroundColor Red; exit 2 }
 
     $edits = @()
     foreach ($mutant in @($spec.mutants)) {
@@ -211,7 +232,8 @@ foreach ($listPath in $List) {
             continue
         }
         # The mutant's object in the text: from its id to the next id.
-        $idMatch = [regex]::new('"id"\s*:\s*' + [regex]::Escape((ConvertTo-JsonLiteral ([string]$mutant.id)))).Match($listText)
+        $idMatch = [regex]::new('"id"\s*:\s*' +
+                                [regex]::Escape((ConvertTo-JsonLiteral ([string]$mutant.id)))).Match($listText)
         $next = $null; $oldAt = $null; $newAt = $null
         if ($idMatch.Success) {
             $next = [regex]::new('"id"\s*:').Match($listText, $idMatch.Index + $idMatch.Length)
@@ -222,7 +244,8 @@ foreach ($listPath in $List) {
         }
         if ($null -eq $oldAt -or $null -eq $newAt) {
             $left++
-            Write-Host ("{0} {1}: LEFT FOR YOU - its entry is not written as this script reads one" -f $name, $mutant.id) -ForegroundColor Yellow
+            Write-Host ("{0} {1}: LEFT FOR YOU - its entry is not written as this script reads one" -f $name,
+                        $mutant.id) -ForegroundColor Yellow
             continue
         }
         $proposed++
@@ -241,7 +264,8 @@ foreach ($listPath in $List) {
         foreach ($edit in @($edits | Sort-Object { $_.Start } -Descending)) {
             $listText = $listText.Substring(0, $edit.Start) + $edit.Text + $listText.Substring($edit.End)
         }
-        try { $null = $listText | ConvertFrom-Json } catch { Write-Host "$name would no longer be JSON; nothing written to it" -ForegroundColor Red; exit 2 }
+        try { $null = $listText | ConvertFrom-Json }
+        catch { Write-Host "$name would no longer be JSON; nothing written to it" -ForegroundColor Red; exit 2 }
         $out = $utf8.GetBytes($listText)
         if ($bom) { $out = [byte[]](0xEF, 0xBB, 0xBF) + $out }
         [IO.File]::WriteAllBytes($listPath, $out)
@@ -251,12 +275,18 @@ foreach ($listPath in $List) {
 
 # ---- the end ----------------------------------------------------------------------------------------------------
 Write-Host ''
-if ($proposed -eq 0 -and $left -eq 0) { Write-Host 'Every kept mutant still names text that is in its file exactly once.'; exit 0 }
-Write-Host ("{0} re-indented{1}, {2} left for you." -f $proposed, $(if ($Apply) { ' and written' } else { ' (run with -Apply to write them)' }), $left)
+if ($proposed -eq 0 -and $left -eq 0) {
+    Write-Host 'Every kept mutant still names text that is in its file exactly once.'; exit 0
+}
+Write-Host ("{0} re-indented{1}, {2} left for you." -f $proposed,
+            $(if ($Apply) { ' and written' } else { ' (run with -Apply to write them)' }), $left)
 foreach ($listPath in $rerun.Keys) {
     $relative = $listPath
-    if ($listPath.StartsWith($Root, [StringComparison]::OrdinalIgnoreCase)) { $relative = $listPath.Substring($Root.Length).TrimStart('\') }
-    Write-Host ("  then: powershell -ExecutionPolicy Bypass -File eng\mutate.ps1 -List {0} -Only {1}" -f $relative, ($rerun[$listPath] -join ','))
+    if ($listPath.StartsWith($Root, [StringComparison]::OrdinalIgnoreCase)) {
+        $relative = $listPath.Substring($Root.Length).TrimStart('\')
+    }
+    Write-Host ("  then: powershell -ExecutionPolicy Bypass -File eng\mutate.ps1 -List {0} -Only {1}" -f $relative,
+                ($rerun[$listPath] -join ','))
 }
 if ($left -gt 0) { exit 1 }
 exit 0

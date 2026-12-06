@@ -38,7 +38,8 @@ param(
     # Files or folders the verifier needs, copied beside the setup (a folder keeps its name). Separate them with
     # semicolons; a recording's name may contain a comma. Omitted, it is the default list described above.
     [string[]]$Payload = @(),
-    # Where v2.x's setup.exe is looked for after deploy\ of this checkout (it is the GitHub release's asset, kept in Drive).
+    # Where v2.x's setup.exe is looked for after deploy\ of this checkout (it is the GitHub release's asset, kept in
+    # Drive).
     [string]$OldSetupDir = 'G:\My Drive\Software Releases'
 )
 
@@ -84,9 +85,12 @@ if (-not $Setup -or -not (Test-Path $Setup)) {
 }
 
 if (-not $Payload -or $Payload.Count -eq 0) {
-    # The upgrade tests need TWO NEWER MSIs of the same product (one upgrade keeps the .ch10 association, the next declines
-    # it). They are built here, unsigned (only their versions matter), from the staged files the release was made from.
-    if ((Split-Path -Leaf $Setup) -notmatch '^tmDataQualityAnalyzer-v(\d+)\.(\d+)\.(\d+)_setup\.msi$') { throw "Cannot read a version from the name of $Setup" }
+    # The upgrade tests need TWO NEWER MSIs of the same product (one upgrade keeps the .ch10 association, the next
+    # declines it). They are built here, unsigned (only their versions matter), from the staged files the release was
+    # made from.
+    if ((Split-Path -Leaf $Setup) -notmatch '^tmDataQualityAnalyzer-v(\d+)\.(\d+)\.(\d+)_setup\.msi$') {
+        throw "Cannot read a version from the name of $Setup"
+    }
     $major = $Matches[1]; $minor = $Matches[2]; $patch = [int]$Matches[3]
     $newerMsis = @()
     foreach ($step in 1, 2) {
@@ -94,7 +98,8 @@ if (-not $Payload -or $Payload.Count -eq 0) {
         $newer = Join-Path $deployDir "staging\upgrade-test\tmDataQualityAnalyzer-v${nextVersion}_setup.msi"
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $newer) | Out-Null
         Write-Host "Building a newer MSI for the upgrade tests ($nextVersion, unsigned)..."
-        & powershell -ExecutionPolicy Bypass -File (Join-Path $deployDir 'build_msi.ps1') -Version $nextVersion -Stage (Join-Path $deployDir 'staging') -OutFile $newer
+        & powershell -ExecutionPolicy Bypass -File (Join-Path $deployDir 'build_msi.ps1') -Version $nextVersion -Stage (
+            Join-Path $deployDir 'staging') -OutFile $newer
         if ($LASTEXITCODE -ne 0) { throw "build_msi.ps1 failed: no $nextVersion MSI for the upgrade tests" }
         $newerMsis += $newer
     }
@@ -103,13 +108,15 @@ if (-not $Payload -or $Payload.Count -eq 0) {
     $oldSetup = $null
     $folders = @($deployDir, $OldSetupDir)
     foreach ($folder in $folders) {
-        $oldSetup = Get-ChildItem (Join-Path $folder 'tmDataQualityAnalyzer-v2.*_setup.exe') -ErrorAction SilentlyContinue |
+        $oldSetup = Get-ChildItem (
+                        Join-Path $folder 'tmDataQualityAnalyzer-v2.*_setup.exe') -ErrorAction SilentlyContinue |
                     Sort-Object LastWriteTime | Select-Object -Last 1
         if ($oldSetup) { break }
     }
     if (-not $oldSetup) {
         throw ("No v2.x setup.exe (tmDataQualityAnalyzer-v2.*_setup.exe) in " + ($folders -join ' or ') +
-               ". The test of the MSI's refusal starts from it: take v2.14.2's from its GitHub release, or pass -Payload.")
+               ". The test of the MSI's refusal starts from it: take v2.14.2's from its GitHub release, " +
+               "or pass -Payload.")
     }
     $Payload = @(
         ($Setup -replace '_setup\.msi$', '_portable.zip'),
@@ -120,16 +127,18 @@ if (-not $Payload -or $Payload.Count -eq 0) {
 }
 
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
-# A results file the delete could not remove (a Sandbox window still holding the folder) would satisfy the wait below at once
-# and report the last run's results as this one's: stop instead.
+# A results file the delete could not remove (a Sandbox window still holding the folder) would satisfy the wait below
+# at once and report the last run's results as this one's: stop instead.
 if (Test-Path (Join-Path $outDir 'results.txt')) {
-    throw "$outDir still holds the last run's results.txt, which could not be deleted: close any Sandbox window, wait for WindowsSandboxServer to exit, and run this again."
+    throw ("$outDir still holds the last run's results.txt, which could not be deleted: close any Sandbox window, " +
+           "wait for WindowsSandboxServer to exit, and run this again.")
 }
 New-Item -ItemType Directory -Force -Path $inDir, $outDir | Out-Null
 Copy-Item $Setup $inDir -Force
 # Through `powershell -File`, an array parameter arrives as ONE string, so the list is split here, on SEMICOLONS:
 # the committed recordings' names contain commas ("prn_testfile, sample.ch10").
-$Payload = @($Payload | ForEach-Object { $_ -split ';' } | ForEach-Object { $_.Trim().Trim('"').Trim("'") } | Where-Object { $_ })
+$Payload = @($Payload | ForEach-Object { $_ -split ';' } |
+             ForEach-Object { $_.Trim().Trim('"').Trim("'") } | Where-Object { $_ })
 $verifierPath = Join-Path $here $Verifier
 if (-not (Test-Path $verifierPath)) { throw "No verifier $Verifier beside this script." }
 Copy-Item $verifierPath $inDir -Force
@@ -175,9 +184,10 @@ $deadline = $began.AddSeconds($TimeoutSeconds)
 $stalled = $false
 while (-not (Test-Path $results) -and (Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 5
-    # The verifier appends to progress.txt as it goes, with a heartbeat every 20 s while an install runs, so a file that has
-    # stopped changing means the verifier has stopped (a hang, or its process was killed: an uninstall once shut it down
-    # through Restart Manager, and this loop waited the whole timeout for results that were never written).
+    # The verifier appends to progress.txt as it goes, with a heartbeat every 20 s while an install runs, so a file
+    # that has stopped changing means the verifier has stopped (a hang, or its process was killed: an uninstall once
+    # shut it down through Restart Manager, and this loop waited the whole timeout for results that were never
+    # written).
     $last = if (Test-Path $progress) { (Get-Item $progress).LastWriteTime } else { $began }
     if (((Get-Date) - $last).TotalSeconds -gt $stallSeconds) { $stalled = $true; break }
 }
@@ -188,7 +198,8 @@ if (-not (Test-Path $results)) {
         if (Test-Path $progress) { Get-Content $progress -Tail 12 | ForEach-Object { Write-Host "  $_" } }
         Write-Host "The Sandbox window shows what it is doing; its console stays open."
     } else {
-        Write-Host "No results after $TimeoutSeconds s. The Sandbox window shows what it is doing; its console stays open."
+        Write-Host `
+            "No results after $TimeoutSeconds s. The Sandbox window shows what it is doing; its console stays open."
     }
     exit 2
 }

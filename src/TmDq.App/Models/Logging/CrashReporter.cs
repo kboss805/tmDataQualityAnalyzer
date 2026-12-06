@@ -43,25 +43,27 @@ public sealed class CrashReporter
         _clock = clock ?? TimeProvider.System;
     }
 
-    /// <summary>Where an application in <paramref name="appRoot"/> keeps its reports: a folder of its own inside the one that
-    /// holds its preferences (beside the executable for a portable copy, else under <paramref name="appData"/>).</summary>
+    /// <summary>Where an application in <paramref name="appRoot"/> keeps its reports: a folder of its own inside the
+    /// one that holds its preferences (beside the executable for a portable copy, else under
+    /// <paramref name="appData"/>).</summary>
     public static string FolderFor(string appRoot, string appData) =>
         Path.Combine(PreferencesStore.FolderFor(appRoot, appData), "crash-reports");
 
     /// <summary>The folder the reports go in.</summary>
     public string Folder => _folder;
 
-    /// <summary>Says where to read the session's log from when a report is written (its whole text, one line per entry).
-    /// Called on whatever thread raised the exception, so a reader that fails is noted in the report, not thrown.</summary>
+    /// <summary>Says where to read the session's log from when a report is written (its whole text, one line per
+    /// entry). Called on whatever thread raised the exception, so a reader that fails is noted in the report, not
+    /// thrown.</summary>
     public void AttachLog(Func<string> snapshot)
     {
         lock (_gate) _log = snapshot;
     }
 
-    /// <summary>Writes the report for <paramref name="error"/>, the exception the runtime raised (or the object it raised,
-    /// which is not always an exception). False, with nothing written, when this very object was reported before: the same
-    /// exception reaches more than one hook on its way out of the process. True otherwise, whether or not the file could be
-    /// written; <paramref name="path"/> is the file, or null when it could not be.</summary>
+    /// <summary>Writes the report for <paramref name="error"/>, the exception the runtime raised (or the object it
+    /// raised, which is not always an exception). False, with nothing written, when this very object was reported
+    /// before: the same exception reaches more than one hook on its way out of the process. True otherwise, whether
+    /// or not the file could be written; <paramref name="path"/> is the file, or null when it could not be.</summary>
     /// <param name="source">Where it was raised, in words a reader of the report can use.</param>
     /// <param name="error">The exception object.</param>
     /// <param name="path">The report written, or null.</param>
@@ -74,17 +76,20 @@ public sealed class CrashReporter
             _last = error;
 
             DateTimeOffset now = _clock.GetLocalNow();
-            string stem = Path.Combine(_folder, Prefix + now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
+            string stem = Path.Combine(_folder,
+                                       Prefix + now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
             try
             {
                 Directory.CreateDirectory(_folder);
                 // Two different exceptions in the same millisecond are two reports: the second takes a numbered name.
                 string file = stem + Extension;
-                for (int n = 2; File.Exists(file); n++) file = stem + "-" + n.ToString(CultureInfo.InvariantCulture) + Extension;
+                for (int n = 2; File.Exists(file); n++)
+                    file = stem + "-" + n.ToString(CultureInfo.InvariantCulture) + Extension;
                 File.WriteAllText(file, Text(source, error, now), new UTF8Encoding(false));
                 path = file;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
+                                          or NotSupportedException)
             {
                 return true;
             }
@@ -104,15 +109,18 @@ public sealed class CrashReporter
         text.Append(".NET:       ").Append(RuntimeInformation.FrameworkDescription).Append(" (")
             .Append(RuntimeInformation.ProcessArchitecture).Append(")\n\n");
         text.Append(Describe(error));
-        text.Append("Session log (last ").Append(LogLinesKept.ToString(CultureInfo.InvariantCulture)).Append(" lines):\n");
+        text.Append("Session log (last ").Append(LogLinesKept.ToString(CultureInfo.InvariantCulture))
+            .Append(" lines):\n");
         text.Append(LogTail()).Append('\n');
         return text.ToString().Replace("\n", "\r\n", StringComparison.Ordinal);
     }
 
-    /// <summary>The object's own text, then its frames (<see cref="Offsets"/>). An object whose text cannot be made (a type's
-    /// <c>ToString</c> override can throw) is named by its type instead: the report is still written, as the class promises.</summary>
+    /// <summary>The object's own text, then its frames (<see cref="Offsets"/>). An object whose text cannot be made (a
+    /// type's <c>ToString</c> override can throw) is named by its type instead: the report is still written, as the
+    /// class promises.</summary>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types",
-        Justification = "A crash report must be written whatever the failing object does; its type is named in the report instead.")]
+        Justification = "A crash report must be written whatever the failing object does; its type is named in " +
+                        "the report instead.")]
     private static string Describe(object error)
     {
         try
@@ -125,9 +133,10 @@ public sealed class CrashReporter
         }
     }
 
-    /// <summary>Each frame of the exception and of its inner ones with the IL offset it was at. The release has no symbols (they
-    /// are kept in the release's symbols ZIP, not shipped), so the stack trace above has method names and no line numbers; a
-    /// method and an offset are what that ZIP's <c>.pdb</c> turns into a source line. Empty when the object is not an exception.</summary>
+    /// <summary>Each frame of the exception and of its inner ones with the IL offset it was at. The release has no
+    /// symbols (they are kept in the release's symbols ZIP, not shipped), so the stack trace above has method names
+    /// and no line numbers; a method and an offset are what that ZIP's <c>.pdb</c> turns into a source line. Empty
+    /// when the object is not an exception.</summary>
     private static string Offsets(object error)
     {
         var frames = new StringBuilder();
@@ -137,17 +146,21 @@ public sealed class CrashReporter
             {
                 if (frame.GetMethod() is not { } method) continue;
                 int offset = frame.GetILOffset();
-                frames.Append("  ").Append(method.DeclaringType?.FullName).Append('.').Append(method.Name).Append(" IL_")
+                frames.Append("  ").Append(method.DeclaringType?.FullName).Append('.').Append(method.Name)
+                      .Append(" IL_")
                       .Append(offset < 0 ? "????" : offset.ToString("x4", CultureInfo.InvariantCulture)).Append('\n');
             }
         }
-        return frames.Length == 0 ? "" : "Frames with IL offsets (to read with the release's symbols ZIP):\n" + frames + "\n";
+        return frames.Length == 0
+            ? ""
+            : "Frames with IL offsets (to read with the release's symbols ZIP):\n" + frames + "\n";
     }
 
-    /// <summary>The end of the session's log. The log is a collection the UI thread owns, and this can run on another one,
-    /// so reading it can throw; the report is written anyway, saying so.</summary>
+    /// <summary>The end of the session's log. The log is a collection the UI thread owns, and this can run on
+    /// another one, so reading it can throw; the report is written anyway, saying so.</summary>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types",
-        Justification = "A crash report must be written whatever state the log is in; the failure is named in the report.")]
+        Justification = "A crash report must be written whatever state the log is in; the failure is named in " +
+                        "the report.")]
     private string LogTail()
     {
         if (_log is null) return "(no session log was attached)";
@@ -162,8 +175,8 @@ public sealed class CrashReporter
         }
     }
 
-    /// <summary>Deletes all but the newest <see cref="KeptReports"/> reports. Their names sort by time. A file that will not
-    /// go is left: tidying is no reason to fail.</summary>
+    /// <summary>Deletes all but the newest <see cref="KeptReports"/> reports. Their names sort by time. A file that
+    /// will not go is left: tidying is no reason to fail.</summary>
     private void Prune()
     {
         try

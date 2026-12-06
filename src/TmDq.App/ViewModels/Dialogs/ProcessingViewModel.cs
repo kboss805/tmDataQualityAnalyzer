@@ -45,7 +45,8 @@ public sealed class ProcessingViewModel : ObservableObject, IDisposable
 
     public IRelayCommand CancelCommand { get; }
 
-    /// <summary>Releases the token source once the run has stopped and the dialog is gone; Cancel then does nothing.</summary>
+    /// <summary>Releases the token source once the run has stopped and the dialog is gone; Cancel then does
+    /// nothing.</summary>
     public void Dispose()
     {
         _disposed = true;

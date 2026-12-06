@@ -118,8 +118,8 @@ private:
         std::vector<double> channel_sums;
         // Lock-percentage counters (reset each output window).
         uint64_t valid_bits_in_window = 0, total_bits_in_window = 0;
-        /// This window's lock percentage: the share of its bits seen in lock, 0 when it saw none. The valid bits are only
-        /// counted together with the total and only while in lock, so it never exceeds 100 and needs no clamp.
+        /// This window's lock percentage: the share of its bits seen in lock, 0 when it saw none. The valid bits are
+        /// only counted together with the total and only while in lock, so it never exceeds 100 and needs no clamp.
         double lockPercent() const
         {
             return total_bits_in_window > 0
@@ -136,8 +136,8 @@ private:
     /// one averaged sample per window (or an extrapolated missed-frame count for a
     /// genuine recording gap) and advancing the windowing clock in @p s.
     /// @return false, having closed none, when that would take more than
-    ///         PCMConstants::kMaxWindowsPerTimeJump windows (the clock leapt, or is not a number a clock can be): the run
-    ///         must stop. True otherwise, however many windows closed.
+    ///         PCMConstants::kMaxWindowsPerTimeJump windows (the clock leapt, or is not a number a clock can be): the
+    ///         run must stop. True otherwise, however many windows closed.
     [[nodiscard]] bool closeElapsedWindows(ScanState& s, double current_time_eval,
                                            const ProcessingParams& params,
                                            const std::vector<const ParameterInfo*>& enabled_params);

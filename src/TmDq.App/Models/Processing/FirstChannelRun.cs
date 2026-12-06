@@ -28,7 +28,8 @@ public sealed class FirstChannelRun : IStreamConfigurator
     public static RunRequest Request(string path, Ch10File file) =>
         new(path, file.DefaultTimeChannel, new[] { DefaultStream(file.PcmChannels[0]) });
 
-    /// <summary>The run with the rows it stands for: the first channel processed with the defaults, the rest not.</summary>
+    /// <summary>The run with the rows it stands for: the first channel processed with the defaults, the rest
+    /// not.</summary>
     public Task<StreamsChoice?> ConfigureAsync(string path, Ch10File file)
     {
         var rows = file.PcmChannels.Select((c, i) => i == 0

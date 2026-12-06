@@ -470,8 +470,10 @@ TEST_CASE("TomlDocument: quotes come off a value only when they surround it")
                      "OpenOnly = \"abc\n"
                      "CloseOnly = abc\"\n"
                      "Empty = \"\"\n"
-                     "Windows = \"C:\\temp\\new\"\n"      // a backslash before anything but a quote or a backslash stays
-                     "Trailing = \"abc\\\"\n");           // a backslash right before the closing quote has nothing to escape
+                     // a backslash before anything but a quote or a backslash stays
+                     "Windows = \"C:\\temp\\new\"\n"
+                     // a backslash right before the closing quote has nothing to escape
+                     "Trailing = \"abc\\\"\n");
     const TomlDocument doc = loadDoc(path);
 
     CHECK(doc.string("Q/Lone", "unset") == "\"");

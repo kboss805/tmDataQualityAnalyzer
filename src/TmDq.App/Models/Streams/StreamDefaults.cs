@@ -27,7 +27,8 @@ public static class StreamDefaults
         };
     }
 
-    /// <summary>The frame-sync pattern, mask and frame length a row switched to <paramref name="mode"/> starts with.</summary>
+    /// <summary>The frame-sync pattern, mask and frame length a row switched to <paramref name="mode"/> starts
+    /// with.</summary>
     /// <param name="appRoot">Where settings/ is; null or empty means nowhere, and the compiled defaults apply.</param>
     public static (string Pattern, string Mask, int BitsInMinorFrame) FrameSyncFor(StreamMode mode, string? appRoot)
     {
@@ -41,7 +42,9 @@ public static class StreamDefaults
         int bits = ReceiverSnrDefaults.BitsInMinorFrame;
         if (!string.IsNullOrEmpty(appRoot))
         {
-            FrameSyncFileData file = FrameSyncFile.Read(Path.Combine(appRoot, StreamFiles.SettingsFolder, StreamFiles.FrameSyncFolder, ReceiverSnrDefaults.FileName));
+            FrameSyncFileData file = FrameSyncFile.Read(Path.Combine(appRoot, StreamFiles.SettingsFolder,
+                                                                     StreamFiles.FrameSyncFolder,
+                                                                     ReceiverSnrDefaults.FileName));
             if (file.Pattern.Length > 0) pattern = file.Pattern.ToUpperInvariant();
             if (file.Mask.Length > 0) mask = file.Mask.ToUpperInvariant();
             if (file.BitsPerFrame is int b && !file.BitsFromLegacyKey) bits = b;

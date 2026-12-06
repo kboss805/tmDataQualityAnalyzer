@@ -18,8 +18,8 @@ public sealed class DialogConfigurator : IStreamConfigurator
     /// <param name="appRoot">Where settings/ is: the defaults files, and the shipped receiver word map.</param>
     /// <param name="calibrationFiles">Extract Calibration's file dialogs.</param>
     /// <param name="preferences">Where the last calibration recording's folder is kept between sessions.</param>
-    public DialogConfigurator(IStreamDialogs dialogs, ISettingsFilePicker? files, string? appRoot, ICalibrationFilePicker? calibrationFiles = null,
-                              PreferencesStore? preferences = null)
+    public DialogConfigurator(IStreamDialogs dialogs, ISettingsFilePicker? files, string? appRoot,
+                              ICalibrationFilePicker? calibrationFiles = null, PreferencesStore? preferences = null)
     {
         _dialogs = dialogs;
         _files = files;

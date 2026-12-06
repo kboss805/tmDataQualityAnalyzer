@@ -223,7 +223,8 @@ void lookUpEnvelope(std::span<const double> xs, std::span<const double> ys, std:
         // agrees on both sides of it; otherwise searched for with the forward transform alone.
         const auto  first = xs.begin() + static_cast<std::ptrdiff_t>(i + 1);
         const auto  last  = xs.begin() + static_cast<std::ptrdiff_t>(end);
-        std::size_t next  = static_cast<std::size_t>(std::lower_bound(first, last, pixelToX(view, col + 1.0)) - xs.begin());
+        std::size_t next  =
+            static_cast<std::size_t>(std::lower_bound(first, last, pixelToX(view, col + 1.0)) - xs.begin());
         if (!((next == end || beyond(xs[next])) && !beyond(xs[next - 1])))
         {
             next = static_cast<std::size_t>(std::partition_point(first, last, [&](double x) { return !beyond(x); }) -

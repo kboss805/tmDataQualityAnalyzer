@@ -5,8 +5,9 @@ using TmDq.App.Views.Plot;
 
 namespace TmDq.App.Tests;
 
-/// <summary>A chart shown in a window of its own, for the tests that drive it and read what it paints (<c>PlotTests</c>,
-/// <c>PlotDraftTests</c>): where a point of it is in the window, its plot area there, and a frame of the window.</summary>
+/// <summary>A chart shown in a window of its own, for the tests that drive it and read what it paints
+/// (<c>PlotTests</c>, <c>PlotDraftTests</c>): where a point of it is in the window, its plot area there, and a frame of
+/// the window.</summary>
 internal sealed record ShownChart(PlotChart Chart, Window Window)
 {
     /// <summary>A point of the chart, in the window's coordinates (where the mouse is driven).</summary>

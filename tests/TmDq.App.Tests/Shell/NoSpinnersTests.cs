@@ -25,16 +25,21 @@ public sealed class NoSpinnersTests
         string root = Repo.Project("TmDq.App");
         string[] found = Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".axaml", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
-            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
-                     && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: Path.GetRelativePath(root, f), Line: i + 1, Text: line)))
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar,
+                                    StringComparison.Ordinal)
+                     && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar,
+                                    StringComparison.Ordinal))
+            .SelectMany(f => File.ReadLines(f)
+                                 .Select((line, i) => (File: Path.GetRelativePath(root, f), Line: i + 1, Text: line)))
             // A comment saying there is none is not one (this very guard is the place such a sentence is written).
-            .Where(l => !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal) && !l.Text.TrimStart().StartsWith("<!--", StringComparison.Ordinal)
+            .Where(l => !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal)
+                     && !l.Text.TrimStart().StartsWith("<!--", StringComparison.Ordinal)
                      && !l.Text.TrimStart().StartsWith("///", StringComparison.Ordinal))
             .Where(l => Spinners.Any(s => l.Text.Contains(s, StringComparison.Ordinal)))
             .Select(l => $"{l.File}({l.Line}): {l.Text.Trim()}")
             .ToArray();
-        Assert.True(found.Length == 0, "a spinner control is named (use a TextBox and NumberText):\n" + string.Join("\n", found));
+        Assert.True(found.Length == 0,
+                    "a spinner control is named (use a TextBox and NumberText):\n" + string.Join("\n", found));
     }
 
     [AvaloniaTheory]

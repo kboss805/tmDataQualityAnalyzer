@@ -13,7 +13,24 @@ internal static class CalibrationDigest
 {
     public const string Summary = "Calibrated 12 of 48 channel(s).";
     public const string Seconds = "65.400000000000006";
-    public const string Report = "Applied non-linear calibration to 12 of 48 channel(s).\n\nCalibrated: receivers 1, 3, 5, 6.\n\nFell back to linear calibration:\n  Receiver 2 \u2014 L, R, C: flat / no signal (held at 0)\n  Receiver 4 \u2014 L, R, C: flat / no signal (held at 0, 365, 278)\n  Receiver 7 \u2014 L, R, C: flat / no signal (held at 0)\n  Receiver 8 \u2014 L, R, C: flat / no signal (held at 0, 129)\n  Receiver 9 \u2014 L, R, C: flat / no signal (held at 1410, 2603, 1325)\n  Receiver 10 \u2014 L, R, C: flat / no signal (held at 643, 604, 88)\n  Receiver 11 \u2014 R, C: too few plateaus (1 of 11 steps resolved); L: no monotonic sweep\n  Receiver 12 \u2014 L, R, C: too few plateaus (1 of 11 steps resolved)\n  Receiver 13 \u2014 L, R: flat / no signal (held at 0); C: too few plateaus (1 of 11 steps resolved)\n  Receiver 14 \u2014 L, C: too few plateaus (3 of 11 steps resolved); R: no monotonic sweep\n  Receiver 15 \u2014 L, R, C: flat / no signal (held at 0, 318)\n  Receiver 16 \u2014 L, R, C: flat / no signal (held at 2, 0, 192)\n\nCalibrated only up to a saturated top \u2014 these receivers ran out of range partway through the sweep, so their readings hold at the highest step still measurable:\n  Receiver 1 \u2014 L, R, C: readings hold at 48 dB (no measurement for 54, 60 dB)";
+    public const string Report =
+        "Applied non-linear calibration to 12 of 48 channel(s).\n\nCalibrated: receivers 1, 3, 5, 6.\n\n" +
+        "Fell back to linear calibration:\n" +
+        "  Receiver 2 \u2014 L, R, C: flat / no signal (held at 0)\n" +
+        "  Receiver 4 \u2014 L, R, C: flat / no signal (held at 0, 365, 278)\n" +
+        "  Receiver 7 \u2014 L, R, C: flat / no signal (held at 0)\n" +
+        "  Receiver 8 \u2014 L, R, C: flat / no signal (held at 0, 129)\n" +
+        "  Receiver 9 \u2014 L, R, C: flat / no signal (held at 1410, 2603, 1325)\n" +
+        "  Receiver 10 \u2014 L, R, C: flat / no signal (held at 643, 604, 88)\n" +
+        "  Receiver 11 \u2014 R, C: too few plateaus (1 of 11 steps resolved); L: no monotonic sweep\n" +
+        "  Receiver 12 \u2014 L, R, C: too few plateaus (1 of 11 steps resolved)\n" +
+        "  Receiver 13 \u2014 L, R: flat / no signal (held at 0); C: too few plateaus (1 of 11 steps resolved)\n" +
+        "  Receiver 14 \u2014 L, C: too few plateaus (3 of 11 steps resolved); R: no monotonic sweep\n" +
+        "  Receiver 15 \u2014 L, R, C: flat / no signal (held at 0, 318)\n" +
+        "  Receiver 16 \u2014 L, R, C: flat / no signal (held at 2, 0, 192)\n\n" +
+        "Calibrated only up to a saturated top \u2014 these receivers ran out of range partway through the sweep, " +
+        "so their readings hold at the highest step still measurable:\n" +
+        "  Receiver 1 \u2014 L, R, C: readings hold at 48 dB (no measurement for 54, 60 dB)";
 
     /// <summary>The same channels run as a receiver stream with the profiles this calibration found.</summary>
     public const int RunSamples = 66;

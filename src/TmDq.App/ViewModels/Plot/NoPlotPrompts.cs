@@ -11,13 +11,15 @@ public sealed class NoPlotPrompts : IPlotPrompts
 {
     public Task<string?> AskTextAsync(string title, string label, string initial) => Task.FromResult<string?>(null);
 
-    public Task<double?> AskNumberAsync(string title, string label, double value, double min, double max, int decimals) =>
+    public Task<double?> AskNumberAsync(string title, string label, double value, double min, double max,
+                                        int decimals) =>
         Task.FromResult<double?>(null);
 
     public Task<(string Start, string Stop)?> AskTimeWindowAsync(string start, string stop) =>
         Task.FromResult<(string Start, string Stop)?>(null);
 
-    public Task<int?> ChooseAsync(string title, string label, IReadOnlyList<string> choices, int selected) => Task.FromResult<int?>(null);
+    public Task<int?> ChooseAsync(string title, string label, IReadOnlyList<string> choices, int selected) =>
+        Task.FromResult<int?>(null);
 
     public Task<Color?> PickColorAsync(Color initial) => Task.FromResult<Color?>(null);
 

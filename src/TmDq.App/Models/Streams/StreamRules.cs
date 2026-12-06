@@ -78,7 +78,8 @@ public static class StreamRules
                 case Readiness.NeedsConfiguration:
                     return s.Label + ": click the gear icon to configure this stream.";
                 case Readiness.MissingPattern:
-                    return s.Label + ": a frame sync pattern is required. Click the gear icon to configure this stream.";
+                    return s.Label +
+                           ": a frame sync pattern is required. Click the gear icon to configure this stream.";
             }
         }
         return null;
@@ -103,7 +104,8 @@ public static class StreamRules
     }
 
     /// <summary>The row after its setup dialog is accepted with <paramref name="edited"/> (what
-    /// <see cref="ForEditing"/> gave the dialog, as the user left it): configured, its settings now this mode's.</summary>
+    /// <see cref="ForEditing"/> gave the dialog, as the user left it): configured, its settings now this
+    /// mode's.</summary>
     public static StreamSetup Accept(StreamSetup row, StreamSetup edited) => row with
     {
         Configured = true,
@@ -207,14 +209,18 @@ public static class StreamRules
         if (s.SyncPattern.Trim().Length == 0)
             problems.Add(PatternRequired);
         else if (!IsHexSync(s.SyncPattern, allowEmpty: false))
-            problems.Add(FormattableString.Invariant($"The frame sync pattern must be 1 to {MaxSyncHexDigits} hexadecimal digits."));
+            problems.Add(FormattableString.Invariant(
+                $"The frame sync pattern must be 1 to {MaxSyncHexDigits} hexadecimal digits."));
         if (!IsHexSync(s.SyncMask, allowEmpty: true))
-            problems.Add(FormattableString.Invariant($"The frame sync mask must be up to {MaxSyncHexDigits} hexadecimal digits."));
+            problems.Add(FormattableString.Invariant(
+                $"The frame sync mask must be up to {MaxSyncHexDigits} hexadecimal digits."));
         if (s.BitsInMinorFrame < MinBitsInMinorFrame || s.BitsInMinorFrame > MaxBitsInMinorFrame)
-            problems.Add(FormattableString.Invariant($"Bits Per Frame must be from {MinBitsInMinorFrame} to {MaxBitsInMinorFrame}."));
+            problems.Add(FormattableString.Invariant(
+                $"Bits Per Frame must be from {MinBitsInMinorFrame} to {MaxBitsInMinorFrame}."));
         // A pattern cannot be longer than its frame: 16 digits are 64 bits, the shortest frame allowed.
         if (s.DataRateMbps < MinDataRateMbps || s.DataRateMbps > MaxDataRateMbps || double.IsNaN(s.DataRateMbps))
-            problems.Add(FormattableString.Invariant($"Data Rate must be from {MinDataRateMbps} (the TMATS rate) to {MaxDataRateMbps} Mbps."));
+            problems.Add(FormattableString.Invariant(
+                $"Data Rate must be from {MinDataRateMbps} (the TMATS rate) to {MaxDataRateMbps} Mbps."));
         if (s.Mode == StreamMode.ReceiverChannelInfo)
         {
             if (s.PolarityIndex is < 0 or > 1)
@@ -222,11 +228,13 @@ public static class StreamRules
             if (s.SlopeIndex < 0 || s.SlopeIndex > MaxSlopeIndex)
                 problems.Add("Slope is invalid.");
             if (!(s.ScaleDdBPerV >= MinScaleDdBPerV && s.ScaleDdBPerV <= MaxScaleDdBPerV))
-                problems.Add(FormattableString.Invariant($"Scale (dB/V) must be from {MinScaleDdBPerV} to {MaxScaleDdBPerV}."));
+                problems.Add(FormattableString.Invariant(
+                    $"Scale (dB/V) must be from {MinScaleDdBPerV} to {MaxScaleDdBPerV}."));
             if (s.NumReceivers < MinReceivers || s.NumReceivers > MaxReceivers)
                 problems.Add(FormattableString.Invariant($"Num Rcvrs must be from {MinReceivers} to {MaxReceivers}."));
             if (s.ReceiverChannels < MinReceiverChannels || s.ReceiverChannels > MaxReceiverChannels)
-                problems.Add(FormattableString.Invariant($"Num Channels must be from {MinReceiverChannels} to {MaxReceiverChannels}."));
+                problems.Add(FormattableString.Invariant(
+                    $"Num Channels must be from {MinReceiverChannels} to {MaxReceiverChannels}."));
         }
         return problems;
     }
@@ -265,8 +273,9 @@ public static class StreamRules
             AppRoot = string.IsNullOrEmpty(appRoot) ? null : appRoot,
         };
 
-    /// <summary>A channel in a list: "&lt;id&gt; - &lt;name&gt;", as v2.x listed the time channels (Configure Streams' PCM rows show the
-    /// bare name). Extract Calibration lists the calibration recording's PCM and time channels the same way.</summary>
+    /// <summary>A channel in a list: "&lt;id&gt; - &lt;name&gt;", as v2.x listed the time channels (Configure
+    /// Streams' PCM rows show the bare name). Extract Calibration lists the calibration recording's PCM and time
+    /// channels the same way.</summary>
     public static string ChannelText(ChannelInfo channel) =>
         channel.Id.ToString(CultureInfo.InvariantCulture) + " - " + channel.Name;
 }

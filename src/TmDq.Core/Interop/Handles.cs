@@ -6,10 +6,11 @@ namespace TmDq.Core;
 
 // One class for each kind of native handle, so that a handle of one kind cannot be passed to a function of another,
 // and so that each is released exactly once: when it is disposed (or finalized) and the last hold on it has gone.
-// Native.cs takes these in place of IntPtr for every handle that outlives the call that made it (a handle opened and freed
-// inside one method - a file being read, a step list, a frame-sync file, a match, a CSV, a geometry - stays an IntPtr,
-// freed in that method's finally, and never escapes), and the marshaller holds the handle open for the length of the call, so a
-// call that races a Dispose never passes a freed handle, and a call after it throws ObjectDisposedException instead.
+// Native.cs takes these in place of IntPtr for every handle that outlives the call that made it (a handle opened and
+// freed inside one method - a file being read, a step list, a frame-sync file, a match, a CSV, a geometry - stays an
+// IntPtr, freed in that method's finally, and never escapes), and the marshaller holds the handle open for the length
+// of the call, so a call that races a Dispose never passes a freed handle, and a call after it throws
+// ObjectDisposedException instead.
 // That hold ends when the call returns, though, and several calls return pointers into the native object (a label, a
 // result's samples) that are read only afterwards: a Dispose on another thread in between would free them under the
 // read. Such a call and its copy are made under a Lease, which holds the handle open until the copy is done. A span the
@@ -36,7 +37,8 @@ internal abstract class NativeHandle : SafeHandleZeroOrMinusOneIsInvalid
 }
 
 /// <summary>A hold on a <see cref="NativeHandle"/>, taken by <see cref="NativeHandle.Lease"/> and given back by
-/// <see cref="Dispose"/> (a <c>using</c>). A ref struct, so that it cannot be stored, boxed or carried across an await.</summary>
+/// <see cref="Dispose"/> (a <c>using</c>). A ref struct, so that it cannot be stored, boxed or carried across an
+/// await.</summary>
 internal readonly ref struct HandleLease
 {
     private readonly NativeHandle? _handle;
@@ -102,7 +104,9 @@ internal sealed class RunHandle : CallbackRunHandle
     protected override void Free(IntPtr native) => Native.tmdq_run_free(native);
 }
 
-/// <summary>A calibration extraction in flight. Releasing it cancels and waits, then frees the callbacks' context.</summary>
+/// <summary>
+/// A calibration extraction in flight. Releasing it cancels and waits, then frees the callbacks' context.
+/// </summary>
 internal sealed class CalibrationRunHandle : CallbackRunHandle
 {
     public CalibrationRunHandle()

@@ -13,31 +13,36 @@ namespace TmDq.App.Tests;
 /// <summary>
 /// The application's layers (docs/guide.md, File Organization): the models know no view model, view or service; the
 /// view models and the service interfaces know no view. None of them knows Avalonia but its <c>Color</c>, a plain
-/// value the series, the prompts and the template file carry. Only the views and <c>Platform</c> reach Avalonia. Each type
-/// is read as compiled: its signatures (base, interfaces, fields, properties, events, parameters and results) and
-/// every type and member its methods' code names, the compiler's nested types (lambdas, async state machines)
-/// counted as the type's own, so a brush made inside a method is caught as surely as one returned.
+/// value the series, the prompts and the template file carry. Only the views and <c>Platform</c> reach Avalonia.
+/// Each type is read as compiled: its signatures (base, interfaces, fields, properties, events, parameters and
+/// results) and every type and member its methods' code names, the compiler's nested types (lambdas, async state
+/// machines) counted as the type's own, so a brush made inside a method is caught as surely as one returned.
 /// </summary>
 public sealed class LayerTests
 {
     private const string App = "TmDq.App";
 
-    /// <summary>Avalonia's types the view models, services and models may use: the color and its named values.</summary>
-    private static readonly HashSet<string> AllowedAvalonia = new(StringComparer.Ordinal) { "Avalonia.Media.Color", "Avalonia.Media.Colors" };
+    /// <summary>Avalonia's types the view models, services and models may use: the color and its named values.
+    /// </summary>
+    private static readonly HashSet<string> AllowedAvalonia =
+        new(StringComparer.Ordinal) { "Avalonia.Media.Color", "Avalonia.Media.Colors" };
 
     private static readonly Assembly AppAssembly = typeof(MainWindowViewModel).Assembly;
 
     private static bool InLayer(Type t, string layer) =>
-        t.Namespace is { } ns && (ns == App + "." + layer || ns.StartsWith(App + "." + layer + ".", StringComparison.Ordinal));
+        t.Namespace is { } ns &&
+        (ns == App + "." + layer || ns.StartsWith(App + "." + layer + ".", StringComparison.Ordinal));
 
     private static bool ForbiddenAvalonia(Type t) =>
-        t.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal) && !AllowedAvalonia.Contains(t.FullName ?? "");
+        t.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal) &&
+        !AllowedAvalonia.Contains(t.FullName ?? "");
 
     [Fact]
     public void ModelsReachNoViewModelViewOrServiceAndNoAvaloniaButColor()
     {
         string[] wrong = Breaches(t => InLayer(t, "Models"),
-                                  r => InLayer(r, "ViewModels") || InLayer(r, "Views") || InLayer(r, "Services") || InLayer(r, "Platform") || ForbiddenAvalonia(r));
+                                  r => InLayer(r, "ViewModels") || InLayer(r, "Views") || InLayer(r, "Services") ||
+                                       InLayer(r, "Platform") || ForbiddenAvalonia(r));
         Assert.True(wrong.Length == 0, "a model reaches outside its layer:\n" + string.Join("\n", wrong));
     }
 
@@ -46,11 +51,12 @@ public sealed class LayerTests
     {
         string[] wrong = Breaches(t => InLayer(t, "ViewModels") || InLayer(t, "Services"),
                                   r => InLayer(r, "Views") || InLayer(r, "Platform") || ForbiddenAvalonia(r));
-        Assert.True(wrong.Length == 0, "a view model or service reaches a view or Avalonia:\n" + string.Join("\n", wrong));
+        Assert.True(wrong.Length == 0,
+                    "a view model or service reaches a view or Avalonia:\n" + string.Join("\n", wrong));
     }
 
-    /// <summary>A view asks for what it needs and is handed it: it reaches no <c>Platform</c> type (the application hands
-    /// each view the platform objects it works with, as it does every other).</summary>
+    /// <summary>A view asks for what it needs and is handed it: it reaches no <c>Platform</c> type (the application
+    /// hands each view the platform objects it works with, as it does every other).</summary>
     [Fact]
     public void ViewsReachNoPlatformType()
     {
@@ -58,32 +64,38 @@ public sealed class LayerTests
         Assert.True(wrong.Length == 0, "a view reaches Platform:\n" + string.Join("\n", wrong));
     }
 
-    /// <summary><c>Services</c> is the interfaces a view model asks the user through, and nothing else: an implementation
-    /// belongs in <c>Platform</c>, a rule, a file or a run of the core in <c>Models</c>, and what builds a view model in
-    /// <c>ViewModels</c> (docs/guide.md, File Organization).</summary>
+    /// <summary><c>Services</c> is the interfaces a view model asks the user through, and nothing else: an
+    /// implementation belongs in <c>Platform</c>, a rule, a file or a run of the core in <c>Models</c>, and what builds
+    /// a view model in <c>ViewModels</c> (docs/guide.md, File Organization).</summary>
     [Fact]
     public void ServicesHoldOnlyInterfaces()
     {
         string[] wrong = AppAssembly.GetTypes()
-            .Where(t => t.DeclaringType is null && InLayer(t, "Services") && !t.IsInterface && !t.IsDefined(typeof(CompilerGeneratedAttribute), false))
+            .Where(t => t.DeclaringType is null && InLayer(t, "Services") && !t.IsInterface &&
+                        !t.IsDefined(typeof(CompilerGeneratedAttribute), false))
             .Select(t => t.FullName!).Order(StringComparer.Ordinal).ToArray();
-        Assert.True(wrong.Length == 0, "Services holds a type that is not an interface:\n" + string.Join("\n", wrong));
+        Assert.True(wrong.Length == 0,
+                    "Services holds a type that is not an interface:\n" + string.Join("\n", wrong));
     }
 
     /// <summary>The reading can see: a view's base type, a type a method's code alone names (a platform picker's
-    /// <c>StorageProvider</c> is reached only inside its methods), and the layers hold the types they should.</summary>
+    /// <c>StorageProvider</c> is reached only inside its methods), and the layers hold the types they should.
+    /// </summary>
     [Fact]
     public void TheAppNeverCopiesAStreamResultToManagedMemory()
     {
-        // A stream's arrays stay in the core's result: the plot builds its series from it, and a reader reads it in place.
-        // The app once copied every stream (ToProcessed) for a log line and a count (the follow-up audit's S16), which a
-        // summary of three numbers replaced. ToProcessed is the binding's, for tests.
+        // A stream's arrays stay in the core's result: the plot builds its series from it, and a reader reads it in
+        // place. The app once copied every stream (ToProcessed) for a log line and a count (the follow-up audit's
+        // S16), which a summary of three numbers replaced. ToProcessed is the binding's, for tests.
         string[] files = Directory.EnumerateFiles(Repo.Project("TmDq.App"), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
-                        !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar,
+                                    StringComparison.Ordinal) &&
+                        !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar,
+                                    StringComparison.Ordinal))
             .ToArray();
         Assert.True(files.Length > 80, $"only {files.Length} source files were read");
-        string[] copying = files.Where(f => File.ReadAllText(f).Contains(".ToProcessed(", StringComparison.Ordinal)).ToArray();
+        string[] copying = files.Where(f => File.ReadAllText(f).Contains(".ToProcessed(", StringComparison.Ordinal))
+                                .ToArray();
         Assert.True(copying.Length == 0, "copies a stream result: " + string.Join(", ", copying));
     }
 
@@ -91,9 +103,11 @@ public sealed class LayerTests
     public void TheReadingSeesSignaturesAndCode()
     {
         Assert.Contains(References(typeof(Views.MainWindow)), r => r.FullName == "Avalonia.Controls.Window");
-        Assert.Contains(References(typeof(Platform.StorageRecordingPicker)), r => r.FullName == "Avalonia.Platform.Storage.IStorageProvider");
+        Assert.Contains(References(typeof(Platform.StorageRecordingPicker)),
+                        r => r.FullName == "Avalonia.Platform.Storage.IStorageProvider");
         Assert.Contains(References(typeof(ViewModels.Plot.PlotViewModel)), r => r.FullName == "Avalonia.Media.Color");
-        Assert.Contains(References(typeof(Models.Templates.TemplateBatch)), r => r == typeof(Models.Templates.ProcessingTemplate));
+        Assert.Contains(References(typeof(Models.Templates.TemplateBatch)),
+                        r => r == typeof(Models.Templates.ProcessingTemplate));
         Assert.Contains(AppAssembly.GetTypes(), t => InLayer(t, "Models"));
         Assert.Contains(AppAssembly.GetTypes(), t => InLayer(t, "ViewModels"));
         Assert.Contains(AppAssembly.GetTypes(), t => InLayer(t, "Services"));
@@ -105,7 +119,8 @@ public sealed class LayerTests
             .SelectMany(t => References(t).Where(forbidden).Select(r => t.FullName + " -> " + r.FullName))
             .Distinct().Order(StringComparer.Ordinal).ToArray();
 
-    private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+    private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
+                                          BindingFlags.Static | BindingFlags.DeclaredOnly;
 
     /// <summary>Every type <paramref name="t"/> names, in its signatures and in its methods' code, its nested types'
     /// (the compiler's lambdas and state machines, where an async method's code is) included.</summary>
@@ -154,9 +169,11 @@ public sealed class LayerTests
     }
 
     private static readonly Dictionary<short, OpCode> OpCodesByValue =
-        typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)f.GetValue(null)!).ToDictionary(o => o.Value);
+        typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)f.GetValue(null)!)
+                       .ToDictionary(o => o.Value);
 
-    /// <summary>The types, fields and methods a method's IL names (the tokens of ldtoken, newobj, call, ldfld, box, ...).</summary>
+    /// <summary>The types, fields and methods a method's IL names (the tokens of ldtoken, newobj, call, ldfld, box,
+    /// ...).</summary>
     private static IEnumerable<MemberInfo> CodeReferences(Type owner, MethodBase m)
     {
         byte[]? il = m.GetMethodBody()?.GetILAsByteArray();

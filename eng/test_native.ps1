@@ -16,7 +16,8 @@
     than a developer prompt), eng\env.ps1 is dot-sourced to import the Visual Studio 2022 tools.
 
     Usage:
-        powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 [-Configuration Debug|Release] [-Rebuild] [-NoBuild]
+        powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 [-Configuration Debug|Release] [-Rebuild]
+                                                                     [-NoBuild]
         ... -Rebuild      clean first (do this after deleting or renaming a header)
         ... -NoBuild      run the executable that is there
 #>
@@ -44,7 +45,8 @@ if (-not $NoBuild) {
 
     Write-Host "Building tmdq_core_tests ($Configuration, x64) ..."
     # Built, and with zero compiler warnings (the project's zero-warning rule): see eng\common.ps1.
-    Invoke-MsbuildChecked (Join-Path $root 'tests\core\tmdq_core_tests.vcxproj') $Configuration -Rebuild:$Rebuild $log $exe
+    Invoke-MsbuildChecked (
+        Join-Path $root 'tests\core\tmdq_core_tests.vcxproj') $Configuration -Rebuild:$Rebuild $log $exe
 
     $null = Assert-ImportsAllowed $exe
 }

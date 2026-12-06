@@ -1,7 +1,8 @@
 # Ignore everything in deploy/ except tracked scripts, config and notes
 *
 !.gitignore
-# The release notes (the MSI installs them beside the application and the GitHub release carries them) and the portable ZIP's README.txt.
+# The release notes (the MSI installs them beside the application and the GitHub release carries them) and the
+# portable ZIP's README.txt.
 !RELEASENOTES.txt
 !README_portable.txt
 

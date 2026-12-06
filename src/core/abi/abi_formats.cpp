@@ -311,7 +311,8 @@ int32_t tmdq_phased_array_parse(const char* path_utf8, tmdq_csv** out)
         csv->result = PhasedArrayLogParser::parse(tmdq::pathFromUtf8(path_utf8));
         if (!csv->result.success)
         {
-            tmdq::setError("the file is not a readable phased array log (unreadable, wrong header, or no parseable sample)");
+            tmdq::setError(
+                "the file is not a readable phased array log (unreadable, wrong header, or no parseable sample)");
             return TMDQ_ERR_PREPARE;
         }
         *out = csv.release();
@@ -431,8 +432,8 @@ int32_t tmdq_clock_time_format(int32_t base_day, double base_time_offset, double
     tmdq::clearError();
     int32_t length = -1;
     const int32_t status = tmdq::guarded("tmdq_clock_time_format", [&]() -> int32_t {
-        length = tmdq::copyText(clocktime::format(base_day, base_time_offset, elapsed, include_milliseconds != 0), buffer,
-                                capacity);
+        length = tmdq::copyText(clocktime::format(base_day, base_time_offset, elapsed, include_milliseconds != 0),
+                                buffer, capacity);
         if (length < 0)
         {
             tmdq::setError("a buffer and capacity that do not agree");

@@ -15,8 +15,8 @@ public sealed class StorageRecordingPicker : IRecordingPicker
     public StorageRecordingPicker(TopLevel owner) => _owner = owner;
 
     /// <summary>What Open offers: Chapter 10 recordings and nothing else, as v2.x's did (US6.3: a CSV is imported,
-    /// never opened), starting at <paramref name="start"/>: Open's own folder, given to the dialog so that it is not the
-    /// platform's memory, which any file dialog of the application's last moved.</summary>
+    /// never opened), starting at <paramref name="start"/>: Open's own folder, given to the dialog so that it is not
+    /// the platform's memory, which any file dialog of the application's last moved.</summary>
     public static FilePickerOpenOptions Options(IStorageFolder? start) => new()
     {
         Title = "Open a Chapter 10 recording",

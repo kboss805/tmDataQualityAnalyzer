@@ -55,7 +55,7 @@ public unsafe class ArenaTests
 
         Assert.True(arena.Alloc(0) != null);
         Assert.True(arena.Alloc<long>(0) != null);
-        Assert.True(arena.Alloc<long>(-5) != null);          // a nonsense count is an empty array, not a huge allocation
+        Assert.True(arena.Alloc<long>(-5) != null);     // a nonsense count is an empty array, not a huge allocation
         long* longs = arena.Alloc<long>(3);
         Assert.Equal(0L, longs[2]);
     }
@@ -68,8 +68,10 @@ public unsafe class ArenaTests
 
     // --- text a function writes into a buffer the caller provides, snprintf-style
 
-    /// <summary>A function that writes <paramref name="text"/> the way the native ones do, reporting <paramref name="reported"/> as its length.</summary>
-    private static Func<IntPtr, int, int> Writes(string text, Func<int, int>? reported = null, List<(IntPtr, int)>? calls = null)
+    /// <summary>A function that writes <paramref name="text"/> the way the native ones do, reporting
+    /// <paramref name="reported"/> as its length.</summary>
+    private static Func<IntPtr, int, int> Writes(string text, Func<int, int>? reported = null,
+                                                 List<(IntPtr, int)>? calls = null)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(text);
         return (buffer, capacity) =>
@@ -106,13 +108,14 @@ public unsafe class ArenaTests
         Assert.Single(calls);
     }
 
-    /// <summary>A function whose text is <paramref name="texts"/>[k] on its k'th call (the last one from then on), written
-    /// the way the native ones write: what fits, and the whole length returned.</summary>
-    private static Func<IntPtr, int, int> Grows(List<(IntPtr, int)> calls, params string[] texts) => (buffer, capacity) =>
-    {
-        string text = texts[Math.Min(calls.Count, texts.Length - 1)];
-        return Writes(text, calls: calls)(buffer, capacity);
-    };
+    /// <summary>A function whose text is <paramref name="texts"/>[k] on its k'th call (the last one from then on),
+    /// written the way the native ones write: what fits, and the whole length returned.</summary>
+    private static Func<IntPtr, int, int> Grows(List<(IntPtr, int)> calls, params string[] texts) =>
+        (buffer, capacity) =>
+        {
+            string text = texts[Math.Min(calls.Count, texts.Length - 1)];
+            return Writes(text, calls: calls)(buffer, capacity);
+        };
 
     [Fact]
     public void TextThatGrewBetweenTheCallsIsAskedForAgainWithRoomForAllOfIt()
@@ -150,7 +153,8 @@ public unsafe class ArenaTests
     {
         Assert.Equal("hello", Text.Snprintf(Writes("hello", reported: n => n == 5 ? 5 : 99)));
         int call = 0;
-        Assert.Equal("he", Text.Snprintf(Writes("hello", reported: n => ++call == 1 ? n : 2)));   // the second call reports less
+        // the second call reports less
+        Assert.Equal("he", Text.Snprintf(Writes("hello", reported: n => ++call == 1 ? n : 2)));
 
         // A shorter text on the second call is read whole, with no third.
         var calls = new List<(IntPtr, int)>();
@@ -183,12 +187,15 @@ public unsafe class ArenaTests
         Assert.Equal(values, new ReadOnlySpan<double>(fromList, values.Length).ToArray());
     }
 
-    // The odd character is passed as a number: an attribute's string is stored as UTF-8, so a lone surrogate written in one
-    // reaches the test as U+FFFD, which is the point being tested.
+    // The odd character is passed as a number: an attribute's string is stored as UTF-8, so a lone surrogate written in
+    // one reaches the test as U+FFFD, which is the point being tested.
     [Theory]
-    [InlineData("C:\\data\\run", 0xD800, ".ch10", "not valid Unicode")]   // a lone high surrogate, which a Windows file name may hold
-    [InlineData("label", 0xDC00, "", "not valid Unicode")]                 // a lone low one
-    [InlineData("C:\\data\\run.ch10", 0, ".csv", "NUL")]                   // a NUL, which would end the path early
+    // a lone high surrogate, which a Windows file name may hold
+    [InlineData("C:\\data\\run", 0xD800, ".ch10", "not valid Unicode")]
+    // a lone low one
+    [InlineData("label", 0xDC00, "", "not valid Unicode")]
+    // a NUL, which would end the path early
+    [InlineData("C:\\data\\run.ch10", 0, ".csv", "NUL")]
     public void TextUtf8CannotCarryAsItIsIsRefusedRatherThanChanged(string before, int odd, string after, string why)
     {
         string text = before + (char)odd + after;
@@ -201,8 +208,8 @@ public unsafe class ArenaTests
     [Fact]
     public void APathThatCannotBeHandedOverIsRefusedBeforeTheCoreIsAsked()
     {
-        // The core would have been asked for "run?.ch10" (U+FFFD), another file: refused here, as a TmdqException, which is
-        // what the app already reports a recording that will not open with.
+        // The core would have been asked for "run?.ch10" (U+FFFD), another file: refused here, as a TmdqException,
+        // which is what the app already reports a recording that will not open with.
         TmdqException open = Assert.Throws<TmdqException>(() => Ch10File.Open(Env.Prn + "\uD800"));
         Assert.Equal(Status.BadArgument, open.Status);
         Assert.Contains("not valid Unicode", open.Message);
@@ -256,7 +263,8 @@ public unsafe class ArenaTests
         Assert.Equal(Status.BadArgument, first.Status);
 
         int call = 0;
-        TmdqException second = Assert.Throws<TmdqException>(() => Text.Snprintf((buffer, capacity) => ++call == 1 ? 3 : -1));
+        TmdqException second = Assert.Throws<TmdqException>(
+            () => Text.Snprintf((buffer, capacity) => ++call == 1 ? 3 : -1));
         Assert.Equal(Status.BadArgument, second.Status);
     }
 

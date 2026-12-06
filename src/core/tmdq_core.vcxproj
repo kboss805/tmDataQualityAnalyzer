@@ -7,7 +7,8 @@
   eng\build_core_dll.ps1 builds it and then checks the DLL's imports against an allow-list.
 
   Its source list is held to the files on disk by NativeProjectTests (tests/TmDq.Core.Tests): every source in
-  src/core/src, and every ABI source in src/core/abi, must be listed, and the native tests must compile exactly the same list.
+  src/core/src, and every ABI source in src/core/abi, must be listed, and the native tests must compile exactly the
+  same list.
 
   Compiler switches: C++20, /utf-8, /permissive-, warning
   level 4 with warnings as errors (the irig106 headers external, audit A1 and T7), and UNICODE. The vendored irig106

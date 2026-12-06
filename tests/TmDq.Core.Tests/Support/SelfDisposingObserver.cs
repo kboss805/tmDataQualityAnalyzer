@@ -10,7 +10,8 @@ namespace TmDq.Core.Tests;
 /// library refuses a free of from that thread; the run must still be released, and must still report to the end.
 /// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "The event's wait handle is made only if a caller asks for it, and none does: it is collected with the observer.")]
+    Justification = "The event's wait handle is made only if a caller asks for it, and none does: " +
+                    "it is collected with the observer.")]
 internal sealed class SelfDisposingObserver : IRunObserver
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
@@ -21,7 +22,8 @@ internal sealed class SelfDisposingObserver : IRunObserver
     private int _disposals;
     private int _success = -1;
 
-    /// <summary>The run this observer disposes. Assigned once the run has started, so a callback may have to wait for it.</summary>
+    /// <summary>The run this observer disposes. Assigned once the run has started, so a callback may have to wait for
+    /// it.</summary>
     public IDisposable Run
     {
         set

@@ -17,9 +17,10 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Importing a phased array antenna's SNR log (US10.0): told from this application's own export by the file, with no question; the log's
-/// 30 streams shown as 90 series that read H, V and C and not as receivers; and nothing of them ever exported. The format is
-/// the core's (<c>test_phasedarraylog.cpp</c>, <c>PhasedArrayLogTests</c> in the library's tests); these hold what the application does with it.
+/// Importing a phased array antenna's SNR log (US10.0): told from this application's own export by the file, with no
+/// question; the log's 30 streams shown as 90 series that read H, V and C and not as receivers; and nothing of them
+/// ever exported. The format is the core's (<c>test_phasedarraylog.cpp</c>, <c>PhasedArrayLogTests</c> in the
+/// library's tests); these hold what the application does with it.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class PhasedArrayImportTests
@@ -69,11 +70,13 @@ public sealed class PhasedArrayImportTests
         Assert.All(vm.Plot.Series, s => Assert.True(s.IsPhasedArray && s.Metric == MetricType.Snr));
         // Only each stream's combined polarization shows at first (the 30 of the 90): Customize View shows the rest.
         Assert.Equal(30, vm.Plot.Series.Count(s => s.Visible));
-        Assert.All(vm.Plot.Series.Where(s => s.Visible), s => Assert.Equal(PlotColors.CombinedChannelIndex, s.ChannelIndex));
+        Assert.All(vm.Plot.Series.Where(s => s.Visible),
+                   s => Assert.Equal(PlotColors.CombinedChannelIndex, s.ChannelIndex));
         Assert.Equal("av_snr_log", vm.Plot.Title);
         Assert.Equal(("Imported av_snr_log.csv.", LogLevel.Success), (vm.Status, vm.StatusLevel));
         Assert.Contains(Sample, vm.RecentFiles);
-        // 2026-11-13 is day 317, and the first sample is at 19:15:35.513, so the axis reads as the clock does for the application's own time column.
+        // 2026-11-13 is day 317, and the first sample is at 19:15:35.513, so the axis reads as the clock does for the
+        // application's own time column.
         Assert.Equal("317:19:15:35", vm.Plot.FormatTime(0.0));
         Assert.Equal("317:19:16:35", vm.Plot.FormatTime(60.0));
     }
@@ -99,8 +102,10 @@ public sealed class PhasedArrayImportTests
         try
         {
             await vm.ImportCsvAsync(neither);
-            Assert.Equal($"ERROR: '{Path.GetFileName(neither)}' is not a recognized CSV: neither an export of this application (a 'Time (DOY:HH:MM:SS.mmm)' column) " +
-                         "nor an AV Phased Array Antenna log (the header 'Time, Name, Polarity, Stream 1, ...'), with data rows. Nothing was imported.", vm.Status);
+            Assert.Equal($"ERROR: '{Path.GetFileName(neither)}' is not a recognized CSV: neither an export of this " +
+                         "application (a 'Time (DOY:HH:MM:SS.mmm)' column) " +
+                         "nor an AV Phased Array Antenna log (the header 'Time, Name, Polarity, Stream 1, ...'), " +
+                         "with data rows. Nothing was imported.", vm.Status);
             Assert.Equal(LogLevel.Error, vm.StatusLevel);
             Assert.False(vm.Plot.HasData);
             Assert.DoesNotContain(neither, vm.RecentFiles);
@@ -118,7 +123,8 @@ public sealed class PhasedArrayImportTests
         var vm = new MainWindowViewModel();
         string gone = TempFiles.NewPath("gone", ".csv");
         await vm.ImportCsvAsync(gone);
-        Assert.Equal($"ERROR: '{Path.GetFileName(gone)}' could not be read: the file is not there. Nothing was imported.", vm.Status);
+        Assert.Equal($"ERROR: '{Path.GetFileName(gone)}' could not be read: the file is not there. " +
+                     "Nothing was imported.", vm.Status);
         Assert.Equal(LogLevel.Error, vm.StatusLevel);
         Assert.False(vm.Plot.HasData);
 
@@ -153,13 +159,16 @@ public sealed class PhasedArrayImportTests
         Assert.Equal("Stream 1", streams[0].Label);
         Assert.Equal("Stream 30", streams[^1].Label);
         Assert.Equal(new[] { "H", "V", "C" }, streams[0].Channels.Select(c => c.Label));
-        Assert.Equal(new[] { false, false, true }, streams[0].Channels.Select(c => c.IsChecked));   // C alone is shown at first
-        Assert.Null(streams[0].IsChecked);                                                           // so its box is partly set
+        // C alone is shown at first
+        Assert.Equal(new[] { false, false, true }, streams[0].Channels.Select(c => c.IsChecked));
+        // so its box is partly set
+        Assert.Null(streams[0].IsChecked);
 
         // The legend names the series for their stream and polarization, not as a receiver's CH, RCVR and L, R, C.
         Assert.Equal("Stream 1 H", PlotViewModel.LegendLabel(vm.Plot.Series[0]));
         Assert.Equal("Stream 30 C", PlotViewModel.LegendLabel(vm.Plot.Series[^1]));
-        Assert.Equal(new[] { "H", "V", "C", "4" }, Enumerable.Range(0, 4).Select(i => PlotViewModel.ChannelLabel(i, phasedArray: true)));
+        Assert.Equal(new[] { "H", "V", "C", "4" },
+                     Enumerable.Range(0, 4).Select(i => PlotViewModel.ChannelLabel(i, phasedArray: true)));
 
     }
 
@@ -181,22 +190,28 @@ public sealed class PhasedArrayImportTests
 
         customize.Apply();
 
-        // Stream 1's three polarizations are read by the name, trimmed, each keeping its letter: in the legend, the readout and the
-        // Readout menu. The name is kept as a receiver's is, beside the series: every series keeps its own name, the log's.
-        PlotSeries[] first = vm.Plot.Series.Where(s => s.ReceiverIndex == streams[0].Index).OrderBy(s => s.ChannelIndex).ToArray();
+        // Stream 1's three polarizations are read by the name, trimmed, each keeping its letter: in the legend, the
+        // readout and the Readout menu. The name is kept as a receiver's is, beside the series: every series keeps its
+        // own name, the log's.
+        PlotSeries[] first = vm.Plot.Series.Where(s => s.ReceiverIndex == streams[0].Index)
+                                           .OrderBy(s => s.ChannelIndex).ToArray();
         Assert.Equal(new[] { "Pod A H", "Pod A V", "Pod A C" }, first.Select(PlotViewModel.LegendLabel));
         Assert.Equal(new[] { "Pod A H", "Pod A V", "Pod A C" }, first.Select(PlotViewModel.ReadoutName));
         Assert.All(first, s => Assert.Equal("Pod A", s.ReceiverName));
         Assert.Equal(before, vm.Plot.Series.Select(s => s.Name));
         // Every other stream read as it was.
         PlotSeries second = vm.Plot.Series.Single(s => s.ReceiverIndex == streams[1].Index && s.ChannelIndex == 2);
-        Assert.Equal(("Stream 2 C", "Stream 2 C", null), (PlotViewModel.LegendLabel(second), PlotViewModel.ReadoutName(second), second.ReceiverName));
-        Assert.Null(vm.Plot.Series.Single(s => s.ReceiverIndex == streams[2].Index && s.ChannelIndex == 2).ReceiverName);   // given its own name
-        // The legend row of a stream given a name says the log's name for it when the pointer rests on it, as a receiver's row says
-        // its column's.
+        Assert.Equal(("Stream 2 C", "Stream 2 C", null),
+                     (PlotViewModel.LegendLabel(second), PlotViewModel.ReadoutName(second), second.ReceiverName));
+        // given its own name
+        Assert.Null(vm.Plot.Series.Single(s => s.ReceiverIndex == streams[2].Index && s.ChannelIndex == 2)
+                      .ReceiverName);
+        // The legend row of a stream given a name says the log's name for it when the pointer rests on it, as a
+        // receiver's row says its column's.
         LegendEntry row = vm.Plot.LegendEntries().Single(e => e.Id == first[2].Id);
         Assert.Equal(("Pod A C", "Stream 1 C"), (row.Label, row.FullName));
-        // The dialog opened again shows the name given, under the stream's own label; its own name given back takes the name away.
+        // The dialog opened again shows the name given, under the stream's own label; its own name given back takes the
+        // name away.
         var reopened = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
         ReceiverGroup again = reopened.SnrStreams.Single().Receivers.Single(r => r.Index == streams[0].Index);
         Assert.Equal(("Stream 1", "Pod A"), (again.Label, again.Name));
@@ -223,9 +238,11 @@ public sealed class PhasedArrayImportTests
         {
             var vm = new MainWindowViewModel();
             await vm.ImportCsvAsync(path);
-            Assert.Contains(vm.Plot.Series, s => s.Name == "SCU2 Stream 1 H");   // a unit's name leads its series' in such a log
+            // a unit's name leads its series' in such a log
+            Assert.Contains(vm.Plot.Series, s => s.Name == "SCU2 Stream 1 H");
             var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
-            SnrStreamGroup second = customize.SnrStreams.Single(u => u.Label.EndsWith("SCU2", StringComparison.Ordinal));
+            SnrStreamGroup second =
+                customize.SnrStreams.Single(u => u.Label.EndsWith("SCU2", StringComparison.Ordinal));
             ReceiverGroup stream = second.Receivers.Single(r => r.Label == "Stream 1");
             Assert.Equal("Stream 1", stream.Name);
             stream.Name = "Pod B";
@@ -233,13 +250,16 @@ public sealed class PhasedArrayImportTests
             customize.Apply();
 
             Assert.Equal(new[] { "SCU2 Pod B H", "SCU2 Pod B V", "SCU2 Pod B C" },
-                         vm.Plot.Series.Where(s => s.ReceiverName == "Pod B").Select(PlotViewModel.LegendLabel));   // its unit's name still leads
-            PlotSeries other = vm.Plot.Series.Single(s => s.Name == "SCU1 Stream 1 H");   // the other unit's stream 1 keeps its name
+                         // its unit's name still leads
+                         vm.Plot.Series.Where(s => s.ReceiverName == "Pod B").Select(PlotViewModel.LegendLabel));
+            // the other unit's stream 1 keeps its name
+            PlotSeries other = vm.Plot.Series.Single(s => s.Name == "SCU1 Stream 1 H");
             Assert.Equal(("SCU1 Stream 1 H", null), (PlotViewModel.LegendLabel(other), other.ReceiverName));
             // Opened again, the dialog shows the name given in that unit only.
             var again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
             Assert.Equal(new[] { "Stream 1", "Stream 2", "Pod B", "Stream 2" },
-                         again.SnrStreams.OrderBy(u => u.Label, StringComparer.Ordinal).SelectMany(u => u.Receivers.OrderBy(r => r.Index)).Select(r => r.Name));
+                         again.SnrStreams.OrderBy(u => u.Label, StringComparer.Ordinal)
+                              .SelectMany(u => u.Receivers.OrderBy(r => r.Index)).Select(r => r.Name));
         }
         finally
         {
@@ -296,11 +316,13 @@ public sealed class PhasedArrayImportTests
         Assert.True(dialog.Shown.DataAvailable);
     }
 
-    // ---- an antenna's log joins what the plot shows, placed by the clock (US10.0) -------------------------------------
+    // ---- an antenna's log joins what the plot shows, placed by the clock (US10.0) -----------------------------------
 
     private static readonly DateTime Noon = new(2026, 11, 13, 19, 0, 0, DateTimeKind.Utc);
 
-    /// <summary>A log of two streams, one sample a second from <paramref name="start"/>, written to a temp file.</summary>
+    /// <summary>
+    /// A log of two streams, one sample a second from <paramref name="start"/>, written to a temp file.
+    /// </summary>
     private static string WriteLog(string stem, DateTime start, int samples)
     {
         string path = TempFiles.NewPath(stem, ".csv");
@@ -315,7 +337,8 @@ public sealed class PhasedArrayImportTests
         return path;
     }
 
-    private static string WriteOwnExport() => TempFiles.WriteText("ours-export", ".csv", "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n120:00:00:00.000,5\r\n");
+    private static string WriteOwnExport() =>
+        TempFiles.WriteText("ours-export", ".csv", "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n120:00:00:00.000,5\r\n");
 
     /// <summary>A file that is neither layout: a CSV, but no one's this application reads.</summary>
     private static string WriteNeither() => TempFiles.WriteText("neither", ".csv", "Date, Value\r\n2026-11-13, 5\r\n");
@@ -344,13 +367,14 @@ public sealed class PhasedArrayImportTests
             vm.Plot.ReadoutSeriesId = pinned;
             Assert.True(vm.Plot.CanZoomBack);
 
-            // Added inside what is shown: nothing moved, so the way back and the pin are as they were (a run keeps them too).
+            // Added inside what is shown: nothing moved, so the way back and the pin are as they were (a run keeps
+            // them too).
             await vm.ImportCsvAsync(later);
             Assert.True(vm.Plot.CanZoomBack);
             Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
 
-            // Added before it: elapsed zero moved, and the history's views are 30 s too early to go back to, so it goes; the
-            // series the pin names are still there.
+            // Added before it: elapsed zero moved, and the history's views are 30 s too early to go back to, so it
+            // goes; the series the pin names are still there.
             await vm.ImportCsvAsync(earlier);
             Assert.False(vm.Plot.CanZoomBack);
             Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
@@ -408,8 +432,10 @@ public sealed class PhasedArrayImportTests
             await vm.ImportCsvAsync(first);
             await vm.ImportCsvAsync(second);
 
-            Assert.Equal(12, vm.Plot.Series.Count);                    // two streams of three, twice: nothing was cleared
-            Assert.Empty(warnings);                                     // they overlap
+            // two streams of three, twice: nothing was cleared
+            Assert.Equal(12, vm.Plot.Series.Count);
+            // they overlap
+            Assert.Empty(warnings);
             Assert.Equal(Path.GetFileNameWithoutExtension(first), vm.Plot.Title);   // the title stays the first's
             PlotSeries[] ofFirst = vm.Plot.Series.Take(6).ToArray(), ofSecond = vm.Plot.Series.Skip(6).ToArray();
             Assert.Equal(0.0, ofFirst[0].X[0], 6);
@@ -444,10 +470,13 @@ public sealed class PhasedArrayImportTests
 
             Assert.Empty(warnings);
             PlotSeries[] ofFirst = vm.Plot.Series.Take(6).ToArray(), ofSecond = vm.Plot.Series.Skip(6).ToArray();
-            Assert.All(ofFirst.Zip(versions), p => Assert.True(p.First.Version > p.Second));   // their samples moved, so the chart redraws them
-            Assert.Equal(5.0, ofFirst[0].X[0], 6);                      // moved right by the five seconds the other starts before it
+            // their samples moved, so the chart redraws them
+            Assert.All(ofFirst.Zip(versions), p => Assert.True(p.First.Version > p.Second));
+            // moved right by the five seconds the other starts before it
+            Assert.Equal(5.0, ofFirst[0].X[0], 6);
             Assert.Equal(0.0, ofSecond[0].X[0], 6);
-            Assert.Equal("317:18:59:55", vm.Plot.FormatTime(0.0));      // elapsed zero is the earliest sample on the plot
+            // elapsed zero is the earliest sample on the plot
+            Assert.Equal("317:18:59:55", vm.Plot.FormatTime(0.0));
             Assert.Equal("317:19:00:00", vm.Plot.FormatTime(5.0));
         }
         finally
@@ -472,8 +501,8 @@ public sealed class PhasedArrayImportTests
 
             Assert.True(vm.Plot.RemoveSource(vm.Plot.Series[^1].SourceId));
 
-            // Zero is the first sample left, and the clock is the files' own: a clock worked out from the absolute base,
-            // which an imported file's clock never set, read day 1 of 1970.
+            // Zero is the first sample left, and the clock is the files' own: a clock worked out from the absolute
+            // base, which an imported file's clock never set, read day 1 of 1970.
             Assert.Equal(0.0, late.X[0], 9);
             Assert.Equal("317:19:00:00", vm.Plot.FormatTime(0.0));
             Assert.Equal("317:19:00:19", vm.Plot.FormatTime(late.X[^1]));
@@ -500,7 +529,8 @@ public sealed class PhasedArrayImportTests
             await vm.ImportCsvAsync(second);
 
             Assert.Equal(Avalonia.Media.Colors.Teal, shown.Color);
-            Assert.Equal(vm.Plot.Series[1].Color, vm.Plot.Series[7].Color);   // the joined log's own, as the first's were given
+            // the joined log's own, as the first's were given
+            Assert.Equal(vm.Plot.Series[1].Color, vm.Plot.Series[7].Color);
         }
         finally
         {
@@ -522,7 +552,8 @@ public sealed class PhasedArrayImportTests
 
             Assert.Equal(12, vm.Plot.Series.Count);
             // The file that does not overlap is named, as a recording's is.
-            Assert.Equal("The log's recording time ('" + Path.GetFileName(second) + "') does not overlap the data already shown. " +
+            Assert.Equal("The log's recording time ('" + Path.GetFileName(second) +
+                         "') does not overlap the data already shown. " +
                          "They will share one time axis with a large gap between them.", Assert.Single(warnings));
             Assert.Equal(86400.0, vm.Plot.Series[6].X[0], 6);
         }
@@ -548,13 +579,14 @@ public sealed class PhasedArrayImportTests
         Assert.Same(lockSeries, vm.Plot.Series.Single(s => s.Metric == MetricType.FrameSyncLock));
         PlotSeries antenna = vm.Plot.Series[processed];
         Assert.True(antenna.IsPhasedArray);
-        // Wherever the two start, each sample reads the clock time it was taken at, on the one axis: the recording's as it did
-        // before the log came, and the log's as the file wrote it (day 317, 19:15:35).
+        // Wherever the two start, each sample reads the clock time it was taken at, on the one axis: the recording's as
+        // it did before the log came, and the log's as the file wrote it (day 317, 19:15:35).
         Assert.Equal(lockStart, vm.Plot.FormatTime(lockSeries.X[0]));
         Assert.Equal(lockEnd, vm.Plot.FormatTime(lockSeries.X[^1]));
         Assert.Equal("317:19:15:35", vm.Plot.FormatTime(antenna.X[0]));
         Assert.Equal("317:19:56:53", vm.Plot.FormatTime(antenna.X[^1]));
-        Assert.Equal(new[] { "prn_testfile, sample", "av_snr_log" }, vm.Plot.SourceList().Select(x => Path.GetFileNameWithoutExtension(x.Label)));
+        Assert.Equal(new[] { "prn_testfile, sample", "av_snr_log" },
+                     vm.Plot.SourceList().Select(x => Path.GetFileNameWithoutExtension(x.Label)));
     }
 
     [Fact]
@@ -615,12 +647,15 @@ public sealed class PhasedArrayImportTests
             string title = vm.Plot.Title;
             await vm.ImportCsvAsync(ours);
 
-            Assert.Equal(7, vm.Plot.Series.Count);                                  // the log is still there, and the export with it
+            // the log is still there, and the export with it
+            Assert.Equal(7, vm.Plot.Series.Count);
             Assert.Equal(6, vm.Plot.Series.Count(s => s.IsPhasedArray));
             PlotSeries added = Assert.Single(vm.Plot.Series, s => !s.IsPhasedArray);
             Assert.Equal(MetricType.FrameSyncLock, added.Metric);
-            Assert.NotEqual(vm.Plot.Series.First(s => s.IsPhasedArray).SourceId, added.SourceId);   // a recording of its own
-            Assert.Equal(title, vm.Plot.Title);                                     // the title stays, as it does for a log
+            // a recording of its own
+            Assert.NotEqual(vm.Plot.Series.First(s => s.IsPhasedArray).SourceId, added.SourceId);
+            // the title stays, as it does for a log
+            Assert.Equal(title, vm.Plot.Title);
             Assert.Equal(new[] { Path.GetFileNameWithoutExtension(first), Path.GetFileNameWithoutExtension(ours) },
                          vm.Plot.SourceList().Select(s => s.Label));
         }

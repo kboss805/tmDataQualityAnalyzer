@@ -18,7 +18,8 @@ public sealed record StreamSetup
     /// <summary>The bare TMATS channel name (the channel number is not part of it).</summary>
     public required string Label { get; init; }
 
-    /// <summary>The rate TMATS declares, in Mbps; 0 if it declares none. Shown where the data rate is left at 0.</summary>
+    /// <summary>The rate TMATS declares, in Mbps; 0 if it declares none. Shown where the data rate is left at
+    /// 0.</summary>
     public double TmatsDataRateMbps { get; init; }
 
     /// <summary>The row's Process box.</summary>
@@ -71,7 +72,8 @@ public sealed record StreamSetup
     /// <summary>The receiver-parameters file the word map comes from; empty means the shipped default.</summary>
     public string ReceiverParamsToml { get; init; } = string.Empty;
 
-    // --- the calibration Apply Calibration gave (Extract Calibration, plan step 4.6) and what it was extracted from ---
+    // --- the calibration Apply Calibration gave (Extract Calibration, plan step 4.6) and what it was extracted
+    // from ---
 
     public IReadOnlyList<CalibrationProfile> Calibration { get; init; } = Array.Empty<CalibrationProfile>();
 

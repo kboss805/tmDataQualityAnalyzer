@@ -13,8 +13,8 @@
     {
       "id": "I2",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
-      "old": "c.SourceId), phasedArray, c.X, c.Y,",
-      "new": "c.SourceId), false, c.X, c.Y,",
+      "old": "c.SourceId),\n                                         phasedArray, c.X, c.Y,",
+      "new": "c.SourceId),\n                                         false, c.X, c.Y,",
       "expect": "caught",
       "note": "an imported antenna log is not marked as one"
     },
@@ -45,10 +45,10 @@
     {
       "id": "I6",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "phasedArray ? string.Create(CultureInfo.InvariantCulture, $\"Stream {index}\") : PlotViewModel.ReceiverLabel(index);",
-      "new": "PlotViewModel.ReceiverLabel(index);",
+      "old": "phasedArray\n            ? string.Create(CultureInfo.InvariantCulture, $\"Stream {index}\")\n            : PlotViewModel.ReceiverLabel(index);",
+      "new": "!phasedArray\n            ? string.Create(CultureInfo.InvariantCulture, $\"Stream {index}\")\n            : PlotViewModel.ReceiverLabel(index);",
       "expect": "caught",
-      "note": "an antenna's streams read as receivers"
+      "note": "an antenna's streams read as receivers (the labels swapped: deleting the branch left CultureInfo's using unused, IDE0005)"
     },
     {
       "id": "I7",
@@ -309,7 +309,7 @@
     {
       "id": "R25",
       "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
-      "old": "s.Name, s.Color, s.ReceiverName))",
+      "old": "s.Name, s.Color,\n                                                  s.ReceiverName))",
       "new": "s.Name, s.Color))",
       "args": [
         "-class",
@@ -321,8 +321,8 @@
     {
       "id": "R26",
       "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
-      "old": "                if (look.ReceiverName is { } receiver) plot.RenameReceiver(sourceId, s.StreamOrder, s.ReceiverIndex, receiver);",
-      "new": "                if (look.ReceiverName is { } receiver) _ = receiver;",
+      "old": "if (look.ReceiverName is { } receiver)\n                    plot.RenameReceiver(sourceId, s.StreamOrder, s.ReceiverIndex, receiver);",
+      "new": "if (look.ReceiverName is { } receiver)\n                    _ = receiver;",
       "args": [
         "-class",
         "TmDq.App.Tests.TemplateTests"
@@ -369,7 +369,7 @@
     {
       "id": "R30",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "\"The log's recording time ('\" + fileName + \"') does not overlap",
+      "old": "\"The log's recording time ('\" + fileName +\n                                      \"') does not overlap",
       "new": "\"The log's recording time ('\" + \"') does not overlap",
       "args": [
         "-class",
@@ -429,7 +429,7 @@
     {
       "id": "R35",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        if (s.IsPhasedArray && s.ReceiverName is { } given && SplitAntennaName(s) is { } parts) return parts.Lead + given + parts.Polarization;\n",
+      "old": "if (s.IsPhasedArray && s.ReceiverName is { } given && SplitAntennaName(s) is { } parts)\n            return parts.Lead + given + parts.Polarization;",
       "new": "",
       "expect": "caught",
       "note": "the legend and the readout ignore the name an antenna's stream was given"
@@ -445,8 +445,8 @@
     {
       "id": "R37",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "=> s.ReceiverName ?? (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);",
-      "new": "=> (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);",
+      "old": "=>\n        s.ReceiverName ?? (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);",
+      "new": "=>\n        (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);",
       "expect": "caught",
       "note": "Customize View opened again shows an antenna stream's log name, not the name it was given"
     },

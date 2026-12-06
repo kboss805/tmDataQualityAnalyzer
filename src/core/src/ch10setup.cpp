@@ -29,7 +29,8 @@ const char* describe(Failure failure)
     case Failure::NotTmats:    return "Failed to find TMATS message.";
     case Failure::Memory:      return "Memory allocation failed.";
     case Failure::ReadTmats:   return "Failed to read TMATS data.";
-    case Failure::TmatsLength: return "The TMATS packet's data length does not fit the packet: the recording is corrupt.";
+    case Failure::TmatsLength:
+        return "The TMATS packet's data length does not fit the packet: the recording is corrupt.";
     case Failure::DecodeTmats: return "Failed to decode TMATS.";
     }
     return "";
@@ -61,7 +62,8 @@ PacketRead readPacketData(int handle, const SuI106Ch10Header& header, std::uint3
         return PacketRead::Memory;
     }
     // irig106 reads bodyLength() bytes into the buffer (which is at least the packet length) and never compares the
-    // data length with it; whatever reads the data afterwards trusts the data length. So it must lie inside what is read.
+    // data length with it; whatever reads the data afterwards trusts the data length. So it must lie inside what is
+    // read.
     if (header.ulPacketLen < headerLength(header) || header.ulDataLen > bodyLength(header) ||
         header.ulDataLen < min_data_length)
     {

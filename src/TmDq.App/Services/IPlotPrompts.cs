@@ -6,8 +6,9 @@ using TmDq.App.ViewModels.Plot;
 namespace TmDq.App.Services;
 
 /// <summary>
-/// The questions the plot's menu and Customize View ask (plan step 4.4): an interface so the commands behind them can be
-/// tested without a window. Each returns null when the user cancels. The windows are <c>WindowPlotPrompts</c>.
+/// The questions the plot's menu and Customize View ask (plan step 4.4): an interface so the commands behind them can
+/// be tested without a window. Each returns null when the user cancels. The windows are
+/// <c>WindowPlotPrompts</c>.
 /// </summary>
 public interface IPlotPrompts
 {

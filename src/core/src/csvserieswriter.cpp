@@ -31,13 +31,13 @@ struct Cell
 /// The slowest sample period the export snaps a column to; a column slower than this is written to the millisecond.
 constexpr std::int64_t kLongestPeriodMs = 100'000;
 
-/// How far from exactly halfway between two slots, as a share of a period, a time still counts as halfway, and goes the
-/// way halfway goes (up, away from zero). A column's times are made by adding its period over and over, so a time that is
-/// exactly halfway in the recording is halfway only to within the noise of those sums (about 1e-8 of a millisecond a sample,
-/// more over a long run): without this, such a column's samples fell to either side of the halfway point by chance, two
-/// to one slot and none to the next, and the second of the two won. A time less than this from halfway is rounded as
-/// halfway is; the width is far above the noise and far below any difference between two real times (a millisecond is
-/// 0.01 of a 100 ms period).
+/// How far from exactly halfway between two slots, as a share of a period, a time still counts as halfway, and goes
+/// the way halfway goes (up, away from zero). A column's times are made by adding its period over and over, so a time
+/// that is exactly halfway in the recording is halfway only to within the noise of those sums (about 1e-8 of a
+/// millisecond a sample, more over a long run): without this, such a column's samples fell to either side of the
+/// halfway point by chance, two to one slot and none to the next, and the second of the two won. A time less than this
+/// from halfway is rounded as halfway is; the width is far above the noise and far below any difference between two
+/// real times (a millisecond is 0.01 of a 100 ms period).
 constexpr double kTieTolerance = 1e-4;
 
 /// A column's sample period in whole milliseconds: the median gap between its successive distinct times, snapped to
@@ -76,7 +76,8 @@ std::int64_t samplePeriodMs(std::span<const double> xs)
     const auto middle = gaps.begin() + static_cast<std::ptrdiff_t>(gaps.size() / 2);
     std::nth_element(gaps.begin(), middle, gaps.end());
     const double median = *middle;
-    const auto steady = std::count_if(gaps.begin(), gaps.end(), [median](double g) { return g >= 0.5 * median && g <= 1.5 * median; });
+    const auto steady = std::count_if(gaps.begin(), gaps.end(),
+                                      [median](double g) { return g >= 0.5 * median && g <= 1.5 * median; });
     if (static_cast<std::size_t>(steady) * 3 < gaps.size() * 2)
     {
         return 1;
@@ -123,7 +124,8 @@ std::int64_t onGrid(double timeMs, std::int64_t periodMs)
 
 } // namespace
 
-bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const CsvColumn> columns, const CsvTimeBase& base)
+bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const CsvColumn> columns,
+                            const CsvTimeBase& base)
 {
     if (columns.empty())
     {

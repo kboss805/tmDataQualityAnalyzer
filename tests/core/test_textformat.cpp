@@ -223,7 +223,8 @@ std::string withPoint(int64_t scaled, int decimals)
 /// representable step below / at / above n/64 (only meaningful where n/64 is itself a tie).
 std::string exactFixed(int n, int decimals, int nudge = 0)
 {
-    const int64_t magnitude = (n < 0 ? -static_cast<int64_t>(n) : n) * powerOfTen(decimals);   // |n|/64 in units of 10^-d, times 64
+    // |n|/64 in units of 10^-d, times 64
+    const int64_t magnitude = (n < 0 ? -static_cast<int64_t>(n) : n) * powerOfTen(decimals);
     int64_t quotient = magnitude / 64;
     const int64_t twice_remainder = (magnitude % 64) * 2;
     if (nudge < 0)
@@ -305,7 +306,8 @@ TEST_CASE("textformat: every binary fraction agrees with exact arithmetic at eve
             const std::string expected = exactFixed(n, d);
             if (ours(v, d) != expected)
             {
-                FAIL_CHECK("n/64 with n=" << n << ", " << d << " decimals: expected " << expected << ", got " << ours(v, d));
+                FAIL_CHECK("n/64 with n=" << n << ", " << d << " decimals: expected " << expected << ", got "
+                                          << ours(v, d));
             }
             if (isTie(n, d)) { ties++; }
         }
@@ -331,11 +333,13 @@ TEST_CASE("textformat: one step either side of a tie goes the way the value lies
             const std::string down = exactFixed(n, d, -1);
             if (ours(away, d) != up)
             {
-                FAIL_CHECK("just above " << v << " at " << d << " decimals: expected " << up << ", got " << ours(away, d));
+                FAIL_CHECK("just above " << v << " at " << d << " decimals: expected " << up << ", got "
+                                         << ours(away, d));
             }
             if (ours(towards, d) != down)
             {
-                FAIL_CHECK("just below " << v << " at " << d << " decimals: expected " << down << ", got " << ours(towards, d));
+                FAIL_CHECK("just below " << v << " at " << d << " decimals: expected " << down << ", got "
+                                         << ours(towards, d));
             }
             checked++;
         }
@@ -428,8 +432,8 @@ TEST_CASE("textformat: isExactTie sees only real ties")
 
 namespace {
 
-/// isExactTie as it was until v3.5.1, the oracle the exact test is held to: a double's decimal expansion is at most 1074
-/// places, so printed to 1100 it is exact, and a tie is a 5 in the next place followed by nothing but zeros.
+/// isExactTie as it was until v3.5.1, the oracle the exact test is held to: a double's decimal expansion is at most
+/// 1074 places, so printed to 1100 it is exact, and a tie is a 5 in the next place followed by nothing but zeros.
 bool printedTie(double magnitude, int decimals)
 {
     const std::string next_place = std::format("{:.{}f}", magnitude, decimals + 1);
@@ -447,9 +451,9 @@ bool printedTie(double magnitude, int decimals)
 
 TEST_CASE("textformat: the exact tie test answers as printing the value to 1100 places did")
 {
-    // The binary test replaced the 1100-place print (about 60 % of a large CSV export). Held to it over the ties themselves
-    // (odd multiples of 2^-(d+1), every precision the code uses and more), one step either side of each, arbitrary values
-    // of every magnitude, subnormals, the largest doubles, and what is not a tie at all.
+    // The binary test replaced the 1100-place print (about 60 % of a large CSV export). Held to it over the ties
+    // themselves (odd multiples of 2^-(d+1), every precision the code uses and more), one step either side of each,
+    // arbitrary values of every magnitude, subnormals, the largest doubles, and what is not a tie at all.
     using textformat::isExactTie;
     int ties = 0, checked = 0;
     auto both = [&](double v, int d) {

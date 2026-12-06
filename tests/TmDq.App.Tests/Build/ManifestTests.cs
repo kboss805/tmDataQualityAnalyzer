@@ -74,10 +74,12 @@ public sealed class ManifestTests
         string csproj = File.ReadAllText(Repo.File(Path.Combine("src", "TmDq.App", "TmDq.App.csproj")));
         foreach ((string after, string host) in new[] { ("_CreateAppHost", "AppHostIntermediatePath"),
                                                        ("_CreateSingleFileHost", "SingleFileHostIntermediatePath"),
-                                                       ("_CreateAppHostForPublish", "AppHostForPublishIntermediatePath") })
+                                                       ("_CreateAppHostForPublish", "AppHostForPublishIntermediatePath")
+                                                     })
         {
             Assert.Matches($"<Target (?=[^>]*DependsOnTargets=\"TmDqFindMt\")[^>]*AfterTargets=\"{after}\"[^>]*>\\s*" +
-                           $"<Exec Command=\"&quot;\\$\\(TmDqMt\\)&quot; -nologo -manifest [^\"]*app\\.manifest[^\"]*-outputresource:&quot;\\$\\({host}\\);#1&quot;\"", csproj);
+                           $"<Exec Command=\"&quot;\\$\\(TmDqMt\\)&quot; -nologo -manifest [^\"]*app\\.manifest[^\"]*" +
+                           $"-outputresource:&quot;\\$\\({host}\\);#1&quot;\"", csproj);
         }
     }
 

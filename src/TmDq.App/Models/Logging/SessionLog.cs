@@ -53,7 +53,8 @@ public sealed class SessionLog
     public void Add(string message) => Add(message, Classify(message));
 
     public void Add(string message, LogLevel level) =>
-        Entries.Add(new LogEntry(_clock.GetLocalNow().ToString("HH:mm:ss", CultureInfo.InvariantCulture), message, level));
+        Entries.Add(new LogEntry(_clock.GetLocalNow().ToString("HH:mm:ss", CultureInfo.InvariantCulture), message,
+                                 level));
 
     public void Error(string message) => Add(message, LogLevel.Error);
 
@@ -76,7 +77,8 @@ public sealed class SessionLog
             File.WriteAllText(path, text, new UTF8Encoding(false));
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
+                                      or NotSupportedException)
         {
             return false;
         }

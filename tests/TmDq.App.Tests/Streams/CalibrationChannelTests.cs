@@ -16,11 +16,11 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Extract Calibration lets the operator choose the channels of the calibration recording: its step cals can be recorded
-/// on another channel than the stream's (a calibration file is usually a different recording), and its time channel can
-/// differ too. The dialog lists the recording's channels once it is chosen, starts on the stream's own where the
-/// recording has them, and extracts again on a change. The lists come from a stand-in for the core and the extraction
-/// is a runner that only records what it was asked, except where the real core is wanted.
+/// Extract Calibration lets the operator choose the channels of the calibration recording: its step cals can be
+/// recorded on another channel than the stream's (a calibration file is usually a different recording), and its time
+/// channel can differ too. The dialog lists the recording's channels once it is chosen, starts on the stream's own
+/// where the recording has them, and extracts again on a change. The lists come from a stand-in for the core and the
+/// extraction is a runner that only records what it was asked, except where the real core is wanted.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class CalibrationChannelTests
@@ -39,7 +39,8 @@ public sealed class CalibrationChannelTests
             pcm.Select(id => new ChannelInfo(id, "PCM " + id, 800000)).ToList(),
             defaultTime);
 
-    /// <summary>A runner that notes the request and refuses it, so nothing is extracted but every request is seen.</summary>
+    /// <summary>A runner that notes the request and refuses it, so nothing is extracted but every request is seen.
+    /// </summary>
     private sealed class RecordingRunner : ICalibrationRunner
     {
         public readonly List<CalibrationRequest> Requests = new();
@@ -51,7 +52,8 @@ public sealed class CalibrationChannelTests
         }
     }
 
-    private static ExtractCalibrationViewModel Dialog(CalibrationBase calibrationBase, RecordingChannels channels, RecordingRunner runner) =>
+    private static ExtractCalibrationViewModel Dialog(CalibrationBase calibrationBase, RecordingChannels channels,
+                                                      RecordingRunner runner) =>
         new(calibrationBase, Repo.Root, null) { Runner = runner, ReadChannels = _ => channels };
 
     [Fact]
@@ -82,8 +84,12 @@ public sealed class CalibrationChannelTests
 
         await vm.LoadCalibrationAsync("calibration.ch10");
 
-        Assert.Equal((0, 1), (vm.CalPcmIndex, vm.CalTimeIndex));   // 40 is the first PCM; 3 is the recording's default time
-        Assert.Equal("The recording has no channel 5: channel 40 is selected. The recording has no time channel 9: time channel 3 is selected.", vm.ChannelNote);
+        // 40 is the first PCM; 3 is the recording's default time
+        Assert.Equal((0, 1), (vm.CalPcmIndex, vm.CalTimeIndex));
+        Assert.Equal(
+            "The recording has no channel 5: channel 40 is selected. " +
+            "The recording has no time channel 9: time channel 3 is selected.",
+            vm.ChannelNote);
         CalibrationRequest request = Assert.Single(runner.Requests);
         Assert.Equal((40, 3), (request.PcmChannelId, request.TimeChannelId));
     }
@@ -91,7 +97,8 @@ public sealed class CalibrationChannelTests
     [Fact]
     public async Task OnlyTheChannelTheRecordingLacksIsSaidSo()
     {
-        var timeOnly = Dialog(StepCalBase(time: 9, pcm: 26), Channels(2, new[] { 2, 3 }, 26, 27), new RecordingRunner());
+        var timeOnly = Dialog(StepCalBase(time: 9, pcm: 26), Channels(2, new[] { 2, 3 }, 26, 27),
+                              new RecordingRunner());
         await timeOnly.LoadCalibrationAsync("calibration.ch10");
         Assert.Equal("The recording has no time channel 9: time channel 2 is selected.", timeOnly.ChannelNote);
 
@@ -191,7 +198,8 @@ public sealed class CalibrationChannelTests
 
         await vm.LoadCalibrationAsync("empty.ch10");
 
-        Assert.Equal((CalibrationStatusKind.Fail, "✗ empty.ch10 has no PCM channel to process."), (vm.CalKind, vm.CalStatus));
+        Assert.Equal((CalibrationStatusKind.Fail, "✗ empty.ch10 has no PCM channel to process."),
+                     (vm.CalKind, vm.CalStatus));
         Assert.False(vm.HasCalChannels);   // the last recording's lists do not stay for a file that gave none
         Assert.Empty(vm.CalPcmItems);
         Assert.False(vm.CanAccept);
@@ -214,10 +222,11 @@ public sealed class CalibrationChannelTests
         Assert.True(vm.CanAccept);
     }
 
-    // ---- one extraction at a time, the latest asked for -------------------------------------------------------------------
+    // ---- one extraction at a time, the latest asked for -------------------------------------------------------------
 
-    /// <summary>A run that goes on until it is canceled or let finish, then cannot hand its result back (so the status says
-    /// which run's result was shown): it notes each start, each cancel and each result asked for, and how many ran at once.</summary>
+    /// <summary>A run that goes on until it is canceled or let finish, then cannot hand its result back (so the
+    /// status says which run's result was shown): it notes each start, each cancel and each result asked for, and how
+    /// many ran at once.</summary>
     private sealed class HeldRunner : ICalibrationRunner
     {
         public readonly List<Held> Runs = new();
@@ -293,7 +302,8 @@ public sealed class CalibrationChannelTests
 
         Assert.True(runner.Runs[0].Canceled);
         await load;
-        await runner.Started.Task;   // the run next started, once the first had stopped: the latest asked for, not the one between
+        // the run next started, once the first had stopped: the latest asked for, not the one between
+        await runner.Started.Task;
         Assert.Equal(2, runner.Runs.Count);
         Assert.Equal((27, 2), (runner.Runs[1].Request.PcmChannelId, runner.Runs[1].Request.TimeChannelId));
         runner.Runs[1].Finish();
@@ -303,7 +313,8 @@ public sealed class CalibrationChannelTests
         Assert.False(runner.Runs[0].ResultAsked);   // the canceled run's result was never read, nor shown
         Assert.Equal((CalibrationStatusKind.Fail, "✗ the result of run 1"), (vm.CalKind, vm.CalStatus));
         Assert.Equal(1, runner.MostAtOnce);          // the second started once the first had stopped
-        Assert.Equal((2, 1, 0), (progress.Shown, progress.MostOpen, progress.Open));   // one progress dialog at a time, each closed
+        // one progress dialog at a time, each closed
+        Assert.Equal((2, 1, 0), (progress.Shown, progress.MostOpen, progress.Open));
     }
 
     [AvaloniaFact]
@@ -372,7 +383,9 @@ public sealed class CalibrationChannelTests
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null)
         {
             Runner = runner,
-            ReadChannels = path => path == "empty.ch10" ? throw new RecordingException("empty.ch10 has no PCM channel to process.") : good,
+            ReadChannels = path => path == "empty.ch10"
+                ? throw new RecordingException("empty.ch10 has no PCM channel to process.")
+                : good,
             ClipSettle = token =>
             {
                 token.Register(() => wait.TrySetCanceled(token));
@@ -386,7 +399,8 @@ public sealed class CalibrationChannelTests
 
         Assert.True(wait.Task.IsCanceled);
         Assert.Single(runner.Requests);
-        Assert.Equal((CalibrationStatusKind.Fail, "✗ empty.ch10 has no PCM channel to process."), (vm.CalKind, vm.CalStatus));
+        Assert.Equal((CalibrationStatusKind.Fail, "✗ empty.ch10 has no PCM channel to process."),
+                     (vm.CalKind, vm.CalStatus));
     }
 
     /// <summary>A runner that fails in a way no one planned for.</summary>
@@ -404,8 +418,10 @@ public sealed class CalibrationChannelTests
             Runner = new BrokenRunner(), ReadChannels = _ => Channels(1, new[] { 1 }, 26, 27),
         };
 
-        await vm.LoadCalibrationAsync("calibration.ch10");   // nothing thrown out of it, nor out of an extraction no one awaits
-        Assert.Equal((CalibrationStatusKind.Fail, "✗ The calibration could not be extracted: something unforeseen"), (vm.CalKind, vm.CalStatus));
+        // nothing thrown out of it, nor out of an extraction no one awaits
+        await vm.LoadCalibrationAsync("calibration.ch10");
+        Assert.Equal((CalibrationStatusKind.Fail, "✗ The calibration could not be extracted: something unforeseen"),
+                     (vm.CalKind, vm.CalStatus));
 
         vm.CalPcmIndex = 1;
         await vm.Extraction!;
@@ -421,7 +437,8 @@ public sealed class CalibrationChannelTests
         var window = new ExtractCalibrationWindow { DataContext = vm };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        ComboBox pcm = window.FindControl<ComboBox>("CalPcmChannel")!, time = window.FindControl<ComboBox>("CalTimeChannel")!;
+        ComboBox pcm = window.FindControl<ComboBox>("CalPcmChannel")!,
+                 time = window.FindControl<ComboBox>("CalTimeChannel")!;
         Assert.False(pcm.IsEffectivelyVisible);   // its row is hidden with the recording unchosen
         Assert.False(time.IsEffectivelyVisible);
         Assert.Equal(string.Empty, window.FindControl<TextBlock>("ChannelNote")!.Text ?? string.Empty);

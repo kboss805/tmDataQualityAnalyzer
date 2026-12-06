@@ -14,8 +14,8 @@ namespace TmDq.App.Models.Processing;
 /// which the plot builds its series from and a reader of the samples reads in place.</summary>
 public sealed record StreamSummary(int JobIndex, string Label, int SampleCount, int ChannelCount);
 
-/// <summary>What a run produced: a summary of every stream that completed, in table order, the core's own result of each
-/// (the same order), and every error reported. Disposing it releases the core's results.</summary>
+/// <summary>What a run produced: a summary of every stream that completed, in table order, the core's own result of
+/// each (the same order), and every error reported. Disposing it releases the core's results.</summary>
 public sealed record RunOutcome(IReadOnlyList<StreamSummary> Streams, IReadOnlyList<StreamResult> Results,
                                 IReadOnlyList<string> Errors) : IDisposable
 {
@@ -48,7 +48,8 @@ public sealed class NothingProcessedException : RecordingException
 public static class StreamsRun
 {
     /// <summary>Opens <paramref name="path"/> and reads its channels on a worker thread.</summary>
-    /// <exception cref="RecordingException">The file is not a recording the core can read, or has no PCM channel.</exception>
+    /// <exception cref="RecordingException">The file is not a recording the core can read, or has no PCM
+    /// channel.</exception>
     public static Task<Ch10File> OpenAsync(string path) => Task.Run(() => Open(path));
 
     public static Ch10File Open(string path)
@@ -69,8 +70,8 @@ public static class StreamsRun
     }
 
     /// <summary>The size of the recording at <paramref name="path"/>, in bytes, for the log.</summary>
-    /// <exception cref="RecordingException">The file cannot be read now (gone, or locked, since it was opened): the recording is
-    /// what failed, not the processing core.</exception>
+    /// <exception cref="RecordingException">The file cannot be read now (gone, or locked, since it was opened): the
+    /// recording is what failed, not the processing core.</exception>
     public static long FileSize(string path)
     {
         try
@@ -153,8 +154,10 @@ public static class StreamsRun
             "  Time range: all",
         };
         foreach (StreamConfig s in request.Streams)
-            lines.Add($"  {LabelOf(s)}: {PeriodMilliseconds(s.SamplePeriod).ToString(CultureInfo.InvariantCulture)} ms period");
-        lines.Add($"--- Processing {request.Streams.Count.ToString(CultureInfo.InvariantCulture)} stream(s) concurrently ---");
+            lines.Add($"  {LabelOf(s)}: " +
+                      $"{PeriodMilliseconds(s.SamplePeriod).ToString(CultureInfo.InvariantCulture)} ms period");
+        lines.Add($"--- Processing {request.Streams.Count.ToString(CultureInfo.InvariantCulture)} " +
+                  "stream(s) concurrently ---");
         return lines;
     }
 
@@ -205,8 +208,8 @@ public static class StreamsRun
 
         public void OnStreamCompleted(StreamResult result)
         {
-            // Nothing of the arrays is copied: the result keeps them in native memory for the plot, and what is said of the
-            // stream here is a line and a count.
+            // Nothing of the arrays is copied: the result keeps them in native memory for the plot, and what is said
+            // of the stream here is a line and a count.
             var summary = new StreamSummary(result.JobIndex, result.Label, result.SampleCount, result.ChannelCount);
             lock (Results) Results.Add((summary, result));
             Log.Line(Completed(summary));

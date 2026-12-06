@@ -7,12 +7,13 @@ using Xunit;
 namespace TmDq.Core.Tests;
 
 /// <summary>
-/// eng\mutants_reanchor.ps1: a kept mutant whose text was re-indented is re-anchored, its edit carried onto the text as the
-/// file has it now, and every other mutant that matches nothing (or more than once) is named and left, never guessed at.
-/// Each case runs the real script on a tree of its own (a source file and a list under eng\mutants), as a person runs it.
-/// The cases come from the repository's history: #316 re-anchored 28 mutants by hand after a re-indent, and the script makes
-/// the same 21 of them that were re-indents, byte for byte; #437's fold left 21 whose mutated text was rewritten, and a search
-/// for the closest text put one of them on a line of the same shape in another method, which is why it does no such search.
+/// eng\mutants_reanchor.ps1: a kept mutant whose text was re-indented is re-anchored, its edit carried onto the text
+/// as the file has it now, and every other mutant that matches nothing (or more than once) is named and left, never
+/// guessed at. Each case runs the real script on a tree of its own (a source file and a list under eng\mutants), as a
+/// person runs it. The cases come from the repository's history: #316 re-anchored 28 mutants by hand after a
+/// re-indent, and the script makes the same 21 of them that were re-indents, byte for byte; #437's fold left 21 whose
+/// mutated text was rewritten, and a search for the closest text put one of them on a line of the same shape in
+/// another method, which is why it does no such search.
 /// </summary>
 public sealed class MutantReanchorTests : IDisposable
 {
@@ -30,7 +31,8 @@ public sealed class MutantReanchorTests : IDisposable
 
     private string ListPath => Path.Combine(_root, "eng", "mutants", "x.json");
 
-    /// <summary>A list of one or more mutants of src/a.cs, as the kept lists write them: CRLF, two-space indents, \n escapes.</summary>
+    /// <summary>A list of one or more mutants of src/a.cs, as the kept lists write them: CRLF, two-space indents, \n
+    /// escapes.</summary>
     private static string List(params (string Id, string Old, string New)[] mutants)
     {
         var text = new StringBuilder("{\r\n  \"suite\": \"app\",\r\n  \"mutants\": [\r\n");
@@ -59,7 +61,11 @@ public sealed class MutantReanchorTests : IDisposable
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (string a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", RepoPaths.File(Path.Combine("eng", "mutants_reanchor.ps1")), "-Root", _root })
+        foreach (string a in new[]
+                 {
+                     "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                     RepoPaths.File(Path.Combine("eng", "mutants_reanchor.ps1")), "-Root", _root
+                 })
             start.ArgumentList.Add(a);
         foreach (string a in arguments) start.ArgumentList.Add(a);
         using Process process = Process.Start(start)!;
@@ -72,9 +78,12 @@ public sealed class MutantReanchorTests : IDisposable
     [Fact]
     public void AReIndentedMutantIsReAnchoredAndOnlyItsOldAndNewChangeInTheList()
     {
-        // Moved out a level (moved in, the old text would still be inside the new line, and the mutant still in place). The
-        // quotes in the code are escaped in the list, and the script must read past them and write them back escaped.
-        File.WriteAllText(Source, "class A\r\n{\r\n    void F()\r\n    {\r\n    if (ready) Go(\"now\");\r\n    }\r\n}\r\n");
+        // Moved out a level (moved in, the old text would still be inside the new line, and the mutant still in
+        // place). The quotes in the code are escaped in the list, and the script must read past them and write them
+        // back escaped.
+        File.WriteAllText(Source,
+                          "class A\r\n{\r\n    void F()\r\n    {\r\n" +
+                          "    if (ready) Go(\"now\");\r\n    }\r\n}\r\n");
         string before = List(("K1", "        if (ready) Go(\"now\");", "        if (!ready) Go(\"now\");"));
         File.WriteAllText(ListPath, before);
 
@@ -82,8 +91,9 @@ public sealed class MutantReanchorTests : IDisposable
 
         Assert.True(exit == 0, output);
         Assert.Contains("K1: re-indented", output);
-        string expected = before.Replace(Quoted("        if (ready) Go(\"now\");"), Quoted("    if (ready) Go(\"now\");"))
-                                .Replace(Quoted("        if (!ready) Go(\"now\");"), Quoted("    if (!ready) Go(\"now\");"));
+        string expected = before
+            .Replace(Quoted("        if (ready) Go(\"now\");"), Quoted("    if (ready) Go(\"now\");"))
+            .Replace(Quoted("        if (!ready) Go(\"now\");"), Quoted("    if (!ready) Go(\"now\");"));
         Assert.NotEqual(before, expected);
         // Every other byte as it was: the CRLF line endings, the indents, the note's < > and & (not escaped as <).
         Assert.Equal(expected, File.ReadAllText(ListPath));
@@ -107,9 +117,11 @@ public sealed class MutantReanchorTests : IDisposable
     [Fact]
     public void LinesAMutantAddsMoveWithTheReIndent()
     {
-        // #316's M3: a mutant that swaps two lines. Both lines moved four spaces in, so the swapped ones are written four in too.
+        // #316's M3: a mutant that swaps two lines. Both lines moved four spaces in, so the swapped ones are written
+        // four in too.
         File.WriteAllText(Source, "void F()\n{\n            First();\n            Second();\n}\n");
-        File.WriteAllText(ListPath, List(("M3", "        First();\n        Second();", "        Second();\n        First();")));
+        File.WriteAllText(ListPath,
+                          List(("M3", "        First();\n        Second();", "        Second();\n        First();")));
 
         (int exit, string output) = Run("-Apply");
 
@@ -122,9 +134,11 @@ public sealed class MutantReanchorTests : IDisposable
     [Fact]
     public void ARewrittenMutantIsLeftEvenBesideALineOfTheSameShape()
     {
-        // The guess this script refuses to make: Paint(added) in another method is all but the line the mutant named, which
-        // now reads RecolorAll(); a mutant moved onto it would test other code than it says and still be caught.
-        File.WriteAllText(Source, "void Add()\n{\n    Paint(added, colors);\n    Commit();\n}\nvoid Recolor()\n{\n    RecolorAll();\n}\n");
+        // The guess this script refuses to make: Paint(added) in another method is all but the line the mutant named,
+        // which now reads RecolorAll(); a mutant moved onto it would test other code than it says and still be caught.
+        File.WriteAllText(Source,
+                          "void Add()\n{\n    Paint(added, colors);\n    Commit();\n}\n" +
+                          "void Recolor()\n{\n    RecolorAll();\n}\n");
         string before = List(("RF3", "    Paint(series, colors);\n    Commit();", "    Paint(series, colors);"));
         File.WriteAllText(ListPath, before);
 
@@ -181,8 +195,8 @@ public sealed class MutantReanchorTests : IDisposable
     [Fact]
     public void AMutantThatOnlyChangedTheSpacingIsLeftAsChangingNothing()
     {
-        // Its edit was the indent the file has now: carried onto the text found it would be that text, a mutant that mutates
-        // nothing, which eng\mutate.ps1 reports as survived.
+        // Its edit was the indent the file has now: carried onto the text found it would be that text, a mutant that
+        // mutates nothing, which eng\mutate.ps1 reports as survived.
         File.WriteAllText(Source, "void F()\n{\n  Go();\n}\n");
         string before = List(("S1", "    Go();", "  Go();"));
         File.WriteAllText(ListPath, before);
@@ -242,8 +256,9 @@ public sealed class MutantReanchorTests : IDisposable
     [Fact]
     public void TheRepositorysOwnListsAllMatch()
     {
-        // The script on this repository's lists, as a release would run it: RepoFilesTests already holds every anchor, so
-        // this says the script reads the real lists' shapes (CRLF, escapes, every key order) and finds nothing to do.
+        // The script on this repository's lists, as a release would run it: RepoFilesTests already holds every anchor,
+        // so this says the script reads the real lists' shapes (CRLF, escapes, every key order) and finds nothing to
+        // do.
         var start = new ProcessStartInfo("powershell")
         {
             RedirectStandardOutput = true,
@@ -251,12 +266,17 @@ public sealed class MutantReanchorTests : IDisposable
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (string a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", RepoPaths.File(Path.Combine("eng", "mutants_reanchor.ps1")) })
+        foreach (string a in new[]
+                 {
+                     "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                     RepoPaths.File(Path.Combine("eng", "mutants_reanchor.ps1"))
+                 })
             start.ArgumentList.Add(a);
         using Process process = Process.Start(start)!;
         string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
         Assert.True(process.WaitForExit(300_000), "the re-anchor script did not finish");
-        Assert.SkipWhen(Environment.GetEnvironmentVariable("TMDQ_MUTATING") == "1", @"a mutant is applied (eng\mutate.ps1)");
+        Assert.SkipWhen(Environment.GetEnvironmentVariable("TMDQ_MUTATING") == "1",
+                        @"a mutant is applied (eng\mutate.ps1)");
         Assert.True(process.ExitCode == 0, output);
         Assert.Contains("exactly once", output);
     }

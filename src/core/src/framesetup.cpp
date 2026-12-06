@@ -15,7 +15,8 @@
 #include "receivernames.h"
 #include "tomldocument.h"
 
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization): a handful of short strings; failing to allocate them at start is fatal anyway
+// The NOLINT below: a handful of short strings; failing to allocate them at start is fatal anyway.
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization)
 const std::vector<std::string> FrameSetup::kSettingsGroups = {
     // Non-parameter metadata sections, skipped by tryLoadingFile(). "EMPTY"
     // lets a word map explicitly list an unused/placeholder word (e.g. the
@@ -154,7 +155,8 @@ int FrameSetup::attachCalibrationProfiles(const std::unordered_map<int, Calibrat
 int FrameSetup::wordsInMinorFrame(int bits_in_minor_frame)
 {
     // Wide, so a bit count near INT_MAX (a file's or a host's) rounds up instead of overflowing into a negative count.
-    return static_cast<int>((std::int64_t{bits_in_minor_frame} + PCMConstants::kCommonWordLen - 1) / PCMConstants::kCommonWordLen);
+    return static_cast<int>((std::int64_t{bits_in_minor_frame} + PCMConstants::kCommonWordLen - 1) /
+                            PCMConstants::kCommonWordLen);
 }
 
 bool FrameSetup::buildDefaultReceiverMap(int num_receivers, int receiver_channels,

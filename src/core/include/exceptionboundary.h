@@ -3,9 +3,10 @@
  * @brief Where an exception stops: the top of a thread the core starts, which must never let one out.
  *
  * An exception that leaves a thread's function calls std::terminate, which ends the host application with it: one
- * `std::bad_alloc` on a long run took the whole window down. The runs' threads (`PipelineRunner`, `CalibrationExtractor`)
- * run their bodies through containExceptions() instead, which turns whatever is thrown into a report the run makes
- * like any other failure. The C ABI has its own boundary for its functions (`tmdq::guarded`, abi_internal.h).
+ * `std::bad_alloc` on a long run took the whole window down. The runs' threads (`PipelineRunner`,
+ * `CalibrationExtractor`) run their bodies through containExceptions() instead, which turns whatever is thrown into a
+ * report the run makes like any other failure. The C ABI has its own boundary for its functions (`tmdq::guarded`,
+ * abi_internal.h).
  */
 
 #ifndef EXCEPTIONBOUNDARY_H

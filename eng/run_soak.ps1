@@ -7,8 +7,8 @@
 .DESCRIPTION
     The soak's runs read the full recordings and the local ones under tests\data, which are not committed, so its tests
     (SoakTests) are explicit: the app suite lists them and does not run them. This script runs them, one process a run
-    so that each run's peak working set is its own, and prints a line a run: whether its CSV export matched
-    the manifest's "qt" block (v2.14.2's values on the sample grid), how long it took and the process's peak working set.
+    so that each run's peak working set is its own, and prints a line a run: whether its CSV export matched the
+    manifest's "qt" block (v2.14.2's values on the sample grid), how long it took and the process's peak working set.
 
     Each run writes its CSV, a 1600 x 900 image of its plot (light theme) and result.json to <Out>\<run>\, for
     comparing the plots by eye. A run whose recording is missing fails; it does not skip.
@@ -72,12 +72,16 @@ foreach ($name in $names) {
     Write-Host ('{0,-32} {1,-9} {2} {3}' -f $name, $verdict, $seconds, $peak)
     if ($code -ne 0) {
         $failed += $name
-        $output | Where-Object { "$_" -match '\[FAIL\]|bytes, SHA-256|holds no Qt result|not on this machine|Exception' } |
+        $output |
+            Where-Object { "$_" -match '\[FAIL\]|bytes, SHA-256|holds no Qt result|not on this machine|Exception' } |
             Select-Object -First 6 | ForEach-Object { Write-Host "    $_" }
     }
 }
 Remove-Item Env:TMDQ_SOAK_ONLY, Env:TMDQ_SOAK_OUT -ErrorAction SilentlyContinue
 
 Write-Host "Output: $Out"
-if ($failed.Count -gt 0) { throw "$($failed.Count) of $($names.Count) run(s) did not export the manifest's qt block (v2.14.2's values on the sample grid): $($failed -join ', ')" }
+if ($failed.Count -gt 0) {
+    throw "$($failed.Count) of $($names.Count) run(s) did not export the manifest's qt block " +
+          "(v2.14.2's values on the sample grid): $($failed -join ', ')"
+}
 Write-Host "All $($names.Count) run(s) exported the manifest's qt block (v2.14.2's values on the sample grid)."

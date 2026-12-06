@@ -90,7 +90,8 @@ public:
     int getFirstPCMChannelID() const;    ///< @return Channel ID of the first PCM channel, or -1 if none.
 
     /// Updates the selected time channel from an index into v2.x's channel list, whose 0 was its "Select a Time Stream"
-    /// placeholder. No UI uses these lists now; they are kept for the tests that pin v2.x's lists (cleanup decision D3).
+    /// placeholder. No UI uses these lists now; they are kept for the tests that pin v2.x's lists (cleanup decision
+    /// D3).
     void timeChannelChanged(int combobox_index);
     /// As timeChannelChanged(), for the PCM channel list ("Select a PCM Stream" at 0).
     void pcmChannelChanged(int combobox_index);
@@ -105,7 +106,8 @@ private:
 
     Irig106::EnI106Status m_status;                             ///< Last irig106 API return status.
     int m_file_handle;                                          ///< irig106 file handle.
-    bool m_file_open = false;                                   ///< m_file_handle is open and is this reader's to close.
+    /// m_file_handle is open and is this reader's to close.
+    bool m_file_open = false;
     std::string m_last_error;                                   ///< Reason the last load failed; empty on success.
 
     Irig106::SuI106Ch10Header m_header;                         ///< Reusable packet header buffer.

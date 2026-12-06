@@ -35,7 +35,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-if ((-not $Dll -and -not $PSBoundParameters.ContainsKey('Imports')) -or ($Dll -and $PSBoundParameters.ContainsKey('Imports'))) {
+if ((-not $Dll -and -not $PSBoundParameters.ContainsKey('Imports')) -or
+    ($Dll -and $PSBoundParameters.ContainsKey('Imports'))) {
     Write-Host 'usage: check_release_core.ps1 -Dll <path\tmdq_core.dll>   or   -Imports <name>,<name>,...'
     exit 2
 }
@@ -54,7 +55,8 @@ if ($Dll) {
     }
     $prev = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
-    $names = @(& dumpbin /nologo /dependents $Dll 2>&1 | Where-Object { "$_" -match '^\s+\S+\.dll\s*$' } | ForEach-Object { "$_".Trim() })
+    $names = @(& dumpbin /nologo /dependents $Dll 2>&1 | Where-Object { "$_" -match '^\s+\S+\.dll\s*$' } |
+               ForEach-Object { "$_".Trim() })
     $ErrorActionPreference = $prev
     $what = $Dll
 }
@@ -75,7 +77,8 @@ if ($names.Count -eq 0) {
 $debugRuntime = '^(?:(?:VCRUNTIME|MSVCP|CONCRT|VCCORLIB|VCOMP)\d+(?:d(?:_\d+)?|(?:_\d+)?d)|ucrtbased)\.dll$'
 $found = @($names | Where-Object { $_ -match $debugRuntime })
 if ($found.Count -gt 0) {
-    Write-Host ("tmdq_core.dll imports the debug C runtime ({0}): this is a Debug build, which is about three times slower than Release." -f ($found -join ', '))
+    Write-Host (("tmdq_core.dll imports the debug C runtime ({0}): this is a Debug build, " +
+                 "which is about three times slower than Release.") -f ($found -join ', '))
     Write-Host 'Build the core with  eng\build_core_dll.ps1 -Configuration Release  and package that one.'
     exit 1
 }

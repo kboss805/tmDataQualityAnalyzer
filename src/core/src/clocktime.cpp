@@ -24,8 +24,8 @@ std::string format(int baseDay, double baseTimeOffset, double elapsed, bool incl
         day--;
     }
 
-    // The fraction first: one that rounds up to a whole second (.9995 or more) carries into the seconds, and on into the minutes,
-    // hours and day, and does not print as ".1000". Every other stamp is as v2.14.2's was, tie for tie.
+    // The fraction first: one that rounds up to a whole second (.9995 or more) carries into the seconds, and on into
+    // the minutes, hours and day, and does not print as ".1000". Every other stamp is as v2.14.2's was, tie for tie.
     int msec = 0;
     if (includeMilliseconds)
     {

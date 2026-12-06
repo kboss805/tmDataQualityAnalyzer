@@ -13,9 +13,9 @@ namespace TmDq.App.ViewModels.Plot;
 /// <summary>
 /// What the controls around the chart bind to (plan step 4.4, US4.0): the right-click menu, the chips and the keys.
 /// Each command does nothing without data, as in v2.x, and says so (its CanExecute), which disables its menu item
-/// and lets its key go on unhandled. The items that ask the user (Set Plot Title, Remove File, Clear Plot, Set Time Window,
-/// the four axis limits, Customize View and Reset Colors) ask through <see cref="IPlotPrompts"/>. It follows the plot's notices until
-/// <see cref="Dispose"/>.
+/// and lets its key go on unhandled. The items that ask the user (Set Plot Title, Remove File, Clear Plot, Set Time
+/// Window, the four axis limits, Customize View and Reset Colors) ask through <see cref="IPlotPrompts"/>. It follows
+/// the plot's notices until <see cref="Dispose"/>.
 /// </summary>
 public sealed class PlotCommands : ObservableObject, IDisposable
 {
@@ -39,8 +39,10 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         SetRightMaxCommand = new AsyncRelayCommand(SetRightMaxAsync, hasData);
         ToggleLegendCommand = new RelayCommand(() => _plot.LegendVisible = !_plot.LegendVisible, hasData);
         ToggleViewModeCommand = new RelayCommand(_plot.ToggleViewMode, hasData);
-        ShowLockPercentCommand = new RelayCommand(() => _plot.SetLockAxisView(LockAxisView.LockPercent), () => _plot.CanSwitchViewMode);
-        ShowMissedFramesCommand = new RelayCommand(() => _plot.SetLockAxisView(LockAxisView.MissedFrames), () => _plot.CanSwitchViewMode);
+        ShowLockPercentCommand = new RelayCommand(() => _plot.SetLockAxisView(LockAxisView.LockPercent),
+                                                  () => _plot.CanSwitchViewMode);
+        ShowMissedFramesCommand = new RelayCommand(() => _plot.SetLockAxisView(LockAxisView.MissedFrames),
+                                                   () => _plot.CanSwitchViewMode);
         ZoomBackCommand = new RelayCommand(_plot.ZoomBack, () => _plot.HasData && _plot.CanZoomBack);
         ResetSpanCommand = new RelayCommand(_plot.ResetXRange, hasData);
         ResetYCommand = new RelayCommand(_plot.ResetYRange, hasData);
@@ -57,10 +59,11 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         PinReadoutCommand = new RelayCommand<int?>(id => _plot.ReadoutSeriesId = id);
         _all = new IRelayCommand[]
         {
-            SetTitleCommand, CustomizeCommand, SetTimeWindowCommand, SetLeftMinCommand, SetLeftMaxCommand, SetRightMinCommand,
-            SetRightMaxCommand, ToggleLegendCommand, ToggleViewModeCommand, ShowLockPercentCommand, ShowMissedFramesCommand,
-            ZoomBackCommand, ResetSpanCommand, ResetYCommand, ResetViewCommand, PanEarlierCommand, PanLaterCommand,
-            ZoomInCommand, ZoomOutCommand, RemoveFileCommand, ClearPlotCommand, AutoColorCommand, ResetColorsCommand,
+            SetTitleCommand, CustomizeCommand, SetTimeWindowCommand, SetLeftMinCommand, SetLeftMaxCommand,
+            SetRightMinCommand, SetRightMaxCommand, ToggleLegendCommand, ToggleViewModeCommand, ShowLockPercentCommand,
+            ShowMissedFramesCommand, ZoomBackCommand, ResetSpanCommand, ResetYCommand, ResetViewCommand,
+            PanEarlierCommand, PanLaterCommand, ZoomInCommand, ZoomOutCommand, RemoveFileCommand, ClearPlotCommand,
+            AutoColorCommand, ResetColorsCommand,
         };
         SyncChoices();
         _plot.SeriesChanged += OnSeriesChanged;
@@ -78,7 +81,8 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// <summary>The Reset view chip: only once the view differs from the default.</summary>
     public bool CanResetView => _plot.CanResetView;
 
-    /// <summary>Plot File: something to choose between only with more than one recording (a batch, a second Open, an import).</summary>
+    /// <summary>Plot File: something to choose between only with more than one recording (a batch, a second Open, an
+    /// import).</summary>
     public bool CanChoosePlotFile => _plot.HasData && _plot.SourceList().Count > 1;
 
     public bool LegendVisible => _plot.LegendVisible;
@@ -152,27 +156,29 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// <summary>Plot File's entries: a recording's id, or -1 for every one.</summary>
     public IRelayCommand<int> ShowSourceCommand { get; }
 
-    /// <summary>Remove File...: asks which recording, batch file or imported CSV to remove from the plot, and removes every series
-    /// of it (<see cref="PlotViewModel.RemoveSource"/>).</summary>
+    /// <summary>Remove File...: asks which recording, batch file or imported CSV to remove from the plot, and removes
+    /// every series of it (<see cref="PlotViewModel.RemoveSource"/>).</summary>
     public IAsyncRelayCommand RemoveFileCommand { get; }
 
-    /// <summary>Clear Plot...: asks, and on a deliberate yes removes everything from the plot: every recording, batch file and
-    /// imported CSV, the title and the view with them (<see cref="ClearPlotAsync"/>).</summary>
+    /// <summary>Clear Plot...: asks, and on a deliberate yes removes everything from the plot: every recording, batch
+    /// file and imported CSV, the title and the view with them (<see cref="ClearPlotAsync"/>).</summary>
     public IAsyncRelayCommand ClearPlotCommand { get; }
 
     /// <summary>Auto Color: the units drawn now take the most different hues of the palette
     /// (<see cref="PlotViewModel.AutoColorVisible"/>). Available while a series is drawn; it asks nothing.</summary>
     public IRelayCommand AutoColorCommand { get; }
 
-    /// <summary>Reset Colors...: asks, and on OK every series takes its first color again (<see cref="ResetColorsAsync"/>).</summary>
+    /// <summary>Reset Colors...: asks, and on OK every series takes its first color again
+    /// (<see cref="ResetColorsAsync"/>).</summary>
     public IAsyncRelayCommand ResetColorsCommand { get; }
 
     /// <summary>Readout's entries: a series' id, or null for the nearest.</summary>
     public IRelayCommand<int?> PinReadoutCommand { get; }
 
-    /// <summary>Remove File...: the recordings, batch files and imported CSVs the plot holds, asked as a list (the first starts chosen),
-    /// and on OK every series of the one chosen goes from the plot and from what the next export
-    /// writes. Nothing on disk changes; processing the recording again brings it back. Cancel changes nothing.</summary>
+    /// <summary>Remove File...: the recordings, batch files and imported CSVs the plot holds, asked as a list (the
+    /// first starts chosen), and on OK every series of the one chosen goes from the plot and from what the next export
+    /// writes. Nothing on disk changes; processing the recording again brings it back. Cancel changes
+    /// nothing.</summary>
     public async Task RemoveFileAsync()
     {
         IReadOnlyList<(int Id, string Label)> sources = _plot.SourceList();
@@ -180,8 +186,8 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         string label = sources.Count == 1
             ? "Remove everything of this file from the plot? Process it again to bring it back."
             : "Remove every series of this file from the plot, and keep the others? Process it again to bring it back.";
-        // The one shown alone starts chosen; with several overlaid (or only one there), the first does, so the list never opens
-        // blank (the user's choice: OK still asks before anything goes).
+        // The one shown alone starts chosen; with several overlaid (or only one there), the first does, so the list
+        // never opens blank (the user's choice: OK still asks before anything goes).
         int shown = sources.ToList().FindIndex(s => s.Id == _plot.VisibleSource);
         int selected = Math.Max(shown, 0);
         int? chosen = await _prompts.ChooseAsync("Remove File", label, sources.Select(s => s.Label).ToList(), selected);
@@ -190,32 +196,38 @@ public sealed class PlotCommands : ObservableObject, IDisposable
 
     private static readonly string[] ClearPlotChoices = { "Everything on the plot" };
 
-    /// <summary>Clear Plot...: the way to start again now that nothing replaces the plot (Open and imports stack). It asks as
-    /// Remove File does, with nothing chosen for the operator to press Enter on, since it removes every series: the one entry,
-    /// "Everything on the plot", has to be picked before OK is offered. On OK every recording, batch file and imported CSV goes
-    /// from the plot and from what the next export writes, and the title, the view and the zoom history with them. Nothing on
-    /// disk changes; process or import the files again to bring them back. Cancel changes nothing.</summary>
+    /// <summary>Clear Plot...: the way to start again now that nothing replaces the plot (Open and imports stack). It
+    /// asks as Remove File does, with nothing chosen for the operator to press Enter on, since it removes every
+    /// series: the one entry, "Everything on the plot", has to be picked before OK is offered. On OK every recording,
+    /// batch file and imported CSV goes from the plot and from what the next export writes, and the title, the view
+    /// and the zoom history with them. Nothing on disk changes; process or import the files again to bring them back.
+    /// Cancel changes nothing.</summary>
     public async Task ClearPlotAsync()
     {
         IReadOnlyList<(int Id, string Label)> sources = _plot.SourceList();
         if (sources.Count == 0) return;
         string label = sources.Count == 1
-            ? "Clear the plot? Its one file is removed, with the title and the view. Process or import it again to bring it back."
-            : string.Create(CultureInfo.InvariantCulture, $"Clear the plot? All {sources.Count} files are removed, with the title and the view. Process or import them again to bring them back.");
+            ? "Clear the plot? Its one file is removed, with the title and the view. " +
+              "Process or import it again to bring it back."
+            : string.Create(CultureInfo.InvariantCulture,
+                            $"Clear the plot? All {sources.Count} files are removed, with the title and the view. " +
+                            $"Process or import them again to bring them back.");
         int? chosen = await _prompts.ChooseAsync("Clear Plot", label, ClearPlotChoices, -1);
         if (chosen is 0) _plot.RemoveSources(sources.Select(s => s.Id));
     }
 
     private static readonly string[] ResetColorsChoices = { "Every series on the plot" };
 
-    /// <summary>Reset Colors...: asks as Remove File does, its one entry chosen (a color is set again in a moment, so Enter may
-    /// confirm), since it replaces colors the user, Customize View, a template or Auto Color set; on OK every series, shown or
-    /// not, takes the color it was first given (<see cref="PlotViewModel.ResetColors"/>). Cancel changes nothing.</summary>
+    /// <summary>Reset Colors...: asks as Remove File does, its one entry chosen (a color is set again in a moment, so
+    /// Enter may confirm), since it replaces colors the user, Customize View, a template or Auto Color set; on OK every
+    /// series, shown or not, takes the color it was first given (<see cref="PlotViewModel.ResetColors"/>). Cancel
+    /// changes nothing.</summary>
     public async Task ResetColorsAsync()
     {
         if (!_plot.HasData) return;
         int? chosen = await _prompts.ChooseAsync("Reset Colors",
-            "Give every series its first color again? Colors set in Customize View, by a template or by Auto Color are replaced.",
+            "Give every series its first color again? " +
+            "Colors set in Customize View, by a template or by Auto Color are replaced.",
             ResetColorsChoices, 0);
         if (chosen is 0) _plot.ResetColors();
     }
@@ -232,12 +244,14 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     public async Task SetTimeWindowAsync()
     {
         if (!_plot.HasData) return;
-        var entered = await _prompts.AskTimeWindowAsync(_plot.FormatTime(_plot.XViewMin), _plot.FormatTime(_plot.XViewMax));
+        var entered = await _prompts.AskTimeWindowAsync(_plot.FormatTime(_plot.XViewMin),
+                                                        _plot.FormatTime(_plot.XViewMax));
         if (entered is not (string start, string stop)) return;
         _plot.ApplyTimeWindow(_plot.ParseTime(start), _plot.ParseTime(stop), start, stop);
     }
 
-    /// <summary>The left minimum, bounded above by the maximum less the least span, so the dialog cannot invert the axis.</summary>
+    /// <summary>The left minimum, bounded above by the maximum less the least span, so the dialog cannot invert the
+    /// axis.</summary>
     public async Task SetLeftMinAsync()
     {
         if (!_plot.HasData) return;
@@ -248,7 +262,8 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         if (value is double v) _plot.SetLeftMinOverride(v);
     }
 
-    /// <summary>The left maximum: up to 100 for lock percentage, which is a percentage; far higher for missed frames.</summary>
+    /// <summary>The left maximum: up to 100 for lock percentage, which is a percentage; far higher for missed
+    /// frames.</summary>
     public async Task SetLeftMaxAsync()
     {
         if (!_plot.HasData) return;
@@ -326,9 +341,9 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         SyncChoices();
         foreach (string name in new[]
         {
-            nameof(HasData), nameof(CanSwitchViewMode), nameof(CanResetView), nameof(CanChoosePlotFile), nameof(LegendVisible),
-            nameof(IsLockPercentView), nameof(IsMissedFramesView), nameof(ViewModeChipText), nameof(ViewModeChipTip),
-            nameof(IsLoading),
+            nameof(HasData), nameof(CanSwitchViewMode), nameof(CanResetView), nameof(CanChoosePlotFile),
+            nameof(LegendVisible), nameof(IsLockPercentView), nameof(IsMissedFramesView), nameof(ViewModeChipText),
+            nameof(ViewModeChipTip), nameof(IsLoading),
         })
             OnPropertyChanged(name);
         foreach (IRelayCommand command in _all) command.NotifyCanExecuteChanged();
@@ -340,7 +355,10 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// </summary>
     private void SyncChoices()
     {
-        var files = new List<(string Header, object? Parameter, bool Checked)> { ("All files (overlaid)", -1, _plot.VisibleSource < 0) };
+        var files = new List<(string Header, object? Parameter, bool Checked)>
+        {
+            ("All files (overlaid)", -1, _plot.VisibleSource < 0)
+        };
         foreach ((int id, string label) in _plot.SourceList()) files.Add((label, id, _plot.VisibleSource == id));
         if (Sync(ref _plotFiles, files, ShowSourceCommand)) OnPropertyChanged(nameof(PlotFiles));
 
@@ -349,18 +367,21 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         {
             readout.Add(("Nearest series (automatic)", null, _plot.ReadoutSeriesId is null));
             foreach (PlotSeries s in _plot.Series)
-                if (_plot.EffectiveVisible(s)) readout.Add((PlotViewModel.ReadoutName(s), s.Id, _plot.ReadoutSeriesId == s.Id));
+                if (_plot.EffectiveVisible(s))
+                    readout.Add((PlotViewModel.ReadoutName(s), s.Id, _plot.ReadoutSeriesId == s.Id));
         }
         if (Sync(ref _readoutChoices, readout, PinReadoutCommand)) OnPropertyChanged(nameof(ReadoutChoices));
     }
 
     // The first entry, then a separator, then the rest; none at all for none. True when the list was made again.
-    private static bool Sync(ref IReadOnlyList<MenuChoice> current, List<(string Header, object? Parameter, bool Checked)> wanted,
+    private static bool Sync(ref IReadOnlyList<MenuChoice> current,
+                             List<(string Header, object? Parameter, bool Checked)> wanted,
                              System.Windows.Input.ICommand command)
     {
         MenuChoice[] entries = current.Where(c => !c.IsSeparator).ToArray();
         bool same = entries.Length == wanted.Count &&
-                    entries.Zip(wanted).All(p => p.First.Header == p.Second.Header && Equals(p.First.Parameter, p.Second.Parameter));
+                    entries.Zip(wanted).All(p => p.First.Header == p.Second.Header &&
+                                                 Equals(p.First.Parameter, p.Second.Parameter));
         if (same)
         {
             for (int i = 0; i < entries.Length; i++) entries[i].IsChecked = wanted[i].Checked;

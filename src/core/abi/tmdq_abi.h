@@ -157,7 +157,8 @@ typedef struct tmdq_channel_info
 {
     uint32_t    struct_size;
     int32_t     channel_id;
-    double      tmats_data_rate_bps;  ///< PCM channels: the rate TMATS declares, 0 if it declares none. 0 for time channels.
+    /// PCM channels: the rate TMATS declares, 0 if it declares none. 0 for time channels.
+    double      tmats_data_rate_bps;
     const char* name_utf8;            ///< The TMATS name, without the channel number. Owned by the file.
 } tmdq_channel_info;
 
@@ -187,7 +188,9 @@ typedef struct tmdq_stream_config
     const char* sync_pattern_utf8;          ///< Frame-sync pattern as hex text.
     const char* sync_mask_utf8;             ///< Hex text; NULL or empty = every bit of the pattern.
     const char* receiver_params_toml_utf8;  ///< Receiver SNR: the word-map file; NULL or empty = the shipped default.
-    const tmdq_cal_profile* calibration;    ///< calibration_count profiles (an array, stride sizeof(tmdq_cal_profile)); may be NULL. If two name the same word the first is used.
+    /// calibration_count profiles (an array, stride sizeof(tmdq_cal_profile)); may be NULL. If two name the same word
+    /// the first is used.
+    const tmdq_cal_profile* calibration;
     double      data_rate_mbps;             ///< 0 = use the rate TMATS declares.
     double      scale_d_db_per_v;           ///< Receiver SNR: dB per volt.
     int32_t     mode;                       ///< tmdq_stream_mode.
@@ -208,8 +211,10 @@ typedef struct tmdq_run_request
     uint32_t    struct_size;
     int32_t     time_channel_id;            ///< Required, >= 0 (see tmdq_file_default_time_channel).
     const char* filename_utf8;
-    const char* app_root_utf8;              ///< Where settings/receiver_params/default.toml is looked for; NULL = none.
-    const tmdq_stream_config* const* streams;   ///< stream_count pointers, each to a struct that carries its own struct_size.
+    /// Where settings/receiver_params/default.toml is looked for; NULL = none.
+    const char* app_root_utf8;
+    /// stream_count pointers, each to a struct that carries its own struct_size.
+    const tmdq_stream_config* const* streams;
     int32_t     stream_count;               ///< At least 1.
     int32_t     source_id;                  ///< Id of this file within a multi-file session; carried into every result.
     int32_t     swap_bytes;                 ///< 0/1, file-scoped. An ordinary Chapter 10 recording needs 1.
@@ -227,7 +232,8 @@ typedef struct tmdq_stream_result tmdq_stream_result;   ///< One stream's finish
 typedef struct tmdq_callbacks
 {
     uint32_t struct_size;
-    void*    user;                                                    ///< Passed back as the first argument of every call.
+    /// Passed back as the first argument of every call.
+    void*    user;
     void (*log)(void* user, const char* message_utf8);
     void (*error)(void* user, const char* message_utf8);
     void (*progress)(void* user, int32_t percent);                    ///< 0..100, from the reader thread only.
@@ -235,7 +241,8 @@ typedef struct tmdq_callbacks
     /// tmdq_stream_result_free (from any thread, at any time). Called only for a stream that
     /// completed successfully in a run that was not canceled.
     void (*stream_done)(void* user, tmdq_stream_result* result);
-    void (*finished)(void* user, int32_t success);                    ///< Once, last. success = at least one stream completed and no cancel.
+    /// Once, last. success = at least one stream completed and no cancel.
+    void (*finished)(void* user, int32_t success);
 } tmdq_callbacks;
 
 /// A finished stream, as the library describes it. The arrays are views into the result, each
@@ -349,7 +356,8 @@ typedef struct tmdq_calibration_request
     uint32_t    struct_size;
     int32_t     time_channel_id;
     const char* cal_filename_utf8;           ///< The calibration .ch10 file.
-    const char* app_root_utf8;               ///< Where settings/receiver_params/default.toml is looked for; NULL = none.
+    /// Where settings/receiver_params/default.toml is looked for; NULL = none.
+    const char* app_root_utf8;
     const char* sync_pattern_utf8;           ///< Hex text.
     const char* sync_mask_utf8;              ///< Hex text; NULL or empty = every bit of the pattern.
     const char* receiver_params_toml_utf8;   ///< NULL or empty = the shipped default word map, if the app root has one.
@@ -372,9 +380,11 @@ typedef struct tmdq_calibration_info
 {
     uint32_t    struct_size;
     int32_t     channel_count;
-    const char* summary_utf8;      ///< The status line: "Calibrated N of M channel(s).", the failure's reason, or the cancel notice.
+    /// The status line: "Calibrated N of M channel(s).", the failure's reason, or the cancel notice.
+    const char* summary_utf8;
     const char* error_utf8;        ///< Why the run failed; empty on success and on a cancel.
-    const char* report_utf8;       ///< The operator-facing report: which receivers calibrated and why the others did not.
+    /// The operator-facing report: which receivers calibrated and why the others did not.
+    const char* report_utf8;
     double      recording_seconds; ///< Length of the extracted recording.
     int32_t     clip_ignored;      ///< 0/1: the clips would have left nothing, so both were ignored.
     int32_t     reserved;
@@ -610,18 +620,20 @@ typedef struct tmdq_csv tmdq_csv;
 /// Parses the application's CSV export. @return TMDQ_OK with *@p out set; TMDQ_ERR_BADARG for a NULL;
 /// TMDQ_ERR_PREPARE when the file is unreadable, has the wrong header or holds no parseable sample.
 TMDQ_API int32_t tmdq_csv_parse(const char* path_utf8, tmdq_csv** out);
-/// Parses a phased array antenna's SNR log (revision 4, US10.0): "Time, Name, Polarity, Stream 1, ..." with an ISO 8601 UTC time,
-/// three rows a sample (HPol, VPol, Comb). Each stream of each unit is three series, H, V and C: `receiver_index` is the 1-based
-/// stream, `channel_index` the polarization (0, 1, 2) and `stream_order` the 1-based unit. The result is read with the same
-/// tmdq_csv_info_get, tmdq_csv_series_get and tmdq_csv_free as tmdq_csv_parse's, and `skipped_rows` counts the rows left out.
+/// Parses a phased array antenna's SNR log (revision 4, US10.0): "Time, Name, Polarity, Stream 1, ..." with an ISO
+/// 8601 UTC time, three rows a sample (HPol, VPol, Comb). Each stream of each unit is three series, H, V and C:
+/// `receiver_index` is the 1-based stream, `channel_index` the polarization (0, 1, 2) and `stream_order` the 1-based
+/// unit. The result is read with the same tmdq_csv_info_get, tmdq_csv_series_get and tmdq_csv_free as tmdq_csv_parse's,
+/// and `skipped_rows` counts the rows left out.
 /// @return as tmdq_csv_parse.
 TMDQ_API int32_t tmdq_phased_array_parse(const char* path_utf8, tmdq_csv** out);
 TMDQ_API int32_t tmdq_csv_info_get(const tmdq_csv* csv, tmdq_csv_info* out);
 TMDQ_API int32_t tmdq_csv_series_get(const tmdq_csv* csv, int32_t index, tmdq_csv_series_info* out);
 TMDQ_API void    tmdq_csv_free(tmdq_csv* csv);   ///< Safe on NULL.
 /// Writes @p count columns as the CSV the parser reads (CR LF, UTF-8 without a BOM, six decimals, one row per
-/// distinct time, each column on the grid of its own sample period). @p columns is @p count pointers to structs that carry their own struct_size; the time
-/// column reads as a day and time of day from @p base_day and @p base_time_offset.
+/// distinct time, each column on the grid of its own sample period). @p columns is @p count pointers to structs that
+/// carry their own struct_size; the time column reads as a day and time of day from @p base_day and
+/// @p base_time_offset.
 /// @return TMDQ_OK; TMDQ_ERR_BADARG for no columns, a NULL or short struct, a bad metric or counts that do not
 /// match their arrays; TMDQ_ERR_IO when the file cannot be created or fully written.
 TMDQ_API int32_t tmdq_csv_write(const char* path_utf8, const tmdq_csv_column* const* columns, int32_t count,
@@ -662,7 +674,8 @@ typedef struct tmdq_series_spec
     int32_t        metric_type;       ///< tmdq_metric_type.
     const char*    name_utf8;         ///< The legend/CSV name.
     const char*    stream_label_utf8;
-    const double*  y_values;          ///< A view of the stream's data, y_count long, parallel to the set's elapsed array.
+    /// A view of the stream's data, y_count long, parallel to the set's elapsed array.
+    const double*  y_values;
     double         y_min;             ///< Smallest value, NaN-aware: a NaN sample makes it NaN until the next sample
                                       ///< replaces it; DBL_MAX if there is none.
     double         y_max;             ///< Largest value, NaN-aware: a NaN sample leaves it as it was; -DBL_MAX if there
@@ -806,7 +819,8 @@ typedef enum tmdq_chart_transform_kind
 {
     TMDQ_X_TO_PIXEL = 0,   ///< An X value to a pixel column; the area's left edge for an X range that is not usable.
     TMDQ_PIXEL_TO_X = 1,   ///< A pixel column to an X value; the X range's lower end for an area with no width.
-    TMDQ_Y_TO_PIXEL = 2,   ///< A Y value to a pixel row, larger values higher; the area's bottom for an unusable Y range.
+    /// A Y value to a pixel row, larger values higher; the area's bottom for an unusable Y range.
+    TMDQ_Y_TO_PIXEL = 2,
     TMDQ_PIXEL_TO_Y = 3    ///< A pixel row to a Y value; the Y range's lower end for an area with no height.
 } tmdq_chart_transform_kind;
 
@@ -856,12 +870,12 @@ TMDQ_API int32_t tmdq_chart_usable_range(double lower, double upper);
 TMDQ_API int32_t tmdq_chart_transform(const tmdq_chart_view* view, int32_t kind, double value, double* out);
 /// @p count (at least 2) evenly spaced values from @p lower to @p upper, both ends included; none for a range that is
 /// not usable. Written into @p ticks, snprintf-style: the return is how many there are, and at most @p capacity are
-/// written. -1 for a negative capacity, a NULL buffer with a positive one, or a @p count above 65,536 (more than a chart
-/// has pixels).
+/// written. -1 for a negative capacity, a NULL buffer with a positive one, or a @p count above 65,536 (more than a
+/// chart has pixels).
 TMDQ_API int32_t tmdq_chart_ticks(double lower, double upper, int32_t count, double* ticks, int32_t capacity);
-/// Round ticks for a value axis (revision 4): the multiples, inside [@p lower, @p upper], of the 1, 2 or 5 times a power
-/// of ten nearest the span divided evenly into @p count (so about @p count of them, and the axis's own ends only when
-/// they are such multiples); none for a range that is not usable. Written and refused as tmdq_chart_ticks is.
+/// Round ticks for a value axis (revision 4): the multiples, inside [@p lower, @p upper], of the 1, 2 or 5 times a
+/// power of ten nearest the span divided evenly into @p count (so about @p count of them, and the axis's own ends only
+/// when they are such multiples); none for a range that is not usable. Written and refused as tmdq_chart_ticks is.
 TMDQ_API int32_t tmdq_chart_round_ticks(double lower, double upper, int32_t count, double* ticks, int32_t capacity);
 /// Ticks for a time axis: a round step at least the span divided evenly into @p count, on the round clock times inside
 /// [@p lower, @p upper], @p origin being the clock time of x = 0 (below a second a step, tmdq_chart_ticks). Written

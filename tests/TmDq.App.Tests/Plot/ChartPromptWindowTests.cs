@@ -46,7 +46,8 @@ public sealed class ChartPromptWindowTests
     [InlineData(1, "1,5", false, "Not a number.")]
     [InlineData(1, "NaN", false, "Not a number.")]
     [InlineData(1, "-", false, "Not a number.")]
-    public void TheNumberPromptHasNoArrowsAndRefusesTextThatIsNotANumber(int decimals, string typed, bool accepted, string? problem)
+    public void TheNumberPromptHasNoArrowsAndRefusesTextThatIsNotANumber(int decimals, string typed, bool accepted,
+                                                                         string? problem)
     {
         var w = Frames.Shown(new NumberPromptWindow("Set", "Value:", 5, 0, 99, decimals));
         Assert.Empty(w.GetVisualDescendants().OfType<NumericUpDown>());
@@ -56,7 +57,8 @@ public sealed class ChartPromptWindowTests
         w.Field.Text = typed;
         Assert.Equal(accepted, w.OkButton.IsEnabled);
         Assert.Equal(!accepted, w.Problem.IsVisible);
-        if (!accepted) Assert.Equal(problem, w.Problem.Text);   // the words, as given: not rebuilt from the rule they come from
+        // the words, as given: not rebuilt from the rule they come from
+        if (!accepted) Assert.Equal(problem, w.Problem.Text);
         w.Field.Text = "7";
         Assert.True(w.OkButton.IsEnabled);
         Assert.False(w.Problem.IsVisible);
@@ -169,18 +171,22 @@ public sealed class ChartPromptWindowTests
         Assert.Equal("Customize View", w.Title);
         Assert.Equal(new[] { "Frame Sync Lock Streams", "Receiver SNR Streams" },
                      w.FindControl<TabControl>("Tabs")!.Items.OfType<TabItem>().Select(t => (string)t.Header!));
-        Assert.Contains(w.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == CustomizeViewModel.LockDescription);
-        CheckBox[] boxes = w.FindControl<ItemsControl>("LockRows")!.GetLogicalDescendants().OfType<CheckBox>().ToArray();
+        Assert.Contains(w.GetLogicalDescendants().OfType<TextBlock>(),
+                        t => t.Text == CustomizeViewModel.LockDescription);
+        CheckBox[] boxes = w.FindControl<ItemsControl>("LockRows")!.GetLogicalDescendants().OfType<CheckBox>()
+                            .ToArray();
         Assert.Equal(new[] { "CH 5", "CH 6" }, boxes.Select(b => (string)b.Content!));
         Assert.Equal(new[] { false, true }, boxes.Select(b => b.IsChecked == true));
         Assert.Equal(new[] { "Ch 5", "Ch 6" },
-                     w.FindControl<ItemsControl>("LockRows")!.GetLogicalDescendants().OfType<TextBox>().Select(t => t.Text));
+                     w.FindControl<ItemsControl>("LockRows")!.GetLogicalDescendants().OfType<TextBox>()
+                      .Select(t => t.Text));
         boxes[1].IsChecked = false;
         Assert.False(c.LockRows[1].IsChecked);
         Assert.All(w.FindControl<TabControl>("Tabs")!.Items.OfType<TabItem>(), t => Assert.Equal(13, t.FontSize));
 
         // A row's swatch is in its color, and opens the color dialog over this one rather than the main window.
-        Button swatch = w.FindControl<ItemsControl>("LockRows")!.GetLogicalDescendants().OfType<Button>().First(b => b is not ToggleButton);
+        Button swatch = w.FindControl<ItemsControl>("LockRows")!.GetLogicalDescendants().OfType<Button>()
+                         .First(b => b is not ToggleButton);
         Assert.Equal(c.LockRows[0].Color, ((ISolidColorBrush)swatch.Background!).Color);
         Assert.Same(c.LockRows[0].PickColorCommand, swatch.Command);
         Press(swatch);
@@ -211,21 +217,25 @@ public sealed class ChartPromptWindowTests
         ComboBox stream = w.FindControl<ComboBox>("SnrStream")!;
         Assert.Equal(2, stream.ItemCount);
         Assert.Same(c.SnrStreams[0], stream.SelectedItem);
-        Expander[] left = w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>().ToArray();
-        Expander[] right = w.FindControl<ItemsControl>("RightReceivers")!.GetLogicalDescendants().OfType<Expander>().ToArray();
+        Expander[] left = w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>()
+                           .ToArray();
+        Expander[] right = w.FindControl<ItemsControl>("RightReceivers")!.GetLogicalDescendants().OfType<Expander>()
+                            .ToArray();
         Assert.Equal(2, left.Length);
         Assert.Single(right);
         Assert.Equal("Expand All", w.FindControl<Button>("SnrExpand")!.Content);
-        // The stream keeps its name: no box for it (there was one, beside the stream list), and the list has its line to itself,
-        // as wide as the receivers below it.
+        // The stream keeps its name: no box for it (there was one, beside the stream list), and the list has its
+        // line to itself, as wide as the receivers below it.
         Assert.Null(w.FindControl<TextBox>("SnrStreamName"));
         Assert.DoesNotContain(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Stream name:");
-        Rect streamAt = Frames.InWindow(stream, w), receiversAt = Frames.InWindow(w.FindControl<ItemsControl>("RightReceivers")!, w);
+        Rect streamAt = Frames.InWindow(stream, w),
+             receiversAt = Frames.InWindow(w.FindControl<ItemsControl>("RightReceivers")!, w);
         Assert.Equal(receiversAt.Right, streamAt.Right, 1.0);
         // A receiver's header: its box and its color's swatch.
         var headerPanel = (StackPanel)left[0].Header!;
         CheckBox header = headerPanel.Children.OfType<CheckBox>().Single();
-        Button swatch = headerPanel.Children.OfType<Button>().Single(b => b.Classes.Contains("swatch"));   // a CheckBox is a Button too
+        // a CheckBox is a Button too
+        Button swatch = headerPanel.Children.OfType<Button>().Single(b => b.Classes.Contains("swatch"));
         Assert.Equal("RCVR 1", header.Content);
         // The receiver's own name box, beside its color, as an antenna's stream has one.
         TextBox receiverName = headerPanel.Children.OfType<TextBox>().Single();
@@ -239,7 +249,8 @@ public sealed class ChartPromptWindowTests
         // Each receiver's name, and each channel's, written in its series' color; a receiver's is its full color.
         Assert.Equal(c.SnrStreams[0].LeftReceivers[0].Color, ((ISolidColorBrush)header.Foreground!).Color);
         Assert.Equal(c.SnrStreams[0].LeftReceivers[1].Color,
-                     ((ISolidColorBrush)((StackPanel)left[1].Header!).Children.OfType<CheckBox>().Single().Foreground!).Color);
+                     ((ISolidColorBrush)((StackPanel)left[1].Header!).Children.OfType<CheckBox>().Single()
+                         .Foreground!).Color);
         c.SnrStreams[0].LeftReceivers[0].SetColor(Colors.Olive);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(Colors.Olive, ((ISolidColorBrush)swatch.Background!).Color);   // the swatch repaints
@@ -260,7 +271,8 @@ public sealed class ChartPromptWindowTests
         Assert.Same(c.SnrStreams[1], c.SelectedSnrStream);
         Assert.Single(w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>());
         // Each receiver of a recording is named in the box beside its color.
-        Assert.All(w.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "ReceiverName"), t => Assert.True(t.IsVisible));
+        Assert.All(w.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "ReceiverName"),
+                   t => Assert.True(t.IsVisible));
         w.Close();
         owner.Close();
     }
@@ -281,7 +293,8 @@ public sealed class ChartPromptWindowTests
         // The unit keeps its name, as a recording's stream does: there is no box for it.
         Assert.Null(w.FindControl<TextBox>("SnrStreamName"));
         // Each stream's group has its name box beside its color, holding the stream's name.
-        Expander group = w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>().First();
+        Expander group = w.FindControl<ItemsControl>("LeftReceivers")!.GetLogicalDescendants().OfType<Expander>()
+                          .First();
         TextBox name = ((StackPanel)group.Header!).Children.OfType<TextBox>().Single();
         Assert.True(name.IsVisible);
         Assert.Equal("Stream 1", name.Text);

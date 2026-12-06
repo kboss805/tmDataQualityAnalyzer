@@ -13,9 +13,9 @@ public readonly record struct ChartView(double XLower, double XUpper, double YLo
 /// <summary>
 /// A series' values summarized once by the core (a pyramid of each block's minimum, maximum and sum), so that its
 /// per-pixel-column envelope is looked up rather than walked (<see cref="ChartGeometry.Build(ReadOnlySpan{double},
-/// ReadOnlySpan{double}, bool, ChartView, SeriesIndex?)"/>). It holds no samples, about 1.5 bytes per value, and depends
-/// on the values alone: a series whose times shift keeps its index, and its values are handed over again with each
-/// geometry. Dispose it when the series goes; the finalizer frees one that was not.
+/// ReadOnlySpan{double}, bool, ChartView, SeriesIndex?)"/>). It holds no samples, about 1.5 bytes per value, and
+/// depends on the values alone: a series whose times shift keeps its index, and its values are handed over again with
+/// each geometry. Dispose it when the series goes; the finalizer frees one that was not.
 /// </summary>
 public sealed unsafe class SeriesIndex : IDisposable
 {
@@ -69,14 +69,16 @@ public static unsafe class ChartGeometry
     /// <summary>The line and band of the series (<paramref name="xs"/>, <paramref name="ys"/>; only their paired prefix
     /// counts) drawn in <paramref name="view"/>. With <paramref name="sortedX"/> (see <see cref="IsSortedX"/>) only the
     /// samples in view, and one each side, are walked.</summary>
-    public static SeriesGeometry Build(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, bool sortedX, ChartView view) =>
-        Build(xs, ys, sortedX, view, null);   // tmdq_chart_geometry is the indexed export with no index, in the ABI itself
+    public static SeriesGeometry Build(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, bool sortedX,
+                                       ChartView view) =>
+        // tmdq_chart_geometry is the indexed export with no index, in the ABI itself
+        Build(xs, ys, sortedX, view, null);
 
     /// <summary><see cref="Build(ReadOnlySpan{double}, ReadOnlySpan{double}, bool, ChartView)"/> with the series'
     /// <paramref name="index"/>: drawn from its envelope, the series is looked up in the index rather than walked, so a
     /// zoomed-out view costs time in proportion to the plot's width, not to the samples in view. The same columns and
-    /// band, and the mean line to rounding. The index is used only with <paramref name="sortedX"/> and when it was built
-    /// over the paired values (<see cref="SeriesIndex.Count"/>); otherwise the series is walked.</summary>
+    /// band, and the mean line to rounding. The index is used only with <paramref name="sortedX"/> and when it was
+    /// built over the paired values (<see cref="SeriesIndex.Count"/>); otherwise the series is walked.</summary>
     public static SeriesGeometry Build(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, bool sortedX, ChartView view,
                                        SeriesIndex? index)
     {
@@ -124,7 +126,9 @@ public static unsafe class ChartGeometry
         }
     }
 
-    /// <summary>True when [<paramref name="lower"/>, <paramref name="upper"/>] is a finite span of positive width.</summary>
+    /// <summary>
+    /// True when [<paramref name="lower"/>, <paramref name="upper"/>] is a finite span of positive width.
+    /// </summary>
     public static bool UsableRange(double lower, double upper)
     {
         Library.RequireLoaded();
@@ -137,7 +141,9 @@ public static unsafe class ChartGeometry
     /// <summary>A pixel column as an X value; the X range's lower end for an area with no width.</summary>
     public static double PixelToX(ChartView view, double px) => Transform(view, TransformKind.PixelToX, px);
 
-    /// <summary>A Y value as a pixel row, larger values higher; the area's bottom for a Y range that is not usable.</summary>
+    /// <summary>
+    /// A Y value as a pixel row, larger values higher; the area's bottom for a Y range that is not usable.
+    /// </summary>
     public static double YToPixel(ChartView view, double y) => Transform(view, TransformKind.YToPixel, y);
 
     /// <summary>A pixel row as a Y value; the Y range's lower end for an area with no height.</summary>
@@ -148,9 +154,10 @@ public static unsafe class ChartGeometry
     public static double[] Ticks(double lower, double upper, int count) =>
         ReadTicks((buffer, capacity) => Native.tmdq_chart_ticks(lower, upper, count, buffer, capacity));
 
-    /// <summary>Round ticks for a value axis: the multiples, inside the range, of the 1, 2 or 5 times a power of ten nearest
-    /// the span divided evenly into <paramref name="count"/>, so about that many and none on an arbitrary value; the axis's own
-    /// ends are ticks only when they are such multiples. None for a range that is not usable.</summary>
+    /// <summary>Round ticks for a value axis: the multiples, inside the range, of the 1, 2 or 5 times a power of ten
+    /// nearest the span divided evenly into <paramref name="count"/>, so about that many and none on an arbitrary
+    /// value; the axis's own ends are ticks only when they are such multiples. None for a range that is not
+    /// usable.</summary>
     public static double[] RoundTicks(double lower, double upper, int count) =>
         ReadTicks((buffer, capacity) => Native.tmdq_chart_round_ticks(lower, upper, count, buffer, capacity));
 
@@ -163,11 +170,12 @@ public static unsafe class ChartGeometry
 
     /// <summary>
     /// Ticks a function writes into a buffer the caller provides: asked once with no buffer for the count, then with a
-    /// buffer of that many. The second answer is checked as the first is, and a count larger than the buffer (the function
-    /// wrote what fitted) is asked again with a buffer of that size, up to <see cref="Text.BufferAttempts"/> buffers.
+    /// buffer of that many. The second answer is checked as the first is, and a count larger than the buffer (the
+    /// function wrote what fitted) is asked again with a buffer of that size, up to <see cref="Text.BufferAttempts"/>
+    /// buffers.
     /// </summary>
-    /// <exception cref="TmdqException"><see cref="Status.BadArgument"/> for a negative answer; <see cref="Status.Internal"/>
-    /// for ticks that still did not fit the last buffer.</exception>
+    /// <exception cref="TmdqException"><see cref="Status.BadArgument"/> for a negative answer;
+    /// <see cref="Status.Internal"/> for ticks that still did not fit the last buffer.</exception>
     internal static double[] ReadTicks(TickWriter write)
     {
         Library.RequireLoaded();
@@ -185,7 +193,8 @@ public static unsafe class ChartGeometry
                 needed = written;
             }
         }
-        throw new TmdqException(Status.Internal, $"the tick count kept growing between the calls: {Text.BufferAttempts} buffers were too small for it");
+        throw new TmdqException(Status.Internal,
+            $"the tick count kept growing between the calls: {Text.BufferAttempts} buffers were too small for it");
     }
 
     /// <summary>tmdq_chart_transform_kind: which way tmdq_chart_transform converts.</summary>

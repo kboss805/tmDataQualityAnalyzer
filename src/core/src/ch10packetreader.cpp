@@ -127,7 +127,8 @@ EnI106Status Ch10PacketReader::assembleAttributesFromTMATS(SuTmatsInfo* tmats_in
             // The decoder leaves a field the TMATS does not carry NULL, and Chapter10Reader lists such a channel
             // (a missing CHE-n counts as enabled), so the data type is checked before it is compared. A source with
             // none is not taken for PCM: it gets no attributes, and a stream asked of it is refused in prepare().
-            if (data_source.szChannelDataType != nullptr && strcasecmp(data_source.szChannelDataType, PCMConstants::kChannelTypePcm) == 0)
+            if (data_source.szChannelDataType != nullptr &&
+                strcasecmp(data_source.szChannelDataType, PCMConstants::kChannelTypePcm) == 0)
             {
                 // Zeroed, as the decoder expects; a refusal to allocate is a status, not an exception.
                 info.pcm.reset(new (std::nothrow) SuPcmF1_Attributes());
@@ -186,8 +187,8 @@ bool Ch10PacketReader::prepare(const std::filesystem::path& filename,
     // The decoder frees whatever tree an earlier prepare() left (the member starts zeroed; zeroing it would orphan that
     // tree), so the table that points into that tree goes first.
     m_channel_info.clear();
-    // And the earlier prepare()'s queues: a run would route packets to them too, and post their end markers, though they belong to
-    // streams that may be gone.
+    // And the earlier prepare()'s queues: a run would route packets to them too, and post their end markers, though
+    // they belong to streams that may be gone.
     m_routing.clear();
     m_all_queues.clear();
     m_time_channel_id = time_channel_id;
@@ -267,10 +268,11 @@ bool Ch10PacketReader::prepare(const std::filesystem::path& filename,
         // The length handed to the library above, not read back from it: for a data source with no P record the
         // library takes no settings and leaves its word length 0, which masked every receiver word to 0.
         ra.wordLen       = PCMConstants::kCommonWordLen;
-        // Every bit of a word, built from the word length. NOT the library's ullCommonWordMask: Set_Attributes_Ext_PcmF1
-        // ends with `ullCommonWordMask &= ullMinorFrameSyncMask`, tying a receiver word's bits to which SYNC bits the
-        // operator marked significant - a sync mask of 0x00FF00FF left every AGC word 8 bits wide, and 0xFFFF0000 would
-        // have zeroed them all. third_party/irig106 is not ours to change, so the mask is not read back from it.
+        // Every bit of a word, built from the word length. NOT the library's ullCommonWordMask:
+        // Set_Attributes_Ext_PcmF1 ends with `ullCommonWordMask &= ullMinorFrameSyncMask`, tying a receiver word's bits
+        // to which SYNC bits the operator marked significant - a sync mask of 0x00FF00FF left every AGC word 8 bits
+        // wide, and 0xFFFF0000 would have zeroed them all. third_party/irig106 is not ours to change, so the mask is
+        // not read back from it.
         ra.wordMask      = (ra.wordLen >= 64) ? ~uint64_t{0} : ((uint64_t{1} << ra.wordLen) - 1);
         // ulMinSyncs == 0 means the TMATS field was not set; treat as 1 (at minimum
         // one confirmed boundary-aligned sync is required before extracting frames).

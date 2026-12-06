@@ -83,10 +83,12 @@ const std::vector<ReadCase>& readCases()
         { "file-missing", {}, false, {} },
         { "file-empty", {}, true, {} },
         { "a-complete-file",
-          frame("FrameSync = \"FE6B2840\"\nFrameSyncMask = \"FFFF0000\"\nBitsPerFrame = 800\nInverted = true\nRandomized = true\n"),
+          frame("FrameSync = \"FE6B2840\"\nFrameSyncMask = \"FFFF0000\"\nBitsPerFrame = 800\nInverted = true\n"
+                "Randomized = true\n"),
           true, { .pattern = "FE6B2840", .mask = "FFFF0000", .bits = 800, .inverted = true, .randomized = true } },
         { "a-complete-file-with-both-flags-off",
-          frame("FrameSync = \"FE6B2840\"\nFrameSyncMask = \"FFFF0000\"\nBitsPerFrame = 800\nInverted = false\nRandomized = false\n"),
+          frame("FrameSync = \"FE6B2840\"\nFrameSyncMask = \"FFFF0000\"\nBitsPerFrame = 800\nInverted = false\n"
+                "Randomized = false\n"),
           true, { .pattern = "FE6B2840", .mask = "FFFF0000", .bits = 800, .randomized = false } },
         { "crlf-line-ends", frame("FrameSync = \"FE6B2840\"\r\nBitsPerFrame = 800\r\nRandomized = true\r\n"), true,
           { .pattern = "FE6B2840", .bits = 800, .randomized = true } },
@@ -109,7 +111,8 @@ const std::vector<ReadCase>& readCases()
         { "unquoted-value", frame("FrameSync = FE6B2840\n"), true, { .pattern = "FE6B2840" } },
         { "trailing-comment", frame("FrameSync = \"FE6B2840\" # the pattern\nBitsPerFrame = 800 # bits\n"), true,
           { .pattern = "FE6B2840", .bits = 800 } },
-        { "duplicate-keys-last-wins", frame("FrameSync = \"AAAA\"\nFrameSync = \"BBBB\"\n"), true, { .pattern = "BBBB" } },
+        { "duplicate-keys-last-wins", frame("FrameSync = \"AAAA\"\nFrameSync = \"BBBB\"\n"), true,
+          { .pattern = "BBBB" } },
         { "keys-in-another-section-are-ignored", "[Other]\nFrameSync = \"FE6B2840\"\nBitsPerFrame = 800\n", true, {} },
         { "keys-with-no-section-are-ignored", "FrameSync = \"FE6B2840\"\nBitsPerFrame = 800\n", true, {} },
         { "key-case-matters", frame("framesync = \"FE6B2840\"\nbitsperframe = 800\n"), true, {} },
@@ -131,15 +134,18 @@ const std::vector<ReadCase>& readCases()
         { "two-words-is-below-the-minimum", frame("WordsInMinorFrame = 2\n"), true, {} },
         { "four-words-is-exactly-the-minimum", frame("WordsInMinorFrame = 4\n"), true, { .bits = 64, .legacy = true } },
         { "words-negative-says-nothing", frame("WordsInMinorFrame = -64\n"), true, {} },
-        { "words-large-is-not-clamped", frame("WordsInMinorFrame = 100000\n"), true, { .bits = 1600000, .legacy = true } },
+        { "words-large-is-not-clamped", frame("WordsInMinorFrame = 100000\n"), true,
+          { .bits = 1600000, .legacy = true } },
         { "bits-too-small-falls-back-to-words", frame("BitsPerFrame = 32\nWordsInMinorFrame = 64\n"), true,
           { .bits = 1024, .legacy = true } },
         { "valid-bits-beat-words", frame("BitsPerFrame = 800\nWordsInMinorFrame = 64\n"), true, { .bits = 800 } },
         { "bits-at-the-minimum-still-beat-words", frame("BitsPerFrame = 64\nWordsInMinorFrame = 100\n"), true,
           { .bits = 64 } },
         { "bits-too-small-and-words-too-small", frame("BitsPerFrame = 32\nWordsInMinorFrame = 3\n"), true, {} },
-        // A word count whose bits pass INT_MAX says nothing. Sixteen times it wrapped, and 268435460 wrapped to 64 bits.
-        { "words-whose-bits-fit-an-int", frame("WordsInMinorFrame = 134217727\n"), true, { .bits = 2147483632, .legacy = true } },
+        // A word count whose bits pass INT_MAX says nothing. Sixteen times it wrapped, and 268435460 wrapped to 64
+        // bits.
+        { "words-whose-bits-fit-an-int", frame("WordsInMinorFrame = 134217727\n"), true,
+          { .bits = 2147483632, .legacy = true } },
         { "words-whose-bits-pass-int-max-say-nothing", frame("WordsInMinorFrame = 134217728\n"), true, {} },
         { "words-that-wrapped-to-a-plausible-frame-say-nothing", frame("WordsInMinorFrame = 268435460\n"), true, {} },
 
@@ -253,9 +259,12 @@ const std::vector<WriteCase>& writeCases()
 {
     static const std::vector<WriteCase> cases = {
         { "everything-on", "FE6B2840", "FFFFFFFF", 800, true, true, fileOf("FE6B2840", "FFFFFFFF", "800", true, true) },
-        { "everything-off", "FE6B2840", "FFFFFFFF", 800, false, false, fileOf("FE6B2840", "FFFFFFFF", "800", false, false) },
-        { "inverted-only", "334AABBF", "FFFFFFFF", 32767, true, false, fileOf("334AABBF", "FFFFFFFF", "32767", true, false) },
-        { "randomized-only", "334AABBF", "FFFFFFFF", 32767, false, true, fileOf("334AABBF", "FFFFFFFF", "32767", false, true) },
+        { "everything-off", "FE6B2840", "FFFFFFFF", 800, false, false,
+          fileOf("FE6B2840", "FFFFFFFF", "800", false, false) },
+        { "inverted-only", "334AABBF", "FFFFFFFF", 32767, true, false,
+          fileOf("334AABBF", "FFFFFFFF", "32767", true, false) },
+        { "randomized-only", "334AABBF", "FFFFFFFF", 32767, false, true,
+          fileOf("334AABBF", "FFFFFFFF", "32767", false, true) },
         { "lowercase-is-written-as-typed", "fe6b2840", "ffff0000", 800, false, false,
           fileOf("fe6b2840", "ffff0000", "800", false, false) },
         { "empty-strings", "", "", 800, false, false, fileOf("", "", "800", false, false) },
@@ -264,7 +273,8 @@ const std::vector<WriteCase>& writeCases()
         { "bits-at-the-maximum", "AB", "CD", 65536, false, false, fileOf("AB", "CD", "65536", false, false) },
         { "bits-very-large", "AB", "CD", 2147483647, false, false, fileOf("AB", "CD", "2147483647", false, false) },
         { "quote-and-backslash", "A\"B\\C", "D", 800, false, false, fileOf("A\\\"B\\\\C", "D", "800", false, false) },
-        { "non-ascii", "\xCE\xA9\xC3\xA9", "FF", 800, false, false, fileOf("\xCE\xA9\xC3\xA9", "FF", "800", false, false) },
+        { "non-ascii", "\xCE\xA9\xC3\xA9", "FF", 800, false, false,
+          fileOf("\xCE\xA9\xC3\xA9", "FF", "800", false, false) },
         { "a-hash-and-an-equals", "A#B=C", "D", 800, false, false, fileOf("A#B=C", "D", "800", false, false) },
         { "padded", "  AB  ", " CD ", 800, false, false, fileOf("  AB  ", " CD ", "800", false, false) },
         // A newline in a value is written as the file's own line end, inside the quotes.
@@ -292,7 +302,8 @@ TEST_CASE("framesyncfile: writing puts exactly these bytes in the file")
 TEST_CASE("framesyncfile: writing to a path that cannot be written fails, and one that can succeeds")
 {
     TempDir dir;
-    CHECK_FALSE(writeFrameSyncFile(dir.file("no_such_folder_for_tmdq") / "pattern.toml", "AB", "CD", 800, false, false));
+    CHECK_FALSE(
+        writeFrameSyncFile(dir.file("no_such_folder_for_tmdq") / "pattern.toml", "AB", "CD", 800, false, false));
     CHECK_FALSE(fs::exists(dir.file("no_such_folder_for_tmdq")));
 
     const fs::path path = dir.file("pattern.toml");
@@ -432,7 +443,8 @@ struct Rng
 
 std::string lowered(std::string s)
 {
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c); });
+    std::transform(s.begin(), s.end(), s.begin(),
+                   [](unsigned char c) { return static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c); });
     return s;
 }
 
@@ -448,7 +460,8 @@ std::string generateFile(Rng& rng)
     static const Strings bits = { "800", "64", "63", "0", "-5", "65536", "70000", "\"800\"", "800.5", "+800", "abc",
                                   "", "32", "2147483647", "4294967296", "32767", "1024" };
     static const Strings words = { "64", "1", "2", "3", "4", "-64", "100000", "abc", "0", "\"64\"", "32767", "8", "" };
-    static const Strings flags = { "true", "false", "1", "0", "yes", "no", "TRUE", "\"true\"", "\"false\"", "", "maybe", "2", "False" };
+    static const Strings flags = { "true", "false", "1",     "0",       "yes",   "no", "TRUE",
+                                   "\"true\"", "\"false\"", "", "maybe", "2", "False" };
 
     std::string text;
     const int section = rng.below(100);
@@ -575,7 +588,8 @@ TEST_CASE("framesyncfile: the core writes every generated file like the code it 
         CHECK(readBytes(path_new) == old_bytes);
         CHECK_FALSE(old_bytes.empty());
         different_flags += inv != rnd;
-        odd_text += pattern.find('"') != std::string::npos || pattern.find('\n') != std::string::npos || pattern.empty();
+        odd_text +=
+            pattern.find('"') != std::string::npos || pattern.find('\n') != std::string::npos || pattern.empty();
     }
     CHECK(different_flags > 60);
     CHECK(odd_text > 40);

@@ -11,8 +11,8 @@ using static TmDq.App.Tests.AroundTheChartSupport;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// The plot's state behind the chart's legend, chips and menu (plan step 4.4): what they read of the series, the ranges and
-/// the window, with no control shown.
+/// The plot's state behind the chart's legend, chips and menu (plan step 4.4): what they read of the series, the
+/// ranges and the window, with no control shown.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class ChartPlotStateTests
@@ -23,7 +23,8 @@ public sealed class ChartPlotStateTests
     public void TheLegendListsTheSeriesShownOfTheMetricInView()
     {
         var plot = new PlotViewModel();
-        plot.SetSeries(LockStream(0, "CH-01 PRN 15 5M", 1, 0).Append(Snr(2, 40, 1, 3, 0, "40 - CH-01 2250.5MHZ AGC 800Kbps RNRZ-L L_RCVR3")));
+        plot.SetSeries(LockStream(0, "CH-01 PRN 15 5M", 1, 0)
+                           .Append(Snr(2, 40, 1, 3, 0, "40 - CH-01 2250.5MHZ AGC 800Kbps RNRZ-L L_RCVR3")));
         LegendEntry[] rows = plot.LegendEntries().ToArray();
         Assert.Equal(new[] { 0, 2 }, rows.Select(r => r.Id));
         Assert.Equal("CH-01 PRN 15 5M", rows[0].Label);
@@ -55,7 +56,8 @@ public sealed class ChartPlotStateTests
     public void AChannelIsNamedByItsLetterOrItsNumber(int channel, string expected)
     {
         Assert.Equal(expected, PlotViewModel.ChannelLabel(channel));
-        Assert.Equal($"CH7 {expected}_RCVR2", PlotViewModel.LegendLabel(PlotFixtures.Snr(0, "long", 7, 0, 2, channel, X3, X3)));
+        Assert.Equal($"CH7 {expected}_RCVR2",
+                     PlotViewModel.LegendLabel(PlotFixtures.Snr(0, "long", 7, 0, 2, channel, X3, X3)));
     }
 
     [Fact]
@@ -123,7 +125,8 @@ public sealed class ChartPlotStateTests
         string path = Repo.Recording("prn_testfile, sample.ch10");
         Ch10File file = Ch10File.Open(path);
         StreamConfig stream = FirstChannelRun.DefaultStream(new ChannelInfo(13, "CH 13", 0));
-        return StreamsRun.Run(new RunRequest(path, file.DefaultTimeChannel, new[] { stream }) { AppRoot = Repo.Root }, null);
+        return StreamsRun.Run(new RunRequest(path, file.DefaultTimeChannel, new[] { stream }) { AppRoot = Repo.Root },
+                              null);
     }
 
     [Fact]
@@ -171,10 +174,13 @@ public sealed class ChartPlotStateTests
     [Fact]
     public void AZoomAboutAnAnchorKeepsTheAnchorWhereItIsAndBothGesturesRefuseTheSameNarrowWindow()
     {
-        // One rule for the wheel (the anchor is the pointer's time) and the keys (the window's center): the view model's.
+        // One rule for the wheel (the anchor is the pointer's time) and the keys (the window's center): the view
+        // model's.
         PlotViewModel plot = LockPlot();   // the window is the whole recording, 0 to 2 s
-        Assert.Equal((0.25, 1.25), plot.WindowZoomedAbout(0.5, 0.5));    // in: the anchor's fraction of the window is kept
-        Assert.Equal((-0.5, 3.5), plot.WindowZoomedAbout(0.5, 2.0));     // out: not clamped here, the gesture's setter does that
+        // in: the anchor's fraction of the window is kept
+        Assert.Equal((0.25, 1.25), plot.WindowZoomedAbout(0.5, 0.5));
+        // out: not clamped here, the gesture's setter does that
+        Assert.Equal((-0.5, 3.5), plot.WindowZoomedAbout(0.5, 2.0));
         Assert.Equal((0.0, 2.0), plot.WindowZoomedAbout(0.5, 1.0));
 
         // The keys are the same rule about the center.
@@ -251,7 +257,8 @@ public sealed class ChartPlotStateTests
         PlotSeries sameNameElsewhere = PlotFixtures.Lock(7, "Ch 5", 7, 4, X3, X3);
         PlotSeries otherNameSameChannel = PlotFixtures.Missed(8, "Ch 5b", 5, 4, X3, X3);
         PlotSeries snrSameStream = PlotFixtures.Make(9, "Ch 5", MetricType.Snr, 5, 4, X3, X3);
-        plot.SetSeries(LockStream(0, "Ch 5", 5, 0).Concat(LockStream(2, "Ch 6", 6, 1)).Append(Snr(4, 40, 3, 1, 0)).Append(Snr(5, 40, 3, 1, 1))
+        plot.SetSeries(LockStream(0, "Ch 5", 5, 0).Concat(LockStream(2, "Ch 6", 6, 1)).Append(Snr(4, 40, 3, 1, 0))
+            .Append(Snr(5, 40, 3, 1, 1))
             .Append(otherSource).Append(sameNameElsewhere).Append(otherNameSameChannel).Append(snrSameStream));
         plot.RenameSeries(0, "renamed");
         plot.RecolorSeries(0, Colors.Teal);

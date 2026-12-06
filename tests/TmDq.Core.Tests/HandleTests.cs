@@ -46,8 +46,8 @@ public class HandleTests
     [Fact]
     public void ALeaseHoldsTheHandleOpenThroughADisposeUntilTheLastLeaseEnds()
     {
-        // What a call that returns pointers into the native object, and the copy of what they point at, are made under: the
-        // marshaller's own hold ends when the call returns, before the copy.
+        // What a call that returns pointers into the native object, and the copy of what they point at, are made
+        // under: the marshaller's own hold ends when the call returns, before the copy.
         double[] values = Enumerable.Range(0, 5000).Select(i => (double)i).ToArray();
         var index = new SeriesIndex(values);
         SeriesIndexHandle handle = index.Handle;
@@ -98,7 +98,8 @@ public class HandleTests
             Assert.Equal(values.Length, index.Count);
         }
         long grown = Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        Assert.True(grown < 60L * 1024 * 1024, $"private memory grew by {grown / (1024 * 1024)} MiB over forty disposed indexes");
+        Assert.True(grown < 60L * 1024 * 1024,
+                    $"private memory grew by {grown / (1024 * 1024)} MiB over forty disposed indexes");
     }
 
     [Fact]
@@ -117,7 +118,8 @@ public class HandleTests
             GC.WaitForPendingFinalizers();
         }
         long grown = Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        Assert.True(grown < 60L * 1024 * 1024, $"private memory grew by {grown / (1024 * 1024)} MiB over forty abandoned indexes");
+        Assert.True(grown < 60L * 1024 * 1024,
+                    $"private memory grew by {grown / (1024 * 1024)} MiB over forty abandoned indexes");
     }
 
     private static void Abandon(double[] values) => _ = new SeriesIndex(values).Count;
@@ -135,10 +137,12 @@ public class HandleTests
         };
         ProcessingRun run = ProcessingRun.Start(request, collector);
         Task waiter = Task.Run(run.Wait, TestContext.Current.CancellationToken);
-        await Task.Delay(200, TestContext.Current.CancellationToken);   // the waiter is inside the native wait, holding the run open
+        // the waiter is inside the native wait, holding the run open
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.True(run.IsRunning);
 
-        run.Dispose();                      // cancels first: a held handle would otherwise defer the release to the run's end
+        // cancels first: a held handle would otherwise defer the release to the run's end
+        run.Dispose();
         await waiter.WaitAsync(Timeout, TestContext.Current.CancellationToken);
         Assert.True(collector.WaitFinished(Timeout));
         Assert.False(collector.Success);
@@ -148,8 +152,9 @@ public class HandleTests
     [Fact]
     public async Task ARunDisposedFromItsOwnCallbackStillReportsItsEndAndIsReleasedOnceTheCallbackHasReturned()
     {
-        // The native free is refused on a thread the run is calling back on (it would wait for itself). The binding used to
-        // free the callbacks' context anyway, leaving the run alive and calling back into a freed GCHandle: a crash.
+        // The native free is refused on a thread the run is calling back on (it would wait for itself). The binding
+        // used to free the callbacks' context anyway, leaving the run alive and calling back into a freed GCHandle: a
+        // crash.
         WeakReference observer = RunThatDisposesItself();
         await AssertReleased(observer);
     }
@@ -174,8 +179,9 @@ public class HandleTests
     }
 
     /// <summary>
-    /// What a run's callbacks reach (the observer, through the context's GCHandle) is collectible only once that handle is
-    /// freed, which the release does after the native free: so an observer that can be collected was released, however late.
+    /// What a run's callbacks reach (the observer, through the context's GCHandle) is collectible only once that
+    /// handle is freed, which the release does after the native free: so an observer that can be collected was
+    /// released, however late.
     /// </summary>
     internal static async Task AssertReleased(WeakReference observer)
     {

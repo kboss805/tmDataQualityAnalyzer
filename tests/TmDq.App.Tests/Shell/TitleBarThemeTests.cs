@@ -10,9 +10,9 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// The title bar follows the theme where Avalonia does not make it (Windows 10): the request Windows is given, on a real window
-/// of this machine's, and which Windows versions need it. What the title bar then looks like is the system's drawing, which a
-/// headless window has none of; it was looked at on a real window (see the changelog).
+/// The title bar follows the theme where Avalonia does not make it (Windows 10): the request Windows is given, on a
+/// real window of this machine's, and which Windows versions need it. What the title bar then looks like is the
+/// system's drawing, which a headless window has none of; it was looked at on a real window (see the changelog).
 /// </summary>
 public sealed class TitleBarThemeTests
 {
@@ -20,8 +20,9 @@ public sealed class TitleBarThemeTests
 
     [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern IntPtr CreateWindowEx(uint exStyle, string className, string title, uint style, int x, int y, int width, int height,
-                                                IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+    private static extern IntPtr CreateWindowEx(uint exStyle, string className, string title, uint style, int x, int y,
+                                                int width, int height, IntPtr parent, IntPtr menu, IntPtr instance,
+                                                IntPtr param);
 
     [DllImport("user32.dll", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -30,7 +31,8 @@ public sealed class TitleBarThemeTests
 
     private static IntPtr NewFrame()
     {
-        IntPtr frame = CreateWindowEx(0, "STATIC", "title bar", OverlappedWindow, 0, 0, 200, 100, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        IntPtr frame = CreateWindowEx(0, "STATIC", "title bar", OverlappedWindow, 0, 0, 200, 100, IntPtr.Zero,
+                                      IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         Assert.NotEqual(IntPtr.Zero, frame);
         return frame;
     }
@@ -62,9 +64,10 @@ public sealed class TitleBarThemeTests
     [InlineData(21996, true)]    // the last build before Windows 11
     [InlineData(22000, false)]   // Windows 11: Avalonia sets it
     [InlineData(26300, false)]
-    public void OnlyWindowsBeforeElevenNeedsHelp(int build, bool needsHelp) => Assert.Equal(needsHelp, TitleBarTheme.NeedsHelp(build));
+    public void OnlyWindowsBeforeElevenNeedsHelp(int build, bool needsHelp) =>
+        Assert.Equal(needsHelp, TitleBarTheme.NeedsHelp(build));
 
-    // ---- the wiring: a window's theme, as it opens and as it changes, reaches its title bar ----------------------------------
+    // ---- the wiring: a window's theme, as it opens and as it changes, reaches its title bar -----------------------
 
     [AvaloniaFact]
     public void OnWindows10AWindowsTitleBarFollowsItsThemeAsItOpensAndAsItChanges()
@@ -129,7 +132,8 @@ public sealed class TitleBarThemeTests
         try
         {
             Assert.True(TitleBarTheme.Apply(frame, dark: true));
-            using IDisposable installed = TitleBarTheme.Install(22000, _ => frame);   // Avalonia sets it: nothing of ours
+            // Avalonia sets it: nothing of ours
+            using IDisposable installed = TitleBarTheme.Install(22000, _ => frame);
             var window = new Window { RequestedThemeVariant = ThemeVariant.Light };
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -149,14 +153,19 @@ public sealed class TitleBarThemeTests
         try
         {
             Assert.True(TitleBarTheme.Apply(frame, dark: true));
-            using IDisposable installed = TitleBarTheme.Install(19045, w => w.ExtendClientAreaToDecorationsHint || w.Title == "own" ? frame : null);
-            var own = new Window { RequestedThemeVariant = ThemeVariant.Light, ExtendClientAreaToDecorationsHint = true, Title = "own" };
+            using IDisposable installed = TitleBarTheme.Install(
+                19045, w => w.ExtendClientAreaToDecorationsHint || w.Title == "own" ? frame : null);
+            var own = new Window
+            {
+                RequestedThemeVariant = ThemeVariant.Light, ExtendClientAreaToDecorationsHint = true, Title = "own"
+            };
             own.Show();
             Dispatcher.UIThread.RunJobs();
             Assert.True(TitleBarTheme.IsDark(frame));          // the main window's own title bar: not asked of Windows
             own.Close();
 
-            var none = new Window { RequestedThemeVariant = ThemeVariant.Light };   // no handle yet: nothing to ask, and no failure
+            // no handle yet: nothing to ask, and no failure
+            var none = new Window { RequestedThemeVariant = ThemeVariant.Light };
             none.Show();
             Dispatcher.UIThread.RunJobs();
             none.Close();

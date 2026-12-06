@@ -12,10 +12,13 @@ namespace TmDq.Core;
 /// threw. An exception must never unwind a native thread, so each callback catches and keeps it.
 /// </summary>
 [SuppressMessage("Design", "CA1031:Do not catch general exception types",
-    Justification = "An exception must never unwind a native thread: each callback catches everything the observer throws and keeps the first (Context.Remember).")]
+    Justification = "An exception must never unwind a native thread: each callback catches everything the observer " +
+                    "throws and keeps the first (Context.Remember).")]
 internal sealed unsafe class ObserverBridge : IDisposable
 {
-    /// <summary>The context of the callback this thread is inside, if it is inside one: what <see cref="IsDelivering"/> asks.</summary>
+    /// <summary>
+    /// The context of the callback this thread is inside, if it is inside one: what <see cref="IsDelivering"/> asks.
+    /// </summary>
     [ThreadStatic]
     private static Context? t_delivering;
 
@@ -32,8 +35,8 @@ internal sealed unsafe class ObserverBridge : IDisposable
     public Exception? ObserverException => _state.ObserverException;
 
     /// <summary>
-    /// True on a thread that is inside one of this bridge's callbacks: a native thread of the run is on it, and cannot be
-    /// waited for from it. As the library's own check (<c>CallbackEvents::delivering</c>), one for each run.
+    /// True on a thread that is inside one of this bridge's callbacks: a native thread of the run is on it, and cannot
+    /// be waited for from it. As the library's own check (<c>CallbackEvents::delivering</c>), one for each run.
     /// </summary>
     public bool IsDelivering => ReferenceEquals(t_delivering, _state);
 
@@ -84,9 +87,12 @@ internal sealed unsafe class ObserverBridge : IDisposable
         public void Remember(Exception e) => Interlocked.CompareExchange(ref _observerException, e, null);
     }
 
-    private static Context? From(void* user) => user is null ? null : GCHandle.FromIntPtr((IntPtr)user).Target as Context;
+    private static Context? From(void* user) =>
+        user is null ? null : GCHandle.FromIntPtr((IntPtr)user).Target as Context;
 
-    /// <summary>Marks this thread as inside <paramref name="context"/>'s callback; returns what to put back when it returns.</summary>
+    /// <summary>
+    /// Marks this thread as inside <paramref name="context"/>'s callback; returns what to put back when it returns.
+    /// </summary>
     private static Context? Enter(Context? context)
     {
         Context? outer = t_delivering;
@@ -99,7 +105,9 @@ internal sealed unsafe class ObserverBridge : IDisposable
     {
         Context? c = From(user);
         Context? outer = Enter(c);
-        try { c?.Observer?.OnLog(Text.Read(message)); } catch (Exception e) { c?.Remember(e); } finally { t_delivering = outer; }
+        try { c?.Observer?.OnLog(Text.Read(message)); }
+        catch (Exception e) { c?.Remember(e); }
+        finally { t_delivering = outer; }
     }
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -107,7 +115,9 @@ internal sealed unsafe class ObserverBridge : IDisposable
     {
         Context? c = From(user);
         Context? outer = Enter(c);
-        try { c?.Observer?.OnError(Text.Read(message)); } catch (Exception e) { c?.Remember(e); } finally { t_delivering = outer; }
+        try { c?.Observer?.OnError(Text.Read(message)); }
+        catch (Exception e) { c?.Remember(e); }
+        finally { t_delivering = outer; }
     }
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -115,11 +125,15 @@ internal sealed unsafe class ObserverBridge : IDisposable
     {
         Context? c = From(user);
         Context? outer = Enter(c);
-        try { c?.Observer?.OnProgress(percent); } catch (Exception e) { c?.Remember(e); } finally { t_delivering = outer; }
+        try { c?.Observer?.OnProgress(percent); }
+        catch (Exception e) { c?.Remember(e); }
+        finally { t_delivering = outer; }
     }
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
-        Justification = "The wrapper takes ownership of the native result and passes it to the observer, which disposes it (or its handle's finalizer does); a wrapper that could not be made released the result itself.")]
+        Justification = "The wrapper takes ownership of the native result and passes it to the observer, which " +
+                        "disposes it (or its handle's finalizer does); a wrapper that could not be made released the " +
+                        "result itself.")]
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void OnStreamDone(void* user, void* result)
     {
@@ -147,6 +161,8 @@ internal sealed unsafe class ObserverBridge : IDisposable
     {
         Context? c = From(user);
         Context? outer = Enter(c);
-        try { c?.Observer?.OnFinished(success != 0); } catch (Exception e) { c?.Remember(e); } finally { t_delivering = outer; }
+        try { c?.Observer?.OnFinished(success != 0); }
+        catch (Exception e) { c?.Remember(e); }
+        finally { t_delivering = outer; }
     }
 }

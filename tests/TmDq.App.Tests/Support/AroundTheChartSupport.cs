@@ -34,8 +34,8 @@ internal static class AroundTheChartSupport
     }
 
     internal static PlotSeries Snr(int id, int order, int sequence, int receiver, int channel, string? name = null) =>
-        PlotFixtures.Snr(id, name ?? $"{order} - CH-01 2250.5MHZ AGC {"LRC"[Math.Min(channel, 2)]}_RCVR{receiver}", order, sequence,
-                         receiver, channel, X3, new[] { 40.0 + receiver, 45.0, 50.0 });
+        PlotFixtures.Snr(id, name ?? $"{order} - CH-01 2250.5MHZ AGC {"LRC"[Math.Min(channel, 2)]}_RCVR{receiver}",
+                         order, sequence, receiver, channel, X3, new[] { 40.0 + receiver, 45.0, 50.0 });
 
     internal static PlotViewModel LockPlot()
     {
@@ -70,7 +70,8 @@ internal static class AroundTheChartSupport
             return Task.FromResult((string?)Next());
         }
 
-        public Task<double?> AskNumberAsync(string title, string label, double value, double min, double max, int decimals)
+        public Task<double?> AskNumberAsync(string title, string label, double value, double min, double max,
+                                            int decimals)
         {
             Asked.Add(title);
             LastNumber = (title, label, value, min, max, decimals);
@@ -143,7 +144,8 @@ internal static class AroundTheChartSupport
         }
     }
 
-    internal static Shown Show(PlotViewModel? plot, double width = 600, double height = 400, IPlotPrompts? prompts = null)
+    internal static Shown Show(PlotViewModel? plot, double width = 600, double height = 400,
+                               IPlotPrompts? prompts = null)
     {
         var view = new PlotView { Width = width, Height = height, Plot = plot };
         if (prompts is not null) view.Prompts = prompts;

@@ -126,8 +126,8 @@
     {
       "id": "F4",
       "file": "src/core/abi/abi_calibration.cpp",
-      "old": "    if (calibration && calibration->events && calibration->events->delivering())\n    {\n        tmdq::setError(\"tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction was not released\");\n        return;\n    }\n    delete calibration;",
-      "new": "    if (calibration && calibration->events && calibration->events->delivering())\n    {\n        tmdq::setError(\"tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction was not released\");\n    }\n    delete calibration;",
+      "old": "    if (calibration && calibration->events && calibration->events->delivering())\n    {\n        tmdq::setError(\"tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction \"\n                       \"was not released\");\n        return;\n    }\n    delete calibration;",
+      "new": "    if (calibration && calibration->events && calibration->events->delivering())\n    {\n        tmdq::setError(\"tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction \"\n                       \"was not released\");\n    }\n    delete calibration;",
       "args": [
         "-tc=*own finished callback*"
       ],

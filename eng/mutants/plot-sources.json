@@ -308,8 +308,8 @@
     {
       "id": "CH2",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "            if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale)) return (m.TextHeight, m.LabelWidth);",
-      "new": "            if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(-scale)) return (m.TextHeight, m.LabelWidth);",
+      "old": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))\n                return (m.TextHeight, m.LabelWidth);",
+      "new": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(-scale))\n                return (m.TextHeight, m.LabelWidth);",
       "args": [ "-method", "TmDq.App.Tests.ChartViewTests.TheTextTheLayoutIsMadeOfIsMeasuredOnceUntilTheThemeChanges" ],
       "expect": "caught",
       "note": "the layout's text measured again on every call, several to a mouse move"
@@ -446,8 +446,8 @@
     {
       "id": "B5",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "spec.StreamOrder, spec.StreamSequence, spec.SourceId, phasedArray: false, elapsed,",
-      "new": "spec.StreamOrder, spec.StreamSequence, spec.SourceId, phasedArray: true, elapsed,",
+      "old": "spec.StreamOrder,\n                                                      spec.StreamSequence, spec.SourceId, phasedArray: false, elapsed,",
+      "new": "spec.StreamOrder,\n                                                      spec.StreamSequence, spec.SourceId, phasedArray: true, elapsed,",
       "args": [
         "-class",
         "TmDq.App.Tests.PlotTests",
@@ -554,8 +554,8 @@
     {
       "id": "PC1",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "public static string PcmChannelTag(int streamOrder) => PcmChannelLabel(streamOrder).Replace(\" \", string.Empty, StringComparison.Ordinal);",
-      "new": "public static string PcmChannelTag(int streamOrder) => PcmChannelLabel(streamOrder);",
+      "old": "public static string PcmChannelTag(int streamOrder) =>\n        PcmChannelLabel(streamOrder).Replace(\" \", string.Empty, StringComparison.Ordinal);",
+      "new": "public static string PcmChannelTag(int streamOrder) =>\n        PcmChannelLabel(streamOrder);",
       "args": [
         "-class",
         "TmDq.App.Tests.CustomizeViewStateTests"
@@ -592,8 +592,8 @@
     {
       "id": "SL1",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "private string SourceLabelFor(string fileName, bool joins) => joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);",
-      "new": "private string SourceLabelFor(string fileName, bool joins) => joins && fileName.Length < 0 ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);",
+      "old": "private string SourceLabelFor(string fileName, bool joins) =>\n        joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);",
+      "new": "private string SourceLabelFor(string fileName, bool joins) =>\n        joins && fileName.Length < 0  ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);",
       "args": [
         "-class",
         "TmDq.App.Tests.PhasedArrayImportTests",
@@ -642,7 +642,7 @@
     {
       "id": "FS1",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "recordingsInFile == 1 ? fileLabel : string.Create(CultureInfo.InvariantCulture, $\"{fileLabel}, Source {numberInFile}\");",
+      "old": "recordingsInFile == 1\n            ? fileLabel\n            : string.Create(CultureInfo.InvariantCulture, $\"{fileLabel}, Source {numberInFile}\");",
       "new": "fileLabel;",
       "args": [
         "-class",

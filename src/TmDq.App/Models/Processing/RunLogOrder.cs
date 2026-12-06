@@ -41,7 +41,8 @@ public sealed class RunLogOrder : IRunLog
         }
     }
 
-    /// <summary>The run did not start: the job builder's lines for the streams it built before the one refused.</summary>
+    /// <summary>The run did not start: the job builder's lines for the streams it built before the one
+    /// refused.</summary>
     public void StartFailed() => Started(Array.Empty<string>());
 
     public void Line(string message) => Write(false, message);

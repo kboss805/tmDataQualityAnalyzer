@@ -33,14 +33,16 @@ public class NativeProjectTests
     }
 
     private static string[] Under(string folder, string[] compiled) =>
-        compiled.Where(p => string.Equals(Path.GetDirectoryName(p), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase))
+        compiled.Where(p => string.Equals(Path.GetDirectoryName(p), Path.GetFullPath(folder),
+                                          StringComparison.OrdinalIgnoreCase))
                 .Select(p => Path.GetFileName(p).ToLowerInvariant()).Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files a folder holds, never none: an empty answer would make every comparison with a project's
     /// list pass whatever the list says, which is what a path to the wrong folder gives.</summary>
     private static string[] OnDisk(string folder, string pattern)
     {
-        string[] files = Directory.GetFiles(folder, pattern).Select(p => Path.GetFileName(p).ToLowerInvariant()).Order(StringComparer.Ordinal).ToArray();
+        string[] files = Directory.GetFiles(folder, pattern).Select(p => Path.GetFileName(p).ToLowerInvariant())
+                                  .Order(StringComparer.Ordinal).ToArray();
         Assert.True(files.Length > 0, "no " + pattern + " in " + folder);
         return files;
     }
@@ -84,7 +86,8 @@ public class NativeProjectTests
         string tests = TestsFolder;
         Assert.Equal(OnDisk(tests, "*.cpp"), Under(tests, Tests));
         // The tests build the core and the ABI in, so they test the very sources the DLL is made of, and nothing else.
-        Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase), Tests.Where(p => !p.StartsWith(tests, StringComparison.OrdinalIgnoreCase))
-                                                                         .Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase),
+                     Tests.Where(p => !p.StartsWith(tests, StringComparison.OrdinalIgnoreCase))
+                          .Order(StringComparer.OrdinalIgnoreCase));
     }
 }

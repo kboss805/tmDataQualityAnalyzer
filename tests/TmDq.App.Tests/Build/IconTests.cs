@@ -31,7 +31,9 @@ public sealed class IconTests
 
     private static string IconFile => Repo.File(Path.Combine("assets", "icon.ico"));
 
-    /// <summary>An icon's images as its file lists them: the size (0 is 256), the bit depth and the image's bytes.</summary>
+    /// <summary>
+    /// An icon's images as its file lists them: the size (0 is 256), the bit depth and the image's bytes.
+    /// </summary>
     private sealed record IconImage(int Width, int Height, int BitCount, byte[] Data);
 
     private static List<IconImage> ReadIconFile(byte[] file)
@@ -43,7 +45,8 @@ public sealed class IconTests
         {
             int entry = 6 + 16 * i;
             int size = BitConverter.ToInt32(file, entry + 8), offset = BitConverter.ToInt32(file, entry + 12);
-            images.Add(new IconImage(file[entry], file[entry + 1], BitConverter.ToUInt16(file, entry + 6), file[offset..(offset + size)]));
+            images.Add(new IconImage(file[entry], file[entry + 1], BitConverter.ToUInt16(file, entry + 6),
+                                     file[offset..(offset + size)]));
         }
         return images;
     }
@@ -57,7 +60,9 @@ public sealed class IconTests
         return bytes;
     }
 
-    /// <summary>The exe's first icon group (the one Explorer shows) with its images, as an icon file's entries.</summary>
+    /// <summary>
+    /// The exe's first icon group (the one Explorer shows) with its images, as an icon file's entries.
+    /// </summary>
     private static List<IconImage> ReadExeIcon(string exe)
     {
         IntPtr module = LoadLibraryExW(exe, IntPtr.Zero, LoadLibraryAsDatafile | LoadLibraryAsImageResource);
@@ -66,7 +71,8 @@ public sealed class IconTests
         {
             var groups = new List<IntPtr>();
             EnumResourceNamesW(module, RtGroupIcon, (_, _, name, _) => { groups.Add(name); return true; }, IntPtr.Zero);
-            Assert.True(groups.Count > 0, "the exe has no icon group (RT_GROUP_ICON): Explorer and the taskbar show a generic icon");
+            Assert.True(groups.Count > 0,
+                        "the exe has no icon group (RT_GROUP_ICON): Explorer and the taskbar show a generic icon");
             byte[] group = Resource(module, groups[0], RtGroupIcon);
             int count = BitConverter.ToUInt16(group, 4);
             var images = new List<IconImage>();
@@ -104,9 +110,11 @@ public sealed class IconTests
         string exe = Path.Combine(Repo.AppOutput, "tmDataQualityAnalyzer.exe");
         Assert.True(File.Exists(exe), "the application has not been built: " + exe);
         List<IconImage> expected = ReadIconFile(File.ReadAllBytes(IconFile)), actual = ReadExeIcon(exe);
-        Assert.Equal(expected.Select(i => (i.Width, i.Height, i.BitCount)), actual.Select(i => (i.Width, i.Height, i.BitCount)));
+        Assert.Equal(expected.Select(i => (i.Width, i.Height, i.BitCount)),
+                     actual.Select(i => (i.Width, i.Height, i.BitCount)));
         for (int i = 0; i < expected.Count; i++)
-            Assert.True(expected[i].Data.AsSpan().SequenceEqual(actual[i].Data), $"the exe's image {i} is not icon.ico's");
+            Assert.True(expected[i].Data.AsSpan().SequenceEqual(actual[i].Data),
+                        $"the exe's image {i} is not icon.ico's");
     }
 
     [AvaloniaFact]
@@ -137,7 +145,8 @@ public sealed class IconTests
     public static IEnumerable<(Type Kind, Window Window)> EveryWindowKind()
     {
         Type[] kinds = typeof(App).Assembly.GetTypes()
-                                  .Where(t => typeof(Window).IsAssignableFrom(t) && !t.IsAbstract && !t.IsGenericTypeDefinition)
+                                  .Where(t => typeof(Window).IsAssignableFrom(t) && !t.IsAbstract
+                                              && !t.IsGenericTypeDefinition)
                                   .OrderBy(t => t.FullName).ToArray();
         Assert.Contains(typeof(MainWindow), kinds);
         foreach (Type kind in kinds)

@@ -17,12 +17,12 @@
 # build is not troubled by it, because every .csproj sets AppendPlatformToOutputPath=false (a test holds that).
 # =============================================================================
 
-# The pinned range and its check live in common.ps1 (Get-PinnedVsRange, Assert-PinnedVisualStudio), shared with the build
-# scripts, which check it even when this file is not loaded (a developer prompt already has msbuild).
+# The pinned range and its check live in common.ps1 (Get-PinnedVsRange, Assert-PinnedVisualStudio), shared with the
+# build scripts, which check it even when this file is not loaded (a developer prompt already has msbuild).
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-# A developer prompt of another Visual Studio (2026's, say) is refused before anything is imported over it: importing 2022
-# on top would leave two Visual Studios' paths in one environment.
+# A developer prompt of another Visual Studio (2026's, say) is refused before anything is imported over it: importing
+# 2022 on top would leave two Visual Studios' paths in one environment.
 if ($env:VisualStudioVersion) { Assert-PinnedVisualStudio }
 
 # Import the MSVC + Windows SDK environment from vcvars64.bat, once per shell.

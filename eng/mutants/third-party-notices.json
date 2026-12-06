@@ -13,8 +13,8 @@
     {
       "id": "N2",
       "file": "eng/gen_third_party_notices.ps1",
-      "old": "ForEach-Object { Join-Path $_ $relative } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1",
-      "new": "ForEach-Object { Join-Path $_ $relative } | Select-Object -First 1",
+      "old": "ForEach-Object { Join-Path $_ $relative } |\n           Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1",
+      "new": "ForEach-Object { Join-Path $_ $relative } |\n           Select-Object -First 1",
       "expect": "caught",
       "note": "a package missing from every folder taken for found in the first: the error no longer names the package"
     }

@@ -8,7 +8,8 @@ namespace TmDq.App.Services;
 public interface IDataFilePicker
 {
     /// <summary>The CSV chosen to import, or null if the user canceled.</summary>
-    /// <param name="folder">Where the dialog starts; null or a folder that does not exist leaves it to the platform.</param>
+    /// <param name="folder">Where the dialog starts; null or a folder that does not exist leaves it to the
+    /// platform.</param>
     Task<string?> OpenCsvAsync(string? folder);
 
     /// <summary>The path chosen for an export row's file, or null if the user canceled.</summary>

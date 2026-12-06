@@ -1,5 +1,5 @@
-// Calibration through the C ABI (src/core/abi/abi_calibration.cpp): the step file, a calibration is the extractor's, every
-// setting reaching it, cancel, free and wait (and from its own callback), bad arguments, the relaxed threshold.
+// Calibration through the C ABI (src/core/abi/abi_calibration.cpp): the step file, a calibration is the extractor's,
+// every setting reaching it, cancel, free and wait (and from its own callback), bad arguments, the relaxed threshold.
 
 #include "test_abi_support.h"
 
@@ -74,7 +74,8 @@ TEST_CASE("Abi: the initial step file path is written snprintf-style")
 
     // No app root and nothing preferred: empty.
     std::fill(big.begin(), big.end(), 'x');
-    REQUIRE(tmdq_step_config_initial_path(nullptr, nullptr, big.data(), int(big.size())) == int(initialStepConfigPath(std::string(), std::string()).size()));
+    REQUIRE(tmdq_step_config_initial_path(nullptr, nullptr, big.data(), int(big.size()))
+            == int(initialStepConfigPath(std::string(), std::string()).size()));
 
     // A buffer and capacity that do not make sense are an error, not a write.
     CHECK(tmdq_step_config_initial_path(root.c_str(), nullptr, nullptr, 10) == -1);
@@ -118,7 +119,8 @@ TEST_CASE("Abi: a calibration matches what the extractor makes")
         ch.struct_size = sizeof(ch);
         REQUIRE(tmdq_calibration_channel_result(guard.handle, i, &ch) == int(TMDQ_OK));
         if (ch.valid)
-            calibrated_case.calibration[ch.word_index] = std::vector<tmdq_cal_point>(ch.points, ch.points + ch.point_count);
+            calibrated_case.calibration[ch.word_index] =
+                std::vector<tmdq_cal_point>(ch.points, ch.points + ch.point_count);
     }
     REQUIRE(!calibrated_case.calibration.empty());
     bool ok = false;
@@ -127,7 +129,8 @@ TEST_CASE("Abi: a calibration matches what the extractor makes")
     Request run(f, { calibrated_case });
     Seen runSeen;
     REQUIRE(runToTheEnd(run, runSeen));
-    REQUIRE_MESSAGE(differences(runSeen.byJob().at(0), direct.at(0)).empty(), differences(runSeen.byJob().at(0), direct.at(0)));
+    REQUIRE_MESSAGE(differences(runSeen.byJob().at(0), direct.at(0)).empty(),
+                    differences(runSeen.byJob().at(0), direct.at(0)));
 }
 
 TEST_CASE("Abi: every setting of a calibration reaches the extractor")
@@ -168,7 +171,8 @@ TEST_CASE("Abi: every setting of a calibration reaches the extractor")
     add("steps", [](CalCase& c) { c.in.steps.pop_back(); });
     addWith("receiver count", [](CalCase& c) { c.in.numReceivers = 2; }, noMap);
     addWith("receiver channels", [](CalCase& c) { c.in.receiverChannels = 1; }, noMap);
-    add("word-map file", [&](CalCase& c) { c.in.receiverParamsToml = textfile::pathFromUtf8(dir.filePath("one.toml")); });
+    add("word-map file",
+        [&](CalCase& c) { c.in.receiverParamsToml = textfile::pathFromUtf8(dir.filePath("one.toml")); });
     add("application root", [&](CalCase& c) { c.appRoot = dir.filePath("root"); });
 
     for (Row& row : rows)
@@ -178,7 +182,8 @@ TEST_CASE("Abi: every setting of a calibration reaches the extractor")
         const DirectCalibration variant = runDirectCalibration(row.variant);
         REQUIRE_MESSAGE((base.built && base.ok), (name + ": the unchanged calibration must run: " + base.summary));
         REQUIRE_MESSAGE(variant.built, (name + ": the changed calibration must build"));
-        REQUIRE_MESSAGE(!sameCalibration(base, variant), (name + ": changing it should change the core's result, or the row proves nothing"));
+        REQUIRE_MESSAGE(!sameCalibration(base, variant),
+                        (name + ": changing it should change the core's result, or the row proves nothing"));
 
         CalRequest request(row.variant);
         Seen seen;
@@ -325,7 +330,8 @@ TEST_CASE("Abi: a calibration that cannot start reports through the sink")
     CalGuard guard2;
     REQUIRE(tmdq_calibration_start(&empty.req, &callbacks2, &guard2.handle) == int(TMDQ_OK));
     CHECK(seen2.finishedSuccess == 0);
-    REQUIRE_MESSAGE(calibrationDifferences(guard2.handle, noSteps).empty(), calibrationDifferences(guard2.handle, noSteps));
+    REQUIRE_MESSAGE(calibrationDifferences(guard2.handle, noSteps).empty(),
+                    calibrationDifferences(guard2.handle, noSteps));
 }
 
 TEST_CASE("Abi: results are refused while a calibration runs and cancel ends it")
@@ -413,7 +419,8 @@ TEST_CASE("Abi: waiting on a calibration from its own finished callback is an er
     tmdq_calibration_wait(guard.handle);
 
     CHECK(!seen.waitThrew);
-    CHECK_MESSAGE(seen.waitError == "tmdq_calibration_wait was called from one of the extraction's own callbacks and did not wait",
+    CHECK_MESSAGE(seen.waitError
+                      == "tmdq_calibration_wait was called from one of the extraction's own callbacks and did not wait",
                   seen.waitError);
     CHECK(seen.finishedSuccess == 1);
 }
@@ -435,7 +442,9 @@ TEST_CASE("Abi: freeing a calibration from its own finished callback is refused 
     tmdq_calibration_wait(guard.handle);
 
     CHECK(!seen.waitThrew);
-    CHECK_MESSAGE(seen.waitError == "tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction was not released",
+    CHECK_MESSAGE(seen.waitError
+                      == "tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction "
+                         "was not released",
                   seen.waitError);
     CHECK(seen.finishedSuccess == 1);
     tmdq_calibration_info info{};

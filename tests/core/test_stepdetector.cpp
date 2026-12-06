@@ -100,8 +100,8 @@ TEST_CASE("StepDetector: detect with too few plateaus fails")
 TEST_CASE("StepDetector: detect with extra plateaus uses the last of the monotonic run")
 {
     // Two steps expected, three increasing plateaus present. Selection takes the LAST `expected` plateaus of the first
-    // maximal monotonic run (here the run is all three: 1000 < 2000 < 3000), so (2000, 3000) pair with the steps and the
-    // lowest plateau (1000) is dropped as leading pre-roll / turn-on transient.
+    // maximal monotonic run (here the run is all three: 1000 < 2000 < 3000), so (2000, 3000) pair with the steps and
+    // the lowest plateau (1000) is dropped as leading pre-roll / turn-on transient.
     std::vector<StepDefinition> steps = {{0.0}, {6.0}};
 
     std::vector<double> raw;
@@ -148,13 +148,13 @@ TEST_CASE("StepDetector: a long leading transient does not shift the pairing")
 {
     // Reproduces the RASA "time skew" field failure. The signal generator is switched on a few seconds into the
     // recording, producing a confirmed leading plateau (here 1.5s, ABOVE the 1.0s confirmation window, so unlike the
-    // short-blip case it is NOT rejected) below the real 0 dB level. The injected sweep then climbs 0,3,6,12,18,24,30,36
-    // and falls back down (the operator's optional down-ramp).
+    // short-blip case it is NOT rejected) below the real 0 dB level. The injected sweep then climbs
+    // 0,3,6,12,18,24,30,36 and falls back down (the operator's optional down-ramp).
     //
     // With a naive first-N-consecutive-increasing selection the leading transient steals pairing slot 0: the real 0 dB
-    // plateau gets paired with the 3 dB step, every subsequent pairing shifts up one, and the sweep stops one step short
-    // of the 36 dB peak. Selection instead takes the LAST `expected` plateaus of the monotonic run, which drops the
-    // leading transient (it extends the run's start) and keeps the pairing correct.
+    // plateau gets paired with the 3 dB step, every subsequent pairing shifts up one, and the sweep stops one step
+    // short of the 36 dB peak. Selection instead takes the LAST `expected` plateaus of the monotonic run, which drops
+    // the leading transient (it extends the run's start) and keeps the pairing correct.
     std::vector<StepDefinition> steps = {{0.0}, {3.0}, {6.0}, {12.0}, {18.0}, {24.0}, {30.0}, {36.0}};
 
     const std::vector<double> up = {1000.0, 1100.0, 1300.0, 1700.0, 2100.0, 2500.0, 2900.0, 3300.0};
@@ -175,7 +175,8 @@ TEST_CASE("StepDetector: a long leading transient does not shift the pairing")
     REQUIRE(r.profile.points.size() == 8);
     // Real 0 dB level (1000), NOT the 600 transient, must pair with step 0.
     CHECK_MESSAGE(fuzzy(r.profile.points[0].rawAvg, 1000.0),
-                  "first point rawAvg=" << r.profile.points[0].rawAvg << ", expected 1000 (leading transient stole the slot)");
+                  "first point rawAvg=" << r.profile.points[0].rawAvg
+                                        << ", expected 1000 (leading transient stole the slot)");
     CHECK(r.profile.points[0].trueDb == 0.0);
     // Peak (3300) must pair with the top step (36 dB), not be left off the sweep.
     CHECK(fuzzy(r.profile.points[7].rawAvg, 3300.0));
@@ -206,8 +207,8 @@ TEST_CASE("StepDetector: an inverted-polarity sweep is not reversed")
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE(r.profile.valid);
     REQUIRE(r.profile.points.size() == 8);
-    // Points are sorted ascending by raw. Lowest raw (1000) is the 36 dB peak, highest raw within the sweep (3300) is the
-    // 0 dB step - NOT reversed, and the 3500 transient is excluded.
+    // Points are sorted ascending by raw. Lowest raw (1000) is the 36 dB peak, highest raw within the sweep (3300) is
+    // the 0 dB step - NOT reversed, and the 3500 transient is excluded.
     CHECK_MESSAGE(fuzzy(r.profile.points[0].rawAvg, 1000.0), "lowest-raw point rawAvg=" << r.profile.points[0].rawAvg);
     CHECK(r.profile.points[0].trueDb == 36.0);
     CHECK(fuzzy(r.profile.points[7].rawAvg, 3300.0));
@@ -221,8 +222,8 @@ TEST_CASE("StepDetector: an inverted-polarity sweep is not reversed")
 TEST_CASE("StepDetector: a non-monotonic pairing is rejected")
 {
     // Chronological plateau order (2000, 1000, 3000) paired positionally with steps (0, 6, 12) gives points
-    // (2000,0),(1000,6),(3000,12). Sorted ascending by rawAvg that's (1000,6),(2000,0),(3000,12) -- dB goes 6 -> 0 -> 12,
-    // which is neither non-decreasing nor non-increasing. The profile must be rejected (not handed to
+    // (2000,0),(1000,6),(3000,12). Sorted ascending by rawAvg that's (1000,6),(2000,0),(3000,12) -- dB goes 6 -> 0 ->
+    // 12, which is neither non-decreasing nor non-increasing. The profile must be rejected (not handed to
     // interpolateCalibration with a near-vertical interpolation slope).
     std::vector<StepDefinition> steps = {{0.0}, {6.0}, {12.0}};
 
@@ -270,8 +271,8 @@ TEST_CASE("StepDetector: settling at the start of a plateau is excluded")
 
 TEST_CASE("StepDetector: a round trip through the same data is exact")
 {
-    // Calibrate from a clean stepped series, then "measure" the very same raw levels back through the resulting profile:
-    // each step's own raw average must return that step's exact dB.
+    // Calibrate from a clean stepped series, then "measure" the very same raw levels back through the resulting
+    // profile: each step's own raw average must return that step's exact dB.
     std::vector<StepDefinition> steps = {{6.0}, {12.0}, {18.0}, {24.0}, {30.0}};
 
     const std::vector<double> levels = {1000.0, 2000.0, 3000.0, 4000.0, 5000.0};
@@ -418,7 +419,8 @@ TEST_CASE("StepDetector: a compressed, out-of-tolerance receiver still calibrate
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
 
-    REQUIRE_MESSAGE(r.profile.valid, "outcome=" << calibrationOutcomeText(r.outcome) << " plateaus=" << r.detectedPlateaus
+    REQUIRE_MESSAGE(r.profile.valid, "outcome=" << calibrationOutcomeText(r.outcome)
+                                                << " plateaus=" << r.detectedPlateaus
                                                 << " threshold=" << r.edgeThreshold);
     REQUIRE(r.profile.points.size() == steps.size());
 
@@ -470,12 +472,14 @@ TEST_CASE("StepDetector: noise-split plateaus do not sever the sweep")
     }
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
-    REQUIRE_MESSAGE(r.profile.valid, "outcome=" << calibrationOutcomeText(r.outcome) << " plateaus=" << r.detectedPlateaus
+    REQUIRE_MESSAGE(r.profile.valid, "outcome=" << calibrationOutcomeText(r.outcome)
+                                                << " plateaus=" << r.detectedPlateaus
                                                 << " threshold=" << r.edgeThreshold);
     REQUIRE(r.profile.points.size() == steps.size());
 
-    // Nine levels for eight steps, so the run's last `expected` are kept: 7255 -> 0 dB up to the ceiling -> 36 dB, each
-    // split pair contributing exactly one point. Compared with a tolerance because the dither moves each settled average.
+    // Nine levels for eight steps, so the run's last `expected` are kept: 7255 -> 0 dB up to the ceiling -> 36 dB,
+    // each split pair contributing exactly one point. Compared with a tolerance because the dither moves each settled
+    // average.
     CHECK_MESSAGE(std::abs(r.profile.points.front().rawAvg - 7255.0) < 5.0, r.profile.points.front().rawAvg);
     CHECK(r.profile.points.front().trueDb == 0.0);
     CHECK_MESSAGE(std::abs(r.profile.points.back().rawAvg - 65472.0) < 5.0, r.profile.points.back().rawAvg);
@@ -485,7 +489,8 @@ TEST_CASE("StepDetector: noise-split plateaus do not sever the sweep")
 TEST_CASE("StepDetector: a flat channel reports no signal, not merged steps")
 {
     // A dead input holds one value for the whole recording. It must not read like a compressed receiver's "too few
-    // plateaus", which sends the operator looking for a detection problem when the sweep simply is not in the recording.
+    // plateaus", which sends the operator looking for a detection problem when the sweep simply is not in the
+    // recording.
     std::vector<StepDefinition> steps = {{0.0}, {6.0}, {12.0}};
 
     std::vector<double> flat;
@@ -533,7 +538,8 @@ TEST_CASE("StepDetector: pinned samples do not shrink the noise estimate")
     }
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
-    REQUIRE_MESSAGE(r.profile.valid, "outcome=" << calibrationOutcomeText(r.outcome) << " threshold=" << r.edgeThreshold);
+    REQUIRE_MESSAGE(r.profile.valid,
+                    "outcome=" << calibrationOutcomeText(r.outcome) << " threshold=" << r.edgeThreshold);
     REQUIRE(r.profile.points.size() == steps.size());
     CHECK(r.profile.points.front().rawAvg == 0.0);
     CHECK(r.profile.points.front().trueDb == 0.0);
@@ -614,8 +620,8 @@ TEST_CASE("StepDetector: an unconfirmed dwell is measured from the grid")
     appendRun(raw, 1000.0, 150);
     appendRun(raw, 2000.0, 150);
     appendRun(raw, 3000.0, 150);
-    // 18 dB: jitters by a few counts for its whole dwell, so no run of it is ever stable long enough to confirm. Not the
-    // midpoint of its neighbors, so a linear bridge across the hole would read the wrong dB.
+    // 18 dB: jitters by a few counts for its whole dwell, so no run of it is ever stable long enough to confirm. Not
+    // the midpoint of its neighbors, so a linear bridge across the hole would read the wrong dB.
     for (int i = 0; i < 150; i++)
     {
         raw.push_back(3600.0 + ((i % 2 == 0) ? 0.0 : 6.0));
@@ -641,9 +647,9 @@ TEST_CASE("StepDetector: an unconfirmed dwell is measured from the grid")
 
 TEST_CASE("StepDetector: detect reports how many levels the sweep held")
 {
-    // An 8-step file against an 11-level sweep still "calibrates": the detector keeps the last eight levels and sets the
-    // lower three aside as lead-in, so every step is paired with the wrong level and nothing fails. sweepLevels is what
-    // lets the report notice.
+    // An 8-step file against an 11-level sweep still "calibrates": the detector keeps the last eight levels and sets
+    // the lower three aside as lead-in, so every step is paired with the wrong level and nothing fails. sweepLevels is
+    // what lets the report notice.
     std::vector<StepDefinition> steps = {{0.0}, {3.0}, {6.0}, {12.0}, {18.0}, {24.0}, {30.0}, {36.0}};
 
     std::vector<double> eleven;
@@ -691,10 +697,10 @@ std::vector<StepDefinition> sixDbSteps(int n)
 TEST_CASE("StepDetector: the edge threshold is six robust sigmas of the live derivative")
 {
     // Worked by hand. Each dwell repeats level + {0, 0, 8}, so inside a dwell the derivative is 0, +8 and -8 in equal
-    // thirds: its median is 0 and the median absolute deviation 8, which a factor of 1.4826 turns into a Gaussian sigma.
-    // The threshold is six of those. The floor run at 0 and the long railed run at full scale repeat one value exactly,
-    // and are left out: counted in, their zero derivatives would make the deviation 0 and the threshold the 2-count
-    // floor.
+    // thirds: its median is 0 and the median absolute deviation 8, which a factor of 1.4826 turns into a Gaussian
+    // sigma. The threshold is six of those. The floor run at 0 and the long railed run at full scale repeat one value
+    // exactly, and are left out: counted in, their zero derivatives would make the deviation 0 and the threshold the
+    // 2-count floor.
     std::vector<double> raw;
     appendRun(raw, 0.0, 300);
     for (double level : {1000.0, 2000.0, 3000.0, 4000.0})
@@ -741,8 +747,8 @@ TEST_CASE("StepDetector: steps just above the 2-count floor are still steps, and
     CHECK(r.profile.points.front().rawAvg == 100.0);
     CHECK(r.profile.points.back().trueDb == 18.0);
 
-    // Steps of 1.5 counts do not, and relaxing the threshold below its floor - where every noisy sample would read as an
-    // edge - is not allowed to rescue them.
+    // Steps of 1.5 counts do not, and relaxing the threshold below its floor - where every noisy sample would read as
+    // an edge - is not allowed to rescue them.
     std::vector<double> below;
     for (double level : {100.0, 101.5, 103.0, 104.5})
     {
@@ -860,8 +866,8 @@ TEST_CASE("StepDetector: an inverted receiver that rails at the floor calibrates
 
 TEST_CASE("StepDetector: a transition smeared over two samples is one boundary of the dwell grid")
 {
-    // Each step passes through one intermediate sample, so two derivative samples clear the major-edge threshold side by
-    // side. They are one transition; counted as two, the grid's dwell would be a single sample.
+    // Each step passes through one intermediate sample, so two derivative samples clear the major-edge threshold side
+    // by side. They are one transition; counted as two, the grid's dwell would be a single sample.
     std::vector<double> raw;
     appendRun(raw, 1000.0, 150);
     raw.push_back(1500.0);
@@ -880,8 +886,8 @@ TEST_CASE("StepDetector: a transition smeared over two samples is one boundary o
 
 TEST_CASE("StepDetector: short dwells at a coarse sample period keep their own transitions")
 {
-    // At 100 ms a confirmation is 10 samples, and dwells of 30 are long enough. Transitions 30 samples apart are separate
-    // transitions, not one smeared across them.
+    // At 100 ms a confirmation is 10 samples, and dwells of 30 are long enough. Transitions 30 samples apart are
+    // separate transitions, not one smeared across them.
     std::vector<double> raw;
     appendRun(raw, 1000.0, 30);
     appendRun(raw, 2000.0, 30);
@@ -948,9 +954,10 @@ TEST_CASE("StepDetector: a dwell with no transition of its own is skipped in the
 TEST_CASE("StepDetector: an unconfirmed dwell is measured from its settled tail, by the median")
 {
     // As the unconfirmed-dwell case, but the dwell spends its first 90 samples still settling at 3550 (too short a run
-    // to confirm a plateau of its own), and its jitter is lopsided (two samples at 3600 for every one at 3612). The level
-    // is the median of the last confirmation window, 100 samples: 40 settling and 60 settled, so 3600. Measured from the
-    // start of the dwell the settling samples would be the majority and read 3550; averaged, the window would read 3586.4.
+    // to confirm a plateau of its own), and its jitter is lopsided (two samples at 3600 for every one at 3612). The
+    // level is the median of the last confirmation window, 100 samples: 40 settling and 60 settled, so 3600. Measured
+    // from the start of the dwell the settling samples would be the majority and read 3550; averaged, the window would
+    // read 3586.4.
     std::vector<double> raw;
     appendRun(raw, 1000.0, 150);
     appendRun(raw, 2000.0, 150);

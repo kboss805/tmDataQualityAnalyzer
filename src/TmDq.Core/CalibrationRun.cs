@@ -94,10 +94,14 @@ public sealed unsafe class CalibrationRun : IDisposable
         }
     }
 
-    /// <summary>The first exception an observer method threw, or null. It was caught, not allowed to unwind the native thread.</summary>
+    /// <summary>
+    /// The first exception an observer method threw, or null. It was caught, not allowed to unwind the native thread.
+    /// </summary>
     public Exception? ObserverException => _bridge.ObserverException;
 
-    /// <summary>Asks the extraction to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false). Safe from any thread.</summary>
+    /// <summary>
+    /// Asks the extraction to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false). Safe from any thread.
+    /// </summary>
     public void Cancel()
     {
         try
@@ -129,8 +133,8 @@ public sealed unsafe class CalibrationRun : IDisposable
     /// <summary>
     /// What the extraction found: a managed copy, valid after the run is disposed. Available once the run has
     /// finished (the observer was told, or <see cref="Wait"/> returned); a canceled or failed run still has a
-    /// result, whose <see cref="CalibrationResult.Summary"/> and <see cref="CalibrationResult.Error"/> say why. The run is
-    /// held open until the copy is done, so a Dispose on another thread meanwhile is carried out after it.
+    /// result, whose <see cref="CalibrationResult.Summary"/> and <see cref="CalibrationResult.Error"/> say why. The run
+    /// is held open until the copy is done, so a Dispose on another thread meanwhile is carried out after it.
     /// </summary>
     /// <exception cref="TmdqException"><see cref="Status.State"/> while the extraction is still running.</exception>
     /// <exception cref="ObjectDisposedException">The run has been disposed.</exception>
@@ -138,7 +142,8 @@ public sealed unsafe class CalibrationRun : IDisposable
     {
         CalibrationRunHandle handle = _handle;
         ObjectDisposedException.ThrowIf(handle.IsClosed, this);
-        using HandleLease lease = handle.Lease();   // the strings and arrays are the run's: copied before it can be freed
+        // the strings and arrays are the run's: copied before it can be freed
+        using HandleLease lease = handle.Lease();
 
         CalibrationInfoNative info = default;
         info.StructSize = (uint)sizeof(CalibrationInfoNative);
@@ -183,10 +188,10 @@ public sealed unsafe class CalibrationRun : IDisposable
     }
 
     /// <summary>
-    /// Cancels an extraction still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/> on
-    /// another thread keeps it open until it returns, so it is canceled first. From one of the observer's own methods it
-    /// cannot wait for the thread it is on: it cancels, and the release is carried out, from another thread, as soon as that
-    /// method has returned.
+    /// Cancels an extraction still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/>
+    /// on another thread keeps it open until it returns, so it is canceled first. From one of the observer's own
+    /// methods it cannot wait for the thread it is on: it cancels, and the release is carried out, from another thread,
+    /// as soon as that method has returned.
     /// </summary>
     public void Dispose()
     {

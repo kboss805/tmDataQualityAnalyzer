@@ -75,7 +75,8 @@ int32_t tickCall(const char* what, int32_t count, double* ticks, int32_t capacit
         tmdq::setError("a tick count above 65536 is not an axis");
         return -1;
     }
-    // guarded's own result is a status (5 on an exception), which a count could equal: the count goes out through a local.
+    // guarded's own result is a status (5 on an exception), which a count could equal: the count goes out through a
+    // local.
     int32_t written = -1;
     const int32_t status = tmdq::guarded(what, [&]() -> int32_t {
         written = writeTicks(make(), ticks, capacity);

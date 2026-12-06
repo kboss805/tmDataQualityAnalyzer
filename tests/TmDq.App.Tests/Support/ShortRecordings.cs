@@ -5,10 +5,11 @@ using TmDq.Core.Tests;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Two short recordings made once for a test class (<c>IClassFixture</c>): the first <see cref="Bytes"/> of the PRN sample, cut
-/// where a packet starts (<see cref="Recordings.WritePrnPrefix"/>), as <c>prn short.ch10</c> and as <c>flight 2.ch10</c>. They process
-/// as the sample does, the same streams and clock, in a fraction of its time: for tests that need a recording that processes, not
-/// the sample's numbers. Deleted, with their folder, when the class is done.
+/// Two short recordings made once for a test class (<c>IClassFixture</c>): the first <see cref="Bytes"/> of the PRN
+/// sample, cut where a packet starts (<see cref="Recordings.WritePrnPrefix"/>), as <c>prn short.ch10</c> and as
+/// <c>flight 2.ch10</c>. They process as the sample does, the same streams and clock, in a fraction of its time: for
+/// tests that need a recording that processes, not the sample's numbers. Deleted, with their folder, when the class is
+/// done.
 /// </summary>
 public sealed class ShortRecordings : IDisposable
 {

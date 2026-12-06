@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  tmDataQualityAnalyzer.wxs - the Windows Installer (MSI) package, built by deploy\build_msi.ps1 (WiX 6.0.2, a repo-local
-  dotnet tool: dotnet-tools.json).
+  tmDataQualityAnalyzer.wxs - the Windows Installer (MSI) package, built by deploy\build_msi.ps1 (WiX 6.0.2, a
+  repo-local dotnet tool: dotnet-tools.json).
 
-  It installs PER-MACHINE or PER-USER (Scope perUserOrMachine, a dual-purpose package). The sites that deploy it (Group Policy,
-  SCCM, Intune) install elevated, as SYSTEM, and get a per-machine install (Program Files, HKLM, the all-users Start menu); a user
-  WITHOUT admin rights (a standard user; an administrator who has not elevated is sent to per-machine and must elevate, or
-  pass MSIINSTALLPERUSER=1) who runs it gets a per-user one (their own folder, HKCU, their Start menu) with no elevation, and the
-  wizard (WixUI_Advanced) asks "for all users, or just for me" and lets them choose the folder. Every registry write is HKMU,
-  which is HKLM per-machine and HKCU per-user; nothing else in the package is per-machine only.
+  It installs PER-MACHINE or PER-USER (Scope perUserOrMachine, a dual-purpose package). The sites that deploy it
+  (Group Policy, SCCM, Intune) install elevated, as SYSTEM, and get a per-machine install (Program Files, HKLM, the
+  all-users Start menu); a user WITHOUT admin rights (a standard user; an administrator who has not elevated is sent
+  to per-machine and must elevate, or pass MSIINSTALLPERUSER=1) who runs it gets a per-user one (their own folder,
+  HKCU, their Start menu) with no elevation, and the wizard (WixUI_Advanced) asks "for all users, or just for me" and
+  lets them choose the folder. Every registry write is HKMU, which is HKLM per-machine and HKCU per-user; nothing else
+  in the package is per-machine only.
 
   SILENT INSTALL (what an administrator types), all under msiexec /i <msi> /qn:
     (nothing)                    elevated: per-machine; not elevated: per-user. The application, the settings, the
@@ -20,13 +21,13 @@
     ASSOCIATE_CH10=0             do not offer the application for .ch10 files
     FULLMANUAL=0                 no full illustrated manual
     APPLICATIONFOLDER="D:\Apps\tm"   another folder
-  The optional pieces are the features DesktopShortcut, FileAssoc (the application offered for .ch10 files: it is LISTED,
-  never made the default; see the component) and Manual (the full manual); they were the Inno Setup installer's tasks,
-  which this package replaced.
+  The optional pieces are the features DesktopShortcut, FileAssoc (the application offered for .ch10 files: it is
+  LISTED, never made the default; see the component) and Manual (the full manual); they were the Inno Setup
+  installer's tasks, which this package replaced.
 
   The variables come from the command line (build_msi.ps1): AppVersion, RepoRoot, StagingApp, StagingManual, LicenseRtf.
-  The Settings fragment (settings\*) is generated beside it, one never-overwritten component a file, because Files cannot
-  set NeverOverwrite or Permanent.
+  The Settings fragment (settings\*) is generated beside it, one never-overwritten component a file, because Files
+  cannot set NeverOverwrite or Permanent.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="tmDataQualityAnalyzer"
@@ -41,27 +42,44 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <!-- The Inno Setup installer (every release before this one) wrote this uninstall key, with AppId as its name. Two installs of
-         one product, each with its own Start menu entry, is worse than a refusal, so the MSI stops and says what to do. -->
+    <!-- The Inno Setup installer (every release before this one) wrote this uninstall key, with AppId as its name. Two
+         installs of one product, each with its own Start menu entry, is worse than a refusal, so the MSI stops and says
+         what to do. -->
     <Property Id="INNO_INSTALL_64">
-      <RegistrySearch Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1" Name="UninstallString" Type="raw" Bitness="always64" />
+      <RegistrySearch Root="HKLM"
+          Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1"
+          Name="UninstallString"
+          Type="raw"
+          Bitness="always64" />
     </Property>
     <Property Id="INNO_INSTALL_32">
-      <RegistrySearch Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1" Name="UninstallString" Type="raw" Bitness="always32" />
+      <RegistrySearch Root="HKLM"
+          Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1"
+          Name="UninstallString"
+          Type="raw"
+          Bitness="always32" />
     </Property>
     <Property Id="INNO_INSTALL_USER">
-      <RegistrySearch Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1" Name="UninstallString" Type="raw" />
+      <RegistrySearch Root="HKCU"
+          Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1"
+          Name="UninstallString"
+          Type="raw" />
     </Property>
     <Launch Condition="Installed OR NOT (INNO_INSTALL_64 OR INNO_INSTALL_32 OR INNO_INSTALL_USER)"
             Message="An earlier tmDataQualityAnalyzer that was installed with its setup program is still installed. Uninstall it first (Settings, Apps), then run this installer again. Your settings and preferences are kept." />
 
-    <!-- Windows 10 version 1809 (build 17763) or later, as the Inno script's MinVersion said. 64-bit needs no condition: an x64 package
-         does not install on 32-bit Windows at all.
-         NOT VersionNT or WindowsBuild: Windows Installer reports a package that does not claim newer Windows as Windows 8.1 (VersionNT 603,
-         build 9600), and a condition on them refused this package on Windows 11 (found by the Sandbox test). The real build number is read
-         from the registry, and the condition refuses only when that is known and too low. -->
+    <!-- Windows 10 version 1809 (build 17763) or later, as the Inno script's MinVersion said. 64-bit needs no
+         condition: an x64 package does not install on 32-bit Windows at all.
+         NOT VersionNT or WindowsBuild: Windows Installer reports a package that does not claim newer Windows as Windows
+         8.1 (VersionNT 603, build 9600), and a condition on them refused this package on Windows 11 (found by the
+         Sandbox test). The real build number is read from the registry, and the condition refuses only when that is
+         known and too low. -->
     <Property Id="REALWINDOWSBUILD">
-      <RegistrySearch Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
+      <RegistrySearch Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber"
+                      Type="raw"
+                      Bitness="always64" />
     </Property>
     <Launch Condition="Installed OR NOT REALWINDOWSBUILD OR REALWINDOWSBUILD >= 17763"
             Message="tmDataQualityAnalyzer needs Windows 10 version 1809 or later." />
@@ -70,8 +88,9 @@
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
 
     <!-- WixUI_Advanced (the dialog set that asks "for all users, or just for me") wants the install folder to be called
-         APPLICATIONFOLDER and the name its per-user and per-machine defaults are built from in ApplicationFolderName. It points
-         APPLICATIONFOLDER at the per-user folder or the per-machine one by the choice; WixAppFolder is the default choice. -->
+         APPLICATIONFOLDER and the name its per-user and per-machine defaults are built from in ApplicationFolderName.
+         It points APPLICATIONFOLDER at the per-user folder or the per-machine one by the choice; WixAppFolder is the
+         default choice. -->
     <Property Id="ApplicationFolderName" Value="tmDataQualityAnalyzer" />
     <Property Id="WixAppFolder" Value="WixPerMachineFolder" />
     <StandardDirectory Id="ProgramFiles64Folder">
@@ -82,8 +101,8 @@
     </StandardDirectory>
     <StandardDirectory Id="DesktopFolder" />
 
-    <!-- Everything the package script staged, except the exe (named, because the shortcuts and the association point at it)
-         and settings\ (the generated fragment). -->
+    <!-- Everything the package script staged, except the exe (named, because the shortcuts and the association point
+         at it) and settings\ (the generated fragment). -->
     <ComponentGroup Id="AppFiles" Directory="APPLICATIONFOLDER">
       <Component Id="AppExeComponent">
         <File Id="AppExe" Source="$(StagingApp)\tmDataQualityAnalyzer.exe" KeyPath="yes" />
@@ -99,35 +118,45 @@
 
     <ComponentGroup Id="StartMenuItems" Directory="StartMenuDir">
       <Component Id="StartMenuShortcuts">
-        <Shortcut Id="AppStartMenuShortcut" Name="tmDataQualityAnalyzer" Target="[#AppExe]" WorkingDirectory="APPLICATIONFOLDER" />
+        <Shortcut Id="AppStartMenuShortcut" Name="tmDataQualityAnalyzer" Target="[#AppExe]"
+                  WorkingDirectory="APPLICATIONFOLDER" />
         <Shortcut Id="NoticesShortcut" Name="Third-party notices" Target="[APPLICATIONFOLDER]THIRD-PARTY-NOTICES.txt" />
         <Shortcut Id="ReleaseNotesShortcut" Name="Release notes" Target="[APPLICATIONFOLDER]RELEASENOTES.txt" />
         <RemoveFolder Id="RemoveStartMenuDir" On="uninstall" />
-        <RegistryValue Root="HKMU" Key="Software\tmDataQualityAnalyzer" Name="StartMenuShortcuts" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKMU" Key="Software\tmDataQualityAnalyzer" Name="StartMenuShortcuts"
+                       Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
     <ComponentGroup Id="DesktopShortcutItems" Directory="DesktopFolder">
       <Component Id="DesktopShortcutComponent">
-        <Shortcut Id="AppDesktopShortcut" Name="tmDataQualityAnalyzer" Target="[#AppExe]" WorkingDirectory="APPLICATIONFOLDER" />
-        <RegistryValue Root="HKMU" Key="Software\tmDataQualityAnalyzer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="AppDesktopShortcut" Name="tmDataQualityAnalyzer" Target="[#AppExe]"
+                  WorkingDirectory="APPLICATIONFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\tmDataQualityAnalyzer" Name="DesktopShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
     <ComponentGroup Id="FileAssociationItems" Directory="APPLICATIONFOLDER">
-      <!-- WHY THIS IS NOT A ProgId + Extension: that writes .ch10's DEFAULT value, and Windows Installer removes every value a
-           package wrote on uninstall (and on the upgrade that removes the older product) without looking at whose it is by then. So
-           an association another application took after this one was installed was deleted by the uninstall (found by the Sandbox
-           test, step 8b). Instead this registers the ProgID (a key of our own) and lists it in .ch10\OpenWithProgids, a value
-           named for our ProgID: removing it can only ever remove ours. Windows then offers the application for .ch10 (Open with,
-           and a one-time choice on a machine with no association); it takes nothing another application holds. An administrator
-           who wants it the default sets it with a default-associations file (DISM /Import-DefaultAppAssociations). -->
+      <!-- WHY THIS IS NOT A ProgId + Extension: that writes .ch10's DEFAULT value, and Windows Installer removes every
+           value a package wrote on uninstall (and on the upgrade that removes the older product) without looking at
+           whose it is by then. So an association another application took after this one was installed was deleted by
+           the uninstall (found by the Sandbox test, step 8b). Instead this registers the ProgID (a key of our own) and
+           lists it in .ch10\OpenWithProgids, a value named for our ProgID: removing it can only ever remove ours.
+           Windows then offers the application for .ch10 (Open with, and a one-time choice on a machine with no
+           association); it takes nothing another application holds. An administrator who wants it the default sets it
+           with a default-associations file (DISM /Import-DefaultAppAssociations). -->
       <Component Id="FileAssociationComponent">
-        <RegistryValue Root="HKMU" Key="Software\Classes\tmDataQualityAnalyzer.ch10" Type="string" Value="Chapter 10 Telemetry File" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\tmDataQualityAnalyzer.ch10\DefaultIcon" Type="string" Value="&quot;[#AppExe]&quot;,0" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\tmDataQualityAnalyzer.ch10\shell\open\command" Type="string" Value="&quot;[#AppExe]&quot; &quot;%1&quot;" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\.ch10\OpenWithProgids" Name="tmDataQualityAnalyzer.ch10" Type="string" Value="" />
-        <RegistryValue Root="HKMU" Key="Software\tmDataQualityAnalyzer" Name="FileAssociation" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\tmDataQualityAnalyzer.ch10"
+                       Type="string" Value="Chapter 10 Telemetry File" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\tmDataQualityAnalyzer.ch10\DefaultIcon"
+                       Type="string" Value="&quot;[#AppExe]&quot;,0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\tmDataQualityAnalyzer.ch10\shell\open\command"
+                       Type="string" Value="&quot;[#AppExe]&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.ch10\OpenWithProgids" Name="tmDataQualityAnalyzer.ch10"
+                       Type="string" Value="" />
+        <RegistryValue Root="HKMU" Key="Software\tmDataQualityAnalyzer" Name="FileAssociation"
+                       Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
@@ -137,53 +166,62 @@
       </Component>
     </ComponentGroup>
 
-    <Feature Id="Main" Title="tmDataQualityAnalyzer" Description="The application, its settings files and the Start menu entries."
+    <Feature Id="Main" Title="tmDataQualityAnalyzer"
+             Description="The application, its settings files and the Start menu entries."
              Level="1" AllowAbsent="no" ConfigurableDirectory="APPLICATIONFOLDER">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentGroupRef Id="SettingsFiles" />
       <ComponentGroupRef Id="StartMenuItems" />
 
-      <Feature Id="FileAssoc" Title="Offer this application for .ch10 files" Description="List this application for Chapter 10 recordings (Open with). Windows asks once which application to use; an association another application holds is not taken."
+      <Feature Id="FileAssoc" Title="Offer this application for .ch10 files"
+               Description="List this application for Chapter 10 recordings (Open with). Windows asks once which application to use; an association another application holds is not taken."
                Level="1" AllowAbsent="yes">
         <Level Value="0" Condition="ASSOCIATE_CH10 = &quot;0&quot;" />
         <ComponentGroupRef Id="FileAssociationItems" />
       </Feature>
-      <Feature Id="Manual" Title="Full illustrated user manual" Description="The user manual with its figures and walkthroughs."
+      <Feature Id="Manual" Title="Full illustrated user manual"
+               Description="The user manual with its figures and walkthroughs."
                Level="1" AllowAbsent="yes">
         <Level Value="0" Condition="FULLMANUAL = &quot;0&quot;" />
         <ComponentGroupRef Id="ManualItems" />
       </Feature>
       <!-- Off by default (Level 2 is above the default install level of 1), as the Inno task was unchecked. -->
-      <Feature Id="DesktopShortcut" Title="Desktop shortcut" Description="A shortcut on the desktop (the all-users desktop for an install for all users)."
+      <Feature Id="DesktopShortcut" Title="Desktop shortcut"
+               Description="A shortcut on the desktop (the all-users desktop for an install for all users)."
                Level="2" AllowAbsent="yes">
         <Level Value="1" Condition="DESKTOPSHORTCUT = &quot;1&quot;" />
         <ComponentGroupRef Id="DesktopShortcutItems" />
       </Feature>
     </Feature>
 
-    <!-- Interactive install: welcome, license, feature tree (with the folder), ready, progress, finish with "launch". -->
+    <!-- Interactive install: welcome, license, feature tree (with the folder), ready, progress, finish with
+         "launch". -->
     <WixVariable Id="WixUILicenseRtf" Value="$(LicenseRtf)" />
-    <!-- The wizard's pictures, drawn from the icon's artwork by eng\gen_installer_images.py: the Welcome and Finish pages' panel
-         (493 x 312) and the other pages' banner (493 x 58), in place of WiX's own. -->
+    <!-- The wizard's pictures, drawn from the icon's artwork by eng\gen_installer_images.py: the Welcome and Finish
+         pages' panel (493 x 312) and the other pages' banner (493 x 58), in place of WiX's own. -->
     <WixVariable Id="WixUIDialogBmp" Value="$(RepoRoot)\assets\installer_dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="$(RepoRoot)\assets\installer_banner.bmp" />
     <ui:WixUI Id="WixUI_Advanced" />
 
-    <!-- The dialog set builds its per-machine folder from [ProgramFilesFolder], which is the 32-bit "Program Files (x86)" even for an
-         x64 package, and its per-user one as LocalAppData\Apps: both are overridden, to the 64-bit Program Files and to
-         LocalAppData\Programs (where Windows puts per-user applications). They run after its own defaults, both for the wizard and
-         for a silent install, which takes the same two paths. -->
-    <SetProperty Id="WixPerMachineFolder" Value="[ProgramFiles64Folder][ApplicationFolderName]" After="WixSetDefaultPerMachineFolder" Sequence="both" />
-    <SetProperty Id="WixPerUserFolder" Value="[LocalAppDataFolder]Programs\[ApplicationFolderName]" After="WixSetDefaultPerUserFolder" Sequence="both" />
+    <!-- The dialog set builds its per-machine folder from [ProgramFilesFolder], which is the 32-bit "Program Files
+         (x86)" even for an x64 package, and its per-user one as LocalAppData\Apps: both are overridden, to the 64-bit
+         Program Files and to LocalAppData\Programs (where Windows puts per-user applications). They run after its own
+         defaults, both for the wizard and for a silent install, which takes the same two paths. -->
+    <SetProperty Id="WixPerMachineFolder" Value="[ProgramFiles64Folder][ApplicationFolderName]"
+                 After="WixSetDefaultPerMachineFolder" Sequence="both" />
+    <SetProperty Id="WixPerUserFolder" Value="[LocalAppDataFolder]Programs\[ApplicationFolderName]"
+                 After="WixSetDefaultPerUserFolder" Sequence="both" />
 
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch tmDataQualityAnalyzer" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
-    <!-- "Launch" starts the exe at [APPLICATIONFOLDER], the property, and not by its File row (FileRef): the wizard resolves a
-         file's path when it starts (the per-machine folder) and the "only for me" choice changes the APPLICATIONFOLDER property
-         but not that resolved path, so a launch by FileRef after a per-user install looked for the exe in Program Files and
-         failed (return value 1631, nothing shown). The property has no trailing separator after the scope dialog sets it, and
-         has one otherwise; the doubled separator that gives is harmless in a Windows path. -->
-    <CustomAction Id="SetLaunchApplicationExe" Property="LAUNCHAPPLICATIONEXE" Value="[APPLICATIONFOLDER]\tmDataQualityAnalyzer.exe" />
+    <!-- "Launch" starts the exe at [APPLICATIONFOLDER], the property, and not by its File row (FileRef): the wizard
+         resolves a file's path when it starts (the per-machine folder) and the "only for me" choice changes the
+         APPLICATIONFOLDER property but not that resolved path, so a launch by FileRef after a per-user install looked
+         for the exe in Program Files and failed (return value 1631, nothing shown). The property has no trailing
+         separator after the scope dialog sets it, and has one otherwise; the doubled separator that gives is harmless
+         in a Windows path. -->
+    <CustomAction Id="SetLaunchApplicationExe" Property="LAUNCHAPPLICATIONEXE"
+                  Value="[APPLICATIONFOLDER]\tmDataQualityAnalyzer.exe" />
     <CustomAction Id="LaunchApplication" Property="LAUNCHAPPLICATIONEXE" ExeCommand="" Return="asyncNoWait" />
     <UI>
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="SetLaunchApplicationExe"

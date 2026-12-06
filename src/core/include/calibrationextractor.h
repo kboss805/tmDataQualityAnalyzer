@@ -75,7 +75,8 @@ public:
         /// won't line up with it - which is why both build their parameters from this one
         /// description (`applyAcquisition`), including the byte order, which is raw-affecting.
         Acquisition acquisition;
-        /// Word-map TOML; callers resolve the shipped default.toml here so the map matches the main run (empty only if that file is missing).
+        /// Word-map TOML; callers resolve the shipped default.toml here so the map matches the main run (empty only if
+        /// that file is missing).
         std::filesystem::path receiverParamsToml;
         /// True when receiverParamsToml is that shipped default rather than a file the user named: an unusable default
         /// is then passed over for the sequential grid, with a warning, exactly as the main run passes it over.
@@ -83,8 +84,11 @@ public:
         int     numReceivers = 0;            ///< Sequential-grid fallback, used only when receiverParamsToml is empty.
         int     receiverChannels = 0;        ///< Sequential-grid fallback, used only when receiverParamsToml is empty.
         std::vector<StepDefinition> steps;   ///< Expected steps parsed from the step-config TOML.
-        double  clipStartSec = 0.0;          ///< Seconds of the cal recording to ignore at the START before step detection (skip signal-generator turn-on transients).
-        double  clipEndSec = 0.0;            ///< Seconds of the cal recording to ignore at the END before step detection.
+        /// Seconds of the cal recording to ignore at the START before step detection (skip signal-generator turn-on
+        /// transients).
+        double  clipStartSec = 0.0;
+        /// Seconds of the cal recording to ignore at the END before step detection.
+        double  clipEndSec = 0.0;
     };
 
     CalibrationExtractor();

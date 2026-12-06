@@ -25,7 +25,10 @@ public sealed class StreamRulesTests
         Row(label, id) with { Process = true, Configured = true, Mode = mode, SettingsMode = mode };
 
     private static readonly IReadOnlyList<CalibrationProfile> SomeCalibration =
-        new[] { new CalibrationProfile(6, true, new[] { new CalibrationPoint(100, 0), new CalibrationPoint(900, 60) }) };
+        new[]
+        {
+            new CalibrationProfile(6, true, new[] { new CalibrationPoint(100, 0), new CalibrationPoint(900, 60) })
+        };
 
     /// <summary>A Receiver SNR source whose every copied field differs from a default row's.</summary>
     private static StreamSetup SnrSource() => Ready("Ch 01", 1, StreamMode.ReceiverChannelInfo) with
@@ -72,7 +75,8 @@ public sealed class StreamRulesTests
     [Fact]
     public void TheReadyColumnSaysWhatARowStillNeeds()
     {
-        Assert.Equal("Click the gear icon to configure this stream.", StreamRules.ReadinessTip(Readiness.NeedsConfiguration));
+        Assert.Equal("Click the gear icon to configure this stream.",
+                     StreamRules.ReadinessTip(Readiness.NeedsConfiguration));
         Assert.Equal("A frame sync pattern is required.", StreamRules.ReadinessTip(Readiness.MissingPattern));
         Assert.Equal("", StreamRules.ReadinessTip(Readiness.Ready));
         Assert.Equal("", StreamRules.ReadinessTip(Readiness.Idle));
@@ -96,9 +100,15 @@ public sealed class StreamRulesTests
     {
         Assert.Equal("Check at least one stream to process.", StreamRules.WhyNotProcess(new[] { Row() }));
         Assert.Equal("Ch 02: click the gear icon to configure this stream.",
-                     StreamRules.WhyNotProcess(new[] { Ready(), Row("Ch 02", 2) with { Process = true }, Row("Ch 03", 3) with { Process = true } }));
+                     StreamRules.WhyNotProcess(new[]
+                     {
+                         Ready(), Row("Ch 02", 2) with { Process = true }, Row("Ch 03", 3) with { Process = true }
+                     }));
         Assert.Equal("Ch 03: a frame sync pattern is required. Click the gear icon to configure this stream.",
-                     StreamRules.WhyNotProcess(new[] { Ready(), Row("Ch 02", 2), Ready("Ch 03", 3) with { SyncPattern = " " } }));
+                     StreamRules.WhyNotProcess(new[]
+                     {
+                         Ready(), Row("Ch 02", 2), Ready("Ch 03", 3) with { SyncPattern = " " }
+                     }));
         Assert.Null(StreamRules.WhyNotProcess(new[] { Ready(), Row("Ch 02", 2) }));
     }
 
@@ -136,10 +146,15 @@ public sealed class StreamRulesTests
         StreamSetup fsl = StreamRules.ForEditing(snr, appRoot: null);
         Assert.Equal(("334AABBF", "FFFFFFFF", 32767), (fsl.SyncPattern, fsl.SyncMask, fsl.BitsInMinorFrame));
         Assert.Equal("", fsl.ReceiverParamsToml);
-        Assert.Equal(snr with { SyncPattern = fsl.SyncPattern, SyncMask = fsl.SyncMask, BitsInMinorFrame = fsl.BitsInMinorFrame, ReceiverParamsToml = "" }, fsl);
+        Assert.Equal(snr with
+        {
+            SyncPattern = fsl.SyncPattern, SyncMask = fsl.SyncMask, BitsInMinorFrame = fsl.BitsInMinorFrame,
+            ReceiverParamsToml = ""
+        }, fsl);
 
         StreamSetup lockRow = Ready() with { Randomized = true, DataRateMbps = 4, ReceiverParamsToml = @"C:\p.toml" };
-        StreamSetup toSnr = StreamRules.ForEditing(StreamRules.WithMode(lockRow, StreamMode.ReceiverChannelInfo), appRoot: null);
+        StreamSetup toSnr = StreamRules.ForEditing(StreamRules.WithMode(lockRow, StreamMode.ReceiverChannelInfo),
+                                                   appRoot: null);
         Assert.Equal(("FE6B2840", "FFFFFFFF", 800), (toSnr.SyncPattern, toSnr.SyncMask, toSnr.BitsInMinorFrame));
         Assert.True(toSnr.Randomized);
         Assert.Equal(4, toSnr.DataRateMbps);
@@ -160,14 +175,18 @@ public sealed class StreamRulesTests
     public void AcceptingConfiguresTheRowInItsModeWithWhatTheDialogHeld()
     {
         StreamSetup row = StreamRules.WithMode(Row("Ch 04", 4) with { Process = true }, StreamMode.ReceiverChannelInfo);
-        StreamSetup edited = SnrSource() with { PcmChannelId = 99, Label = "not mine", Process = false, Mode = StreamMode.FrameSyncLock };
+        StreamSetup edited = SnrSource() with
+        {
+            PcmChannelId = 99, Label = "not mine", Process = false, Mode = StreamMode.FrameSyncLock
+        };
         StreamSetup accepted = StreamRules.Accept(row, edited);
 
         Assert.True(accepted.Configured);
         Assert.Equal(StreamMode.ReceiverChannelInfo, accepted.SettingsMode);
         Assert.Equal(Readiness.Ready, StreamRules.ReadinessOf(accepted));
         // The row's own identity and choices are never taken from the dialog...
-        Assert.Equal((4, "Ch 04", true, StreamMode.ReceiverChannelInfo), (accepted.PcmChannelId, accepted.Label, accepted.Process, accepted.Mode));
+        Assert.Equal((4, "Ch 04", true, StreamMode.ReceiverChannelInfo),
+                     (accepted.PcmChannelId, accepted.Label, accepted.Process, accepted.Mode));
         // ...and everything else is.
         Assert.Equal(SnrSource() with { PcmChannelId = 4, Label = "Ch 04" }, accepted);
     }
@@ -192,8 +211,12 @@ public sealed class StreamRulesTests
     [Fact]
     public void ApplyToAllLeavesDifferentModeStreamsUnchanged()
     {
-        StreamSetup other = Row("Ch 02", 2) with { Process = true, Mode = StreamMode.ReceiverChannelInfo, SyncPattern = "22222222" };
-        IReadOnlyList<StreamSetup> after = StreamRules.ApplyToAll(new[] { Ready() with { SyncPattern = "A345CA5C" }, other }, 0);
+        StreamSetup other = Row("Ch 02", 2) with
+        {
+            Process = true, Mode = StreamMode.ReceiverChannelInfo, SyncPattern = "22222222"
+        };
+        IReadOnlyList<StreamSetup> after =
+            StreamRules.ApplyToAll(new[] { Ready() with { SyncPattern = "A345CA5C" }, other }, 0);
         Assert.Same(other, after[1]);
     }
 
@@ -201,7 +224,8 @@ public sealed class StreamRulesTests
     public void ApplyToAllLeavesUncheckedStreamsUnchanged()
     {
         StreamSetup other = Row("Ch 02", 2) with { SyncPattern = "11111111" };
-        IReadOnlyList<StreamSetup> after = StreamRules.ApplyToAll(new[] { Ready() with { SyncPattern = "A345CA5C" }, other }, 0);
+        IReadOnlyList<StreamSetup> after =
+            StreamRules.ApplyToAll(new[] { Ready() with { SyncPattern = "A345CA5C" }, other }, 0);
         Assert.Same(other, after[1]);
     }
 
@@ -216,7 +240,10 @@ public sealed class StreamRulesTests
     [Fact]
     public void ApplyToAllFromFrameSyncLockCopiesOnlyTheFrameSync()
     {
-        StreamSetup source = SnrSource() with { Mode = StreamMode.FrameSyncLock, SettingsMode = StreamMode.FrameSyncLock };
+        StreamSetup source = SnrSource() with
+        {
+            Mode = StreamMode.FrameSyncLock, SettingsMode = StreamMode.FrameSyncLock
+        };
         StreamSetup target = Row("Ch 02", 2) with { Process = true };
         IReadOnlyList<StreamSetup> after = StreamRules.ApplyToAll(new[] { source, target }, 0);
         Assert.Equal(target with
@@ -277,14 +304,17 @@ public sealed class StreamRulesTests
     [InlineData("0123456789ABCDEF0123", "FFFFFFFF", 64, "The frame sync pattern must be 1 to 16 hexadecimal digits.")]
     public void AFrameSyncProblemIsNamed(string pattern, string mask, int bits, string problem)
     {
-        Assert.Equal(new[] { problem }, StreamRules.Problems(Row() with { SyncPattern = pattern, SyncMask = mask, BitsInMinorFrame = bits }));
+        Assert.Equal(new[] { problem },
+                     StreamRules.Problems(
+                         Row() with { SyncPattern = pattern, SyncMask = mask, BitsInMinorFrame = bits }));
     }
 
     [Fact]
     public void TheLongestPatternFitsTheShortestFrame()
     {
         Assert.Equal(StreamRules.MinBitsInMinorFrame, StreamRules.MaxSyncHexDigits * 4);
-        Assert.Empty(StreamRules.Problems(Row() with { SyncPattern = "0123456789ABCDEF", BitsInMinorFrame = StreamRules.MinBitsInMinorFrame }));
+        Assert.Empty(StreamRules.Problems(
+            Row() with { SyncPattern = "0123456789ABCDEF", BitsInMinorFrame = StreamRules.MinBitsInMinorFrame }));
     }
 
     [Theory]
@@ -301,7 +331,10 @@ public sealed class StreamRulesTests
     [Fact]
     public void TheReceiverSettingsAreCheckedOnlyForReceiverSnr()
     {
-        StreamSetup bad = SnrSource() with { PolarityIndex = 2, SlopeIndex = 4, ScaleDdBPerV = 0, NumReceivers = 0, ReceiverChannels = 101 };
+        StreamSetup bad = SnrSource() with
+        {
+            PolarityIndex = 2, SlopeIndex = 4, ScaleDdBPerV = 0, NumReceivers = 0, ReceiverChannels = 101
+        };
         Assert.Equal(new[]
         {
             "Polarity is invalid.",
@@ -322,9 +355,14 @@ public sealed class StreamRulesTests
     [InlineData(0, 3, double.NaN, 16, 3, false)]
     [InlineData(0, 3, 20, 101, 3, false)]
     [InlineData(0, 3, 20, 16, 0, false)]
-    public void TheReceiverSettingsHaveTheDialogsRanges(int polarity, int slope, double scale, int receivers, int channels, bool fine)
+    public void TheReceiverSettingsHaveTheDialogsRanges(
+        int polarity, int slope, double scale, int receivers, int channels, bool fine)
     {
-        StreamSetup s = SnrSource() with { PolarityIndex = polarity, SlopeIndex = slope, ScaleDdBPerV = scale, NumReceivers = receivers, ReceiverChannels = channels };
+        StreamSetup s = SnrSource() with
+        {
+            PolarityIndex = polarity, SlopeIndex = slope, ScaleDdBPerV = scale, NumReceivers = receivers,
+            ReceiverChannels = channels
+        };
         Assert.Equal(fine, StreamRules.Problems(s).Count == 0);
     }
 
@@ -333,7 +371,8 @@ public sealed class StreamRulesTests
     [Fact]
     public void TheCoreGetsTheRowWithItsHexTrimmedAndUpperCased()
     {
-        StreamConfig c = StreamRules.ToStreamConfig(SnrSource() with { SyncPattern = " a345ca5c ", SyncMask = "ffff0000 " });
+        StreamConfig c = StreamRules.ToStreamConfig(
+            SnrSource() with { SyncPattern = " a345ca5c ", SyncMask = "ffff0000 " });
         Assert.Equal(new StreamConfig
         {
             PcmChannelId = 1,
@@ -360,7 +399,8 @@ public sealed class StreamRulesTests
     public void TheRunIsTheCheckedRowsInTableOrder()
     {
         var rows = new[] { Ready("A", 3), Row("B", 5), Ready("C", 7) };
-        RunRequest run = StreamRules.ToRunRequest(@"C:\rec\a.ch10", 1, rows, legacyChapter10: false, appRoot: @"C:\app");
+        RunRequest run = StreamRules.ToRunRequest(@"C:\rec\a.ch10", 1, rows, legacyChapter10: false,
+                                                  appRoot: @"C:\app");
         Assert.Equal(@"C:\rec\a.ch10", run.FileName);
         Assert.Equal(1, run.TimeChannelId);
         Assert.Equal(new[] { 3, 7 }, run.Streams.Select(s => s.PcmChannelId));
@@ -395,7 +435,9 @@ public sealed class StreamRulesTests
     {
         string header = File.ReadAllText(Repo.File(Path.Combine("src", "core", "include", "constants.h")));
         string Text(string name) => Regex.Match(header, name + @"\s*=\s*""([0-9A-Fa-f]+)""").Groups[1].Value;
-        int Number(string name) => int.Parse(Regex.Match(header, @"int\s+" + name + @"\s*=\s*(\d+)\s*;").Groups[1].Value, CultureInfo.InvariantCulture);
+        int Number(string name) =>
+            int.Parse(Regex.Match(header, @"int\s+" + name + @"\s*=\s*(\d+)\s*;").Groups[1].Value,
+                      CultureInfo.InvariantCulture);
         Assert.Equal(ReceiverSnrDefaults.Pattern, Text("kDefaultReceiverSNRPattern"));
         Assert.Equal(ReceiverSnrDefaults.BitsInMinorFrame, Number("kDefaultReceiverSNRBits"));
         Assert.Equal(StreamRules.MinBitsInMinorFrame, Number("kMinFrameLengthBits"));
@@ -409,7 +451,8 @@ public sealed class StreamRulesTests
         Assert.False(row.Configured);
         Assert.Equal(StreamMode.FrameSyncLock, row.Mode);
         Assert.Equal(StreamMode.FrameSyncLock, row.SettingsMode);
-        Assert.Equal((FrameSyncDefaults.Pattern, FrameSyncDefaults.Mask, FrameSyncDefaults.BitsInMinorFrame, FrameSyncDefaults.Period),
+        Assert.Equal((FrameSyncDefaults.Pattern, FrameSyncDefaults.Mask, FrameSyncDefaults.BitsInMinorFrame,
+                      FrameSyncDefaults.Period),
                      (row.SyncPattern, row.SyncMask, row.BitsInMinorFrame, row.SamplePeriod));
     }
 }

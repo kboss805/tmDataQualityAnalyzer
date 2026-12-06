@@ -10,16 +10,25 @@
   -->
 
   <PropertyGroup>
-    <TmDqVersionSource>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)..\src\core\include\constants.h'))</TmDqVersionSource>
-    <TmDqVersionText Condition="Exists('$(TmDqVersionSource)')">$([System.IO.File]::ReadAllText('$(TmDqVersionSource)'))</TmDqVersionText>
-    <TmDqVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(TmDqVersionText)', 'kMajor\s*=\s*\d+').Value)</TmDqVersionMajor>
-    <TmDqVersionMinor>$([System.Text.RegularExpressions.Regex]::Match('$(TmDqVersionText)', 'kMinor\s*=\s*\d+').Value)</TmDqVersionMinor>
-    <TmDqVersionPatch>$([System.Text.RegularExpressions.Regex]::Match('$(TmDqVersionText)', 'kPatch\s*=\s*\d+').Value)</TmDqVersionPatch>
-    <TmDqVersionMajor>$([System.Text.RegularExpressions.Regex]::Replace('$(TmDqVersionMajor)', '\D', ''))</TmDqVersionMajor>
-    <TmDqVersionMinor>$([System.Text.RegularExpressions.Regex]::Replace('$(TmDqVersionMinor)', '\D', ''))</TmDqVersionMinor>
-    <TmDqVersionPatch>$([System.Text.RegularExpressions.Regex]::Replace('$(TmDqVersionPatch)', '\D', ''))</TmDqVersionPatch>
+    <TmDqVersionSource>$([MSBuild]::NormalizePath(
+        '$(MSBuildThisFileDirectory)..\src\core\include\constants.h'))</TmDqVersionSource>
+    <TmDqVersionText Condition="Exists('$(TmDqVersionSource)')">$([System.IO.File]::ReadAllText(
+        '$(TmDqVersionSource)'))</TmDqVersionText>
+    <TmDqVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(TmDqVersionText)',
+        'kMajor\s*=\s*\d+').Value)</TmDqVersionMajor>
+    <TmDqVersionMinor>$([System.Text.RegularExpressions.Regex]::Match('$(TmDqVersionText)',
+        'kMinor\s*=\s*\d+').Value)</TmDqVersionMinor>
+    <TmDqVersionPatch>$([System.Text.RegularExpressions.Regex]::Match('$(TmDqVersionText)',
+        'kPatch\s*=\s*\d+').Value)</TmDqVersionPatch>
+    <TmDqVersionMajor>$([System.Text.RegularExpressions.Regex]::Replace('$(TmDqVersionMajor)',
+        '\D', ''))</TmDqVersionMajor>
+    <TmDqVersionMinor>$([System.Text.RegularExpressions.Regex]::Replace('$(TmDqVersionMinor)',
+        '\D', ''))</TmDqVersionMinor>
+    <TmDqVersionPatch>$([System.Text.RegularExpressions.Regex]::Replace('$(TmDqVersionPatch)',
+        '\D', ''))</TmDqVersionPatch>
     <TmDqVersionText></TmDqVersionText>
-    <TmDqVersionRead Condition="'$(TmDqVersionMajor)' != '' and '$(TmDqVersionMinor)' != '' and '$(TmDqVersionPatch)' != ''">true</TmDqVersionRead>
+    <TmDqVersionRead Condition="'$(TmDqVersionMajor)' != '' and '$(TmDqVersionMinor)' != ''
+                                and '$(TmDqVersionPatch)' != ''">true</TmDqVersionRead>
   </PropertyGroup>
 
   <!-- Only a complete version is set: a partial one ("7.81.") would fail restore with a message about the

@@ -6,8 +6,9 @@ using Xunit;
 namespace TmDq.Core.Tests;
 
 /// <summary>
-/// A phased array antenna's SNR log through the managed library (US10.0, ABI revision 4). The core's own tests hold the
-/// format; these hold that the binding hands every field through, as <see cref="CsvFile.Parse"/> does for the application's CSV.
+/// A phased array antenna's SNR log through the managed library (US10.0, ABI revision 4). The core's own tests hold
+/// the format; these hold that the binding hands every field through, as <see cref="CsvFile.Parse"/> does for the
+/// application's CSV.
 /// </summary>
 public class PhasedArrayLogTests
 {
@@ -62,7 +63,8 @@ public class PhasedArrayLogTests
             Assert.Throws<TmdqException>(() => CsvFile.ParsePhasedArrayLog(missing));
             Assert.Throws<ArgumentNullException>(() => CsvFile.ParsePhasedArrayLog(null!));
 
-            // And the application's own parser refuses the log, as the story's two kinds of file are told apart by their header.
+            // And the application's own parser refuses the log, as the story's two kinds of file are told apart by
+            // their header.
             Assert.Throws<TmdqException>(() => CsvFile.Parse(Env.Recording("av_snr_log.csv")));
         }
         finally

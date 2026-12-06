@@ -12,9 +12,9 @@ using Xunit;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Open stacks: a recording opened with something on the plot is processed and added beside it (the recordings processed before and
-/// what was imported), each recording its own entry in Plot File and Remove File, and nothing on the plot is replaced. An empty plot is
-/// where a recording starts.
+/// Open stacks: a recording opened with something on the plot is processed and added beside it (the recordings
+/// processed before and what was imported), each recording its own entry in Plot File and Remove File, and nothing on
+/// the plot is replaced. An empty plot is where a recording starts.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
@@ -27,7 +27,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         _recordings = recordings;
     }
 
-    // A short recording, and the same again under another name, so that processing one costs a fraction of the whole sample.
+    // A short recording, and the same again under another name, so that processing one costs a fraction of the whole
+    // sample.
     private string Prn => _recordings.First;
 
     private string Second => _recordings.Second;
@@ -40,8 +41,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     public async Task AStreamAddedByARunTellsTheChartAndTheLegendThePlotChanged()
     {
         var vm = new MainWindowViewModel();
-        // Only the notices raised with the stream's series already on the plot count: the run starts by clearing the plot, which
-        // tells the chart too, and that says nothing about the series that arrive.
+        // Only the notices raised with the stream's series already on the plot count: the run starts by clearing the
+        // plot, which tells the chart too, and that says nothing about the series that arrive.
         int seriesTold = 0, rangesTold = 0;
         vm.Plot.SeriesChanged += (_, _) => seriesTold += vm.Plot.HasData ? 1 : 0;
         vm.Plot.RangesChanged += (_, _) => rangesTold += vm.Plot.HasData ? 1 : 0;
@@ -56,8 +57,9 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task ARecordingWhoseResultsCannotBeShownLeavesAnEmptyPlotAsEveryFailedOpenDoes()
     {
-        // The core refusing a stream's series is stood in for by the notice the plot raises with the stream just drawn: thrown
-        // there, the failure leaves AddStream with that stream's series on the plot, as a refusal of the next stream would.
+        // The core refusing a stream's series is stood in for by the notice the plot raises with the stream just
+        // drawn: thrown there, the failure leaves AddStream with that stream's series on the plot, as a refusal of the
+        // next stream would.
         var vm = new MainWindowViewModel();
         bool thrown = false;
         vm.Plot.SeriesChanged += (_, _) =>
@@ -73,7 +75,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         Assert.False(vm.Plot.HasData);          // what was drawn before the failure is gone (it stayed)
         Assert.Empty(vm.Plot.Series);
         Assert.Empty(vm.Sources);
-        Assert.Contains(vm.Log.Entries, e => e.Text.Contains("could not be shown: stand-in refusal", System.StringComparison.Ordinal));
+        Assert.Contains(vm.Log.Entries,
+                        e => e.Text.Contains("could not be shown: stand-in refusal", System.StringComparison.Ordinal));
     }
 
     [AvaloniaFact]
@@ -95,7 +98,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         await vm.LoadAsync(Second);
 
         Assert.True(thrown);
-        Assert.Equal(before, vm.Plot.Series);   // the first recording's series, the same ones, and nothing of the second
+        // the first recording's series, the same ones, and nothing of the second
+        Assert.Equal(before, vm.Plot.Series);
         Assert.Equal(new[] { firstId }, vm.Sources.Select(s => s.SourceId));
         Assert.Equal(new[] { NameOf(Prn) }, vm.Plot.SourceList().Select(x => x.Label));
         Assert.Equal(NameOf(Prn), vm.Plot.Title);
@@ -113,7 +117,9 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
         await vm.LoadAsync(Second);
 
-        Assert.Same(first, Assert.Single(vm.Plot.Series, s => s.SourceId == firstId && s.Metric == MetricType.FrameSyncLock));   // untouched
+        // untouched
+        Assert.Same(first,
+                    Assert.Single(vm.Plot.Series, s => s.SourceId == firstId && s.Metric == MetricType.FrameSyncLock));
         Assert.True(vm.Plot.Series.Count > onePlot);
         Assert.Equal(2, vm.Sources.Count);                              // Save Template is offered both
         Assert.Equal(new[] { NameOf(Prn), NameOf(Second) }, vm.Plot.SourceList().Select(x => x.Label));
@@ -135,9 +141,11 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
         await vm.LoadAsync(Second);
 
-        Assert.All(vm.Plot.Series.Where(s => s.SourceId == firstId && s.IsLeftAxis), s => Assert.Equal(Avalonia.Media.Colors.Teal, s.Color));
+        Assert.All(vm.Plot.Series.Where(s => s.SourceId == firstId && s.IsLeftAxis),
+                   s => Assert.Equal(Avalonia.Media.Colors.Teal, s.Color));
         Assert.Equal(alone.Plot.Series.Select(s => (s.Metric, s.Color, s.Dotted, s.Strong)),
-                     vm.Plot.Series.Where(s => s.SourceId != firstId).Select(s => (s.Metric, s.Color, s.Dotted, s.Strong)));
+                     vm.Plot.Series.Where(s => s.SourceId != firstId)
+                                   .Select(s => (s.Metric, s.Color, s.Dotted, s.Strong)));
     }
 
     [AvaloniaFact]
@@ -151,7 +159,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         Assert.Single(vm.Sources);
         Assert.Equal(NameOf(Prn), Assert.Single(vm.Plot.SourceList()).Label);
         Assert.Equal(0, vm.Sources[0].SourceId);
-        Assert.Contains(vm.Log.Entries, e => e.Text.Contains("Opening: ", System.StringComparison.Ordinal));   // there was nothing to add to
+        // there was nothing to add to
+        Assert.Contains(vm.Log.Entries, e => e.Text.Contains("Opening: ", System.StringComparison.Ordinal));
     }
 
     [AvaloniaFact]
@@ -165,7 +174,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
         await vm.LoadAsync(Prn);
 
-        Assert.Equal(3, vm.Sources.Count);                              // what was there stays, and the third is beside it
+        // what was there stays, and the third is beside it
+        Assert.Equal(3, vm.Sources.Count);
         Assert.True(vm.Plot.Series.Count > series);
         Assert.Equal(NameOf(Prn), vm.Plot.Title);
         Assert.Equal(new[] { Prn, Second, Prn }, vm.Sources.Select(s => s.FilePath));
@@ -192,7 +202,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task TwoFilesWhoseNamesDifferOnlyInCaseAreNamedApartAsWindowsTellsFileNames()
     {
-        // From two folders, since one cannot hold both: the same name to Windows, and to a batch (which already compared this way).
+        // From two folders, since one cannot hold both: the same name to Windows, and to a batch (which already
+        // compared this way).
         string a = TempFiles.NewPath("case-a"), b = TempFiles.NewPath("case-b");
         Directory.CreateDirectory(a);
         Directory.CreateDirectory(b);
@@ -234,8 +245,9 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task ARecordingOpenedAfterALogIsPlacedByTheClockAsAnImportAfterItWouldBe()
     {
-        // An import states a day and a time of day and no absolute time, so the recording was placed by its epoch seconds, a
-        // lifetime after the log (found reading v3.5.0: the log at 0 to 2478 s, the recording at 1.78e9 s, a 56-year axis).
+        // An import states a day and a time of day and no absolute time, so the recording was placed by its epoch
+        // seconds, a lifetime after the log (found reading v3.5.0: the log at 0 to 2478 s, the recording at 1.78e9 s, a
+        // 56-year axis).
         var after = new MainWindowViewModel();
         await after.LoadAsync(Prn);
         await after.ImportCsvAsync(AntennaLog);
@@ -255,8 +267,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task AnImportedFilesSeriesStayBeforeARecordingProcessedAfterItWhateverItsStreamsAre()
     {
-        // A run keeps its streams in job order by sorting every series on its job sequence, and an imported series has none (0):
-        // given another, a recording processed after the import would be sorted in front of it.
+        // A run keeps its streams in job order by sorting every series on its job sequence, and an imported series has
+        // none (0): given another, a recording processed after the import would be sorted in front of it.
         string csv = TempFiles.NewPath("import-first", ".csv");
         try
         {
@@ -271,7 +283,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
             await vm.LoadAsync(Second);
 
             Assert.True(vm.Plot.Series.Count > imported);
-            Assert.All(vm.Plot.Series.Take(imported), s => Assert.Equal(importedSource, s.SourceId));   // the import first, as it was shown
+            // the import first, as it was shown
+            Assert.All(vm.Plot.Series.Take(imported), s => Assert.Equal(importedSource, s.SourceId));
             Assert.All(vm.Plot.Series.Skip(imported), s => Assert.NotEqual(importedSource, s.SourceId));
         }
         finally
@@ -283,8 +296,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task ARecordingOpenedAfterAnImportThatStartsEarlierIsPlacedByTheSameClock()
     {
-        // Importing a file that starts before everything shown moves the clock earlier; the base must move with it, or the
-        // next recording is placed by the old one.
+        // Importing a file that starts before everything shown moves the clock earlier; the base must move with it, or
+        // the next recording is placed by the old one.
         string csv = TempFiles.NewPath("earlier-export", ".csv");
         try
         {
@@ -293,7 +306,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
             Assert.True(maker.Plot.ExportCsv(csv));
             string text = File.ReadAllText(csv);
             string earlier = System.Text.RegularExpressions.Regex.Replace(text, @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) - 1:D3}:{m.Groups[2].Value}",
+                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                        - 1:D3}:{m.Groups[2].Value}",
                 System.Text.RegularExpressions.RegexOptions.Multiline);
             File.WriteAllText(csv, earlier);
 
@@ -304,7 +318,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
             double[] starts = StartsBySource(vm);       // the first recording, the import, the second recording
             Assert.Equal(3, starts.Length);
-            Assert.Equal(86400.0, starts[0], 0);        // a day after the file (the export snaps to its sample grid: within a second)
+            // a day after the file (the export snaps to its sample grid: within a second)
+            Assert.Equal(86400.0, starts[0], 0);
             Assert.Equal(0.0, starts[1], 1);
             Assert.Equal(starts[0], starts[2], 1);      // the same recording again, at the same clock time
         }
@@ -317,16 +332,19 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task ARecordingThatStartsEarlierThanWhatIsShownLeavesNoZoomHistoryInTheOldSeconds()
     {
-        // Opening one that starts before everything shown moves every series later, so each remembered view is `shift` seconds
-        // early and Zoom Back would land there. An export a day later than the recording stands for the earlier-starting one.
+        // Opening one that starts before everything shown moves every series later, so each remembered view is `shift`
+        // seconds early and Zoom Back would land there. An export a day later than the recording stands for the
+        // earlier-starting one.
         string csv = TempFiles.NewPath("later-export", ".csv");
         try
         {
             var maker = new MainWindowViewModel();
             await maker.LoadAsync(Prn);
             Assert.True(maker.Plot.ExportCsv(csv));
-            string later = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 1:D3}:{m.Groups[2].Value}",
+            string later = System.Text.RegularExpressions.Regex.Replace(
+                File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
+                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                        + 1:D3}:{m.Groups[2].Value}",
                 System.Text.RegularExpressions.RegexOptions.Multiline);
             File.WriteAllText(csv, later);
 
@@ -369,16 +387,19 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task ARecordingThatStartsEarlierMovesAKeptWindowWithTheTimesItShowed()
     {
-        // A recording that starts before everything shown moves every series later by the difference: a window kept for the user
-        // moves with them, so it still shows the same clock times. An export a day later stands for the later data, as above.
+        // A recording that starts before everything shown moves every series later by the difference: a window kept for
+        // the user moves with them, so it still shows the same clock times. An export a day later stands for the later
+        // data, as above.
         string csv = TempFiles.NewPath("later-export-kept", ".csv");
         try
         {
             var maker = new MainWindowViewModel();
             await maker.LoadAsync(Prn);
             Assert.True(maker.Plot.ExportCsv(csv));
-            string later = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 1:D3}:{m.Groups[2].Value}",
+            string later = System.Text.RegularExpressions.Regex.Replace(
+                File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
+                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                        + 1:D3}:{m.Groups[2].Value}",
                 System.Text.RegularExpressions.RegexOptions.Multiline);
             File.WriteAllText(csv, later);
 
@@ -390,8 +411,10 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
             await vm.LoadAsync(Prn);
 
             double moved = vm.Plot.XViewMin - span * 0.25;
-            Assert.Equal(86400.0, moved, 0);                                          // a day later, the export snapped to its grid
-            Assert.Equal(span * 0.25, vm.Plot.XViewMax - vm.Plot.XViewMin, 6);       // the same width
+            // a day later, the export snapped to its grid
+            Assert.Equal(86400.0, moved, 0);
+            // the same width
+            Assert.Equal(span * 0.25, vm.Plot.XViewMax - vm.Plot.XViewMin, 6);
             Assert.True(vm.Plot.IsZoomed);
         }
         finally
@@ -403,14 +426,16 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     [AvaloniaFact]
     public async Task APlotClearedWhileConfigureStreamsIsUpIsWhereTheRecordingStarts()
     {
-        // The plot's menu stays live while a recording opens, so Clear Plot can empty the plot under it: the run then starts
-        // the plot (titled and named for the recording), not one added beside what is no longer there.
+        // The plot's menu stays live while a recording opens, so Clear Plot can empty the plot under it: the run then
+        // starts the plot (titled and named for the recording), not one added beside what is no longer there.
         MainWindowViewModel? vm = null;
         int asked = 0;
         var configurator = FakeConfigurator.Choosing((path, file) =>
         {
-            if (asked++ == 1) vm!.Plot.RemoveSources(vm.Plot.SourceList().Select(s => s.Id).ToList());   // Clear Plot, meanwhile
-            return new StreamsChoice(FirstChannelRun.Request(path, file), System.Array.Empty<TmDq.App.Models.Streams.StreamSetup>(), 0);
+            // Clear Plot, meanwhile
+            if (asked++ == 1) vm!.Plot.RemoveSources(vm.Plot.SourceList().Select(s => s.Id).ToList());
+            return new StreamsChoice(FirstChannelRun.Request(path, file),
+                                     System.Array.Empty<TmDq.App.Models.Streams.StreamSetup>(), 0);
         });
         vm = new MainWindowViewModel(new MainWindowServices { Configurator = configurator });
         await vm.LoadAsync(Prn);
@@ -429,7 +454,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         try
         {
             bool cancel = false;
-            var configurator = FakeConfigurator.From((path, file) => cancel ? Task.FromResult<StreamsChoice?>(null) : new FirstChannelRun().ConfigureAsync(path, file));
+            var configurator = FakeConfigurator.From((path, file) =>
+                cancel ? Task.FromResult<StreamsChoice?>(null) : new FirstChannelRun().ConfigureAsync(path, file));
             var vm = new MainWindowViewModel(new MainWindowServices { Configurator = configurator });
             await vm.LoadAsync(Prn);
             int series = vm.Plot.Series.Count;
@@ -503,14 +529,17 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     public async Task TheWarningThatARecordingDoesNotOverlapNamesTheRecordingAdded()
     {
         string safran = Repo.Recording("safran_testfile, sample.ch10");
-        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.SafranOrDefault(), AppRoot = Repo.Root });
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { Configurator = FakeConfigurator.SafranOrDefault(), AppRoot = Repo.Root });
         await vm.LoadAsync(Prn);
 
         await vm.LoadAsync(safran);
 
         Assert.Equal(2, vm.Sources.Count);
-        // The two recordings are from different days: the warning names the one just added, not nothing or a batch's last file.
+        // The two recordings are from different days: the warning names the one just added, not nothing or a batch's
+        // last file.
         Assert.Contains(vm.Log.Entries, e => e.Text.Contains("does not overlap", System.StringComparison.Ordinal)
-                                             && e.Text.Contains("('" + Path.GetFileName(safran) + "')", System.StringComparison.Ordinal));
+                                             && e.Text.Contains("('" + Path.GetFileName(safran) + "')",
+                                                                System.StringComparison.Ordinal));
     }
 }

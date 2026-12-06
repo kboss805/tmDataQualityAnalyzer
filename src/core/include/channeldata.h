@@ -31,7 +31,8 @@ public:
     int channelID() const;                   ///< @return The channel identifier.
     const std::string& channelType() const;  ///< @return The TMATS channel type string.
     const std::string& channelName() const;  ///< @return The human-readable channel name.
-    int channelCount() const;                ///< @return Packets read for this channel during channel discovery (see incrementChannelCount()).
+    /// @return Packets read for this channel during channel discovery (see incrementChannelCount()).
+    int channelCount() const;
 
     /// @param[in] channel_type TMATS channel type (e.g., "PCMIN").
     void setChannelType(const std::string& channel_type);

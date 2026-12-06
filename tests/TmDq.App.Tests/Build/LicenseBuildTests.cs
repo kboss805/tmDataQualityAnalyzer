@@ -56,7 +56,8 @@ public sealed class LicenseBuildTests : IDisposable
         string project = Path.Combine(_dir, "consumer", "Consumer.csproj");
         Directory.CreateDirectory(Path.GetDirectoryName(project)!);
         string targets = Repo.File(Path.Combine("eng", "PackageLicenses.targets"));
-        string references = string.Concat(Array.ConvertAll(packageIds, id => $"<PackageReference Include=\"{id}\" Version=\"1.0.0\" />"));
+        string references = string.Concat(
+            Array.ConvertAll(packageIds, id => $"<PackageReference Include=\"{id}\" Version=\"1.0.0\" />"));
         File.WriteAllText(project,
             "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
             "  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>\n" +
@@ -70,7 +71,8 @@ public sealed class LicenseBuildTests : IDisposable
     public void ABuildThatResolvesAProprietaryPackageFails()
     {
         // How a commercial component ships: its license is a EULA file, which nobody has reviewed.
-        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>", ("EULA.txt", "Commercial license. All rights reserved."));
+        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>",
+             ("EULA.txt", "Commercial license. All rights reserved."));
         var r = Build("Tmdq.Fake.Commercial");
         Assert.True(r.Exit != 0, "the build succeeded with a proprietary package:\n" + r.Output);
         Assert.Contains("error TMDQLIC: Tmdq.Fake.Commercial 1.0.0", r.Output);
@@ -82,7 +84,8 @@ public sealed class LicenseBuildTests : IDisposable
         // The way a proprietary package really arrives: a project that built clean gains a reference later. The
         // check's stamp must not let the second build skip it.
         Pack("Tmdq.Fake.Mit", "<license type=\"expression\">MIT</license>");
-        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>", ("EULA.txt", "Commercial license. All rights reserved."));
+        Pack("Tmdq.Fake.Commercial", "<license type=\"file\">EULA.txt</license>",
+             ("EULA.txt", "Commercial license. All rights reserved."));
         var first = Build("Tmdq.Fake.Mit");
         Assert.True(first.Exit == 0, "the clean build failed:\n" + first.Output);
         var second = Build("Tmdq.Fake.Mit", "Tmdq.Fake.Commercial");
@@ -100,8 +103,10 @@ public sealed class LicenseBuildTests : IDisposable
         Assert.Contains("1 package(s) checked, all on the allow-list", r.Output);
         // The check's stamp is build output: under obj\, never beside the project file where git would see it.
         string consumer = Path.Combine(_dir, "consumer");
-        Assert.False(File.Exists(Path.Combine(consumer, "package-licenses.ok")), "the stamp landed in the project folder");
-        Assert.True(File.Exists(Path.Combine(consumer, "obj", "Debug", "net10.0", "package-licenses.ok")), "no stamp under obj\\");
+        Assert.False(File.Exists(Path.Combine(consumer, "package-licenses.ok")),
+                     "the stamp landed in the project folder");
+        Assert.True(File.Exists(Path.Combine(consumer, "obj", "Debug", "net10.0", "package-licenses.ok")),
+                    "no stamp under obj\\");
     }
 }
 
@@ -110,7 +115,8 @@ public sealed class LicenseBuildTests : IDisposable
 internal static class BuildTool
 {
     public static (int Exit, string Output) Run(string workingDirectory, string project, params string[] extra) =>
-        Dotnet(workingDirectory, new[] { "build", project, "-nologo", "-v", "minimal", "-p:NuGetAudit=false" }.Concat(extra));
+        Dotnet(workingDirectory,
+               new[] { "build", project, "-nologo", "-v", "minimal", "-p:NuGetAudit=false" }.Concat(extra));
 
     /// <summary>What the project's properties evaluate to, without building or restoring it.</summary>
     public static Dictionary<string, string> Evaluate(string project, params string[] properties)
@@ -132,7 +138,8 @@ internal static class BuildTool
         catch (Exception e) when (e is JsonException || e is KeyNotFoundException || e is InvalidOperationException)
         {
             throw new Xunit.Sdk.XunitException(
-                "evaluating " + project + " printed something that is not the expected JSON (" + e.Message + "). MSBuild printed:\n" + output);
+                "evaluating " + project + " printed something that is not the expected JSON (" + e.Message
+                + "). MSBuild printed:\n" + output);
         }
     }
 

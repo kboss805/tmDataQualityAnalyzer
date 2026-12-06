@@ -55,7 +55,8 @@
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <TextBlock Text="Time Channel:" VerticalAlignment="Center" />
-        <ComboBox x:Name="TimeChannel" AutomationProperties.Name="Time Channel" MinWidth="200" VerticalAlignment="Center" ItemsSource="{Binding TimeChannelItems}"
+        <ComboBox x:Name="TimeChannel" AutomationProperties.Name="Time Channel" MinWidth="200"
+                  VerticalAlignment="Center" ItemsSource="{Binding TimeChannelItems}"
                   SelectedIndex="{Binding TimeChannelIndex}" IsEnabled="{Binding HasTimeChannels}"
                   ToolTip.Tip="IRIG time channel used to timestamp frame samples. Required for calibration extraction." />
       </StackPanel>
@@ -88,14 +89,17 @@
                       HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding ConfigureCommand}"
                       ToolTip.Tip="Open configuration dialog for this stream's frame sync, data rate, and receiver parameters." />
               <TextBlock Grid.Column="5" Classes="ready" Classes.isReady="{Binding IsReady}"
-                         Classes.isBlocking="{Binding IsBlocking}" Text="{Binding ReadyGlyph}" ToolTip.Tip="{Binding ReadyTip}" />
+                         Classes.isBlocking="{Binding IsBlocking}" Text="{Binding ReadyGlyph}"
+                         ToolTip.Tip="{Binding ReadyTip}" />
             </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
 
-    <TextBlock x:Name="WhyNot" Text="{Binding WhyNotProcess}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
+    <TextBlock x:Name="WhyNot" Text="{Binding WhyNotProcess}"
+               Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxWidth="640"
+               HorizontalAlignment="Left" />
   </StackPanel>
   </DockPanel>
 </Window>

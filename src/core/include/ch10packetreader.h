@@ -47,7 +47,8 @@ struct ChannelInfo
         void operator()(Irig106::SuPcmF1_Attributes* attributes) const;
     };
 
-    /// The decoded attributes of a PCM source; null for a source that is not PCM, or whose attributes could not be allocated.
+    /// The decoded attributes of a PCM source; null for a source that is not PCM, or whose attributes could not be
+    /// allocated.
     std::unique_ptr<Irig106::SuPcmF1_Attributes, PcmAttributesDeleter> pcm;
 };
 
@@ -56,8 +57,8 @@ struct ChannelInfo
  *
  * Lifecycle: its owner (PipelineRunner for a run, CalibrationExtractor for an extraction)
  * constructs the reader, calls prepare() synchronously (opens the file, parses TMATS,
- * resolves attributes, builds routing), then runs run() on a thread of its own. It is plain C++: progress, log lines and errors go to a
- * ProcessingEvents sink (setEvents()), called on the thread that runs run().
+ * resolves attributes, builds routing), then runs run() on a thread of its own. It is plain C++: progress, log lines
+ * and errors go to a ProcessingEvents sink (setEvents()), called on the thread that runs run().
  */
 class Ch10PacketReader
 {
@@ -93,8 +94,8 @@ public:
     void requestAbort();
 
     /// Makes the read loop report its progress at the next packet header, whatever the throttle says and even if the
-    /// percentage has not changed; once. Safe from any thread. A test's way to make the reader report at a chosen moment
-    /// (its sink can then act inside the read) instead of waiting out the 100 ms throttle.
+    /// percentage has not changed; once. Safe from any thread. A test's way to make the reader report at a chosen
+    /// moment (its sink can then act inside the read) instead of waiting out the 100 ms throttle.
     void requestProgress();
 
     /// Runs the single-pass read/dispatch loop. Returns when the file is exhausted, a read
@@ -125,7 +126,8 @@ private:
     Irig106::SuI106Ch10Header m_header;
     std::vector<uint8_t>  m_buffer;
     Irig106::SuTmatsInfo  m_tmats_info;
-    std::map<int, ChannelInfo> m_channel_info; ///< By track number. Emptied before the tree is freed, which its attributes were set up from.
+    /// By track number. Emptied before the tree is freed, which its attributes were set up from.
+    std::map<int, ChannelInfo> m_channel_info;
     Irig106::SuIrig106Time m_irig_time;
     int64_t               m_total_file_size = 0;
     int                   m_time_channel_id = -1;

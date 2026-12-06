@@ -1,6 +1,7 @@
-// A phased array antenna's SNR log (US10.0), read by PhasedArrayLogParser: the layout the third party writes (an ISO 8601 UTC
-// time, a unit name, a polarization, one column for each stream), the three series each stream becomes, and what is
-// rejected or skipped. The committed sample is tests/data/test files/av_snr_log.csv; the rest are small files written here.
+// A phased array antenna's SNR log (US10.0), read by PhasedArrayLogParser: the layout the third party writes (an ISO
+// 8601 UTC time, a unit name, a polarization, one column for each stream), the three series each stream becomes, and
+// what is rejected or skipped. The committed sample is tests/data/test files/av_snr_log.csv; the rest are small files
+// written here.
 
 #include <algorithm>
 #include <cmath>
@@ -75,9 +76,10 @@ TEST_CASE("PhasedArrayLog: a time that is not ISO 8601 UTC is refused")
     long long days = 7;
     int day_of_year = 7;
     double seconds = 7.0;
-    for (const char* bad : {"", "2026-11-13T19:15:35", "2026-11-13T19:15:35.513", "2026-11-13 19:15:35.513Z", "2026-13-01T00:00:00Z",
-                            "2026-11-31T00:00:00Z", "2026-11-13T24:00:00Z", "2026-11-13T19:60:00Z", "2026-11-13T19:15:60Z",
-                            "2026-11-13T19:15:35.Z", "2026-11-13T19:15:35,513Z", "2026-11-13t19:15:35Z", "2026-11-13T19:15:3xZ",
+    for (const char* bad : {"", "2026-11-13T19:15:35", "2026-11-13T19:15:35.513", "2026-11-13 19:15:35.513Z",
+                            "2026-13-01T00:00:00Z", "2026-11-31T00:00:00Z", "2026-11-13T24:00:00Z",
+                            "2026-11-13T19:60:00Z", "2026-11-13T19:15:60Z", "2026-11-13T19:15:35.Z",
+                            "2026-11-13T19:15:35,513Z", "2026-11-13t19:15:35Z", "2026-11-13T19:15:3xZ",
                             "26-11-13T19:15:35Z", "2026-11-13T19:15:35+00:00", "119:15:35.513"})
     {
         CAPTURE(bad);
@@ -133,7 +135,8 @@ TEST_CASE("PhasedArrayLog: each stream is three series, H, V and C, in the order
 TEST_CASE("PhasedArrayLog: the order the three rows of a sample come in changes nothing")
 {
     TempDir dir;
-    const std::vector<std::string> rows = {"2026-11-13T19:15:35.500Z,SCU1,HPol,1.0,10.0", "2026-11-13T19:15:35.500Z,SCU1,VPol,2.0,20.0",
+    const std::vector<std::string> rows = {"2026-11-13T19:15:35.500Z,SCU1,HPol,1.0,10.0",
+                                           "2026-11-13T19:15:35.500Z,SCU1,VPol,2.0,20.0",
                                            "2026-11-13T19:15:35.500Z,SCU1,Comb,3.0,30.0"};
     std::vector<std::string> shuffled = {rows[2], rows[0], rows[1]};
     shuffled.insert(shuffled.begin(), kHeader);
@@ -222,12 +225,13 @@ TEST_CASE("PhasedArrayLog: what is not the log's layout is refused, not read as 
 {
     TempDir dir;
     const std::string row = "2026-11-13T19:15:35.500Z,SCU1,HPol,1.0,10.0";
-    CHECK_FALSE(parseText(dir, logText({"Timestamp, Name, Polarity, Stream 1", row})).success);        // the first column
-    CHECK_FALSE(parseText(dir, logText({"Time, Unit, Polarity, Stream 1", row})).success);             // the second
-    CHECK_FALSE(parseText(dir, logText({"Time, Name, Pol, Stream 1", row})).success);                  // the third
-    CHECK_FALSE(parseText(dir, logText({"Time, Name, Polarity", "2026-11-13T19:15:35.500Z,SCU1,HPol"})).success);   // no stream
-    CHECK_FALSE(parseText(dir, logText({kHeader})).success);                                            // no data row
-    CHECK_FALSE(parseText(dir, logText({kHeader, "garbage", "more garbage"})).success);                // no parseable row
+    CHECK_FALSE(parseText(dir, logText({"Timestamp, Name, Polarity, Stream 1", row})).success);  // the first column
+    CHECK_FALSE(parseText(dir, logText({"Time, Unit, Polarity, Stream 1", row})).success);       // the second
+    CHECK_FALSE(parseText(dir, logText({"Time, Name, Pol, Stream 1", row})).success);            // the third
+    // no stream
+    CHECK_FALSE(parseText(dir, logText({"Time, Name, Polarity", "2026-11-13T19:15:35.500Z,SCU1,HPol"})).success);
+    CHECK_FALSE(parseText(dir, logText({kHeader})).success);                                     // no data row
+    CHECK_FALSE(parseText(dir, logText({kHeader, "garbage", "more garbage"})).success);          // no parseable row
     CHECK_FALSE(parseText(dir, "").success);
     CHECK_FALSE(PhasedArrayLogParser::parse(dir.file("missing.csv")).success);
 

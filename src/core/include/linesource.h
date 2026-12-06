@@ -2,8 +2,8 @@
  * @file linesource.h
  * @brief The lines of a text file as UTF-8, and comma splitting: what the CSV readers share.
  *
- * `CsvSeriesParser` (the application's own export) and `PhasedArrayLogParser` (a third party's log) read a file the same
- * way: UTF-8 or UTF-16 with a byte-order mark honored, a line ends at a line feed and carriage returns are ignored
+ * `CsvSeriesParser` (the application's own export) and `PhasedArrayLogParser` (a third party's log) read a file the
+ * same way: UTF-8 or UTF-16 with a byte-order mark honored, a line ends at a line feed and carriage returns are ignored
  * wherever they are, and a field is split at every comma with empty ones kept.
  */
 

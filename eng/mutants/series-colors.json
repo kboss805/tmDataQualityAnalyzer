@@ -95,8 +95,8 @@
     {
       "id": "C11",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Color, s.Dotted, s.Strong, s.Metric == MetricType.Snr));",
-      "new": "s.Color, false, false, s.Metric == MetricType.Snr));",
+      "old": "s.Color, s.Dotted, s.Strong,\n                                        s.Metric == MetricType.Snr));",
+      "new": "s.Color, false, false,\n                                        s.Metric == MetricType.Snr));",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartViewTests"],
       "expect": "caught",
       "note": "the legend is never told a series is dotted or strong"
@@ -293,8 +293,8 @@
     {
       "id": "A17",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
-      "old": "ClearPlotCommand, AutoColorCommand, ResetColorsCommand,",
-      "new": "ClearPlotCommand, ResetColorsCommand,",
+      "old": "ClearPlotCommand,\n            AutoColorCommand, ResetColorsCommand,",
+      "new": "ClearPlotCommand,\n            ResetColorsCommand,",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
       "note": "the menu's Auto Color is never told when it can run or no longer can"

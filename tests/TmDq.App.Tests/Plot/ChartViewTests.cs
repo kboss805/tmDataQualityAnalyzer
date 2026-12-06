@@ -26,8 +26,8 @@ using static TmDq.App.Tests.AroundTheChartSupport;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// The chart's view (plan step 4.4): the legend, the chip bar, the right-click menu and the keys, read from the controls
-/// and, where it is drawing that matters, from rendered frames.
+/// The chart's view (plan step 4.4): the legend, the chip bar, the right-click menu and the keys, read from the
+/// controls and, where it is drawing that matters, from rendered frames.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class ChartViewTests
@@ -78,7 +78,8 @@ public sealed class ChartViewTests
 
         TemplatedControl[] controls = s.View.GetLogicalDescendants().OfType<TemplatedControl>().ToArray();
         Assert.Contains(s.View.ViewModeChip, controls);   // the walk reaches the chips
-        Assert.All(controls, c => Assert.True(c.GetLogicalAncestors().Contains(s.View.Overlay), c.GetType().Name + " is outside the overlay"));
+        Assert.All(controls, c => Assert.True(c.GetLogicalAncestors().Contains(s.View.Overlay),
+                                              c.GetType().Name + " is outside the overlay"));
         Assert.False(s.View.LoadingLabel.IsHitTestVisible);
         s.Window.Close();
     }
@@ -112,7 +113,8 @@ public sealed class ChartViewTests
         Button chip = s.View.ResetChip;
         Assert.False(chip.IsVisible);
         Assert.Equal("Reset view", chip.Content);
-        Assert.Equal("Restore the full time span and automatic axis scaling (or double-click the chart)", ToolTip.GetTip(chip));
+        Assert.Equal("Restore the full time span and automatic axis scaling (or double-click the chart)",
+                     ToolTip.GetTip(chip));
 
         plot.SetXViewByUser(0.5, 1.5);
         Dispatcher.UIThread.RunJobs();
@@ -145,7 +147,8 @@ public sealed class ChartViewTests
         Assert.Equal(1, legend.RowCount);
         Rect box = Frames.InWindow(legend, s.Window), view = Frames.InWindow(s.View, s.Window);
         Rect area = s.View.Chart.PlotArea;
-        // In the plot area's top left corner, a margin in: clear of the left axis's labels and of the chips above the area.
+        // In the plot area's top left corner, a margin in: clear of the left axis's labels and of the chips above the
+        // area.
         Assert.Equal(view.X + area.Left + PlotLegend.EdgeMargin, box.Left, 6);
         Assert.Equal(view.Y + area.Top + PlotLegend.EdgeMargin, box.Top, 6);
         // A real row, well beyond the frame's own padding, under a title that does not scroll with the rows.
@@ -153,7 +156,8 @@ public sealed class ChartViewTests
         Assert.True(box.Height > 2 * PlotLegend.ContentMargin + 8, $"the legend is {box.Height} high");
         TextBlock title = legend.GetVisualDescendants().OfType<TextBlock>().Single(b => b.Text == "Framesync Series");
         Assert.Equal(FontWeight.SemiBold, title.FontWeight);
-        Assert.True(Frames.InWindow(title, s.Window).Bottom <= Frames.InWindow(legend.Rows[0], s.Window).Top, "the title is not above the first row");
+        Assert.True(Frames.InWindow(title, s.Window).Bottom <= Frames.InWindow(legend.Rows[0], s.Window).Top,
+                    "the title is not above the first row");
         // The title's room is counted in the legend's height: a row that fits is not scrolled under it.
         Assert.True(legend.Scroll.Extent.Height <= legend.Scroll.Viewport.Height + 0.5, "a legend of one row scrolls");
 
@@ -167,7 +171,9 @@ public sealed class ChartViewTests
         Assert.Equal(plot.Series[2].Color, ((ISolidColorBrush)swatch.Background!).Color);
         Assert.Equal("CH-02 PRN 15 20M", Assert.IsType<TextBlock>(row.Children[1]).Text);
         Assert.Null(ToolTip.GetTip(row));   // its label is its whole name
-        Assert.Equal(3, Frames.InWindow(legend.Rows[1], s.Window).Top - Frames.InWindow(legend.Rows[0], s.Window).Bottom, 6);
+        Assert.Equal(3,
+                     Frames.InWindow(legend.Rows[1], s.Window).Top - Frames.InWindow(legend.Rows[0], s.Window).Bottom,
+                     6);
 
         plot.Clear();
         Dispatcher.UIThread.RunJobs();
@@ -194,7 +200,8 @@ public sealed class ChartViewTests
         Assert.Equal("40 - CH-01 2250.5MHZ AGC 800Kbps RNRZ-L L_RCVR3", ToolTip.GetTip(row));
         Rect box = Frames.InWindow(legend, s.Window), view = Frames.InWindow(s.View, s.Window);
         Rect area = s.View.Chart.PlotArea;
-        // In the plot area's top right corner, a margin in: clear of the right axis's labels, level with the left legend's place.
+        // In the plot area's top right corner, a margin in: clear of the right axis's labels, level with the left
+        // legend's place.
         Assert.Equal(view.X + area.Right - PlotLegend.EdgeMargin, box.Right, 6);
         Assert.Equal(view.Y + area.Top + PlotLegend.EdgeMargin, box.Top, 6);
         Assert.NotNull(legend.GetVisualDescendants().OfType<TextBlock>().SingleOrDefault(b => b.Text == "SNR Series"));
@@ -216,8 +223,10 @@ public sealed class ChartViewTests
         plot.SetSeries(LockStream(0, "Ch 5", 5, 0).Concat(new[] { Snr(10, 40, 0, 1, 0), Snr(11, 40, 0, 1, 2) }));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((true, true), (frameSync.IsVisible, snr.IsVisible));
-        Assert.Equal(new[] { "Ch 5" }, frameSync.Rows.Select(r => ((Panel)r).Children.OfType<TextBlock>().Single().Text));
-        Assert.Equal(new[] { "CH40 L_RCVR1", "CH40 C_RCVR1" }, snr.Rows.Select(r => ((Panel)r).Children.OfType<TextBlock>().Single().Text));
+        Assert.Equal(new[] { "Ch 5" },
+                     frameSync.Rows.Select(r => ((Panel)r).Children.OfType<TextBlock>().Single().Text));
+        Assert.Equal(new[] { "CH40 L_RCVR1", "CH40 C_RCVR1" },
+                     snr.Rows.Select(r => ((Panel)r).Children.OfType<TextBlock>().Single().Text));
         // Side by side, in their own corners, level, and not on each other.
         Rect left = Frames.InWindow(frameSync, s.Window), right = Frames.InWindow(snr, s.Window);
         Assert.True(left.Right < right.Left, $"the legends meet: {left} and {right}");
@@ -291,8 +300,8 @@ public sealed class ChartViewTests
         Shown s = Show(plot);
         PlotLegend right = s.View.SnrLegend, left = s.View.FrameSyncLegend;
 
-        // Receiver SNR is on the right axis, whose labels and title are in the gutter beyond the plot area: the legend ends
-        // a margin inside the plot area, so it covers none of them (it covered them once: v3.0 to v3.2).
+        // Receiver SNR is on the right axis, whose labels and title are in the gutter beyond the plot area: the legend
+        // ends a margin inside the plot area, so it covers none of them (it covered them once: v3.0 to v3.2).
         plot.SetSeries(new[] { PlotFixtures.Snr(0, "red", 40, 0, 1, 0, new[] { 0.0, 2.0 }, new[] { 50.0, 50.0 }) });
         Dispatcher.UIThread.RunJobs();
         Assert.True(plot.RightAxisVisible);
@@ -305,7 +314,8 @@ public sealed class ChartViewTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(s.View.Chart.PlotArea.Right - PlotLegend.EdgeMargin, right.Position.X + right.Bounds.Width, 6);
 
-        // The left legend starts a margin inside the plot area, which leaves the left axis's labels and title uncovered.
+        // The left legend starts a margin inside the plot area, which leaves the left axis's labels and title
+        // uncovered.
         plot.SetSeries(LockStream(0, "Ch 5", 5, 0));
         Dispatcher.UIThread.RunJobs();
         Assert.True(plot.LeftAxisVisible);
@@ -414,14 +424,17 @@ public sealed class ChartViewTests
                 for (int x = (int)(area.Left + plotArea.Left); x < (int)(area.Left + plotArea.Right); x++)
                 {
                     uint p = Frames.Pixel(fb, x, y);
-                    int d = Math.Abs((int)((p >> 16) & 0xFF) - lockColor.R) + Math.Abs((int)((p >> 8) & 0xFF) - lockColor.G) + Math.Abs((int)(p & 0xFF) - lockColor.B);
+                    int d = Math.Abs((int)((p >> 16) & 0xFF) - lockColor.R) +
+                            Math.Abs((int)((p >> 8) & 0xFF) - lockColor.G) +
+                            Math.Abs((int)(p & 0xFF) - lockColor.B);
                     if (d < 40) n++;
                 }
             return n;
         }
         Assert.True(Colored() > 20);
 
-        // Painted again for a title and for the series gone: the same bitmap, cleared first, so the line drawn before is not left.
+        // Painted again for a title and for the series gone: the same bitmap, cleared first, so the line drawn before
+        // is not left.
         plot.Title = "Another title";
         Frames.Capture(s.Window);
         plot.SetSeriesVisibleQuiet(plot.Series[0].Id, false);
@@ -479,7 +492,8 @@ public sealed class ChartViewTests
         Assert.Equal(48, legend.RowCount);
         Assert.Equal(240, legend.Bounds.Height, 6);   // 60 % of the chart's 400
         Assert.True(legend.Scroll.Extent.Height > legend.Scroll.Viewport.Height);
-        ScrollBar bar = legend.GetVisualDescendants().OfType<ScrollBar>().Single(b => b.Orientation == Orientation.Vertical);
+        ScrollBar bar = legend.GetVisualDescendants().OfType<ScrollBar>()
+                              .Single(b => b.Orientation == Orientation.Vertical);
         Assert.True(bar.IsVisible);
         Assert.False(legend.Scroll.AllowAutoHide);   // always shown, as v2.14.2's was
         Rect barBox = Frames.InWindow(bar, s.Window);
@@ -487,7 +501,8 @@ public sealed class ChartViewTests
         foreach (Control row in legend.Rows)
         {
             Rect text = Frames.InWindow(((StackPanel)row).Children[1], s.Window);
-            Assert.True(text.Right <= barBox.Left, $"a label ends at {text.Right}, under the scroll bar at {barBox.Left}");
+            Assert.True(text.Right <= barBox.Left,
+                        $"a label ends at {text.Right}, under the scroll bar at {barBox.Left}");
         }
 
         // A drag on the scroll bar scrolls the rows and leaves the legend where it is.
@@ -527,7 +542,8 @@ public sealed class ChartViewTests
         s.Window.MouseMove(grab + new Point(-2000, 2000), RawInputModifiers.LeftMouseButton);
         s.Window.MouseUp(grab + new Point(-2000, 2000), MouseButton.Left, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(new Point(PlotLegend.EdgeMargin, 400 - legend.Bounds.Height - PlotLegend.EdgeMargin), legend.Position);
+        Assert.Equal(new Point(PlotLegend.EdgeMargin, 400 - legend.Bounds.Height - PlotLegend.EdgeMargin),
+                     legend.Position);
         // The drag was the legend's: the chart under it did not pan.
         Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
         // Moving the mouse after the release moves nothing.
@@ -548,7 +564,8 @@ public sealed class ChartViewTests
         s.Window.MouseMove(grab + new Point(2000, -2000), RawInputModifiers.LeftMouseButton);
         s.Window.MouseUp(grab + new Point(2000, -2000), MouseButton.Left, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(new Point(600 - legend.Bounds.Width - PlotLegend.EdgeMargin, PlotLegend.EdgeMargin), legend.Position);
+        Assert.Equal(new Point(600 - legend.Bounds.Width - PlotLegend.EdgeMargin, PlotLegend.EdgeMargin),
+                     legend.Position);
         s.Window.Close();
     }
 
@@ -572,15 +589,18 @@ public sealed class ChartViewTests
     [AvaloniaFact]
     public void ALegendSwatchIsInTheColorTheLineIsDrawnInAndFollowsAChangeOfTheme()
     {
-        Color yellow = PlotColors.StreamHues[9];   // the gold: pale on the light theme; a lock curve, so a solid line and a bar swatch
+        // the gold: pale on the light theme; a lock curve, so a solid line and a bar swatch
+        Color yellow = PlotColors.StreamHues[9];
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "yellow", 1, 0, new[] { 0.0, 2.0 }, new[] { 50.0, 50.0 }) });
         plot.RecolorSeries(0, yellow);
         Shown s = Show(plot);
-        Color Swatch() => ((ImmutableSolidColorBrush)((Border)((Panel)s.View.FrameSyncLegend.Rows[0]).Children[0]).Background!).Color;
+        Color Swatch() =>
+            ((ImmutableSolidColorBrush)((Border)((Panel)s.View.FrameSyncLegend.Rows[0]).Children[0]).Background!).Color;
         Assert.Equal(ChartPalette.Light.SeriesColor(yellow), Swatch());
         Assert.NotEqual(yellow, Swatch());
-        // A row built after the view is shown (a recolor rebuilds them) is in the theme's version of its color from the start.
+        // A row built after the view is shown (a recolor rebuilds them) is in the theme's version of its color from
+        // the start.
         Color pale = Color.FromRgb(250, 250, 150);
         plot.RecolorSeries(0, pale);
         plot.CommitAppearance();
@@ -611,21 +631,25 @@ public sealed class ChartViewTests
         });
         Shown s = Show(plot);
         Dispatcher.UIThread.RunJobs();
-        Border Swatch(int row) => Assert.IsType<Border>(((StackPanel)(row == 0 ? s.View.FrameSyncLegend : s.View.SnrLegend).Rows[row == 0 ? 0 : row - 1]).Children[0]);
+        Border Swatch(int row) => Assert.IsType<Border>(
+            ((StackPanel)(row == 0 ? s.View.FrameSyncLegend : s.View.SnrLegend)
+                .Rows[row == 0 ? 0 : row - 1]).Children[0]);
 
         // A Frame Sync Lock series is solid: a bar in its color.
         Assert.IsType<ImmutableSolidColorBrush>(Swatch(0).Background);
         Assert.Null(Swatch(0).Child);
         Assert.Equal(PlotLegend.SwatchThickness, Swatch(0).Height);
 
-        // Every Receiver SNR series is dotted: dots with the line's own dots, in its color; and the strong one thicker, as its line is.
+        // Every Receiver SNR series is dotted: dots with the line's own dots, in its color; and the strong one
+        // thicker, as its line is.
         var dots = Assert.IsType<Avalonia.Controls.Shapes.Line>(Swatch(1).Child);
         Assert.Equal(PlotChart.SeriesDots, dots.StrokeDashArray!);
         Assert.Equal(PlotLegend.SwatchThickness, dots.StrokeThickness);
         Assert.Equal(PlotLegend.SwatchLength, dots.EndPoint.X - dots.StartPoint.X);
         Assert.Null(Swatch(1).Background);
         Assert.Equal(PlotLegend.StrongSwatchThickness, Swatch(2).Height);
-        Assert.Equal(PlotLegend.StrongSwatchThickness, Assert.IsType<Avalonia.Controls.Shapes.Line>(Swatch(2).Child).StrokeThickness);
+        Assert.Equal(PlotLegend.StrongSwatchThickness,
+                     Assert.IsType<Avalonia.Controls.Shapes.Line>(Swatch(2).Child).StrokeThickness);
 
         // The dots follow the theme as a bar does: a pale color is drawn darker in the light theme.
         Color own = plot.Series[1].Color;
@@ -712,8 +736,8 @@ public sealed class ChartViewTests
         ContextMenu menu = Menus.Open(s.View);
         Assert.Equal(new[]
         {
-            "Set Plot Title...", "-", "Plot File", "Remove File...", "Clear Plot...", "View Mode  (V)", "-", "Customize View",
-            "Show Legend", "Readout", "-", "X Axis", "Y Axes", "Reset View",
+            "Set Plot Title...", "-", "Plot File", "Remove File...", "Clear Plot...", "View Mode  (V)", "-",
+            "Customize View", "Show Legend", "Readout", "-", "X Axis", "Y Axes", "Reset View",
         }, Headers(menu));
         // The series' look, three ways, under Customize View: the dialog first, then the two that need no dialog.
         MenuItem customize = Item(menu, "Customize View");
@@ -722,7 +746,10 @@ public sealed class ChartViewTests
         Assert.Same(s.View.Commands!.AutoColorCommand, Item(customize, "Auto Color").Command);
         Assert.Same(s.View.Commands!.ResetColorsCommand, Item(customize, "Reset Colors...").Command);
         Assert.Equal(new[] { "Set Time Window...", "Zoom Back", "Reset Span" }, Headers(Item(menu, "X Axis")));
-        Assert.Equal(new[] { "Set Left Min...", "Set Left Max...", "-", "Set Right Min...", "Set Right Max...", "-", "Reset" },
+        Assert.Equal(new[]
+                     {
+                         "Set Left Min...", "Set Left Max...", "-", "Set Right Min...", "Set Right Max...", "-", "Reset"
+                     },
                      Headers(Item(menu, "Y Axes")));
         Assert.Equal(new[] { "Lock Percentage", "Missed Frames" }, Headers(Item(menu, "View Mode  (V)")));
         Assert.DoesNotContain(Headers(menu), h => h.Contains("Export"));
@@ -768,7 +795,11 @@ public sealed class ChartViewTests
         var plot = new PlotViewModel();
         Shown s = Show(plot, prompts: new FakePrompts());
         ContextMenu empty = Menus.Open(s.View);
-        foreach (string h in new[] { "Set Plot Title...", "Plot File", "View Mode  (V)", "Customize View", "Show Legend", "Readout", "X Axis", "Y Axes", "Reset View" })
+        foreach (string h in new[]
+                 {
+                     "Set Plot Title...", "Plot File", "View Mode  (V)", "Customize View", "Show Legend", "Readout",
+                     "X Axis", "Y Axes", "Reset View"
+                 })
             Assert.False(Item(empty, h).IsEffectivelyEnabled, h + " is enabled without data");
         foreach (string h in new[] { "Manual Override...", "Auto Color", "Reset Colors..." })
             Assert.False(Item(Item(empty, "Customize View"), h).IsEffectivelyEnabled, h + " is enabled without data");
@@ -776,7 +807,11 @@ public sealed class ChartViewTests
 
         plot.SetSeries(LockStream(0, "Ch 5", 5, 0));
         ContextMenu menu = Menus.Open(s.View);
-        foreach (string h in new[] { "Set Plot Title...", "View Mode  (V)", "Customize View", "Show Legend", "Readout", "X Axis", "Y Axes", "Reset View" })
+        foreach (string h in new[]
+                 {
+                     "Set Plot Title...", "View Mode  (V)", "Customize View", "Show Legend", "Readout", "X Axis",
+                     "Y Axes", "Reset View"
+                 })
             Assert.True(Item(menu, h).IsEffectivelyEnabled, h + " is disabled with data");
         foreach (string h in new[] { "Manual Override...", "Auto Color", "Reset Colors..." })
             Assert.True(Item(Item(menu, "Customize View"), h).IsEffectivelyEnabled, h + " is disabled with data");
@@ -889,9 +924,11 @@ public sealed class ChartViewTests
         // A receiver given a name is listed by it, as its legend row is, and is named back for the rest of this test.
         string own = plot.Series[2].Name;
         plot.RenameReceiver(0, 40, 1, "Pod A"); plot.CommitAppearance();
-        Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5", "Pod A L" }, Headers(Item(Menus.Open(s.View), "Readout")));
+        Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5", "Pod A L" },
+                     Headers(Item(Menus.Open(s.View), "Readout")));
         plot.RenameReceiver(0, 40, 1, "RCVR 1"); plot.CommitAppearance();
-        Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5", own }, Headers(Item(Menus.Open(s.View), "Readout")));
+        Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5", own },
+                     Headers(Item(Menus.Open(s.View), "Readout")));
 
         // A pin to a series since hidden is dropped when the menu opens, so it opens with automatic chosen.
         plot.ReadoutSeriesId = 2;
@@ -1028,7 +1065,10 @@ public sealed class ChartViewTests
         var plot = new PlotViewModel();
         Shown s = Show(plot);
         s.View.Chart.Focus();
-        foreach (Key k in new[] { Key.L, Key.V, Key.R, Key.Home, Key.Back, Key.Left, Key.Right, Key.OemPlus, Key.OemMinus })
+        foreach (Key k in new[]
+                 {
+                     Key.L, Key.V, Key.R, Key.Home, Key.Back, Key.Left, Key.Right, Key.OemPlus, Key.OemMinus
+                 })
             s.Key(k);
         Assert.True(plot.LegendVisible);
         Assert.False(plot.HasData);
@@ -1042,15 +1082,20 @@ public sealed class ChartViewTests
         PlotViewModel plot = LockPlot();
         var view = new PlotView { Width = 400, Height = 300, Plot = plot };
         var box = new TextBox();
-        var window = new Window { Content = new StackPanel { Children = { view, box } }, SizeToContent = SizeToContent.WidthAndHeight };
+        var window = new Window
+        {
+            Content = new StackPanel { Children = { view, box } }, SizeToContent = SizeToContent.WidthAndHeight
+        };
         window.Show();
         box.Focus();
         Dispatcher.UIThread.RunJobs();
         foreach (char ch in "Lock")
         {
-            window.KeyPress(Enum.Parse<Key>(char.ToUpperInvariant(ch).ToString()), RawInputModifiers.None, PhysicalKey.None, ch.ToString());
+            window.KeyPress(Enum.Parse<Key>(char.ToUpperInvariant(ch).ToString()), RawInputModifiers.None,
+                            PhysicalKey.None, ch.ToString());
             window.KeyTextInput(ch.ToString());
-            window.KeyRelease(Enum.Parse<Key>(char.ToUpperInvariant(ch).ToString()), RawInputModifiers.None, PhysicalKey.None, ch.ToString());
+            window.KeyRelease(Enum.Parse<Key>(char.ToUpperInvariant(ch).ToString()), RawInputModifiers.None,
+                              PhysicalKey.None, ch.ToString());
         }
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("Lock", box.Text);
@@ -1064,7 +1109,10 @@ public sealed class ChartViewTests
         PlotViewModel plot = LockPlot();
         var view = new PlotView { Width = 400, Height = 300, Plot = plot };
         var box = new TextBox();
-        var window = new Window { Content = new StackPanel { Children = { view, box } }, SizeToContent = SizeToContent.WidthAndHeight };
+        var window = new Window
+        {
+            Content = new StackPanel { Children = { view, box } }, SizeToContent = SizeToContent.WidthAndHeight
+        };
         window.Show();
         box.Focus();
         Dispatcher.UIThread.RunJobs();

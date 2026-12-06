@@ -23,17 +23,20 @@ internal sealed class FakeConfigurator : IStreamConfigurator
     public static FakeConfigurator Canceled() => new((_, _) => Task.FromResult<StreamsChoice?>(null));
 
     /// <summary>What the dialog settled, whatever the recording.</summary>
-    public static FakeConfigurator Settled(StreamsChoice choice) => new((_, _) => Task.FromResult<StreamsChoice?>(choice));
+    public static FakeConfigurator Settled(StreamsChoice choice) =>
+        new((_, _) => Task.FromResult<StreamsChoice?>(choice));
 
     /// <summary>The run a test gives, with no rows and the first time channel, whatever the recording.</summary>
-    public static FakeConfigurator Given(RunRequest request) => Settled(new StreamsChoice(request, Array.Empty<StreamSetup>(), 0));
+    public static FakeConfigurator Given(RunRequest request) =>
+        Settled(new StreamsChoice(request, Array.Empty<StreamSetup>(), 0));
 
     /// <summary>What <paramref name="choose"/> makes of the recording's path and its channels.</summary>
     public static FakeConfigurator Choosing(Func<string, Ch10File, StreamsChoice> choose) =>
         new((path, file) => Task.FromResult<StreamsChoice?>(choose(path, file)));
 
-    /// <summary>Up until <paramref name="answer"/> completes: the dialog still open. <paramref name="onAsked"/> is called when
-    /// the dialog is asked for, so a test can wait for that instead of polling for what the run logged before it.</summary>
+    /// <summary>Up until <paramref name="answer"/> completes: the dialog still open. <paramref name="onAsked"/> is
+    /// called when the dialog is asked for, so a test can wait for that instead of polling for what the run logged
+    /// before it.</summary>
     public static FakeConfigurator Waiting(Task<StreamsChoice?> answer, Action? onAsked = null) =>
         new((_, _) =>
         {
@@ -41,12 +44,13 @@ internal sealed class FakeConfigurator : IStreamConfigurator
             return answer;
         });
 
-    /// <summary>Whatever <paramref name="answer"/> gives for the recording, null (a cancel) included: a test that changes its
-    /// mind between runs (the defaults, then a cancel) closes over its own state.</summary>
+    /// <summary>Whatever <paramref name="answer"/> gives for the recording, null (a cancel) included: a test that
+    /// changes its mind between runs (the defaults, then a cancel) closes over its own state.</summary>
     public static FakeConfigurator From(Func<string, Ch10File, Task<StreamsChoice?>> answer) => new(answer);
 
-    /// <summary>The run with no dialog (<see cref="FirstChannelRun"/>) for every recording but Safran's sample, which is run as
-    /// 4.5's oracle runs it (<see cref="StreamsChoices.Safran"/>): the two together are recordings of different days.</summary>
+    /// <summary>The run with no dialog (<see cref="FirstChannelRun"/>) for every recording but Safran's sample, which
+    /// is run as 4.5's oracle runs it (<see cref="StreamsChoices.Safran"/>): the two together are recordings of
+    /// different days.</summary>
     public static FakeConfigurator SafranOrDefault() =>
         new((path, file) => Path.GetFileName(path).StartsWith("safran", StringComparison.Ordinal)
             ? Task.FromResult<StreamsChoice?>(StreamsChoices.Safran(path, file))
@@ -55,8 +59,8 @@ internal sealed class FakeConfigurator : IStreamConfigurator
     public Task<StreamsChoice?> ConfigureAsync(string path, Ch10File file) => _answer(path, file);
 }
 
-/// <summary>Open's file dialog: gives the queued answers in turn, then <c>answer</c> (null is a cancel), and counts how often it
-/// was asked.</summary>
+/// <summary>Open's file dialog: gives the queued answers in turn, then <c>answer</c> (null is a cancel), and counts how
+/// often it was asked.</summary>
 internal sealed class FakeRecordingPicker : IRecordingPicker
 {
     private readonly string? _answer;
@@ -83,9 +87,10 @@ internal static class Recordings
 {
     /// <summary>
     /// The first packets of the PRN sample, up to <paramref name="maxBytes"/>, cut where a packet starts, written to
-    /// <paramref name="path"/>: a recording of the same streams and clock that processes in a fraction of the time, for tests that
-    /// need a recording that processes rather than these numbers (Open stacking, imports kept). Every packet starts with the
-    /// Chapter 10 sync (0xEB25) and gives its length at byte 4, so the walk checks each start and refuses a file it cannot follow.
+    /// <paramref name="path"/>: a recording of the same streams and clock that processes in a fraction of the time,
+    /// for tests that need a recording that processes rather than these numbers (Open stacking, imports kept). Every
+    /// packet starts with the Chapter 10 sync (0xEB25) and gives its length at byte 4, so the walk checks each start
+    /// and refuses a file it cannot follow.
     /// </summary>
     public static string WritePrnPrefix(string path, long maxBytes)
     {
@@ -99,7 +104,8 @@ internal static class Recordings
             if (next > maxBytes || next > bytes.Length) break;
             at = next;
         }
-        if (at == 0) throw new InvalidOperationException("the PRN sample's first packet is longer than " + maxBytes + " bytes");
+        if (at == 0)
+            throw new InvalidOperationException("the PRN sample's first packet is longer than " + maxBytes + " bytes");
         using (var file = File.Create(path)) file.Write(bytes, 0, (int)at);
         return path;
     }
@@ -125,13 +131,14 @@ internal static class Recordings
 /// <summary>Configure Streams' answers the tests give for recordings the defaults do not process.</summary>
 internal static class StreamsChoices
 {
-    /// <summary>Safran's channel 13 (PCM03), PRN-15 recorded in the other byte order (Legacy Chapter 10 on), over the recording's
-    /// default time channel, as 4.5's oracle runs it.</summary>
+    /// <summary>Safran's channel 13 (PCM03), PRN-15 recorded in the other byte order (Legacy Chapter 10 on), over the
+    /// recording's default time channel, as 4.5's oracle runs it.</summary>
     public static StreamsChoice Safran(string path, Ch10File file, int timeChannelIndex = 0)
     {
         var stream = new StreamConfig
         {
-            PcmChannelId = 13, Label = "PCM03", Mode = StreamMode.FrameSyncLock, SyncPattern = "334AABBF", SyncMask = "FFFFFFFF",
+            PcmChannelId = 13, Label = "PCM03", Mode = StreamMode.FrameSyncLock, SyncPattern = "334AABBF",
+            SyncMask = "FFFFFFFF",
             BitsInMinorFrame = 32767, SamplePeriod = FrameSyncDefaults.Period,
         };
         var request = new RunRequest(path, file.DefaultTimeChannel, new[] { stream }) { SwapBytes = false };

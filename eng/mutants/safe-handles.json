@@ -188,8 +188,8 @@
     {
       "id": "H16",
       "file": "src/TmDq.Core/Interop/ObserverBridge.cs",
-      "old": "try { c?.Observer?.OnFinished(success != 0); } catch (Exception e) { c?.Remember(e); } finally { t_delivering = outer; }",
-      "new": "try { c?.Observer?.OnFinished(success != 0); } catch (Exception e) { c?.Remember(e); }",
+      "old": "try { c?.Observer?.OnFinished(success != 0); }\n        catch (Exception e) { c?.Remember(e); }\n        finally { t_delivering = outer; }",
+      "new": "try { c?.Observer?.OnFinished(success != 0); }\n        catch (Exception e) { c?.Remember(e); }",
       "args": [
         "-class",
         "TmDq.Core.Tests.ObserverBridgeTests"
@@ -200,8 +200,8 @@
     {
       "id": "H17",
       "file": "src/TmDq.Core/Interop/ObserverBridge.cs",
-      "old": "try { c?.Observer?.OnProgress(percent); } catch (Exception e) { c?.Remember(e); } finally { t_delivering = outer; }",
-      "new": "try { c?.Observer?.OnProgress(percent); } catch (Exception e) { c?.Remember(e); } finally { t_delivering = null; }",
+      "old": "try { c?.Observer?.OnProgress(percent); }\n        catch (Exception e) { c?.Remember(e); }\n        finally { t_delivering = outer; }",
+      "new": "try { c?.Observer?.OnProgress(percent); }\n        catch (Exception e) { c?.Remember(e); }\n        finally { t_delivering = null; }",
       "args": [
         "-class",
         "TmDq.Core.Tests.ObserverBridgeTests"
@@ -264,7 +264,7 @@
     {
       "id": "H23",
       "file": "src/TmDq.Core/CalibrationRun.cs",
-      "old": "        using HandleLease lease = handle.Lease();   // the strings and arrays are the run's: copied before it can be freed",
+      "old": "        // the strings and arrays are the run's: copied before it can be freed\n        using HandleLease lease = handle.Lease();",
       "new": "",
       "args": [
         "-class",

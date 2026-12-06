@@ -6,7 +6,8 @@ namespace TmDq.Core;
 /// <summary>One channel of a recording.</summary>
 /// <param name="Id">The Chapter 10 channel id.</param>
 /// <param name="Name">The TMATS name, without the channel number.</param>
-/// <param name="TmatsDataRateBps">For a PCM channel, the bit rate TMATS declares (0 if it declares none); 0 for a time channel.</param>
+/// <param name="TmatsDataRateBps">For a PCM channel, the bit rate TMATS declares (0 if it declares none); 0 for a time
+/// channel.</param>
 public sealed record ChannelInfo(int Id, string Name, double TmatsDataRateBps);
 
 /// <summary>
@@ -32,7 +33,8 @@ public sealed unsafe class Ch10File
     public int DefaultTimeChannel { get; }
 
     /// <summary>Opens <paramref name="path"/> and reads its channels. Safe to call from several threads.</summary>
-    /// <exception cref="TmdqException">The file would not open, or its TMATS did not resolve (<see cref="Status.Prepare"/>).</exception>
+    /// <exception cref="TmdqException">The file would not open, or its TMATS did not resolve
+    /// (<see cref="Status.Prepare"/>).</exception>
     public static Ch10File Open(string path)
     {
         Library.RequireLoaded();

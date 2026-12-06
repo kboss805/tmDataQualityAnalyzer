@@ -14,8 +14,8 @@ namespace TmDq.App.Views;
 
 /// <summary>
 /// The main window and its shell (plan step 4.8): a title bar of its own in place of the system's, the menu behind
-/// its hamburger button (four submenus, declared in the AXAML and bound to the view model), the log sidebar's toggle, and a
-/// recording or exported CSV dropped anywhere on the window opened as Recent Files opens one.
+/// its hamburger button (four submenus, declared in the AXAML and bound to the view model), the log sidebar's toggle,
+/// and a recording or exported CSV dropped anywhere on the window opened as Recent Files opens one.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -25,7 +25,8 @@ public sealed partial class MainWindow : Window
     /// <summary>The narrowest the divider drags the log to, and the divider's width: a hairline.</summary>
     public const double LogMinWidth = 200, SplitterWidth = 1;
 
-    /// <summary>How far the divider's grab area reaches into the log and the chart on each side of its hairline.</summary>
+    /// <summary>How far the divider's grab area reaches into the log and the chart on each side of its
+    /// hairline.</summary>
     public const double SplitterReach = 3;
 
     private MainWindowViewModel? _watched;
@@ -83,7 +84,8 @@ public sealed partial class MainWindow : Window
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainWindowViewModel.SidebarVisible)) ShowSidebar(((MainWindowViewModel)sender!).SidebarVisible);
+        if (e.PropertyName == nameof(MainWindowViewModel.SidebarVisible))
+            ShowSidebar(((MainWindowViewModel)sender!).SidebarVisible);
     }
 
     // The log's column (and the splitter's) give their width back to the chart while the sidebar is hidden, and get
@@ -115,8 +117,8 @@ public sealed partial class MainWindow : Window
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 
-    // Segoe MDL2 Assets, the icon font of the caption buttons: ChromeRestore and ChromeMaximize (private-use code points,
-    // so they are written as escapes, not as characters no editor shows).
+    // Segoe MDL2 Assets, the icon font of the caption buttons: ChromeRestore and ChromeMaximize (private-use code
+    // points, so they are written as escapes, not as characters no editor shows).
     private const string RestoreGlyph = "\uE923", MaximizeGlyph = "\uE922";
 
     /// <summary>The maximize button shows restore, and says so, while the window is maximized.</summary>
@@ -131,20 +133,24 @@ public sealed partial class MainWindow : Window
 
     // ---- drag and drop -------------------------------------------------------------------------------------------
 
-    /// <summary>The first recording or exported CSV among the files dragged, by suffix; null when there is none.</summary>
+    /// <summary>The first recording or exported CSV among the files dragged, by suffix; null when there is
+    /// none.</summary>
     public static string? FirstSupported(IDataTransfer? data) =>
-        data?.TryGetFiles()?.Select(f => f.TryGetLocalPath()).FirstOrDefault(p => p is not null && RecentFiles.IsSupported(p));
+        data?.TryGetFiles()?.Select(f => f.TryGetLocalPath())
+            .FirstOrDefault(p => p is not null && RecentFiles.IsSupported(p));
 
     // A drop is Recent Files' open, so its rule is the command's: a drop is offered only when the command would take
     // it (not while a run is busy, audit B11), and taken through the command.
     private void OnDragOver(object? sender, DragEventArgs e) =>
-        e.DragEffects = FirstSupported(e.DataTransfer) is { } path && Vm is { } vm && vm.OpenRecentCommand.CanExecute(path)
+        e.DragEffects = FirstSupported(e.DataTransfer) is { } path && Vm is { } vm &&
+                        vm.OpenRecentCommand.CanExecute(path)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
-        if (FirstSupported(e.DataTransfer) is not { } path || Vm is not { } vm || !vm.OpenRecentCommand.CanExecute(path)) return;
+        if (FirstSupported(e.DataTransfer) is not { } path || Vm is not { } vm ||
+            !vm.OpenRecentCommand.CanExecute(path)) return;
         await vm.OpenRecentCommand.ExecuteAsync(path);
     }
 }

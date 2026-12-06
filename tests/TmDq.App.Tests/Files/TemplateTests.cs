@@ -52,20 +52,23 @@ public sealed class TemplateTests : IDisposable
         return template!;
     }
 
-    // ---- the file, against v2.14.2's ----------------------------------------------------------------------------------
+    // ---- the file, against v2.14.2's ----------------------------------------------------------------------------
 
     [Fact]
     public void TheV214TemplatesReadAsTheyWereWritten()
     {
         ProcessingTemplate prn = Load(Fixture("prn-sample.json"));
-        Assert.Equal(("2.14.2", "prn_testfile, sample", 0, true, 1), (prn.AppVersion, prn.Name, prn.TimeChannelIndex, prn.SwapBytes, prn.SchemaVersion));
+        Assert.Equal(("2.14.2", "prn_testfile, sample", 0, true, 1),
+                     (prn.AppVersion, prn.Name, prn.TimeChannelIndex, prn.SwapBytes, prn.SchemaVersion));
         Assert.Equal(new[] { 13, 14, 15, 16 }, prn.Entries.Select(e => e.Config.PcmChannelId));
         Assert.Equal(new[] { true, false, true, false }, prn.Entries.Select(e => e.Config.Process));
         StreamSetup first = prn.Entries[0].Config;
         Assert.Equal(("CH-01 PRN 15 5M", StreamMode.FrameSyncLock, "334AABBF", "FFFFFFFF", 32767, 5.0),
-                     (first.Label, first.Mode, first.SyncPattern, first.SyncMask, first.BitsInMinorFrame, first.TmatsDataRateMbps));
+                     (first.Label, first.Mode, first.SyncPattern, first.SyncMask, first.BitsInMinorFrame,
+                      first.TmatsDataRateMbps));
         Assert.Equal((SamplePeriod.OneSecond, 0, 3, 20.0, 16, 3, ""),
-                     (first.SamplePeriod, first.PolarityIndex, first.SlopeIndex, first.ScaleDdBPerV, first.NumReceivers, first.ReceiverChannels, first.ReceiverParamsToml));
+                     (first.SamplePeriod, first.PolarityIndex, first.SlopeIndex, first.ScaleDdBPerV, first.NumReceivers,
+                      first.ReceiverChannels, first.ReceiverParamsToml));
         Assert.Equal(("", "", 0.0, 0.0), (first.CalCh10Path, first.StepTomlPath, first.ClipStartSec, first.ClipEndSec));
         Assert.Equal(new[]
         {
@@ -75,16 +78,20 @@ public sealed class TemplateTests : IDisposable
         Assert.Empty(prn.Entries[1].Appearance);
         Assert.Equal(StreamMode.ReceiverChannelInfo, prn.Entries[3].Config.Mode);
         Assert.All(prn.Entries, e => Assert.True(e.Config.Configured));
-        Assert.All(prn.Entries, e => Assert.Equal(e.Config.Mode, e.Config.SettingsMode));   // the settings are the mode's
+        // the settings are the mode's
+        Assert.All(prn.Entries, e => Assert.Equal(e.Config.Mode, e.Config.SettingsMode));
 
         ProcessingTemplate cal = Load(Fixture("calibrated.json"));
         Assert.Equal(("step_cal, example", 1, false), (cal.Name, cal.TimeChannelIndex, cal.SwapBytes));
         StreamSetup c = Assert.Single(cal.Entries).Config;
         Assert.Equal((26, StreamMode.ReceiverChannelInfo, "FE6B2840", "FFFF0000", 800, true, true, 0.8),
-                     (c.PcmChannelId, c.Mode, c.SyncPattern, c.SyncMask, c.BitsInMinorFrame, c.Randomized, c.Inverted, c.DataRateMbps));
+                     (c.PcmChannelId, c.Mode, c.SyncPattern, c.SyncMask, c.BitsInMinorFrame, c.Randomized, c.Inverted,
+                      c.DataRateMbps));
         Assert.Equal((SamplePeriod.HundredMilliseconds, 0.8, 1, 2, 7.25, 12, 4),
-                     (c.SamplePeriod, c.TmatsDataRateMbps, c.PolarityIndex, c.SlopeIndex, c.ScaleDdBPerV, c.NumReceivers, c.ReceiverChannels));
-        Assert.Equal((@"C:\settings\receiver_params\RASA.toml", "D:\\cal\\café Ω.ch10", "settings/rcvr_cals/default.toml", 1.5, 2.25),
+                     (c.SamplePeriod, c.TmatsDataRateMbps, c.PolarityIndex, c.SlopeIndex, c.ScaleDdBPerV,
+                      c.NumReceivers, c.ReceiverChannels));
+        Assert.Equal((@"C:\settings\receiver_params\RASA.toml", "D:\\cal\\café Ω.ch10",
+                      "settings/rcvr_cals/default.toml", 1.5, 2.25),
                      (c.ReceiverParamsToml, c.CalCh10Path, c.StepTomlPath, c.ClipStartSec, c.ClipEndSec));
         Assert.Empty(c.Calibration);   // profiles are never kept
         Assert.Equal(new[]
@@ -105,7 +112,10 @@ public sealed class TemplateTests : IDisposable
             new SeriesAppearance(MetricType.Snr, 2, 0, "Other", Colors.Red),
         };
         string path = Path.Combine(_dir, "named.json");
-        TemplateFile.Write(path, new ProcessingTemplate("v", "n", 0, false, new[] { new TemplateEntry(new StreamSetup { PcmChannelId = 26, Label = "Rx" }, looks) }));
+        TemplateFile.Write(path, new ProcessingTemplate("v", "n", 0, false, new[]
+        {
+            new TemplateEntry(new StreamSetup { PcmChannelId = 26, Label = "Rx" }, looks)
+        }));
 
         // Read back as written; and the key is in the file once, for the receiver that has a name.
         Assert.Equal(looks, Load(path).Entries[0].Appearance);
@@ -131,13 +141,15 @@ public sealed class TemplateTests : IDisposable
     [InlineData(-0.5, "-0.5")]
     [InlineData(1e-7, "1e-07")]
     [InlineData(1e21, "1e+21")]
-    public void ADoubleIsWrittenAsTheShortestTextThatReadsBack(double value, string text) => Assert.Equal(text, TemplateFile.Number(value));
+    public void ADoubleIsWrittenAsTheShortestTextThatReadsBack(double value, string text) =>
+        Assert.Equal(text, TemplateFile.Number(value));
 
     [Fact]
     public void WhatATemplateLeavesOutIsLeftOutAndAControlCharacterIsEscaped()
     {
         var row = new StreamSetup { PcmChannelId = 1, Label = "a\u0001b\u001f" };
-        string json = TemplateFile.ToJson(new ProcessingTemplate("v", "n", 0, true, new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) }));
+        string json = TemplateFile.ToJson(new ProcessingTemplate("v", "n", 0, true,
+            new[] { new TemplateEntry(row, Array.Empty<SeriesAppearance>()) }));
         Assert.DoesNotContain("appearance", json);
         Assert.DoesNotContain("calibration", json);
         Assert.Contains("\"label\": \"a\\u0001b\\u001f\"", json);   // \u and four lower-case hex digits, up to 0x1f
@@ -148,14 +160,21 @@ public sealed class TemplateTests : IDisposable
         // A calibration is kept by what it was extracted from, only when there was one.
         string withCal = TemplateFile.ToJson(new ProcessingTemplate("v", "n", 0, true, new[]
         {
-            new TemplateEntry(row with { CalCh10Path = "x.ch10", Calibration = new[] { new CalibrationProfile(0, true, Array.Empty<CalibrationPoint>()) } },
+            new TemplateEntry(row with
+                              {
+                                  CalCh10Path = "x.ch10",
+                                  Calibration = new[]
+                                  {
+                                      new CalibrationProfile(0, true, Array.Empty<CalibrationPoint>())
+                                  }
+                              },
                               Array.Empty<SeriesAppearance>()),
         }));
         Assert.Contains("\"calCh10Path\": \"x.ch10\"", withCal);
         Assert.DoesNotContain("Points", withCal);
     }
 
-    // ---- the reader's rules, v2.14.2's schema's -------------------------------------------------------------------------
+    // ---- the reader's rules, v2.14.2's schema's ---------------------------------------------------------------------
 
     [Theory]
     [InlineData("not json", TemplateLoad.InvalidJson)]
@@ -192,7 +211,8 @@ public sealed class TemplateTests : IDisposable
         Assert.Equal((5, "x", false, StreamMode.FrameSyncLock), (s.PcmChannelId, s.Label, s.Process, s.Mode));
         Assert.Equal((FrameSyncDefaults.Pattern, "FFFFFFFF", FrameSyncDefaults.BitsInMinorFrame, false, false, 0.0),
                      (s.SyncPattern, s.SyncMask, s.BitsInMinorFrame, s.Randomized, s.Inverted, s.DataRateMbps));
-        // A key the template lacks is a new row's value, which is the core's default (the literals are ReceiverParamsTests').
+        // A key the template lacks is a new row's value, which is the core's default (the literals are
+        // ReceiverParamsTests').
         Assert.Equal((SamplePeriod.OneSecond, 0.0, ReceiverParamsFile.Defaults(), ""),
                      (s.SamplePeriod, s.TmatsDataRateMbps, StreamFiles.ReceiverParamsOf(s), s.ReceiverParamsToml));
         Assert.Equal(("", "", 0.0, 0.0), (s.CalCh10Path, s.StepTomlPath, s.ClipStartSec, s.ClipEndSec));
@@ -208,15 +228,19 @@ public sealed class TemplateTests : IDisposable
                           "sync": {"bitsInMinorFrame": 800.5, "randomized": 1, "pattern": 7},
                           "samplePeriodIndex": 7, "slopeIndex": -1, "polarityIndex": 5, "scaleDdBPerV": "7",
                           "calibration": "not an object"}},
-              {"config": {"pcmChannelId": 8, "label": "y", "samplePeriodIndex": -3, "slopeIndex": 9, "sync": "not an object",
-                          "scaleDdBPerV": true, "calibration": {"calCh10Path": "c.ch10", "clipEndSec": 3, "clipStartSec": null}}}
+              {"config": {"pcmChannelId": 8, "label": "y", "samplePeriodIndex": -3, "slopeIndex": 9,
+                          "sync": "not an object", "scaleDdBPerV": true,
+                          "calibration": {"calCh10Path": "c.ch10", "clipEndSec": 3, "clipStartSec": null}}}
             ]}
             """);
         Assert.Equal(("", true, 0), (t.Name, t.SwapBytes, t.TimeChannelIndex));
         StreamSetup a = t.Entries[0].Config, b = t.Entries[1].Config;
-        Assert.Equal((-1, false, StreamMode.ReceiverChannelInfo), (a.PcmChannelId, a.Process, a.Mode));   // an unknown mode is Receiver SNR
-        Assert.Equal((FrameSyncDefaults.BitsInMinorFrame, false, FrameSyncDefaults.Pattern), (a.BitsInMinorFrame, a.Randomized, a.SyncPattern));
-        Assert.Equal((SamplePeriod.TenMilliseconds, 0, 5, 20.0), (a.SamplePeriod, a.SlopeIndex, a.PolarityIndex, a.ScaleDdBPerV));
+        // an unknown mode is Receiver SNR
+        Assert.Equal((-1, false, StreamMode.ReceiverChannelInfo), (a.PcmChannelId, a.Process, a.Mode));
+        Assert.Equal((FrameSyncDefaults.BitsInMinorFrame, false, FrameSyncDefaults.Pattern),
+                     (a.BitsInMinorFrame, a.Randomized, a.SyncPattern));
+        Assert.Equal((SamplePeriod.TenMilliseconds, 0, 5, 20.0),
+                     (a.SamplePeriod, a.SlopeIndex, a.PolarityIndex, a.ScaleDdBPerV));
         Assert.Equal("", a.CalCh10Path);
         Assert.Equal((SamplePeriod.OneSecond, 3, 20.0), (b.SamplePeriod, b.SlopeIndex, b.ScaleDdBPerV));
         Assert.Equal(("c.ch10", "", 0.0, 3.0), (b.CalCh10Path, b.StepTomlPath, b.ClipStartSec, b.ClipEndSec));
@@ -228,7 +252,8 @@ public sealed class TemplateTests : IDisposable
         ProcessingTemplate t = Parse("""
             {"schemaVersion": 1, "entries": [
               {"config": {"pcmChannelId": 5, "label": "x"}, "appearance": [
-                {"metricType": "AccumulatedMissedFrames", "receiverIndex": 2, "channelIndex": 1, "name": "a", "color": "#123456"},
+                {"metricType": "AccumulatedMissedFrames", "receiverIndex": 2, "channelIndex": 1,
+                 "name": "a", "color": "#123456"},
                 {"metricType": "Weird", "color": "red"},
                 {"color": "nope"},
                 "skipped"
@@ -237,14 +262,16 @@ public sealed class TemplateTests : IDisposable
             ]}
             """);
         IReadOnlyList<SeriesAppearance> looks = t.Entries[0].Appearance;
-        Assert.Equal(new SeriesAppearance(MetricType.AccumulatedMissedFrames, 2, 1, "a", Color.FromRgb(0x12, 0x34, 0x56)), looks[0]);
+        Assert.Equal(
+            new SeriesAppearance(MetricType.AccumulatedMissedFrames, 2, 1, "a", Color.FromRgb(0x12, 0x34, 0x56)),
+            looks[0]);
         Assert.Equal(new SeriesAppearance(MetricType.Snr, 0, 0, "", Colors.Red), looks[1]);
         Assert.Equal(Colors.Black, looks[2].Color);
         Assert.Equal(3, looks.Count);
         Assert.Empty(t.Entries[1].Appearance);
     }
 
-    // ---- the batch's rules ----------------------------------------------------------------------------------------------
+    // ---- the batch's rules ------------------------------------------------------------------------------------------
 
     [Fact]
     public void AFileMatchesOnItsChannelIdsAloneAndAMismatchIsSpelledOut()
@@ -253,16 +280,20 @@ public sealed class TemplateTests : IDisposable
         Assert.True(TemplateBatch.Match(prn, new[] { 16, 15, 14, 13 }).Ok);
         Assert.Equal("missing channel(s): 15, 16", TemplateBatch.Describe(TemplateBatch.Match(prn, new[] { 13, 14 })));
         Assert.Equal("missing channel(s): 16", TemplateBatch.Describe(TemplateBatch.Match(prn, new[] { 13, 14, 15 })));
-        Assert.Equal("extra channel(s): 17", TemplateBatch.Describe(TemplateBatch.Match(prn, new[] { 13, 14, 15, 16, 17 })));
-        Assert.Equal("missing channel(s): 13, 14, 15, 16; extra channel(s): 26", TemplateBatch.Describe(TemplateBatch.Match(prn, new[] { 26 })));
+        Assert.Equal("extra channel(s): 17",
+                     TemplateBatch.Describe(TemplateBatch.Match(prn, new[] { 13, 14, 15, 16, 17 })));
+        Assert.Equal("missing channel(s): 13, 14, 15, 16; extra channel(s): 26",
+                     TemplateBatch.Describe(TemplateBatch.Match(prn, new[] { 26 })));
 
         string notRecording = Path.Combine(_dir, "not.ch10");
         File.WriteAllText(notRecording, "no");
-        IReadOnlyList<FileCheck> checks = TemplateBatch.Validate(prn, new[] { Prn, Repo.Recording("step_cal, example.ch10"), notRecording });
+        IReadOnlyList<FileCheck> checks =
+            TemplateBatch.Validate(prn, new[] { Prn, Repo.Recording("step_cal, example.ch10"), notRecording });
         Assert.Equal(new[]
         {
             new FileCheck(Prn, true, ""),
-            new FileCheck(Repo.Recording("step_cal, example.ch10"), false, "missing channel(s): 13, 14, 15, 16; extra channel(s): 26"),
+            new FileCheck(Repo.Recording("step_cal, example.ch10"), false,
+                          "missing channel(s): 13, 14, 15, 16; extra channel(s): 26"),
             new FileCheck(notRecording, false, "could not read channels"),
         }, checks);
     }
@@ -289,7 +320,8 @@ public sealed class TemplateTests : IDisposable
             new StreamSetup { PcmChannelId = 14, Label = "Ch 14" },
             new StreamSetup { PcmChannelId = 26, Label = "Rx", Mode = StreamMode.ReceiverChannelInfo, Process = true },
         };
-        ProcessingTemplate t = PlotTemplates.Build(new ProcessedSource(1, @"C:\data\flight.12.ch10", 2, false, rows), plot);
+        ProcessingTemplate t =
+            PlotTemplates.Build(new ProcessedSource(1, @"C:\data\flight.12.ch10", 2, false, rows), plot);
         Assert.Equal((AppInfo.Version, "flight", 2, false), (t.AppVersion, t.Name, t.TimeChannelIndex, t.SwapBytes));
         Assert.Equal(rows, t.Entries.Select(e => e.Config));
         Assert.Equal(new[]
@@ -298,7 +330,9 @@ public sealed class TemplateTests : IDisposable
             new SeriesAppearance(MetricType.AccumulatedMissedFrames, 0, 0, "Ch 13", Colors.Teal),
         }, t.Entries[0].Appearance);
         Assert.Empty(t.Entries[1].Appearance);
-        Assert.Equal(new[] { new SeriesAppearance(MetricType.Snr, 2, 1, "Two right", plot.SeriesById(3)!.Color, "Pod A") }, t.Entries[2].Appearance);
+        Assert.Equal(
+            new[] { new SeriesAppearance(MetricType.Snr, 2, 1, "Two right", plot.SeriesById(3)!.Color, "Pod A") },
+            t.Entries[2].Appearance);
         Assert.All(t.Entries[0].Appearance, look => Assert.Null(look.ReceiverName));
     }
 
@@ -312,11 +346,14 @@ public sealed class TemplateTests : IDisposable
             PlotFixtures.Make(1, "Ch 13", MetricType.FrameSyncLock, 13, 1, X2, X2, source: 2),   // another recording
             PlotFixtures.Make(5, "Ch 14", MetricType.FrameSyncLock, 14, 0, X2, X2, source: 1),   // another stream
             PlotFixtures.Make(0, "Ch 13", MetricType.FrameSyncLock, 13, 0, X2, X2, source: 1),
-            PlotFixtures.Make(4, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 2, channel: 0, source: 1),   // another receiver
-            PlotFixtures.Make(3, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 1, channel: 1, source: 1),   // another channel
+            // another receiver
+            PlotFixtures.Make(4, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 2, channel: 0, source: 1),
+            // another channel
+            PlotFixtures.Make(3, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 1, channel: 1, source: 1),
             PlotFixtures.Make(2, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 1, channel: 0, source: 1),
         });
-        Color before1 = plot.SeriesById(1)!.Color, before3 = plot.SeriesById(3)!.Color, before4 = plot.SeriesById(4)!.Color;
+        Color before1 = plot.SeriesById(1)!.Color, before3 = plot.SeriesById(3)!.Color,
+              before4 = plot.SeriesById(4)!.Color;
         Color before5 = plot.SeriesById(5)!.Color;
         var template = new ProcessingTemplate("v", "n", 0, true, new[]
         {
@@ -326,7 +363,8 @@ public sealed class TemplateTests : IDisposable
                               new[]
                               {
                                   new SeriesAppearance(MetricType.Snr, 1, 0, "Left", Colors.Navy, "Pod A"),
-                                  new SeriesAppearance(MetricType.Snr, 9, 9, "Nowhere", Colors.Red, "Lost"),   // no such series
+                                  // no such series
+                                  new SeriesAppearance(MetricType.Snr, 9, 9, "Nowhere", Colors.Red, "Lost"),
                               }),
         });
         int refreshes = 0;
@@ -334,13 +372,18 @@ public sealed class TemplateTests : IDisposable
         PlotTemplates.ApplyAppearance(template, 1, plot);
         Assert.Equal(1, refreshes);
         Assert.Equal(("Thirteen", Colors.Olive), (plot.SeriesById(0)!.Name, plot.SeriesById(0)!.Color));
-        Assert.Equal(("Ch 13", before1), (plot.SeriesById(1)!.Name, plot.SeriesById(1)!.Color));   // the other recording's
-        Assert.Equal(("Ch 14", before5), (plot.SeriesById(5)!.Name, plot.SeriesById(5)!.Color));   // the other stream's
+        // the other recording's
+        Assert.Equal(("Ch 13", before1), (plot.SeriesById(1)!.Name, plot.SeriesById(1)!.Color));
+        // the other stream's
+        Assert.Equal(("Ch 14", before5), (plot.SeriesById(5)!.Name, plot.SeriesById(5)!.Color));
         Assert.Equal(("Left", Colors.Navy), (plot.SeriesById(2)!.Name, plot.SeriesById(2)!.Color));
         Assert.Equal(before3, plot.SeriesById(3)!.Color);   // the other channel
-        Assert.Equal(("Rx", before4), (plot.SeriesById(4)!.Name, plot.SeriesById(4)!.Color));   // the other receiver
-        // The receiver's name goes to the receiver, so to both its channels, and the legend reads it; the other receiver has none.
-        Assert.Equal(new[] { "Pod A L", "Pod A R" }, new[] { 2, 3 }.Select(id => PlotViewModel.LegendLabel(plot.SeriesById(id)!)));
+        // the other receiver
+        Assert.Equal(("Rx", before4), (plot.SeriesById(4)!.Name, plot.SeriesById(4)!.Color));
+        // The receiver's name goes to the receiver, so to both its channels, and the legend reads it; the other
+        // receiver has none.
+        Assert.Equal(new[] { "Pod A L", "Pod A R" },
+                     new[] { 2, 3 }.Select(id => PlotViewModel.LegendLabel(plot.SeriesById(id)!)));
         Assert.Null(plot.SeriesById(4)!.ReceiverName);
 
         // Put back on the second recording, a look goes on its series, not the first recording's.
@@ -358,23 +401,29 @@ public sealed class TemplateTests : IDisposable
         ProcessingTemplate prn = Load(Fixture("prn-sample.json"));
         Ch10File file = StreamsRun.Open(Prn);
         RunRequest r = TemplateBatch.ToRunRequest(prn, Prn, file, 4, Repo.Root);
-        Assert.Equal((Prn, file.TimeChannels[0].Id, 4, true, Repo.Root), (r.FileName, r.TimeChannelId, r.SourceId, r.SwapBytes, r.AppRoot));
+        Assert.Equal((Prn, file.TimeChannels[0].Id, 4, true, Repo.Root),
+                     (r.FileName, r.TimeChannelId, r.SourceId, r.SwapBytes, r.AppRoot));
         Assert.Equal(new[] { 13, 15 }, r.Streams.Select(s => s.PcmChannelId));
         Assert.Equal(new[] { "334AABBF", "A345CA5C" }, r.Streams.Select(s => s.SyncPattern));
         // A place past the recording's list is its default time channel; the template's byte order is the run's.
-        RunRequest other = TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = 5, SwapBytes = false }, Prn, file, 0, null);
+        RunRequest other =
+            TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = 5, SwapBytes = false }, Prn, file, 0, null);
         Assert.Equal((file.DefaultTimeChannel, false), (other.TimeChannelId, other.SwapBytes));
-        foreach (int place in new[] { -1, file.TimeChannels.Count })   // just outside the list, at either end
-            Assert.Equal(file.DefaultTimeChannel, TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = place }, Prn, file, 0, null).TimeChannelId);
+        // just outside the list, at either end
+        foreach (int place in new[] { -1, file.TimeChannels.Count })
+            Assert.Equal(file.DefaultTimeChannel,
+                         TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = place }, Prn, file, 0, null)
+                                      .TimeChannelId);
 
         // A place inside the list is that time channel: the PRN sample with CH-04 retyped as a time channel (16).
         string twoTime = Recordings.WriteTwoTimeChannels(Path.Combine(_dir, "two-time.ch10"));
         Ch10File two = StreamsRun.Open(twoTime);
-        Assert.Equal(16, TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = 1 }, twoTime, two, 0, null).TimeChannelId);
+        Assert.Equal(16, TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = 1 }, twoTime, two, 0, null)
+                                      .TimeChannelId);
         Assert.Equal("flight", ViewModels.MainWindowViewModel.BaseName("flight"));
     }
 
-    // ---- the plot: several recordings, and Plot File -------------------------------------------------------------------
+    // ---- the plot: several recordings, and Plot File ---------------------------------------------------------------
 
     [Fact]
     public void ThePlotListsItsRecordingsAndShowsOneOrAll()
@@ -453,7 +502,8 @@ public sealed class TemplateTests : IDisposable
         var entries = Menus.Entries(plotFile).Cast<MenuItem>().ToArray();
         Assert.True(entries[0].IsChecked);
         Assert.All(entries, e => Assert.Equal(MenuItemToggleType.Radio, e.ToggleType));
-        Assert.Equal(new[] { false, true, false, false }, entries.Select(e => e.Classes.Contains(":separator")));   // drawn as a line
+        // drawn as a line
+        Assert.Equal(new[] { false, true, false, false }, entries.Select(e => e.Classes.Contains(":separator")));
         entries[3].Command!.Execute(entries[3].CommandParameter);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, plot.VisibleSource);

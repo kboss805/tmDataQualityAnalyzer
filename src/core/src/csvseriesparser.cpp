@@ -125,8 +125,9 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
             continue;
         }
 
-        // Convert DOY + time to elapsed seconds from the first sample. A flag, not a negative time, says whether there is one:
-        // a stamp can read below zero ("001:00:-1:00.000"), and as the sentinel it re-seeded the base on the next row.
+        // Convert DOY + time to elapsed seconds from the first sample. A flag, not a negative time, says whether there
+        // is one: a stamp can read below zero ("001:00:-1:00.000"), and as the sentinel it re-seeded the base on the
+        // next row.
         if (!have_first)
         {
             have_first            = true;
@@ -137,7 +138,8 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
         }
 
         // In double: the days are file-sourced ints, and their difference times 86400 passes INT_MAX past 24 855 days.
-        const double elapsed = ((static_cast<double>(day) - first_day) * TimeConstants::kSecondsPerDay) + (time_seconds - first_time);
+        const double elapsed =
+            ((static_cast<double>(day) - first_day) * TimeConstants::kSecondsPerDay) + (time_seconds - first_time);
 
         for (int i = 0; i < param_count; ++i)
         {
@@ -161,7 +163,8 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
         if (!s.xValues.empty())
         {
             has_any_data = true;
-            // The largest time, not the last: a file's rows need not be in time order, and the span is what the plot shows.
+            // The largest time, not the last: a file's rows need not be in time order, and the span is what the plot
+            // shows.
             for (const double x : s.xValues)
             {
                 if (x > x_max)
@@ -196,8 +199,10 @@ bool CsvSeriesParser::parseCombinedTimestamp(std::string_view stamp, int& out_da
     int    hours = 0;
     int    minutes = 0;
     double seconds = 0.0;   // "SS.mmm"
-    if (!textparse::parseInteger(std::string(parts[0]), day) || !textparse::parseInteger(std::string(parts[1]), hours) ||
-        !textparse::parseInteger(std::string(parts[2]), minutes) || !textparse::parseDouble(std::string(parts[3]), seconds))
+    if (!textparse::parseInteger(std::string(parts[0]), day) ||
+        !textparse::parseInteger(std::string(parts[1]), hours) ||
+        !textparse::parseInteger(std::string(parts[2]), minutes) ||
+        !textparse::parseDouble(std::string(parts[3]), seconds))
     {
         return false;
     }

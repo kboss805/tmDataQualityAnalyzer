@@ -22,7 +22,8 @@ public sealed class WindowPlotPrompts : IPlotPrompts
     public Task<string?> AskTextAsync(string title, string label, string initial) =>
         Ask<string?>(new TextPromptWindow(title, label, initial));
 
-    public Task<double?> AskNumberAsync(string title, string label, double value, double min, double max, int decimals) =>
+    public Task<double?> AskNumberAsync(string title, string label, double value, double min, double max,
+                                        int decimals) =>
         Ask<double?>(new NumberPromptWindow(title, label, value, min, max, decimals));
 
     public Task<(string Start, string Stop)?> AskTimeWindowAsync(string start, string stop) =>

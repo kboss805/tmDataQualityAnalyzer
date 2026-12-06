@@ -179,7 +179,8 @@ TEST_CASE("framesync: parseUnsignedHex reads back what std::format wrote, in eve
         const std::uint64_t v = (bits == 64) ? next() : (next() & ((std::uint64_t{1} << bits) - 1));
         const bool upper = (next() & 1) != 0;
         const std::string digits = upper ? std::format("{:X}", v) : std::format("{:x}", v);
-        const std::string zeros(next() % 3 == 0 ? next() % 25 : 0, '0');     // leading zeros do not count against 64 bits
+        // leading zeros do not count against 64 bits
+        const std::string zeros(next() % 3 == 0 ? next() % 25 : 0, '0');
         const std::string prefix = (next() & 1) ? ((next() & 1) ? "0x" : "0X") : "";
         const std::string sign   = (next() % 3 == 0) ? "+" : "";
         const std::string text   = pads[next() % 6] + sign + prefix + zeros + digits + pads[next() % 6];
@@ -201,7 +202,8 @@ TEST_CASE("framesync: parseUnsignedHex refuses what is not an unsigned hex numbe
     CHECK(!ourHex("1FFFFFFFFFFFFFFFF", value));
     CHECK(ourHex("0000000000000000FFFFFFFFFFFFFFFF", value));    // leading zeros are free
     CHECK(value == 0xFFFFFFFFFFFFFFFFull);
-    for (const char* bad : {"-1", "-0", "- 1", "+-1", "-+1", "++1", "1-", "1+", "G", "1G", "0x", "0xg", "x1", "1 1", "1\t1", "0x 1", "0x0x1", ""})
+    for (const char* bad : {"-1", "-0", "- 1", "+-1", "-+1", "++1", "1-", "1+", "G", "1G", "0x", "0xg", "x1", "1 1",
+                            "1\t1", "0x 1", "0x0x1", ""})
     {
         value = 7;
         INFO("[" << bad << "]");
@@ -378,7 +380,8 @@ TEST_CASE("framesync: applyAcquisition rounds the frame up to whole 16-bit words
     Acquisition a;
     a.sync.patternLength = 8;
     ProcessingParams p;
-    const struct { int bits; int words; } cases[] = {{0, 0}, {1, 1}, {15, 1}, {16, 1}, {17, 2}, {32, 2}, {33, 3}, {800, 50}, {801, 51}, {65536, 4096}};
+    const struct { int bits; int words; } cases[] = {{0, 0},   {1, 1},   {15, 1},  {16, 1},    {17, 2},
+                                                     {32, 2},  {33, 3},  {800, 50}, {801, 51}, {65536, 4096}};
     for (const auto& c : cases)
     {
         a.bitsInMinorFrame = c.bits;

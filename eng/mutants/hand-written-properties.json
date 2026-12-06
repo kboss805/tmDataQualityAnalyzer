@@ -226,8 +226,8 @@
     {
       "id": "C3",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "PickColorCommand = new AsyncRelayCommand(() => Channels[0].Owner.AskColorAsync(Color, SetColor), () => Channels.Count > 0);",
-      "new": "PickColorCommand = new AsyncRelayCommand(() => Task.CompletedTask, () => Channels.Count > 0);",
+      "old": "PickColorCommand = new AsyncRelayCommand(() => Channels[0].Owner.AskColorAsync(Color, SetColor),\n                                                 () => Channels.Count > 0);",
+      "new": "PickColorCommand = new AsyncRelayCommand(() => Task.CompletedTask,\n                                                 () => Channels.Count > 0);",
       "args": [
         "-stopOnFail",
         "-class",

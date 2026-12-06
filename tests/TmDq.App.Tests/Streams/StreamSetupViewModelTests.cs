@@ -29,19 +29,26 @@ public sealed class StreamSetupViewModelTests : IDisposable
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
     private static StreamSetup Row(StreamMode mode = StreamMode.FrameSyncLock) =>
-        new() { PcmChannelId = 13, Label = "CH-01 PRN 15 5M", Mode = mode, SettingsMode = mode, Process = true, TmatsDataRateMbps = 5 };
+        new()
+        {
+            PcmChannelId = 13, Label = "CH-01 PRN 15 5M", Mode = mode, SettingsMode = mode, Process = true,
+            TmatsDataRateMbps = 5
+        };
 
-    private static StreamSetupViewModel Dialog(StreamSetup s, FakeFilePicker? files = null, string? appRoot = null, string? lastFolder = null) =>
+    private static StreamSetupViewModel Dialog(StreamSetup s, FakeFilePicker? files = null, string? appRoot = null,
+                                               string? lastFolder = null) =>
         new(s, files ?? new FakeFilePicker(), appRoot, lastFolder);
 
     [Fact]
     public void TheDialogOpensWithTheRowAndIsNamedForItsMode()
     {
-        StreamSetup s = Row() with { SyncPattern = "A345CA5C", SyncMask = "FFFF0000", BitsInMinorFrame = 1600, DataRateMbps = 2.5,
-                                     SamplePeriod = SamplePeriod.TenMilliseconds, Randomized = true, Inverted = true };
+        StreamSetup s = Row() with { SyncPattern = "A345CA5C", SyncMask = "FFFF0000", BitsInMinorFrame = 1600,
+                                     DataRateMbps = 2.5, SamplePeriod = SamplePeriod.TenMilliseconds,
+                                     Randomized = true, Inverted = true };
         StreamSetupViewModel vm = Dialog(s);
         Assert.Equal(("A345CA5C", "FFFF0000", 1600, 2.5, 2, true, true),
-                     (vm.SyncPattern, vm.SyncMask, vm.BitsInMinorFrame, vm.DataRateMbps, vm.PeriodIndex, vm.Randomized, vm.Inverted));
+                     (vm.SyncPattern, vm.SyncMask, vm.BitsInMinorFrame, vm.DataRateMbps, vm.PeriodIndex,
+                      vm.Randomized, vm.Inverted));
         Assert.Equal("Configure Frame Sync Lock \u2014 CH-01 PRN 15 5M", vm.Title);
         Assert.Equal("Apply to all Frame Sync Lock streams", vm.ApplyToAllText);
         Assert.False(vm.ApplyToAll);   // off until asked for, as in v2.14.2's dialog
@@ -50,13 +57,18 @@ public sealed class StreamSetupViewModelTests : IDisposable
         Assert.True(vm.CanAccept);
         Assert.Equal(s, vm.ToSetup());
 
-        StreamSetupViewModel snr = Dialog(Row(StreamMode.ReceiverChannelInfo) with { PolarityIndex = 1, SlopeIndex = 2, ScaleDdBPerV = 41.5, NumReceivers = 7, ReceiverChannels = 5 });
+        StreamSetupViewModel snr = Dialog(Row(StreamMode.ReceiverChannelInfo) with
+        {
+            PolarityIndex = 1, SlopeIndex = 2, ScaleDdBPerV = 41.5, NumReceivers = 7, ReceiverChannels = 5
+        });
         Assert.Equal("Configure Receiver SNR \u2014 CH-01 PRN 15 5M", snr.Title);
         Assert.Equal("Apply to all Receiver SNR streams", snr.ApplyToAllText);
-        Assert.Equal("Copy these settings to every other selected stream currently set to Receiver SNR mode.", snr.ApplyToAllTip);
+        Assert.Equal("Copy these settings to every other selected stream currently set to Receiver SNR mode.",
+                     snr.ApplyToAllTip);
         Assert.True(snr.IsReceiverSnr);
         Assert.Equal("e.g. FE6B2840", snr.SyncPlaceholder);
-        Assert.Equal((1, 2, 41.5, 7, 5), (snr.PolarityIndex, snr.SlopeIndex, snr.ScaleDdBPerV, snr.NumReceivers, snr.ReceiverChannels));
+        Assert.Equal((1, 2, 41.5, 7, 5),
+                     (snr.PolarityIndex, snr.SlopeIndex, snr.ScaleDdBPerV, snr.NumReceivers, snr.ReceiverChannels));
         Assert.Equal(("41.500", "7", "5"), (snr.ScaleText, snr.NumReceiversText, snr.ReceiverChannelsText));
         Assert.Equal("(default word map)", snr.ReceiverParamsName);
     }
@@ -210,7 +222,11 @@ public sealed class StreamSetupViewModelTests : IDisposable
         snr.ScaleText = "twenty";
         snr.NumReceiversText = "2.5";
         snr.ReceiverChannelsText = "3x";
-        Assert.Equal(new[] { "Scale (dB/V) must be a number.", "Num Rcvrs must be a whole number.", "Num Channels must be a whole number." }, snr.Problems);
+        Assert.Equal(new[]
+        {
+            "Scale (dB/V) must be a number.", "Num Rcvrs must be a whole number.",
+            "Num Channels must be a whole number."
+        }, snr.Problems);
         Assert.False(snr.CanAccept);
         snr.ScaleText = "12.5";
         snr.NumReceiversText = "4";
@@ -229,7 +245,8 @@ public sealed class StreamSetupViewModelTests : IDisposable
     [Fact]
     public void ANumberIsShownWithoutLosingAnyOfIt()
     {
-        // Three decimals as the spin boxes showed them, unless that would change the value now that the text is what is held.
+        // Three decimals as the spin boxes showed them, unless that would change the value now that the text is what
+        // is held.
         StreamSetupViewModel vm = Dialog(Row() with { DataRateMbps = 0.0005 });
         Assert.Equal("0.0005", vm.DataRateText);
         Assert.Equal(0.0005, vm.ToSetup().DataRateMbps);
@@ -339,7 +356,8 @@ public sealed class StreamSetupViewModelTests : IDisposable
         StreamSetupViewModel vm = Dialog(Row() with { DataRateMbps = 3 }, new FakeFilePicker(prn11));
         await vm.LoadFrameSyncCommand.ExecuteAsync(null);
         Assert.Equal((file.Pattern.ToUpperInvariant(), (int?)file.BitsPerFrame), (vm.SyncPattern, vm.BitsInMinorFrame));
-        Assert.Equal(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{file.BitsPerFrame}"), vm.BitsPerFrameText);
+        Assert.Equal(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{file.BitsPerFrame}"),
+                     vm.BitsPerFrameText);
         Assert.Equal(3.0, vm.DataRateMbps);   // a per-session field: not in the file, left alone
         Assert.Equal("Loaded framesync_PRN11.toml.", vm.FileMessage);
         Assert.Equal(Path.GetDirectoryName(prn11), vm.LastFolder);
@@ -382,7 +400,8 @@ public sealed class StreamSetupViewModelTests : IDisposable
     public async Task ASaveThatFailsSaysSo()
     {
         string blocked = Path.Combine(_dir, "no-such-folder", "x.toml");
-        StreamSetupViewModel vm = Dialog(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(blocked, blocked), lastFolder: @"C:\last");
+        StreamSetupViewModel vm = Dialog(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(blocked, blocked),
+                                         lastFolder: @"C:\last");
         await vm.SaveFrameSyncCommand.ExecuteAsync(null);
         Assert.StartsWith("Could not save: ", vm.FileMessage);
         vm = Dialog(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(blocked), lastFolder: @"C:\last");
@@ -397,12 +416,17 @@ public sealed class StreamSetupViewModelTests : IDisposable
     {
         string rasa = Path.Combine(Repo.Root, "settings", "receiver_params", "RASA.toml");
         // Every field shown starts away from what RASA says, so each one the load does not reach stays visibly wrong.
-        StreamSetup shown = Row(StreamMode.ReceiverChannelInfo) with { BitsInMinorFrame = 800, PolarityIndex = 0, SlopeIndex = 0, ScaleDdBPerV = 1, NumReceivers = 1, ReceiverChannels = 5 };
+        StreamSetup shown = Row(StreamMode.ReceiverChannelInfo) with
+        {
+            BitsInMinorFrame = 800, PolarityIndex = 0, SlopeIndex = 0, ScaleDdBPerV = 1, NumReceivers = 1,
+            ReceiverChannels = 5
+        };
         StreamSetupViewModel vm = Dialog(shown, new FakeFilePicker(rasa));
         await vm.LoadReceiverParamsCommand.ExecuteAsync(null);
         ReceiverParams expected = ReceiverParamsFile.Read(rasa, StreamFiles.ReceiverParamsOf(shown));
         Assert.NotEqual(StreamFiles.ReceiverParamsOf(shown), expected);
-        Assert.Equal((expected.PolarityIndex, expected.SlopeIndex, expected.ScaleDdBPerV, expected.NumReceivers, expected.ReceiverChannels),
+        Assert.Equal((expected.PolarityIndex, expected.SlopeIndex, expected.ScaleDdBPerV, expected.NumReceivers,
+                      expected.ReceiverChannels),
                      (vm.PolarityIndex, vm.SlopeIndex, vm.ScaleDdBPerV, vm.NumReceivers, vm.ReceiverChannels));
         Assert.Equal(3, vm.ReceiverChannels);
         Assert.Equal("3", vm.ReceiverChannelsText);
@@ -415,7 +439,8 @@ public sealed class StreamSetupViewModelTests : IDisposable
     public async Task SavingReceiverParametersWritesWhatIsShown()
     {
         string target = Path.Combine(_dir, "rx.toml");
-        StreamSetupViewModel vm = Dialog(Row(StreamMode.ReceiverChannelInfo) with { BitsInMinorFrame = 800 }, new FakeFilePicker(target));
+        StreamSetupViewModel vm = Dialog(Row(StreamMode.ReceiverChannelInfo) with { BitsInMinorFrame = 800 },
+                                         new FakeFilePicker(target));
         vm.ScaleText = "12.5";
         vm.NumReceiversText = "4";
         await vm.SaveReceiverParamsCommand.ExecuteAsync(null);

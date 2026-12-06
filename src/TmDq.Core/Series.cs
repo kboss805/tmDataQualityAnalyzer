@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace TmDq.Core;
 
 /// <summary>One series a processed stream yields, before the host gives it a color, visibility and an id.</summary>
-/// <param name="Name">The legend and CSV name: the stream label for the frame-sync metrics, the channel's own name for SNR.</param>
+/// <param name="Name">The legend and CSV name: the stream label for the frame-sync metrics, the channel's own name for
+/// SNR.</param>
 /// <param name="ReceiverIndex">From the parameter name's last "_RCVR&lt;N&gt;"; 0 for the frame-sync metrics.</param>
 /// <param name="ChannelIndex">0-based count within the receiver among this stream's SNR series.</param>
 /// <param name="StreamOrder">The stream's PCM channel id.</param>
@@ -45,8 +46,8 @@ public sealed unsafe class SeriesSet : IDisposable
 
     internal SeriesSet(SeriesSetHandle handle)
     {
-        // The strings below are read after the calls that return them, with no lease: the handle was made for this set a
-        // moment ago and no other thread has it yet, so nothing can dispose it until this constructor has returned.
+        // The strings below are read after the calls that return them, with no lease: the handle was made for this set
+        // a moment ago and no other thread has it yet, so nothing can dispose it until this constructor has returned.
         _handle = handle;
         try
         {
@@ -101,7 +102,9 @@ public sealed unsafe class SeriesSet : IDisposable
         }
     }
 
-    /// <summary>The values of the <paramref name="index"/>'th series, parallel to <see cref="ElapsedSeconds"/>.</summary>
+    /// <summary>
+    /// The values of the <paramref name="index"/>'th series, parallel to <see cref="ElapsedSeconds"/>.
+    /// </summary>
     public ReadOnlySpan<double> Values(int index)
     {
         ThrowIfDisposed();
@@ -193,7 +196,9 @@ public sealed unsafe class TimeBase : IDisposable
     /// <summary>Back to no time.</summary>
     public void Reset() => Library.Check(Native.tmdq_time_base_reset(Handle));
 
-    /// <summary>Sets the day and time of day directly, as an imported CSV states them; the absolute base is not touched.</summary>
+    /// <summary>
+    /// Sets the day and time of day directly, as an imported CSV states them; the absolute base is not touched.
+    /// </summary>
     public void SetClock(int day, double offset) => Library.Check(Native.tmdq_time_base_set_clock(Handle, day, offset));
 
     /// <summary>
@@ -203,7 +208,8 @@ public sealed unsafe class TimeBase : IDisposable
     /// </summary>
     public bool Overlaps(double newMinAbs, double newMaxAbs, double existingMaxElapsed)
     {
-        Library.Check(Native.tmdq_time_base_overlaps(Handle, newMinAbs, newMaxAbs, existingMaxElapsed, out int overlaps));
+        Library.Check(
+            Native.tmdq_time_base_overlaps(Handle, newMinAbs, newMaxAbs, existingMaxElapsed, out int overlaps));
         return overlaps != 0;
     }
 
@@ -227,7 +233,8 @@ public sealed unsafe class TimeBase : IDisposable
     /// <returns>The seconds to SUBTRACT from every remaining series' elapsed values.</returns>
     public double Advance(double? earliestElapsed)
     {
-        Library.Check(Native.tmdq_time_base_advance(Handle, earliestElapsed.HasValue ? 1 : 0, earliestElapsed ?? 0.0, out double shift));
+        Library.Check(Native.tmdq_time_base_advance(
+            Handle, earliestElapsed.HasValue ? 1 : 0, earliestElapsed ?? 0.0, out double shift));
         return shift;
     }
 
@@ -292,7 +299,8 @@ public static unsafe class ImportedStreams
         var infos = new ImportedSeriesInfo[series.Count];
         for (int i = 0; i < infos.Length; i++)
         {
-            infos[i] = new ImportedSeriesInfo(series[i].Metric, series[i].StreamLabel, series[i].SourceId, series[i].StreamOrder);
+            infos[i] = new ImportedSeriesInfo(series[i].Metric, series[i].StreamLabel, series[i].SourceId,
+                                              series[i].StreamOrder);
         }
         return AssignOrders(infos);
     }

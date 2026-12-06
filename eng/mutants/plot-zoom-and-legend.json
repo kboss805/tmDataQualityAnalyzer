@@ -140,8 +140,8 @@
     {
       "id": "G3",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Strong, s.Metric == MetricType.Snr));",
-      "new": "s.Strong, false));",
+      "old": "s.Strong,\n                                        s.Metric == MetricType.Snr));",
+      "new": "s.Strong,\n                                        false));",
       "expect": "caught",
       "note": "no entry is marked SNR: every series is in the Framesync legend"
     },
@@ -164,8 +164,8 @@
     {
       "id": "G6",
       "file": "src/TmDq.App/Views/Plot/PlotLegend.cs",
-      "old": "Side == Corner.Left ? Math.Max",
-      "new": "Side == Corner.Right ? Math.Max",
+      "old": "Side == Corner.Left\n            ? Math.Max",
+      "new": "Side == Corner.Right\n            ? Math.Max",
       "expect": "caught",
       "note": "each legend sits in the other one's corner"
     },

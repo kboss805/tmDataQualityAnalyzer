@@ -9,12 +9,15 @@
   -->
 
   <PropertyGroup>
-    <TmDqKitsRoot>$([MSBuild]::GetRegistryValueFromView('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Kits\Installed Roots', 'KitsRoot10', null, RegistryView.Registry64, RegistryView.Registry32))</TmDqKitsRoot>
+    <TmDqKitsRoot>$([MSBuild]::GetRegistryValueFromView(
+        'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Kits\Installed Roots', 'KitsRoot10', null,
+        RegistryView.Registry64, RegistryView.Registry32))</TmDqKitsRoot>
   </PropertyGroup>
 
   <Target Name="TmDqFindMt">
     <ItemGroup Condition="'$(TmDqKitsRoot)' != ''">
-      <!-- bin\<version>\x64\mt.exe for every SDK installed; the versions sort in their order, so the last is the newest. -->
+      <!-- bin\<version>\x64\mt.exe for every SDK installed; the versions sort in their order, so the last is the
+           newest. -->
       <_TmDqMtCandidate Include="$(TmDqKitsRoot)bin\10.*\x64\mt.exe" />
     </ItemGroup>
     <PropertyGroup>

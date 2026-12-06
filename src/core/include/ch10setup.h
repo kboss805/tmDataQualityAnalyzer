@@ -88,7 +88,8 @@ enum class PacketRead
  * An "open warning" is accepted: irig106 gives it for a file whose first packet it cannot read or that does not begin
  * with a computer-generated packet, and opens the file all the same. The steps after this one say what is wrong.
  *
- * @param[out] handle  The irig106 handle. Open whenever the result is not `Failure::Open`, `TimeSync` included: close it.
+ * @param[out] handle  The irig106 handle. Open whenever the result is not `Failure::Open`, `TimeSync` included: close
+ *                     it.
  * @param[out] status  What irig106 last returned.
  * @return `None`, `Open` or `TimeSync`.
  */

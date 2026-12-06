@@ -32,7 +32,8 @@ public sealed class SeveralStreamsTests
                 uint p = Frames.Pixel(fb, x, y);
                 counts[p] = counts.TryGetValue(p, out int n) ? n + 1 : 1;
             }
-        return string.Join(", ", counts.OrderByDescending(kv => kv.Value).Take(4).Select(kv => $"{kv.Key:X6} x{kv.Value}")) + $" in {area}";
+        return string.Join(", ", counts.OrderByDescending(kv => kv.Value).Take(4)
+                                       .Select(kv => $"{kv.Key:X6} x{kv.Value}")) + $" in {area}";
     }
 
     [AvaloniaFact]
@@ -52,16 +53,20 @@ public sealed class SeveralStreamsTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
         Rect area = Frames.InWindow(chart, window);
-        Rect plotArea = new Rect(area.X + chart.PlotArea.X, area.Y + chart.PlotArea.Y, chart.PlotArea.Width, chart.PlotArea.Height);
+        Rect plotArea = new Rect(area.X + chart.PlotArea.X, area.Y + chart.PlotArea.Y, chart.PlotArea.Width,
+                                 chart.PlotArea.Height);
         double y75 = plotArea.Bottom - 0.75 * plotArea.Height, y25 = plotArea.Bottom - 0.25 * plotArea.Height;
-        Rect Band(double y, double from, double to) => new(plotArea.Left + from * plotArea.Width, y - 3, (to - from) * plotArea.Width, 6);
+        Rect Band(double y, double from, double to) =>
+            new(plotArea.Left + from * plotArea.Width, y - 3, (to - from) * plotArea.Width, 6);
 
         using ILockedFramebuffer fb = Frames.Capture(window).Lock();
         Color first = PlotColors.StreamHues[0], second = PlotColors.StreamHues[1];
-        Assert.True(Frames.Near(fb, Band(y75, 0.05, 0.45), first) > 80, "the first stream, in the first color, over its first half: " + Seen(fb, Band(y75, 0.05, 0.45)));
+        Assert.True(Frames.Near(fb, Band(y75, 0.05, 0.45), first) > 80,
+                    "the first stream, in the first color, over its first half: " + Seen(fb, Band(y75, 0.05, 0.45)));
         Assert.Equal(0, Frames.Near(fb, Band(y75, 0.55, 0.95), first));     // it ends at 10 s, half way
         Assert.Equal(0, Frames.Near(fb, Band(y75, 0.05, 0.45), second));
-        Assert.True(Frames.Near(fb, Band(y25, 0.30, 0.95), second) > 80, "the second stream, in the second color, from a quarter in");
+        Assert.True(Frames.Near(fb, Band(y25, 0.30, 0.95), second) > 80,
+                    "the second stream, in the second color, from a quarter in");
         Assert.Equal(0, Frames.Near(fb, Band(y25, 0.02, 0.20), second));    // it starts at 5 s, a quarter of the way
         Assert.Equal(0, Frames.Near(fb, Band(y25, 0.30, 0.95), first));
         window.Close();
@@ -72,7 +77,8 @@ public sealed class SeveralStreamsTests
     {
         string repoSettings = Path.Combine(Repo.Root, "settings");
         string[] shipped = Directory.GetFiles(repoSettings, "*.toml", SearchOption.AllDirectories)
-                                    .Select(f => Path.GetRelativePath(repoSettings, f)).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+                                    .Select(f => Path.GetRelativePath(repoSettings, f))
+                                    .OrderBy(f => f, StringComparer.Ordinal).ToArray();
         Assert.Contains(Path.Combine("framesync_patterns", "framesync_rcvr_default.toml"), shipped);
         Assert.Contains(Path.Combine("receiver_params", "default.toml"), shipped);
         string beside = Path.Combine(Repo.AppOutput, "settings");

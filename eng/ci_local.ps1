@@ -27,7 +27,8 @@
         powershell -ExecutionPolicy Bypass -File eng\ci_local.ps1 [-KeepGoing] [-SkipDebugCore] [-SkipDebugTests]
         ... -KeepGoing      run every step even after one fails, then list the failures
         ... -SkipDebugCore  leave out the Debug build of the core (CI builds it to see that Debug compiles warning-free,
-                            and for ReleaseCoreGuardTests' Debug case, which skips without it); the hosted run still does
+                            and for ReleaseCoreGuardTests' Debug case, which skips without it); the hosted run still
+                            does
         ... -SkipDebugTests leave out the native tests in Debug (about 100 s); the hosted run still runs them
 #>
 param(
@@ -47,8 +48,8 @@ $results = New-Object System.Collections.Generic.List[object]
 $failed = $false
 $total = [System.Diagnostics.Stopwatch]::StartNew()
 
-# One CI step: the script, with the arguments CI gives it, in a child Windows PowerShell. A step that fails stops the run
-# unless -KeepGoing; the steps after it are listed as not run.
+# One CI step: the script, with the arguments CI gives it, in a child Windows PowerShell. A step that fails stops the
+# run unless -KeepGoing; the steps after it are listed as not run.
 function Invoke-CiStep([string]$Name, [string]$Script, [string]$Arguments = '') {
     $debugCore = $skipDebugCore -and $Script -like '*build_core_dll*'
     $debugTests = $skipDebugTests -and $Script -like '*test_native*'
@@ -66,7 +67,8 @@ function Invoke-CiStep([string]$Name, [string]$Script, [string]$Arguments = '') 
     if ($Arguments) { $argList += $Arguments.Split(' ') }
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $previous = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'   # 5.1 turns a child's stderr into a terminating error; the exit code is the verdict
+    # 5.1 turns a child's stderr into a terminating error; the exit code is the verdict
+    $ErrorActionPreference = 'Continue'
     & powershell @argList
     $code = $LASTEXITCODE
     $ErrorActionPreference = $previous

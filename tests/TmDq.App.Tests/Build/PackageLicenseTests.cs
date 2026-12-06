@@ -36,7 +36,8 @@ public sealed class PackageLicenseTests : IDisposable
         File.WriteAllText(Path.Combine(folder, id.ToLowerInvariant() + ".nuspec"),
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
             "<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\">\n" +
-            $"  <metadata>\n    <id>{id}</id>\n    <version>{version}</version>\n    {licenseXml}\n  </metadata>\n</package>\n");
+            $"  <metadata>\n    <id>{id}</id>\n    <version>{version}</version>\n    {licenseXml}\n" +
+            "  </metadata>\n</package>\n");
         if (file is { } f) File.WriteAllText(Path.Combine(folder, f.Name), f.Text);
         _packages.Add((id, version));
     }
@@ -53,13 +54,19 @@ public sealed class PackageLicenseTests : IDisposable
                 ["path"] = (p.Id + "/" + p.Version).ToLowerInvariant(),
             });
         // A project reference is listed too, and must be ignored: it is not a package.
-        libraries["TmDq.Core/1.0.0"] = new Dictionary<string, object> { ["type"] = "project", ["path"] = "../TmDq.Core/TmDq.Core.csproj" };
+        libraries["TmDq.Core/1.0.0"] = new Dictionary<string, object>
+        {
+            ["type"] = "project", ["path"] = "../TmDq.Core/TmDq.Core.csproj"
+        };
         var assets = new Dictionary<string, object>
         {
             ["version"] = 3,
             ["libraries"] = libraries,
             ["packageFolders"] = withFolder
-                ? new Dictionary<string, object> { [Path.Combine(_dir, "packages") + Path.DirectorySeparatorChar] = new { } }
+                ? new Dictionary<string, object>
+                {
+                    [Path.Combine(_dir, "packages") + Path.DirectorySeparatorChar] = new { }
+                }
                 : new Dictionary<string, object>(),
         };
         string path = Path.Combine(_dir, "project.assets.json");
@@ -77,7 +84,8 @@ public sealed class PackageLicenseTests : IDisposable
             CreateNoWindow = true,
         };
         foreach (string a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                                     Repo.File(Path.Combine("eng", "check_package_licenses.ps1")), "-AssetsFile", assets })
+                                     Repo.File(Path.Combine("eng", "check_package_licenses.ps1")),
+                                     "-AssetsFile", assets })
             start.ArgumentList.Add(a);
         using Process process = Process.Start(start)!;
         string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
@@ -147,7 +155,8 @@ public sealed class PackageLicenseTests : IDisposable
     [Fact]
     public void AnUnreviewedLicenseFileFails()
     {
-        AddPackage("Some.Natives", "1.0.0", "<license type=\"file\">LICENSE</license>", ("LICENSE", "All rights reserved."));
+        AddPackage("Some.Natives", "1.0.0", "<license type=\"file\">LICENSE</license>",
+                   ("LICENSE", "All rights reserved."));
         Fails(Run(WriteAssets()), "Some.Natives 1.0.0", "read it and add the package to $Reviewed");
     }
 
@@ -253,10 +262,13 @@ public sealed class PackageLicenseTests : IDisposable
         string version = VersionTests.HeaderVersion();
         foreach (string project in new[] { "TmDq.Core", "TmDq.Core.Tests", "TmDq.App", "TmDq.App.Tests" })
         {
-            var values = BuildTool.Evaluate(Repo.File(Path.Combine(Repo.Project(project), project + ".csproj")), "TmDqLicenseScript", "Version");
+            var values = BuildTool.Evaluate(Repo.File(Path.Combine(Repo.Project(project), project + ".csproj")),
+                                            "TmDqLicenseScript", "Version");
             Assert.True(string.Equals(script, values["TmDqLicenseScript"], StringComparison.OrdinalIgnoreCase),
-                        project + " does not get the license check: TmDqLicenseScript is '" + values["TmDqLicenseScript"] + "'");
-            Assert.True(version == values["Version"], project + " does not get the version: Version is '" + values["Version"] + "'");
+                        project + " does not get the license check: TmDqLicenseScript is '"
+                        + values["TmDqLicenseScript"] + "'");
+            Assert.True(version == values["Version"],
+                        project + " does not get the version: Version is '" + values["Version"] + "'");
         }
     }
 
@@ -282,9 +294,11 @@ public sealed class PackageLicenseTests : IDisposable
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(assets));
         foreach (JsonProperty folder in doc.RootElement.GetProperty("packageFolders").EnumerateObject())
         {
-            string license = Path.Combine(folder.Name, "avalonia.angle.windows.natives", "2.1.27548.20260419", "LICENSE");
+            string license = Path.Combine(folder.Name, "avalonia.angle.windows.natives", "2.1.27548.20260419",
+                                          "LICENSE");
             if (File.Exists(license)) return license;
         }
-        throw new FileNotFoundException("the application's restore did not bring Avalonia.Angle.Windows.Natives 2.1.27548.20260419");
+        throw new FileNotFoundException(
+            "the application's restore did not bring Avalonia.Angle.Windows.Natives 2.1.27548.20260419");
     }
 }

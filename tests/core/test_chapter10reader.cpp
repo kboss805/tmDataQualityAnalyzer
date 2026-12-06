@@ -180,8 +180,8 @@ TEST_CASE("Chapter10Reader: each fixture lists its channels exactly")
     const Row rows[] = {
         {"agc_nzl_rasa_testfile.ch10",
          {"1 - TimeChannel-1"},
-         {"19 - 2240.5A", "20 - 2257.5A", "21 - 2257.5B", "22 - 2257.5C", "23 - 2240.5B", "24 - 2240.5C", "25 - 2240.5D",
-          "26 - CH-01"},
+         {"19 - 2240.5A", "20 - 2257.5A", "21 - 2257.5B", "22 - 2257.5C", "23 - 2240.5B", "24 - 2240.5C",
+          "25 - 2240.5D", "26 - CH-01"},
          {idNameRate(19, "2240.5A", 2.5e6), idNameRate(20, "2257.5A", 2.1e6), idNameRate(21, "2257.5B", 2.1e6),
           idNameRate(22, "2257.5C", 2.1e6), idNameRate(23, "2240.5B", 2.5e6), idNameRate(24, "2240.5C", 2.5e6),
           idNameRate(25, "2240.5D", 2.5e6), idNameRate(26, "CH-01", 8.0e5)},
@@ -304,11 +304,11 @@ TEST_CASE("Chapter10Reader: a failed load reports its reason and leaves no chann
     const std::uint32_t first = firstPacketLength(all);
     REQUIRE((first > 200 && first < all.size()));
 
-    // The library refuses to open the first three, and the reader says which file. The rest it only WARNS about (a first
-    // packet it cannot read, or one that is not a computer-generated packet) and opens, and the reader's own steps say
-    // what is wrong - the same words Ch10PacketReader::prepare() gives, because both take the same steps: a file cut
-    // inside its first header, or after its TMATS, or in the middle of it, cannot establish time, and a recording
-    // without its TMATS packet has no TMATS first.
+    // The library refuses to open the first three, and the reader says which file. The rest it only WARNS about (a
+    // first packet it cannot read, or one that is not a computer-generated packet) and opens, and the reader's own
+    // steps say what is wrong - the same words Ch10PacketReader::prepare() gives, because both take the same steps: a
+    // file cut inside its first header, or after its TMATS, or in the middle of it, cannot establish time, and a
+    // recording without its TMATS packet has no TMATS first.
     struct Row { const char* scenario; const char* exact_message; };
     const Row rows[] = {
         {"missing", ""},      {"empty", ""}, {"text", ""},
@@ -377,8 +377,8 @@ TEST_CASE("Chapter10Reader: TMATS text decides which channels are listed and wha
         {"che-space-before", {{tk4 + che + "T;", tk4_short + che + " T;"}}, shown, irig},
         {"che-space-after", {{tk4 + che + "T;", tk4_short + che + "T ;"}}, shown, irig},
         {"che-space-before-F", {{tk4 + che + "T;", tk4_short + che + " F;"}}, none, irig},
-        // Track number (TK1-n), the channel the data source is recorded on: one that is negative, or that is not there at
-        // all, names no channel, so the data source is not listed (the PCM channel's track is 26).
+        // Track number (TK1-n), the channel the data source is recorded on: one that is negative, or that is not there
+        // at all, names no channel, so the data source is not listed (the PCM channel's track is 26).
         {"track-negative", {{R"(R-1\TK1-27:26;)", R"(R-1\TK1-27:-6;)"}}, none, irig},
         {"track-missing", {{R"(R-1\TK1-27:26;)", R"(R-1\TX1-27:26;)"}}, none, irig},
         {"track-text", {{R"(R-1\TK1-27:26;)", R"(R-1\TK1-27:ab;)"}}, none, irig},
@@ -393,7 +393,10 @@ TEST_CASE("Chapter10Reader: TMATS text decides which channels are listed and wha
         {"time-lower", {{R"(R-1\CDT-1:TIMEIN;)", R"(R-1\CDT-1:timein;)"}}, shown, none},
         // A second time channel (the PCM channel retyped as 11): both are listed in id order, and the default
         // selection is the FIRST, not the last one seen (the row check below requires channel 1).
-        {"two-time-channels", {{cdt + "PCMIN;", cdt + "11   ;"}}, none, {"1 - IRIG-B", "26 - CH-16 AGC STEP CALS 800K"}},
+        {"two-time-channels",
+         {{cdt + "PCMIN;", cdt + "11   ;"}},
+         none,
+         {"1 - IRIG-B", "26 - CH-16 AGC STEP CALS 800K"}},
         {"name-cdln-when-no-dsi", {{dsi_off, dsi_broken}}, {"26 - MrgStream-16"}, irig},
         {"name-empty-when-neither", {{dsi_off, dsi_broken}, {cdln_on, cdln_broken}}, {"26 - "}, irig},
         {"name-pdln-when-neither", {{dsi_off, dsi_broken}, {cdln_on, cdln_broken}, pdln}, {"26 - Q"}, irig},
@@ -491,7 +494,8 @@ TEST_CASE("Chapter10Reader: the time channel list names the time channels")
 
 TEST_CASE("Chapter10Reader: a TMATS data rate is read as a whole positive decimal number, or not at all")
 {
-    // Six characters, replacing "800000" in P-16\D2. A rate that is not a positive number is "not described", not a rate.
+    // Six characters, replacing "800000" in P-16\D2. A rate that is not a positive number is "not described", not a
+    // rate.
     struct Row { const char* name; const char* value; double expected; };
     const Row rows[] = {
         {"unchanged", "800000", 800000.0},     {"exponent", "8e5   ", 800000.0},

@@ -3,7 +3,8 @@
  * @brief The saturated-top fallback of the step detector: a profile over the steps that stayed in range.
  *
  * A receiver whose gain is set too high runs off the end of its converter partway through the sweep, so the recording
- * cannot hold every step as a distinct level. `StepDetector::detect` tries this when the full-sweep selection finds none.
+ * cannot hold every step as a distinct level. `StepDetector::detect` tries this when the full-sweep selection finds
+ * none.
  */
 
 #ifndef STEPSATURATED_H
@@ -22,8 +23,8 @@ namespace stepsaturated {
  *
  * Takes the longest monotonic run of the nominal pass's @p levels, drops the railed dwells at its top, numbers the
  * survivors by the regular grid of the sweep's transitions (so a dwell missing from the middle is not mistaken for a
- * shift), and measures the dwells the grid sees but plateau detection missed. A recording whose dwells are not held for a
- * regular time keeps the linear fallback rather than being handed a guess.
+ * shift), and measures the dwells the grid sees but plateau detection missed. A recording whose dwells are not held for
+ * a regular time keeps the linear fallback rather than being handed a guess.
  *
  * @param[in]  rawValues         Per-sample raw counts for one channel.
  * @param[in]  deriv             Their sample-to-sample difference.

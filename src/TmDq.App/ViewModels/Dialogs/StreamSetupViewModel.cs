@@ -58,8 +58,10 @@ public sealed class StreamSetupViewModel : DialogViewModel
     /// <param name="lastFolder">The folder a settings file was last loaded from or saved to in this session.</param>
     /// <param name="timeChannelId">The time channel chosen in Configure Streams, which a calibration is extracted with;
     /// -1 when the recording has none.</param>
-    /// <param name="swapBytes">The recording's byte order (Legacy Chapter 10 off), which a calibration is read with.</param>
-    /// <param name="dialogs">Shows Extract Calibration and its report; null leaves Apply Calibration unavailable.</param>
+    /// <param name="swapBytes">The recording's byte order (Legacy Chapter 10 off), which a calibration is read
+    /// with.</param>
+    /// <param name="dialogs">Shows Extract Calibration and its report; null leaves Apply Calibration
+    /// unavailable.</param>
     /// <param name="lastCalFolder">The folder a calibration recording was last chosen from in this session.</param>
     public StreamSetupViewModel(StreamSetup edited, ISettingsFilePicker? files, string? appRoot, string? lastFolder,
                                 int timeChannelId = -1, bool swapBytes = true, IStreamDialogs? dialogs = null,
@@ -110,11 +112,13 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     public string ApplyToAllText => $"Apply to all {ModeName} streams";
 
-    public string ApplyToAllTip => $"Copy these settings to every other selected stream currently set to {ModeName} mode.";
+    public string ApplyToAllTip =>
+        $"Copy these settings to every other selected stream currently set to {ModeName} mode.";
 
     public string SyncPlaceholder => IsReceiverSnr ? "e.g. FE6B2840" : "e.g. A345CA5C";
 
-    /// <summary>What a data rate of 0 means for this stream: the rate TMATS declares, or "TMATS" when it declares none.</summary>
+    /// <summary>What a data rate of 0 means for this stream: the rate TMATS declares, or "TMATS" when it declares
+    /// none.</summary>
     public string DataRateHint => _start.TmatsDataRateMbps > 0
         ? "0 = TMATS (" + _start.TmatsDataRateMbps.ToString("F3", CultureInfo.InvariantCulture) + " Mbps)"
         : "0 = TMATS";
@@ -127,15 +131,27 @@ public sealed class StreamSetupViewModel : DialogViewModel
     // value that is not an integer (Bits Per Frame, Num Rcvrs, Num Channels) or not a number (Data Rate, Scale) is a
     // problem that holds OK, as an out-of-range one is. The parsed value is null until the text is one.
 
-    public string BitsPerFrameText { get => _bitsPerFrameText; set => Set(ref _bitsPerFrameText, value ?? string.Empty); }
+    public string BitsPerFrameText
+    {
+        get => _bitsPerFrameText;
+        set => Set(ref _bitsPerFrameText, value ?? string.Empty);
+    }
 
     public string DataRateText { get => _dataRateText; set => Set(ref _dataRateText, value ?? string.Empty); }
 
     public string ScaleText { get => _scaleText; set => Set(ref _scaleText, value ?? string.Empty); }
 
-    public string NumReceiversText { get => _numReceiversText; set => Set(ref _numReceiversText, value ?? string.Empty); }
+    public string NumReceiversText
+    {
+        get => _numReceiversText;
+        set => Set(ref _numReceiversText, value ?? string.Empty);
+    }
 
-    public string ReceiverChannelsText { get => _receiverChannelsText; set => Set(ref _receiverChannelsText, value ?? string.Empty); }
+    public string ReceiverChannelsText
+    {
+        get => _receiverChannelsText;
+        set => Set(ref _receiverChannelsText, value ?? string.Empty);
+    }
 
     public int? BitsInMinorFrame => NumberText.ParseInteger(_bitsPerFrameText);
 
@@ -159,8 +175,10 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     public bool ApplyToAll { get => _applyToAll; set => SetProperty(ref _applyToAll, value); }
 
-    /// <summary>The receiver-parameters file the word map comes from, as a file name; empty for the shipped default.</summary>
-    public string ReceiverParamsName => _receiverParamsToml.Length == 0 ? "(default word map)" : Path.GetFileName(_receiverParamsToml);
+    /// <summary>The receiver-parameters file the word map comes from, as a file name; empty for the shipped
+    /// default.</summary>
+    public string ReceiverParamsName =>
+        _receiverParamsToml.Length == 0 ? "(default word map)" : Path.GetFileName(_receiverParamsToml);
 
     /// <summary>What the last Load or Save did, or why it failed; empty before either.</summary>
     public string FileMessage { get => _fileMessage; private set => SetProperty(ref _fileMessage, value); }
@@ -188,12 +206,12 @@ public sealed class StreamSetupViewModel : DialogViewModel
     // ---- non-linear step calibration (plan step 4.6, US5.3) ---------------------------------------------------------
 
     public const string ApplyCalTipText =
-        "Build a non-linear calibration profile from a calibration Chapter 10 file and a step-config TOML. Uses the word " +
-        "map, frame sync, and polarity above plus the time channel from the main dialog. Runtime-only; the profile " +
-        "itself is not saved to disk.";
+        "Build a non-linear calibration profile from a calibration Chapter 10 file and a step-config TOML. Uses the " +
+        "word map, frame sync, and polarity above plus the time channel from the main dialog. Runtime-only; the " +
+        "profile itself is not saved to disk.";
 
-    /// <summary>Apply Calibration opens Extract Calibration: for a Receiver SNR stream whose settings have no problem, in a
-    /// recording with a time channel.</summary>
+    /// <summary>Apply Calibration opens Extract Calibration: for a Receiver SNR stream whose settings have no problem,
+    /// in a recording with a time channel.</summary>
     public bool CanApplyCal => _dialogs is not null && IsReceiverSnr && _timeChannelId >= 0 && CanAccept;
 
     /// <summary>What Apply Calibration does, or why it is not available.</summary>
@@ -226,10 +244,11 @@ public sealed class StreamSetupViewModel : DialogViewModel
     {
         if (!CanApplyCal) return;
         StreamSetup s = ToSetup();
-        var calibrationBase = new CalibrationBase(_timeChannelId, s.PcmChannelId, s.SyncPattern.Trim().ToUpperInvariant(),
-                                                  s.SyncMask.Trim().ToUpperInvariant(), s.BitsInMinorFrame, s.Randomized,
-                                                  s.Inverted, s.DataRateMbps, _swapBytes, s.ReceiverParamsToml,
-                                                  s.NumReceivers, s.ReceiverChannels);
+        var calibrationBase = new CalibrationBase(_timeChannelId, s.PcmChannelId,
+                                                  s.SyncPattern.Trim().ToUpperInvariant(),
+                                                  s.SyncMask.Trim().ToUpperInvariant(), s.BitsInMinorFrame,
+                                                  s.Randomized, s.Inverted, s.DataRateMbps, _swapBytes,
+                                                  s.ReceiverParamsToml, s.NumReceivers, s.ReceiverChannels);
         var extract = new ExtractCalibrationViewModel(calibrationBase, _appRoot, _stepTomlPath, _calibrationFiles,
                                                       _lastFolder, LastCalFolder);
         await _dialogs!.ExtractCalibrationAsync(extract);
@@ -248,7 +267,8 @@ public sealed class StreamSetupViewModel : DialogViewModel
         OnPropertyChanged(nameof(IsCalibrated));
         await _dialogs.ShowReportAsync("Calibration Extracted", extract.Report.Length > 0
             ? extract.Report
-            : string.Create(CultureInfo.InvariantCulture, $"Applied non-linear calibration to {_calibration.Count} channel(s)."));
+            : string.Create(CultureInfo.InvariantCulture,
+                            $"Applied non-linear calibration to {_calibration.Count} channel(s)."));
     }
 
     /// <summary>The row as the dialog holds it. A field left empty or not a number keeps the value it opened with;
@@ -348,9 +368,9 @@ public sealed class StreamSetupViewModel : DialogViewModel
     private Task SaveReceiverParamsAsync() => SaveAsync("Save Receiver Parameters", StreamFiles.SaveReceiverParams);
 
     /// <summary>The two Load buttons' shared body: ask for a file (opening in the settings subfolder, then wherever the
-    /// last one was), put what it holds on the dialog, and say so; or, when it set nothing the dialog did not already hold (a
-    /// file that is empty, unreadable or of other settings, or one that says what is shown), say that instead. A file that
-    /// cannot be read is the caller's to see.</summary>
+    /// last one was), put what it holds on the dialog, and say so; or, when it set nothing the dialog did not already
+    /// hold (a file that is empty, unreadable or of other settings, or one that says what is shown), say that instead.
+    /// A file that cannot be read is the caller's to see.</summary>
     private async Task LoadAsync(string title, string folder, Func<StreamSetup, string, StreamSetup> load)
     {
         string? path = await _files!.OpenAsync(title, StreamFiles.LoadFolder(_appRoot, folder, _lastFolder));
@@ -363,8 +383,8 @@ public sealed class StreamSetupViewModel : DialogViewModel
             : "Loaded " + Path.GetFileName(path) + ".";
     }
 
-    /// <summary>The two Save buttons' shared body: ask where, write the dialog's fields there, and say what was written, or
-    /// why it could not be.</summary>
+    /// <summary>The two Save buttons' shared body: ask where, write the dialog's fields there, and say what was
+    /// written, or why it could not be.</summary>
     private async Task SaveAsync(string title, Func<StreamSetup, string, string> save)
     {
         string? path = await _files!.SaveAsync(title, _lastFolder);

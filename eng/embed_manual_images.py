@@ -110,7 +110,8 @@ after('<p>Each PCM channel row in the Configure Streams dialog has:</p>',
           'stream is fully configured before you press Process.',
           'Configure Streams dialog listing four PCM channels with Process, Mode, Configure and Ready columns'))
 
-after('<p>Right-click anywhere on the chart. Entries stay disabled until something is on the plot: a processed recording or an imported CSV.</p>',
+after('<p>Right-click anywhere on the chart. Entries stay disabled until something is on the plot: '
+      'a processed recording or an imported CSV.</p>',
       fig('Main Context Menu.png',
           'The plot’s right-click menu — every plot control lives here. Entries that need more than '
           'one loaded file, such as Plot File, stay disabled until they apply.',
@@ -118,8 +119,8 @@ after('<p>Right-click anywhere on the chart. Entries stay disabled until somethi
           'View Mode (V), Customize View, Show Legend, Readout, X Axis, Y Axes and Reset View')
     + fig('Customize View Submenu.png',
           'Customize View, opened: three ways to change how the series look. <strong>Manual Override…</strong> is the '
-          'dialog above. <strong>Auto Color</strong> gives the streams shown the most different colors the palette has. '
-          '<strong>Reset Colors…</strong> gives every series the color it was first plotted with, after asking.',
+          'dialog above. <strong>Auto Color</strong> gives the streams shown the most different colors the palette '
+          'has. <strong>Reset Colors…</strong> gives every series the color it was first plotted with, after asking.',
           'The Customize View submenu open beside the plot right-click menu, showing Manual Override, Auto Color and '
           'Reset Colors')
     + fig('Y Axes Submenu.png',
@@ -213,28 +214,32 @@ after('<h2 id="interface">7. Interface &amp; settings</h2>',
 # point, rather than incidental to whatever else the figure illustrates.
 after('      sessions, and hidden legends are also left out of exported images.</li>\n',
       fig('FrameSync Percentage Plot with Legend.png',
-          'The Framesync Series legend, at the top left of the plot area — one row per visible series, draggable anywhere inside the chart.',
+          'The Framesync Series legend, at the top left of the plot area — one row per visible series, draggable '
+          'anywhere inside the chart.',
           'Plot with the Framesync Series legend overlay visible in the top-left corner')
     + fig('FrameSync Percentage Plot without Legend.png',
-          'The same plot with the legends hidden - right-click the chart and use <strong>Show Legend</strong>, or press <kbd>L</kbd>. Hidden legends are also left out of exported images.',
+          'The same plot with the legends hidden - right-click the chart and use <strong>Show Legend</strong>, or '
+          'press <kbd>L</kbd>. Hidden legends are also left out of exported images.',
           'The same plot with the legend overlay hidden'))
 
 # The antenna log's figures (US10.0): the log itself and Customize View's tree for it, before the paragraph on joining
 # a plot. Anchored on the paragraph they precede, as every figure here is.
 before('<p><strong>A log joins the plot instead of replacing it.</strong>',
        fig('walk-csv-02-antenna-plot.png',
-           'An antenna log of 30 streams imported into an empty plot, here the whole of its 41 minutes: the 30 combined (C) '
-           'series, one hue per stream (the hues come round again after 15), dotted as all Receiver SNR is, on the Receiver SNR scale. The legend is hidden so that the '
-           'scale shows; with it, each row reads Stream n C.',
+           'An antenna log of 30 streams imported into an empty plot, here the whole of its 41 minutes: the 30 '
+           'combined (C) series, one hue per stream (the hues come round again after 15), dotted as all Receiver SNR '
+           'is, on the Receiver SNR scale. The legend is hidden so that the scale shows; with it, each row reads '
+           'Stream n C.',
            'Plot of 30 phased array antenna SNR series with the Receiver SNR scale on the right')
      + fig('walk-csv-03-customize.png',
-           'Customize View on the log, on the Receiver SNR tab: the antenna\'s SCU, then its streams, each with a box beside '
-           'its color to rename it, one expanded to its H, V and C series. Only C is shown at first, so the stream\'s box is part-set.',
+           'Customize View on the log, on the Receiver SNR tab: the antenna\'s SCU, then its streams, each with a box '
+           'beside its color to rename it, one expanded to its H, V and C series. Only C is shown at first, so the '
+           'stream\'s box is part-set.',
            'Customize View dialog on the Receiver SNR tab showing the SCU1 group with Stream 1 expanded to H, V and C'))
 
 # Placed immediately before the heading of the section's first subsection, which is where the dialog is described:
-# "Each of the three outputs has its own check box and its own filename" is the paragraph above it. (It was once placed at
-# the end of the section, and the antenna log's text now ends that.)
+# "Each of the three outputs has its own check box and its own filename" is the paragraph above it. (It was once
+# placed at the end of the section, and the antenna log's text now ends that.)
 before('<h3>What each output contains</h3>',
        fig('Export Dialog.png',
            'The export dialog. Each output has its own check box and filename, so you can produce '
