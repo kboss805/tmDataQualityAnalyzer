@@ -12,6 +12,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **`eng\mutants_reanchor.ps1` re-anchors the kept mutants a re-indent moved, and names the rest.** A kept mutant names exact
+  text, so a change that re-indents it leaves the mutant matching nothing, and `RepoFilesTests` fails until it is re-anchored by
+  hand: #316 did 28 that way. The script finds each mutant's old text once in its file with the same line breaks and only its
+  spaces and tabs changed, carries the mutant's edit onto it (what it keeps of old takes the file's spacing; lines it adds move
+  as far as the lines around them; a deletion takes its line and not the next one's indent) and, with `-Apply`, writes only
+  that mutant's `old` and `new` into its list, every other byte kept. Every other mutant not in its file exactly once is named
+  with its reason and left, and the script prints the `eng\mutate.ps1 -Only` line to run the re-anchored ones again. A search
+  for the closest text was built first and dropped at the user's choice: on the lists before #437's fold it placed 1 of the
+  21 mutants that needed it, on a look-alike line in another method. Run on the lists before #316 it makes that PR's 21
+  re-indents byte for byte as #316 did. `RepoFilesTests`' message names the script; the guide, `.claude/CLAUDE.md` and the
+  write-test and code-cleanup skills say when to run it. **Checked:** the new `MutantReanchorTests` (12 cases on trees of their
+  own, and the repository's lists, which all match); the new list `mutants-reanchor.json`, A1 to A10: all CAUGHT. **Baseline
+  moved:** the managed suite is 12 tests more, 450 passed / 0 failed / 1 skipped.
+
 - **A receiver's name and a phased array antenna stream's name are kept the same way.** Decided by the user, though a user sees
   almost nothing of it: `PlotViewModel.RenameReceiver` kept a receiver's name in `PlotSeries.ReceiverName` and rewrote an antenna
   stream's three series' names ("Stream 1 H" became "Pod A H"). Both now keep it in `ReceiverName`, every series keeping its own
