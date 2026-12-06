@@ -1,3 +1,35 @@
+tmDataQualityAnalyzer v3.7.1 - What's New
+=================================
+
+  A maintenance release. Installing over v3.7.0 (or v3.5.x and later)
+  replaces it and keeps your settings files and window preferences.
+  Choose the same "for all users" or "only for me" as you did before,
+  so that it is replaced rather than installed beside. If you have a
+  version older than v3.5.0 installed with its setup.exe, please read
+  the v3.5.0 notes below.
+
+  Fixed:
+
+  - When a file in Process Multiple Files could not be shown partway
+    through, the streams drawn before the failure stayed on the plot,
+    listed under Plot File and Remove File. The file is now taken off
+    the plot completely, as a failed open is, and the batch carries on.
+
+  - A CSV exported from a batch, imported into an empty plot, is now
+    listed in Plot File and Remove File under its file's name and each
+    recording's number, as it already was when added beside other data.
+
+  - Two files whose names differ only in capital letters (Flight.ch10
+    and flight.ch10, from different folders) are now listed apart, as
+    "Flight" and "flight (2)", whether opened, imported or batched.
+
+  - A template that holds an empty name for a series no longer blanks
+    that series' name; the series keeps the name it had, and a name
+    with spaces around it is trimmed.
+
+  Everything else is as in v3.7.0, below.
+
+
 tmDataQualityAnalyzer v3.7.0 - What's New
 =================================
 

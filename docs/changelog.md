@@ -10,7 +10,15 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v3.7.1 — Maintenance: open, import and batch name and clear files alike
+
+A maintenance release of the work after v3.7.0: the run-versus-import differences the sweep after v3.6.1 listed, each
+decided by the user (#438, #440, and the batch-source numbering left as it is), the "start from fresh" review's three items
+(#441, #442, #443), its folds (#437) and the cleanup sweep after them (#444). What a user can see is small: a batch file whose
+results cannot be shown leaves nothing on the plot, a batch's CSV export imported into an empty plot is named for its file, two
+files whose names differ only in letter case are named apart, and a template's empty name no longer blanks a series. Step 0's
+manual deep dive found nothing to change: every figure rendered as committed (the two known checkbox-noise figures, 12 px at
+most 2 levels apart), and the manual does not describe the names or the failure these entries change.
 
 - **A series' recording and channel are compared through `PlotSeries.StreamId` everywhere.** Found by the cleanup sweep
   after #443: #437 added `StreamId` (the pair `(SourceId, StreamOrder)`), but three places still spelled the pair out,
