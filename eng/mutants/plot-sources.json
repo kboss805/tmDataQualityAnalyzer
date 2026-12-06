@@ -676,6 +676,66 @@
       ],
       "expect": "caught",
       "note": "two files whose names differ only in case are listed under two labels, \"Flight\" and \"flight\", as a batch would not list them"
+    },
+    {
+      "id": "SI1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "plot.Series.Where(s => s.StreamId == (source.SourceId, row.PcmChannelId))",
+      "new": "plot.Series.Where(s => s.StreamOrder == row.PcmChannelId)",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a template captured from one recording takes the looks of another recording's series on the same channel"
+    },
+    {
+      "id": "SI2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "plot.Series.Where(s => s.StreamId == (source.SourceId, row.PcmChannelId))",
+      "new": "plot.Series.Where(s => s.SourceId == source.SourceId)",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "every row of a captured template takes the looks of every channel of its recording"
+    },
+    {
+      "id": "SI3",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "x => x.StreamId == (sourceId, entry.Config.PcmChannelId) &&",
+      "new": "x => x.StreamOrder == entry.Config.PcmChannelId &&",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a template's looks go on another recording's series on the same channel"
+    },
+    {
+      "id": "SI4",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTemplates.cs",
+      "old": "x => x.StreamId == (sourceId, entry.Config.PcmChannelId) &&",
+      "new": "x => x.SourceId == sourceId &&",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateTests"
+      ],
+      "expect": "caught",
+      "note": "a template row's looks go on the recording's series of any channel"
+    },
+    {
+      "id": "SI5",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "            labels.TryAdd(s.StreamId, s.StreamLabel);",
+      "new": "            labels.TryAdd((0, s.StreamOrder), s.StreamLabel);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.CustomizeViewStateTests"
+      ],
+      "expect": "caught",
+      "note": "Customize View titles a recording's SNR stream with the label of the first recording's stream on that channel"
     }
   ]
 }

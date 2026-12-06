@@ -310,12 +310,14 @@ public sealed class TemplateTests : IDisposable
         plot.SetSeries(new[]
         {
             PlotFixtures.Make(1, "Ch 13", MetricType.FrameSyncLock, 13, 1, X2, X2, source: 2),   // another recording
+            PlotFixtures.Make(5, "Ch 14", MetricType.FrameSyncLock, 14, 0, X2, X2, source: 1),   // another stream
             PlotFixtures.Make(0, "Ch 13", MetricType.FrameSyncLock, 13, 0, X2, X2, source: 1),
             PlotFixtures.Make(4, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 2, channel: 0, source: 1),   // another receiver
             PlotFixtures.Make(3, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 1, channel: 1, source: 1),   // another channel
             PlotFixtures.Make(2, "Rx", MetricType.Snr, 26, 2, X2, X2, receiver: 1, channel: 0, source: 1),
         });
         Color before1 = plot.SeriesById(1)!.Color, before3 = plot.SeriesById(3)!.Color, before4 = plot.SeriesById(4)!.Color;
+        Color before5 = plot.SeriesById(5)!.Color;
         var template = new ProcessingTemplate("v", "n", 0, true, new[]
         {
             new TemplateEntry(new StreamSetup { PcmChannelId = 13, Label = "Ch 13" },
@@ -333,6 +335,7 @@ public sealed class TemplateTests : IDisposable
         Assert.Equal(1, refreshes);
         Assert.Equal(("Thirteen", Colors.Olive), (plot.SeriesById(0)!.Name, plot.SeriesById(0)!.Color));
         Assert.Equal(("Ch 13", before1), (plot.SeriesById(1)!.Name, plot.SeriesById(1)!.Color));   // the other recording's
+        Assert.Equal(("Ch 14", before5), (plot.SeriesById(5)!.Name, plot.SeriesById(5)!.Color));   // the other stream's
         Assert.Equal(("Left", Colors.Navy), (plot.SeriesById(2)!.Name, plot.SeriesById(2)!.Color));
         Assert.Equal(before3, plot.SeriesById(3)!.Color);   // the other channel
         Assert.Equal(("Rx", before4), (plot.SeriesById(4)!.Name, plot.SeriesById(4)!.Color));   // the other receiver
