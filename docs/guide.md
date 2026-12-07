@@ -1000,7 +1000,11 @@ that worktrees also need.
   an elevated prompt. Every registry write is `HKMU`; WiX writes `MSIINSTALLPERUSER=1` into such a package (which would make an
   elevated silent install per-user, into SYSTEM's profile), so `build_msi.ps1` deletes it and checks that it is gone; and the
   dialog set's per-machine folder is built from the 32-bit `Program Files`, so two `SetProperty` rows point it at the 64-bit one
-  (held by `RepoFilesTests` and mutants D7-D9). The optional pieces are features
+  (held by `RepoFilesTests` and mutants D7-D9). The Finish page's "Launch tmDataQualityAnalyzer" check box is WiX's,
+  220 x 40 dialog units, and Windows Installer fills a check box's whole rectangle with the button-face gray, so
+  `build_msi.ps1` also cuts it down to the box (its text kept, for a screen reader) and adds a transparent text control
+  beside it for the words, refusing a dialog whose check box is not where WiX 6.0.2 put it (held by `RepoFilesTests`
+  and mutants D13-D16). The optional pieces are features
   (`FileAssoc`, `Manual`, `DesktopShortcut`, the last off by default), and an administrator's switches are public
   properties: `ASSOCIATE_CH10=0`, `FULLMANUAL=0`, `DESKTOPSHORTCUT=1`, `APPLICATIONFOLDER=...`. **`FileAssoc` offers the
   application for `.ch10` and never takes the association:** it registers the ProgID and lists it under

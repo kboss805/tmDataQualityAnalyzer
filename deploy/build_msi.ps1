@@ -170,12 +170,61 @@ try {
     }
     Write-Host `
         '  per-user or per-machine: ALLUSERS=2, no MSIINSTALLPERUSER (elevated installs per-machine, others per-user)'
+
+    # --- The Finish page's "Launch" check box, with no gray box around it. ---
+    # Windows Installer fills a check box's whole rectangle with the button-face gray (a check box cannot be
+    # transparent; a text control can), and WiX's ExitDialog makes that rectangle 220 x 40 dialog units, a gray block
+    # on the white page (found by the user's hand check of v3.7.2). WiX offers no way to size one control of its
+    # dialog set, so here the check box is cut down to the box alone, its text kept (a screen reader still names it),
+    # and a transparent text control beside it shows the words. The cost: clicking the words does not toggle the box.
+    # It refuses a dialog that is not WiX's as this was written against, rather than placing a label beside nothing.
+    $box = $database.OpenView('SELECT `X`, `Y`, `Width`, `Height` FROM `Control` ' +
+                              'WHERE `Dialog_`=''ExitDialog'' AND `Control`=''OptionalCheckBox''')
+    $box.Execute()
+    $boxRow = $box.Fetch()
+    $box.Close()
+    $geometry = if ($null -eq $boxRow) { 'none' } else { (1..4 | ForEach-Object { $boxRow.IntegerData($_) }) -join ',' }
+    if ($geometry -ne '135,190,220,40') {
+        throw ('the ExitDialog''s OptionalCheckBox is not where WiX 6.0.2 put it (135, 190, 220 x 40): ' +
+               'look at the dialog before moving the label beside it')
+    }
+    $dialogEdits = @(
+        ('UPDATE `Control` SET `Width`=10, `Height`=10 ' +
+         'WHERE `Dialog_`=''ExitDialog'' AND `Control`=''OptionalCheckBox'''),
+        ('INSERT INTO `Control` (`Dialog_`, `Control`, `Type`, `X`, `Y`, `Width`, `Height`, `Attributes`, `Text`) ' +
+         'VALUES (''ExitDialog'', ''OptionalCheckBoxLabel'', ''Text'', 147, 191, 208, 10, 196610, ' +
+         '''[WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT]'')'),
+        ('INSERT INTO `ControlCondition` (`Dialog_`, `Control_`, `Action`, `Condition`) ' +
+         'VALUES (''ExitDialog'', ''OptionalCheckBoxLabel'', ''Show'', ' +
+         '''WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT AND NOT Installed'')')
+    )
+    foreach ($sql in $dialogEdits) {
+        $edit = $database.OpenView($sql)
+        $edit.Execute()
+        $edit.Close()
+        [void][Runtime.InteropServices.Marshal]::ReleaseComObject($edit)
+        $edit = $null
+    }
+    $database.Commit()
+    # 196610 is Enabled, Transparent (0x10000) and NoPrefix (0x20000), hidden until the Show condition: WiX's own
+    # OptionalText on the same page has the same attributes.
+    $label = $database.OpenView('SELECT `Attributes` FROM `Control` ' +
+                                'WHERE `Dialog_`=''ExitDialog'' AND `Control`=''OptionalCheckBoxLabel''')
+    $label.Execute()
+    $labelRow = $label.Fetch()
+    $label.Close()
+    if ($null -eq $labelRow -or ($labelRow.IntegerData(1) -band 0x10000) -eq 0) {
+        throw 'the Finish page''s check box has no transparent label beside it'
+    }
+    Write-Host '  the Finish page''s Launch check box: the box alone, with a transparent label beside it'
 } finally {
     # Every COM object is released, not just dropped: Windows Installer keeps the package open as long as one wrapper
     # lives, and signtool then fails with "The file is being used by another process".
-    foreach ($com in @($allUsersRow, $allUsers, $stillThere, $check, $view, $database, $installer)) {
+    foreach ($com in @($labelRow, $label, $edit, $boxRow, $box,
+                       $allUsersRow, $allUsers, $stillThere, $check, $view, $database, $installer)) {
         if ($null -ne $com) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($com) }
     }
+    $labelRow = $label = $edit = $boxRow = $box = $null
     $allUsersRow = $allUsers = $stillThere = $check = $view = $database = $installer = $null
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()

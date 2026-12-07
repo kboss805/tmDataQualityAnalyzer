@@ -66,6 +66,22 @@ had always stated is kept by every line of code and held by the managed suite (#
   instead, and is CAUGHT.
   **The managed baseline moves to 451 passed** (the new case).
 
+- **The installer's Finish page shows "Launch tmDataQualityAnalyzer" with no gray box around it.** Found by the user's
+  hand check of the v3.7.2 candidate: the check box sat in a light gray rectangle on the white page. Windows Installer
+  fills a check box's whole rectangle with the button-face gray (a check box cannot be transparent; a text control can),
+  and WiX's `ExitDialog` makes that rectangle 220 x 40 dialog units. WiX offers no way to size one control of its dialog
+  set short of copying the whole set, so `build_msi.ps1` edits the built package before signing, as it already does for
+  `MSIINSTALLPERUSER`: the check box is cut to 10 x 10 (the box alone; its text is kept, so a screen reader still names
+  it) and a transparent text control (`OptionalCheckBoxLabel`, attributes as WiX's own `OptionalText`) shows the words
+  beside it, under the check box's own Show condition. It first checks the check box is where WiX 6.0.2 put it (135,
+  190, 220 x 40) and refuses the build otherwise, and reads the label's transparency back after the edit. The cost:
+  clicking the words no longer toggles the box, and a keyboard user tabbing to it sees no focus outline (the outline is
+  drawn around the hidden text). **Checked:** the Finish page of a scratch copy of the built MSI, shown with nothing
+  installed and captured before and after: the gray rectangle is gone (4 pixels of the lightest gray left at the box's
+  rounded corners). New test `TheFinishPagesLaunchCheckBoxIsTheBoxAloneWithATransparentLabelBesideIt` and mutants
+  D13-D16 in `eng/mutants/deploy-paths.json` (the box at WiX's size, the label opaque, the label shown on a maintenance
+  run, the geometry check gone): all CAUGHT. **The managed baseline moves to 452 passed.**
+
 ### v3.7.1 — Maintenance: open, import and batch name and clear files alike
 
 A maintenance release of the work after v3.7.0: the run-versus-import differences the sweep after v3.6.1 listed, each
