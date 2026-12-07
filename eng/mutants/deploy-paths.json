@@ -100,6 +100,38 @@
       "new": "",
       "expect": "caught",
       "note": "the wizard's banner is WiX's stock one again"
+    },
+    {
+      "id": "D13",
+      "file": "deploy/build_msi.ps1",
+      "old": "'UPDATE `Control` SET `Width`=10, `Height`=10 '",
+      "new": "'UPDATE `Control` SET `Width`=220, `Height`=40 '",
+      "expect": "caught",
+      "note": "the Finish page's check box keeps WiX's 220 x 40 rectangle: the gray block behind the label is back"
+    },
+    {
+      "id": "D14",
+      "file": "deploy/build_msi.ps1",
+      "old": "''Text'', 147, 191, 208, 10, 196610, ",
+      "new": "''Text'', 147, 191, 208, 10, 131074, ",
+      "expect": "caught",
+      "note": "the label beside the check box is not transparent (a gray strip behind the words)"
+    },
+    {
+      "id": "D15",
+      "file": "deploy/build_msi.ps1",
+      "old": "'''WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT AND NOT Installed'')'",
+      "new": "'''WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT'')'",
+      "expect": "caught",
+      "note": "the label shows on a maintenance run, where the check box it names is hidden"
+    },
+    {
+      "id": "D16",
+      "file": "deploy/build_msi.ps1",
+      "old": "if ($geometry -ne '135,190,220,40')",
+      "new": "if ($false)",
+      "expect": "caught",
+      "note": "a WiX whose dialog moved the check box gets a label placed beside nothing, unnoticed"
     }
   ]
 }

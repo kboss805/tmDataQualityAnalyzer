@@ -216,6 +216,28 @@ public class RepoFilesTests
     }
 
     [Fact]
+    public void TheFinishPagesLaunchCheckBoxIsTheBoxAloneWithATransparentLabelBesideIt()
+    {
+        // Windows Installer fills a check box's whole rectangle with the button-face gray, and WiX's ExitDialog makes
+        // it 220 x 40 dialog units: a gray block on the white Finish page (the user's hand check of v3.7.2). The build
+        // script cuts the check box down to the box and puts the words beside it in a transparent text control,
+        // shown when the check box is; it refuses a dialog whose check box is not where WiX 6.0.2 put it.
+        string script = File.ReadAllText(Path.Combine(RepoPaths.Root, "deploy", "build_msi.ps1"));
+        Assert.Contains("'UPDATE `Control` SET `Width`=10, `Height`=10 '", script, StringComparison.Ordinal);
+        Assert.Contains("'WHERE `Dialog_`=''ExitDialog'' AND `Control`=''OptionalCheckBox'''", script,
+                        StringComparison.Ordinal);
+        Assert.Contains("'VALUES (''ExitDialog'', ''OptionalCheckBoxLabel'', ''Text'', 147, 191, 208, 10, 196610, '",
+                        script, StringComparison.Ordinal);
+        Assert.Contains("'''[WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT]'')'", script, StringComparison.Ordinal);
+        Assert.Contains("'VALUES (''ExitDialog'', ''OptionalCheckBoxLabel'', ''Show'', '", script,
+                        StringComparison.Ordinal);
+        Assert.Contains("'''WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT AND NOT Installed'')'", script,
+                        StringComparison.Ordinal);
+        Assert.Contains("if ($geometry -ne '135,190,220,40')", script, StringComparison.Ordinal);
+        Assert.Contains("($labelRow.IntegerData(1) -band 0x10000) -eq 0", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheWizardsLaunchStartsTheExeFromTheInstallFolderPropertyNotItsFileRow()
     {
         // The Finish page's "Launch" runs in the wizard, which resolves a file's path when it starts (the per-machine
