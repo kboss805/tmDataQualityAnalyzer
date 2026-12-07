@@ -19,6 +19,12 @@ tmDataQualityAnalyzer v3.7.2 - What's New
     counts as an Open. The first time, each window starts where you last
     opened a file, so nobody loses their place.
 
+  Fixed:
+
+  - The installer's last page shows "Launch tmDataQualityAnalyzer" on the
+    page itself; it used to sit in a gray box. Tick the box itself to
+    choose it.
+
   Everything else is as in v3.7.1, below.
 
 

@@ -14,8 +14,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 A patch release: each of the application's file dialogs now opens where it was last used, between sessions too (#446),
 which the user judged polish to an existing story rather than a new one. With it, the 120-column limit `.editorconfig`
-had always stated is kept by every line of code and held by the managed suite (#447). The manual's prose moved with
-#446; the full render changed only the four figures that show the log's version line.
+had always stated is kept by every line of code and held by the managed suite (#447), and the installer's Finish page
+draws its Launch check box with no gray box around it, found by the user's hand check of the first candidate (#449).
+The manual's prose moved with #446; the full render changed only the four figures that show the log's version line.
 
 - **Each file dialog keeps its own folder, between sessions too.** Asked by the user: "each save and open option to remember
   its last choice", so that switching from one kind of work to another never means browsing back. Before, Open gave the
