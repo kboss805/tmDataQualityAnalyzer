@@ -1,3 +1,33 @@
+tmDataQualityAnalyzer v3.7.2 - What's New
+=================================
+
+  Installing over v3.7.1 (or v3.5.x and later) replaces it and keeps your
+  settings files and window preferences. Choose the same "for all users"
+  or "only for me" as you did before, so that it is replaced rather than
+  installed beside. If you have a version older than v3.5.0 installed with
+  its setup.exe, please read the v3.5.0 notes below.
+
+  Improved:
+
+  - Each file window now opens in the folder it was last used in, and
+    remembers it the next time you start the application: Open, Import
+    from CSV, Export, Save Template, and in Process Multiple Files the
+    template, the recordings and the output folder, each on its own.
+    Exporting no longer moves where Open starts, and opening a recording
+    no longer moves where Import from CSV starts. A recording dropped on
+    the window, chosen under Recent Files or named on the command line
+    counts as an Open. The first time, each window starts where you last
+    opened a file, so nobody loses their place.
+
+  Fixed:
+
+  - The installer's last page shows "Launch tmDataQualityAnalyzer" on the
+    page itself; it used to sit in a gray box. Tick the box itself to
+    choose it.
+
+  Everything else is as in v3.7.1, below.
+
+
 tmDataQualityAnalyzer v3.7.1 - What's New
 =================================
 
