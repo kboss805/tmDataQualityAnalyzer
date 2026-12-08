@@ -64,6 +64,38 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `TheLastCalibrationFolderIsKeptBetweenSessions` is `ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`, and
   three Load, Save and Browse tests are renamed for what they now hold: **the app baseline moves to 957 passed** (Total 991,
   34 not run).
+- **One rule for "the same stream" on the plot, and an antenna stream's own name worked out once.** The rest of the
+  sweep's findings (`same-stream-identity.md`, its two open choices answered from the code). The plot decided "the same
+  stream" four ways: a run replacing a stream's series asked the core (`StreamKey.IsSameStream`, one native call per series
+  on the plot), a rename or a color reaching a stream's other metric compared source, order and label by hand, Auto Color
+  built its own key with the label, and Customize View grouped its Frame Sync Lock rows by source and order alone, without
+  the label. The label decides: one run can process a channel twice under two labels (`PlotTests`' two jobs on CH 13), and
+  the plot keeps both, so Customize View listed the two as one row that renamed both. Now:
+  - `PlotSeries.Stream` (a `PlotStream`: recording, stream order and label, as the core's `StreamKey` and v2.x tell a stream)
+    is the one rule, used by the run's replacement (managed equality, no native call), the siblings, Auto Color, the switch
+    between lock and missed frames and Customize View's Frame Sync Lock rows: such a channel is two rows.
+  - `(Source, Stream)` is a named `StreamId`, written once instead of a tuple in five places: what a template's row, a
+    Receiver SNR stream's receivers and Customize View's SNR streams key on. Grouping SNR by the label too would change
+    nothing for real data, whose SNR series of one stream all carry its label.
+  - An antenna log names its streams in its header, and "Stream n" is only an unnamed column's name, so Customize View's
+    label beside a stream's box (made up as "Stream n" from its place) could differ from the name that cleared a given one
+    (the log's). `PlotViewModel.GroupOwnName` now gives the label, the box's starting name (`GroupName`, which replaces
+    `AntennaStreamName`) and both reset tests, for an antenna's streams and a recording's receivers alike;
+    `ReceiverGroup.LabelOf` and its empty-name fallback are gone. The committed sample's header is "Stream 1" to "Stream 30",
+    so no figure changes.
+  The guide (US4.0, US10.0, the architecture's Customize View) and the manual's antenna section say so. The plan file is
+  deleted, with its row in the future-plans Shipped table.
+  **Checked:** `eng/mutants/plot-sources.json` re-anchored (ID1, CV1, CV4, SI1-SI5) and extended with CV5, CV6 and SS1-SS5
+  (the label, the order and the source each dropped from the run's replacement, the siblings and Customize View's rows);
+  `series-colors.json` A9 and A10 re-anchored and A21 added (the label dropped from Auto Color's key);
+  `phased-array-import.json` I6, R17, R19, R32-R34, R37 and R38 re-anchored onto `GroupOwnName` and `GroupName`, R40 added
+  (an antenna stream's own name made up from its place), R16 removed with the fallback it mutated, and R20 removed: an
+  antenna stream given back its log's name no longer depends on the branch it flipped, and R38 holds that now. Verdicts not
+  yet run: written where nothing can build; to run on Windows with `eng\mutants_affected.ps1 -Run`. New tests
+  `CustomizeViewStateTests.AChannelRunTwiceUnderTwoLabelsIsTwoRowsEachRenamedAndSwitchedOnItsOwn`,
+  `AutoColorTests.AChannelRunTwiceUnderTwoLabelsIsTwoUnits` and
+  `PhasedArrayImportTests.AStreamTheLogsHeaderNamesIsShownByThatNameAndClearedBackToIt`: **the app baseline moves to 960
+  passed** (Total 994, 34 not run).
 
 ### v3.7.2 — Each file dialog keeps its own folder
 

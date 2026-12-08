@@ -24,7 +24,7 @@ public static class PlotTemplates
         source.SwapBytes,
         source.Rows.Select(row => new TemplateEntry(
             row,
-            plot.Series.Where(s => s.StreamId == (source.SourceId, row.PcmChannelId))
+            plot.Series.Where(s => s.StreamId == new StreamId(source.SourceId, row.PcmChannelId))
                 .Select(s => new SeriesAppearance(s.Metric, s.ReceiverIndex, s.ChannelIndex, s.Name, s.Color,
                                                   s.ReceiverName))
                 .ToList())).ToList());
@@ -40,10 +40,10 @@ public static class PlotTemplates
         foreach (TemplateEntry entry in template.Entries)
             foreach (SeriesAppearance look in entry.Appearance)
             {
-                PlotSeries? s = plot.Series.FirstOrDefault(x => x.StreamId == (sourceId, entry.Config.PcmChannelId) &&
-                                                                x.Metric == look.Metric &&
-                                                                x.ReceiverIndex == look.ReceiverIndex &&
-                                                                x.ChannelIndex == look.ChannelIndex);
+                PlotSeries? s = plot.Series.FirstOrDefault(
+                    x => x.StreamId == new StreamId(sourceId, entry.Config.PcmChannelId) &&
+                         x.Metric == look.Metric && x.ReceiverIndex == look.ReceiverIndex &&
+                         x.ChannelIndex == look.ChannelIndex);
                 if (s is null) continue;
                 plot.RenameSeries(s.Id, look.Name);
                 plot.RecolorSeries(s.Id, look.Color);

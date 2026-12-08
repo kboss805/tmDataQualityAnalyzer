@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Media;
@@ -46,28 +45,34 @@ public sealed class CustomizeViewModel : ObservableObject
         string Recording(int sourceId) =>
             recordings.Count > 1 ? recordings.First(r => r.Id == sourceId).Label + ": " : string.Empty;
 
-        var labels = new Dictionary<(int Source, int Stream), string>();
+        var labels = new Dictionary<StreamId, string>();
         foreach (PlotSeries s in plot.Series)
             labels.TryAdd(s.StreamId, s.StreamLabel);
 
-        // The plot's series that satisfy `where`, by stream, in the order the dialog lists them.
-        IEnumerable<IGrouping<(int Source, int Stream), PlotSeries>> StreamsOf(System.Func<PlotSeries, bool> where) =>
-            plot.Series.Where(where).GroupBy(s => s.StreamId).OrderBy(g => place[g.Key.Source])
-                .ThenBy(g => g.Key.Stream);
+        // The plot's series that satisfy `where`, grouped by `key`, in the order the dialog lists them: by recording,
+        // then by stream order.
+        IEnumerable<IGrouping<TKey, PlotSeries>> StreamsOf<TKey>(System.Func<PlotSeries, bool> where,
+                                                                 System.Func<PlotSeries, TKey> key) =>
+            plot.Series.Where(where).GroupBy(key).OrderBy(g => place[g.First().SourceId])
+                .ThenBy(g => g.First().StreamOrder);
 
-        foreach (IGrouping<(int Source, int Stream), PlotSeries> stream in StreamsOf(s => s.IsLeftAxis))
+        // A Frame Sync Lock row is a stream (PlotSeries.Stream), the label included, as the plot renames and colors
+        // one: a channel run twice under two labels is two rows.
+        foreach (IGrouping<PlotStream, PlotSeries> stream in StreamsOf(s => s.IsLeftAxis, s => s.Stream))
         {
             PlotSeries first = stream.First();
-            LockRows.Add(new LockStreamRow(this, stream.Key.Stream, stream.Select(s => s.Id).ToList(),
+            LockRows.Add(new LockStreamRow(this, first.StreamOrder, stream.Select(s => s.Id).ToList(),
                                            stream.Any(s => s.Visible), first.Name, first.Color,
-                                           Recording(stream.Key.Source)));
+                                           Recording(first.SourceId)));
         }
 
-        foreach (IGrouping<(int Source, int Stream), PlotSeries> stream in StreamsOf(s => s.Metric == MetricType.Snr))
+        // A Receiver SNR stream by its recording's channel, as its receivers are named (PlotViewModel.RenameReceiver).
+        foreach (IGrouping<StreamId, PlotSeries> stream in StreamsOf(s => s.Metric == MetricType.Snr, s => s.StreamId))
         {
             // A phased array antenna's series (US10.0) are grouped the same way, a group to a channel of the antenna,
-            // but read as the antenna's: "Stream n" with H, V and C, and the unit's name for the group, not CH, RCVR,
-            // L, R and C.
+            // but read as the antenna's: its log's stream name with H, V and C, and the unit's name for the group, not
+            // CH, RCVR, L, R and C. Each group's label and name are the plot's (GroupOwnName, GroupName), so the label
+            // beside a box is the name that clears it.
             PlotSeries first = stream.First();
             bool phasedArray = first.IsPhasedArray;
             List<ReceiverGroup> receivers = stream.GroupBy(s => s.ReceiverIndex).OrderBy(g => g.Key)
@@ -75,9 +80,8 @@ public sealed class CustomizeViewModel : ObservableObject
                                                r.OrderBy(s => s.ChannelIndex).Select(s => new ChannelItem(this, s))
                                                 .ToList(),
                                                phasedArray,
-                                               phasedArray
-                                                   ? PlotViewModel.AntennaStreamName(r.First())
-                                                   : r.First().ReceiverName ?? string.Empty))
+                                               PlotViewModel.GroupOwnName(r.First()),
+                                               PlotViewModel.GroupName(r.First())))
                 .ToList();
             // The receivers in two columns, the first taking the odd one.
             int split = (receivers.Count + 1) / 2;
@@ -278,19 +282,22 @@ public sealed class SnrStreamGroup
 
 /// <summary>A receiver's group: a box for all its channels (partly checked when only some are), collapsed at first, its
 /// color, which its channels follow, and its name, in the box beside its color. A phased array antenna's stream
-/// (US10.0) is the same group, with the same boxes, read in its log's words ("Stream n", and H, V and C).</summary>
+/// (US10.0) is the same group, with the same boxes, read in its log's words (its stream's name, and H, V and
+/// C).</summary>
 public sealed class ReceiverGroup : ObservableObject
 {
     private readonly string _originalName;
     private string _name;
     private bool _isExpanded;
 
-    /// <param name="name">An antenna stream's name as its series carry it
-    /// (<see cref="PlotViewModel.AntennaStreamName"/>), or the name a recording's receiver was given
-    /// (<see cref="PlotSeries.ReceiverName"/>); empty for a receiver with none, which shows its label.</param>
-    internal ReceiverGroup(int index, IReadOnlyList<ChannelItem> channels, bool phasedArray, string name)
+    /// <param name="label">The group's own name (<see cref="PlotViewModel.GroupOwnName"/>), shown beside its
+    /// box.</param>
+    /// <param name="name">The name in its box (<see cref="PlotViewModel.GroupName"/>): the one it was given, else its
+    /// label.</param>
+    internal ReceiverGroup(int index, IReadOnlyList<ChannelItem> channels, bool phasedArray, string label, string name)
     {
-        _originalName = _name = name.Length > 0 ? name : LabelOf(index, phasedArray);
+        Label = label;
+        _originalName = _name = name;
         Index = index;
         Channels = channels;
         IsPhasedArray = phasedArray;
@@ -304,13 +311,9 @@ public sealed class ReceiverGroup : ObservableObject
     /// <summary>Whether the group is a channel of a phased array antenna (US10.0), not a receiver.</summary>
     public bool IsPhasedArray { get; }
 
-    /// <summary>"RCVR n" for a receiver, "Stream n" for a channel of a phased array antenna (US10.0).</summary>
-    public string Label => LabelOf(Index, IsPhasedArray);
-
-    private static string LabelOf(int index, bool phasedArray) =>
-        phasedArray
-            ? string.Create(CultureInfo.InvariantCulture, $"Stream {index}")
-            : PlotViewModel.ReceiverLabel(index);
+    /// <summary>The group's own name: "RCVR n" for a receiver, the name its log gives a phased array antenna's stream
+    /// (US10.0).</summary>
+    public string Label { get; }
 
     /// <summary>The name in the box beside the group's color, an antenna's stream (its H, V and C together) and a
     /// receiver (its L, R and C) alike: the one it has, or what has been typed; what OK gives the group when

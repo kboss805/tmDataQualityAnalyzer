@@ -15,12 +15,6 @@ what was built is worse than no plan at all.
 
 ## Open items
 
-Found by the code-cleanup sweep after v3.7.2, a behavior change with choices for the user in it.
-
-- [One rule for "the same stream" on the plot](same-stream-identity.md). After #444, adding a stream, a rename
-  reaching its siblings and Customize View's grouping still decide "the same stream" three ways; and an antenna
-  stream's own name is spelled a third way since #442.
-
 Add an entry here when something is scoped and not yet started, and give it its own file
 once it needs more than a paragraph. An empty list is the normal resting state, not a
 prompt to invent work.
@@ -36,6 +30,7 @@ were deleted in v3.
 
 | Initiative | Landed in | Documented in |
 | --- | --- | --- |
+| One rule for "the same stream" on the plot (`PlotSeries.Stream`, `StreamId`), and an antenna stream's own name worked out once (`PlotViewModel.GroupOwnName`) | PR #450 (unreleased) | `docs/changelog.md` (Unreleased), `docs/guide.md` (US4.0, US10.0, the architecture's Customize View), `src/TmDq.App/ViewModels/Plot/PlotSeries.cs`, `eng/mutants/plot-sources.json`, `series-colors.json`, `phased-array-import.json`. Both open choices were answered from the code: the label stays in the identity (one run can process a channel twice under two labels), and an antenna log names its streams in its header |
 | The file dialogs' folders, the rest of #446: Configure Streams' four dialogs in `FileDialogFolders`, every folder remembered only once its file was used, Save Template and the batch's template following each other, the batch's output folder given in full | PR #450 (unreleased) | `docs/changelog.md` (Unreleased), `docs/guide.md` (US1.0, US1.1, Preferences), `src/TmDq.App/Models/Settings/DialogFolders.cs`, `eng/mutants/file-dialog-folders.json`. The user chose the four answers the plan left open (each kind of file its own folder, Load in the shipped folder until used, on success, the templates following each other) |
 | v3.5.1: a deep dive after v3.5.0 (the codebase and the documents read for efficiencies, loose ends and stale text; faster test suites and kept-mutant run) | PRs #414-#417; released in v3.5.1 | `docs/changelog.md` (v3.5.1: each PR's findings, verdicts and baselines), `eng\mutants_affected.ps1`, `docs/guide.md`. The plan file was deleted after the release, which had missed it |
 | Move off Qt to Avalonia 12 on .NET 10 (the hybrid: the native core behind a C ABI, the UI in C#) | PRs #170-#249; released in v3.0.0 | `docs/claude.md` (architecture), `docs/changelog.md` (v3.0.0 and every plan step), `docs/records/parity.md` and `docs/records/soak.md`. The plan and the assessment were deleted on landing, as this index asks |

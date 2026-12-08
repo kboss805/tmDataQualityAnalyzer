@@ -67,9 +67,20 @@ public sealed class PlotSeries
     public int StreamSequence { get; init; }
     public int SourceId { get; init; }
 
-    /// <summary>The stream a series belongs to on the plot: its recording and its PCM channel, so that two recordings'
-    /// CH 1 are two streams.</summary>
-    internal (int Source, int Stream) StreamId => (SourceId, StreamOrder);
+    /// <summary>The recording and the stream order (a run's PCM channel) a series belongs to, so that two recordings'
+    /// CH 1 are two: what a template's row (a channel), a Receiver SNR stream's receivers
+    /// (<see cref="ReceiverId"/>) and Customize View's SNR streams key on. A Frame Sync Lock stream is told by
+    /// <see cref="Stream"/>, which adds the label.</summary>
+    internal StreamId StreamId => new(SourceId, StreamOrder);
+
+    /// <summary>
+    /// The plot's one rule for "the same stream": the recording, the stream order and the label, as the core's
+    /// <see cref="StreamKey"/> and v2.x tell a stream. A run replaces the series of the stream it runs again
+    /// (<see cref="PlotViewModel.AddStream"/>); a rename or a color reaches the stream's other metric; Auto Color, the
+    /// switch between lock and missed frames, and Customize View's Frame Sync Lock rows each take a stream as one. The
+    /// label is part of it because one run can process a channel twice under two labels, and those are two streams.
+    /// </summary>
+    internal PlotStream Stream => new(StreamId, StreamLabel);
 
     /// <summary>The receiver (or an antenna's channel) a series belongs to: its stream and its receiver index, the
     /// group Customize View names and colors as one.</summary>
@@ -133,3 +144,14 @@ public sealed class PlotSeries
 
     public bool IsLeftAxis => Metric is MetricType.FrameSyncLock or MetricType.AccumulatedMissedFrames;
 }
+
+/// <summary>A recording's channel on the plot (<see cref="PlotSeries.StreamId"/>): its source id and its stream order.
+/// </summary>
+/// <param name="Source">The recording's (or the import's) source id.</param>
+/// <param name="Stream">The stream order: a run's PCM channel id, or the order an import gave the stream.</param>
+internal readonly record struct StreamId(int Source, int Stream);
+
+/// <summary>A stream on the plot (<see cref="PlotSeries.Stream"/>): its recording's channel and its label.</summary>
+/// <param name="Id">The recording and the stream order.</param>
+/// <param name="Label">The stream's label (<see cref="PlotSeries.StreamLabel"/>).</param>
+internal readonly record struct PlotStream(StreamId Id, string Label);

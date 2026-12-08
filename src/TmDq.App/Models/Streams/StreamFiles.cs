@@ -88,8 +88,8 @@ public static class StreamFiles
     public const string StepCalFolder = "rcvr_cals";
 
     /// <summary>Where a Load dialog starts: where that kind of file was last loaded from or saved to
-    /// (<paramref name="lastFolder"/>); until there is one, the shipped <paramref name="subfolder"/> of settings/ when it
-    /// is there (v2.x always started there); else the platform's choice. A Save starts at the last folder.</summary>
+    /// (<paramref name="lastFolder"/>); until there is one, the shipped <paramref name="subfolder"/> of settings/ when
+    /// it is there (v2.x always started there); else the platform's choice. A Save starts at the last folder.</summary>
     public static string? LoadFolder(string? appRoot, string subfolder, string? lastFolder)
     {
         if (lastFolder is not null || string.IsNullOrEmpty(appRoot)) return lastFolder;

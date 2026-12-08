@@ -452,6 +452,33 @@ public sealed class CustomizeViewStateTests
     }
 
     [Fact]
+    public void AChannelRunTwiceUnderTwoLabelsIsTwoRowsEachRenamedAndSwitchedOnItsOwn()
+    {
+        // One run can process a channel twice under two labels: two streams (PlotSeries.Stream), which the plot keeps
+        // both of, so the dialog lists both and a row reaches its own stream only, as switching the view does.
+        var plot = new PlotViewModel();
+        plot.SetSeries(LockStream(0, "first", 5, 0).Concat(LockStream(2, "second", 5, 1)));
+        Color before = plot.SeriesById(0)!.Color;
+        var c = new CustomizeViewModel(plot, new FakePrompts());
+
+        Assert.Equal(new[] { "CH 5", "CH 5" }, c.LockRows.Select(r => r.Label));
+        Assert.Equal(new[] { 0, 1 }, c.LockRows[0].SeriesIds);
+        Assert.Equal(new[] { 2, 3 }, c.LockRows[1].SeriesIds);
+        c.LockRows[1].Name = "renamed";
+        c.LockRows[1].Color = Colors.Teal;
+        c.Apply();
+        Assert.Equal(new[] { "first", "first", "renamed", "renamed" },
+                     new[] { 0, 1, 2, 3 }.Select(id => plot.SeriesById(id)!.Name));
+        Assert.Equal(new[] { before, before, Colors.Teal, Colors.Teal },
+                     new[] { 0, 1, 2, 3 }.Select(id => plot.SeriesById(id)!.Color));
+
+        plot.SetSeriesVisibleQuiet(0, false);   // the first label's stream hidden, the second's shown
+        plot.SetLockAxisView(LockAxisView.MissedFrames);
+        Assert.False(plot.SeriesById(1)!.Visible);
+        Assert.True(plot.SeriesById(3)!.Visible);
+    }
+
+    [Fact]
     public async Task SeriesGoneWhileTheDialogIsOpenAreSkipped()
     {
         PlotViewModel plot = Mixed();
