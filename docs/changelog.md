@@ -95,7 +95,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `CustomizeViewStateTests.AChannelRunTwiceUnderTwoLabelsIsTwoRowsEachRenamedAndSwitchedOnItsOwn`,
   `AutoColorTests.AChannelRunTwiceUnderTwoLabelsIsTwoUnits` and
   `PhasedArrayImportTests.AStreamTheLogsHeaderNamesIsShownByThatNameAndClearedBackToIt`: **the app baseline moves to 960
-  passed** (Total 994, 34 not run).
+  passed** (Total 994, 34 not run; CI confirmed it, and `.claude/CLAUDE.md` says so).
 
 ### v3.7.2 — Each file dialog keeps its own folder
 
