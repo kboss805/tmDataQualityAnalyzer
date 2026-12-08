@@ -68,7 +68,7 @@
     {
       "id": "P8",
       "file": "src/core/src/phasedarraylogparser.cpp",
-      "old": "textparse::trimmed(std::string(columns[1])) != \"Name\" ||",
+      "old": "textparse::trimmedView(columns[1]) != \"Name\" ||",
       "new": "false ||",
       "args": ["-tc=PhasedArrayLog*"],
       "expect": "caught",
