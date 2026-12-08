@@ -15,12 +15,8 @@ what was built is worse than no plan at all.
 
 ## Open items
 
-Both found by the code-cleanup sweep after v3.7.2, and both behavior changes with choices for the user in them.
+Found by the code-cleanup sweep after v3.7.2, a behavior change with choices for the user in it.
 
-- [The file dialogs' folders: the rest of #446](file-dialog-folders-followup.md). Configure Streams still keeps its
-  folders the old way (a calibration folder saved on its own, every other dialog sharing one folder that is never
-  saved), and the main window's seven dialogs disagree on whether a folder is remembered when the choice is made or
-  only once what follows succeeds.
 - [One rule for "the same stream" on the plot](same-stream-identity.md). After #444, adding a stream, a rename
   reaching its siblings and Customize View's grouping still decide "the same stream" three ways; and an antenna
   stream's own name is spelled a third way since #442.
@@ -40,6 +36,7 @@ were deleted in v3.
 
 | Initiative | Landed in | Documented in |
 | --- | --- | --- |
+| The file dialogs' folders, the rest of #446: Configure Streams' four dialogs in `FileDialogFolders`, every folder remembered only once its file was used, Save Template and the batch's template following each other, the batch's output folder given in full | PR #450 (unreleased) | `docs/changelog.md` (Unreleased), `docs/guide.md` (US1.0, US1.1, Preferences), `src/TmDq.App/Models/Settings/DialogFolders.cs`, `eng/mutants/file-dialog-folders.json`. The user chose the four answers the plan left open (each kind of file its own folder, Load in the shipped folder until used, on success, the templates following each other) |
 | v3.5.1: a deep dive after v3.5.0 (the codebase and the documents read for efficiencies, loose ends and stale text; faster test suites and kept-mutant run) | PRs #414-#417; released in v3.5.1 | `docs/changelog.md` (v3.5.1: each PR's findings, verdicts and baselines), `eng\mutants_affected.ps1`, `docs/guide.md`. The plan file was deleted after the release, which had missed it |
 | Move off Qt to Avalonia 12 on .NET 10 (the hybrid: the native core behind a C ABI, the UI in C#) | PRs #170-#249; released in v3.0.0 | `docs/claude.md` (architecture), `docs/changelog.md` (v3.0.0 and every plan step), `docs/records/parity.md` and `docs/records/soak.md`. The plan and the assessment were deleted on landing, as this index asks |
 | Switch the toolchain from MinGW to MSVC | PR #40 | `CLAUDE.md`, `docs/claude.md`, `scripts/env.ps1`, `deploy/build_release.ps1` |

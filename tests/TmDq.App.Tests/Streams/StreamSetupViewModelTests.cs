@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using TmDq.App.Models.Processing;
+using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
 using TmDq.App.ViewModels.Dialogs;
 using TmDq.Core;
@@ -36,8 +38,20 @@ public sealed class StreamSetupViewModelTests : IDisposable
         };
 
     private static StreamSetupViewModel Dialog(StreamSetup s, FakeFilePicker? files = null, string? appRoot = null,
-                                               string? lastFolder = null) =>
-        new(s, files ?? new FakeFilePicker(), appRoot, lastFolder);
+                                               DialogFolders? folders = null) =>
+        new(s, files ?? new FakeFilePicker(), appRoot, folders);
+
+    /// <summary>Folders where a frame-sync file and a receiver-parameters file were last loaded or saved.</summary>
+    private static DialogFolders Kept(string? frameSync, string? receiverParams)
+    {
+        var folders = new DialogFolders();
+        if (frameSync is not null) folders.Remember(FileDialog.FrameSyncFile, frameSync);
+        if (receiverParams is not null) folders.Remember(FileDialog.ReceiverParamsFile, receiverParams);
+        return folders;
+    }
+
+    private static (string? FrameSync, string? ReceiverParams) FoldersOf(StreamSetupViewModel vm) =>
+        (vm.Folders.FolderFor(FileDialog.FrameSyncFile), vm.Folders.FolderFor(FileDialog.ReceiverParamsFile));
 
     [Fact]
     public void TheDialogOpensWithTheRowAndIsNamedForItsMode()
@@ -318,11 +332,12 @@ public sealed class StreamSetupViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task LoadStartsInTheShippedFolderAndSaveInTheLastOne()
+    public async Task LoadStartsInTheShippedFolderUntilEachKindHasItsOwnAndSaveInItsOwn()
     {
+        // Nothing loaded or saved yet: each Load in its shipped folder, each Save the platform's choice.
         string root = AppRootWithSettings(StreamFiles.FrameSyncFolder, StreamFiles.ReceiverParamsFolder);
-        var files = new FakeFilePicker(null, null, null, null);
-        StreamSetupViewModel vm = Dialog(Row(StreamMode.ReceiverChannelInfo), files, root, lastFolder: @"C:\last");
+        var files = new FakeFilePicker();
+        StreamSetupViewModel vm = Dialog(Row(StreamMode.ReceiverChannelInfo), files, root);
         await vm.LoadFrameSyncCommand.ExecuteAsync(null);
         await vm.SaveFrameSyncCommand.ExecuteAsync(null);
         await vm.LoadReceiverParamsCommand.ExecuteAsync(null);
@@ -330,22 +345,39 @@ public sealed class StreamSetupViewModelTests : IDisposable
         Assert.Equal(new[]
         {
             ("open", "Load Frame Sync Parameters", (string?)Path.Combine(root, "settings", "framesync_patterns")),
-            ("save", "Save Frame Sync Parameters", (string?)@"C:\last"),
+            ("save", "Save Frame Sync Parameters", (string?)null),
             ("open", "Load Receiver Parameters", (string?)Path.Combine(root, "settings", "receiver_params")),
-            ("save", "Save Receiver Parameters", (string?)@"C:\last"),
+            ("save", "Save Receiver Parameters", (string?)null),
         }, files.Asked);
         Assert.Equal("", vm.FileMessage);   // every dialog was canceled: nothing happened
-        Assert.Equal(@"C:\last", vm.LastFolder);
+        Assert.Equal(((string?)null, (string?)null), FoldersOf(vm));   // and nothing is remembered
+
+        // Each kind loaded or saved before: its Load and its Save start there, the shipped folder no longer.
+        files = new FakeFilePicker();
+        vm = Dialog(Row(StreamMode.ReceiverChannelInfo), files, root, Kept(@"C:\sync", @"C:\receivers"));
+        await vm.LoadFrameSyncCommand.ExecuteAsync(null);
+        await vm.SaveFrameSyncCommand.ExecuteAsync(null);
+        await vm.LoadReceiverParamsCommand.ExecuteAsync(null);
+        await vm.SaveReceiverParamsCommand.ExecuteAsync(null);
+        Assert.Equal(new[] { @"C:\sync", @"C:\sync", @"C:\receivers", @"C:\receivers" },
+                     files.Asked.Select(a => a.Folder));
+        Assert.Equal(((string?)@"C:\sync", (string?)@"C:\receivers"), FoldersOf(vm));
     }
 
     [Fact]
-    public async Task WithoutTheShippedFolderLoadStartsInTheLastOne()
+    public async Task WithoutTheShippedFolderLoadStartsInItsOwnOrThePlatformsChoice()
     {
-        var files = new FakeFilePicker(new string?[] { null });
-        StreamSetupViewModel vm = Dialog(Row(), files, AppRootWithSettings(), lastFolder: @"C:\last");
+        var files = new FakeFilePicker();
+        StreamSetupViewModel vm = Dialog(Row(), files, AppRootWithSettings(), Kept(@"C:\last", null));
         await vm.LoadFrameSyncCommand.ExecuteAsync(null);
-        Assert.Equal(@"C:\last", files.Asked[0].Folder);
+        await vm.LoadReceiverParamsCommand.ExecuteAsync(null);
+        Assert.Equal(new[] { @"C:\last", null }, files.Asked.Select(a => a.Folder));
         Assert.Equal(@"C:\last", StreamFiles.LoadFolder(null, StreamFiles.FrameSyncFolder, @"C:\last"));
+        string root = AppRootWithSettings(StreamFiles.FrameSyncFolder);
+        Assert.Equal(@"C:\last", StreamFiles.LoadFolder(root, StreamFiles.FrameSyncFolder, @"C:\last"));
+        Assert.Equal(Path.Combine(root, "settings", "framesync_patterns"),
+                     StreamFiles.LoadFolder(root, StreamFiles.FrameSyncFolder, null));
+        Assert.Null(StreamFiles.LoadFolder(root, StreamFiles.ReceiverParamsFolder, null));
     }
 
     [Fact]
@@ -360,7 +392,8 @@ public sealed class StreamSetupViewModelTests : IDisposable
                      vm.BitsPerFrameText);
         Assert.Equal(3.0, vm.DataRateMbps);   // a per-session field: not in the file, left alone
         Assert.Equal("Loaded framesync_PRN11.toml.", vm.FileMessage);
-        Assert.Equal(Path.GetDirectoryName(prn11), vm.LastFolder);
+        // Frame-sync files start there from now on; receiver parameters keep their own.
+        Assert.Equal(((string?)Path.GetDirectoryName(prn11), (string?)null), FoldersOf(vm));
         Assert.True(vm.CanAccept);
     }
 
@@ -393,7 +426,7 @@ public sealed class StreamSetupViewModelTests : IDisposable
         FrameSyncFileData written = FrameSyncFile.Read(target + ".toml");
         Assert.Equal(("FE6B2840", (int?)800, true), (written.Pattern, written.BitsPerFrame, written.Inverted));
         Assert.Equal("Saved mine.toml.", vm.FileMessage);
-        Assert.Equal(_dir, vm.LastFolder);
+        Assert.Equal(((string?)_dir, (string?)null), FoldersOf(vm));
     }
 
     [Fact]
@@ -401,14 +434,14 @@ public sealed class StreamSetupViewModelTests : IDisposable
     {
         string blocked = Path.Combine(_dir, "no-such-folder", "x.toml");
         StreamSetupViewModel vm = Dialog(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(blocked, blocked),
-                                         lastFolder: @"C:\last");
+                                         folders: Kept(@"C:\sync", @"C:\receivers"));
         await vm.SaveFrameSyncCommand.ExecuteAsync(null);
         Assert.StartsWith("Could not save: ", vm.FileMessage);
-        vm = Dialog(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(blocked), lastFolder: @"C:\last");
         await vm.SaveReceiverParamsCommand.ExecuteAsync(null);
         Assert.StartsWith("Could not save: ", vm.FileMessage);
         Assert.Contains("x.toml", vm.FileMessage, StringComparison.Ordinal);
-        Assert.Equal(@"C:\last", vm.LastFolder);
+        // Nothing was written: neither folder moves.
+        Assert.Equal(((string?)@"C:\sync", (string?)@"C:\receivers"), FoldersOf(vm));
     }
 
     [Fact]
@@ -446,7 +479,7 @@ public sealed class StreamSetupViewModelTests : IDisposable
         await vm.SaveReceiverParamsCommand.ExecuteAsync(null);
         Assert.Equal(new ReceiverParams(0, 3, 12.5, 4, 3), ReceiverParamsFile.Read(target));
         Assert.Equal("Saved rx.toml.", vm.FileMessage);
-        Assert.Equal(_dir, vm.LastFolder);
+        Assert.Equal(((string?)null, (string?)_dir), FoldersOf(vm));
         Assert.Equal("", vm.ToSetup().ReceiverParamsToml);   // saving does not change the row's word map
     }
 

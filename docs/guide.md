@@ -38,6 +38,7 @@ The stories below follow the workflow a first-time user takes through the applic
   - **Compatibility:** a file with no `Randomized` key (every pattern file written before this, including the shipped PRN ones) leaves the operator's current choice alone rather than clearing it.
 - [x] The dialog window allows the user to specify the SNR signal data parameters to be used for SNR signal data streams.
 - [x] The dialog window allows the user to recall/restore previous SNR signal data parameters using configuration files.
+- [x] Load and Save of frame-sync files share one folder, and of receiver-parameter files another, each where that kind of file was last loaded or saved, in this session and the next; until one has been, Load starts in the shipped `settings` subfolder. Extract Calibration's step file and calibration recording each keep theirs too, the recording starting where the step file was until a recording has been read. A folder is remembered once its file was read or written, though the dialog is canceled after (`StreamSetupViewModelTests.LoadStartsInTheShippedFolderUntilEachKindHasItsOwnAndSaveInItsOwn`, `CalibrationDialogTests.BrowseStartsInTheShippedStepFilesThenWhereItLastReadOne`, `PreferencesTests.ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`).
 - [x] The dialog window closes when the user clicks the "Process" button.
 - [x] The dialog window closes when the user clicks the "Cancel" button.
 - [x] Once the user selects "Process", the dialog window closes and the main window is updated with the processed data.
@@ -58,7 +59,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] Files are matched to the template by PCM channel ID; a file whose channel-ID set differs is skipped and the user is told which channels are missing/extra.
 - [x] All processed files are retained in memory; the user can optionally also export a CSV + Frame Sync Lock and Missed Frames images per file to a chosen folder, auto-named from each source file (up to its first dot; a file whose name another file of the batch already has is named apart, "2024 (2)", so no file's export overwrites another's).
 - [x] Progress is shown while the batch runs, and a summary reports how many files were processed vs. skipped.
-- [x] Each of the main window's file dialogs starts where it was last used, in this session and the next, and using one never moves where another starts: Open, Import from CSV, Export, Save Template, and Process Multiple Files' template, recordings and output folder each keep their own. A dialog not used yet starts where the one it follows was (the batch's recordings where its template was, its output folder where its recordings were; Export as US6.0 says), else in the one folder the dialogs shared before (`PreferencesTests.EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother`, `PreferencesTests.EachDialogsFolderIsReadAndSetByItsOwnName`).
+- [x] Each of the main window's file dialogs starts where it was last used, in this session and the next, and using one never moves where another starts: Open, Import from CSV, Export, Save Template, and Process Multiple Files' template, recordings and output folder each keep their own. A dialog not used yet starts where the one it follows was (Save Template and the batch's template where the other was; the batch's recordings where its template was, its output folder where its recordings are; Export as US6.0 says), else in the one folder the dialogs shared before. A folder is remembered only once what was chosen was used: a recording whose channels were read, a CSV imported, a file written, a template read, a batch confirmed; a file that could not be opened or a batch canceled at its confirmation leaves it where it was. The batch's output folder must be given in full: Process is unavailable for a relative one (`PreferencesTests.EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother`, `PreferencesTests.ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`, `TemplateBatchTests.ApplyTemplateReadsTheTemplateChecksTheFilesAndRunsTheOnesThatMatchOnceConfirmed`).
 - [x] A saved template round-trips the same per-stream settings the Configure Streams dialog captures (frame-sync, SNR, calibration references), and — optionally — per-series names/colors.
   - **Scope:** Matching is **exact channel-ID set** (a file must have the same PCM channel IDs as the template, no more/fewer). This story is orthogonal to US2.2 (apply-to-all *within* one file). Templates carry **no file paths** — settings only, applied to whatever files the user picks. The only batch entry point is **File > Process Multiple Files…** (the template batch; there is no direct multi-file open, and no Add/Remove Source); templates are the sole way to configure a batch.
   - **Config application:** each file's run feeds the template's `StreamConfig`s through unchanged (`TemplateBatch.ToRunRequest`); the reader dispatches each stream by `pcmChannelId`, which is safe precisely because of the exact-set match. **Non-linear calibration:** a template stores only the calibration *input references* (not the extracted profile), so **all batch files process with the linear slope/offset fallback**. Non-linear step calibration is available for single-file processing only; re-extraction on template apply is a possible future add.
@@ -657,13 +658,18 @@ profile, so a batch processes with the linear calibration.
   `%APPDATA%\tmDataQualityAnalyzer` (beside the exe for a portable copy), the defaults on a first run. v3.0.x imported
   v2.x's INI file there on its first run; the import went in v3.1.0, and an INI file left there is not read. **Each file
   dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save Template, and
-  Process Multiple Files' template, recordings and output folder), so that using one never moves where another starts; Open
-  hands its folder to the platform's dialog, whose own memory any dialog of the application moves.
-  `MainWindowViewModel.FolderFor` reads one: where it was last used; else, not used yet, where the dialog it follows was
-  (Export after Open, then Import CSV; the batch's recordings after its template, its output after its recordings); else
-  `LastFolder`, the one folder they all shared before, no longer written. Configure Streams' Load, Save and Extract
-  Calibration keep their own folders as before: the calibration recording's between sessions (`LastCalibrationFolder`),
-  the others for one Configure Streams dialog.
+  Process Multiple Files' template, recordings and output folder; Configure Streams' frame-sync files and receiver-parameter
+  files, Load and Save of each kind sharing one; Extract Calibration's step file and calibration recording), so that using
+  one never moves where another starts; Open hands its folder to the platform's dialog, whose own memory any dialog of the
+  application moves. `DialogFolders` holds the rule, over the store: where a dialog was last used; else, not used yet,
+  where the dialog it follows was (`DialogFolders.Follows`: Export after Open, then Import CSV; Save Template and the batch's
+  template after each other; the batch's recordings after its template, its output after its recordings; the calibration
+  recording after the step file); else `LastFolder`, the one folder the main window's dialogs shared before, and for the
+  calibration recording, before anything it follows, `LastCalibrationFolder`, the one it kept on its own: neither is written
+  any more. A folder is told only once what was chosen in its dialog was used (a file read or written, a batch confirmed).
+  The main window reaches it through `ShellPreferences.Folders`; Configure Streams gets one from `DialogConfigurator` and
+  hands it to each setup dialog and its Extract Calibration (one of its own, in memory, when made with no preferences). A
+  Load starts in the shipped `settings` subfolder until its kind has a folder (`StreamFiles.LoadFolder`).
 - **Help** (`Models/Help/HelpManual`, `Platform/WindowHelpActions`): the manual compiled in (`assets/usermanual.html`),
   or the full one beside the exe; About in a box over the main window.
 
@@ -1330,8 +1336,9 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `OpenStacksTests` (Open on a plot that shows something: the plot kept, the new recording beside it, names told apart, a failed or canceled open changes nothing, an empty plot is where one starts).
 - **The shell:** `ShellTests` (title bar, menu, Recent Files, keys, drag and drop, the sidebar and its divider, themes, Help), `StatusBarTests` (the bar's place, color and hairline, its marks, its trimming), `MenuStyleTests` (no icons, the accent row and white text, the dimmed shortcut, the row height and inset), `DialogAnatomyTests`
   (every window kind's footer band, padding, button widths and spacing, accent and cancel, in both themes; a status text following the theme), `PreferencesTests`
-  (the preferences file, v2.x's INI file left unread, and each file dialog starting where it was last used, never moved by
-  another), `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request
+  (the preferences file, v2.x's INI file left unread, and each file dialog, the main window's and Configure Streams', starting
+  where it was last used, never moved by another nor by a file that failed, else where the one it follows was),
+  `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request
   Windows is given on a real window, which Windows versions need it, and windows left alone), `AccessibleNamesTests` (every control a person
   operates, in every window and in the windows filled with rows, has a name a screen reader can say, and no two in a window share one).
 - **The layers:** `LayerTests` reads every model, view model and service type as compiled, its methods' code

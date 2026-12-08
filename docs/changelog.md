@@ -31,6 +31,39 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   - `StreamWindowsTests.TheRecordingsSettingsShareOneRowCentredOnOneLine` is `...CenteredOnOneLine`, American English.
   **Checked:** no behavior changed, so there is no mutant to run; no kept mutant names the renamed test or the text moved.
   No baseline moves (the renamed test is the same test).
+- **The file dialogs' folders: the rest of #446.** Found by the sweep above, with the four choices it left open answered
+  by the user. Configure Streams kept its folders a second, older way: the calibration recording's on its own
+  (`LastCalibrationFolder`), every other dialog sharing one folder that lasted one Configure Streams dialog, taken back from
+  a setup dialog on OK but from Extract Calibration even when canceled; and the main window's dialogs disagreed on when a
+  folder was remembered (Open, Import CSV and the batch's recordings on choice, so a file that failed or a canceled batch
+  moved it; Export, Save Template and the batch's template on success). Now:
+  - `DialogFolders` (`Models/Settings`) is the one rule, over the preferences: where a dialog was last used, else where the
+    one it follows was (`Follows`), else the folder it had before. `FileDialog` gains Configure Streams' four:
+    `FrameSyncFile` and `ReceiverParamsFile` (Load and Save of each kind share one), `StepFile` and `CalibrationRecording`;
+    `ShellPreferences.Folders` and `DialogConfigurator` hand out the same rule, and the folder strings no longer pass by
+    hand through three view models. `LastCalibrationFolder` is read as the calibration recording's own until it is used,
+    as `LastFolder` is for the main window's, and neither is written.
+  - A Load starts where its kind was last loaded or saved, and in the shipped `settings` subfolder only until then
+    (`StreamFiles.LoadFolder`).
+  - Every folder is remembered once what was chosen was used: a recording once its channels are read (when it joins Recent
+    Files: Configure Streams canceled after it does not take it back), a CSV once imported, a settings file once read or
+    written, a step file once it parses, a calibration recording once its channels are read, the batch's recordings and
+    output folder once the batch is confirmed. The batch's output box starts where it was last used, else where the
+    recordings just chosen are.
+  - Save Template and Process Multiple Files' template each start where the other was until used themselves.
+  - The batch's output folder must be given in full: Process is unavailable for "out", which would have been written, and
+    remembered, wherever the process happened to start.
+  The manual's "Settings between sessions" and the guide's US1.0, US1.1 and Preferences paragraph say so; no figure shows
+  it. The plan file is deleted, as the future-plans index asks, with its row in the Shipped table.
+  **Checked:** `eng/mutants/file-dialog-folders.json` re-anchored (FD6-FD9, FD12, FD13, FD16, FD17 moved to `DialogFolders`
+  or the new lines) and extended with FD22-FD42 (each fallback, the old folders, remember-on-success for every dialog that
+  changed, the four new slots, the folders handed down, the relative output folder), now also running
+  `CalibrationDialogTests`; `stream-setup-load-save.json` L1, L5, L6, S1, S3, S4 re-anchored and L7, L8, S6 added;
+  `apply-template-busy.json` B2 and B4 re-anchored. Verdicts not yet run: written where nothing can build; to run on
+  Windows with `eng\mutants_affected.ps1 -Run`. New test `ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`;
+  `TheLastCalibrationFolderIsKeptBetweenSessions` is `ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`, and
+  three Load, Save and Browse tests are renamed for what they now hold: **the app baseline moves to 957 passed** (Total 991,
+  34 not run).
 
 ### v3.7.2 — Each file dialog keeps its own folder
 

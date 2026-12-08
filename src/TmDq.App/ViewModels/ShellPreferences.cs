@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TmDq.App.Models.Settings;
@@ -20,6 +19,7 @@ internal sealed class ShellPreferences : ObservableObject
     public ShellPreferences(PreferencesStore store)
     {
         _store = store;
+        Folders = new DialogFolders(store);
         ClearRecentFilesCommand = new RelayCommand(() => SetRecentFiles(Array.Empty<string>()));
         UseLightThemeCommand = new RelayCommand(() => IsDarkTheme = false);
         UseDarkThemeCommand = new RelayCommand(() => IsDarkTheme = true);
@@ -76,21 +76,9 @@ internal sealed class ShellPreferences : ObservableObject
 
     public IRelayCommand ToggleSidebarCommand { get; }
 
-    /// <summary>The folder <paramref name="dialog"/> starts in: where it was last used; else, for a dialog not used
-    /// yet, where the first of <paramref name="before"/> that has been used was (the dialogs it follows); else the one
-    /// folder the dialogs shared before each kept its own. Nothing is told of a change: it is read when a dialog
+    /// <summary>Where each file dialog starts. Nothing is told of a change: a folder is read when its dialog
     /// opens.</summary>
-    public string? FolderFor(FileDialog dialog, params FileDialog[] before)
-    {
-        FileDialogFolders folders = _store.Current.Folders;
-        return folders[dialog] ?? before.Select(b => folders[b]).FirstOrDefault(f => f is not null)
-               ?? _store.Current.LastFolder;
-    }
-
-    /// <summary><paramref name="folder"/> is where <paramref name="dialog"/> starts from now on, in this session and
-    /// the next.</summary>
-    public void Remember(FileDialog dialog, string folder) =>
-        _store.Update(p => p with { Folders = p.Folders.With(dialog, folder) });
+    public DialogFolders Folders { get; }
 
     /// <summary>Whether the legend is wanted (US4.0, US4.1).</summary>
     public bool LegendVisible

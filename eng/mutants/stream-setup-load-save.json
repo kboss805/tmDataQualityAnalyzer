@@ -8,8 +8,8 @@
     {
       "id": "L1",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "        _lastFolder = Path.GetDirectoryName(path);\n        StreamSetup shown = ToSetup(), loaded",
-      "new": "        StreamSetup shown = ToSetup(), loaded",
+      "old": "        _folders.RememberFolderOf(dialog, path);\n        Show(loaded);",
+      "new": "        Show(loaded);",
       "expect": "caught",
       "note": "a Load does not remember its folder"
     },
@@ -40,23 +40,23 @@
     {
       "id": "L5",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "StreamFiles.LoadFolder(_appRoot, folder, _lastFolder)",
+      "old": "StreamFiles.LoadFolder(_appRoot, folder, _folders.FolderFor(dialog))",
       "new": "StreamFiles.LoadFolder(_appRoot, folder, null)",
       "expect": "caught",
-      "note": "a Load never opens where the last one was"
+      "note": "a Load never opens where that kind of file was last loaded or saved"
     },
     {
       "id": "L6",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "LoadAsync(\"Load Receiver Parameters\", StreamFiles.ReceiverParamsFolder, StreamFiles.LoadReceiverParams)",
-      "new": "LoadAsync(\"Load Receiver Parameters\", StreamFiles.ReceiverParamsFolder, StreamFiles.LoadFrameSync)",
+      "old": "LoadAsync(\"Load Receiver Parameters\", StreamFiles.ReceiverParamsFolder, FileDialog.ReceiverParamsFile,\n                  StreamFiles.LoadReceiverParams);",
+      "new": "LoadAsync(\"Load Receiver Parameters\", StreamFiles.ReceiverParamsFolder, FileDialog.ReceiverParamsFile,\n                  StreamFiles.LoadFrameSync);",
       "expect": "caught",
       "note": "the receiver Load reads a frame sync file"
     },
     {
       "id": "S1",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "            _lastFolder = Path.GetDirectoryName(written);\n",
+      "old": "            _folders.RememberFolderOf(dialog, written);\n",
       "new": "",
       "expect": "caught",
       "note": "a Save does not remember its folder"
@@ -72,16 +72,16 @@
     {
       "id": "S3",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "_files!.SaveAsync(title, _lastFolder)",
+      "old": "_files!.SaveAsync(title, _folders.FolderFor(dialog))",
       "new": "_files!.SaveAsync(title, null)",
       "expect": "caught",
-      "note": "a Save never opens at the last folder"
+      "note": "a Save never opens where that kind of file was last loaded or saved"
     },
     {
       "id": "S4",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "SaveAsync(\"Save Receiver Parameters\", StreamFiles.SaveReceiverParams)",
-      "new": "SaveAsync(\"Save Receiver Parameters\", StreamFiles.SaveFrameSync)",
+      "old": "SaveAsync(\"Save Receiver Parameters\", FileDialog.ReceiverParamsFile, StreamFiles.SaveReceiverParams)",
+      "new": "SaveAsync(\"Save Receiver Parameters\", FileDialog.ReceiverParamsFile, StreamFiles.SaveFrameSync)",
       "expect": "caught",
       "note": "the receiver Save writes a frame sync file"
     },
@@ -108,6 +108,30 @@
       "new": "        FileMessage = loaded != shown",
       "expect": "caught",
       "note": "a file that set nothing still says it was loaded"
+    },
+    {
+      "id": "L7",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
+      "old": "LoadAsync(\"Load Receiver Parameters\", StreamFiles.ReceiverParamsFolder, FileDialog.ReceiverParamsFile,",
+      "new": "LoadAsync(\"Load Receiver Parameters\", StreamFiles.ReceiverParamsFolder, FileDialog.FrameSyncFile,",
+      "expect": "caught",
+      "note": "receiver parameters start in, and move, the frame-sync files' folder"
+    },
+    {
+      "id": "S6",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
+      "old": "SaveAsync(\"Save Frame Sync Parameters\", FileDialog.FrameSyncFile,",
+      "new": "SaveAsync(\"Save Frame Sync Parameters\", FileDialog.ReceiverParamsFile,",
+      "expect": "caught",
+      "note": "a frame-sync file saved moves the receiver parameters' folder"
+    },
+    {
+      "id": "L8",
+      "file": "src/TmDq.App/Models/Streams/StreamFiles.cs",
+      "old": "if (lastFolder is not null || string.IsNullOrEmpty(appRoot)) return lastFolder;",
+      "new": "if (string.IsNullOrEmpty(appRoot)) return lastFolder;",
+      "expect": "caught",
+      "note": "a Load always starts in the shipped folder when there is one, never where that kind was last used"
     }
   ]
 }

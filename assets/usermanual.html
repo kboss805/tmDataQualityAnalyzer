@@ -577,8 +577,12 @@ dialog is disabled, with a line saying why. The plot image includes the log's se
   <li><strong>Settings between sessions</strong> — the theme, the sidebar, the legend, Recent Files and
       the folders the file dialogs start in are remembered. Each file dialog keeps its own: Open, Import from
       CSV, Export, Save Template, and Process Multiple Files' template, recordings and output folder each start where
-      that dialog was last used, so switching between them never makes you browse back. Extract Calibration starts where
-      you last found a calibration recording. The first time the application runs they start
+      that dialog was last used, so switching between them never makes you browse back. So do Configure Streams' frame
+      sync files and receiver parameter files (Load and Save of each kind share one folder; until you have used it,
+      Load starts in the shipped <code>settings</code> folder) and Extract Calibration's step file and calibration
+      recording. A folder is remembered only once its file was read or written: a file that could not be opened, or a
+      batch you canceled, leaves it where it was. Save Template and Process Multiple Files' template each start where
+      the other was until you have used them. The first time the application runs they start
       from the defaults: TM Data Quality Analyzer 2.x's own settings are not carried over.</li>
 </ul>
 

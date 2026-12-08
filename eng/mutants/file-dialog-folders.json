@@ -6,7 +6,9 @@
     "-class",
     "TmDq.App.Tests.TemplateBatchTests",
     "-class",
-    "TmDq.App.Tests.ExportImportTests"
+    "TmDq.App.Tests.ExportImportTests",
+    "-class",
+    "TmDq.App.Tests.CalibrationDialogTests"
   ],
   "mutants": [
     {
@@ -51,7 +53,7 @@
     },
     {
       "id": "FD6",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
       "old": "        FileDialog.Export => new[] { FileDialog.Open, FileDialog.ImportCsv },",
       "new": "        FileDialog.Export => new[] { FileDialog.ImportCsv },",
       "expect": "caught",
@@ -59,7 +61,7 @@
     },
     {
       "id": "FD7",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
       "old": "        FileDialog.Export => new[] { FileDialog.Open, FileDialog.ImportCsv },",
       "new": "        FileDialog.Export => new[] { FileDialog.Open },",
       "expect": "caught",
@@ -67,7 +69,7 @@
     },
     {
       "id": "FD8",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
       "old": "        FileDialog.BatchRecordings => new[] { FileDialog.BatchTemplate },",
       "new": "        FileDialog.BatchRecordings => Array.Empty<FileDialog>(),",
       "expect": "caught",
@@ -75,7 +77,7 @@
     },
     {
       "id": "FD9",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
       "old": "        FileDialog.BatchOutput => new[] { FileDialog.BatchRecordings },",
       "new": "        FileDialog.BatchOutput => new[] { FileDialog.BatchTemplate },",
       "expect": "caught",
@@ -100,7 +102,7 @@
     {
       "id": "FD12",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "        if (outputFolder is not null) _shell.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));",
+      "old": "        if (outputFolder is not null) _shell.Folders.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));",
       "new": "",
       "expect": "caught",
       "note": "the batch's output folder is not remembered"
@@ -108,10 +110,10 @@
     {
       "id": "FD13",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "checks, FolderFor(FileDialog.BatchOutput) ?? _appRoot, _templateFiles)",
-      "new": "checks, FolderFor(FileDialog.BatchRecordings) ?? _appRoot, _templateFiles)",
+      "old": "string output = _shell.Folders.LastUsed(FileDialog.BatchOutput) ??",
+      "new": "string output = _shell.Folders.LastUsed(FileDialog.BatchRecordings) ??",
       "expect": "caught",
-      "note": "the batch's output box proposes the recordings' folder, not the output folder last used"
+      "note": "the batch's output box proposes the recordings' folder last used, not the output folder last used"
     },
     {
       "id": "FD14",
@@ -131,17 +133,17 @@
     },
     {
       "id": "FD16",
-      "file": "src/TmDq.App/ViewModels/ShellPreferences.cs",
-      "old": " ?? _store.Current.LastFolder;",
-      "new": ";",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "        _ => _store.Current.LastFolder,",
+      "new": "        _ => null,",
       "expect": "caught",
       "note": "a dialog not used yet loses the one folder the dialogs shared before: everybody loses their place"
     },
     {
       "id": "FD17",
-      "file": "src/TmDq.App/ViewModels/ShellPreferences.cs",
-      "old": "before.Select(b => folders[b]).FirstOrDefault(f => f is not null)",
-      "new": "before.Select(b => folders[b]).LastOrDefault(f => f is not null)",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null)",
+      "new": "Follows(dialog).Select(d => folders[d]).LastOrDefault(f => f is not null)",
       "expect": "caught",
       "note": "a dialog not used yet follows the last of the dialogs it follows, not the first (Export follows Import CSV over Open)"
     },
@@ -176,6 +178,174 @@
       "new": "        FileDialog.Export => Open,",
       "expect": "caught",
       "note": "Export reads Open's folder"
+    },
+    {
+      "id": "FD22",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "        FileDialog.SaveTemplate => new[] { FileDialog.BatchTemplate },",
+      "new": "        FileDialog.SaveTemplate => Array.Empty<FileDialog>(),",
+      "expect": "caught",
+      "note": "Save Template, not used yet, does not start where the batch last read a template"
+    },
+    {
+      "id": "FD23",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "        FileDialog.BatchTemplate => new[] { FileDialog.SaveTemplate },",
+      "new": "        FileDialog.BatchTemplate => Array.Empty<FileDialog>(),",
+      "expect": "caught",
+      "note": "the batch's template, not chosen yet, does not start where a template was just saved"
+    },
+    {
+      "id": "FD24",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "        FileDialog.CalibrationRecording => new[] { FileDialog.StepFile },",
+      "new": "        FileDialog.CalibrationRecording => Array.Empty<FileDialog>(),",
+      "expect": "caught",
+      "note": "the calibration recording's Browse, not used yet, does not start where the step file was"
+    },
+    {
+      "id": "FD25",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "? _store.Current.LastCalibrationFolder : null",
+      "new": "? null : null",
+      "expect": "caught",
+      "note": "the calibration folder kept before it was one of the dialogs' is lost: everybody's Browse starts over"
+    },
+    {
+      "id": "FD26",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "folders[dialog] ?? KeptBefore(dialog) ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? SharedBefore(dialog);",
+      "new": "folders[dialog] ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? KeptBefore(dialog) ??\n               SharedBefore(dialog);",
+      "expect": "caught",
+      "note": "the calibration recording's own folder from before loses to the step file's"
+    },
+    {
+      "id": "FD27",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "        FileDialog.FrameSyncFile or FileDialog.ReceiverParamsFile or FileDialog.StepFile or\n            FileDialog.CalibrationRecording => null,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "Configure Streams' dialogs start in the main window's old shared folder, which they never used"
+    },
+    {
+      "id": "FD28",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        int? arriving = null;\n        IsBusy = true;",
+      "new": "        int? arriving = null;\n        RememberFolderOf(FileDialog.Open, path);\n        IsBusy = true;",
+      "expect": "caught",
+      "note": "Open remembers a recording's folder before it is read, so one that cannot be opened moves it"
+    },
+    {
+      "id": "FD29",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        string name = Path.GetFileName(path);\n        IsBusy = true;\n        try\n        {\n            Log.Add(\"Importing CSV: \" + name);",
+      "new": "        string name = Path.GetFileName(path);\n        RememberFolderOf(FileDialog.ImportCsv, path);\n        IsBusy = true;\n        try\n        {\n            Log.Add(\"Importing CSV: \" + name);",
+      "expect": "caught",
+      "note": "Import CSV remembers a file's folder before it is read, so one that is not a CSV it reads moves it"
+    },
+    {
+      "id": "FD30",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        if (picked.Count == 0) return;\n",
+      "new": "        if (picked.Count == 0) return;\n        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);\n",
+      "expect": "caught",
+      "note": "the batch's recordings are remembered when chosen, so a batch canceled at the confirmation moves them"
+    },
+    {
+      "id": "FD31",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BatchApplyViewModel.cs",
+      "old": "Path.IsPathFullyQualified(OutputFolder.Trim())",
+      "new": "OutputFolder.Trim().Length > 0",
+      "expect": "caught",
+      "note": "a relative output folder is accepted: the batch writes wherever the process was started, and remembers it"
+    },
+    {
+      "id": "FD32",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": "        FileDialog.CalibrationRecording => CalibrationRecording,",
+      "new": "        FileDialog.CalibrationRecording => StepFile,",
+      "expect": "caught",
+      "note": "the calibration recording's folder reads the step file's"
+    },
+    {
+      "id": "FD33",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": "        FileDialog.FrameSyncFile => this with { FrameSyncFile = folder },",
+      "new": "        FileDialog.FrameSyncFile => this with { ReceiverParamsFile = folder },",
+      "expect": "caught",
+      "note": "a frame-sync file's folder is written into the receiver parameters'"
+    },
+    {
+      "id": "FD34",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "if (_stepOk) Folders.RememberFolderOf(FileDialog.StepFile, path);",
+      "new": "Folders.RememberFolderOf(FileDialog.StepFile, path);",
+      "expect": "caught",
+      "note": "a step file that does not parse is where the step file's Browse starts next"
+    },
+    {
+      "id": "FD35",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "        if (_stepOk) Folders.RememberFolderOf(FileDialog.StepFile, path);\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a step file read is not remembered"
+    },
+    {
+      "id": "FD36",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "        Folders.RememberFolderOf(FileDialog.CalibrationRecording, path);   // read: Browse starts in its folder now\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a calibration recording read is not remembered"
+    },
+    {
+      "id": "FD37",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "        _calPath = path;\n        OnPropertyChanged(nameof(CalPath));",
+      "new": "        Folders.RememberFolderOf(FileDialog.CalibrationRecording, path);\n        _calPath = path;\n        OnPropertyChanged(nameof(CalPath));",
+      "expect": "caught",
+      "note": "a calibration recording is remembered before it is read, so one that cannot be opened moves it"
+    },
+    {
+      "id": "FD38",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "StreamFiles.LoadFolder(_appRoot, StreamFiles.StepCalFolder, Folders.FolderFor(FileDialog.StepFile))",
+      "new": "StreamFiles.LoadFolder(_appRoot, StreamFiles.StepCalFolder, null)",
+      "expect": "caught",
+      "note": "the step file's Browse always starts in the shipped step files"
+    },
+    {
+      "id": "FD39",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "OpenCalibrationRecordingAsync(Folders.FolderFor(FileDialog.CalibrationRecording))",
+      "new": "OpenCalibrationRecordingAsync(Folders.FolderFor(FileDialog.StepFile))",
+      "expect": "caught",
+      "note": "the calibration recording's Browse starts where the step file was, not where the last recording was"
+    },
+    {
+      "id": "FD40",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
+      "old": "_calibrationFiles,\n                                                      _folders);",
+      "new": "_calibrationFiles,\n                                                      null);",
+      "expect": "caught",
+      "note": "Extract Calibration gets folders of its own: what it reads is forgotten when it closes"
+    },
+    {
+      "id": "FD41",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "_appRoot, _folders,\n",
+      "new": "_appRoot, null,\n",
+      "expect": "caught",
+      "note": "each setup dialog gets folders of its own: Configure Streams' preferences are never told"
+    },
+    {
+      "id": "FD42",
+      "file": "src/TmDq.App/ViewModels/Dialogs/DialogConfigurator.cs",
+      "old": "_preferences is null ? null : new DialogFolders(_preferences)",
+      "new": "null",
+      "expect": "caught",
+      "note": "Configure Streams' folders are not kept in the preferences: each session starts over"
     }
   ]
 }

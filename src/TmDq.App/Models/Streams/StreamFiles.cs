@@ -87,14 +87,14 @@ public static class StreamFiles
     public const string ReceiverParamsFolder = "receiver_params";
     public const string StepCalFolder = "rcvr_cals";
 
-    /// <summary>Where a Load dialog starts: the shipped <paramref name="subfolder"/> of settings/ when it is there,
-    /// else the last folder a file was loaded from or saved to (as in v2.x). A Save starts at the
-    /// last folder.</summary>
+    /// <summary>Where a Load dialog starts: where that kind of file was last loaded from or saved to
+    /// (<paramref name="lastFolder"/>); until there is one, the shipped <paramref name="subfolder"/> of settings/ when it
+    /// is there (v2.x always started there); else the platform's choice. A Save starts at the last folder.</summary>
     public static string? LoadFolder(string? appRoot, string subfolder, string? lastFolder)
     {
-        if (string.IsNullOrEmpty(appRoot)) return lastFolder;
+        if (lastFolder is not null || string.IsNullOrEmpty(appRoot)) return lastFolder;
         string shipped = Path.Combine(appRoot, SettingsFolder, subfolder);
-        return Directory.Exists(shipped) ? shipped : lastFolder;
+        return Directory.Exists(shipped) ? shipped : null;
     }
 
     /// <summary>The path with ".toml" added when its file name has no extension, as v2.x added it.</summary>

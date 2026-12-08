@@ -708,6 +708,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
                      },
                      files.Asked);
         Assert.Equal(before, vm.Log.Entries.Count);
+        // Canceled, the recordings were not used: the next batch asks for them where the template was, not there.
+        Assert.Equal(Path.GetDirectoryName(Fixture("prn-sample.json")), vm.FolderFor(FileDialog.BatchRecordings));
+        Assert.Null(vm.FolderFor(FileDialog.BatchOutput));
 
         // Confirmed: only the files that match run.
         dialogs.OnConfirm = c => c.ProcessCommand.Execute(null);
@@ -878,6 +881,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.True(vm.BrowseCommand.CanExecute(null));
         vm.OutputFolder = "  ";
         Assert.False(vm.CanProcess);
+        vm.OutputFolder = "out";   // not given in full: it would be wherever the process was started
+        Assert.False(vm.CanProcess);
+        vm.OutputFolder = "  ";
         Assert.False(vm.ProcessCommand.CanExecute(null));
         Assert.True(told > 0);
         await vm.BrowseCommand.ExecuteAsync(null);
