@@ -15,6 +15,11 @@ what was built is worse than no plan at all.
 
 ## Open items
 
+- [Handoff: version 3.8 work](handoff-3.8.md). Where 3.8 stands for a session on the Windows machine: PR #450's
+  mutation verdicts still to run, the code-cleanup sweep's candidates the user has not chosen (markup and code
+  duplication, members only tests reach, analyzer settings, package upgrades), and the release steps. Delete it when
+  3.8 ships.
+
 Add an entry here when something is scoped and not yet started, and give it its own file
 once it needs more than a paragraph. An empty list is the normal resting state, not a
 prompt to invent work.

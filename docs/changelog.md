@@ -96,6 +96,10 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `AutoColorTests.AChannelRunTwiceUnderTwoLabelsIsTwoUnits` and
   `PhasedArrayImportTests.AStreamTheLogsHeaderNamesIsShownByThatNameAndClearedBackToIt`: **the app baseline moves to 960
   passed** (Total 994, 34 not run; CI confirmed it, and `.claude/CLAUDE.md` says so).
+- **A handoff for the rest of 3.8** (`docs/future_plans/handoff-3.8.md`, listed in the index's Open items), for a session
+  on the Windows machine: PR #450's mutation verdicts to run and record, the code-cleanup sweep's candidates the user
+  has not chosen (until now written down nowhere), and the release's steps. Text only; no baseline moves. Delete it
+  when 3.8 ships.
 
 ### v3.7.2 — Each file dialog keeps its own folder
 
