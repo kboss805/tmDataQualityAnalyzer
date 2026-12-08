@@ -11,7 +11,6 @@ namespace TmDq.App.Platform;
 public sealed class StorageTemplateFilePicker : ITemplateFilePicker
 {
     private static readonly FilePickerFileType Templates = new("Template Files") { Patterns = new[] { "*.json" } };
-    private static readonly FilePickerFileType Ch10 = new("Chapter 10 Files") { Patterns = new[] { "*.ch10" } };
 
     private readonly TopLevel _owner;
 
@@ -47,7 +46,7 @@ public sealed class StorageTemplateFilePicker : ITemplateFilePicker
         {
             Title = "Select Chapter 10 Files",
             AllowMultiple = true,
-            FileTypeFilter = new[] { Ch10 },
+            FileTypeFilter = new[] { StorageDialogs.Chapter10 },
             SuggestedStartLocation = await StorageDialogs.StartFolderAsync(_owner.StorageProvider, folder),
         });
         return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
