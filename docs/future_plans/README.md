@@ -15,7 +15,15 @@ what was built is worse than no plan at all.
 
 ## Open items
 
-None.
+Both found by the code-cleanup sweep after v3.7.2, and both behavior changes with choices for the user in them.
+
+- [The file dialogs' folders: the rest of #446](file-dialog-folders-followup.md). Configure Streams still keeps its
+  folders the old way (a calibration folder saved on its own, every other dialog sharing one folder that is never
+  saved), and the main window's seven dialogs disagree on whether a folder is remembered when the choice is made or
+  only once what follows succeeds.
+- [One rule for "the same stream" on the plot](same-stream-identity.md). After #444, adding a stream, a rename
+  reaching its siblings and Customize View's grouping still decide "the same stream" three ways; and an antenna
+  stream's own name is spelled a third way since #442.
 
 Add an entry here when something is scoped and not yet started, and give it its own file
 once it needs more than a paragraph. An empty list is the normal resting state, not a

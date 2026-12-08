@@ -10,6 +10,28 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **The code-cleanup sweep after v3.7.2, and the documents it found stale.** The whole tree and everything since v3.7.0
+  (#447's reflow aside) were read for dead code, duplication, convention drift and stale text, before 3.8's work is chosen.
+  No dead code: every header is included, every constant and ABI export used, and the few members only tests reach are named
+  in the sweep's report, not removed. Three behavior findings went into `docs/future_plans/` as scoped work with the user's
+  choices marked, not into code: Configure Streams' folders and the main window's dialogs disagreeing on when a folder is
+  remembered (`file-dialog-folders-followup.md`), and "the same stream" and an antenna stream's own name each decided
+  more than one way (`same-stream-identity.md`). Fixed here, all of it text:
+  - `docs/guide.md` US6.0 still said the export folder is not remembered between sessions and named a test #446 renamed;
+    it now says what `FolderFor` does and names `ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext`.
+  - #446's seven folders were in no user story: US1.1 has a criterion for them, naming `PreferencesTests`' two cases. The
+    Preferences paragraph says which of Configure Streams' folders lasts between sessions.
+  - The `RepoFilesTests` entry of the test catalog names the MSI's checks, the local CI's order, the documentation's links and
+    the one script that types the target framework, which it had not.
+  - The manual's "Settings between sessions" said "Save as Template" where the menu, its dialog and the rest of the manual
+    say "Save Template", and left out Extract Calibration's folder (`Preferences.LastCalibrationFolder`). Prose only: no
+    figure shows it, so the figures stay as rendered.
+  - `StreamWindowsTests.TheRecordingsSettingsShareOneRowCentredOnOneLine` is `...CenteredOnOneLine`, American English.
+  **Checked:** no behavior changed, so there is no mutant to run; no kept mutant names the renamed test or the text moved.
+  No baseline moves (the renamed test is the same test).
+
 ### v3.7.2 — Each file dialog keeps its own folder
 
 A patch release: each of the application's file dialogs now opens where it was last used, between sessions too (#446),

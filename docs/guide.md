@@ -58,6 +58,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] Files are matched to the template by PCM channel ID; a file whose channel-ID set differs is skipped and the user is told which channels are missing/extra.
 - [x] All processed files are retained in memory; the user can optionally also export a CSV + Frame Sync Lock and Missed Frames images per file to a chosen folder, auto-named from each source file (up to its first dot; a file whose name another file of the batch already has is named apart, "2024 (2)", so no file's export overwrites another's).
 - [x] Progress is shown while the batch runs, and a summary reports how many files were processed vs. skipped.
+- [x] Each of the main window's file dialogs starts where it was last used, in this session and the next, and using one never moves where another starts: Open, Import from CSV, Export, Save Template, and Process Multiple Files' template, recordings and output folder each keep their own. A dialog not used yet starts where the one it follows was (the batch's recordings where its template was, its output folder where its recordings were; Export as US6.0 says), else in the one folder the dialogs shared before (`PreferencesTests.EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother`, `PreferencesTests.EachDialogsFolderIsReadAndSetByItsOwnName`).
 - [x] A saved template round-trips the same per-stream settings the Configure Streams dialog captures (frame-sync, SNR, calibration references), and — optionally — per-series names/colors.
   - **Scope:** Matching is **exact channel-ID set** (a file must have the same PCM channel IDs as the template, no more/fewer). This story is orthogonal to US2.2 (apply-to-all *within* one file). Templates carry **no file paths** — settings only, applied to whatever files the user picks. The only batch entry point is **File > Process Multiple Files…** (the template batch; there is no direct multi-file open, and no Add/Remove Source); templates are the sole way to configure a batch.
   - **Config application:** each file's run feeds the template's `StreamConfig`s through unchanged (`TemplateBatch.ToRunRequest`); the reader dispatches each stream by `pcmChannelId`, which is safe precisely because of the exact-set match. **Non-linear calibration:** a template stores only the calibration *input references* (not the extracted profile), so **all batch files process with the linear slope/offset fallback**. Non-linear step calibration is available for single-file processing only; re-extraction on template apply is a possible future add.
@@ -320,7 +321,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] The user specifies the image filename and location via the export dialog.
 - [x] The movable legends are rendered into the exported image at their on-plot positions.
 - [x] A single export dialog lets the user select any combination of image, data, and log exports and run them in one action.
-- [x] The export dialog proposes the folder Export last wrote a file to in this session (the first file an export writes names it); until an export has written one, the folder of the last recording opened, CSV imported or template used; and failing that, the application's own folder. The export folder is not remembered between sessions, so a new session starts again from the folder last opened (`ExportImportTests.ExportProposesTheFolderItLastWroteToForTheRestOfTheSession`).
+- [x] The export dialog proposes the folder Export last wrote a file to (the first file an export writes names it), in this session and the next; until an export has written one, the folder of the last recording opened, else of the last CSV imported, else the one folder the file dialogs shared before each kept its own (v3.7.1 and earlier); and failing that, the application's own folder (`ExportImportTests.ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext`).
 
 ### US6.1: Export the plotted data to a CSV file — Complete
 
@@ -655,13 +656,14 @@ profile, so a batch processes with the linear calibration.
 - **Preferences** (`Models/Settings`: `Preferences`, `PreferencesStore`): `preferences.json` in
   `%APPDATA%\tmDataQualityAnalyzer` (beside the exe for a portable copy), the defaults on a first run. v3.0.x imported
   v2.x's INI file there on its first run; the import went in v3.1.0, and an INI file left there is not read. **Each file
-  dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save as Template, and
+  dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save Template, and
   Process Multiple Files' template, recordings and output folder), so that using one never moves where another starts; Open
   hands its folder to the platform's dialog, whose own memory any dialog of the application moves.
   `MainWindowViewModel.FolderFor` reads one: where it was last used; else, not used yet, where the dialog it follows was
   (Export after Open, then Import CSV; the batch's recordings after its template, its output after its recordings); else
   `LastFolder`, the one folder they all shared before, no longer written. Configure Streams' Load, Save and Extract
-  Calibration keep their own folders as before.
+  Calibration keep their own folders as before: the calibration recording's between sessions (`LastCalibrationFolder`),
+  the others for one Configure Streams dialog.
 - **Help** (`Models/Help/HelpManual`, `Platform/WindowHelpActions`): the manual compiled in (`assets/usermanual.html`),
   or the full one beside the exe; About in a box over the main window.
 
@@ -1275,7 +1277,12 @@ scripts, the installer script and the workflow ASCII-only, every .NET project's 
 platform folder, both .NET test hosts merging the shared UTF-8 manifest, the workflow's time limit and read-only token,
 every kept mutant in `eng/mutants` still naming text that is in its file exactly once (skipped while `eng\mutate.ps1` has a mutant applied, `TMDQ_MUTATING`), every native case named
 "Suite: what it holds, in words", every `-tc=` filter of a native mutant list still matching a case, and the installer script's files and the package
-script's root still resolving from where they are); the recordings' channels (`FileTests`); runs of
+script's root still resolving from where they are; the MSI's own checks: per-user or per-machine with every registry
+write following the install, `.ch10` offered and never another application's default taken, the Finish page's Launch
+starting the exe from the install folder with its check box alone, and the wizard's pictures ours at the sizes it draws;
+the local CI running the workflow's steps in its order, no file but the project's own named `CLAUDE.md` where Claude
+Code would load it, the documentation's links resolving with its fences and headings in order, and no script but
+`eng\common.ps1` typing the target framework or the import allow-list); the recordings' channels (`FileTests`); runs of
 the committed recordings against numbers v2.14.2 produced, every setting reaching the job, failures, observers, cancel
 and lifetimes (`RunTests`); calibration against the core's extractor (`CalibrationTests`, an extraction disposed from its own callback included); the file formats byte for
 byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
