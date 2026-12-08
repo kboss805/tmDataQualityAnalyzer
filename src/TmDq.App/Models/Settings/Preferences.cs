@@ -135,11 +135,18 @@ public static class RecentFiles
     public static IReadOnlyList<string> Prune(IEnumerable<string> files, Func<string, bool> exists) =>
         files.Where(f => f.Length > 0 && exists(f)).Take(Limit).ToList();
 
+    /// <summary>The suffixes a Chapter 10 recording is written with: <c>.ch10</c>, and <c>.c10</c>, which some
+    /// recorders write. Every file dialog that offers recordings, and Recent Files and drag and drop, take
+    /// both.</summary>
+    public static IReadOnlyList<string> RecordingSuffixes { get; } = new[] { ".ch10", ".c10" };
+
+    /// <summary>A Chapter 10 recording, by its suffix in any case.</summary>
+    public static bool IsRecording(string path) =>
+        RecordingSuffixes.Any(s => path.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A recording or an exported CSV, by its suffix in any case: what Recent Files and drag and drop
     /// open.</summary>
-    public static bool IsSupported(string path) =>
-        path.EndsWith(".ch10", StringComparison.OrdinalIgnoreCase) ||
-        path.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
+    public static bool IsSupported(string path) => IsRecording(path) || IsCsv(path);
 
     /// <summary>A CSV (an export or an antenna's log), which is imported; anything else is opened as a
     /// recording.</summary>

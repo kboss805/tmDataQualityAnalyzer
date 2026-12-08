@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using TmDq.App.Models.Processing;
+using TmDq.App.ViewModels;
 using TmDq.App.ViewModels.Plot;
 using TmDq.Core;
 using TmDq.Core.Tests;
@@ -341,6 +342,82 @@ public sealed class RemoveFileTests : IDisposable
 
         Assert.Equal("my own title", plot.Title);
         Assert.Equal("imported", Assert.Single(plot.SourceList()).Label);
+    }
+
+    [Fact]
+    public async Task ATimeThatIsNotANumberInWhatIsLeftStillMovesZeroUpToTheFirstSampleLeft()
+    {
+        // Removing the recording that started first moves elapsed zero up to the earliest sample left. An imported
+        // CSV can hold a time that is not a number (its seconds read "nan"). The earliest time of a series whose
+        // times are not in order (B) was its Min(), which one NaN makes NaN; and a series whose first sample is on
+        // that row (C) counts as in order, which does not look at the first time, so its first time was the NaN.
+        // Either way zero stayed where the removed one started.
+        string early = TempFiles.WriteText("remove-early", ".csv",
+            "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n" +
+            "001:10:00:00.000,90.000000\r\n" +
+            "001:10:00:01.000,91.000000\r\n");
+        string late = TempFiles.WriteText("remove-late", ".csv",
+            "Time (DOY:HH:MM:SS.mmm),B Lock (%),C Lock (%)\r\n" +
+            "001:10:00:05.000,80.000000,\r\n" +
+            "001:10:00:nan,81.000000,70.000000\r\n" +
+            "001:10:00:07.000,82.000000,71.000000\r\n");
+        try
+        {
+            var vm = new MainWindowViewModel();
+            await vm.ImportCsvAsync(early);
+            await vm.ImportCsvAsync(late);
+            PlotSeries b = vm.Plot.Series.Single(s => s.Name == "B");
+            PlotSeries c = vm.Plot.Series.Single(s => s.Name == "C");
+            Assert.Equal(5.0, b.X[0], 6);
+            Assert.True(double.IsNaN(b.X[1]));   // the row is kept, with a time that is not a number
+            Assert.False(b.SortedX);
+            Assert.True(double.IsNaN(c.X[0]));
+            Assert.True(c.SortedX);
+
+            Assert.True(vm.Plot.RemoveSource(vm.Plot.Series.Single(s => s.Name == "A").SourceId));
+
+            Assert.Equal(0.0, b.X[0], 9);
+            Assert.Equal(2.0, b.X[^1], 9);
+            Assert.Equal(2.0, c.X[^1], 9);
+            Assert.Equal("001:10:00:05", vm.Plot.FormatTime(0.0));
+        }
+        finally
+        {
+            TempFiles.Delete(early);
+            TempFiles.Delete(late);
+        }
+    }
+
+    [Fact]
+    public async Task WhatIsLeftWithNoTimeThatIsANumberLeavesZeroWhereItWas()
+    {
+        // The only series left has its one sample on a row whose time is not a number: there is no earliest time to
+        // move zero to, so it stays (an earliest of double.MaxValue moved the clock to the end of time).
+        string early = TempFiles.WriteText("remove-early-only", ".csv",
+            "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n" +
+            "001:10:00:00.000,90.000000\r\n" +
+            "001:10:00:01.000,91.000000\r\n");
+        string late = TempFiles.WriteText("remove-late-nan", ".csv",
+            "Time (DOY:HH:MM:SS.mmm),D Lock (%)\r\n" +
+            "001:10:00:05.000,\r\n" +
+            "001:10:00:nan,50.000000\r\n");
+        try
+        {
+            var vm = new MainWindowViewModel();
+            await vm.ImportCsvAsync(early);
+            await vm.ImportCsvAsync(late);
+            PlotSeries d = vm.Plot.Series.Single(s => s.Name == "D");
+            Assert.True(double.IsNaN(Assert.Single(d.X)));
+
+            Assert.True(vm.Plot.RemoveSource(vm.Plot.Series.Single(s => s.Name == "A").SourceId));
+
+            Assert.Equal("001:10:00:00", vm.Plot.FormatTime(0.0));
+        }
+        finally
+        {
+            TempFiles.Delete(early);
+            TempFiles.Delete(late);
+        }
     }
 
     [Fact]
