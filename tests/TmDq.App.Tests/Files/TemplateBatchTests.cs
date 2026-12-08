@@ -772,7 +772,16 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     public async Task SaveAsTemplateCapturesTheRecordingJustProcessed()
     {
         var files = new FakeTemplateFiles { SavePath = Path.Combine(_dir, "mine.json") };
-        var vm = new MainWindowViewModel(new MainWindowServices { TemplateFiles = files, AppRoot = Repo.Root });
+        // The batch's template was used before, somewhere else: Save Template follows it only until it has saved.
+        string batchFolder = Path.Combine(_dir, "batch templates");
+        var store = new PreferencesStore(new Preferences
+        {
+            Folders = new FileDialogFolders { BatchTemplate = batchFolder }
+        });
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            TemplateFiles = files, AppRoot = Repo.Root, Preferences = store
+        });
         Assert.False(vm.SaveTemplateCommand.CanExecute(null));   // nothing processed yet
         await vm.SaveTemplateCommand.ExecuteAsync(null);         // run anyway: it says so
         Assert.Equal((Models.Logging.LogLevel.Warning,
@@ -796,6 +805,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
 
         vm.Plot.RenameSeries(vm.Plot.Series[0].Id, "Renamed");
         await vm.SaveTemplateCommand.ExecuteAsync(null);
+        Assert.Equal(("save", (string?)batchFolder), files.Asked[^1]);   // not saved yet: where the batch's was
         Assert.Equal("Template saved: mine.json", vm.Log.Entries[^1].Text);
         Assert.Equal(("Saved template mine.json.", Models.Logging.LogLevel.Success), (vm.Status, vm.StatusLevel));
         Assert.Equal(_dir, vm.FolderFor(FileDialog.SaveTemplate));
@@ -810,7 +820,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         files.SavePath = null;
         await vm.SaveTemplateCommand.ExecuteAsync(null);
         Assert.False(File.Exists(Path.Combine(_dir, "mine.json")));
-        Assert.Equal(("save", (string?)_dir), files.Asked[^1]);   // asked where the last template was saved
+        // asked where the last template was saved, which is its own now: not where the batch's template was
+        Assert.Equal(("save", (string?)_dir), files.Asked[^1]);
+        Assert.Equal(batchFolder, vm.FolderFor(FileDialog.BatchTemplate));
         string nowhere = Path.Combine(_dir, "missing", "t.json");
         Assert.False(vm.SaveTemplate(vm.Sources[0], nowhere));
         Assert.Equal((Models.Logging.LogLevel.Error, "Could not write template file: " + nowhere),

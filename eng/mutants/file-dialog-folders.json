@@ -135,9 +135,9 @@
       "id": "FD16",
       "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
       "old": "        _ => _store.Current.LastFolder,",
-      "new": "        _ => null,",
+      "new": "        _ => _store.Current.LastCalibrationFolder,",
       "expect": "caught",
-      "note": "a dialog not used yet loses the one folder the dialogs shared before: everybody loses their place"
+      "note": "a dialog not used yet loses the one folder the dialogs shared before (it is given Extract Calibration's old one, null for most; a plain null makes the method static, which CA1822 refuses): everybody loses their place"
     },
     {
       "id": "FD17",
@@ -207,9 +207,9 @@
       "id": "FD25",
       "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
       "old": "? _store.Current.LastCalibrationFolder : null",
-      "new": "? null : null",
+      "new": "? _store.Current.LastFolder : null",
       "expect": "caught",
-      "note": "the calibration folder kept before it was one of the dialogs' is lost: everybody's Browse starts over"
+      "note": "the calibration folder kept before it was one of the dialogs' is lost (the shared folder read in its place: a plain null makes the method static, which CA1822 refuses): everybody's Browse starts over"
     },
     {
       "id": "FD26",

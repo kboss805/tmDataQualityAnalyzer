@@ -59,8 +59,16 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   or the new lines) and extended with FD22-FD42 (each fallback, the old folders, remember-on-success for every dialog that
   changed, the four new slots, the folders handed down, the relative output folder), now also running
   `CalibrationDialogTests`; `stream-setup-load-save.json` L1, L5, L6, S1, S3, S4 re-anchored and L7, L8, S6 added;
-  `apply-template-busy.json` B2 and B4 re-anchored. Verdicts not yet run: written where nothing can build; to run on
-  Windows with `eng\mutants_affected.ps1 -Run`. New test `ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`;
+  `apply-template-busy.json` B2 and B4 re-anchored. Run on Windows with the next entry's lists
+  (`eng\mutants_affected.ps1 -Base main -Run`, the 21 lists the PR reaches, 475 mutants, in two parts in two worktrees):
+  469 CAUGHT on the first run, and C1 (`app-dialog-scaffolding.json`), B3 (`calibration-observer.json`) and E3
+  (`app-error-paths.json`) as their `expect` says (SURVIVED, SURVIVED, COMPILE). Three needed work, all in
+  `file-dialog-folders.json`. FD14 (Save Template asking in the batch template's folder) SURVIVED: with the two now
+  following each other no test told them apart, so `SaveAsTemplateCapturesTheRecordingJustProcessed` starts with the
+  batch's template used somewhere else and holds that Save Template follows it only until it has saved. FD16 and FD25
+  did not COMPILE: each put a plain `null` where the method read the preferences, which makes it static (CA1822), so
+  each now reads another of the old folders in its place. All three CAUGHT on a rerun; no test was added, so the
+  baseline does not move. New test `ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`;
   `TheLastCalibrationFolderIsKeptBetweenSessions` is `ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`, and
   three Load, Save and Browse tests are renamed for what they now hold: **the app baseline moves to 957 passed** (Total 991,
   34 not run).
@@ -90,8 +98,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `series-colors.json` A9 and A10 re-anchored and A21 added (the label dropped from Auto Color's key);
   `phased-array-import.json` I6, R17, R19, R32-R34, R37 and R38 re-anchored onto `GroupOwnName` and `GroupName`, R40 added
   (an antenna stream's own name made up from its place), R16 removed with the fallback it mutated, and R20 removed: an
-  antenna stream given back its log's name no longer depends on the branch it flipped, and R38 holds that now. Verdicts not
-  yet run: written where nothing can build; to run on Windows with `eng\mutants_affected.ps1 -Run`. New tests
+  antenna stream given back its log's name no longer depends on the branch it flipped, and R38 holds that now. Run on
+  Windows with the entry above's (475 mutants in all): every mutant of these three lists CAUGHT on the first run, 75
+  in `plot-sources.json`, 37 in `series-colors.json` and 44 in `phased-array-import.json`. New tests
   `CustomizeViewStateTests.AChannelRunTwiceUnderTwoLabelsIsTwoRowsEachRenamedAndSwitchedOnItsOwn`,
   `AutoColorTests.AChannelRunTwiceUnderTwoLabelsIsTwoUnits` and
   `PhasedArrayImportTests.AStreamTheLogsHeaderNamesIsShownByThatNameAndClearedBackToIt`: **the app baseline moves to 960

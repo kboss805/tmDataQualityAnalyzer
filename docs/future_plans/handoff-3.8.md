@@ -10,7 +10,8 @@ Written for a Claude Code session on the Windows machine, which can build and ru
 - **Everything built so far is in one open PR,**
   [#450](https://github.com/kboss805/tmDataQualityAnalyzer/pull/450), on branch `claude/practical-clarke-7haczk`
   (`7e3c66d`). CI is green there.
-- **The PR's mutation verdicts have never been run.** That's the next step, then merge.
+- **The PR's mutation verdicts are run and recorded** (2026-12-07, on the Windows machine: 475 mutants, three fixed;
+  the changelog's two entries have the counts). Section 1's "Next" is done; what is left of it is the merge.
 - **The sweep also listed tidy-ups the user has not chosen yet.** This file is their only record: section 3.
 - **The release itself (cut-release) has not started.** The version is still 3.7.2 and the changelog has an Unreleased
   section.
