@@ -42,7 +42,7 @@ public static class StreamFiles
     public static string SaveFrameSync(StreamSetup s, string path)
     {
         string target = WithTomlExtension(path);
-        FrameSyncFile.Write(target, s.SyncPattern.Trim().ToUpperInvariant(), s.SyncMask.Trim().ToUpperInvariant(),
+        FrameSyncFile.Write(target, StreamRules.HexForCore(s.SyncPattern), StreamRules.HexForCore(s.SyncMask),
                             s.BitsInMinorFrame, s.Inverted, s.Randomized);
         return target;
     }
