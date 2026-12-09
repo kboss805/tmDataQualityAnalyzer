@@ -55,7 +55,7 @@ internal static class Env
     /// <summary>A committed recording under tests/data/test files.</summary>
     public static string Recording(string name) => RepoPaths.Recording(name);
 
-    public static string Prn => Recording("prn_testfile, sample.ch10");
-    public static string StepCal => Recording("step_cal, example.ch10");
-    public static string Trc => Recording("agc_rnrz-l_trc_testfile.ch10");
+    public static string Prn => RepoPaths.Prn;
+    public static string StepCal => RepoPaths.StepCal;
+    public static string Trc => RepoPaths.Trc;
 }

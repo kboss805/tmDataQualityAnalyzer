@@ -104,7 +104,7 @@ public sealed class AccessibleNamesTests
     [AvaloniaFact]
     public void TheRowsAndTheSetupDialogsOfARecordingAreNamed()
     {
-        string prn = Repo.Recording("prn_testfile, sample.ch10");
+        string prn = Repo.Prn;
         var configure = new ConfigureStreamsViewModel(prn, StreamsRun.Open(prn), new FakeStreamDialogs(), null,
                                                       Repo.Root);
         Assert.NotEmpty(configure.Rows);
@@ -144,7 +144,7 @@ public sealed class AccessibleNamesTests
 
         // The stream setup dialog of a frame sync stream, and of a receiver one (which shows the receiver half too).
         Ch10File file = StreamsRun.Open(prn);
-        Ch10File step = StreamsRun.Open(Repo.Recording("step_cal, example.ch10"));
+        Ch10File step = StreamsRun.Open(Repo.StepCal);
         StreamSetup lockRow = StreamRules.ForEditing(
             StreamDefaults.NewStream(file.PcmChannels[0]) with { Process = true }, Repo.Root);
         problems.AddRange(ProblemsOfShown("StreamSetupWindow, lock", new StreamSetupWindow

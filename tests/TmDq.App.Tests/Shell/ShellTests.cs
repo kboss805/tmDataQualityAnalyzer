@@ -50,7 +50,6 @@ public sealed class ShellTests : IDisposable
 
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
 
     private static (MainWindow Window, MainWindowViewModel Vm) Show(MainWindowViewModel? vm = null)
     {
@@ -466,54 +465,45 @@ public sealed class ShellTests : IDisposable
     [InlineData(true)]
     public void TheDividerIsAHairlineWithAWiderGrabAreaAndTakesTheAccentUnderThePointer(bool dark)
     {
-        var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
-        try
-        {
-            (MainWindow window, _) = Show();
-            GridSplitter splitter = window.Splitter;
-            Border line = splitter.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Line");
-            Color hairline = BrushColor(window, "DividerStrokeColorDefaultBrush"),
-                  accent = BrushColor(window, "AccentFillColorDefaultBrush");
-            Rect log = Frames.InWindow(window.FindControl<Border>("LogPanel")!, window);
-            double lineX = log.Right + MainWindow.SplitterWidth / 2;
+        using var themeScope = ThemeScope.Apply(dark);
+        (MainWindow window, _) = Show();
+        GridSplitter splitter = window.Splitter;
+        Border line = splitter.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Line");
+        Color hairline = BrushColor(window, "DividerStrokeColorDefaultBrush"),
+              accent = BrushColor(window, "AccentFillColorDefaultBrush");
+        Rect log = Frames.InWindow(window.FindControl<Border>("LogPanel")!, window);
+        double lineX = log.Right + MainWindow.SplitterWidth / 2;
 
-            // As VS Code draws a sash: a one-pixel hairline in the divider's column, drawn, and a grab area that
-            // reaches a few pixels into the log and the chart on each side of it.
-            Rect grab = Frames.InWindow(splitter, window);
-            Assert.Equal(MainWindow.SplitterWidth + 2 * MainWindow.SplitterReach, grab.Width);
-            Assert.Equal(lineX, grab.Center.X, 0.01);
-            Assert.Equal(new Size(1, grab.Height), line.Bounds.Size);
-            Assert.Equal(hairline, ((ISolidColorBrush)line.Background!).Color);
-            using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
-                Assert.Equal(hairline, DrawnAt(fb, log.Right, grab.Center.Y));
+        // As VS Code draws a sash: a one-pixel hairline in the divider's column, drawn, and a grab area that
+        // reaches a few pixels into the log and the chart on each side of it.
+        Rect grab = Frames.InWindow(splitter, window);
+        Assert.Equal(MainWindow.SplitterWidth + 2 * MainWindow.SplitterReach, grab.Width);
+        Assert.Equal(lineX, grab.Center.X, 0.01);
+        Assert.Equal(new Size(1, grab.Height), line.Bounds.Size);
+        Assert.Equal(hairline, ((ISolidColorBrush)line.Background!).Color);
+        using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
+            Assert.Equal(hairline, DrawnAt(fb, log.Right, grab.Center.Y));
 
-            // The grab area answers the pointer across its whole width and not beyond it.
-            double y = grab.Center.Y + 100;
-            window.MouseMove(new Point(grab.Left + 0.5, y), RawInputModifiers.None);
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(splitter.IsPointerOver);
-            window.MouseMove(new Point(grab.Left - 2, y), RawInputModifiers.None);
-            Dispatcher.UIThread.RunJobs();
-            Assert.False(splitter.IsPointerOver);
-            Assert.Equal(hairline, ((ISolidColorBrush)line.Background!).Color);
+        // The grab area answers the pointer across its whole width and not beyond it.
+        double y = grab.Center.Y + 100;
+        window.MouseMove(new Point(grab.Left + 0.5, y), RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(splitter.IsPointerOver);
+        window.MouseMove(new Point(grab.Left - 2, y), RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(splitter.IsPointerOver);
+        Assert.Equal(hairline, ((ISolidColorBrush)line.Background!).Color);
 
-            // Under the pointer the line thickens and takes the accent, and is drawn so; away from it, both go back.
-            window.MouseMove(new Point(lineX, y), RawInputModifiers.None);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal((3.0, accent), (line.Bounds.Width, ((ISolidColorBrush)line.Background!).Color));
-            using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
-                Assert.Equal(accent, DrawnAt(fb, lineX, grab.Center.Y));
-            window.MouseMove(new Point(lineX + 200, y), RawInputModifiers.None);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal((1.0, hairline), (line.Bounds.Width, ((ISolidColorBrush)line.Background!).Color));
-            window.Close();
-        }
-        finally
-        {
-            app.RequestedThemeVariant = before;
-        }
+        // Under the pointer the line thickens and takes the accent, and is drawn so; away from it, both go back.
+        window.MouseMove(new Point(lineX, y), RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((3.0, accent), (line.Bounds.Width, ((ISolidColorBrush)line.Background!).Color));
+        using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
+            Assert.Equal(accent, DrawnAt(fb, lineX, grab.Center.Y));
+        window.MouseMove(new Point(lineX + 200, y), RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((1.0, hairline), (line.Bounds.Width, ((ISolidColorBrush)line.Background!).Color));
+        window.Close();
     }
 
     [AvaloniaTheory]
@@ -521,62 +511,53 @@ public sealed class ShellTests : IDisposable
     [InlineData(true)]
     public void TheLogIsTheChromeTheChartTheContentFlushBesideOneAnotherAndDividedByHairlines(bool dark)
     {
-        var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
-        try
+        using var themeScope = ThemeScope.Apply(dark);
+        (MainWindow window, MainWindowViewModel vm) = Show();
+        Color chrome = BrushColor(window, "SolidBackgroundFillColorBaseBrush"),
+              content = BrushColor(window, "LayerFillColorDefaultBrush"),
+              hairline = BrushColor(window, "DividerStrokeColorDefaultBrush");
+        Assert.Equal(chrome, ((ISolidColorBrush)window.Background!).Color);
+        Border logPanel = window.FindControl<Border>("LogPanel")!;
+        Assert.Equal(chrome, ((ISolidColorBrush)logPanel.Background!).Color);
+        Assert.Equal(content, ((ISolidColorBrush)window.PlotPanel.Background!).Color);
+        // VS Code's way, in both themes: the content a shade lighter than the chrome around it.
+        Assert.True(content.R > chrome.R && content.G > chrome.G && content.B > chrome.B,
+                    $"{content} is not lighter than {chrome}");
+
+        // Flush: the title bar, its hairline, then the log, the divider's column and the chart side by side,
+        // filling the window down to the status bar with no gap and no border of their own.
+        Rect title = Frames.InWindow(window.TitleBar, window), rule = Frames.InWindow(window.TitleBarLine, window),
+             log = Frames.InWindow(logPanel, window), plot = Frames.InWindow(window.PlotPanel, window),
+             body = Frames.InWindow(window.Body, window);
+        Assert.Equal(1, rule.Height);
+        Assert.Equal((title.Bottom, rule.Bottom), (rule.Top, body.Top));
+        Assert.Equal((body.Left, body.Top, body.Bottom), (log.Left, log.Top, log.Bottom));
+        Assert.Equal((body.Right, body.Top, body.Bottom), (plot.Right, plot.Top, plot.Bottom));
+        Assert.Equal(plot.Left, log.Right + MainWindow.SplitterWidth);
+        Assert.Equal(Frames.InWindow(window.StatusBar, window).Top, body.Bottom);
+        Assert.Equal(window.ClientSize.Height, Frames.InWindow(window.StatusBar, window).Bottom);
+        Assert.Equal(new Thickness(0), logPanel.BorderThickness);
+        Assert.Equal(new Thickness(0), window.PlotPanel.BorderThickness);
+
+        // Drawn: the chrome under the title bar's buttons and in the log, the hairline under the title bar and
+        // between the log and the chart, the content in the chart's corner.
+        using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
         {
-            (MainWindow window, MainWindowViewModel vm) = Show();
-            Color chrome = BrushColor(window, "SolidBackgroundFillColorBaseBrush"),
-                  content = BrushColor(window, "LayerFillColorDefaultBrush"),
-                  hairline = BrushColor(window, "DividerStrokeColorDefaultBrush");
-            Assert.Equal(chrome, ((ISolidColorBrush)window.Background!).Color);
-            Border logPanel = window.FindControl<Border>("LogPanel")!;
-            Assert.Equal(chrome, ((ISolidColorBrush)logPanel.Background!).Color);
-            Assert.Equal(content, ((ISolidColorBrush)window.PlotPanel.Background!).Color);
-            // VS Code's way, in both themes: the content a shade lighter than the chrome around it.
-            Assert.True(content.R > chrome.R && content.G > chrome.G && content.B > chrome.B,
-                        $"{content} is not lighter than {chrome}");
-
-            // Flush: the title bar, its hairline, then the log, the divider's column and the chart side by side,
-            // filling the window down to the status bar with no gap and no border of their own.
-            Rect title = Frames.InWindow(window.TitleBar, window), rule = Frames.InWindow(window.TitleBarLine, window),
-                 log = Frames.InWindow(logPanel, window), plot = Frames.InWindow(window.PlotPanel, window),
-                 body = Frames.InWindow(window.Body, window);
-            Assert.Equal(1, rule.Height);
-            Assert.Equal((title.Bottom, rule.Bottom), (rule.Top, body.Top));
-            Assert.Equal((body.Left, body.Top, body.Bottom), (log.Left, log.Top, log.Bottom));
-            Assert.Equal((body.Right, body.Top, body.Bottom), (plot.Right, plot.Top, plot.Bottom));
-            Assert.Equal(plot.Left, log.Right + MainWindow.SplitterWidth);
-            Assert.Equal(Frames.InWindow(window.StatusBar, window).Top, body.Bottom);
-            Assert.Equal(window.ClientSize.Height, Frames.InWindow(window.StatusBar, window).Bottom);
-            Assert.Equal(new Thickness(0), logPanel.BorderThickness);
-            Assert.Equal(new Thickness(0), window.PlotPanel.BorderThickness);
-
-            // Drawn: the chrome under the title bar's buttons and in the log, the hairline under the title bar and
-            // between the log and the chart, the content in the chart's corner.
-            using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
-            {
-                Assert.Equal(chrome, DrawnAt(fb, window.Caption.Bounds.Center.X, window.Caption.Bounds.Center.Y));
-                Assert.Equal(hairline, DrawnAt(fb, rule.Center.X, rule.Top));
-                Assert.Equal(chrome, DrawnAt(fb, log.Center.X, log.Bottom - 8));
-                Assert.Equal(hairline, DrawnAt(fb, log.Right, log.Center.Y));
-                Assert.Equal(content, DrawnAt(fb, plot.Left + 6, plot.Top + 6));
-                Assert.Equal(content, DrawnAt(fb, plot.Right - 30, plot.Bottom - 30));
-            }
-
-            // With the log hidden the chart fills the window to its left edge.
-            vm.SidebarVisible = false;
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal((body.Left, body.Right),
-                         (Frames.InWindow(window.PlotPanel, window).Left,
-                          Frames.InWindow(window.PlotPanel, window).Right));
-            window.Close();
+            Assert.Equal(chrome, DrawnAt(fb, window.Caption.Bounds.Center.X, window.Caption.Bounds.Center.Y));
+            Assert.Equal(hairline, DrawnAt(fb, rule.Center.X, rule.Top));
+            Assert.Equal(chrome, DrawnAt(fb, log.Center.X, log.Bottom - 8));
+            Assert.Equal(hairline, DrawnAt(fb, log.Right, log.Center.Y));
+            Assert.Equal(content, DrawnAt(fb, plot.Left + 6, plot.Top + 6));
+            Assert.Equal(content, DrawnAt(fb, plot.Right - 30, plot.Bottom - 30));
         }
-        finally
-        {
-            app.RequestedThemeVariant = before;
-        }
+
+        // With the log hidden the chart fills the window to its left edge.
+        vm.SidebarVisible = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((body.Left, body.Right),
+                     (Frames.InWindow(window.PlotPanel, window).Left,
+                      Frames.InWindow(window.PlotPanel, window).Right));
+        window.Close();
     }
 
     [AvaloniaTheory]
@@ -584,64 +565,55 @@ public sealed class ShellTests : IDisposable
     [InlineData(true)]
     public void TheControlsFluentDrawsTakeVsCodesInputsButtonsAccentAndText(bool dark)
     {
-        var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
-        try
+        using var themeScope = ThemeScope.Apply(dark);
+        var input = new TextBox { Width = 160 };
+        var secondary = new Button { Content = "Cancel", Width = 80 };
+        var primary = new Button { Content = "OK", Width = 80, Classes = { "accent" } };
+        var box = new CheckBox { Content = "Option" };
+        var window = new Window
         {
-            var input = new TextBox { Width = 160 };
-            var secondary = new Button { Content = "Cancel", Width = 80 };
-            var primary = new Button { Content = "OK", Width = 80, Classes = { "accent" } };
-            var box = new CheckBox { Content = "Option" };
-            var window = new Window
+            Width = 300, Height = 260,
+            Content = new StackPanel
             {
-                Width = 300, Height = 260,
-                Content = new StackPanel
-                {
-                    Margin = new Thickness(20), Spacing = 10, Children = { input, secondary, primary, box }
-                },
-            };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+                Margin = new Thickness(20), Spacing = 10, Children = { input, secondary, primary, box }
+            },
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
 
-            // Drawn, not only looked up: a pixel inside each control's padding, clear of its text and its border.
-            using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
-            {
-                Color Inside(Control c) =>
-                    DrawnAt(fb, Frames.InWindow(c, window).Left + 6, Frames.InWindow(c, window).Top + 4);
-                // VS Code's inputs
-                Assert.Equal(Color.Parse(dark ? "#313131" : "#FFFFFF"), Inside(input));
-                // its secondary button: ghost, or gray
-                Assert.Equal(Color.Parse(dark ? "#1F1F1F" : "#E5E5E5"), Inside(secondary));
-                // its accent
-                Assert.Equal(Color.Parse(dark ? "#0078D4" : "#005FB8"), Inside(primary));
-                Color empty = DrawnAt(fb, Frames.InWindow(box, window).Left + 10,
-                                      Frames.InWindow(box, window).Top + 11);
-                // its checkbox
-                Assert.Equal(Color.Parse(dark ? "#313131" : "#FFFFFF"), empty);
-            }
-
-            // And the text and the accent, and the popups' fills, as Fluent looks them up.
-            string[] keys =
-            {
-                "SystemControlForegroundBaseHighBrush", "CheckBoxCheckBackgroundFillChecked",
-                "TextControlBorderBrushFocused", "ComboBoxBackground", "ComboBoxBorderBrush",
-                "ComboBoxDropDownBackground", "MenuFlyoutPresenterBackground", "ToolTipBackground"
-            };
-            string[] found = keys.Select(k => BrushColor(window, k)).Select(c => $"#{c.R:X2}{c.G:X2}{c.B:X2}")
-                                 .ToArray();
-            Assert.Equal(dark
-                             ? new[] { "#CCCCCC", "#0078D4", "#0078D4", "#313131", "#3C3C3C", "#1F1F1F", "#1F1F1F",
-                                       "#202020" }
-                             : new[] { "#3B3B3B", "#005FB8", "#005FB8", "#FFFFFF", "#CECECE", "#FFFFFF", "#FFFFFF",
-                                       "#F8F8F8" },
-                         found);
-            window.Close();
-        }
-        finally
+        // Drawn, not only looked up: a pixel inside each control's padding, clear of its text and its border.
+        using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
         {
-            app.RequestedThemeVariant = before;
+            Color Inside(Control c) =>
+                DrawnAt(fb, Frames.InWindow(c, window).Left + 6, Frames.InWindow(c, window).Top + 4);
+            // VS Code's inputs
+            Assert.Equal(Color.Parse(dark ? "#313131" : "#FFFFFF"), Inside(input));
+            // its secondary button: ghost, or gray
+            Assert.Equal(Color.Parse(dark ? "#1F1F1F" : "#E5E5E5"), Inside(secondary));
+            // its accent
+            Assert.Equal(Color.Parse(dark ? "#0078D4" : "#005FB8"), Inside(primary));
+            Color empty = DrawnAt(fb, Frames.InWindow(box, window).Left + 10,
+                                  Frames.InWindow(box, window).Top + 11);
+            // its checkbox
+            Assert.Equal(Color.Parse(dark ? "#313131" : "#FFFFFF"), empty);
         }
+
+        // And the text and the accent, and the popups' fills, as Fluent looks them up.
+        string[] keys =
+        {
+            "SystemControlForegroundBaseHighBrush", "CheckBoxCheckBackgroundFillChecked",
+            "TextControlBorderBrushFocused", "ComboBoxBackground", "ComboBoxBorderBrush",
+            "ComboBoxDropDownBackground", "MenuFlyoutPresenterBackground", "ToolTipBackground"
+        };
+        string[] found = keys.Select(k => BrushColor(window, k)).Select(c => $"#{c.R:X2}{c.G:X2}{c.B:X2}")
+                             .ToArray();
+        Assert.Equal(dark
+                         ? new[] { "#CCCCCC", "#0078D4", "#0078D4", "#313131", "#3C3C3C", "#1F1F1F", "#1F1F1F",
+                                   "#202020" }
+                         : new[] { "#3B3B3B", "#005FB8", "#005FB8", "#FFFFFF", "#CECECE", "#FFFFFF", "#FFFFFF",
+                                   "#F8F8F8" },
+                     found);
+        window.Close();
     }
 
     [AvaloniaTheory]
@@ -649,36 +621,27 @@ public sealed class ShellTests : IDisposable
     [InlineData(true)]
     public void EveryDialogIsOnTheContentBackgroundAndTheMainWindowOnTheChrome(bool dark)
     {
-        var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
-        try
+        using var themeScope = ThemeScope.Apply(dark);
+        foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
         {
-            foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            try
             {
-                window.Show();
-                Dispatcher.UIThread.RunJobs();
-                try
-                {
-                    // The dialogs are on the surface the chart is; the main window is the chrome around it.
-                    Color expected = BrushColor(window, kind == typeof(MainWindow)
-                                                   ? "SolidBackgroundFillColorBaseBrush"
-                                                   : "LayerFillColorDefaultBrush");
-                    Assert.True(window.Background is ISolidColorBrush, kind.Name + " has no plain background");
-                    Assert.Equal((kind.Name, expected), (kind.Name, ((ISolidColorBrush)window.Background!).Color));
-                    // Drawn: the window's top-left corner, inside every window's margins.
-                    using ILockedFramebuffer fb = Frames.Capture(window).Lock();
-                    Assert.Equal((kind.Name, expected), (kind.Name, DrawnAt(fb, 1, 1)));
-                }
-                finally
-                {
-                    window.Close();
-                }
+                // The dialogs are on the surface the chart is; the main window is the chrome around it.
+                Color expected = BrushColor(window, kind == typeof(MainWindow)
+                                               ? "SolidBackgroundFillColorBaseBrush"
+                                               : "LayerFillColorDefaultBrush");
+                Assert.True(window.Background is ISolidColorBrush, kind.Name + " has no plain background");
+                Assert.Equal((kind.Name, expected), (kind.Name, ((ISolidColorBrush)window.Background!).Color));
+                // Drawn: the window's top-left corner, inside every window's margins.
+                using ILockedFramebuffer fb = Frames.Capture(window).Lock();
+                Assert.Equal((kind.Name, expected), (kind.Name, DrawnAt(fb, 1, 1)));
             }
-        }
-        finally
-        {
-            app.RequestedThemeVariant = before;
+            finally
+            {
+                window.Close();
+            }
         }
     }
 
@@ -741,15 +704,15 @@ public sealed class ShellTests : IDisposable
 
         // A recording, after a file that is neither: offered as a copy, and opened.
         offered = DragDropEffects.Move;
-        window.DragDrop(at, RawDragEventType.DragEnter, await Files(window, notes, Prn), DragDropEffects.Copy,
+        window.DragDrop(at, RawDragEventType.DragEnter, await Files(window, notes, Repo.Prn), DragDropEffects.Copy,
                         RawInputModifiers.None);
-        window.DragDrop(at, RawDragEventType.DragOver, await Files(window, notes, Prn), DragDropEffects.Copy,
+        window.DragDrop(at, RawDragEventType.DragOver, await Files(window, notes, Repo.Prn), DragDropEffects.Copy,
                         RawInputModifiers.None);
         Assert.Equal(DragDropEffects.Copy, offered);
-        window.DragDrop(at, RawDragEventType.Drop, await Files(window, notes, Prn), DragDropEffects.Copy,
+        window.DragDrop(at, RawDragEventType.Drop, await Files(window, notes, Repo.Prn), DragDropEffects.Copy,
                         RawInputModifiers.None);
         await Until(() => vm.Status.StartsWith("Canceled.", StringComparison.Ordinal), () => vm.Status);
-        Assert.Equal(new[] { Prn }, vm.RecentFiles);
+        Assert.Equal(new[] { Repo.Prn }, vm.RecentFiles);
 
         // An exported CSV is imported.
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
@@ -768,7 +731,7 @@ public sealed class ShellTests : IDisposable
             new MainWindowServices { Configurator = FakeConfigurator.Waiting(answer.Task) }));
         busyWindow.AddHandler(DragDrop.DragOverEvent, (_, e) => offered = e.DragEffects, RoutingStrategies.Bubble,
                               handledEventsToo: true);
-        Task running = busy.LoadAsync(Prn);
+        Task running = busy.LoadAsync(Repo.Prn);
         await Until(() => busy.IsBusy, () => busy.Status);
         offered = DragDropEffects.Move;
         busyWindow.DragDrop(at, RawDragEventType.DragEnter, await Files(busyWindow, csv), DragDropEffects.Copy,
@@ -787,12 +750,12 @@ public sealed class ShellTests : IDisposable
         // Without a view model nothing is offered.
         window.DataContext = null;
         offered = DragDropEffects.Move;
-        window.DragDrop(at, RawDragEventType.DragEnter, await Files(window, Prn), DragDropEffects.Copy,
+        window.DragDrop(at, RawDragEventType.DragEnter, await Files(window, Repo.Prn), DragDropEffects.Copy,
                         RawInputModifiers.None);
-        window.DragDrop(at, RawDragEventType.DragOver, await Files(window, Prn), DragDropEffects.Copy,
+        window.DragDrop(at, RawDragEventType.DragOver, await Files(window, Repo.Prn), DragDropEffects.Copy,
                         RawInputModifiers.None);
         Assert.Equal(DragDropEffects.None, offered);
-        window.DragDrop(at, RawDragEventType.Drop, await Files(window, Prn), DragDropEffects.Copy,
+        window.DragDrop(at, RawDragEventType.Drop, await Files(window, Repo.Prn), DragDropEffects.Copy,
                         RawInputModifiers.None);
         window.Close();
     }
@@ -1066,18 +1029,11 @@ public sealed class ShellTests : IDisposable
     public void TheApplicationsThemeIsEveryWindowsAndRemembered()
     {
         var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        try
-        {
-            app.ApplyTheme(true);
-            Assert.Equal(ThemeVariant.Dark, app.RequestedThemeVariant);
-            app.ApplyTheme(false);
-            Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
-        }
-        finally
-        {
-            app.RequestedThemeVariant = before;
-        }
+        using var themeScope = ThemeScope.Keep();
+        app.ApplyTheme(true);
+        Assert.Equal(ThemeVariant.Dark, app.RequestedThemeVariant);
+        app.ApplyTheme(false);
+        Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
         Assert.Same(ChartPalette.Dark, ChartPalette.For(ThemeVariant.Dark));
         Assert.Same(ChartPalette.Light, ChartPalette.For(ThemeVariant.Light));
         Assert.Same(ChartPalette.Light, ChartPalette.For(null));

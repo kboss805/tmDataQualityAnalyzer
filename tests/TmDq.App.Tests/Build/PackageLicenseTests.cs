@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -74,24 +73,8 @@ public sealed class PackageLicenseTests : IDisposable
         return path;
     }
 
-    private static (int Exit, string Output) Run(string assets)
-    {
-        var start = new ProcessStartInfo("powershell")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (string a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                                     Repo.File(Path.Combine("eng", "check_package_licenses.ps1")),
-                                     "-AssetsFile", assets })
-            start.ArgumentList.Add(a);
-        using Process process = Process.Start(start)!;
-        string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-        Assert.True(process.WaitForExit(60_000), "the license check did not finish");
-        return (process.ExitCode, output);
-    }
+    private static (int Exit, string Output) Run(string assets) =>
+        Scripts.Run("check_package_licenses.ps1", 60_000, "-AssetsFile", assets);
 
     private static void Passes((int Exit, string Output) r, int packages)
     {

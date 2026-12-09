@@ -31,7 +31,7 @@ each suite has its house style and helpers. Build and run with the **build-and-t
   Include="test_<name>.cpp" />`). MSBuild compiles only what the project lists, so a file left out is
   a suite that silently never runs. `NativeProjectTests` (the managed suite) fails until it is listed.
 - **Files the tests read:** `recordingFile("<recording>")`, `repoFile("settings/...")`,
-  `repoFile("tests/fixtures/...")` (`test_support.h`, which also holds `asciiOnly`, `utf16le` and the `step_cal` fixture,
+  `repoFile("tests/fixtures/...")` (`test_support.h`, which also holds `asciiOnly`, `utf16le`, the generated tests' `Rng` and the `step_cal` fixture,
   `loadStepCalFixture()`: add a helper there when a second test file needs it, never a second copy). A missing committed file is a failure, never a
   skip: the recordings are in the repository.
 - **The ABI** is compiled into the test executable (the `test_abi_*.cpp` files call `tmdq_*` as a host would),
@@ -89,8 +89,10 @@ each suite has its house style and helpers. Build and run with the **build-and-t
 - **Classes that load the native core** join `[Collection(NativeCoreCollection.Name)]`, which runs them
   one at a time (one of them points `TMDQ_CORE_DLL` at a missing file for a moment).
 - **A test that only needs a recording that processes** takes `IClassFixture<ShortRecordings>` (the first 8 MB of the PRN sample, cut on a packet, made once for the class), not the whole 77 MB sample: two such classes went from 18 s to 2.3 s.
-- **Files:** `Repo.Recording("<name>")`, `Repo.File("settings/...")` (both through `RepoPaths`, which the library tests
-  use too). A temporary path is `TempFiles.NewPath("<stem>", ".ext")`, never composed inline; a window shown for a test
+- **Files:** `Repo.Prn`, `Repo.StepCal`, `Repo.AntennaLog`, else `Repo.Recording("<name>")`, and
+  `Repo.File("settings/...")` (all through `RepoPaths`, which the library tests use too); a script in eng\ runs
+  through `Scripts.Run`. A test that switches the theme holds `using var themeScope = ThemeScope.Apply(dark);`, which
+  puts the shared app's theme back. A temporary path is `TempFiles.NewPath("<stem>", ".ext")`, never composed inline; a window shown for a test
   is `Frames.Shown`. A test that writes a preferences
   file writes it to a temporary folder, never to `%APPDATA%`.
 

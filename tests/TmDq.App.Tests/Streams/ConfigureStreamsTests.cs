@@ -23,14 +23,14 @@ namespace TmDq.App.Tests;
 [Collection(NativeCoreCollection.Name)]
 public sealed class ConfigureStreamsTests
 {
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
 
     private static string Prn11 => Path.Combine(Repo.Root, "settings", "framesync_patterns", "framesync_PRN11.toml");
 
     public ConfigureStreamsTests() => NativeCore.EnsureLoaded();
 
     private static ConfigureStreamsViewModel Dialog(FakeStreamDialogs? dialogs = null, FakeFilePicker? files = null) =>
-        new(Prn, StreamsRun.Open(Prn), dialogs ?? new FakeStreamDialogs(), files ?? new FakeFilePicker(), Repo.Root);
+        new(Repo.Prn, StreamsRun.Open(Repo.Prn), dialogs ?? new FakeStreamDialogs(), files ?? new FakeFilePicker(),
+            Repo.Root);
 
     [Fact]
     public void EveryPcmChannelIsARowAndNothingIsCheckedYet()
@@ -176,7 +176,7 @@ public sealed class ConfigureStreamsTests
         await vm.Rows[2].ConfigureCommand.ExecuteAsync(null);
         vm.LegacyChapter10 = true;
         RunRequest run = vm.ToRunRequest();
-        Assert.Equal((Prn, 1, false, Repo.Root), (run.FileName, run.TimeChannelId, run.SwapBytes, run.AppRoot));
+        Assert.Equal((Repo.Prn, 1, false, Repo.Root), (run.FileName, run.TimeChannelId, run.SwapBytes, run.AppRoot));
         Assert.Equal(new[] { 15 }, run.Streams.Select(s => s.PcmChannelId));
     }
 
@@ -232,7 +232,7 @@ public sealed class ConfigureStreamsTests
         };
         var vm = new MainWindowViewModel(
             new MainWindowServices { Configurator = new DialogConfigurator(dialogs, files, Repo.Root) });
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
 
         IReadOnlyList<PlotSeries> locks = PlotFixtures.Locks(vm);
         Assert.Equal(new[] { 13, 15 }, locks.Select(s => s.StreamOrder));
@@ -256,12 +256,12 @@ public sealed class ConfigureStreamsTests
             await c.Rows[0].ConfigureCommand.ExecuteAsync(null);
             c.ProcessCommand.Execute(null);
         };
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         PlotSeries? shown = Startup.FirstLockSeries(vm.Plot);
         Assert.NotNull(shown);
 
         dialogs.OnConfigure = c => { c.CancelCommand.Execute(null); return Task.CompletedTask; };
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         Assert.Same(shown, Startup.FirstLockSeries(vm.Plot));
         Assert.Equal(("Canceled. prn_testfile, sample.ch10 was not processed.", LogLevel.Info),
                      (vm.Status, vm.StatusLevel));
@@ -283,7 +283,7 @@ public sealed class ConfigureStreamsTests
         };
         var vm = new MainWindowViewModel(
             new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
-        await vm.LoadAsync(Repo.Recording("step_cal, example.ch10"));
+        await vm.LoadAsync(Repo.StepCal);
         Assert.Empty(PlotFixtures.Locks(vm));
         Assert.Equal("Finished processing step_cal, example.ch10: 1 stream.", vm.Status);
     }
@@ -303,7 +303,7 @@ public sealed class ConfigureStreamsTests
         };
         var vm = new MainWindowViewModel(
             new MainWindowServices { Configurator = new DialogConfigurator(dialogs, null, Repo.Root) });
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         Assert.Equal(new[] { 13 }, PlotFixtures.Locks(vm).Select(s => s.StreamOrder));
         // The bar says how many were not processed and where to look; the log says which, and why.
         Assert.Equal(

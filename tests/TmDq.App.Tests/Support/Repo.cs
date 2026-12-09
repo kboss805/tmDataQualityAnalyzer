@@ -19,6 +19,10 @@ internal static class Repo
     /// <summary>A committed recording under tests/data/test files (a missing one fails, never skips).</summary>
     public static string Recording(string name) => RepoPaths.Recording(name);
 
+    public static string Prn => RepoPaths.Prn;
+    public static string StepCal => RepoPaths.StepCal;
+    public static string AntennaLog => RepoPaths.AntennaLog;
+
     /// <summary>The application's output folder for the configuration these tests were built in:
     /// tests\TmDq.App.Tests\bin\Release\net10.0 becomes src\TmDq.App\bin\Release\net10.0.</summary>
     public static string AppOutput

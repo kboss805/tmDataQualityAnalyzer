@@ -26,7 +26,6 @@ public sealed class PreferencesTests : IDisposable
 
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
 
     // ---- the recent files ----------------------------------------------------------------------------------------
 
@@ -212,7 +211,7 @@ public sealed class PreferencesTests : IDisposable
         // From the one folder every dialog shared before each kept its own: each starts there until it is used.
         string legacy = Folder("legacy");
         var store = new PreferencesStore(new Preferences { LastFolder = legacy });
-        var picker = new FakeRecordingPicker(Prn);
+        var picker = new FakeRecordingPicker(Repo.Prn);
         var vm = new MainWindowViewModel(new MainWindowServices
         {
             Configurator = FakeConfigurator.Canceled(), Preferences = store, Picker = picker
@@ -222,7 +221,7 @@ public sealed class PreferencesTests : IDisposable
         // Open asks in its folder, and its recording's folder is Open's from then on: Export follows it until it has
         // written.
         await vm.OpenCommand.ExecuteAsync(null);
-        string recordings = Path.GetDirectoryName(Prn)!;
+        string recordings = Path.GetDirectoryName(Repo.Prn)!;
         Assert.Equal(new[] { legacy }, picker.Folders);
         Assert.Equal((recordings, legacy, recordings),
                      (vm.FolderFor(FileDialog.Open), vm.FolderFor(FileDialog.ImportCsv),
@@ -271,16 +270,16 @@ public sealed class PreferencesTests : IDisposable
 
         // A recording joins Recent Files once its channels are read, even when Configure Streams is then canceled, by
         // its full path however it was named.
-        await vm.LoadAsync(Path.Combine(Path.GetDirectoryName(Prn)!, ".", Path.GetFileName(Prn)));
-        Assert.Equal(new[] { Prn }, vm.RecentFiles);
-        Assert.Equal(Path.GetDirectoryName(Prn), store.Current.Folders.Open);
-        Assert.Equal(new[] { Prn }, store.Current.RecentFiles);
+        await vm.LoadAsync(Path.Combine(Path.GetDirectoryName(Repo.Prn)!, ".", Path.GetFileName(Repo.Prn)));
+        Assert.Equal(new[] { Repo.Prn }, vm.RecentFiles);
+        Assert.Equal(Path.GetDirectoryName(Repo.Prn), store.Current.Folders.Open);
+        Assert.Equal(new[] { Repo.Prn }, store.Current.RecentFiles);
 
         // A file that is not a recording does not.
         string notRecording = Path.Combine(_dir, "not.ch10");
         File.WriteAllText(notRecording, "no");
         await vm.LoadAsync(notRecording);
-        Assert.Equal(new[] { Prn }, vm.RecentFiles);
+        Assert.Equal(new[] { Repo.Prn }, vm.RecentFiles);
 
         // An imported CSV does, once it is read; a CSV that is not an export does not.
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
@@ -290,9 +289,9 @@ public sealed class PreferencesTests : IDisposable
         var told = new List<string?>();
         vm.PropertyChanged += (_, e) => told.Add(e.PropertyName);
         await vm.ImportCsvAsync(bad);
-        Assert.Equal(new[] { Prn }, vm.RecentFiles);
+        Assert.Equal(new[] { Repo.Prn }, vm.RecentFiles);
         await vm.ImportCsvAsync(csv);
-        Assert.Equal(new[] { csv, Prn }, vm.RecentFiles);
+        Assert.Equal(new[] { csv, Repo.Prn }, vm.RecentFiles);
         Assert.Contains(nameof(MainWindowViewModel.RecentFiles), told);
         vm.ClearRecentFilesCommand.Execute(null);
         Assert.Empty(vm.RecentFiles);
@@ -334,8 +333,8 @@ public sealed class PreferencesTests : IDisposable
     {
         var vm = new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled() });
         Assert.False(vm.OpenRecentCommand.CanExecute(null));
-        Assert.True(vm.OpenRecentCommand.CanExecute(Prn));
-        await vm.OpenRecentCommand.ExecuteAsync(Prn);
+        Assert.True(vm.OpenRecentCommand.CanExecute(Repo.Prn));
+        await vm.OpenRecentCommand.ExecuteAsync(Repo.Prn);
         Assert.Equal("Canceled. prn_testfile, sample.ch10 was not processed.", vm.Status);
 
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
@@ -349,8 +348,9 @@ public sealed class PreferencesTests : IDisposable
         var slow = new MainWindowViewModel(
             new MainWindowServices { Configurator = FakeConfigurator.Waiting(gate.Task) });
         var available = new List<bool>();
-        slow.OpenRecentCommand.CanExecuteChanged += (_, _) => available.Add(slow.OpenRecentCommand.CanExecute(Prn));
-        Task first = slow.OpenPathAsync(Prn);
+        slow.OpenRecentCommand.CanExecuteChanged +=
+            (_, _) => available.Add(slow.OpenRecentCommand.CanExecute(Repo.Prn));
+        Task first = slow.OpenPathAsync(Repo.Prn);
         Assert.True(slow.IsBusy);
         Task second = slow.OpenPathAsync(csv);
         Assert.True(second.IsCompleted);
@@ -364,7 +364,7 @@ public sealed class PreferencesTests : IDisposable
     {
         public Task<string?> OpenStepFileAsync(string? folder) => Task.FromResult<string?>(null);
         public Task<string?> OpenCalibrationRecordingAsync(string? folder) =>
-            Task.FromResult<string?>(Repo.Recording("step_cal, example.ch10"));
+            Task.FromResult<string?>(Repo.StepCal);
     }
 
     [Fact]
@@ -376,11 +376,11 @@ public sealed class PreferencesTests : IDisposable
         {
             OnConfigure = c => { seen = c.LastCalFolder; return Task.CompletedTask; }
         };
-        Ch10File file = StreamsRun.Open(Prn);
-        Assert.Null(await new DialogConfigurator(dialogs, null, Repo.Root, null, store).ConfigureAsync(Prn, file));
+        Ch10File file = StreamsRun.Open(Repo.Prn);
+        Assert.Null(await new DialogConfigurator(dialogs, null, Repo.Root, null, store).ConfigureAsync(Repo.Prn, file));
         Assert.Equal(@"D:\cal", seen);
         Assert.Equal(@"D:\cal", store.Current.LastCalibrationFolder);
-        Assert.Null(new ConfigureStreamsViewModel(Prn, file, dialogs, null, Repo.Root).LastCalFolder);
+        Assert.Null(new ConfigureStreamsViewModel(Repo.Prn, file, dialogs, null, Repo.Root).LastCalFolder);
         // The folder Extract Calibration's recording came from is kept for the next session.
         var extracting = new FakeStreamDialogs();
         extracting.OnConfigure = async c =>
@@ -400,12 +400,12 @@ public sealed class PreferencesTests : IDisposable
             await e.BrowseCalCommand.ExecuteAsync(null);
             e.CancelCommand.Execute(null);
         };
-        await new DialogConfigurator(extracting, null, Repo.Root, new CalFiles(), store).ConfigureAsync(Prn, file);
-        Assert.Equal(Path.GetDirectoryName(Repo.Recording("step_cal, example.ch10")),
+        await new DialogConfigurator(extracting, null, Repo.Root, new CalFiles(), store).ConfigureAsync(Repo.Prn, file);
+        Assert.Equal(Path.GetDirectoryName(Repo.StepCal),
                      store.Current.LastCalibrationFolder);
         // Without a store there is nothing to seed or keep.
         seen = "unset";
-        await new DialogConfigurator(dialogs, null, Repo.Root).ConfigureAsync(Prn, file);
+        await new DialogConfigurator(dialogs, null, Repo.Root).ConfigureAsync(Repo.Prn, file);
         Assert.Null(seen);
     }
 }

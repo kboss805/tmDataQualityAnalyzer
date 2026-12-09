@@ -30,12 +30,11 @@ namespace TmDq.App.Tests;
 [Collection(NativeCoreCollection.Name)]
 public sealed class StreamWindowsTests
 {
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
 
     public StreamWindowsTests() => NativeCore.EnsureLoaded();
 
     private static ConfigureStreamsViewModel Configure(FakeStreamDialogs? dialogs = null) =>
-        new(Prn, StreamsRun.Open(Prn), dialogs ?? new FakeStreamDialogs(), new FakeFilePicker(), Repo.Root);
+        new(Repo.Prn, StreamsRun.Open(Repo.Prn), dialogs ?? new FakeStreamDialogs(), new FakeFilePicker(), Repo.Root);
 
     private static StreamSetup Row(StreamMode mode) =>
         new()
@@ -145,29 +144,22 @@ public sealed class StreamWindowsTests
         // The headers take the theme's text color, light
         // on the dark theme and dark on the light, rather than one color of their own.
         var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        try
+        using var themeScope = ThemeScope.Keep();
+        foreach (bool dark in new[] { true, false })
         {
-            foreach (bool dark in new[] { true, false })
+            app.ApplyTheme(dark);
+            var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
+            TextBlock[] headers = w.GetVisualDescendants().OfType<TextBlock>()
+                                   .Where(t => t.Classes.Contains("header")).ToArray();
+            Assert.Equal(new[] { "Process", "Channel", "Mode", "Configure", "Ready" }, headers.Select(h => h.Text));
+            Assert.All(headers, h =>
             {
-                app.ApplyTheme(dark);
-                var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
-                TextBlock[] headers = w.GetVisualDescendants().OfType<TextBlock>()
-                                       .Where(t => t.Classes.Contains("header")).ToArray();
-                Assert.Equal(new[] { "Process", "Channel", "Mode", "Configure", "Ready" }, headers.Select(h => h.Text));
-                Assert.All(headers, h =>
-                {
-                    Color c = Assert.IsAssignableFrom<ISolidColorBrush>(h.Foreground).Color;
-                    double luminance = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
-                    Assert.True(dark ? luminance > 0.6 : luminance < 0.4,
-                                $"'{h.Text}' is {c} in the {(dark ? "dark" : "light")} theme");
-                });
-                w.Close();
-            }
-        }
-        finally
-        {
-            app.RequestedThemeVariant = before;
+                Color c = Assert.IsAssignableFrom<ISolidColorBrush>(h.Foreground).Color;
+                double luminance = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
+                Assert.True(dark ? luminance > 0.6 : luminance < 0.4,
+                            $"'{h.Text}' is {c} in the {(dark ? "dark" : "light")} theme");
+            });
+            w.Close();
         }
     }
 

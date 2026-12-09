@@ -1162,10 +1162,12 @@ include; and the project compiles with `/Z7`, since parallel compiles sharing on
 
 In the library tests the test classes (`*Tests.cs`) are at the project's root; in the application tests they are in
 folders by area (`Plot/`, `Streams/`, `Files/`, `Shell/`, `Build/`, `Soak/`; see the catalog below). In both, what they share is in `Support/`: the
-library tests' `Env`, `RepoPaths`, `TempFiles`, `Collector` and the digests the recordings' expected numbers are in
+library tests' `Env`, `RepoPaths` (the recordings most tests read, named once: `Prn`, `StepCal`, `Trc`, `AntennaLog`),
+`Scripts` (runs a script in eng\ as the build does), `TempFiles`, `Collector` and the digests the recordings' expected numbers are in
 (`CalibrationDigest`, `FormatsDigest`, `SeriesDigest`), the collections (`ProcessMemoryCollection`) and the observer fakes;
-the application tests' `Fixtures` (`FakeConfigurator`, `FakeRecordingPicker`, `Recordings`, `StreamsChoices`), `MainWindowFakes` (`FakeExportDialog`, `FakeProgressDialog`), `ShortRecordings` (a short PRN recording made once per class), `PlotFixtures`, `StreamFakes`, `Menus`, `Frames`, `ShownChart` (a chart in a window of its own, for the chart tests), `AroundTheChartSupport` (the classes around the chart), `Repo`, `PeResources`,
-`TestAppBuilder` and `NativeCoreCollection`. The app tests link `TempFiles` and `RepoPaths` from the library tests. A
+the application tests' `Fixtures` (`FakeConfigurator`, `FakeRecordingPicker`, `Recordings`, `StreamsChoices`), `MainWindowFakes` (`FakeExportDialog`, `FakeProgressDialog`), `ShortRecordings` (a short PRN recording made once per class), `PlotFixtures`, `StreamFakes`, `Menus`, `Frames`, `ShownChart` (a chart in a window of its own, for the chart tests), `AroundTheChartSupport` (the classes around the chart), `ThemeScope` (a theme switched for a test and put back),
+`SeriesRefusal` (the core's refusal of a stream's series, stood in for), `Repo`, `PeResources`,
+`TestAppBuilder` and `NativeCoreCollection`. The app tests link `TempFiles`, `RepoPaths` and `Scripts` from the library tests. A
 Support file keeps its project's namespace, so a test uses it by its bare name; the test data (`Soak/`, `Templates/`)
 stays in folders of its own.
 

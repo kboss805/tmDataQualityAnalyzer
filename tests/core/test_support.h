@@ -23,6 +23,20 @@ namespace fs = std::filesystem;
 
 using Strings = std::vector<std::string>;
 
+/// A deterministic generator (a linear congruential one, its low eight bits dropped), so a generated test names
+/// the same case every run. Its sequence is the one the generated cases were written against: changing it changes
+/// every case they make.
+struct Rng
+{
+    std::uint32_t state;
+    explicit Rng(std::uint32_t seed) : state(seed) {}
+    std::uint32_t next() { state = state * 1664525u + 1013904223u; return state >> 8; }
+    int below(int n) { return int(next() % std::uint32_t(n)); }
+    bool chance(int percent) { return below(100) < percent; }
+    template <typename T>
+    const T& pick(const std::vector<T>& list) { return list[static_cast<std::size_t>(below(int(list.size())))]; }
+};
+
 /// A fresh folder under the system temp directory, removed with everything in it when it goes out of scope.
 class TempDir
 {

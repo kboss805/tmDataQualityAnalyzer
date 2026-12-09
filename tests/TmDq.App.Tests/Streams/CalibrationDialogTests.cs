@@ -40,7 +40,6 @@ public sealed class CalibrationDialogTests : IDisposable
 
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
-    private static string StepCal => Repo.Recording("step_cal, example.ch10");
 
     private static string Shipped(string name) => Path.Combine(Repo.Root, "settings", "rcvr_cals", name);
 
@@ -140,7 +139,7 @@ public sealed class CalibrationDialogTests : IDisposable
         var runner = new ResultlessRunner();
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null)
             { ProgressDialog = progress, Runner = runner };
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal((CalibrationStatusKind.Fail, "✗ out of memory in the core"), (vm.CalKind, vm.CalStatus));
         Assert.Equal((1, 1), (progress.Shown.Count, progress.Closed));   // the dialog went, and the status says why
         Assert.Equal(1, runner.Disposed);
@@ -155,7 +154,7 @@ public sealed class CalibrationDialogTests : IDisposable
         var runner = new ObserverFailedRunner();
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null)
             { ProgressDialog = progress, Runner = runner };
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal((CalibrationStatusKind.Fail, "✗ A report from the core could not be handled: the observer broke"),
                      (vm.CalKind, vm.CalStatus));
         Assert.Equal((1, 1), (progress.Shown.Count, progress.Closed));
@@ -175,7 +174,7 @@ public sealed class CalibrationDialogTests : IDisposable
         Assert.StartsWith("✗ ", vm.StepStatus);
         Assert.Empty(vm.ToRequest().Steps);
 
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal(("Select a valid step cal file to process this recording.", CalibrationStatusKind.Pending),
                      (vm.CalStatus, vm.CalKind));
         Assert.Empty(progress.Shown);
@@ -203,7 +202,7 @@ public sealed class CalibrationDialogTests : IDisposable
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, many)
             { ProgressDialog = new FakeProgressDialog() };
         Assert.Equal("✓ 30 steps parsed (loaded automatically).", vm.StepStatus);
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal(("✗ Calibrated 0 of 48 channel(s).", CalibrationStatusKind.Fail), (vm.CalStatus, vm.CalKind));
         Assert.Empty(vm.Profiles);
         Assert.False(vm.CanAccept);
@@ -217,9 +216,9 @@ public sealed class CalibrationDialogTests : IDisposable
         int closed = 0, okTold = 0;
         vm.CloseRequested += (_, _) => closed++;
         vm.OkCommand.CanExecuteChanged += (_, _) => okTold++;
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.True(okTold > 0);   // the OK button is told it may now be pressed
-        Assert.Equal(("step_cal, example.ch10", StepCal), (vm.CalName, vm.CalPath));
+        Assert.Equal(("step_cal, example.ch10", Repo.StepCal), (vm.CalName, vm.CalPath));
         Assert.Equal(new[] { ExtractCalibrationViewModel.ProcessingText }, progress.Shown);
         Assert.Equal(1, progress.Closed);
         Assert.Equal(("✓ Calibrated 12 of 48 channel(s).", CalibrationStatusKind.Ok), (vm.CalStatus, vm.CalKind));
@@ -257,7 +256,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var progress = new FakeProgressDialog();
         var vm = new ExtractCalibrationViewModel(calibrationBase, Repo.Root, null) { ProgressDialog = progress };
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal(("✗ " + why, CalibrationStatusKind.Fail), (vm.CalStatus, vm.CalKind));
         Assert.Empty(progress.Shown);
         Assert.False(vm.CanAccept);
@@ -280,11 +279,11 @@ public sealed class CalibrationDialogTests : IDisposable
 
         // Without a frame sync pattern, the recording is not even taken.
         var noSync = new ExtractCalibrationViewModel(StepCalBase() with { SyncPattern = "  " }, Repo.Root, null);
-        await noSync.LoadCalibrationAsync(StepCal);
+        await noSync.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal("✗ Set a frame sync pattern before loading the calibration file.", noSync.CalStatus);
         Assert.Equal("", noSync.CalName);
         var files = new FakeCalFiles();
-        files.Answers.Enqueue(StepCal);
+        files.Answers.Enqueue(Repo.StepCal);
         var noSyncBrowse = new ExtractCalibrationViewModel(StepCalBase() with { SyncPattern = "  " }, Repo.Root, null,
                                                            files);
         await noSyncBrowse.BrowseCalCommand.ExecuteAsync(null);
@@ -303,7 +302,7 @@ public sealed class CalibrationDialogTests : IDisposable
         var vm = new ExtractCalibrationViewModel(
             StepCalBase() with { SwapBytes = swap, Inverted = inverted, Randomized = randomized },
             Repo.Root, null) { ProgressDialog = new FakeProgressDialog() };
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal(calibrates, vm.CanAccept);
         Assert.Equal(calibrates, vm.Profiles.Count > 0);
         Assert.Equal(calibrates ? CalibrationStatusKind.Ok : CalibrationStatusKind.Fail, vm.CalKind);
@@ -325,7 +324,7 @@ public sealed class CalibrationDialogTests : IDisposable
         vm.ClipStart = 500m;
         vm.ClipEnd = 1000m;   // no recording yet: nothing extracted
         Assert.Null(vm.Extraction);
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal(CalibrationStatusKind.Warn, vm.CalKind);
         Assert.StartsWith("⚠ Clip Start + Clip End (1500.0 s) exceed the recording (", vm.CalStatus);
         Assert.EndsWith(" s) - clips ignored. Calibrated 12 of 48 channel(s).", vm.CalStatus);
@@ -341,7 +340,7 @@ public sealed class CalibrationDialogTests : IDisposable
         // The recording's length follows the stream's rate: at half the rate it is twice as long.
         var half = new ExtractCalibrationViewModel(StepCalBase(0.4), Repo.Root, null)
             { ProgressDialog = new FakeProgressDialog(), ClipEnd = 1000m };
-        await half.LoadCalibrationAsync(StepCal);
+        await half.LoadCalibrationAsync(Repo.StepCal);
         Assert.InRange(RecordingSecondsIn(half.CalStatus) / atRate, 1.8, 2.2);
 
         // A change of either clip extracts again: each is held on its own.
@@ -393,7 +392,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null)
             { ProgressDialog = new FakeProgressDialog() };
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.True(vm.CanAccept);
         Task first = vm.Extraction!;
         vm.ClipEndText = "ten";
@@ -434,9 +433,9 @@ public sealed class CalibrationDialogTests : IDisposable
         var recording = new RecordingChannels(new[] { new ChannelInfo(7, "TIME", 0) },
                                               new[] { new ChannelInfo(26, "PCM", 800000) }, 7);
         var vm = new ExtractCalibrationViewModel(calibrationBase, Repo.Root, null) { ReadChannels = _ => recording };
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         CalibrationRequest r = vm.ToRequest();
-        Assert.Equal((StepCal, 7, 26, "FE6B2840", "FFFF0000", 800),
+        Assert.Equal((Repo.StepCal, 7, 26, "FE6B2840", "FFFF0000", 800),
                      (r.FileName, r.TimeChannelId, r.PcmChannelId, r.SyncPattern, r.SyncMask, r.BitsInMinorFrame));
         Assert.Equal((true, true, 0.8, false, 12, 3),
                      (r.Randomized, r.Inverted, r.DataRateMbps, r.SwapBytes, r.NumReceivers, r.ReceiverChannels));
@@ -457,7 +456,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var progress = new FakeProgressDialog { OnShow = p => p.CancelCommand.Execute(null) };
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null) { ProgressDialog = progress };
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         Assert.Equal(1, progress.Closed);
         Assert.Equal(("✗ Calibration extraction canceled.", CalibrationStatusKind.Fail), (vm.CalStatus, vm.CalKind));
         Assert.Empty(vm.Profiles);
@@ -478,14 +477,14 @@ public sealed class CalibrationDialogTests : IDisposable
         Assert.Equal(Path.GetDirectoryName(Shipped("TRC.toml")), vm.StepFolder);
 
         // The recording's dialog starts where the last recording came from, else where the step file did.
-        files.Answers.Enqueue(StepCal);
+        files.Answers.Enqueue(Repo.StepCal);
         await vm.BrowseCalCommand.ExecuteAsync(null);
         Assert.Equal(("cal", vm.StepFolder), files.Asked[1]);
-        Assert.Equal(Path.GetDirectoryName(StepCal), vm.CalFolder);
+        Assert.Equal(Path.GetDirectoryName(Repo.StepCal), vm.CalFolder);
         Assert.Equal(CalibrationStatusKind.Ok, vm.CalKind);
         await vm.BrowseCalCommand.ExecuteAsync(null);   // canceled: nothing changes
-        Assert.Equal(("cal", Path.GetDirectoryName(StepCal)), files.Asked[2]);
-        Assert.Equal(StepCal, vm.CalPath);
+        Assert.Equal(("cal", Path.GetDirectoryName(Repo.StepCal)), files.Asked[2]);
+        Assert.Equal(Repo.StepCal, vm.CalPath);
 
         var noDialogs = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null);
         Assert.False(noDialogs.BrowseStepCommand.CanExecute(null));
@@ -552,7 +551,7 @@ public sealed class CalibrationDialogTests : IDisposable
         {
             e.ProgressDialog = new FakeProgressDialog();
             await e.LoadStepFileAsync(Shipped("default.toml"));
-            await e.LoadCalibrationAsync(StepCal);
+            await e.LoadCalibrationAsync(Repo.StepCal);
             e.ClipStart = 2m;
             await e.Extraction!;
             e.ClipEnd = 1m;
@@ -579,7 +578,7 @@ public sealed class CalibrationDialogTests : IDisposable
 
         StreamSetup kept = vm.ToSetup();
         Assert.Equal(CalibratedWords, kept.Calibration.Select(p => p.WordIndex));
-        Assert.Equal((StepCal, Shipped("default.toml"), 2.0, 1.0),
+        Assert.Equal((Repo.StepCal, Shipped("default.toml"), 2.0, 1.0),
                      (kept.CalCh10Path, kept.StepTomlPath, kept.ClipStartSec, kept.ClipEndSec));
 
         // Opened again, it starts on the step file just used; canceled, it changes nothing.
@@ -611,7 +610,7 @@ public sealed class CalibrationDialogTests : IDisposable
         dialogs.OnExtract = async e =>
         {
             e.ProgressDialog = new FakeProgressDialog();
-            await e.LoadCalibrationAsync(StepCal);
+            await e.LoadCalibrationAsync(Repo.StepCal);
             typeof(ExtractCalibrationViewModel).GetProperty(nameof(ExtractCalibrationViewModel.Report))!
                 .SetValue(e, "");
             e.OkCommand.Execute(null);
@@ -680,18 +679,19 @@ public sealed class CalibrationDialogTests : IDisposable
             OnExtract = async e =>
             {
                 e.ProgressDialog = new FakeProgressDialog();
-                calFiles.Answers.Enqueue(StepCal);
+                calFiles.Answers.Enqueue(Repo.StepCal);
                 await e.BrowseCalCommand.ExecuteAsync(null);
                 e.OkCommand.Execute(null);
             },
         };
-        var vm = new ConfigureStreamsViewModel(StepCal, StreamsRun.Open(StepCal), dialogs, null, Repo.Root, calFiles);
+        var vm = new ConfigureStreamsViewModel(Repo.StepCal, StreamsRun.Open(Repo.StepCal), dialogs, null, Repo.Root,
+                                               calFiles);
         StreamRowViewModel row = vm.Rows[0];
         row.Process = true;
         row.ModeIndex = 0;
         await row.ConfigureCommand.ExecuteAsync(null);
         Assert.Equal(12, row.Setup.Calibration.Count);
-        Assert.Equal(StepCal, row.Setup.CalCh10Path);
+        Assert.Equal(Repo.StepCal, row.Setup.CalCh10Path);
 
         RunRequest request = vm.ToRunRequest();
         Assert.Equal(CalibratedWords, request.Streams[0].Calibration.Select(p => p.WordIndex));
@@ -703,7 +703,7 @@ public sealed class CalibrationDialogTests : IDisposable
 
         // The folder the recording came from is where the next dialog's Browse starts.
         await row.ConfigureCommand.ExecuteAsync(null);
-        Assert.Equal(("cal", Path.GetDirectoryName(StepCal)), calFiles.Asked[^1]);
+        Assert.Equal(("cal", Path.GetDirectoryName(Repo.StepCal)), calFiles.Asked[^1]);
     }
 
     [Fact]
@@ -732,7 +732,7 @@ public sealed class CalibrationDialogTests : IDisposable
             },
         };
         var configurator = new DialogConfigurator(dialogs, null, Repo.Root, new FakeCalFiles());
-        Assert.Null(await configurator.ConfigureAsync(StepCal, StreamsRun.Open(StepCal)));
+        Assert.Null(await configurator.ConfigureAsync(Repo.StepCal, StreamsRun.Open(Repo.StepCal)));
         Assert.Single(dialogs.Extracted);
         Assert.True(canBrowse);
     }
@@ -745,7 +745,7 @@ public sealed class CalibrationDialogTests : IDisposable
         ProcessingViewModel? shown = null;
         var progress = new FakeProgressDialog { OnShow = p => shown = p };
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null) { ProgressDialog = progress };
-        Task extraction = vm.LoadCalibrationAsync(StepCal);
+        Task extraction = vm.LoadCalibrationAsync(Repo.StepCal);
         while (!extraction.IsCompleted) Dispatcher.UIThread.RunJobs();
         await extraction;
         Dispatcher.UIThread.RunJobs();

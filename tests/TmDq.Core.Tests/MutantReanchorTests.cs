@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Text;
 using Xunit;
@@ -52,28 +51,8 @@ public sealed class MutantReanchorTests : IDisposable
 
     private static string Quoted(string s) => "\"" + Escape(s) + "\"";
 
-    private (int Exit, string Output) Run(params string[] arguments)
-    {
-        var start = new ProcessStartInfo("powershell")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (string a in new[]
-                 {
-                     "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                     RepoPaths.File(Path.Combine("eng", "mutants_reanchor.ps1")), "-Root", _root
-                 })
-            start.ArgumentList.Add(a);
-        foreach (string a in arguments) start.ArgumentList.Add(a);
-        using Process process = Process.Start(start)!;
-        // Both streams are read before waiting, or a full pipe would stop the child.
-        string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-        Assert.True(process.WaitForExit(120_000), "the re-anchor script did not finish");
-        return (process.ExitCode, output);
-    }
+    private (int Exit, string Output) Run(params string[] arguments) =>
+        Scripts.Run("mutants_reanchor.ps1", 120_000, ["-Root", _root, .. arguments]);
 
     [Fact]
     public void AReIndentedMutantIsReAnchoredAndOnlyItsOldAndNewChangeInTheList()
@@ -259,25 +238,10 @@ public sealed class MutantReanchorTests : IDisposable
         // The script on this repository's lists, as a release would run it: RepoFilesTests already holds every anchor,
         // so this says the script reads the real lists' shapes (CRLF, escapes, every key order) and finds nothing to
         // do.
-        var start = new ProcessStartInfo("powershell")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (string a in new[]
-                 {
-                     "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                     RepoPaths.File(Path.Combine("eng", "mutants_reanchor.ps1"))
-                 })
-            start.ArgumentList.Add(a);
-        using Process process = Process.Start(start)!;
-        string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-        Assert.True(process.WaitForExit(300_000), "the re-anchor script did not finish");
+        var (exit, output) = Scripts.Run("mutants_reanchor.ps1", 300_000);
         Assert.SkipWhen(Environment.GetEnvironmentVariable("TMDQ_MUTATING") == "1",
                         @"a mutant is applied (eng\mutate.ps1)");
-        Assert.True(process.ExitCode == 0, output);
+        Assert.True(exit == 0, output);
         Assert.Contains("exactly once", output);
     }
 }

@@ -116,9 +116,7 @@ public sealed class ManualFiguresTests : IDisposable
     /// the manual.</summary>
     private const string ShownFolder = @"D:\Flight Tests";
 
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
 
-    private static string StepCal => Repo.Recording("step_cal, example.ch10");
 
     private static ProcessingTemplate PrnTemplate()
     {
@@ -211,7 +209,7 @@ public sealed class ManualFiguresTests : IDisposable
             return new StreamsChoice(request, rows, 0);
         }), progress);
         before?.Invoke(vm);
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         return vm;
     }
 
@@ -230,7 +228,7 @@ public sealed class ManualFiguresTests : IDisposable
             new StreamsChoice(
                 new RunRequest(path, file.DefaultTimeChannel, new[] { StepCalSnr(profiles) }) { AppRoot = Repo.Root },
                 Array.Empty<StreamSetup>(), 0)));
-        await vm.LoadAsync(StepCal);
+        await vm.LoadAsync(Repo.StepCal);
         return vm;
     }
 
@@ -244,7 +242,7 @@ public sealed class ManualFiguresTests : IDisposable
         {
             ClipStart = clipStart, ClipEnd = clipEnd
         };
-        await e.LoadCalibrationAsync(StepCal);
+        await e.LoadCalibrationAsync(Repo.StepCal);
         if (e.Extraction is { } running) await running;
         return e;
     }
@@ -676,9 +674,9 @@ public sealed class ManualFiguresTests : IDisposable
     {
         // The walkthrough's own choice, the one every later figure of the PRN recording shows: CH-01 and CH-03, the two
         // streams that carry data, are on and ready; CH-02 and CH-04 are off. Process is free to run.
-        Ch10File prn = StreamsRun.Open(Prn);
-        var configure = new ConfigureStreamsViewModel(Prn, prn, new FakeStreamDialogs(), AppServices.Any, Repo.Root,
-                                                      AppServices.Any);
+        Ch10File prn = StreamsRun.Open(Repo.Prn);
+        var configure = new ConfigureStreamsViewModel(Repo.Prn, prn, new FakeStreamDialogs(), AppServices.Any,
+                                                      Repo.Root, AppServices.Any);
         List<StreamSetup> template = PrnTemplate().Entries.Select(e => e.Config).ToList();
         configure.Rows[0].Setup = template[0] with { Process = true };
         configure.Rows[2].Setup = template[2] with { Process = true };
@@ -694,8 +692,8 @@ public sealed class ManualFiguresTests : IDisposable
         window.Close();
 
         // A step calibration recording's stream switched to Receiver SNR, ready.
-        Ch10File step = StreamsRun.Open(StepCal);
-        var snr = new ConfigureStreamsViewModel(StepCal, step, new FakeStreamDialogs(), AppServices.Any, Repo.Root,
+        Ch10File step = StreamsRun.Open(Repo.StepCal);
+        var snr = new ConfigureStreamsViewModel(Repo.StepCal, step, new FakeStreamDialogs(), AppServices.Any, Repo.Root,
                                                 AppServices.Any);
         snr.Rows[0].Process = true;
         snr.Rows[0].ModeIndex = 0;
@@ -816,7 +814,7 @@ public sealed class ManualFiguresTests : IDisposable
     [AvaloniaFact]
     public async Task AnAntennasLogImported()
     {
-        string sample = Repo.Recording("av_snr_log.csv");
+        string sample = Repo.AntennaLog;
 
         // The log on an empty plot: 30 streams of H, V and C is 90 series, and only the 30 combined ones are shown.
         AppServices s = AppServices.Any;
@@ -865,10 +863,10 @@ public sealed class ManualFiguresTests : IDisposable
         var copies = new[] { "prn_testfile 1.ch10", "prn_testfile 2.ch10", "prn_testfile 3.ch10" }.Select(n =>
         {
             string path = Path.Combine(_scratch, n);
-            File.Copy(Prn, path);
+            File.Copy(Repo.Prn, path);
             return path;
         }).ToList();
-        IReadOnlyList<FileCheck> checks = TemplateBatch.Validate(template, copies.Append(StepCal).ToList());
+        IReadOnlyList<FileCheck> checks = TemplateBatch.Validate(template, copies.Append(Repo.StepCal).ToList());
         // "three files match and one is rejected"
         Assert.Equal(new[] { true, true, true, false }, checks.Select(c => c.Ok));
         Window window = Shown(new BatchApplyWindow

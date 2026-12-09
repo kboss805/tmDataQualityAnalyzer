@@ -33,7 +33,6 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
     private string Second => _recordings.Second;
 
-    private static string AntennaLog => Repo.Recording("av_snr_log.csv");
 
     private static string NameOf(string path) => MainWindowViewModel.BaseName(Path.GetFileName(path));
 
@@ -61,17 +60,11 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // drawn: thrown there, the failure leaves AddStream with that stream's series on the plot, as a refusal of the
         // next stream would.
         var vm = new MainWindowViewModel();
-        bool thrown = false;
-        vm.Plot.SeriesChanged += (_, _) =>
-        {
-            if (thrown || !vm.Plot.HasData) return;
-            thrown = true;
-            throw new TmdqException(Status.Internal, "stand-in refusal");
-        };
+        var refusal = SeriesRefusal.OnceWhen(vm.Plot, () => vm.Plot.HasData);
 
         await vm.LoadAsync(Prn);
 
-        Assert.True(thrown);
+        Assert.True(refusal.Thrown);
         Assert.False(vm.Plot.HasData);          // what was drawn before the failure is gone (it stayed)
         Assert.Empty(vm.Plot.Series);
         Assert.Empty(vm.Sources);
@@ -87,17 +80,11 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         int firstId = vm.Sources[0].SourceId;
         PlotSeries[] before = vm.Plot.Series.ToArray();
         double span = vm.Plot.XMax;
-        bool thrown = false;
-        vm.Plot.SeriesChanged += (_, _) =>
-        {
-            if (thrown || vm.Plot.Series.All(s => s.SourceId == firstId)) return;
-            thrown = true;
-            throw new TmdqException(Status.Internal, "stand-in refusal");
-        };
+        var refusal = SeriesRefusal.OnceWhen(vm.Plot, () => vm.Plot.Series.Any(s => s.SourceId != firstId));
 
         await vm.LoadAsync(Second);
 
-        Assert.True(thrown);
+        Assert.True(refusal.Thrown);
         // the first recording's series, the same ones, and nothing of the second
         Assert.Equal(before, vm.Plot.Series);
         Assert.Equal(new[] { firstId }, vm.Sources.Select(s => s.SourceId));
@@ -229,7 +216,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     public async Task OpeningKeepsWhatWasImportedAsWellAsWhatWasProcessed()
     {
         var vm = new MainWindowViewModel();
-        await vm.ImportCsvAsync(AntennaLog);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
         await vm.LoadAsync(Prn);
         await vm.LoadAsync(Second);
 
@@ -250,11 +237,11 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // 56-year axis).
         var after = new MainWindowViewModel();
         await after.LoadAsync(Prn);
-        await after.ImportCsvAsync(AntennaLog);
+        await after.ImportCsvAsync(Repo.AntennaLog);
         double[] expected = StartsBySource(after);      // the recording at 0, the log by its clock
 
         var before = new MainWindowViewModel();
-        await before.ImportCsvAsync(AntennaLog);
+        await before.ImportCsvAsync(Repo.AntennaLog);
         await before.LoadAsync(Prn);
         double[] starts = StartsBySource(before);       // the log first (source 0), the recording second
 

@@ -47,35 +47,26 @@ public sealed class NoSpinnersTests
     [InlineData(true)]
     public void NoWindowOfTheApplicationHoldsASpinnerInEitherTheme(bool dark)
     {
-        var app = (App)Avalonia.Application.Current!;
-        Avalonia.Styling.ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
-        try
+        using var themeScope = ThemeScope.Apply(dark);
+        int windows = 0;
+        foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
         {
-            int windows = 0;
-            foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
+            windows++;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            try
             {
-                windows++;
-                window.Show();
-                Dispatcher.UIThread.RunJobs();
-                try
-                {
-                    string[] spinners = window.GetVisualDescendants()
-                        .Where(v => v is NumericUpDown or ButtonSpinner)
-                        .Select(v => v.GetType().Name).ToArray();
-                    Assert.True(spinners.Length == 0, kind.Name + " holds " + string.Join(", ", spinners));
-                }
-                finally
-                {
-                    window.Close();
-                }
+                string[] spinners = window.GetVisualDescendants()
+                    .Where(v => v is NumericUpDown or ButtonSpinner)
+                    .Select(v => v.GetType().Name).ToArray();
+                Assert.True(spinners.Length == 0, kind.Name + " holds " + string.Join(", ", spinners));
             }
-            Assert.True(windows >= 10, "only " + windows + " window kinds were checked");
+            finally
+            {
+                window.Close();
+            }
         }
-        finally
-        {
-            app.RequestedThemeVariant = before;
-        }
+        Assert.True(windows >= 10, "only " + windows + " window kinds were checked");
     }
 
     [Theory]

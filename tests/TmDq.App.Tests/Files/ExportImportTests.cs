@@ -989,7 +989,7 @@ public sealed class ExportImportTests
             int import = 0, export = 0;
             vm.ImportCsvCommand.CanExecuteChanged += (_, _) => import++;
             vm.ExportCommand.CanExecuteChanged += (_, _) => export++;
-            string recording = Repo.Recording("prn_testfile, sample.ch10");
+            string recording = Repo.Prn;
             Task open = vm.LoadAsync(recording);
             // The run is parked at Configure Streams: its recording is read and the dialog is the one thing it waits
             // for. Waited for as that, not polled for a log line in a run that might have finished first (audit Q3).

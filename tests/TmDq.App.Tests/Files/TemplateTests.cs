@@ -38,7 +38,6 @@ public sealed class TemplateTests : IDisposable
 
     private static string Fixture(string name) => Path.Combine(Repo.Root, "tests", "TmDq.App.Tests", "Templates", name);
 
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
 
     private static ProcessingTemplate Load(string path)
     {
@@ -288,11 +287,11 @@ public sealed class TemplateTests : IDisposable
         string notRecording = Path.Combine(_dir, "not.ch10");
         File.WriteAllText(notRecording, "no");
         IReadOnlyList<FileCheck> checks =
-            TemplateBatch.Validate(prn, new[] { Prn, Repo.Recording("step_cal, example.ch10"), notRecording });
+            TemplateBatch.Validate(prn, new[] { Repo.Prn, Repo.StepCal, notRecording });
         Assert.Equal(new[]
         {
-            new FileCheck(Prn, true, ""),
-            new FileCheck(Repo.Recording("step_cal, example.ch10"), false,
+            new FileCheck(Repo.Prn, true, ""),
+            new FileCheck(Repo.StepCal, false,
                           "missing channel(s): 13, 14, 15, 16; extra channel(s): 26"),
             new FileCheck(notRecording, false, "could not read channels"),
         }, checks);
@@ -399,20 +398,20 @@ public sealed class TemplateTests : IDisposable
     public void ARecordingsRunIsTheTemplatesProcessedRowsOverItsTimeChannelInItsByteOrder()
     {
         ProcessingTemplate prn = Load(Fixture("prn-sample.json"));
-        Ch10File file = StreamsRun.Open(Prn);
-        RunRequest r = TemplateBatch.ToRunRequest(prn, Prn, file, 4, Repo.Root);
-        Assert.Equal((Prn, file.TimeChannels[0].Id, 4, true, Repo.Root),
+        Ch10File file = StreamsRun.Open(Repo.Prn);
+        RunRequest r = TemplateBatch.ToRunRequest(prn, Repo.Prn, file, 4, Repo.Root);
+        Assert.Equal((Repo.Prn, file.TimeChannels[0].Id, 4, true, Repo.Root),
                      (r.FileName, r.TimeChannelId, r.SourceId, r.SwapBytes, r.AppRoot));
         Assert.Equal(new[] { 13, 15 }, r.Streams.Select(s => s.PcmChannelId));
         Assert.Equal(new[] { "334AABBF", "A345CA5C" }, r.Streams.Select(s => s.SyncPattern));
         // A place past the recording's list is its default time channel; the template's byte order is the run's.
         RunRequest other =
-            TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = 5, SwapBytes = false }, Prn, file, 0, null);
+            TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = 5, SwapBytes = false }, Repo.Prn, file, 0, null);
         Assert.Equal((file.DefaultTimeChannel, false), (other.TimeChannelId, other.SwapBytes));
         // just outside the list, at either end
         foreach (int place in new[] { -1, file.TimeChannels.Count })
             Assert.Equal(file.DefaultTimeChannel,
-                         TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = place }, Prn, file, 0, null)
+                         TemplateBatch.ToRunRequest(prn with { TimeChannelIndex = place }, Repo.Prn, file, 0, null)
                                       .TimeChannelId);
 
         // A place inside the list is that time channel: the PRN sample with CH-04 retyped as a time channel (16).

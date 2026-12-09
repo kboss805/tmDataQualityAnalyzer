@@ -10,6 +10,30 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **The test helpers the sweep found copied, written once.** The last group of the efficiency sweep of 2026-12-07;
+  only the tests change.
+  - **The PowerShell runner** (five copies, in both managed suites): `Scripts.Run` in the library tests' `Support`,
+    linked into the app tests as `RepoPaths` is, runs a script in eng\ as the build does (Windows PowerShell 5.1, no
+    profile, both streams read before the wait).
+  - **The theme switch** (fifteen try/finally blocks and one fixture in the app tests): `ThemeScope` puts the shared
+    app's theme back when the test ends (`using var themeScope = ThemeScope.Apply(dark);`); the try/finally blocks that
+    did nothing else are gone.
+  - **The recordings' names** (twelve app test files each naming the PRN sample, the step_cal recording or the antenna
+    log for themselves): `RepoPaths.Prn`, `StepCal`, `Trc` and `AntennaLog`, which the library tests' `Env` and the app
+    tests' `Repo` hand on.
+  - **The stand-in refusal** (three handlers that threw the core's exception once from the plot's notice): `SeriesRefusal`.
+  - **The native generator** (`Rng`, four copies): in `test_support.h`, its sequence unchanged.
+  - The "park a thread" helpers the sweep counted as a pair are not one: Processing's parks a progress report and
+    signals it, Calibration's holds a channel read with no signal, so they stay as they are.
+  **Checked:** native 579, managed 451 passed (2 skipped), app 956 passed, one soak run (`prn-sample`, the soak's theme
+  now held by `ThemeScope`) byte for byte. Every list the change reaches (`eng\mutants_affected.ps1 -Base origin/main
+  -Run`, 28 lists, 502 mutants, in three parts in three worktrees): 491 CAUGHT, 9 SURVIVED and 1 COMPILE as their
+  `expect` says, and `csv-export-async.json` C2, which survived while three runs shared the machine and was CAUGHT three
+  times in three alone: its test (`TheDataIsWrittenOffTheCallingThreadFromWhatThePlotHeldWhenAsked`) catches it by a
+  race it wins only when the machine is not loaded. No baseline moves.
+
 ### v3.7.2 — Each file dialog keeps its own folder
 
 A patch release: each of the application's file dialogs now opens where it was last used, between sessions too (#446),

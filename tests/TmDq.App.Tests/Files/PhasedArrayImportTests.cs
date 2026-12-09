@@ -27,14 +27,13 @@ public sealed class PhasedArrayImportTests
 {
     public PhasedArrayImportTests() => NativeCore.EnsureLoaded();
 
-    private static string Sample => Repo.Recording("av_snr_log.csv");
 
     [Fact]
     public void EachLayoutIsReadAsWhatItIsAndAFileOfNeitherIsNothing()
     {
         // No one says which: each reader refuses the other's file at its first line, so the file decides.
         var log = new PlotViewModel();
-        Assert.True(log.LoadCsv(Sample));
+        Assert.True(log.LoadCsv(Repo.AntennaLog));
         Assert.All(log.Series, s => Assert.True(s.IsPhasedArray));
         string ours = WriteOwnExport();
         string neither = WriteNeither();
@@ -62,7 +61,7 @@ public sealed class PhasedArrayImportTests
         var vm = new MainWindowViewModel();
         int before = vm.Log.Entries.Count;
 
-        await vm.ImportCsvAsync(Sample);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
 
         Assert.Equal(new[] { "Info Importing CSV: av_snr_log.csv", "Success Imported CSV: av_snr_log.csv" },
                      vm.Log.Entries.Skip(before).Select(e => e.Level + " " + e.Text));
@@ -74,7 +73,7 @@ public sealed class PhasedArrayImportTests
                    s => Assert.Equal(PlotColors.CombinedChannelIndex, s.ChannelIndex));
         Assert.Equal("av_snr_log", vm.Plot.Title);
         Assert.Equal(("Imported av_snr_log.csv.", LogLevel.Success), (vm.Status, vm.StatusLevel));
-        Assert.Contains(Sample, vm.RecentFiles);
+        Assert.Contains(Repo.AntennaLog, vm.RecentFiles);
         // 2026-11-13 is day 317, and the first sample is at 19:15:35.513, so the axis reads as the clock does for the
         // application's own time column.
         Assert.Equal("317:19:15:35", vm.Plot.FormatTime(0.0));
@@ -86,9 +85,10 @@ public sealed class PhasedArrayImportTests
     {
         var vm = new MainWindowViewModel();
 
-        await vm.ImportCsvAsync(Sample);   // the menu
+        await vm.ImportCsvAsync(Repo.AntennaLog);   // the menu
         Assert.Equal(90, vm.Plot.Series.Count);
-        await vm.OpenPathAsync(Sample);    // a drop or Recent Files: the same log again, added beside the first
+        // a drop or Recent Files: the same log again, added beside the first
+        await vm.OpenPathAsync(Repo.AntennaLog);
         Assert.Equal(180, vm.Plot.Series.Count);
         Assert.All(vm.Plot.Series, s => Assert.True(s.IsPhasedArray));
         Assert.False(vm.IsBusy);
@@ -148,7 +148,7 @@ public sealed class PhasedArrayImportTests
     public async Task CustomizeViewReadsTheAntennasStreamsWithHVAndCAndNotAsReceivers()
     {
         var vm = new MainWindowViewModel();
-        await vm.ImportCsvAsync(Sample);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
 
         var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
         Assert.Empty(customize.LockRows);
@@ -176,7 +176,7 @@ public sealed class PhasedArrayImportTests
     public async Task EachOfAnAntennasStreamsIsRenamedOnItsOwnAndItsPolarizationsFollow()
     {
         var vm = new MainWindowViewModel();
-        await vm.ImportCsvAsync(Sample);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
         var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
         ReceiverGroup[] streams = customize.SnrStreams.Single().Receivers.OrderBy(r => r.Index).ToArray();
         Assert.Equal("Stream 1", streams[0].Name);   // the log's own name, as the legend shows it
@@ -271,7 +271,7 @@ public sealed class PhasedArrayImportTests
     public async Task NothingOfAnAntennaIsEverExportedNotEvenBesideASeriesThatIs()
     {
         var vm = new MainWindowViewModel();
-        await vm.ImportCsvAsync(Sample);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
         string only = TempFiles.NewPath("array-only", ".csv");
         string mixed = TempFiles.NewPath("array-mixed", ".csv");
         try
@@ -300,7 +300,7 @@ public sealed class PhasedArrayImportTests
     {
         var dialog = new FakeExportDialog();
         var vm = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog });
-        await vm.ImportCsvAsync(Sample);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
 
         Assert.False(vm.Plot.HasExportableData);
         Assert.True(vm.ExportCommand.CanExecute(null));   // the plot image and the log still export
@@ -568,12 +568,12 @@ public sealed class PhasedArrayImportTests
     public async Task ALogJoinsAProcessedRecordingAndEveryPointKeepsItsOwnClockTime()
     {
         var vm = new MainWindowViewModel();
-        await vm.LoadAsync(Repo.Recording("prn_testfile, sample.ch10"));
+        await vm.LoadAsync(Repo.Prn);
         PlotSeries lockSeries = Assert.Single(PlotFixtures.Locks(vm));
         int processed = vm.Plot.Series.Count;                            // its lock percentage and missed frames
         string lockStart = vm.Plot.FormatTime(lockSeries.X[0]), lockEnd = vm.Plot.FormatTime(lockSeries.X[^1]);
 
-        await vm.ImportCsvAsync(Sample);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
 
         Assert.Equal(processed + 90, vm.Plot.Series.Count);              // the recording's series and the log's 90
         Assert.Same(lockSeries, vm.Plot.Series.Single(s => s.Metric == MetricType.FrameSyncLock));
