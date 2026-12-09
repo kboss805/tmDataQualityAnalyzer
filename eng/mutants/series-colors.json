@@ -221,17 +221,26 @@
     {
       "id": "A9",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "? (true, s.SourceId, s.StreamOrder, s.StreamLabel, 0)",
-      "new": "? (true, 0, s.StreamOrder, s.StreamLabel, 0)",
+      "old": "? (true, s.Stream, 0)",
+      "new": "? (true, new PlotStream(new StreamId(0, s.StreamOrder), s.StreamLabel), 0)",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
       "note": "two recordings' lock streams of one number are one unit, one color"
     },
     {
+      "id": "A21",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "? (true, s.Stream, 0)",
+      "new": "? (true, new PlotStream(s.StreamId, string.Empty), 0)",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
+      "expect": "caught",
+      "note": "a channel run twice under two labels is one unit, one color"
+    },
+    {
       "id": "A10",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": ": (false, s.SourceId, s.StreamOrder, string.Empty, s.ReceiverIndex);",
-      "new": ": (false, s.SourceId, s.StreamOrder, string.Empty, 0);",
+      "old": ": (false, new PlotStream(s.StreamId, string.Empty), s.ReceiverIndex);",
+      "new": ": (false, new PlotStream(s.StreamId, string.Empty), 0);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
       "note": "a stream's receivers are one unit, one color"

@@ -10,6 +10,106 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **The code-cleanup sweep after v3.7.2, and the documents it found stale.** The whole tree and everything since v3.7.0
+  (#447's reflow aside) were read for dead code, duplication, convention drift and stale text, before 3.8's work is chosen.
+  No dead code: every header is included, every constant and ABI export used, and the few members only tests reach are named
+  in the sweep's report, not removed. Three behavior findings went into `docs/future_plans/` as scoped work with the user's
+  choices marked, not into code: Configure Streams' folders and the main window's dialogs disagreeing on when a folder is
+  remembered (`file-dialog-folders-followup.md`), and "the same stream" and an antenna stream's own name each decided
+  more than one way (`same-stream-identity.md`). Fixed here, all of it text:
+  - `docs/guide.md` US6.0 still said the export folder is not remembered between sessions and named a test #446 renamed;
+    it now says what `FolderFor` does and names `ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext`.
+  - #446's seven folders were in no user story: US1.1 has a criterion for them, naming `PreferencesTests`' two cases. The
+    Preferences paragraph says which of Configure Streams' folders lasts between sessions.
+  - The `RepoFilesTests` entry of the test catalog names the MSI's checks, the local CI's order, the documentation's links and
+    the one script that types the target framework, which it had not.
+  - The manual's "Settings between sessions" said "Save as Template" where the menu, its dialog and the rest of the manual
+    say "Save Template", and left out Extract Calibration's folder (`Preferences.LastCalibrationFolder`). Prose only: no
+    figure shows it, so the figures stay as rendered.
+  - `StreamWindowsTests.TheRecordingsSettingsShareOneRowCentredOnOneLine` is `...CenteredOnOneLine`, American English.
+  **Checked:** no behavior changed, so there is no mutant to run; no kept mutant names the renamed test or the text moved.
+  No baseline moves (the renamed test is the same test).
+- **The file dialogs' folders: the rest of #446.** Found by the sweep above, with the four choices it left open answered
+  by the user. Configure Streams kept its folders a second, older way: the calibration recording's on its own
+  (`LastCalibrationFolder`), every other dialog sharing one folder that lasted one Configure Streams dialog, taken back from
+  a setup dialog on OK but from Extract Calibration even when canceled; and the main window's dialogs disagreed on when a
+  folder was remembered (Open, Import CSV and the batch's recordings on choice, so a file that failed or a canceled batch
+  moved it; Export, Save Template and the batch's template on success). Now:
+  - `DialogFolders` (`Models/Settings`) is the one rule, over the preferences: where a dialog was last used, else where the
+    one it follows was (`Follows`), else the folder it had before. `FileDialog` gains Configure Streams' four:
+    `FrameSyncFile` and `ReceiverParamsFile` (Load and Save of each kind share one), `StepFile` and `CalibrationRecording`;
+    `ShellPreferences.Folders` and `DialogConfigurator` hand out the same rule, and the folder strings no longer pass by
+    hand through three view models. `LastCalibrationFolder` is read as the calibration recording's own until it is used,
+    as `LastFolder` is for the main window's, and neither is written.
+  - A Load starts where its kind was last loaded or saved, and in the shipped `settings` subfolder only until then
+    (`StreamFiles.LoadFolder`).
+  - Every folder is remembered once what was chosen was used: a recording once its channels are read (when it joins Recent
+    Files: Configure Streams canceled after it does not take it back), a CSV once imported, a settings file once read or
+    written, a step file once it parses, a calibration recording once its channels are read, the batch's recordings and
+    output folder once the batch is confirmed. The batch's output box starts where it was last used, else where the
+    recordings just chosen are.
+  - Save Template and Process Multiple Files' template each start where the other was until used themselves.
+  - The batch's output folder must be given in full: Process is unavailable for "out", which would have been written, and
+    remembered, wherever the process happened to start.
+  The manual's "Settings between sessions" and the guide's US1.0, US1.1 and Preferences paragraph say so; no figure shows
+  it. The plan file is deleted, as the future-plans index asks, with its row in the Shipped table.
+  **Checked:** `eng/mutants/file-dialog-folders.json` re-anchored (FD6-FD9, FD12, FD13, FD16, FD17 moved to `DialogFolders`
+  or the new lines) and extended with FD22-FD42 (each fallback, the old folders, remember-on-success for every dialog that
+  changed, the four new slots, the folders handed down, the relative output folder), now also running
+  `CalibrationDialogTests`; `stream-setup-load-save.json` L1, L5, L6, S1, S3, S4 re-anchored and L7, L8, S6 added;
+  `apply-template-busy.json` B2 and B4 re-anchored. Run on Windows with the next entry's lists
+  (`eng\mutants_affected.ps1 -Base main -Run`, the 21 lists the PR reaches, 475 mutants, in two parts in two worktrees):
+  469 CAUGHT on the first run, and C1 (`app-dialog-scaffolding.json`), B3 (`calibration-observer.json`) and E3
+  (`app-error-paths.json`) as their `expect` says (SURVIVED, SURVIVED, COMPILE). Three needed work, all in
+  `file-dialog-folders.json`. FD14 (Save Template asking in the batch template's folder) SURVIVED: with the two now
+  following each other no test told them apart, so `SaveAsTemplateCapturesTheRecordingJustProcessed` starts with the
+  batch's template used somewhere else and holds that Save Template follows it only until it has saved. FD16 and FD25
+  did not COMPILE: each put a plain `null` where the method read the preferences, which makes it static (CA1822), so
+  each now reads another of the old folders in its place. All three CAUGHT on a rerun; no test was added, so the
+  baseline does not move. New test `ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`;
+  `TheLastCalibrationFolderIsKeptBetweenSessions` is `ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`, and
+  three Load, Save and Browse tests are renamed for what they now hold: **the app baseline moves to 957 passed** (Total 991,
+  34 not run).
+- **One rule for "the same stream" on the plot, and an antenna stream's own name worked out once.** The rest of the
+  sweep's findings (`same-stream-identity.md`, its two open choices answered from the code). The plot decided "the same
+  stream" four ways: a run replacing a stream's series asked the core (`StreamKey.IsSameStream`, one native call per series
+  on the plot), a rename or a color reaching a stream's other metric compared source, order and label by hand, Auto Color
+  built its own key with the label, and Customize View grouped its Frame Sync Lock rows by source and order alone, without
+  the label. The label decides: one run can process a channel twice under two labels (`PlotTests`' two jobs on CH 13), and
+  the plot keeps both, so Customize View listed the two as one row that renamed both. Now:
+  - `PlotSeries.Stream` (a `PlotStream`: recording, stream order and label, as the core's `StreamKey` and v2.x tell a stream)
+    is the one rule, used by the run's replacement (managed equality, no native call), the siblings, Auto Color, the switch
+    between lock and missed frames and Customize View's Frame Sync Lock rows: such a channel is two rows.
+  - `(Source, Stream)` is a named `StreamId`, written once instead of a tuple in five places: what a template's row, a
+    Receiver SNR stream's receivers and Customize View's SNR streams key on. Grouping SNR by the label too would change
+    nothing for real data, whose SNR series of one stream all carry its label.
+  - An antenna log names its streams in its header, and "Stream n" is only an unnamed column's name, so Customize View's
+    label beside a stream's box (made up as "Stream n" from its place) could differ from the name that cleared a given one
+    (the log's). `PlotViewModel.GroupOwnName` now gives the label, the box's starting name (`GroupName`, which replaces
+    `AntennaStreamName`) and both reset tests, for an antenna's streams and a recording's receivers alike;
+    `ReceiverGroup.LabelOf` and its empty-name fallback are gone. The committed sample's header is "Stream 1" to "Stream 30",
+    so no figure changes.
+  The guide (US4.0, US10.0, the architecture's Customize View) and the manual's antenna section say so. The plan file is
+  deleted, with its row in the future-plans Shipped table.
+  **Checked:** `eng/mutants/plot-sources.json` re-anchored (ID1, CV1, CV4, SI1-SI5) and extended with CV5, CV6 and SS1-SS5
+  (the label, the order and the source each dropped from the run's replacement, the siblings and Customize View's rows);
+  `series-colors.json` A9 and A10 re-anchored and A21 added (the label dropped from Auto Color's key);
+  `phased-array-import.json` I6, R17, R19, R32-R34, R37 and R38 re-anchored onto `GroupOwnName` and `GroupName`, R40 added
+  (an antenna stream's own name made up from its place), R16 removed with the fallback it mutated, and R20 removed: an
+  antenna stream given back its log's name no longer depends on the branch it flipped, and R38 holds that now. Run on
+  Windows with the entry above's (475 mutants in all): every mutant of these three lists CAUGHT on the first run, 75
+  in `plot-sources.json`, 37 in `series-colors.json` and 44 in `phased-array-import.json`. New tests
+  `CustomizeViewStateTests.AChannelRunTwiceUnderTwoLabelsIsTwoRowsEachRenamedAndSwitchedOnItsOwn`,
+  `AutoColorTests.AChannelRunTwiceUnderTwoLabelsIsTwoUnits` and
+  `PhasedArrayImportTests.AStreamTheLogsHeaderNamesIsShownByThatNameAndClearedBackToIt`: **the app baseline moves to 960
+  passed** (Total 994, 34 not run; CI confirmed it, and `.claude/CLAUDE.md` says so).
+- **A handoff for the rest of 3.8** (`docs/future_plans/handoff-3.8.md`, listed in the index's Open items), for a session
+  on the Windows machine: PR #450's mutation verdicts to run and record, the code-cleanup sweep's candidates the user
+  has not chosen (until now written down nowhere), and the release's steps. Text only; no baseline moves. Delete it
+  when 3.8 ships.
+
 ### v3.7.2 — Each file dialog keeps its own folder
 
 A patch release: each of the application's file dialogs now opens where it was last used, between sessions too (#446),
