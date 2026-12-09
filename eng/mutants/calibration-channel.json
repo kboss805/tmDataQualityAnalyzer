@@ -27,7 +27,7 @@
     {
       "id": "C3",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
-      "old": "int pcm = _calPcm.ToList().FindIndex(c => c.Id == _base.PcmChannelId);",
+      "old": "int pcm = StreamRules.IndexOfChannel(_calPcm, _base.PcmChannelId);",
       "new": "int pcm = -1;",
       "expect": "caught",
       "note": "the dialog starts on the recording's first PCM channel, not on the stream's own"
@@ -35,8 +35,8 @@
     {
       "id": "C4",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
-      "old": "FindIndex(c => c.Id == channels.DefaultTimeChannel);",
-      "new": "FindIndex(c => c.Id == -1);",
+      "old": "StreamRules.IndexOfChannel(_calTime, channels.DefaultTimeChannel);",
+      "new": "StreamRules.IndexOfChannel(_calTime, -1);",
       "expect": "caught",
       "note": "a time channel the recording lacks falls back to its first, not to the one it defaults to"
     },
@@ -240,6 +240,14 @@
       "args": [ "-class", "TmDq.App.Tests.CalibrationChannelTests", "-stopOnFail" ],
       "expect": "caught",
       "note": "a clip typed for the last recording, still waiting, is extracted against the recording chosen since"
+    },
+    {
+      "id": "EX10",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "if (channels[i].Id == id) return i;",
+      "new": "if (channels[i].Id != id) return i;",
+      "expect": "caught",
+      "note": "the channel lookup finds the first channel that is NOT the one asked for"
     }
   ]
 }

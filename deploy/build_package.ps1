@@ -226,7 +226,7 @@ $crtDir = Get-ChildItem (
 if (-not $crtDir) {
     throw "VC++ runtime redist not found under '$env:VCToolsRedistDir\x64' - is the MSVC environment loaded?"
 }
-$crtImports = @(& dumpbin /nologo /dependents $CoreDll | ForEach-Object { $_.Trim() } |
+$crtImports = @(Get-PeImport $CoreDll |
                 Where-Object { $_ -match '^(MSVCP|VCRUNTIME|CONCRT|VCCORLIB)\d+[_A-Za-z0-9]*\.dll$' })
 if ($crtImports.Count -eq 0) {
     throw 'tmdq_core.dll imports no Visual C++ runtime DLL: has its runtime linkage changed? Then this step should go.'

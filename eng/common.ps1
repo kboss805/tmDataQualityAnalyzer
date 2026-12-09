@@ -109,11 +109,24 @@ function Invoke-MsbuildChecked([string]$Project, [string]$Configuration, [switch
     Write-Host '  0 warnings'
 }
 
-# The DLLs a built PE file imports (dumpbin /dependents), and a throw if any is outside $ImportAllowList. Returns the
-# list.
+# The DLLs a built PE file imports, as dumpbin /dependents lists them, one name each, trimmed. dumpbin must be on PATH
+# (Initialize-MsvcEnvironment, or eng\env.ps1). The one reading of dumpbin's output: the core's build, the release
+# check and the package's runtime copy all ask it.
+function Get-PeImport([string]$File) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
+    try {
+        return @(& dumpbin /nologo /dependents $File 2>&1 | Where-Object { "$_" -match '^\s+\S+\.dll\s*$' } |
+                 ForEach-Object { "$_".Trim() })
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+# The DLLs a built PE file imports (Get-PeImport), and a throw if any is outside $ImportAllowList. Returns the list.
 function Assert-ImportsAllowed([string]$File) {
-    $deps = @(& dumpbin /nologo /dependents $File 2>&1 | Where-Object { $_ -match '^\s+\S+\.dll\s*$' } |
-              ForEach-Object { $_.Trim() })
+    $deps = @(Get-PeImport $File)
     if ($deps.Count -eq 0) { throw "dumpbin listed no imports; cannot verify $File" }
     $unexpected = @($deps | Where-Object { $_ -notmatch $ImportAllowList })
     Write-Host '  imports:'

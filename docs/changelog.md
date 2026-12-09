@@ -208,6 +208,39 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   CAUGHT and 7 SURVIVED, each as its `expect` says (C1, R9, H7, H20 to H23). **The app baseline moves to 957
   passed** (`Total: 991`); the native and managed baselines do not move.
 
+- **The small tidy-ups of the efficiency sweep: one rule written once, in each of the app, the core, the views and the
+  scripts.** From the sweep of 2026-12-07, its "smaller, safe" list. Nothing a user sees changes.
+  - **App.** `MainWindowViewModel`'s seven "say it in the status bar, then write it to the log" pairs are one
+    `ReportError`. Five lookups that copied a channel list to find an index (`.ToList().FindIndex`) are
+    `StreamRules.IndexOfChannel` (Plot File's one lookup over its own tuples is left). The four accepting commands
+    that re-check their guard (Process in Configure Streams and Process Multiple Files, OK in a stream's setup and in
+    Extract Calibration) share `DialogViewModel.AcceptIf`.
+  - **Core.** `PipelineRunner` gives its pipeline back in one `releasePipeline` (a failed start, a failed prepare and
+    the end of a run each wrote it out). Ten ABI calls that hand back a handle begin with one
+    `tmdq::beginHandleOut` (the last error cleared, a NULL output refused and said, the output set to NULL); the two
+    CSV imports are left, as #453 gives them one body and takes it there. `kLastBitOfByte` and the series index's
+    `kBlock`/`kInf`, each declared twice, are declared once; a day in milliseconds is derived from
+    `TimeConstants::kSecondsPerDay`.
+  - **Views.** The chart and the legends share their cursors (`PlotCursors`) instead of making one per gesture, and
+    the chart's resting cursor is one `ShowRestingCursor` where it was written three times. A legend row's colors are
+    set by one `PaintRow`, when the row is made and when the theme changes.
+  - **Scripts and tests.** `eng\common.ps1`'s `Get-PeImport` is the one reading of `dumpbin /dependents`, which the
+    core's build, `check_release_core.ps1` and the package's runtime copy each parsed. `eng\test_app.ps1 -BuildOnly`
+    builds without running the suite, and `eng\run_soak.ps1` builds with it (it ran the whole app suite to get a
+    build). `VersionBuildTests.AMissingHeaderStopsTheBuild` no longer builds once only to write its project.
+  - **Left, on purpose:** three dialogs' window settings (`SizeToContent`, `CanResize`, `ShowInTaskbar`,
+    `WindowStartupLocation`) typed again in their XAML, since they do not derive from `DialogWindow` and sharing them
+    would need a window style; Configure Streams' column widths typed for the header and the rows, since sharing them
+    needs `SharedSizeGroup`, which changes how the grid lays out.
+  **Checked:** native 579, managed 451 passed (2 skipped), app 956 passed; PSScriptAnalyzer clean. Two new checks: a
+  NULL output's message (`test_abi_run.cpp`), which no test read (mutant D5 survived until it did). New mutants:
+  `abi-boundary-guards.json` D4-D5, `app-dialog-scaffolding.json` D5, `app-error-paths.json` O4,
+  `calibration-channel.json` EX10, `csv-export-grid.json` K9, `native-robustness.json` U4 and `series-colors.json`
+  A22, all CAUGHT (A22 first left `Row` free to be static, which the analyzer refused, so its mutant keeps the
+  instance read). Re-anchored to the code they moved with, CAUGHT or as expected: E2, E3, C3, C4 and D4. Every list
+  the change reaches (`eng\mutants_affected.ps1 -Base origin/main -Run`, 34 lists, 653 mutants, in three parts in
+  three worktrees): 638 CAUGHT, 13 SURVIVED and 2 COMPILE, each as its `expect` says. No baseline moves.
+
 - **The test helpers the sweep found copied, written once.** The last group of the efficiency sweep of 2026-12-07;
   only the tests change.
   - **The PowerShell runner** (five copies, in both managed suites): `Scripts.Run` in the library tests' `Support`,

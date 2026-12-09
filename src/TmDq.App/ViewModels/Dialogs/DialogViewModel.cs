@@ -22,8 +22,16 @@ public abstract class DialogViewModel : ObservableObject
 
     public IRelayCommand CancelCommand { get; }
 
+    /// <summary>Closes the dialog as accepted when <paramref name="ready"/>: an accepting command's guard, checked
+    /// again when it runs, since its CanExecute is a request to the button and not a lock on the command (a key or
+    /// a test can still run it).</summary>
+    protected void AcceptIf(bool ready)
+    {
+        if (ready) Accept();
+    }
+
     /// <summary>Closes the dialog as accepted. A command's own guard (what it needs before it may run) comes
-    /// first.</summary>
+    /// first: <see cref="AcceptIf"/>.</summary>
     protected void Accept()
     {
         Accepted = true;

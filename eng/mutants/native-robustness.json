@@ -387,6 +387,17 @@
       "args": ["-tc=Chapter10Reader: *"],
       "expect": "survived",
       "note": "every way loadChannels() returns closes the file first; only a throw part-way (std::bad_alloc while listing the channels) leaves one for the destructor, and nothing in the load can be made to throw from a test"
+    },
+    {
+      "id": "U4",
+      "file": "src/core/src/pipelinerunner.cpp",
+      "old": "    // Every thread that used the pipeline has been joined, so these are the last references.\n    releasePipeline();\n",
+      "new": "",
+      "args": [
+        "-tc=PipelineRunner: *"
+      ],
+      "expect": "caught",
+      "note": "a finished run keeps its reader, queues and jobs: the recording stays open after the run reports"
     }
   ]
 }

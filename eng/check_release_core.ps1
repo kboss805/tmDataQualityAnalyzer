@@ -53,11 +53,8 @@ if ($Dll) {
         Write-Host 'dumpbin not found (it ships with the MSVC tools; use a developer prompt or eng\env.ps1)'
         exit 1
     }
-    $prev = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
-    $names = @(& dumpbin /nologo /dependents $Dll 2>&1 | Where-Object { "$_" -match '^\s+\S+\.dll\s*$' } |
-               ForEach-Object { "$_".Trim() })
-    $ErrorActionPreference = $prev
+    . (Join-Path $PSScriptRoot 'common.ps1')
+    $names = @(Get-PeImport $Dll)
     $what = $Dll
 }
 else {

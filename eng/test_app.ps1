@@ -10,20 +10,24 @@
     2. Says which account, Windows session and kind of process the tests run under. The tests run on Avalonia's
        headless platform, which needs no window system; a CI runner has no desktop to show, and this line is the
        record of what the UI tests ran under there.
-    3. Runs the test exe directly (an xunit v3 test project is an executable) and fails on a non-zero exit.
+    3. Runs the test exe directly (an xunit v3 test project is an executable) and fails on a non-zero exit;
+       -BuildOnly stops before this, for a script that runs tests of its own (eng\run_soak.ps1).
 
     OpenToChartTests process a committed recording through out\<Configuration>\tmdq_core.dll (build it
     with eng\build_core_dll.ps1; TMDQ_CORE_DLL overrides). Works under Windows PowerShell 5.1 and PowerShell 7.
 
     Usage:
-        powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild]
+        powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release]
+                                                                     [-NoBuild | -BuildOnly]
 #>
 param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$BuildOnly
 )
 $ErrorActionPreference = 'Stop'
+if ($NoBuild -and $BuildOnly) { throw '-NoBuild and -BuildOnly ask for nothing to be done' }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw 'dotnet not found (install the .NET 10 SDK)' }
@@ -49,6 +53,10 @@ if (-not $NoBuild) {
     if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }
 }
 if (-not (Test-Path $exe)) { throw "the test executable was not produced: $exe" }
+if ($BuildOnly) {
+    Write-Host "Built $exe (not run: -BuildOnly)."
+    return
+}
 
 $account = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $session = (Get-Process -Id $PID).SessionId
