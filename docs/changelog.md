@@ -155,6 +155,33 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   soak (`eng\run_soak.ps1`): all 34 runs byte for byte the manifest's. **The native baseline moves to 578 test cases**
   (two removed, one added; 1 skipped as before); the managed and app baselines do not move.
 
+- **A `.c10` recording opens wherever a `.ch10` does, and removing a recording moves elapsed zero up even when an
+  imported time is not a number.** From the efficiency sweep of 2026-12-07, the two app items the user decided.
+  - **`.c10` everywhere, from one definition.** Some recorders write Chapter 10 recordings as `.c10`. Only Extract
+    Calibration's dialog offered them; Open and Process Multiple Files' file list offered `*.ch10` alone, and Recent
+    Files and drag and drop opened only `.ch10`. The suffixes are now one list, `RecentFiles.RecordingSuffixes`
+    (`.ch10`, `.c10`), which `RecentFiles.IsRecording` reads, and `StorageDialogs.Chapter10` builds every
+    dialog's filter from it ("Chapter 10 Files"; Open's was "Chapter 10 recordings"); the three pickers' own copies
+    are gone. The manual's Open step names both. The installer's file association is still `.ch10` only.
+  - **`PlotViewModel.AdvanceTimeBase` skips a time that is not a number.** The CSV reader takes `nan` for a stamp's
+    seconds (`001:10:00:nan`), so an imported series can hold a NaN time. Removing the recording that started first
+    took the earliest time left as `Min()` of a series not in order, which one NaN makes NaN; the time base then saw
+    no step forward and elapsed zero stayed where the removed recording started. A series that counts as in order
+    could carry it too, as its first time: the core's order check (`chart::isSortedX`) starts at the second. Now
+    the earliest time is `Extent`'s, which skips NaN, and `Extent` takes a series in order by its ends only when its
+    first time is a number; a series with no time that is a number is skipped, rather than giving `double.MaxValue`.
+    The window's fit, which reads `Extent` too, no longer gets a NaN from such a series.
+  **Checked:** the new test `RemoveFileTests.ATimeThatIsNotANumberInWhatIsLeftStillMovesZeroUpToTheFirstSampleLeft`
+  failed first (zero stayed at 5 s), then passed with the fix; `WhatIsLeftWithNoTimeThatIsANumberLeavesZeroWhereItWas`
+  holds the skip; `PreferencesTests` takes `.c10` in any case, and `ShellTests` holds Open to the shared filter and
+  its two patterns. New mutants: `plot-sources.json` NT1-NT3 and `file-dialog-folders.json` CX1-CX4, all CAUGHT
+  (CX2 was first a hand-written pattern, which left two `using` lines unused and did not compile, so it offers the
+  first suffix only instead). `plot-zoom-and-legend.json` Z6 re-anchored to the new `Extent` line. Then every list the change
+  reaches (`eng\mutants_affected.ps1 -Base origin/main -Run`, 15 lists, 366 mutants, in two parts in two
+  worktrees): 365 CAUGHT and 1 SURVIVED, as its `expect` says (`app-dialog-scaffolding.json` C1); Z6, first
+  NO-MATCH before it was re-anchored, CAUGHT. **The app baseline moves to 961 passed** (two tests and three suffix
+  cases added; `Total: 995`); the native and managed baselines do not move.
+
 - **The small tidy-ups of the efficiency sweep: one rule written once, in each of the app, the core, the views and the
   scripts.** From the sweep of 2026-12-07, its "smaller, safe" list. Nothing a user sees changes.
   - **App.** `MainWindowViewModel`'s seven "say it in the status bar, then write it to the log" pairs are one

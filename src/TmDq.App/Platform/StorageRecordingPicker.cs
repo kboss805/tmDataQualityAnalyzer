@@ -8,8 +8,6 @@ namespace TmDq.App.Platform;
 /// <summary>The platform's open-file dialog, owned by a window.</summary>
 public sealed class StorageRecordingPicker : IRecordingPicker
 {
-    private static readonly FilePickerFileType Ch10 = new("Chapter 10 recordings") { Patterns = new[] { "*.ch10" } };
-
     private readonly TopLevel _owner;
 
     public StorageRecordingPicker(TopLevel owner) => _owner = owner;
@@ -21,7 +19,7 @@ public sealed class StorageRecordingPicker : IRecordingPicker
     {
         Title = "Open a Chapter 10 recording",
         AllowMultiple = false,
-        FileTypeFilter = new[] { Ch10 },
+        FileTypeFilter = new[] { StorageDialogs.Chapter10 },
         SuggestedStartLocation = start,
     };
 
