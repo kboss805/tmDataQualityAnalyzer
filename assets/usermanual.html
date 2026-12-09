@@ -495,7 +495,9 @@ antenna calls a receive channel:</p>
 
 <p><code>Name</code> is the antenna's system control unit (SCU) that logged the row. The time is
 ISO 8601, UTC, to the millisecond. The three rows of a sample may come in any order, and the spaces
-after the commas in the header, as the antenna writes them, are accepted.</p>
+after the commas in the header, as the antenna writes them, are accepted. The header names each
+stream: a column headed otherwise keeps its own name, and one left blank is read as
+<code>Stream</code> and its number.</p>
 
 <ul>
   <li><strong>One series per stream and polarization.</strong> A file of 30 streams gives 90
@@ -503,7 +505,8 @@ after the commas in the header, as the antenna writes them, are accepted.</p>
       <code>Stream 1 C</code> — in the legend and in Customize View. They are shown as <strong>H</strong>,
       <strong>V</strong> and <strong>C</strong>, not as a receiver's L, R and C, because a stream
       is not a receiver. When a file holds more than one SCU, its name is part of each series' name. A stream can be
-      renamed in Customize View, in the box beside its color; its H, V and C follow, and the SCU keeps its name.</li>
+      renamed in Customize View, in the box beside its color; its H, V and C follow, and the SCU keeps its name.
+      The stream's own name, the log's, is shown beside the box: type it again to take the new name away.</li>
   <li><strong>Only C shows at first.</strong> The combined series of each stream (30 of the 90) is
       drawn; the rest are a click away on the <strong>Receiver SNR</strong> tab of Customize View, grouped under the SCU's name,
       then each stream, with the stream's box part-set while only its C is shown.</li>
@@ -576,8 +579,13 @@ dialog is disabled, with a line saying why. The plot image includes the log's se
       window, snaps it and maximizes it on a double-click.</li>
   <li><strong>Settings between sessions</strong> — the theme, the sidebar, the legend, Recent Files and
       the folders the file dialogs start in are remembered. Each file dialog keeps its own: Open, Import from
-      CSV, Export, Save as Template, and Process Multiple Files' template, recordings and output folder each start where
-      that dialog was last used, so switching between them never makes you browse back. The first time the application runs they start
+      CSV, Export, Save Template, and Process Multiple Files' template, recordings and output folder each start where
+      that dialog was last used, so switching between them never makes you browse back. So do Configure Streams' frame
+      sync files and receiver parameter files (Load and Save of each kind share one folder; until you have used it,
+      Load starts in the shipped <code>settings</code> folder) and Extract Calibration's step file and calibration
+      recording. A folder is remembered only once its file was read or written: a file that could not be opened, or a
+      batch you canceled, leaves it where it was. Save Template and Process Multiple Files' template each start where
+      the other was until you have used them. The first time the application runs they start
       from the defaults: TM Data Quality Analyzer 2.x's own settings are not carried over.</li>
 </ul>
 
