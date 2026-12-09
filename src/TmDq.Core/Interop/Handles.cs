@@ -73,6 +73,57 @@ internal abstract class CallbackRunHandle : NativeHandle
     /// <summary>The native free: cancels, waits for every thread, and releases the run.</summary>
     protected abstract void Free(IntPtr native);
 
+    /// <summary>The native calls a run and an extraction each make on their own kind of handle.</summary>
+    protected abstract bool NativeRunning();
+    protected abstract void NativeCancel();
+    protected abstract void NativeWait();
+
+    // What ProcessingRun and CalibrationRun offer, written once: after the release there is nothing running, nothing
+    // to cancel and nothing to wait for, so the ObjectDisposedException the marshaller throws then is that answer.
+
+    /// <summary>True from a successful start until just before the observer is told it has finished; false once
+    /// released.</summary>
+    internal bool IsRunning
+    {
+        get
+        {
+            try
+            {
+                return NativeRunning();
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;   // released
+            }
+        }
+    }
+
+    /// <summary>Asks the run to stop; nothing once released. Safe from any thread.</summary>
+    internal void Cancel()
+    {
+        try
+        {
+            NativeCancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // released: nothing is running
+        }
+    }
+
+    /// <summary>Blocks until every thread of the run has ended; returns at once once released.</summary>
+    internal void Wait()
+    {
+        try
+        {
+            NativeWait();
+        }
+        catch (ObjectDisposedException)
+        {
+            // released: every thread has ended
+        }
+    }
+
     protected override bool ReleaseHandle()
     {
         IntPtr native = handle;
@@ -102,6 +153,9 @@ internal sealed class RunHandle : CallbackRunHandle
     }
 
     protected override void Free(IntPtr native) => Native.tmdq_run_free(native);
+    protected override bool NativeRunning() => Native.tmdq_run_running(this) != 0;
+    protected override void NativeCancel() => Native.tmdq_run_cancel(this);
+    protected override void NativeWait() => Native.tmdq_run_wait(this);
 }
 
 /// <summary>
@@ -114,6 +168,9 @@ internal sealed class CalibrationRunHandle : CallbackRunHandle
     }
 
     protected override void Free(IntPtr native) => Native.tmdq_calibration_free(native);
+    protected override bool NativeRunning() => Native.tmdq_calibration_running(this) != 0;
+    protected override void NativeCancel() => Native.tmdq_calibration_cancel(this);
+    protected override void NativeWait() => Native.tmdq_calibration_wait(this);
 }
 
 /// <summary>A stream's processed data. No function returns one (a callback hands it over as a pointer), so it has no

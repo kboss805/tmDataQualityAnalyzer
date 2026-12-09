@@ -259,7 +259,11 @@ void tmdq_match_free(tmdq_match* match) { delete match; }
 
 // --- CSV import and export -----------------------------------------------------------------------------
 
-int32_t tmdq_csv_parse(const char* path_utf8, tmdq_csv** out)
+namespace {
+// Both imports end in the same table (tmdq_csv): only the parser, the function's name and what the file was meant
+// to be differ.
+template <typename Parse>
+int32_t parseIntoCsv(const char* function, const char* path_utf8, tmdq_csv** out, Parse parse, const char* fileKind)
 {
     tmdq::clearError();
     if (!out)
@@ -273,45 +277,31 @@ int32_t tmdq_csv_parse(const char* path_utf8, tmdq_csv** out)
         tmdq::setError("null path");
         return TMDQ_ERR_BADARG;
     }
-    return tmdq::guarded("tmdq_csv_parse", [&]() -> int32_t {
+    return tmdq::guarded(function, [&]() -> int32_t {
         auto csv = std::make_unique<tmdq_csv>();
-        csv->result = CsvSeriesParser::parse(tmdq::pathFromUtf8(path_utf8));
+        csv->result = parse(tmdq::pathFromUtf8(path_utf8));
         if (!csv->result.success)
         {
-            tmdq::setError("the file is not a readable series CSV (unreadable, wrong header, or no parseable sample)");
+            tmdq::setError(std::string("the file is not a readable ") + fileKind +
+                           " (unreadable, wrong header, or no parseable sample)");
             return TMDQ_ERR_PREPARE;
         }
         *out = csv.release();
         return TMDQ_OK;
     });
 }
+} // namespace
+
+int32_t tmdq_csv_parse(const char* path_utf8, tmdq_csv** out)
+{
+    return parseIntoCsv("tmdq_csv_parse", path_utf8, out,
+                        [](const auto& path) { return CsvSeriesParser::parse(path); }, "series CSV");
+}
 
 int32_t tmdq_phased_array_parse(const char* path_utf8, tmdq_csv** out)
 {
-    tmdq::clearError();
-    if (!out)
-    {
-        tmdq::setError("null output");
-        return TMDQ_ERR_BADARG;
-    }
-    *out = nullptr;
-    if (!path_utf8)
-    {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
-    }
-    return tmdq::guarded("tmdq_phased_array_parse", [&]() -> int32_t {
-        auto csv = std::make_unique<tmdq_csv>();
-        csv->result = PhasedArrayLogParser::parse(tmdq::pathFromUtf8(path_utf8));
-        if (!csv->result.success)
-        {
-            tmdq::setError(
-                "the file is not a readable phased array log (unreadable, wrong header, or no parseable sample)");
-            return TMDQ_ERR_PREPARE;
-        }
-        *out = csv.release();
-        return TMDQ_OK;
-    });
+    return parseIntoCsv("tmdq_phased_array_parse", path_utf8, out,
+                        [](const auto& path) { return PhasedArrayLogParser::parse(path); }, "phased array log");
 }
 
 int32_t tmdq_csv_info_get(const tmdq_csv* csv, tmdq_csv_info* out)

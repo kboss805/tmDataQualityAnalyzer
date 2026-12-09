@@ -191,6 +191,31 @@ public sealed class StreamRulesTests
         Assert.Equal(SnrSource() with { PcmChannelId = 4, Label = "Ch 04" }, accepted);
     }
 
+    [Fact]
+    public void TheSourceSetsEverySettingSoAcceptAndApplyToAllAreHeldToCopyingIt()
+    {
+        // The whole-row comparisons above and below hold Accept and Apply to all to every setting only because
+        // SnrSource sets every one: a new StreamSetup property left at its default in both would pass them unchecked.
+        // So every property but the row's own differs here; a new setting fails this until SnrSource sets it, and
+        // then those tests fail until StreamRules copies it.
+        string[] rowOwn =
+        {
+            nameof(StreamSetup.PcmChannelId), nameof(StreamSetup.Label), nameof(StreamSetup.TmatsDataRateMbps),
+            nameof(StreamSetup.Process), nameof(StreamSetup.Mode), nameof(StreamSetup.Configured),
+            nameof(StreamSetup.SettingsMode), "EqualityContract",
+        };
+        StreamSetup source = SnrSource();
+        StreamSetup plain = Row();
+        string[] same = typeof(StreamSetup)
+            .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                           System.Reflection.BindingFlags.NonPublic)
+            .Where(p => !rowOwn.Contains(p.Name))
+            .Where(p => Equals(p.GetValue(source), p.GetValue(plain)))
+            .Select(p => p.Name)
+            .ToArray();
+        Assert.Empty(same);
+    }
+
     // --- Apply to all (US2.2) ---
 
     [Fact]

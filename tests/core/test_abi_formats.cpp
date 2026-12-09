@@ -316,13 +316,15 @@ TEST_CASE("Abi: a phased array log is parsed like the core, and refused when it 
         tmdq_csv* none = reinterpret_cast<tmdq_csv*>(std::uintptr_t{1});
         CHECK(tmdq_phased_array_parse(path.c_str(), &none) == int(TMDQ_ERR_PREPARE));
         REQUIRE(none == nullptr);
-        REQUIRE(!std::string(tmdq_last_error()).empty());
+        // each import names what the file was meant to be (the two share one body, abi_formats.cpp)
+        CHECK(std::string(tmdq_last_error()).find("not a readable phased array log") != std::string::npos);
     }
     CHECK(tmdq_phased_array_parse(nullptr, &csv) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_phased_array_parse(log.c_str(), nullptr) == int(TMDQ_ERR_BADARG));
     tmdq_csv* ours_csv = nullptr;
     // and the application's parser refuses the log
     CHECK(tmdq_csv_parse(log.c_str(), &ours_csv) == int(TMDQ_ERR_PREPARE));
+    CHECK(std::string(tmdq_last_error()).find("not a readable series CSV") != std::string::npos);
 }
 TEST_CASE("Abi: a CSV is written like the core")
 {

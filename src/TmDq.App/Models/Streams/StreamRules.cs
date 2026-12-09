@@ -106,28 +106,45 @@ public static class StreamRules
     /// <summary>The row after its setup dialog is accepted with <paramref name="edited"/> (what
     /// <see cref="ForEditing"/> gave the dialog, as the user left it): configured, its settings now this
     /// mode's.</summary>
-    public static StreamSetup Accept(StreamSetup row, StreamSetup edited) => row with
+    public static StreamSetup Accept(StreamSetup row, StreamSetup edited) =>
+        WithReceiverSettings(WithFrameSync(row, edited), edited) with
+        {
+            Configured = true,
+            SettingsMode = row.Mode,
+        };
+
+    // The two groups of a row's settings, each listed once: Accept copies both, Apply to all the frame sync in either
+    // mode and the receiver settings too from Receiver SNR. A new setting goes in one of them, or neither copies it
+    // (StreamRulesTests.TheSourceSetsEverySetting... and the whole-row tests it guards fail until it does).
+
+    /// <summary><paramref name="to"/> with <paramref name="from"/>'s frame sync: pattern, mask, length, Derandomize,
+    /// Invert Data, data rate and period.</summary>
+    private static StreamSetup WithFrameSync(StreamSetup to, StreamSetup from) => to with
     {
-        Configured = true,
-        SettingsMode = row.Mode,
-        SyncPattern = edited.SyncPattern,
-        SyncMask = edited.SyncMask,
-        BitsInMinorFrame = edited.BitsInMinorFrame,
-        Randomized = edited.Randomized,
-        Inverted = edited.Inverted,
-        DataRateMbps = edited.DataRateMbps,
-        SamplePeriod = edited.SamplePeriod,
-        PolarityIndex = edited.PolarityIndex,
-        SlopeIndex = edited.SlopeIndex,
-        ScaleDdBPerV = edited.ScaleDdBPerV,
-        NumReceivers = edited.NumReceivers,
-        ReceiverChannels = edited.ReceiverChannels,
-        ReceiverParamsToml = edited.ReceiverParamsToml,
-        Calibration = edited.Calibration,
-        CalCh10Path = edited.CalCh10Path,
-        StepTomlPath = edited.StepTomlPath,
-        ClipStartSec = edited.ClipStartSec,
-        ClipEndSec = edited.ClipEndSec,
+        SyncPattern = from.SyncPattern,
+        SyncMask = from.SyncMask,
+        BitsInMinorFrame = from.BitsInMinorFrame,
+        Randomized = from.Randomized,
+        Inverted = from.Inverted,
+        DataRateMbps = from.DataRateMbps,
+        SamplePeriod = from.SamplePeriod,
+    };
+
+    /// <summary><paramref name="to"/> with <paramref name="from"/>'s receiver settings, receiver-parameters file and
+    /// calibration.</summary>
+    private static StreamSetup WithReceiverSettings(StreamSetup to, StreamSetup from) => to with
+    {
+        PolarityIndex = from.PolarityIndex,
+        SlopeIndex = from.SlopeIndex,
+        ScaleDdBPerV = from.ScaleDdBPerV,
+        NumReceivers = from.NumReceivers,
+        ReceiverChannels = from.ReceiverChannels,
+        ReceiverParamsToml = from.ReceiverParamsToml,
+        Calibration = from.Calibration,
+        CalCh10Path = from.CalCh10Path,
+        StepTomlPath = from.StepTomlPath,
+        ClipStartSec = from.ClipStartSec,
+        ClipEndSec = from.ClipEndSec,
     };
 
     /// <summary>
@@ -149,35 +166,8 @@ public static class StreamRules
                 result.Add(to);
                 continue;
             }
-            StreamSetup copied = to with
-            {
-                Configured = true,
-                SettingsMode = from.Mode,
-                SyncPattern = from.SyncPattern,
-                SyncMask = from.SyncMask,
-                BitsInMinorFrame = from.BitsInMinorFrame,
-                Randomized = from.Randomized,
-                Inverted = from.Inverted,
-                DataRateMbps = from.DataRateMbps,
-                SamplePeriod = from.SamplePeriod,
-            };
-            if (from.Mode == StreamMode.ReceiverChannelInfo)
-            {
-                copied = copied with
-                {
-                    PolarityIndex = from.PolarityIndex,
-                    SlopeIndex = from.SlopeIndex,
-                    ScaleDdBPerV = from.ScaleDdBPerV,
-                    NumReceivers = from.NumReceivers,
-                    ReceiverChannels = from.ReceiverChannels,
-                    ReceiverParamsToml = from.ReceiverParamsToml,
-                    Calibration = from.Calibration,
-                    CalCh10Path = from.CalCh10Path,
-                    StepTomlPath = from.StepTomlPath,
-                    ClipStartSec = from.ClipStartSec,
-                    ClipEndSec = from.ClipEndSec,
-                };
-            }
+            StreamSetup copied = WithFrameSync(to, from) with { Configured = true, SettingsMode = from.Mode };
+            if (from.Mode == StreamMode.ReceiverChannelInfo) copied = WithReceiverSettings(copied, from);
             result.Add(copied);
         }
         return result;
@@ -241,14 +231,18 @@ public static class StreamRules
 
     // --- to the core ---
 
-    /// <summary>The core's view of a row: the pattern and mask trimmed and upper-cased, as in v2.x.</summary>
+    /// <summary>A sync pattern or mask as it leaves the dialog, for the core or a file: trimmed and upper-cased, as in
+    /// v2.x. The main run, the calibration extraction and Save all send it this way.</summary>
+    public static string HexForCore(string hex) => hex.Trim().ToUpperInvariant();
+
+    /// <summary>The core's view of a row: the pattern and mask as <see cref="HexForCore"/> gives them.</summary>
     public static StreamConfig ToStreamConfig(StreamSetup s) => new()
     {
         PcmChannelId = s.PcmChannelId,
         Label = s.Label,
         Mode = s.Mode,
-        SyncPattern = s.SyncPattern.Trim().ToUpperInvariant(),
-        SyncMask = s.SyncMask.Trim().ToUpperInvariant(),
+        SyncPattern = HexForCore(s.SyncPattern),
+        SyncMask = HexForCore(s.SyncMask),
         BitsInMinorFrame = s.BitsInMinorFrame,
         Randomized = s.Randomized,
         Inverted = s.Inverted,
