@@ -16,11 +16,13 @@
 #define TEXTFORMAT_H
 
 #include <bit>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <format>
 #include <limits>
 #include <string>
+#include <system_error>
 
 namespace textformat {
 
@@ -50,9 +52,10 @@ inline bool isExactTie(double magnitude, int decimals)
     return power == -(decimals + 1);
 }
 
-/// @p value in fixed notation with @p decimals places: ties rounded away from zero, and the
-/// sign kept on a negative value that rounds to zero ("-0"), though not on negative zero itself.
-inline std::string formatFixed(double value, int decimals)
+/// @p value added to @p out in fixed notation with @p decimals places: ties rounded away from zero, and the
+/// sign kept on a negative value that rounds to zero ("-0"), though not on negative zero itself. Written straight
+/// into @p out, with no string of its own: a CSV export writes one of these a cell.
+inline void appendFixed(std::string& out, double value, int decimals)
 {
     // A not-a-number or an infinity needs no branch of its own: the magnitude has no sign bit left, so a
     // not-a-number prints as "nan" whatever its sign (std::format would say "-nan"), and an infinity
@@ -64,8 +67,33 @@ inline std::string formatFixed(double value, int decimals)
     const double rounded_input = isExactTie(magnitude, decimals)
                                      ? std::nextafter(magnitude, std::numeric_limits<double>::infinity())
                                      : magnitude;
-    std::string digits = std::format("{:.{}f}", rounded_input, decimals);
-    return negative ? "-" + digits : digits;
+    if (negative)
+    {
+        out += '-';
+    }
+    // std::to_chars is what std::format prints a double with, so the digits are the same ones. The largest double
+    // has 309 digits before the point; anything that does not fit (or a negative count of places, which only
+    // std::format refuses) takes the long way.
+    char digits[384];
+    if (decimals >= 0)
+    {
+        const std::to_chars_result end =
+            std::to_chars(digits, digits + sizeof digits, rounded_input, std::chars_format::fixed, decimals);
+        if (end.ec == std::errc{})
+        {
+            out.append(digits, end.ptr);
+            return;
+        }
+    }
+    out += std::format("{:.{}f}", rounded_input, decimals);
+}
+
+/// @p value in fixed notation with @p decimals places, as `appendFixed` writes it.
+inline std::string formatFixed(double value, int decimals)
+{
+    std::string text;
+    appendFixed(text, value, decimals);
+    return text;
 }
 
 } // namespace textformat

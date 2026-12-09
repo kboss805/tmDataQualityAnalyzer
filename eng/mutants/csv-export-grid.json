@@ -63,8 +63,8 @@
     {
       "id": "G8",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "(base.baseTimeOffset + c.xValues[j]) * 1000.0",
-      "new": "c.xValues[j] * 1000.0",
+      "old": "onGrid((base.baseTimeOffset + c.xs[j]) * 1000.0, c.period)",
+      "new": "onGrid(c.xs[j] * 1000.0, c.period)",
       "expect": "caught",
       "note": "the grid anchored to elapsed time instead of the clock: a recording not starting on a second lands its rows off the whole seconds"
     },
@@ -87,8 +87,8 @@
     {
       "id": "G11",
       "file": "src/core/src/clocktime.cpp",
-      "old": "        days--;\n    }\n    return std::format(\"{:03}:{:02}:{:02}:{:02}.{:03}\"",
-      "new": "    }\n    return std::format(\"{:03}:{:02}:{:02}:{:02}.{:03}\"",
+      "old": "        days--;\n    }\n    std::format_to(std::back_inserter(out),",
+      "new": "    }\n    std::format_to(std::back_inserter(out),",
       "expect": "caught",
       "note": "a negative count of milliseconds not borrowing from the day"
     },
@@ -171,8 +171,8 @@
     {
       "id": "K5",
       "file": "src/core/src/csvseriesparser.cpp",
-      "old": "            for (const double x : s.xValues)\n",
-      "new": "            for (const double x : {s.xValues.back()})\n",
+      "old": "x_max = std::max(x_max, elapsed);",
+      "new": "x_max = elapsed;",
       "args": ["-tc=csvseries*"],
       "expect": "caught",
       "note": "the span is the last row's time, so an out-of-order file is cut short"
@@ -203,6 +203,55 @@
       "args": ["-tc=textformat*"],
       "expect": "caught",
       "note": "the mantissa read one bit short: its last bit is lost and a tie's odd part with it"
+    },
+    {
+      "id": "M1",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "cell(static_cast<int>(i), c.ys[next - 1]);",
+      "new": "cell(static_cast<int>(i), c.ys[c.at]);",
+      "expect": "caught",
+      "note": "the merge writes a column's first sample in a slot, not its last"
+    },
+    {
+      "id": "M2",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "if (c.at < c.xs.size() && (!any || c.ms < ms))",
+      "new": "if (c.at < c.xs.size() && (!any || c.ms > ms))",
+      "expect": "caught",
+      "note": "the merge's next row is the latest slot a column holds, not the earliest: rows out of order"
+    },
+    {
+      "id": "M3",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "inTimeOrder = slot >= before;",
+      "new": "inTimeOrder = true;",
+      "expect": "caught",
+      "note": "a column whose times step back is merged as if in order: its rows come out of order or twice"
+    },
+    {
+      "id": "M4",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "inTimeOrder = slot >= before;",
+      "new": "inTimeOrder = false;",
+      "expect": "survived",
+      "note": "every export sorted, as before the merge: the same bytes, slower (equivalent; the sort is the merge's fallback)"
+    },
+    {
+      "id": "M5",
+      "file": "src/core/include/textformat.h",
+      "old": "        out += '-';",
+      "new": "",
+      "args": ["-tc=textformat*"],
+      "expect": "caught",
+      "note": "a negative number written without its sign"
+    },
+    {
+      "id": "T2",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "for (int k = 0; k < 3; ++k)",
+      "new": "for (int k = 0; k < 2; ++k)",
+      "expect": "caught",
+      "note": "a stamp split at two colons: minutes and seconds read as one field"
     }
   ]
 }

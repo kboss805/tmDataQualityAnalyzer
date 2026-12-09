@@ -1,0 +1,47 @@
+{
+  "suite": "native",
+  "args": ["-tc=FrameProcessor: derandomize*"],
+  "mutants": [
+    {
+      "id": "D1",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "word ^ (word >> (kTap1 + 1)) ^ (word >> (kTap2 + 1))",
+      "new": "word ^ (word >> kTap1) ^ (word >> (kTap2 + 1))",
+      "expect": "caught",
+      "note": "a whole byte's first tap read one place off: every output bit takes the wrong register bit"
+    },
+    {
+      "id": "D2",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "reg = word & kLfsrMask;",
+      "new": "reg = word & 0x3FFF;",
+      "expect": "caught",
+      "note": "the register handed from one byte to the next loses its oldest stage"
+    },
+    {
+      "id": "D3",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "for (uint64_t i = whole_bytes << 3; i < total_bits; i++)",
+      "new": "for (uint64_t i = whole_bytes << 2; i < total_bits; i++)",
+      "expect": "caught",
+      "note": "the bit loop starts inside the whole bytes, descrambling them a second time"
+    },
+    {
+      "id": "D4",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "lfsr = static_cast<uint16_t>(reg);",
+      "new": "",
+      "expect": "caught",
+      "note": "the register after the whole bytes is not handed on: the next packet (or the part byte) starts from the old one"
+    },
+    {
+      "id": "D5",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "const bool keep_words = !enabled_params.empty();",
+      "new": "const bool keep_words = enabled_params.empty();",
+      "args": ["-tc=FrameProcessor*"],
+      "expect": "caught",
+      "note": "a frame's words stored only when nothing reads them: every Receiver SNR receiver reads zeros (a plain false leaves code the compiler calls unreachable)"
+    }
+  ]
+}

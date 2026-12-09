@@ -138,8 +138,9 @@ public static unsafe class CsvFile
                 StructSize = (uint)sizeof(CsvColumnNative),
                 MetricType = (int)c.Metric,
                 NameUtf8 = arena.Utf8(c.Name),
-                XValues = arena.Copy(c.X),
-                YValues = arena.Copy(c.Y),
+                // read in place, not copied: the write reads them before it returns, and nothing writes them meanwhile
+                XValues = arena.Pin(c.X),
+                YValues = arena.Pin(c.Y),
                 SourceId = c.SourceId,
                 XCount = c.X.Count,
                 YCount = c.Y.Count,
