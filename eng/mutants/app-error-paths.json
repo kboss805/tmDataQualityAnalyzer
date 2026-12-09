@@ -14,17 +14,17 @@
     {
       "id": "E2",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "            Log.Error(error);\n            return;",
-      "new": "            return;",
+      "old": "        Log.Error(error);\n    }",
+      "new": "    }",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "caught",
-      "note": "the missing core said in the status line and not in the log"
+      "note": "every failure ReportError says (the missing core among them) in the status line and not in the log"
     },
     {
       "id": "E3",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "            Log.Error(error);\n            return;",
-      "new": "            Log.Error(error);",
+      "old": "ReportError(error);\n            return;",
+      "new": "ReportError(error);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "compile",
       "note": "after a missing core, the batch goes on: the compiler holds it (the checks are unassigned), as a test would"
@@ -73,6 +73,14 @@
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ProcessingTests"],
       "expect": "caught",
       "note": "the reason lost"
+    },
+    {
+      "id": "O4",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "        Report(error, LogLevel.Error);\n        Log.Error(error);",
+      "new": "        Log.Error(error);",
+      "expect": "caught",
+      "note": "a failure written to the log and not said in the status bar"
     }
   ]
 }

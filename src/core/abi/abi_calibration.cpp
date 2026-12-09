@@ -68,13 +68,10 @@ struct tmdq_calibration
 
 int32_t tmdq_steps_parse(const char* path_utf8, tmdq_steps** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     if (!path_utf8)
     {
         tmdq::setError("null path");
@@ -125,13 +122,10 @@ int32_t tmdq_step_config_initial_path(const char* app_root_utf8, const char* pre
 int32_t tmdq_calibration_start(const tmdq_calibration_request* request, const tmdq_callbacks* callbacks,
                                tmdq_calibration** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
 
     return tmdq::guarded("tmdq_calibration_start", [&]() -> int32_t {
         tmdq_calibration_request req{};

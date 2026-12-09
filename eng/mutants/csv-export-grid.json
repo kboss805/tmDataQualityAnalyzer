@@ -252,6 +252,14 @@
       "new": "for (int k = 0; k < 2; ++k)",
       "expect": "caught",
       "note": "a stamp split at two colons: minutes and seconds read as one field"
+    },
+    {
+      "id": "K9",
+      "file": "src/core/src/clocktime.cpp",
+      "old": "std::int64_t{TimeConstants::kSecondsPerDay} * 1000;",
+      "new": "std::int64_t{TimeConstants::kSecondsPerDay} * 100;",
+      "expect": "caught",
+      "note": "a day is a tenth as long in milliseconds: a stamp past one day's worth rolls into the wrong day"
     }
   ]
 }

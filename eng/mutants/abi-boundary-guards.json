@@ -81,6 +81,22 @@
       "new": "    TMDQ_CAL_NO_DATA            = 7,",
       "expect": "compile",
       "note": "the ABI's outcome renumbered: the core's CalibrationOutcome is held to it at compile time"
+    },
+    {
+      "id": "D4",
+      "file": "src/core/abi/abi_internal.h",
+      "old": "    *out = nullptr;\n    return true;",
+      "new": "    return true;",
+      "expect": "caught",
+      "note": "a handle-returning call that fails leaves the host's old pointer, which it may then free"
+    },
+    {
+      "id": "D5",
+      "file": "src/core/abi/abi_internal.h",
+      "old": "        setError(\"null output\");\n        return false;",
+      "new": "        return false;",
+      "expect": "caught",
+      "note": "a NULL output is refused without saying why"
     }
   ]
 }

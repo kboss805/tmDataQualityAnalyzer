@@ -106,9 +106,5 @@ public sealed class BatchApplyViewModel : DialogViewModel
         if (!string.IsNullOrEmpty(folder)) OutputFolder = folder;
     }
 
-    private void Process()
-    {
-        if (!CanProcess) return;
-        Accept();
-    }
+    private void Process() => AcceptIf(CanProcess);
 }

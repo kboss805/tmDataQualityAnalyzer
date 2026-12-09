@@ -59,13 +59,10 @@ int32_t describe(const std::vector<ChannelRecord>& list, int32_t index, tmdq_cha
 
 int32_t tmdq_file_open(const char* path_utf8, tmdq_file** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     if (!path_utf8)
     {
         tmdq::setError("null filename");

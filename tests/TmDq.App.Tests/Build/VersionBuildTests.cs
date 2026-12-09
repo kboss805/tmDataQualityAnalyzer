@@ -23,10 +23,9 @@ public sealed class VersionBuildTests : IDisposable
         TempFiles.TryDeleteDirectory(_dir);
     }
 
-    private (int Exit, string Output, string Dll) Build(string header)
+    /// <summary>The throwaway project that imports eng/AppVersion.props, with a source file to compile.</summary>
+    private string WriteProject()
     {
-        string headerPath = Path.Combine(_dir, "constants.h");
-        File.WriteAllText(headerPath, header);
         string project = Path.Combine(_dir, "versioned", "Versioned.csproj");
         Directory.CreateDirectory(Path.GetDirectoryName(project)!);
         string props = Repo.File(Path.Combine("eng", "AppVersion.props"));
@@ -37,6 +36,14 @@ public sealed class VersionBuildTests : IDisposable
             "</Project>\n");
         File.WriteAllText(Path.Combine(_dir, "versioned", "Empty.cs"),
                           "namespace Versioned { internal static class Empty { } }\n");
+        return project;
+    }
+
+    private (int Exit, string Output, string Dll) Build(string header)
+    {
+        string headerPath = Path.Combine(_dir, "constants.h");
+        File.WriteAllText(headerPath, header);
+        string project = WriteProject();
         string outDir = Path.Combine(_dir, "out") + Path.DirectorySeparatorChar;
         var (exit, output) = BuildTool.Run(_dir, project, "-p:TmDqVersionSource=" + headerPath, "-p:OutDir=" + outDir);
         return (exit, output, Path.Combine(outDir, "Versioned.dll"));
@@ -79,8 +86,7 @@ public sealed class VersionBuildTests : IDisposable
     [Fact]
     public void AMissingHeaderStopsTheBuild()
     {
-        string project = Path.Combine(_dir, "versioned", "Versioned.csproj");
-        Build(HeaderWith("1", "2", "3"));   // writes the project
+        string project = WriteProject();   // no build first: only the header it is pointed at is missing
         var (exit, output) = BuildTool.Run(_dir, project, "-p:TmDqVersionSource=" + Path.Combine(_dir, "nowhere.h"));
         Assert.True(exit != 0, output);
         Assert.Contains("AppVersion source not found", output);

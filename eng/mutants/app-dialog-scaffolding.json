@@ -32,11 +32,29 @@
     {
       "id": "D4",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "        if (!CanAccept) return;\n        Accept();",
-      "new": "        Accept();",
+      "old": "private void Ok() => AcceptIf(CanAccept);",
+      "new": "private void Ok() => Accept();",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.StreamSetupViewModelTests"],
       "expect": "caught",
       "note": "OK accepts a setup with problems"
+    },
+    {
+      "id": "D5",
+      "file": "src/TmDq.App/ViewModels/Dialogs/DialogViewModel.cs",
+      "old": "        if (ready) Accept();",
+      "new": "        Accept();",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamSetupViewModelTests",
+        "-class",
+        "TmDq.App.Tests.ConfigureStreamsTests",
+        "-class",
+        "TmDq.App.Tests.TemplateBatchTests",
+        "-class",
+        "TmDq.App.Tests.CalibrationDialogTests"
+      ],
+      "expect": "caught",
+      "note": "every accepting command closes its dialog however it stands: OK and Process accept what they should refuse"
     },
     {
       "id": "M1",

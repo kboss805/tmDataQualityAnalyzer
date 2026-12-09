@@ -105,13 +105,10 @@ int32_t tmdq_chart_geometry(const double* xs, const double* ys, int32_t count, i
 
 int32_t tmdq_series_index_build(const double* ys, int32_t count, tmdq_series_index** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     if (badArray(ys, count))
     {
         tmdq::setError("a value count does not match its array");
@@ -133,13 +130,10 @@ void tmdq_series_index_free(tmdq_series_index* index) { delete index; }
 int32_t tmdq_chart_geometry_indexed(const double* xs, const double* ys, int32_t count, int32_t sorted_x,
                                     const tmdq_series_index* index, const tmdq_chart_view* view, tmdq_geometry** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     chart::View v;
     if (!readView(view, v))
     {

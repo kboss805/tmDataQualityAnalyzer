@@ -44,13 +44,10 @@ struct tmdq_time_base
 
 int32_t tmdq_stream_result_series(const tmdq_stream_result* result, double base_abs_seconds, tmdq_series_set** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     if (!result)
     {
         tmdq::setError("null result");
@@ -153,13 +150,10 @@ int32_t tmdq_stream_key_equal(const tmdq_stream_key* a, const tmdq_stream_key* b
 
 int32_t tmdq_time_base_create(tmdq_time_base** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     return tmdq::guarded("tmdq_time_base_create", [&]() -> int32_t {
         *out = new tmdq_time_base();
         return TMDQ_OK;

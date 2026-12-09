@@ -60,7 +60,7 @@ public sealed class PlotLegend : Border
         BorderThickness = new Thickness(1);
         CornerRadius = new CornerRadius(CornerRadiusPx);
         Padding = new Thickness(ContentMargin);
-        Cursor = new Cursor(StandardCursorType.Hand);
+        Cursor = PlotCursors.Hand;
         IsVisible = false;
         _scroll = new ScrollViewer
         {
@@ -137,17 +137,22 @@ public sealed class PlotLegend : Border
         Background = new ImmutableSolidColorBrush(p.LegendBackground);
         BorderBrush = new ImmutableSolidColorBrush(p.LegendBorder);
         _title.Foreground = new ImmutableSolidColorBrush(p.LegendText);
-        foreach (Control row in _rows.Children)
+        foreach (Control row in _rows.Children) PaintRow((Panel)row, p);
+    }
+
+    /// <summary>A row's colors in <paramref name="p"/>: its label in the legend's text color, its swatch in the
+    /// theme's version of the series' own color (the swatch's Tag). Set when the row is made and again when the theme
+    /// changes.</summary>
+    private static void PaintRow(Panel row, ChartPalette p)
+    {
+        foreach (TextBlock label in row.Children.OfType<TextBlock>())
+            label.Foreground = new ImmutableSolidColorBrush(p.LegendText);
+        foreach (Border swatch in row.Children.OfType<Border>())
         {
-            foreach (TextBlock label in ((Panel)row).Children.OfType<TextBlock>())
-                label.Foreground = new ImmutableSolidColorBrush(p.LegendText);
-            foreach (Border swatch in ((Panel)row).Children.OfType<Border>())
-            {
-                IBrush brush = new ImmutableSolidColorBrush(p.SeriesColor((Color)swatch.Tag!));
-                // A dotted series' swatch is its dots.
-                if (swatch.Child is Avalonia.Controls.Shapes.Line dots) dots.Stroke = brush;
-                else swatch.Background = brush;
-            }
+            IBrush brush = new ImmutableSolidColorBrush(p.SeriesColor((Color)swatch.Tag!));
+            // A dotted series' swatch is its dots.
+            if (swatch.Child is Avalonia.Controls.Shapes.Line dots) dots.Stroke = brush;
+            else swatch.Background = brush;
         }
     }
 
@@ -167,7 +172,6 @@ public sealed class PlotLegend : Border
             Tag = e.Color,   // the series' own color; the swatch is drawn in the theme's version of it
             VerticalAlignment = VerticalAlignment.Center,
         };
-        IBrush color = new ImmutableSolidColorBrush(Palette.SeriesColor(e.Color));
         if (e.Dotted)
         {
             // A dotted series' swatch is dotted, with the same dots as its line (PlotChart.SeriesDots).
@@ -175,25 +179,20 @@ public sealed class PlotLegend : Border
             {
                 StartPoint = new Point(0, thickness / 2),
                 EndPoint = new Point(SwatchLength, thickness / 2),
-                Stroke = color,
                 StrokeThickness = thickness,
                 StrokeDashArray = new Avalonia.Collections.AvaloniaList<double>(PlotChart.SeriesDots),
             };
-        }
-        else
-        {
-            swatch.Background = color;
         }
         row.Children.Add(swatch);
         row.Children.Add(new TextBlock
         {
             Text = e.Label,
-            Foreground = new ImmutableSolidColorBrush(Palette.LegendText),
             FontSize = PlotChart.FontSize,
             VerticalAlignment = VerticalAlignment.Center,
         });
         // A short SNR label still leaves the full name a hover away (US4.0).
         if (e.FullName != e.Label) ToolTip.SetTip(row, e.FullName);
+        PaintRow(row, Palette);
         return row;
     }
 
@@ -240,7 +239,7 @@ public sealed class PlotLegend : Border
         _dragging = true;
         _dragStart = e.GetPosition(host);
         _startPos = Position;
-        Cursor = new Cursor(StandardCursorType.SizeAll);
+        Cursor = PlotCursors.Move;
         e.Pointer.Capture(this);
         e.Handled = true;
     }
@@ -259,7 +258,7 @@ public sealed class PlotLegend : Border
         base.OnPointerReleased(e);
         if (!_dragging) return;
         _dragging = false;
-        Cursor = new Cursor(StandardCursorType.Hand);
+        Cursor = PlotCursors.Hand;
         e.Pointer.Capture(null);
         e.Handled = true;
     }
@@ -268,6 +267,6 @@ public sealed class PlotLegend : Border
     {
         base.OnPointerCaptureLost(e);
         _dragging = false;
-        Cursor = new Cursor(StandardCursorType.Hand);   // the drag's SizeAll goes with it, as on a release
+        Cursor = PlotCursors.Hand;   // the drag's SizeAll goes with it, as on a release
     }
 }

@@ -134,6 +134,9 @@ private:
     void runStream(std::size_t index);
     /// Ends the run: releases the pipeline, then reports. Called by drive() once every thread ended.
     void finish();
+    /// Gives back the pipeline a run built (its processors, reader, queues and jobs, in that order), under the
+    /// lock cancel() takes: what a failed start and the end of a run both do.
+    void releasePipeline();
     /// Reports @p message as an error and marks the run failed: it ends with `processingFinished(false)`. What a run's
     /// thread does with an exception it caught (exceptionboundary.h) instead of letting it end the process.
     void failRun(const std::string& message);

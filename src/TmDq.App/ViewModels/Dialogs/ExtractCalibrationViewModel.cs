@@ -341,11 +341,11 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         _calTime = channels?.Time ?? Array.Empty<ChannelInfo>();
         CalPcmItems = _calPcm.Select(StreamRules.ChannelText).ToList();
         CalTimeItems = _calTime.Select(StreamRules.ChannelText).ToList();
-        int pcm = _calPcm.ToList().FindIndex(c => c.Id == _base.PcmChannelId);
-        int time = _calTime.ToList().FindIndex(c => c.Id == _base.TimeChannelId);
+        int pcm = StreamRules.IndexOfChannel(_calPcm, _base.PcmChannelId);
+        int time = StreamRules.IndexOfChannel(_calTime, _base.TimeChannelId);
         bool timeLacking = time < 0 && _calTime.Count > 0;
         if (time < 0 && channels is not null)
-            time = _calTime.ToList().FindIndex(c => c.Id == channels.DefaultTimeChannel);
+            time = StreamRules.IndexOfChannel(_calTime, channels.DefaultTimeChannel);
         _calPcmIndex = _calPcm.Count == 0 ? -1 : Math.Max(0, pcm);
         _calTimeIndex = _calTime.Count == 0 ? -1 : Math.Max(0, time);
         // Each channel the stream names that the recording does not have is said, with the one selected in its place.
@@ -620,11 +620,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         if (path is not null) await LoadCalibrationAsync(path);
     }
 
-    private void Ok()
-    {
-        if (!CanAccept) return;
-        Accept();
-    }
+    private void Ok() => AcceptIf(CanAccept);
 
     /// <summary>The extraction's reports, the progress on the dialog's thread.</summary>
     private sealed class Observer : IRunObserver
