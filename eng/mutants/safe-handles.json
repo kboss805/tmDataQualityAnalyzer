@@ -103,7 +103,7 @@
     },
     {
       "id": "H9",
-      "file": "src/TmDq.Core/ProcessingRun.cs",
+      "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": "        catch (ObjectDisposedException)\n        {\n            // released: nothing is running\n        }",
       "new": "        catch (ArgumentException)\n        {\n        }",
       "args": [
@@ -115,7 +115,7 @@
     },
     {
       "id": "H10",
-      "file": "src/TmDq.Core/ProcessingRun.cs",
+      "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": "                return false;   // released",
       "new": "                return true;",
       "args": [
@@ -127,7 +127,7 @@
     },
     {
       "id": "H11",
-      "file": "src/TmDq.Core/CalibrationRun.cs",
+      "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": "        catch (ObjectDisposedException)\n        {\n            // released: every thread has ended\n        }",
       "new": "        catch (ArgumentException)\n        {\n        }",
       "args": [
@@ -272,6 +272,48 @@
       ],
       "expect": "survived",
       "note": "GetResult copies with no hold: the same race as H20"
+    },
+    {
+      "id": "H24",
+      "file": "src/TmDq.Core/Interop/Handles.cs",
+      "old": "    protected override bool NativeRunning() => Native.tmdq_run_running(this) != 0;",
+      "new": "    protected override bool NativeRunning() => false;",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.RunTests",
+        "-class",
+        "TmDq.Core.Tests.CalibrationTests"
+      ],
+      "expect": "caught",
+      "note": "a processing run in flight says it is not running"
+    },
+    {
+      "id": "H25",
+      "file": "src/TmDq.Core/Interop/Handles.cs",
+      "old": "    protected override void NativeCancel() => Native.tmdq_calibration_cancel(this);",
+      "new": "    protected override void NativeCancel() { }",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.RunTests",
+        "-class",
+        "TmDq.Core.Tests.CalibrationTests"
+      ],
+      "expect": "caught",
+      "note": "an extraction cannot be canceled"
+    },
+    {
+      "id": "H26",
+      "file": "src/TmDq.Core/Interop/Handles.cs",
+      "old": "    protected override void NativeWait() => Native.tmdq_run_wait(this);",
+      "new": "    protected override void NativeWait() { }",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.RunTests",
+        "-class",
+        "TmDq.Core.Tests.CalibrationTests"
+      ],
+      "expect": "caught",
+      "note": "Wait on a processing run returns before its threads end"
     }
   ]
 }

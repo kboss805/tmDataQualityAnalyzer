@@ -95,11 +95,22 @@
     {
       "id": "A1",
       "file": "src/core/abi/abi_formats.cpp",
-      "old": "csv->result = PhasedArrayLogParser::parse(tmdq::pathFromUtf8(path_utf8));",
-      "new": "csv->result = CsvSeriesParser::parse(tmdq::pathFromUtf8(path_utf8));",
+      "old": "[](const auto& path) { return PhasedArrayLogParser::parse(path); }",
+      "new": "[](const auto& path) { return CsvSeriesParser::parse(path); }",
       "args": ["-tc=Abi: a phased array*"],
       "expect": "caught",
       "note": "the export reads the application's own CSV"
+    },
+    {
+      "id": "A2",
+      "file": "src/core/abi/abi_formats.cpp",
+      "old": "[](const auto& path) { return PhasedArrayLogParser::parse(path); }, \"phased array log\");",
+      "new": "[](const auto& path) { return PhasedArrayLogParser::parse(path); }, \"series CSV\");",
+      "args": [
+        "-tc=Abi: a phased array*"
+      ],
+      "expect": "caught",
+      "note": "the log's import, sharing the CSV's body, reports a bad file as a bad series CSV"
     }
   ]
 }

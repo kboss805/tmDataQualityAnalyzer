@@ -242,8 +242,8 @@ public sealed class StreamSetupViewModel : DialogViewModel
         if (!CanApplyCal) return;
         StreamSetup s = ToSetup();
         var calibrationBase = new CalibrationBase(_timeChannelId, s.PcmChannelId,
-                                                  s.SyncPattern.Trim().ToUpperInvariant(),
-                                                  s.SyncMask.Trim().ToUpperInvariant(), s.BitsInMinorFrame,
+                                                  StreamRules.HexForCore(s.SyncPattern),
+                                                  StreamRules.HexForCore(s.SyncMask), s.BitsInMinorFrame,
                                                   s.Randomized, s.Inverted, s.DataRateMbps, _swapBytes,
                                                   s.ReceiverParamsToml, s.NumReceivers, s.ReceiverChannels);
         var extract = new ExtractCalibrationViewModel(calibrationBase, _appRoot, _stepTomlPath, _calibrationFiles,

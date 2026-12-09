@@ -182,6 +182,32 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   NO-MATCH before it was re-anchored, CAUGHT. **The app baseline moves to 961 passed** (two tests and three suffix
   cases added; `Total: 995`); the native and managed baselines do not move.
 
+- **One rule, written once, where it was written twice.** From the efficiency sweep of 2026-12-07, its duplication
+  group (items 5, 6, 8 and 9; item 7, the batch output folder, waits for #450, which brings `DialogFolders`).
+  - **Accept and Apply to all copy a row's settings through one pair of lists.** `StreamRules.Accept` and
+    `ApplyToAll` each listed the eighteen fields they copy, so a new per-stream setting had to be added to both. Now
+    `WithFrameSync` (pattern, mask, length, Derandomize, Invert Data, data rate, period) and `WithReceiverSettings`
+    (the receiver settings, the receiver-parameters file and the calibration) are the lists: Accept takes both, Apply
+    to all the first and, from Receiver SNR, the second. A new test,
+    `StreamRulesTests.TheSourceSetsEverySettingSoAcceptAndApplyToAllAreHeldToCopyingIt`, holds the whole-row tests
+    to every setting: each property but the row's own must differ between their source and a default row, so a new
+    one left at its default in both no longer passes them unchecked.
+  - **The pattern and mask leave the app one way.** The run, Extract Calibration and Save each trimmed and
+    upper-cased them in their own line; `StreamRules.HexForCore` is now that rule. The core's two builders already
+    shared the decode (`resolveFrameSync`, `Acquisition`, `applyAcquisition`); what they still each do, copying five
+    fields into `Acquisition` from two different inputs, is left: a shared function would take three bools in a
+    row, which is easier to get wrong than the copy.
+  - **`tmdq_csv_parse` and `tmdq_phased_array_parse` share one body** (`abi_formats.cpp`), differing in the parser
+    and the name of what the file was meant to be. `test_abi_formats.cpp` now checks that each refusal names it.
+  - **`ProcessingRun` and `CalibrationRun` share `IsRunning`, `Cancel` and `Wait`**, written once in
+    `CallbackRunHandle` (`Interop/Handles.cs`), each handle giving its own three native calls.
+  **Checked:** native 579, managed 451 passed (2 skipped), app 957 passed. New mutants: `stream-rules.json`
+  SR1-SR9 (a new list), `safe-handles.json` H24-H26 and `phased-array-log.json` A2, all CAUGHT; H9-H11 and A1
+  re-anchored to the code they moved with, CAUGHT. Every list the change reaches
+  (`eng\mutants_affected.ps1 -Base origin/main -Run`, 8 lists, 149 mutants, in two parts in two worktrees): 142
+  CAUGHT and 7 SURVIVED, each as its `expect` says (C1, R9, H7, H20 to H23). **The app baseline moves to 957
+  passed** (`Total: 991`); the native and managed baselines do not move.
+
 - **The test helpers the sweep found copied, written once.** The last group of the efficiency sweep of 2026-12-07;
   only the tests change.
   - **The PowerShell runner** (five copies, in both managed suites): `Scripts.Run` in the library tests' `Support`,

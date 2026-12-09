@@ -30,8 +30,10 @@ Decide two things first, because they gate which steps apply:
 2. **The setup dialog** — `ViewModels/Dialogs/StreamSetupViewModel.cs` (the field, its property, loading it from
    and writing it to `StreamSetup`, and any validation: a problem is shown as it arises, and OK waits),
    and the control in `Views/Dialogs/StreamSetupWindow.axaml`, with a tooltip like every other field.
-3. **The rules** — `Models/Streams/StreamRules.cs`: the edited row, **Apply to all** (US2.2: a setting that
-   should not fan out says so in a comment), and the conversion to the run's `StreamConfig`.
+3. **The rules** — `Models/Streams/StreamRules.cs`: accepting the dialog and **Apply to all** (US2.2) copy
+   a row's settings through one of two lists, `WithFrameSync` (both modes) or `WithReceiverSettings`
+   (Receiver SNR only); a setting in neither is copied by neither, so one that should not fan out says so in a
+   comment. Then the conversion to the run's `StreamConfig`.
 4. **Templates** — `Models/Templates/TemplateFile.cs`: a template carries every row's settings, in the JSON
    v2.x wrote; read with a default when the key is missing (older templates), write it in the same
    form. `TemplateTests` holds the format byte for byte.
@@ -62,7 +64,7 @@ Decide two things first, because they gate which steps apply:
   if it persists;
 - **managed:** the layout pin and a run through `ProcessingRun` that it changes;
 - **app:** `StreamSetupViewModelTests` (shown, validated, kept), `StreamRulesTests` (Apply to all and the
-  conversion), `TemplateTests` (the round trip, and an older template without the key), `StreamFilesTests`
+  conversion; set the new field in `SnrSource`, or its guard test fails), `TemplateTests` (the round trip, and an older template without the key), `StreamFilesTests`
   if it persists;
 - **the soak manifest** (`tests/TmDq.App.Tests/Soak/soak.json`) states every setting of every run, so
   add the new one there with its default.

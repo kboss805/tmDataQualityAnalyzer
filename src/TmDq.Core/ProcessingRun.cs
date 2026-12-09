@@ -53,20 +53,7 @@ public sealed unsafe class ProcessingRun : IDisposable
     }
 
     /// <summary>True from a successful start until just before the observer is told the run has finished.</summary>
-    public bool IsRunning
-    {
-        get
-        {
-            try
-            {
-                return Native.tmdq_run_running(_handle) != 0;
-            }
-            catch (ObjectDisposedException)
-            {
-                return false;   // released
-            }
-        }
-    }
+    public bool IsRunning => _handle.IsRunning;
 
     /// <summary>
     /// The first exception an observer method threw, or null. It was caught, not allowed to unwind the native thread.
@@ -76,33 +63,13 @@ public sealed unsafe class ProcessingRun : IDisposable
     /// <summary>
     /// Asks the run to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false). Safe from any thread.
     /// </summary>
-    public void Cancel()
-    {
-        try
-        {
-            Native.tmdq_run_cancel(_handle);
-        }
-        catch (ObjectDisposedException)
-        {
-            // released: nothing is running
-        }
-    }
+    public void Cancel() => _handle.Cancel();
 
     /// <summary>
     /// Blocks until every thread of the run has ended, so every observer call has returned. From one of the observer's
     /// own methods it returns at once: it would be waiting for itself.
     /// </summary>
-    public void Wait()
-    {
-        try
-        {
-            Native.tmdq_run_wait(_handle);
-        }
-        catch (ObjectDisposedException)
-        {
-            // released: every thread has ended
-        }
-    }
+    public void Wait() => _handle.Wait();
 
     /// <summary>
     /// Cancels a run still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/> on
