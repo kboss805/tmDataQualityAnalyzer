@@ -37,9 +37,6 @@
  */
 class Chapter10Reader
 {
-    /// The native tests read the PCM selection, which no production caller reads back.
-    friend struct Chapter10ReaderTestAccess;
-
 public:
     Chapter10Reader();
     /// Frees the decoded TMATS tree, which irig106 allocates and only gives back when asked.
@@ -69,11 +66,6 @@ public:
     /// @return Why the last loadChannels() failed, or empty if it succeeded (or none ran).
     const std::string& lastError() const { return m_last_error; }
 
-    /// @return "<id> - <name>" for every time channel, in channel-id order.
-    std::vector<std::string> getTimeChannelComboBoxList() const;
-    /// @return "<id> - <name>" for every PCM channel, in channel-id order.
-    std::vector<std::string> getPCMChannelComboBoxList() const;
-
     /// @return (channel ID, bare name) for every PCM channel, in list order.
     std::vector<std::pair<int, std::string>> getPCMChannelList() const;
     /// @return (channel ID, bare name) for every time channel, in channel-id order.
@@ -89,18 +81,11 @@ public:
     int getCurrentTimeChannelID() const; ///< @return Currently selected time channel ID.
     int getFirstPCMChannelID() const;    ///< @return Channel ID of the first PCM channel, or -1 if none.
 
-    /// Updates the selected time channel from an index into v2.x's channel list, whose 0 was its "Select a Time Stream"
-    /// placeholder. No UI uses these lists now; they are kept for the tests that pin v2.x's lists (cleanup decision
-    /// D3).
-    void timeChannelChanged(int combobox_index);
-    /// As timeChannelChanged(), for the PCM channel list ("Select a PCM Stream" at 0).
-    void pcmChannelChanged(int combobox_index);
-
 private:
     /// Closes the Chapter 10 file a load opened, if it is still open. The caller holds the setup lock (irig106lock.h).
     void closeFile();
-    /// Builds v2.x's channel-list display strings (its combo boxes') for the channels whose ids are in @p channel_ids.
-    std::vector<std::string> buildChannelComboBoxList(const std::vector<int>& channel_ids) const;
+    /// (channel ID, bare name) for each of @p channel_ids, in their order.
+    std::vector<std::pair<int, std::string>> channelList(const std::vector<int>& channel_ids) const;
     void applyTmatsNames();
     void categorizeChannels();
 
@@ -118,7 +103,6 @@ private:
     std::vector<int> m_time_channels;          ///< Ids of channels with type "TIMEIN", in id order.
     std::vector<int> m_pcm_channels;           ///< Ids of channels with type "PCMIN", in id order.
     int m_current_time_channel;                ///< Currently selected time channel ID (-1 = none).
-    int m_current_pcm_channel;                 ///< Currently selected PCM channel ID (-1 = none).
 };
 
 #endif // CHAPTER10READER_H

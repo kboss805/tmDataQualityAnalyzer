@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <format>
+#include <iterator>
 
 #include "constants.h"
 
@@ -56,7 +57,7 @@ std::string format(int baseDay, double baseTimeOffset, double elapsed, bool incl
     return result;
 }
 
-std::string formatMilliseconds(int baseDay, std::int64_t milliseconds)
+void appendMilliseconds(std::string& out, int baseDay, std::int64_t milliseconds)
 {
     constexpr std::int64_t kMsPerDay = 86'400'000;
     std::int64_t days = milliseconds / kMsPerDay;
@@ -66,8 +67,15 @@ std::string formatMilliseconds(int baseDay, std::int64_t milliseconds)
         rest += kMsPerDay;
         days--;
     }
-    return std::format("{:03}:{:02}:{:02}:{:02}.{:03}", baseDay + static_cast<int>(days), rest / 3'600'000,
-                       rest / 60'000 % 60, rest / 1000 % 60, rest % 1000);
+    std::format_to(std::back_inserter(out), "{:03}:{:02}:{:02}:{:02}.{:03}", baseDay + static_cast<int>(days),
+                   rest / 3'600'000, rest / 60'000 % 60, rest / 1000 % 60, rest % 1000);
+}
+
+std::string formatMilliseconds(int baseDay, std::int64_t milliseconds)
+{
+    std::string text;
+    appendMilliseconds(text, baseDay, milliseconds);
+    return text;
 }
 
 } // namespace clocktime
