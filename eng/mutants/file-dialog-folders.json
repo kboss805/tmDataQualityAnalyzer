@@ -346,6 +346,56 @@
       "new": "null",
       "expect": "caught",
       "note": "Configure Streams' folders are not kept in the preferences: each session starts over"
+    },
+    {
+      "id": "CX1",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": "new[] { \".ch10\", \".c10\" }",
+      "new": "new[] { \".ch10\" }",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PreferencesTests",
+        "-class",
+        "TmDq.App.Tests.ShellTests"
+      ],
+      "expect": "caught",
+      "note": "a .c10 recording is neither offered by the dialogs nor opened from Recent Files or a drop"
+    },
+    {
+      "id": "CX2",
+      "file": "src/TmDq.App/Platform/StorageDialogs.cs",
+      "old": "Patterns = RecentFiles.RecordingSuffixes.Select(s => \"*\" + s).ToArray(),",
+      "new": "Patterns = RecentFiles.RecordingSuffixes.Take(1).Select(s => \"*\" + s).ToArray(),",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ShellTests"
+      ],
+      "expect": "caught",
+      "note": "the dialogs' filter offers .ch10 only, not every suffix Recent Files and drag and drop take"
+    },
+    {
+      "id": "CX3",
+      "file": "src/TmDq.App/Platform/StorageRecordingPicker.cs",
+      "old": "FileTypeFilter = new[] { StorageDialogs.Chapter10 },",
+      "new": "FileTypeFilter = new[] { new FilePickerFileType(\"Chapter 10 Files\") { Patterns = new[] { \"*.ch10\", \"*.c10\" } } },",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ShellTests"
+      ],
+      "expect": "caught",
+      "note": "Open's filter its own copy again, not the shared one"
+    },
+    {
+      "id": "CX4",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": "public static bool IsSupported(string path) => IsRecording(path) || IsCsv(path);",
+      "new": "public static bool IsSupported(string path) => IsRecording(path);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.PreferencesTests"
+      ],
+      "expect": "caught",
+      "note": "an exported CSV no longer opened from Recent Files or a drop"
     }
   ]
 }
