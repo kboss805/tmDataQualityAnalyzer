@@ -57,13 +57,10 @@ struct tmdq_csv
 
 int32_t tmdq_frame_sync_file_read(const char* path_utf8, tmdq_frame_sync_file** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     if (!path_utf8)
     {
         tmdq::setError("null path");
@@ -220,13 +217,10 @@ int32_t tmdq_words_in_minor_frame(int32_t bits_in_minor_frame)
 int32_t tmdq_template_match(const int32_t* template_ids, int32_t template_count, const int32_t* file_ids,
                             int32_t file_count, tmdq_match** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
     if (template_count < 0 || file_count < 0 || (template_count > 0 && !template_ids) ||
         (file_count > 0 && !file_ids))
     {

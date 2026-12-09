@@ -35,8 +35,8 @@ $manifest = Join-Path $root 'tests\TmDq.App.Tests\Soak\soak.json'
 $exe = Get-TestExePath $root 'TmDq.App.Tests' $Configuration
 
 if (-not $NoBuild) {
-    # test_app.ps1 builds the app and its tests (and sets up mt.exe); its run of the ordinary suite comes with it.
-    & (Join-Path $PSScriptRoot 'test_app.ps1') -Configuration $Configuration
+    # test_app.ps1 builds the app and its tests (and sets up mt.exe); -BuildOnly leaves the ordinary suite out.
+    & (Join-Path $PSScriptRoot 'test_app.ps1') -Configuration $Configuration -BuildOnly
 }
 if (-not (Test-Path $exe)) { throw "the test executable was not produced: $exe" }
 

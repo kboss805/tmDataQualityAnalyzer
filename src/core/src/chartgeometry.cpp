@@ -80,6 +80,11 @@ bool isSortedX(std::span<const double> xs)
 namespace
 {
 
+/// The samples an index summarizes in one leaf, and the bound an empty summary starts from: SeriesIndex's build and
+/// its lookups agree on both.
+constexpr std::size_t kBlock = ChartConstants::kIndexBlockSamples;
+constexpr double      kInf   = std::numeric_limits<double>::infinity();
+
 /// A series' line: each point joined to the one before, a gap breaking it.
 struct LineBuilder
 {
@@ -245,8 +250,6 @@ void lookUpEnvelope(std::span<const double> xs, std::span<const double> ys, std:
 
 SeriesIndex::SeriesIndex(std::span<const double> ys) : m_size(ys.size())
 {
-    constexpr std::size_t kBlock = ChartConstants::kIndexBlockSamples;
-    constexpr double      kInf   = std::numeric_limits<double>::infinity();
     std::vector<Node> level((m_size + kBlock - 1) / kBlock, Node{kInf, -kInf, 0.0});
     for (std::size_t i = 0; i < m_size; ++i)
     {
@@ -286,8 +289,6 @@ SeriesIndex::SeriesIndex(std::span<const double> ys) : m_size(ys.size())
 
 SeriesIndex::Summary SeriesIndex::summarize(std::span<const double> ys, std::size_t first, std::size_t last) const
 {
-    constexpr std::size_t kBlock = ChartConstants::kIndexBlockSamples;
-    constexpr double      kInf   = std::numeric_limits<double>::infinity();
     Summary s{kInf, -kInf, 0.0};
     auto take = [&](double mn, double mx, double sum) {
         s.min  = std::min(s.min, mn);

@@ -333,6 +333,14 @@
       ],
       "expect": "caught",
       "note": "the Customize View submenu opens on an empty plot"
+    },
+    {
+      "id": "A21",
+      "file": "src/TmDq.App/Views/Plot/PlotLegend.cs",
+      "old": "        PaintRow(row, Palette);\n        return row;",
+      "new": "        _ = Palette;   // the row made, and never painted\n        return row;",
+      "expect": "caught",
+      "note": "a new legend row has no colors until the theme changes"
     }
   ]
 }

@@ -218,6 +218,13 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         StatusLevel = level;
     }
 
+    /// <summary>A failure, said in the status bar and written to the log in the same words.</summary>
+    private void ReportError(string error)
+    {
+        Report(error, LogLevel.Error);
+        Log.Error(error);
+    }
+
     public bool IsBusy
     {
         get => _isBusy;
@@ -344,8 +351,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             if (UnreadableBecause(path) is { } why)
             {
                 string unreadable = string.Format(CultureInfo.InvariantCulture, CsvNotReadable, name, why);
-                Report(unreadable, LogLevel.Error);
-                Log.Error(unreadable);
+                ReportError(unreadable);
                 return;
             }
             // Whatever is imported joins what the plot shows, so that imports stack and can be compared (US6.3,
@@ -363,15 +369,13 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             else
             {
                 string error = string.Format(CultureInfo.InvariantCulture, NotARecognizedCsv, name);
-                Report(error, LogLevel.Error);
-                Log.Error(error);
+                ReportError(error);
             }
         }
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
         {
             string error = CoreNotLoaded + e.Message;
-            Report(error, LogLevel.Error);
-            Log.Error(error);
+            ReportError(error);
         }
         finally
         {
@@ -490,8 +494,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         {
             // As Open, Import CSV and the batch say it: reported, not thrown out of the command.
             string error = CoreNotLoaded + e.Message;
-            Report(error, LogLevel.Error);
-            Log.Error(error);
+            ReportError(error);
             return;
         }
         finally
@@ -569,8 +572,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
         {
             string error = CoreNotLoaded + e.Message;
-            Report(error, LogLevel.Error);
-            Log.Error(error);
+            ReportError(error);
         }
         finally
         {
@@ -661,16 +663,14 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             if (keep && arriving is { } id) Plot.RemoveSource(id);
             else ClearUnlessAdding();
             string error = $"ERROR: {name} could not be shown: {e.Message}";
-            Report(error, LogLevel.Error);
-            Log.Error(error);
+            ReportError(error);
         }
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
         {
             // The native core is missing or does not match this build.
             ClearUnlessAdding();
             string error = CoreNotLoaded + e.Message;
-            Report(error, LogLevel.Error);
-            Log.Error(error);
+            ReportError(error);
         }
         finally
         {

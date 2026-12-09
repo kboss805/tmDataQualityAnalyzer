@@ -58,7 +58,7 @@ std::string format(int baseDay, double baseTimeOffset, double elapsed, bool incl
 
 std::string formatMilliseconds(int baseDay, std::int64_t milliseconds)
 {
-    constexpr std::int64_t kMsPerDay = 86'400'000;
+    constexpr std::int64_t kMsPerDay = std::int64_t{TimeConstants::kSecondsPerDay} * 1000;
     std::int64_t days = milliseconds / kMsPerDay;
     std::int64_t rest = milliseconds % kMsPerDay;
     if (rest < 0)

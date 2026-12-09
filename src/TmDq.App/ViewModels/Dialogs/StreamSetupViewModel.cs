@@ -333,11 +333,7 @@ public sealed class StreamSetupViewModel : DialogViewModel
         else if (NumberText.ParseNumber(text) is null) problems.Add(name + " must be a number.");
     }
 
-    private void Ok()
-    {
-        if (!CanAccept) return;
-        Accept();
-    }
+    private void Ok() => AcceptIf(CanAccept);
 
     /// <summary>Puts a row's fields back on the dialog (after a Load).</summary>
     private void Show(StreamSetup s)

@@ -1128,7 +1128,8 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 - **The native core** (doctest, `tests/core`): `eng\test_native.ps1`, filtered with
   `-tc="<name>*"` while iterating.
 - **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1`.
-- **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`.
+- **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
+  (`-BuildOnly` builds the app and its tests without running them: `eng\run_soak.ps1` builds with it).
 - **All of CI, here** (`eng\ci_local.ps1`): the release consistency check, the script analyzer, the core in Debug and Release,
   and the three suites in `.github/workflows/ci.yml`'s order, each step's time at the end; it stops at the first failure
   (`-KeepGoing` runs them all, `-SkipDebugCore` leaves out the Debug core build and `-SkipDebugTests` the native tests in Debug). Run it before a push: on this

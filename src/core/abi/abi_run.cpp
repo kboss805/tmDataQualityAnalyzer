@@ -117,13 +117,10 @@ struct tmdq_run
 
 int32_t tmdq_run_start(const tmdq_run_request* request, const tmdq_callbacks* callbacks, tmdq_run** out)
 {
-    tmdq::clearError();
-    if (!out)
+    if (!tmdq::beginHandleOut(out))
     {
-        tmdq::setError("null output");
         return TMDQ_ERR_BADARG;
     }
-    *out = nullptr;
 
     return tmdq::guarded("tmdq_run_start", [&]() -> int32_t {
         tmdq_run_request req{};

@@ -312,6 +312,8 @@ TEST_CASE("Abi: bad arguments to the run functions are refused")
 
     CHECK(tmdq_run_start(nullptr, &callbacks, &run) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_run_start(&good.req, &callbacks, nullptr) == int(TMDQ_ERR_BADARG));
+    // said, as every call that hands back a handle says it (tmdq::beginHandleOut)
+    CHECK(std::string(tmdq_last_error()) == std::string("null output"));
 
     tmdq_run_request r = good.req;
     r.filename_utf8 = nullptr;

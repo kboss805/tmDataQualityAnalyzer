@@ -70,10 +70,12 @@ uint64_t firstBitPastWindow(double window_end, uint64_t from, uint64_t limit, co
     return first;
 }
 
+/// The highest bit position within a byte, and the mask of a bit position's place in its byte.
+constexpr unsigned kLastBitOfByte = 7;
+
 /// Bit @p pos of @p data, counting from the most significant bit of byte 0.
 uint64_t bitAt(const uint8_t* data, uint64_t pos)
 {
-    constexpr unsigned kLastBitOfByte = 7;
     return (data[pos >> 3] >> (kLastBitOfByte - (pos & kLastBitOfByte))) & 1u;
 }
 
@@ -107,7 +109,6 @@ uint64_t countSyncMatches(const uint8_t* data, uint64_t from, uint64_t count, ui
     uint64_t w = bitsBefore(data, from);
     uint64_t found = 0;
 
-    constexpr unsigned kLastBitOfByte = 7;
     const auto one_bit = [&] {
         w = (w << 1) | bitAt(data, pos);
         found += (w & mask) == pat ? 1 : 0;

@@ -278,4 +278,13 @@ public static class StreamRules
     /// channels the same way.</summary>
     public static string ChannelText(ChannelInfo channel) =>
         channel.Id.ToString(CultureInfo.InvariantCulture) + " - " + channel.Name;
+
+    /// <summary>Where the channel numbered <paramref name="id"/> is in a list of channels; -1 when it is not.
+    /// </summary>
+    public static int IndexOfChannel(IReadOnlyList<ChannelInfo> channels, int id)
+    {
+        for (int i = 0; i < channels.Count; i++)
+            if (channels[i].Id == id) return i;
+        return -1;
+    }
 }

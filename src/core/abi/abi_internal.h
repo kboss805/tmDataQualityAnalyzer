@@ -44,6 +44,21 @@ inline bool toMetricType(int32_t value, MetricType& out)
 void setError(const std::string& message);
 void clearError();
 
+/// How a call that hands back a handle begins: the last error cleared, and @p out checked and set to NULL, so
+/// that a failure leaves the host nothing to free. @return false, with the last error set, for a NULL @p out.
+template <typename T>
+bool beginHandleOut(T** out)
+{
+    clearError();
+    if (!out)
+    {
+        setError("null output");
+        return false;
+    }
+    *out = nullptr;
+    return true;
+}
+
 /// Runs @p body, which returns a tmdq_status, and turns anything it throws into TMDQ_ERR_INTERNAL with
 /// the reason as the last error: unwinding across a C ABI into managed code is undefined, and a crash
 /// there would be blamed on P/Invoke. @p what names the call for the message.

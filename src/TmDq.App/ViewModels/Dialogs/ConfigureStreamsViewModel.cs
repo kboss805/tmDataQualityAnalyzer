@@ -43,7 +43,7 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
         _lastCalFolder = lastCalFolder;
         _timeChannels = file.TimeChannels;
         TimeChannelItems = _timeChannels.Select(StreamRules.ChannelText).ToList();
-        _timeChannelIndex = Math.Max(0, _timeChannels.ToList().FindIndex(c => c.Id == file.DefaultTimeChannel));
+        _timeChannelIndex = Math.Max(0, StreamRules.IndexOfChannel(_timeChannels, file.DefaultTimeChannel));
         Rows = new ObservableCollection<StreamRowViewModel>(
             file.PcmChannels.Select(c => new StreamRowViewModel(this, StreamDefaults.NewStream(c))));
         ProcessCommand = new RelayCommand(Process, () => CanProcess);
@@ -130,11 +130,7 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
         ProcessCommand.NotifyCanExecuteChanged();
     }
 
-    private void Process()
-    {
-        if (!CanProcess) return;
-        Accept();
-    }
+    private void Process() => AcceptIf(CanProcess);
 }
 
 /// <summary>One row of Configure Streams.</summary>

@@ -68,13 +68,7 @@ bool PipelineRunner::start(std::vector<StreamJob> jobs, std::shared_ptr<Pipeline
     if (!containExceptions([&]() { started = startRun(std::move(jobs), std::move(events), error); },
                            [&](const char* what) { error = std::format("The run could not start: {}.", what); }))
     {
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            m_workers.clear();
-            m_reader.reset();
-            m_queues.clear();
-            m_jobs.clear();
-        }
+        releasePipeline();
         m_running = false;
         return false;
     }
@@ -127,10 +121,7 @@ bool PipelineRunner::startRun(std::vector<StreamJob> jobs, std::shared_ptr<Pipel
     }
     if (!reader->prepare(m_jobs[0].params.filename, m_jobs[0].params.timeChannelId, params_list, error))
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_reader.reset();
-        m_queues.clear();
-        m_jobs.clear();
+        releasePipeline();   // no processor has been made yet
         m_running = false;
         return false;
     }
@@ -260,16 +251,19 @@ void PipelineRunner::runStream(std::size_t index)
     job.params.packetQueue->close();
 }
 
+void PipelineRunner::releasePipeline()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_workers.clear();
+    m_reader.reset();
+    m_queues.clear();   // after the streams that read them have ended
+    m_jobs.clear();     // each job's shared_ptr frees its frame setup
+}
+
 void PipelineRunner::finish()
 {
-    {
-        // Every thread that used the pipeline has been joined, so these are the last references.
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_workers.clear();
-        m_reader.reset();
-        m_queues.clear();   // after the streams that read them have ended
-        m_jobs.clear();     // each job's shared_ptr frees its frame setup
-    }
+    // Every thread that used the pipeline has been joined, so these are the last references.
+    releasePipeline();
     const bool success = m_any_success && !m_canceled && !m_failed;
     const std::shared_ptr<PipelineEvents> events = m_events;
     // Before the report, so running() reads false once the end is reported. A handler that starts the next run from

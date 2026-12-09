@@ -317,7 +317,7 @@ public sealed class PlotChart : Control
             _indexes.Remove(gone);
         }
         _backingValid = false;
-        Cursor = Plot?.HasData == true ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        ShowRestingCursor();
         InvalidateVisual();
     }
 
@@ -678,13 +678,13 @@ public sealed class PlotChart : Control
         {
             _bandZooming = true;
             _bandFrom = _bandTo = x;
-            Cursor = new Cursor(StandardCursorType.Cross);
+            Cursor = PlotCursors.Cross;
         }
         else if (p.IsLeftButtonPressed)
         {
             _panning = true;
             _panAnchorX = x;
-            Cursor = new Cursor(StandardCursorType.SizeWestEast);
+            Cursor = PlotCursors.Pan;
         }
         else
         {
@@ -735,7 +735,7 @@ public sealed class PlotChart : Control
         if (_panning) Settle();   // a released drag is the full picture at once, not after the delay
         _panning = false;
         e.Pointer.Capture(null);
-        Cursor = vm?.HasData == true ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        ShowRestingCursor();
     }
 
     /// <summary>The capture went elsewhere mid-drag (a window took the mouse, the plot was replaced): the drag ends
@@ -749,7 +749,7 @@ public sealed class PlotChart : Control
         if (_panning) Settle();
         _bandZooming = false;
         _panning = false;
-        Cursor = Plot?.HasData == true ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        ShowRestingCursor();
         InvalidateVisual();
     }
 
@@ -759,6 +759,9 @@ public sealed class PlotChart : Control
         ShowCrosshair(false, 0);
         ShowReadout(null);
     }
+
+    /// <summary>The pointer between gestures: a hand over a plot with data, to drag, else the arrow.</summary>
+    private void ShowRestingCursor() => Cursor = Plot?.HasData == true ? PlotCursors.Hand : Cursor.Default;
 
     private void ShowCrosshair(bool visible, double x)
     {
