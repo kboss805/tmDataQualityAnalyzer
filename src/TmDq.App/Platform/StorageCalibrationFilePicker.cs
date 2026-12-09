@@ -9,8 +9,6 @@ namespace TmDq.App.Platform;
 public sealed class StorageCalibrationFilePicker : ICalibrationFilePicker
 {
     private static readonly FilePickerFileType Toml = new("TOML Files") { Patterns = new[] { "*.toml" } };
-    private static readonly FilePickerFileType Ch10 =
-        new("Chapter 10 Files") { Patterns = new[] { "*.ch10", "*.c10" } };
 
     private readonly TopLevel _owner;
 
@@ -20,7 +18,7 @@ public sealed class StorageCalibrationFilePicker : ICalibrationFilePicker
         OpenAsync("Select Step Configuration (TOML)", Toml, folder);
 
     public Task<string?> OpenCalibrationRecordingAsync(string? folder) =>
-        OpenAsync("Select Calibration Chapter 10 File", Ch10, folder);
+        OpenAsync("Select Calibration Chapter 10 File", StorageDialogs.Chapter10, folder);
 
     private async Task<string?> OpenAsync(string title, FilePickerFileType type, string? folder)
     {

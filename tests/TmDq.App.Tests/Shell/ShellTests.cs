@@ -284,7 +284,8 @@ public sealed class ShellTests : IDisposable
         FilePickerOpenOptions open = StorageRecordingPicker.Options(null);
         Assert.False(open.AllowMultiple);
         FilePickerFileType recordings = Assert.Single(open.FileTypeFilter!);
-        Assert.Equal(new[] { "*.ch10" }, recordings.Patterns);
+        Assert.Same(StorageDialogs.Chapter10, recordings);
+        Assert.Equal(new[] { "*.ch10", "*.c10" }, recordings.Patterns);
 
         FilePickerOpenOptions csv = StorageDataFilePicker.CsvOptions(null);
         Assert.Equal("Import from CSV", csv.Title);
