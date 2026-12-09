@@ -1,0 +1,141 @@
+{
+  "suite": "app",
+  "args": [
+    "-class",
+    "TmDq.App.Tests.StreamRulesTests"
+  ],
+  "mutants": [
+    {
+      "id": "SR1",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        SamplePeriod = from.SamplePeriod,\n",
+      "new": "",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests"
+      ],
+      "expect": "caught",
+      "note": "the period left out of the frame sync: neither Accept nor Apply to all copies it"
+    },
+    {
+      "id": "SR2",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        ClipEndSec = from.ClipEndSec,\n",
+      "new": "",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests"
+      ],
+      "expect": "caught",
+      "note": "the clip's end left out of the receiver settings: neither Accept nor Apply to all copies it"
+    },
+    {
+      "id": "SR3",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "if (from.Mode == StreamMode.ReceiverChannelInfo) copied = WithReceiverSettings(copied, from);",
+      "new": "copied = WithReceiverSettings(copied, from);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests"
+      ],
+      "expect": "caught",
+      "note": "Apply to all from Frame Sync Lock copies the receiver settings too"
+    },
+    {
+      "id": "SR4",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        WithReceiverSettings(WithFrameSync(row, edited), edited) with",
+      "new": "        WithFrameSync(row, edited) with",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests"
+      ],
+      "expect": "caught",
+      "note": "Accept drops what the dialog held for the receivers"
+    },
+    {
+      "id": "SR5",
+      "file": "tests/TmDq.App.Tests/Streams/StreamRulesTests.cs",
+      "old": "        ClipEndSec = 9.5,\n",
+      "new": "",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests"
+      ],
+      "expect": "caught",
+      "note": "the source leaves a setting at its default: the guard test, not the whole-row ones, says so"
+    },
+    {
+      "id": "SR6",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "public static string HexForCore(string hex) => hex.Trim().ToUpperInvariant();",
+      "new": "public static string HexForCore(string hex) => hex.ToUpperInvariant();",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests",
+        "-class",
+        "TmDq.App.Tests.StreamFilesTests",
+        "-class",
+        "TmDq.App.Tests.StreamSetupViewModelTests",
+        "-class",
+        "TmDq.App.Tests.CalibrationDialogTests"
+      ],
+      "expect": "caught",
+      "note": "the pattern goes to the core, the extraction and a saved file untrimmed"
+    },
+    {
+      "id": "SR7",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "public static string HexForCore(string hex) => hex.Trim().ToUpperInvariant();",
+      "new": "public static string HexForCore(string hex) => hex.Trim();",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests",
+        "-class",
+        "TmDq.App.Tests.StreamFilesTests",
+        "-class",
+        "TmDq.App.Tests.StreamSetupViewModelTests",
+        "-class",
+        "TmDq.App.Tests.CalibrationDialogTests"
+      ],
+      "expect": "caught",
+      "note": "the pattern goes to the core, the extraction and a saved file in the case it was typed"
+    },
+    {
+      "id": "SR8",
+      "file": "src/TmDq.App/Models/Streams/StreamFiles.cs",
+      "old": "FrameSyncFile.Write(target, StreamRules.HexForCore(s.SyncPattern),",
+      "new": "FrameSyncFile.Write(target, s.SyncPattern,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests",
+        "-class",
+        "TmDq.App.Tests.StreamFilesTests",
+        "-class",
+        "TmDq.App.Tests.StreamSetupViewModelTests",
+        "-class",
+        "TmDq.App.Tests.CalibrationDialogTests"
+      ],
+      "expect": "caught",
+      "note": "Save writes the pattern as typed"
+    },
+    {
+      "id": "SR9",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
+      "old": "                                                  StreamRules.HexForCore(s.SyncPattern),",
+      "new": "                                                  s.SyncPattern,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamRulesTests",
+        "-class",
+        "TmDq.App.Tests.StreamFilesTests",
+        "-class",
+        "TmDq.App.Tests.StreamSetupViewModelTests",
+        "-class",
+        "TmDq.App.Tests.CalibrationDialogTests"
+      ],
+      "expect": "caught",
+      "note": "Extract Calibration sends the pattern as typed, not as the main run sends it"
+    }
+  ]
+}

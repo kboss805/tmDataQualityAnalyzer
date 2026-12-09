@@ -1106,7 +1106,10 @@ The `add-stream-setting` skill is the checklist. In short:
 
 1. Add the field to the app's stream setup (`Models/Streams/StreamSetup`, its defaults and rules) and to `StreamConfig`
    (`src/TmDq.Core/RunTypes.cs`), and to the core's job input it travels in, through the ABI.
-2. Surface it in the setup dialog's view model, in Apply to all if it should propagate, and in the template file.
+2. Surface it in the setup dialog's view model, and in the template file. Accepting the dialog and Apply to all
+   copy a row's settings through two lists in `StreamRules`, `WithFrameSync` (both modes) and
+   `WithReceiverSettings` (Receiver SNR): put it in the one it belongs to, and set it in `StreamRulesTests`'
+   `SnrSource`, whose guard test fails until every setting there differs from a default row's.
 3. If it must round-trip to a TOML file, add it to the core's format (`framesyncfile` or the receiver-parameters file,
    through `TomlDocument`), respecting the TOML boundary in `.claude/CLAUDE.md`.
 4. Carry it into `ProcessingParams` (and `FrameSetup` if it affects the word map) in `buildStreamJob` (`streamjobbuilder.cpp`), and through
