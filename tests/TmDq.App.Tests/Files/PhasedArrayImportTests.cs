@@ -222,6 +222,57 @@ public sealed class PhasedArrayImportTests
     }
 
     [Fact]
+    public async Task AStreamTheLogsHeaderNamesIsShownByThatNameAndClearedBackToIt()
+    {
+        // A log names its streams in its header; only a column left unnamed is "Stream n". Customize View labels each
+        // stream with that name, and that name, not "Stream n" for its place, is the one that clears a name given
+        // (PlotViewModel.GroupOwnName).
+        string path = TempFiles.NewPath("named-streams", ".csv");
+        var text = new StringBuilder("Time, Name, Polarity, Pod A, , Pod C\r\n");
+        for (int i = 0; i < 5; i++)
+        {
+            string time = Noon.AddSeconds(i).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+            foreach (string polarity in new[] { "HPol", "VPol", "Comb" })
+                text.Append(CultureInfo.InvariantCulture, $"{time}, SCU1, {polarity}, {i}.0, {i + 1}.0, {i + 2}.0\r\n");
+        }
+        File.WriteAllText(path, text.ToString());
+        try
+        {
+            var vm = new MainWindowViewModel();
+            await vm.ImportCsvAsync(path);
+            var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+            List<ReceiverGroup> streams = customize.SnrStreams.Single().Receivers.OrderBy(r => r.Index).ToList();
+            Assert.Equal(new[] { "Pod A", "Stream 2", "Pod C" }, streams.Select(r => r.Label));
+            Assert.Equal(new[] { "Pod A", "Stream 2", "Pod C" }, streams.Select(r => r.Name));
+
+            streams[2].Name = "Right";
+            customize.Apply();
+            PlotSeries[] third = vm.Plot.Series.Where(s => s.ReceiverIndex == 3).ToArray();
+            Assert.Equal(3, third.Length);
+            Assert.All(third, s => Assert.Equal("Right", s.ReceiverName));
+
+            // Opened again, the label is still the log's name. "Stream 3", the name its place would have, is a name
+            // like any other; the log's name clears it.
+            static ReceiverGroup Pod(CustomizeViewModel c) =>
+                c.SnrStreams.Single().Receivers.Single(r => r.Index == 3);
+            var again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+            Assert.Equal(("Pod C", "Right"), (Pod(again).Label, Pod(again).Name));
+            Pod(again).Name = "Stream 3";
+            again.Apply();
+            Assert.All(third, s => Assert.Equal("Stream 3", s.ReceiverName));
+            var last = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+            Pod(last).Name = " Pod C ";
+            last.Apply();
+            Assert.All(third, s => Assert.Null(s.ReceiverName));
+            Assert.Equal("Pod C C", PlotViewModel.LegendLabel(third.Single(s => s.ChannelIndex == 2)));
+        }
+        finally
+        {
+            TempFiles.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task InALogOfSeveralUnitsAStreamIsRenamedInItsUnitOnly()
     {
         string path = TempFiles.NewPath("two-units", ".csv");

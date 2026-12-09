@@ -73,7 +73,7 @@ public sealed class StreamWindowsTests
     }
 
     [AvaloniaFact]
-    public void TheRecordingsSettingsShareOneRowCentredOnOneLine()
+    public void TheRecordingsSettingsShareOneRowCenteredOnOneLine()
     {
         // Fluent stacks a ToggleSwitch's Content above the switch, which once made this row 56 px tall with the time
         // channel's label, its box and the switch's label each on a different center line. The label is its own

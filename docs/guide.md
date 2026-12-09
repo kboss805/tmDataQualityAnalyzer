@@ -38,6 +38,7 @@ The stories below follow the workflow a first-time user takes through the applic
   - **Compatibility:** a file with no `Randomized` key (every pattern file written before this, including the shipped PRN ones) leaves the operator's current choice alone rather than clearing it.
 - [x] The dialog window allows the user to specify the SNR signal data parameters to be used for SNR signal data streams.
 - [x] The dialog window allows the user to recall/restore previous SNR signal data parameters using configuration files.
+- [x] Load and Save of frame-sync files share one folder, and of receiver-parameter files another, each where that kind of file was last loaded or saved, in this session and the next; until one has been, Load starts in the shipped `settings` subfolder. Extract Calibration's step file and calibration recording each keep theirs too, the recording starting where the step file was until a recording has been read. A folder is remembered once its file was read or written, though the dialog is canceled after (`StreamSetupViewModelTests.LoadStartsInTheShippedFolderUntilEachKindHasItsOwnAndSaveInItsOwn`, `CalibrationDialogTests.BrowseStartsInTheShippedStepFilesThenWhereItLastReadOne`, `PreferencesTests.ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`).
 - [x] The dialog window closes when the user clicks the "Process" button.
 - [x] The dialog window closes when the user clicks the "Cancel" button.
 - [x] Once the user selects "Process", the dialog window closes and the main window is updated with the processed data.
@@ -58,6 +59,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] Files are matched to the template by PCM channel ID; a file whose channel-ID set differs is skipped and the user is told which channels are missing/extra.
 - [x] All processed files are retained in memory; the user can optionally also export a CSV + Frame Sync Lock and Missed Frames images per file to a chosen folder, auto-named from each source file (up to its first dot; a file whose name another file of the batch already has is named apart, "2024 (2)", so no file's export overwrites another's).
 - [x] Progress is shown while the batch runs, and a summary reports how many files were processed vs. skipped.
+- [x] Each of the main window's file dialogs starts where it was last used, in this session and the next, and using one never moves where another starts: Open, Import from CSV, Export, Save Template, and Process Multiple Files' template, recordings and output folder each keep their own. A dialog not used yet starts where the one it follows was (Save Template and the batch's template where the other was; the batch's recordings where its template was, its output folder where its recordings are; Export as US6.0 says), else in the one folder the dialogs shared before. A folder is remembered only once what was chosen was used: a recording whose channels were read, a CSV imported, a file written, a template read, a batch confirmed; a file that could not be opened or a batch canceled at its confirmation leaves it where it was. The batch's output folder must be given in full: Process is unavailable for a relative one (`PreferencesTests.EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother`, `PreferencesTests.ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`, `TemplateBatchTests.ApplyTemplateReadsTheTemplateChecksTheFilesAndRunsTheOnesThatMatchOnceConfirmed`).
 - [x] A saved template round-trips the same per-stream settings the Configure Streams dialog captures (frame-sync, SNR, calibration references), and — optionally — per-series names/colors.
   - **Scope:** Matching is **exact channel-ID set** (a file must have the same PCM channel IDs as the template, no more/fewer). This story is orthogonal to US2.2 (apply-to-all *within* one file). Templates carry **no file paths** — settings only, applied to whatever files the user picks. The only batch entry point is **File > Process Multiple Files…** (the template batch; there is no direct multi-file open, and no Add/Remove Source); templates are the sole way to configure a batch.
   - **Config application:** each file's run feeds the template's `StreamConfig`s through unchanged (`TemplateBatch.ToRunRequest`); the reader dispatches each stream by `pcmChannelId`, which is safe precisely because of the exact-set match. **Non-linear calibration:** a template stores only the calibration *input references* (not the extracted profile), so **all batch files process with the linear slope/offset fallback**. Non-linear step calibration is available for single-file processing only; re-extraction on template apply is a possible future add.
@@ -190,7 +192,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] Receiver SNR legend rows show a short label (channel id, or the stream's name where a template carries another for it, plus receiver/channel code) instead of the full TMATS-derived stream title, though the full name remains available via tooltip and in CSV export headers.
 - [x] Each receiver of a Receiver SNR stream is named in Customize View, in the box beside its color (its L, R and C then read `Pod A L`, `Pod A R` and `Pod A C` in the legend, the readout and the Readout menu, as an antenna's stream reads `Pod A H`: `PlotViewModel.LegendLabel`, `ReadoutName`). This holds for every SNR file, a processed recording or an imported CSV, and a phased array antenna's streams (US10.0) are named in the same box by the same code: one group (`ReceiverGroup`), one rename (`PlotViewModel.RenameReceiver`), and one place the name is kept, `PlotSeries.ReceiverName`: the plot's and the dialog's only, every series keeping its own name (a receiver's are the CSV columns, what a file reads back by). Giving a group its own name takes the name away: a receiver's "RCVR n", an antenna stream's name in its log. An antenna's legend row keeps its unit's name first in a log of several units (`PlotSeries.AntennaLead`, which the import sets), and a named group's legend row, a receiver's or an antenna's, shows its series' own name when the pointer rests on it. The stream keeps its name: nothing in the application renames one (v3.6.0's Stream name box was removed, since a receiver's name does what it was used for). A stream name that a template carries is still put back and shown (the legend's lead, the stream list), and a column name without a channel id (an older export's `Ch 13 L_RCVR1`) is read as the core's import reads one (`CustomizeViewStateTests`, `ChartPromptWindowTests`, `PhasedArrayImportTests`, `ExportImportTests`).
 - [x] The legends are composited into exported PNG, SVG and PDF plot images at their placed positions.
-- [x] The user can rename or recolor a Frame Sync Lock stream from the Customize View dialog (its lock and missed-frames series together); the name is trimmed, and an empty one renames nothing (`CustomizeViewStateTests`).
+- [x] The user can rename or recolor a Frame Sync Lock stream from the Customize View dialog (its lock and missed-frames series together); the name is trimmed, and an empty one renames nothing (`CustomizeViewStateTests`). A stream is its recording, its channel and its label, the plot's one rule for it (`PlotSeries.Stream`): a stream run again replaces its own series, a rename or a color reaches the stream's other metric, and Auto Color, the switch between lock and missed frames and Customize View's rows each take it as one, so a channel one run processes twice under two labels is two streams and two rows (`CustomizeViewStateTests`, `AutoColorTests`, `PlotTests`).
 - [x] The user can recolor a Receiver SNR receiver from the Customize View dialog: its swatch sets the combined channel's (C) color, and its other channels take the lighter shades of it that a receiver is first drawn with (`PlotColors.ChannelColor`); a channel has no color of its own to set (`CustomizeViewStateTests`, `ChartPromptWindowTests`).
 - [x] Frame Sync Lock curves (and a stream's missed frames, in the same color) are drawn as solid lines, one of 15 hues per stream, assigned automatically in stream order; the 16th stream takes the first hue again.
 - [x] Receiver SNR curves are drawn as dotted lines in the same 15 hues, one per stream (a receiver of a processed recording, or a channel of a phased array antenna, US10.0), taken from the last hue back to the first, where Frame Sync Lock takes them from the first, so stream 1 of the two is two colors, and a lock curve and an SNR curve of the same hue are told apart by their line; the 16th stream takes the hue of the 1st again.
@@ -320,7 +322,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] The user specifies the image filename and location via the export dialog.
 - [x] The movable legends are rendered into the exported image at their on-plot positions.
 - [x] A single export dialog lets the user select any combination of image, data, and log exports and run them in one action.
-- [x] The export dialog proposes the folder Export last wrote a file to in this session (the first file an export writes names it); until an export has written one, the folder of the last recording opened, CSV imported or template used; and failing that, the application's own folder. The export folder is not remembered between sessions, so a new session starts again from the folder last opened (`ExportImportTests.ExportProposesTheFolderItLastWroteToForTheRestOfTheSession`).
+- [x] The export dialog proposes the folder Export last wrote a file to (the first file an export writes names it), in this session and the next; until an export has written one, the folder of the last recording opened, else of the last CSV imported, else the one folder the file dialogs shared before each kept its own (v3.7.1 and earlier); and failing that, the application's own folder (`ExportImportTests.ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext`).
 
 ### US6.1: Export the plotted data to a CSV file — Complete
 
@@ -434,11 +436,11 @@ The stories below follow the workflow a first-time user takes through the applic
 **Acceptance Criteria:**
 
 - [x] The user opens the file through the entry points US6.3 has: **Import/Export > Import from CSV…**, drag-and-drop of a `.csv` file, and the Recent Files list. The application tells a log of this story's layout from a CSV it exported (US6.3) by the file itself, without asking: the two differ from their first line (`Time, Name, Polarity, …` against `Time (DOY:HH:MM:SS.mmm),…`). There is no column-mapping dialog, and an export is read exactly as US6.3 reads it.
-- [x] The header is `Time`, `Name`, `Polarity`, then one column per stream (what the array calls a receive channel), `Stream 1` to `Stream N` (the sample has 30). The spaces after the commas are part of the format and are accepted.
+- [x] The header is `Time`, `Name`, `Polarity`, then one column per stream (what the array calls a receive channel), `Stream 1` to `Stream N` (the sample has 30). The header names each stream: a column named otherwise is read by its name, and one left unnamed is `Stream n` for its place. The spaces after the commas are part of the format and are accepted.
 - [x] The time is ISO 8601, UTC, to the millisecond (`2026-11-13T19:15:35.513Z`), and is placed on the plot's time axis the way the application's own `Time (DOY:HH:MM:SS.mmm)` column is, so an imported log and a processed recording line up by clock time.
 - [x] A sample is three rows with the same time, one for each polarization (`HPol`, `VPol` and `Comb` in the file: Horizontal, Vertical and Combined, shown as H, V and C in the application), in any order; each row holds one value for every stream. The order the three rows come in does not change what is plotted.
 - [x] Each column after the polarization is a stream of its own, as each receiver is in a processed recording (the file calls them `Stream 1` to `Stream 30`), and each polarization of it is one series: 30 streams of three give 90 series. The polarizations are shown as **H** (Horizontal), **V** (Vertical) and **C** (Combined), not the application's L, R and C names for a receiver's channels. Each series is named so that its stream and its polarization are plain in the legend and in Customize View; the SCU's name (`SCU1`) is part of the name when a file holds more than one.
-- [x] Each stream can be renamed in Customize View, in a name box beside its color on the Receiver SNR tab: its three polarizations take the name, each keeping its letter (`Stream 1 H` becomes `Pod A H`), and in a file of several SCUs, each keeping its SCU's name; the SCU itself keeps its name. The name is trimmed, an empty one renames nothing, and as nothing of the log is exported, the name is the legend's and the dialog's only; a recording's receivers are named in the same box (`PhasedArrayImportTests`, `ChartPromptWindowTests`).
+- [x] Each stream can be renamed in Customize View, in a name box beside its color on the Receiver SNR tab: its three polarizations take the name, each keeping its letter (`Stream 1 H` becomes `Pod A H`), and in a file of several SCUs, each keeping its SCU's name; the SCU itself keeps its name. The name is trimmed, an empty one renames nothing, and as nothing of the log is exported, the name is the legend's and the dialog's only; a recording's receivers are named in the same box (`PhasedArrayImportTests`, `ChartPromptWindowTests`). Beside the box is the stream's own name, the log's, and that name typed in the box takes the given one away (`PlotViewModel.GroupOwnName`, as a receiver's `RCVR n` does).
 - [x] Imported series populate the plot, the on-plot SNR legend and Customize View as processed data does (axis auto-ranging, time window, visibility toggles, colors), and the file is recorded in the Recent Files list. The values are SNR in dB, drawn on the Receiver SNR axis with those of a processed recording.
 - [x] Only the combined (C) series of each stream shows at first (30 of the sample's 90); the rest are a click away in Customize View. The colors are US4.0's: one hue for each stream, every series dotted as all Receiver SNR is, and the combined series the strongest of a stream's three.
 - [x] A log joins the plot instead of replacing it. Imported while the plot shows anything, it is added as a recording of its own (named for its file in the Plot File selector) and placed by its clock time against what is shown, so a processed recording and the log can be compared; the plot's title and the recording stay. A log that does not overlap what is shown in time is said so in the log, and added anyway. Every import is added the same way (US6.3). Opening a recording adds it beside what is shown, as an import is (US1.0), so the comparison can be made with the log imported before the recording or after it.
@@ -628,7 +630,10 @@ profile, so a batch processes with the linear calibration.
   times are not, as an imported CSV's can be: `PlotSeries.SortedX` says which), `PlotCsv` (the series to and from the core's CSV), `PlotColors` (the colors: a run's stream or an import's series are colored as they arrive, the plot keeping the Frame Sync Lock color each stream order was given until it starts again, so the series already shown keep theirs, the user's or a template's), `PlotCommands` (below),
   `PlotTemplates` (under Templates) and `CustomizeViewModel`
   (Customize View's state, edited as a copy of the plot and applied only on OK; its rows and groups are each of one
-  recording's stream, named for the recording when the plot holds more than one). `PlotChart` draws it (from the core's
+  recording's stream, named for the recording when the plot holds more than one: a Frame Sync Lock row is a
+  `PlotSeries.Stream`, the plot's one rule for "the same stream" (recording, stream order and label, a `PlotStream`), and a
+  Receiver SNR group a `PlotSeries.StreamId` (recording and stream order, a `StreamId`, as its receivers are named); a
+  group's label and starting name are `PlotViewModel.GroupOwnName` and `GroupName`). `PlotChart` draws it (from the core's
   geometry, each long series' envelope looked up in its `SeriesIndex`, a cached data layer in one bitmap painted again in
   place until the chart's size in pixels changes, the layout's text measured once until the font, the theme or the scaling changes, a draft while a gesture
   moves a plot that is slow to paint, the gestures), and `PlotView` holds what is over it (the two legends, `PlotLegend` twice, the chip bar, the
@@ -648,20 +653,26 @@ profile, so a batch processes with the linear calibration.
   image through one Skia renderer for PNG, SVG and PDF (exactly what the chart shows), the log as text; Import CSV
   through the core's parser. An import is read as what the file is, with no question (`PlotCsv.Parse`: this application's export first, then
   an AV phased array antenna's log, each reader refusing the other's at the first line; `CsvKind` in `Models/Export`, US10.0); a `PlotSeries` read from an antenna log is `IsPhasedArray`, which
-  Customize View reads as "Stream n" with H, V and C and which `PlotCsv.Columns` never exports.
+  Customize View reads by its log's stream name with H, V and C and which `PlotCsv.Columns` never exports.
 - **Templates** (`Models/Templates`): `TemplateFile` (the JSON), `TemplateBatch` (matching, a file's run), and
   beside the plot `PlotTemplates` (`ViewModels/Plot`: building a template from a recording's series, putting its looks
   back); the batch confirmation (`BatchApplyViewModel` and its window).
 - **Preferences** (`Models/Settings`: `Preferences`, `PreferencesStore`): `preferences.json` in
   `%APPDATA%\tmDataQualityAnalyzer` (beside the exe for a portable copy), the defaults on a first run. v3.0.x imported
   v2.x's INI file there on its first run; the import went in v3.1.0, and an INI file left there is not read. **Each file
-  dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save as Template, and
-  Process Multiple Files' template, recordings and output folder), so that using one never moves where another starts; Open
-  hands its folder to the platform's dialog, whose own memory any dialog of the application moves.
-  `MainWindowViewModel.FolderFor` reads one: where it was last used; else, not used yet, where the dialog it follows was
-  (Export after Open, then Import CSV; the batch's recordings after its template, its output after its recordings); else
-  `LastFolder`, the one folder they all shared before, no longer written. Configure Streams' Load, Save and Extract
-  Calibration keep their own folders as before.
+  dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save Template, and
+  Process Multiple Files' template, recordings and output folder; Configure Streams' frame-sync files and receiver-parameter
+  files, Load and Save of each kind sharing one; Extract Calibration's step file and calibration recording), so that using
+  one never moves where another starts; Open hands its folder to the platform's dialog, whose own memory any dialog of the
+  application moves. `DialogFolders` holds the rule, over the store: where a dialog was last used; else, not used yet,
+  where the dialog it follows was (`DialogFolders.Follows`: Export after Open, then Import CSV; Save Template and the batch's
+  template after each other; the batch's recordings after its template, its output after its recordings; the calibration
+  recording after the step file); else `LastFolder`, the one folder the main window's dialogs shared before, and for the
+  calibration recording, before anything it follows, `LastCalibrationFolder`, the one it kept on its own: neither is written
+  any more. A folder is told only once what was chosen in its dialog was used (a file read or written, a batch confirmed).
+  The main window reaches it through `ShellPreferences.Folders`; Configure Streams gets one from `DialogConfigurator` and
+  hands it to each setup dialog and its Extract Calibration (one of its own, in memory, when made with no preferences). A
+  Load starts in the shipped `settings` subfolder until its kind has a folder (`StreamFiles.LoadFolder`).
 - **Help** (`Models/Help/HelpManual`, `Platform/WindowHelpActions`): the manual compiled in (`assets/usermanual.html`),
   or the full one beside the exe; About in a box over the main window.
 
@@ -1277,7 +1288,12 @@ scripts, the installer script and the workflow ASCII-only, every .NET project's 
 platform folder, both .NET test hosts merging the shared UTF-8 manifest, the workflow's time limit and read-only token,
 every kept mutant in `eng/mutants` still naming text that is in its file exactly once (skipped while `eng\mutate.ps1` has a mutant applied, `TMDQ_MUTATING`), every native case named
 "Suite: what it holds, in words", every `-tc=` filter of a native mutant list still matching a case, and the installer script's files and the package
-script's root still resolving from where they are); the recordings' channels (`FileTests`); runs of
+script's root still resolving from where they are; the MSI's own checks: per-user or per-machine with every registry
+write following the install, `.ch10` offered and never another application's default taken, the Finish page's Launch
+starting the exe from the install folder with its check box alone, and the wizard's pictures ours at the sizes it draws;
+the local CI running the workflow's steps in its order, no file but the project's own named `CLAUDE.md` where Claude
+Code would load it, the documentation's links resolving with its fences and headings in order, and no script but
+`eng\common.ps1` typing the target framework or the import allow-list); the recordings' channels (`FileTests`); runs of
 the committed recordings against numbers v2.14.2 produced, every setting reaching the job, failures, observers, cancel
 and lifetimes (`RunTests`); calibration against the core's extractor (`CalibrationTests`, an extraction disposed from its own callback included); the file formats byte for
 byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
@@ -1325,8 +1341,9 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `OpenStacksTests` (Open on a plot that shows something: the plot kept, the new recording beside it, names told apart, a failed or canceled open changes nothing, an empty plot is where one starts).
 - **The shell:** `ShellTests` (title bar, menu, Recent Files, keys, drag and drop, the sidebar and its divider, themes, Help), `StatusBarTests` (the bar's place, color and hairline, its marks, its trimming), `MenuStyleTests` (no icons, the accent row and white text, the dimmed shortcut, the row height and inset), `DialogAnatomyTests`
   (every window kind's footer band, padding, button widths and spacing, accent and cancel, in both themes; a status text following the theme), `PreferencesTests`
-  (the preferences file, v2.x's INI file left unread, and each file dialog starting where it was last used, never moved by
-  another), `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request
+  (the preferences file, v2.x's INI file left unread, and each file dialog, the main window's and Configure Streams', starting
+  where it was last used, never moved by another nor by a file that failed, else where the one it follows was),
+  `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request
   Windows is given on a real window, which Windows versions need it, and windows left alone), `AccessibleNamesTests` (every control a person
   operates, in every window and in the windows filled with rows, has a name a screen reader can say, and no two in a window share one).
 - **The layers:** `LayerTests` reads every model, view model and service type as compiled, its methods' code
