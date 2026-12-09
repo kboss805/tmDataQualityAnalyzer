@@ -814,6 +814,30 @@
       ],
       "expect": "caught",
       "note": "a rename or a color reaches another recording's stream of the same channel and label"
+    },
+    {
+      "id": "NT1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            double first = Extent(s).First;",
+      "new": "            double first = s.SortedX ? s.X[0] : s.X.Min();",
+      "expect": "caught",
+      "note": "the earliest time left found by Min(), which one imported NaN time makes NaN: zero stays where the removed recording started"
+    },
+    {
+      "id": "NT2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            if (first == double.MaxValue) continue;   // no time that is a number",
+      "new": "",
+      "expect": "caught",
+      "note": "a series with no time that is a number gives double.MaxValue as its first: the clock moves to the end of time"
+    },
+    {
+      "id": "NT3",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "if (s.SortedX && !double.IsNaN(s.X[0])) return (s.X[0], s.X[^1]);",
+      "new": "if (s.SortedX) return (s.X[0], s.X[^1]);",
+      "expect": "caught",
+      "note": "a series in order whose first time is NaN (the order check starts at the second) gives NaN as its first time"
     }
   ]
 }

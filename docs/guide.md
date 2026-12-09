@@ -835,7 +835,9 @@ User opens .ch10 ─► MainWindowViewModel ─► Ch10File (TmDq.Core) ─► C
   - `Services/`: the interfaces a view model asks the user through (file dialogs, dialogs, prompts, Help) and nothing
     else; `LayerTests` holds it to interfaces.
   - `Platform/`: their Avalonia implementations, which the application hands in (`App.Compose` in `App.axaml.cs`, to the view models and
-    to `PlotView`; `CompositionRootTests` holds the wiring) and a test replaces; `Modal` and `StorageDialogs` are what the hosts and the pickers share.
+    to `PlotView`; `CompositionRootTests` holds the wiring) and a test replaces; `Modal` and `StorageDialogs` are what the hosts and the pickers share
+    (`StorageDialogs.Chapter10` is every dialog's filter for recordings, `*.ch10` and `*.c10`, built from
+    `RecentFiles.RecordingSuffixes`, which Recent Files and drag and drop read too).
 - **Assets**: `assets/` (the base manual, the icon, the UTF-8 manifest); the full manual, `UserManual.html`, at the
   root (Windows cannot hold it beside `usermanual.html`, whose name differs only in case), **generated and untracked**
   (`eng\build_manual.ps1` writes it from the base manual and `docs/manual/walkthroughs.html`; `deploy\build_package.ps1`
@@ -1336,7 +1338,7 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `CustomizeViewStateTests` (Customize View's rows and what a choice in it does, each recording's streams on their own), `AutoColorTests` (Auto Color's
   hues, their order and contrast on both themes, what it colors as one, and Reset Colors), `ChartViewTests` (the legends and what
   rebuilds them, the zoom rule, chips, menu, keys, read from the controls and from rendered frames) and
-  `ChartPromptWindowTests` (each prompt's window: OK answers, Cancel does not), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove File: a recording's series, name and CSV columns go and the others stay, what is refitted, the notice that keeps Save Template honest, the title that follows, and what the dialog starts on).
+  `ChartPromptWindowTests` (each prompt's window: OK answers, Cancel does not), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove File: a recording's series, name and CSV columns go and the others stay, what is refitted, the notice that keeps Save Template honest, the title that follows, what the dialog starts on, and elapsed zero moving up to the first sample left even when an imported time is not a number).
 - **Files:** `ExportImportTests` (seven runs' CSVs byte for byte against recorded exports, v2.14.2's cells on the sample grid, the image pixel by pixel, Import
   CSV, two exports stacked and a batch's several recordings added beside one already there), `PhasedArrayImportTests` (each layout recognized from the file with no question, a file of neither one error, an antenna's log as 90 series read H, V and C, and none of it exported),
   `TemplateTests` and `TemplateBatchTests` (v2.x's templates byte for byte, the batch and its exports, named apart and keeping each file's colors, Apply Template with the core missing),
