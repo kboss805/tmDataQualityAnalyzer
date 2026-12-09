@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Platform;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using TmDq.App.Models.Logging;
 using TmDq.App.Models.Processing;
@@ -58,9 +57,7 @@ public class StatusBarTests
     [InlineData(true)]
     public void TheStatusBarIsTheChromeUnderAHairlineAtTheFootOfTheWindowAndStaysWithTheLogHidden(bool dark)
     {
-        var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
+        using var themeScope = ThemeScope.Apply(dark);
         (MainWindow window, MainWindowViewModel vm) = Show();
         try
         {
@@ -93,7 +90,6 @@ public class StatusBarTests
         finally
         {
             window.Close();
-            app.RequestedThemeVariant = before;
         }
     }
 
@@ -102,9 +98,7 @@ public class StatusBarTests
     [InlineData(true)]
     public async Task ASuccessAndAnErrorAreMarkedInFluentsStatusColors(bool dark)
     {
-        var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
+        using var themeScope = ThemeScope.Apply(dark);
         (MainWindow window, MainWindowViewModel vm) = Show();
         string csv = TempCsv();
         try
@@ -138,7 +132,6 @@ public class StatusBarTests
         {
             TempFiles.Delete(csv);
             window.Close();
-            app.RequestedThemeVariant = before;
         }
     }
 

@@ -33,13 +33,12 @@ public class CompositionRootTests : IDisposable
         "002:00:00:01.000,95.000000,1.000000\r\n";
 
     private readonly App _app = (App)Application.Current!;
-    private readonly ThemeVariant? _themeBefore;
+    private readonly ThemeScope _theme = ThemeScope.Keep();
     private readonly string _root = TempFiles.NewPath("compose-root");
     private readonly string _appData = TempFiles.NewPath("compose-appdata");
 
     public CompositionRootTests()
     {
-        _themeBefore = _app.RequestedThemeVariant;
         Directory.CreateDirectory(_root);
         Directory.CreateDirectory(_appData);
         NativeCore.EnsureLoaded();
@@ -47,7 +46,7 @@ public class CompositionRootTests : IDisposable
 
     public void Dispose()
     {
-        _app.RequestedThemeVariant = _themeBefore;
+        _theme.Dispose();
         TempFiles.TryDeleteDirectory(_root);
         TempFiles.TryDeleteDirectory(_appData);
         GC.SuppressFinalize(this);
@@ -184,7 +183,7 @@ public class CompositionRootTests : IDisposable
             // And a recording is processed with no Configure Streams to answer (a dialog would never be answered).
             window.Show();
             Assert.Equal(Startup.ExitProcessed,
-                         await Startup.RunSmokeAsync(vm, Repo.Recording("prn_testfile, sample.ch10"), report));
+                         await Startup.RunSmokeAsync(vm, Repo.Prn, report));
             Assert.StartsWith("ok samples=116 ", File.ReadAllText(report));
             Assert.False(Directory.Exists(PreferencesFolder));   // the recording was remembered in memory only
         }

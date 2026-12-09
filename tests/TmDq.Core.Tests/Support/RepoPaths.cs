@@ -25,6 +25,13 @@ internal static class RepoPaths
     /// <summary>A committed recording under tests/data/test files.</summary>
     public static string Recording(string name) => File(Path.Combine("tests", "data", "test files", name));
 
+    /// <summary>The committed recordings most tests read, named once.</summary>
+    public static string Prn => Recording("prn_testfile, sample.ch10");
+    public static string StepCal => Recording("step_cal, example.ch10");
+    public static string Trc => Recording("agc_rnrz-l_trc_testfile.ch10");
+    /// <summary>The committed phased-array antenna log (a US10.0 CSV).</summary>
+    public static string AntennaLog => Recording("av_snr_log.csv");
+
     private static string FindRoot()
     {
         for (DirectoryInfo? d = new(AppContext.BaseDirectory); d is not null; d = d.Parent)

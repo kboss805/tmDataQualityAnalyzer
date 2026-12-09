@@ -282,7 +282,7 @@ public sealed class ChartPromptWindowTests
     {
         Window owner = Owner();
         var plot = new PlotViewModel();
-        Assert.True(plot.LoadCsv(Repo.Recording("av_snr_log.csv")));
+        Assert.True(plot.LoadCsv(Repo.AntennaLog));
         var c = new CustomizeViewModel(plot, new FakePrompts());
         var w = new CustomizeViewWindow { DataContext = c };
         _ = w.ShowDialog<bool>(owner);

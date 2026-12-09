@@ -30,7 +30,6 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
     // numbers.
     private string Prn => _recordings.First;
 
-    private static string AntennaLog => Repo.Recording("av_snr_log.csv");
 
     private string PrnName => MainWindowViewModel.BaseName(Path.GetFileName(Prn));
 
@@ -38,7 +37,7 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
     public async Task AnAntennasLogImportedBeforeARecordingIsProcessedStaysOnThePlot()
     {
         MainWindowViewModel vm = new MainWindowViewModel();
-        await vm.ImportCsvAsync(AntennaLog);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
         Assert.Equal(90, vm.Plot.Series.Count);
 
         await vm.LoadAsync(Prn);
@@ -59,7 +58,7 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
     public async Task AnotherRecordingIsAddedBesideTheLastOneAndTheImportStays()
     {
         MainWindowViewModel vm = new MainWindowViewModel();
-        await vm.ImportCsvAsync(AntennaLog);
+        await vm.ImportCsvAsync(Repo.AntennaLog);
         await vm.LoadAsync(Prn);
         int once = vm.Plot.Series.Count;
         int run = once - 90;
@@ -156,7 +155,7 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
         try
         {
             MainWindowViewModel vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(AntennaLog);
+            await vm.ImportCsvAsync(Repo.AntennaLog);
             await vm.LoadAsync(Prn);
             Assert.Single(vm.Sources);
             int series = vm.Plot.Series.Count;

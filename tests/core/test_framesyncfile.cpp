@@ -429,18 +429,6 @@ bool oldWrite(const fs::path& path, const std::string& pattern, const std::strin
     return cfg.save(path);
 }
 
-/// A deterministic generator, so a failure names the same case every run.
-struct Rng
-{
-    std::uint32_t state;
-    explicit Rng(std::uint32_t seed) : state(seed) {}
-    std::uint32_t next() { state = state * 1664525u + 1013904223u; return state >> 8; }
-    int below(int n) { return int(next() % std::uint32_t(n)); }
-    bool chance(int percent) { return below(100) < percent; }
-    template <typename T>
-    const T& pick(const std::vector<T>& list) { return list[static_cast<std::size_t>(below(int(list.size())))]; }
-};
-
 std::string lowered(std::string s)
 {
     std::transform(s.begin(), s.end(), s.begin(),

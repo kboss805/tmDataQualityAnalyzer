@@ -122,7 +122,7 @@ public sealed class ChartPlotStateTests
 
     private static RunOutcome Run()
     {
-        string path = Repo.Recording("prn_testfile, sample.ch10");
+        string path = Repo.Prn;
         Ch10File file = Ch10File.Open(path);
         StreamConfig stream = FirstChannelRun.DefaultStream(new ChannelInfo(13, "CH 13", 0));
         return StreamsRun.Run(new RunRequest(path, file.DefaultTimeChannel, new[] { stream }) { AppRoot = Repo.Root },

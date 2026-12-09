@@ -7,7 +7,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -68,9 +67,7 @@ public sealed class SoakTests
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
         Directory.CreateDirectory(dir);
 
-        var app = (App)Application.Current!;
-        var before = app.RequestedThemeVariant;
-        app.ApplyTheme(false);
+        using var themeScope = ThemeScope.Apply(false);
         var view = new PlotView { Width = 1600, Height = 900 };
         var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight };
         var configurator = new SoakConfigurator(run);
@@ -108,7 +105,6 @@ public sealed class SoakTests
         finally
         {
             window.Close();
-            app.RequestedThemeVariant = before;
         }
 
         var files = new JsonObject();

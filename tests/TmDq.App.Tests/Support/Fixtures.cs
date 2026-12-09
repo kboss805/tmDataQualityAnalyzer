@@ -94,7 +94,7 @@ internal static class Recordings
     /// </summary>
     public static string WritePrnPrefix(string path, long maxBytes)
     {
-        byte[] bytes = File.ReadAllBytes(Repo.Recording("prn_testfile, sample.ch10"));
+        byte[] bytes = File.ReadAllBytes(Repo.Prn);
         long at = 0;
         while (at + 8 <= bytes.Length)
         {
@@ -117,7 +117,7 @@ internal static class Recordings
     /// </summary>
     public static string WriteTwoTimeChannels(string path)
     {
-        byte[] bytes = File.ReadAllBytes(Repo.Recording("prn_testfile, sample.ch10"));
+        byte[] bytes = File.ReadAllBytes(Repo.Prn);
         byte[] from = Encoding.ASCII.GetBytes(@"R-1\CDT-9:PCMIN;"), to = Encoding.ASCII.GetBytes(@"R-1\CDT-9:11   ;");
         int at = bytes.AsSpan().IndexOf(from);
         if (at < 0 || bytes.AsSpan(at + 1).IndexOf(from) >= 0)

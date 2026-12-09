@@ -54,7 +54,7 @@ Then **actually look at the image**. Do not infer from the numbers.
 - **Subpixel text antialiasing puts colored fringes on black text**, which a color test reads as the
   wrong color. Tests that read text color set `TextOptions.SetTextRenderingMode(window,
   TextRenderingMode.Antialias)`; the app keeps the default.
-- **The theme is the application's:** set it (`((App)Application.Current!).ApplyTheme(dark)`) before rendering a scene that depends
+- **The theme is the application's:** set it (`using var themeScope = ThemeScope.Apply(dark);` in a test, which puts it back after) before rendering a scene that depends
   on it, and render both themes when the change is a color.
 
 ## 2. Measure the control

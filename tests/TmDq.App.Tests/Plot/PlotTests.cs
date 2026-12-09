@@ -29,8 +29,6 @@ namespace TmDq.App.Tests;
 [Collection(NativeCoreCollection.Name)]
 public sealed class PlotTests
 {
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
-    private static string StepCal => Repo.Recording("step_cal, example.ch10");
 
     public PlotTests() => NativeCore.EnsureLoaded();
 
@@ -236,7 +234,7 @@ public sealed class PlotTests
     [AvaloniaFact]
     public void AStreamsSeriesComeFromTheCoreOnOneTimeAxis()
     {
-        using RunOutcome outcome = Run(Prn, 0, PrnStream(13));
+        using RunOutcome outcome = Run(Repo.Prn, 0, PrnStream(13));
         using var plot = new PlotViewModel();
         plot.AddStream(outcome.Results[0]);
 
@@ -270,7 +268,7 @@ public sealed class PlotTests
     [AvaloniaFact]
     public void StreamsKeepTheirJobOrderAndTheViewDecidesWhichMetricIsShown()
     {
-        using RunOutcome outcome = Run(Prn, 0, PrnStream(13) with { Label = "first" },
+        using RunOutcome outcome = Run(Repo.Prn, 0, PrnStream(13) with { Label = "first" },
                                        PrnStream(13) with { Label = "second" });
         using var plot = new PlotViewModel();
         plot.SetLockAxisView(LockAxisView.MissedFrames);
@@ -283,7 +281,7 @@ public sealed class PlotTests
     [AvaloniaFact]
     public void TheOutcomeSummarizesEachStreamInJobOrderFromTheCoresOwnResult()
     {
-        using RunOutcome outcome = Run(Prn, 0, PrnStream(13) with { Label = "first" },
+        using RunOutcome outcome = Run(Repo.Prn, 0, PrnStream(13) with { Label = "first" },
                                        PrnStream(13) with { Label = "second" });
         // A line and a count each, in table order, and the numbers are the core's result's own: nothing was copied to
         // say them.
@@ -296,8 +294,8 @@ public sealed class PlotTests
     [AvaloniaFact]
     public void AStreamProcessedAgainReplacesItsSeries()
     {
-        using RunOutcome first = Run(Prn, 0, PrnStream(13));
-        using RunOutcome again = Run(Prn, 0, PrnStream(13));
+        using RunOutcome first = Run(Repo.Prn, 0, PrnStream(13));
+        using RunOutcome again = Run(Repo.Prn, 0, PrnStream(13));
         using var plot = new PlotViewModel();
         plot.AddStream(first.Results[0]);
         int[] ids = plot.Series.Select(s => s.Id).ToArray();
@@ -309,8 +307,8 @@ public sealed class PlotTests
     [AvaloniaFact]
     public void ASourceThatStartsEarlierMovesTheSharedBaseAndALateOneIsReported()
     {
-        using RunOutcome prn = Run(Prn, 0, PrnStream(13));
-        using RunOutcome cal = Run(StepCal, 1, StepCalSnr());
+        using RunOutcome prn = Run(Repo.Prn, 0, PrnStream(13));
+        using RunOutcome cal = Run(Repo.StepCal, 1, StepCalSnr());
         double prnStart = prn.Results[0].TimesSec[0], calStart = cal.Results[0].TimesSec[0];
         (RunOutcome early, RunOutcome late) = prnStart < calStart ? (prn, cal) : (cal, prn);
 
@@ -1081,7 +1079,7 @@ public sealed class PlotTests
     public void OnlyTheCombinedChannelOfEachReceiverShowsAtFirstWhetherProcessedOrImported()
     {
         // A processed recording: each receiver's third channel (C) shows, its L and R do not.
-        using RunOutcome cal = Run(StepCal, 1, StepCalSnr());
+        using RunOutcome cal = Run(Repo.StepCal, 1, StepCalSnr());
         using var plot = new PlotViewModel();
         plot.AddStream(cal.Results[0]);
         Assert.Contains(plot.Series,

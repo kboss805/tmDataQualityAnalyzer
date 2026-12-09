@@ -79,9 +79,7 @@ public class MenuStyleTests
     [InlineData(true)]
     public void TheRowUnderThePointerIsTheAccentWithWhiteTextAndTheShortcutDimUntilThen(bool dark)
     {
-        var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(dark);
+        using var themeScope = ThemeScope.Apply(dark);
         (Window window, MenuItem plain, MenuItem shortcut) = Menu();
         try
         {
@@ -114,7 +112,6 @@ public class MenuStyleTests
         finally
         {
             window.Close();
-            app.RequestedThemeVariant = before;
         }
     }
 

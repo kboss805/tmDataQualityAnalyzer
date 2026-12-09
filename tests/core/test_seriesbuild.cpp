@@ -1218,16 +1218,6 @@ void assignImportedOrders(std::vector<Series>& series)
 
 namespace {
 
-/// A deterministic generator, so a failure names the same case every run.
-struct Rng
-{
-    std::uint32_t state;
-    explicit Rng(std::uint32_t seed) : state(seed) {}
-    std::uint32_t next() { state = state * 1664525u + 1013904223u; return state >> 8; }
-    int below(int n) { return int(next() % std::uint32_t(n)); }
-    bool chance(int percent) { return below(100) < percent; }
-};
-
 std::vector<double> generateValues(Rng& rng, int count, bool finite_only = false)
 {
     static const std::vector<double> specials = { 0.0, -0.0, 1e300, -1e300, 4.9e-324, 99.5, -80.25,

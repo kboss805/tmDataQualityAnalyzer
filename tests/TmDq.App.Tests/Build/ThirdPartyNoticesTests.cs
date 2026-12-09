@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -71,19 +70,13 @@ public sealed class ThirdPartyNoticesTests : IDisposable
             ["libraries"] = _libraries,
         }));
         string output = Path.Combine(_dir, "out", "THIRD-PARTY-NOTICES.txt");
-        var args = new List<string> { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-            Repo.File(Path.Combine("eng", "gen_third_party_notices.ps1")),
-            "-DepsFile", deps, "-Out", output, "-PackagesFolder", Path.Combine(_dir, "packages") };
-        if (!nativeCore) args.Add("-NoNativeCore");
-        var start = new ProcessStartInfo("powershell")
+        var args = new List<string>
         {
-            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
+            "-DepsFile", deps, "-Out", output, "-PackagesFolder", Path.Combine(_dir, "packages"),
         };
-        foreach (string a in args) start.ArgumentList.Add(a);
-        using Process p = Process.Start(start)!;
-        string text = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-        Assert.True(p.WaitForExit(60_000), "the generator did not finish");
-        return (p.ExitCode, text, File.Exists(output) ? File.ReadAllText(output) : "");
+        if (!nativeCore) args.Add("-NoNativeCore");
+        var (exit, text) = Scripts.Run("gen_third_party_notices.ps1", 60_000, args);
+        return (exit, text, File.Exists(output) ? File.ReadAllText(output) : "");
     }
 
     private static int Count(string text, string what) => Regex.Count(text, Regex.Escape(what));

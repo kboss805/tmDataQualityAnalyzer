@@ -34,13 +34,12 @@ namespace TmDq.App.Tests;
 [Collection(NativeCoreCollection.Name)]
 public sealed class OpenToChartTests
 {
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
 
     [AvaloniaFact]
     public async Task OpeningTheSampleShowsItsFirstChannelsLockPercentage()
     {
         var vm = new MainWindowViewModel();
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
 
         PlotSeries s = Assert.Single(PlotFixtures.Locks(vm));
         Assert.Equal("CH-01 PRN 15 5M", s.StreamLabel);
@@ -60,20 +59,20 @@ public sealed class OpenToChartTests
     public async Task TheSeriesIsExactlyWhatTheCoreMakesForTheSameRun()
     {
         var vm = new MainWindowViewModel();
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         PlotSeries s = Assert.Single(PlotFixtures.Locks(vm));
 
         // The same run straight through TmDq.Core, with the settings written out here rather than taken from the app.
         NativeCore.EnsureLoaded();
-        Ch10File file = Ch10File.Open(Prn);
+        Ch10File file = Ch10File.Open(Repo.Prn);
         var config = new StreamConfig
         {
             PcmChannelId = 13, Label = "CH-01 PRN 15 5M", Mode = StreamMode.FrameSyncLock, SyncPattern = "334AABBF",
             SyncMask = "FFFFFFFF", BitsInMinorFrame = 32767, SamplePeriod = SamplePeriod.OneSecond,
         };
         var collector = new Collector();
-        using (ProcessingRun run = ProcessingRun.Start(new RunRequest(Prn, file.DefaultTimeChannel, new[] { config }),
-                                                       collector))
+        using (ProcessingRun run = ProcessingRun.Start(
+                   new RunRequest(Repo.Prn, file.DefaultTimeChannel, new[] { config }), collector))
             run.Wait();
         ProcessedStream direct = Assert.Single(collector.Results);
         // The plot's values are the core's, one point a window.
@@ -100,7 +99,7 @@ public sealed class OpenToChartTests
         {
             if (e.PropertyName == nameof(MainWindowViewModel.IsBusy)) busy.Add(vm.IsBusy);
         };
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
 
         Assert.Equal(new[] { true, false }, busy);
     }
@@ -128,7 +127,7 @@ public sealed class OpenToChartTests
     public async Task DefaultsThatFindNoSyncSayWhichStreamAndWhyAndShowNothing()
     {
         // step_cal's PCM channel is a Receiver SNR stream (FE6B2840, 800-bit frames): the PRN15 defaults find nothing.
-        string stepCal = Repo.Recording("step_cal, example.ch10");
+        string stepCal = Repo.StepCal;
         var vm = new MainWindowViewModel();
         await vm.LoadAsync(stepCal);
         Assert.Null(Startup.FirstLockSeries(vm.Plot));
@@ -157,7 +156,7 @@ public sealed class OpenToChartTests
         // step_cal with its one PCM channel disabled in TMATS (R-1\CHE-27:T -> F), a same-length edit, so no packet
         // length or checksum moves (the native reader's tests make the same edit). The file still opens: it simply
         // offers nothing to process, which must be said, not crash the app on an empty channel list.
-        byte[] bytes = File.ReadAllBytes(Repo.Recording("step_cal, example.ch10"));
+        byte[] bytes = File.ReadAllBytes(Repo.StepCal);
         byte[] from = System.Text.Encoding.ASCII.GetBytes(@"R-1\CHE-27:T;"),
                to = System.Text.Encoding.ASCII.GetBytes(@"R-1\CHE-27:F;");
         int at = IndexOf(bytes, from);
@@ -199,11 +198,11 @@ public sealed class OpenToChartTests
         // Open stacks, so a recording that fails is one that was not added: what was on the plot is still there, and
         // the status says which one failed.
         var vm = new MainWindowViewModel();
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         var first = Startup.FirstLockSeries(vm.Plot);
         Assert.NotNull(first);
         string title = vm.Plot.Title;
-        await vm.LoadAsync(Repo.Recording("step_cal, example.ch10"));
+        await vm.LoadAsync(Repo.StepCal);
         Assert.Same(first, Startup.FirstLockSeries(vm.Plot));
         Assert.True(vm.Plot.HasData);
         Assert.Equal(title, vm.Plot.Title);
@@ -216,8 +215,8 @@ public sealed class OpenToChartTests
         // A recorder that keeps every report as it arrives (Progress<T> would post them to a context instead).
         var reports = new List<int>();
         var recorder = new SyncProgress(p => { lock (reports) reports.Add(p); });
-        Ch10File file = await StreamsRun.OpenAsync(Prn);
-        using RunOutcome outcome = await StreamsRun.RunAsync(FirstChannelRun.Request(Prn, file), recorder,
+        Ch10File file = await StreamsRun.OpenAsync(Repo.Prn);
+        using RunOutcome outcome = await StreamsRun.RunAsync(FirstChannelRun.Request(Repo.Prn, file), recorder,
                                                              cancel: TestContext.Current.CancellationToken);
         Assert.Equal(116, outcome.Results[0].LockPercent.Length);
         // The core's reader reports 100 once at the end of every run; the view model sets 100 itself as well, so
@@ -242,7 +241,7 @@ public sealed class OpenToChartTests
         try
         {
             var vm = new MainWindowViewModel();
-            await vm.LoadAsync(Prn);
+            await vm.LoadAsync(Repo.Prn);
             Assert.Null(Startup.FirstLockSeries(vm.Plot));
             Assert.False(vm.IsBusy);
             Assert.StartsWith("The processing core could not be loaded: ", vm.Status);
@@ -270,7 +269,7 @@ public sealed class OpenToChartTests
     [AvaloniaFact]
     public async Task OpenProcessesTheChosenRecording()
     {
-        var vm = new MainWindowViewModel(new MainWindowServices { Picker = new FakeRecordingPicker(Prn) });
+        var vm = new MainWindowViewModel(new MainWindowServices { Picker = new FakeRecordingPicker(Repo.Prn) });
         await vm.OpenCommand.ExecuteAsync(null);
         Assert.Equal(116, Startup.FirstLockSeries(vm.Plot)?.Y.Length);
     }
@@ -278,12 +277,12 @@ public sealed class OpenToChartTests
     [AvaloniaFact]
     public async Task OpenIsDisabledWhileARecordingIsProcessedAndASecondLoadIsIgnored()
     {
-        var vm = new MainWindowViewModel(new MainWindowServices { Picker = new FakeRecordingPicker(Prn) });
+        var vm = new MainWindowViewModel(new MainWindowServices { Picker = new FakeRecordingPicker(Repo.Prn) });
         Assert.True(vm.OpenCommand.CanExecute(null));
-        Task first = vm.LoadAsync(Prn);
+        Task first = vm.LoadAsync(Repo.Prn);
         Assert.True(vm.IsBusy);
         Assert.False(vm.OpenCommand.CanExecute(null));
-        await vm.LoadAsync(Repo.Recording("step_cal, example.ch10"));   // ignored: returns at once
+        await vm.LoadAsync(Repo.StepCal);   // ignored: returns at once
         Assert.True(vm.IsBusy);
         await first;
         Assert.True(vm.OpenCommand.CanExecute(null));
@@ -326,7 +325,7 @@ public sealed class OpenToChartTests
         using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
             before = Colored(fb, plot);
 
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         Dispatcher.UIThread.RunJobs();
         Assert.True(vm.Plot.HasData);
         Assert.Equal("prn_testfile, sample", vm.Plot.Title);
@@ -407,7 +406,7 @@ public sealed class OpenToChartTests
         RecordingException e = Assert.Throws<RecordingException>(() => StreamsRun.FileSize(gone));
         Assert.StartsWith("gone since it was opened.ch10 could not be read: ", e.Message, StringComparison.Ordinal);
         Assert.IsType<FileNotFoundException>(e.InnerException);
-        Assert.Equal(new FileInfo(Prn).Length, StreamsRun.FileSize(Prn));
+        Assert.Equal(new FileInfo(Repo.Prn).Length, StreamsRun.FileSize(Repo.Prn));
     }
 
     [Fact]
@@ -424,7 +423,7 @@ public sealed class OpenToChartTests
         try
         {
             var vm = new MainWindowViewModel();
-            Assert.Equal(0, await Startup.RunSmokeAsync(vm, Prn, file));
+            Assert.Equal(0, await Startup.RunSmokeAsync(vm, Repo.Prn, file));
             Assert.Equal(Startup.SmokeReport(vm) + Environment.NewLine, File.ReadAllText(file));
             Assert.StartsWith("ok samples=116 ", File.ReadAllText(file));
         }
@@ -459,7 +458,7 @@ public sealed class OpenToChartTests
         // exception out of the window's Opened handler (an async void, where it would end the process unreported).
         string unwritable = Path.Combine(TempFiles.NewPath("smoke-nofolder"), "report.txt");
         var vm = new MainWindowViewModel();
-        Assert.Equal(2, await Startup.RunSmokeAsync(vm, Prn, unwritable));
+        Assert.Equal(2, await Startup.RunSmokeAsync(vm, Repo.Prn, unwritable));
         Assert.False(File.Exists(unwritable));
     }
 
@@ -467,7 +466,7 @@ public sealed class OpenToChartTests
     public async Task TheSmokeReportOfAProcessedRecordingCarriesItsNumbers()
     {
         var vm = new MainWindowViewModel();
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         string report = Startup.SmokeReport(vm);
         Assert.StartsWith("ok samples=116 mean=93.532 channel=13 | Finished processing prn_testfile, sample.ch10: ",
                           report);

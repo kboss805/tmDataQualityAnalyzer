@@ -911,22 +911,6 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
 
 }  // namespace oracle
 
-namespace {
-
-/// A deterministic generator, so a failure names the same case every run.
-struct Rng
-{
-    std::uint32_t state;
-    explicit Rng(std::uint32_t seed) : state(seed) {}
-    std::uint32_t next() { state = state * 1664525u + 1013904223u; return state >> 8; }
-    int below(int n) { return int(next() % std::uint32_t(n)); }
-    bool chance(int percent) { return below(100) < percent; }
-    template <typename T>
-    const T& pick(const std::vector<T>& list) { return list[static_cast<std::size_t>(below(int(list.size())))]; }
-};
-
-}  // namespace
-
 TEST_CASE("streamjob: the builder makes every generated job as the code it replaced did")
 {
     constexpr int kCases = 1500;

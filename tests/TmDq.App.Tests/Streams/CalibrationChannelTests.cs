@@ -28,7 +28,6 @@ public sealed class CalibrationChannelTests
     // The dialog reads its step file through the core, so every case needs it loaded, whichever test ran before.
     public CalibrationChannelTests() => NativeCore.EnsureLoaded();
 
-    private static string StepCal => Repo.Recording("step_cal, example.ch10");
 
     /// <summary>step_cal's stream as recorded: time channel 1, PCM channel 26.</summary>
     private static CalibrationBase StepCalBase(int time = 1, int pcm = 26) =>
@@ -212,7 +211,7 @@ public sealed class CalibrationChannelTests
         // step_cal is recorded on PCM channel 26; the stream was set up on channel 99 of another recording.
         var vm = new ExtractCalibrationViewModel(StepCalBase(time: 77, pcm: 99), Repo.Root, null);
 
-        await vm.LoadCalibrationAsync(StepCal);
+        await vm.LoadCalibrationAsync(Repo.StepCal);
         await vm.Extraction!;
 
         Assert.Equal(("26 - ", 1), (vm.CalPcmItems.Single()[..5], vm.TimeChannelId));

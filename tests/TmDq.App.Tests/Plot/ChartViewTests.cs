@@ -467,7 +467,7 @@ public sealed class ChartViewTests
         Assert.Equal(measured, chart.TextMeasurements);
 
         var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
+        using var themeScope = ThemeScope.Keep();
         try
         {
             app.ApplyTheme(app.ActualThemeVariant != ThemeVariant.Dark);
@@ -478,7 +478,6 @@ public sealed class ChartViewTests
         }
         finally
         {
-            app.RequestedThemeVariant = before;
             s.Window.Close();
         }
     }

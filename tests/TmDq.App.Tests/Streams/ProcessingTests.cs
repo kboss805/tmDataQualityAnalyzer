@@ -42,8 +42,6 @@ namespace TmDq.App.Tests;
 [Collection(NativeCoreCollection.Name)]
 public sealed class ProcessingTests
 {
-    private static string Prn => Repo.Recording("prn_testfile, sample.ch10");
-    private static string StepCal => Repo.Recording("step_cal, example.ch10");
     private const string Clock = "13:05:09";
 
     /// <summary>A clock stopped at 13:05:09, local time being UTC.</summary>
@@ -105,7 +103,10 @@ public sealed class ProcessingTests
     private static RunRequest StepCalRequest(params StreamConfig[] streams)
     {
         NativeCore.EnsureLoaded();
-        return new RunRequest(StepCal, Ch10File.Open(StepCal).DefaultTimeChannel, streams) { AppRoot = Repo.Root };
+        return new RunRequest(Repo.StepCal, Ch10File.Open(Repo.StepCal).DefaultTimeChannel, streams)
+        {
+            AppRoot = Repo.Root,
+        };
     }
 
     private static List<string> Texts(MainWindowViewModel vm) => vm.Log.Entries.Select(e => e.Text).ToList();
@@ -309,8 +310,8 @@ public sealed class ProcessingTests
     {
         // The Frame Sync Lock defaults on step_cal find no sync: the core reports an error and nothing completes.
         NativeCore.EnsureLoaded();
-        Ch10File file = Ch10File.Open(StepCal);
-        RunRequest request = FirstChannelRun.Request(StepCal, file);
+        Ch10File file = Ch10File.Open(Repo.StepCal);
+        RunRequest request = FirstChannelRun.Request(Repo.StepCal, file);
         var log = new RecordingLog();
         NothingProcessedException e = await Assert.ThrowsAsync<NothingProcessedException>(
             () => StreamsRun.RunAsync(request, null, log, TestContext.Current.CancellationToken));
@@ -342,7 +343,7 @@ public sealed class ProcessingTests
         // The core's bridge catches what an observer throws, so the run goes on and the stream completes; the
         // exception is kept on the run and, unread, would leave no trace of the report that was lost.
         NativeCore.EnsureLoaded();
-        RunRequest request = FirstChannelRun.Request(Prn, Ch10File.Open(Prn));
+        RunRequest request = FirstChannelRun.Request(Repo.Prn, Ch10File.Open(Repo.Prn));
         var log = new FailingLog();
         using RunOutcome outcome = await StreamsRun.RunAsync(request, null, log, TestContext.Current.CancellationToken);
         Assert.Single(outcome.Streams);
@@ -368,7 +369,7 @@ public sealed class ProcessingTests
     public async Task ACancelBeforeTheRunStartsStartsNothing()
     {
         NativeCore.EnsureLoaded();
-        RunRequest request = FirstChannelRun.Request(Prn, Ch10File.Open(Prn));
+        RunRequest request = FirstChannelRun.Request(Repo.Prn, Ch10File.Open(Repo.Prn));
         var log = new RecordingLog();
         using var cancel = new CancellationTokenSource();
         cancel.Cancel();
@@ -383,8 +384,8 @@ public sealed class ProcessingTests
         // The reader is parked in its first progress report (it makes them only while it reads), the cancel is made
         // there, and the reader released: it must stop reading, and no stream may complete.
         NativeCore.EnsureLoaded();
-        Ch10File file = Ch10File.Open(Prn);
-        var request = new RunRequest(Prn, file.DefaultTimeChannel,
+        Ch10File file = Ch10File.Open(Repo.Prn);
+        var request = new RunRequest(Repo.Prn, file.DefaultTimeChannel,
             file.PcmChannels.Take(2).Select(FirstChannelRun.DefaultStream).ToArray());
         var log = new RecordingLog();
         using var cancel = new CancellationTokenSource();
@@ -440,12 +441,12 @@ public sealed class ProcessingTests
             if (!Dispatcher.UIThread.CheckAccess())
                 lock (offTheUiThread) offTheUiThread.AddRange(e.NewItems!.Cast<LogEntry>().Select(x => x.Text));
         };
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         List<string> lines = Texts(vm);
         Assert.Empty(offTheUiThread);
 
         NativeCore.EnsureLoaded();
-        RunRequest request = FirstChannelRun.Request(Prn, Ch10File.Open(Prn));
+        RunRequest request = FirstChannelRun.Request(Repo.Prn, Ch10File.Open(Repo.Prn));
         string[] opening =
             { "Opening: prn_testfile, sample.ch10", "  File size: 77.3 MB", "  Time channels: 1", "  PCM channels: 4" };
         Assert.Equal(opening.Concat(StreamsRun.Summary(request)), lines.Skip(2).Take(10));
@@ -464,7 +465,7 @@ public sealed class ProcessingTests
     public async Task TheCoresErrorIsLoggedOnceInRedAndNothingIsCalledComplete()
     {
         var vm = new MainWindowViewModel(new MainWindowServices { Clock = new StoppedClock() });
-        await vm.LoadAsync(StepCal);
+        await vm.LoadAsync(Repo.StepCal);
         LogEntry error = Assert.Single(vm.Log.Entries, e => e.Level == LogLevel.Error);
         Assert.Contains("no frame sync found", error.Text);
         Assert.EndsWith(error.Text, vm.Status);
@@ -498,7 +499,7 @@ public sealed class ProcessingTests
         var vm = new MainWindowViewModel(new MainWindowServices { ProcessingDialog = dialog });
         bool upDuringTheRun = false;
         dialog.OnShow = _ => upDuringTheRun = vm.IsBusy && dialog.Closed == 0;
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
 
         ProcessingViewModel shown = Assert.Single(dialog.Shown);
         Assert.True(upDuringTheRun);
@@ -526,7 +527,7 @@ public sealed class ProcessingTests
         {
             Configurator = FakeConfigurator.Given(StepCalRequest(StepCalSnr())), ProcessingDialog = dialog
         });
-        await vm.LoadAsync(StepCal);
+        await vm.LoadAsync(Repo.StepCal);
         Assert.Single(dialog.Shown);
         Assert.Equal(1, dialog.Closed);
         Assert.NotEmpty(dialog.Progress);
@@ -539,7 +540,7 @@ public sealed class ProcessingTests
     {
         var dialog = new FakeProcessingDialog();
         var vm = new MainWindowViewModel(new MainWindowServices { ProcessingDialog = dialog });
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         ProcessingViewModel shown = Assert.Single(dialog.Shown);
         Assert.Throws<ObjectDisposedException>(() => shown.Token);
         // A click on Cancel that comes after the end (a dialog still on screen) asks for nothing and does not throw.
@@ -567,7 +568,7 @@ public sealed class ProcessingTests
         var dialog = new FakeProcessingDialog();
         var vm = new MainWindowViewModel(
             new MainWindowServices { Configurator = FakeConfigurator.Canceled(), ProcessingDialog = dialog });
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         Assert.Empty(dialog.Shown);
         Assert.Equal(0, dialog.Closed);
     }
@@ -578,11 +579,11 @@ public sealed class ProcessingTests
         var dialog = new FakeProcessingDialog();
         var vm = new MainWindowViewModel(
             new MainWindowServices { ProcessingDialog = dialog, Clock = new StoppedClock() });
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         Assert.NotNull(Startup.FirstLockSeries(vm.Plot));
 
         dialog.OnShow = p => p.CancelCommand.Execute(null);
-        await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Repo.Prn);
         ProcessingViewModel canceled = dialog.Shown[^1];
         Assert.Equal("Canceling...", canceled.Text);
         Assert.True(canceled.IsCanceling);
@@ -738,8 +739,7 @@ public sealed class ProcessingTests
     public void TheLogDrawsItsLevelsAgainInTheNewThemesColorsWhenTheThemeChanges()
     {
         var app = (App)Application.Current!;
-        ThemeVariant? before = app.RequestedThemeVariant;
-        app.ApplyTheme(false);
+        using var themeScope = ThemeScope.Apply(false);
         var log = new SessionLog(new StoppedClock());
         log.Error("an error");
         log.Add("information");
@@ -757,7 +757,6 @@ public sealed class ProcessingTests
         finally
         {
             window.Close();
-            app.RequestedThemeVariant = before;
         }
     }
 

@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -23,28 +22,8 @@ public sealed class ReleaseCoreGuardTests
         "api-ms-win-crt-stdio-l1-1-0.dll,api-ms-win-crt-filesystem-l1-1-0.dll,api-ms-win-crt-time-l1-1-0.dll," +
         "api-ms-win-crt-convert-l1-1-0.dll,KERNEL32.dll";
 
-    private static (int Exit, string Output) Run(params string[] arguments)
-    {
-        var start = new ProcessStartInfo("powershell")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (string a in new[]
-                 {
-                     "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                     RepoPaths.File(Path.Combine("eng", "check_release_core.ps1"))
-                 })
-            start.ArgumentList.Add(a);
-        foreach (string a in arguments) start.ArgumentList.Add(a);
-        using Process process = Process.Start(start)!;
-        // Both streams are read before waiting, or a full pipe would stop the child.
-        string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-        Assert.True(process.WaitForExit(120_000), "the release-core check did not finish");
-        return (process.ExitCode, output);
-    }
+    private static (int Exit, string Output) Run(params string[] arguments) =>
+        Scripts.Run("check_release_core.ps1", 120_000, arguments);
 
     [Fact]
     public void AReleaseCoresImportsPass()
