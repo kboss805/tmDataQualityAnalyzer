@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <fstream>
 #include <limits>
+#include <span>
 #include <vector>
 
 #include "clocktime.h"
@@ -152,58 +153,66 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
     }
     out += kLineEnd;
 
-    // Place every sample on its column's own time grid (its sample period, on the clock: a 1 s column on whole
-    // seconds, a 100 ms one on tenths), in column order and then sample order, so that a stable sort leaves a
-    // column's samples in one slot in the order they were given and the last of them wins. Columns that sample at
-    // the same rate share their rows, however far apart their samples fell within a period.
+    // Every sample goes on its column's own time grid (its sample period, on the clock: a 1 s column on whole
+    // seconds, a 100 ms one on tenths), and there is one line per distinct time on a grid. Columns that sample at
+    // the same rate share their rows, however far apart their samples fell within a period, and of a column's
+    // samples in one slot the last given wins.
+    struct Cursor
+    {
+        std::span<const double> xs;
+        std::span<const double> ys;
+        std::int64_t period;
+        std::size_t at;
+        std::int64_t ms;   ///< The slot of sample `at`, while there is one.
+    };
+    const auto slotOf = [&base](const Cursor& c, std::size_t j) {
+        return onGrid((base.baseTimeOffset + c.xs[j]) * 1000.0, c.period);
+    };
+    std::vector<Cursor> cursors;
+    cursors.reserve(columns.size());
     std::size_t total = 0;
+    bool inTimeOrder = true;
     for (const CsvColumn& c : columns)
     {
-        total += std::min(c.xValues.size(), c.yValues.size());
-    }
-    std::vector<Cell> cells;
-    cells.reserve(total);
-    for (std::size_t i = 0; i < columns.size(); ++i)
-    {
-        const CsvColumn& c = columns[i];
         const std::size_t n = std::min(c.xValues.size(), c.yValues.size());
-        const std::int64_t period = samplePeriodMs(c.xValues.first(n));
-        for (std::size_t j = 0; j < n; ++j)
+        Cursor cursor{c.xValues.first(n), c.yValues.first(n), samplePeriodMs(c.xValues.first(n)), 0, 0};
+        // A column whose slots never step back can be written as it is read. One time that is not a number, or one
+        // step back, and the whole export is sorted instead (below).
+        std::int64_t before = std::numeric_limits<std::int64_t>::min();
+        for (std::size_t j = 0; inTimeOrder && j < n; ++j)
         {
-            const double clockMs = (base.baseTimeOffset + c.xValues[j]) * 1000.0;
-            cells.push_back({onGrid(clockMs, period), static_cast<int>(i), c.yValues[j]});
+            if (!std::isfinite(cursor.xs[j]))
+            {
+                inTimeOrder = false;
+                break;
+            }
+            const std::int64_t slot = slotOf(cursor, j);
+            inTimeOrder = slot >= before;
+            before = slot;
         }
+        if (n > 0)
+        {
+            cursor.ms = slotOf(cursor, 0);
+        }
+        total += n;
+        cursors.push_back(cursor);
     }
-    std::stable_sort(cells.begin(), cells.end(), [](const Cell& a, const Cell& b) {
-        return a.ms != b.ms ? a.ms < b.ms : a.column < b.column;
-    });
 
-    // One line per distinct time on the grid.
-    std::size_t at = 0;
-    while (at < cells.size())
-    {
-        const std::int64_t ms = cells[at].ms;
-        out += clocktime::formatMilliseconds(base.baseDay, ms);
-
-        int column = 0;
-        while (at < cells.size() && cells[at].ms == ms)
+    int column = 0;
+    const auto beginRow = [&](std::int64_t ms) {
+        clocktime::appendMilliseconds(out, base.baseDay, ms);
+        column = 0;
+    };
+    const auto cell = [&](int col, double value) {
+        for (; column < col; ++column)
         {
-            // The last sample this column has in the millisecond.
-            const int col = cells[at].column;
-            std::size_t last = at;
-            while (last + 1 < cells.size() && cells[last + 1].ms == ms && cells[last + 1].column == col)
-            {
-                ++last;
-            }
-            for (; column < col; ++column)
-            {
-                out += ',';
-            }
             out += ',';
-            out += textformat::formatFixed(cells[last].value, 6);
-            ++column;
-            at = last + 1;
         }
+        out += ',';
+        textformat::appendFixed(out, value, 6);
+        ++column;
+    };
+    const auto endRow = [&] {
         for (; column < static_cast<int>(columns.size()); ++column)
         {
             out += ',';
@@ -214,6 +223,86 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
         {
             file.write(out.data(), static_cast<std::streamsize>(out.size()));
             out.clear();
+        }
+    };
+
+    if (inTimeOrder)
+    {
+        // Each row is the earliest slot any column still has a sample in, and every column's last sample in it.
+        // Nothing is gathered first: a long export held every sample three words wide, and sorted them all.
+        while (true)
+        {
+            bool any = false;
+            std::int64_t ms = 0;
+            for (const Cursor& c : cursors)
+            {
+                if (c.at < c.xs.size() && (!any || c.ms < ms))
+                {
+                    ms = c.ms;
+                    any = true;
+                }
+            }
+            if (!any)
+            {
+                break;
+            }
+            beginRow(ms);
+            for (std::size_t i = 0; i < cursors.size(); ++i)
+            {
+                Cursor& c = cursors[i];
+                if (c.at >= c.xs.size() || c.ms != ms)
+                {
+                    continue;
+                }
+                std::size_t next = c.at + 1;
+                std::int64_t nextMs = 0;
+                while (next < c.xs.size() && (nextMs = slotOf(c, next)) == ms)
+                {
+                    ++next;
+                }
+                cell(static_cast<int>(i), c.ys[next - 1]);
+                c.at = next;
+                c.ms = nextMs;
+            }
+            endRow();
+        }
+    }
+    else
+    {
+        // In column order and then sample order, so that a stable sort leaves a column's samples in one slot in the
+        // order they were given.
+        std::vector<Cell> cells;
+        cells.reserve(total);
+        for (std::size_t i = 0; i < cursors.size(); ++i)
+        {
+            const Cursor& c = cursors[i];
+            for (std::size_t j = 0; j < c.xs.size(); ++j)
+            {
+                cells.push_back({slotOf(c, j), static_cast<int>(i), c.ys[j]});
+            }
+        }
+        std::stable_sort(cells.begin(), cells.end(), [](const Cell& a, const Cell& b) {
+            return a.ms != b.ms ? a.ms < b.ms : a.column < b.column;
+        });
+
+        std::size_t at = 0;
+        while (at < cells.size())
+        {
+            const std::int64_t ms = cells[at].ms;
+            beginRow(ms);
+            while (at < cells.size() && cells[at].ms == ms)
+            {
+                // The last sample this column has in the millisecond.
+                const int col = cells[at].column;
+                std::size_t last = at;
+                while (last + 1 < cells.size() && cells[last + 1].ms == ms && cells[last + 1].column == col)
+                {
+                    ++last;
+                }
+                cell(col, cells[last].value);
+                at = last + 1;
+            }
+            endRow();
         }
     }
 

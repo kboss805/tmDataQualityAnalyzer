@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 namespace textparse {
@@ -57,7 +58,8 @@ inline std::string asciiUpper(std::string s)
 }
 
 /// @p s without its leading and trailing ASCII whitespace (space, \t, \n, \v, \f, \r).
-inline std::string trimmed(const std::string& s)
+/// A view of @p s, not a copy: it lives only as long as @p s does.
+inline std::string_view trimmedView(std::string_view s)
 {
     std::size_t b = 0;
     std::size_t e = s.size();
@@ -72,13 +74,19 @@ inline std::string trimmed(const std::string& s)
     return s.substr(b, e - b);
 }
 
+/// @p s without its leading and trailing ASCII whitespace, as a string of its own (`trimmedView`, copied).
+inline std::string trimmed(std::string_view s)
+{
+    return std::string(trimmedView(s));
+}
+
 /// An integer in base 10: surrounding whitespace ignored, one optional leading '+' or
 /// '-', the whole remainder must be digits, and out of range for @p Int fails rather
 /// than saturating. @return false (leaving @p out untouched) on failure.
 template <typename Int>
-bool parseInteger(const std::string& text, Int& out)
+bool parseInteger(std::string_view text, Int& out)
 {
-    const std::string s = trimmed(text);
+    const std::string_view s = trimmedView(text);
     const char* first = s.data();
     const char* last  = s.data() + s.size();
     if (first != last && *first == '+')
@@ -107,9 +115,9 @@ bool parseInteger(const std::string& text, Int& out)
 /// optional "0x" / "0X" prefix, then at least one hex digit and nothing else; a '-' is refused
 /// (even "-0"), and more than 64 bits is refused rather than wrapped. @return false (leaving
 /// @p out untouched) on failure.
-inline bool parseUnsignedHex(const std::string& text, std::uint64_t& out)
+inline bool parseUnsignedHex(std::string_view text, std::uint64_t& out)
 {
-    const std::string s = trimmed(text);
+    const std::string_view s = trimmedView(text);
     const char* first = s.data();
     const char* last  = s.data() + s.size();
     if (first != last && *first == '+')
@@ -138,16 +146,16 @@ inline bool parseUnsignedHex(const std::string& text, std::uint64_t& out)
 /// form, and the special values "nan", "inf", "+inf" and "-inf", in any case. `std::from_chars` also
 /// takes "infinity", "nan(...)" and a signed "nan"; those were never numbers to this application, so they
 /// are refused here (test_csvseries.cpp checks tens of thousands of strings against the recorded answers).
-inline bool parseDouble(const std::string& text, double& out)
+inline bool parseDouble(std::string_view text, double& out)
 {
-    const std::string s = trimmed(text);
+    const std::string_view s = trimmedView(text);
     if (!s.empty())
     {
         const std::size_t sign = (s[0] == '+' || s[0] == '-') ? 1 : 0;
-        const char c = s[sign];
+        const char c = sign < s.size() ? s[sign] : '\0';   // a view has no '\0' past its end, as a string did
         if (c == 'n' || c == 'N' || c == 'i' || c == 'I')
         {
-            const std::string word = asciiLower(s);
+            const std::string word = asciiLower(std::string(s));
             if (word == "nan")
             {
                 out = std::numeric_limits<double>::quiet_NaN();
