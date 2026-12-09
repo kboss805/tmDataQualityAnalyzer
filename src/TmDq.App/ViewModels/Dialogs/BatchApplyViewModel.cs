@@ -25,7 +25,7 @@ public sealed record BatchFileRow(FileCheck Check)
 /// <summary>
 /// The batch confirmation (plan step 4.7, US1.1): how many of the chosen files match the
 /// template, a row for each, and the options: a CSV and plot images per file into a folder, and the template's series
-/// names and colors reused (on at first). Process needs a matching file, and a folder while exporting.
+/// names and colors reused (on at first). Process needs a matching file, and a folder given in full while exporting.
 /// </summary>
 public sealed class BatchApplyViewModel : DialogViewModel
 {
@@ -86,7 +86,9 @@ public sealed class BatchApplyViewModel : DialogViewModel
     /// <summary>The files that will be processed, in the order chosen.</summary>
     public IReadOnlyList<string> Matched => Rows.Where(r => r.Check.Ok).Select(r => r.Check.FilePath).ToList();
 
-    public bool CanProcess => MatchCount > 0 && (!ExportPerFile || OutputFolder.Trim().Length > 0);
+    /// <summary>A matching file, and, while exporting, a folder given in full ("D:\out", never "out", which would be
+    /// wherever the process happened to be started).</summary>
+    public bool CanProcess => MatchCount > 0 && (!ExportPerFile || Path.IsPathFullyQualified(OutputFolder.Trim()));
 
     public IAsyncRelayCommand BrowseCommand { get; }
 

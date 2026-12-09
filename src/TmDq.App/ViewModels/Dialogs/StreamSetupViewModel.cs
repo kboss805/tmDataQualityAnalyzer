@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using TmDq.App.Models.Processing;
+using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
 using TmDq.App.Services;
 using TmDq.Core;
@@ -27,7 +28,7 @@ public sealed class StreamSetupViewModel : DialogViewModel
     private readonly StreamSetup _start;
     private readonly ISettingsFilePicker? _files;
     private readonly string? _appRoot;
-    private string? _lastFolder;
+    private readonly DialogFolders _folders;
     private string _receiverParamsToml;
 
     private string _syncPattern;
@@ -55,27 +56,26 @@ public sealed class StreamSetupViewModel : DialogViewModel
     private double _clipStartSec, _clipEndSec;
 
     /// <param name="edited">What the dialog opens with: <see cref="StreamRules.ForEditing"/> of the row.</param>
-    /// <param name="lastFolder">The folder a settings file was last loaded from or saved to in this session.</param>
+    /// <param name="folders">Where Load, Save and Extract Calibration's dialogs start, and where they are remembered;
+    /// null keeps them for this dialog alone.</param>
     /// <param name="timeChannelId">The time channel chosen in Configure Streams, which a calibration is extracted with;
     /// -1 when the recording has none.</param>
     /// <param name="swapBytes">The recording's byte order (Legacy Chapter 10 off), which a calibration is read
     /// with.</param>
     /// <param name="dialogs">Shows Extract Calibration and its report; null leaves Apply Calibration
     /// unavailable.</param>
-    /// <param name="lastCalFolder">The folder a calibration recording was last chosen from in this session.</param>
-    public StreamSetupViewModel(StreamSetup edited, ISettingsFilePicker? files, string? appRoot, string? lastFolder,
+    public StreamSetupViewModel(StreamSetup edited, ISettingsFilePicker? files, string? appRoot, DialogFolders? folders,
                                 int timeChannelId = -1, bool swapBytes = true, IStreamDialogs? dialogs = null,
-                                ICalibrationFilePicker? calibrationFiles = null, string? lastCalFolder = null)
+                                ICalibrationFilePicker? calibrationFiles = null)
     {
         _start = edited;
         _files = files;
         _appRoot = appRoot;
-        _lastFolder = lastFolder;
+        _folders = folders ?? new DialogFolders();
         _timeChannelId = timeChannelId;
         _swapBytes = swapBytes;
         _dialogs = dialogs;
         _calibrationFiles = calibrationFiles;
-        LastCalFolder = lastCalFolder;
         _calibration = edited.Calibration;
         _calCh10Path = edited.CalCh10Path;
         _stepTomlPath = edited.StepTomlPath;
@@ -190,8 +190,8 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     public bool CanAccept => Problems.Count == 0;
 
-    /// <summary>The folder a settings file was last loaded from or saved to, for the next dialog.</summary>
-    public string? LastFolder => _lastFolder;
+    /// <summary>Where Load, Save and Extract Calibration's dialogs start, each its own.</summary>
+    public DialogFolders Folders => _folders;
 
     public IAsyncRelayCommand LoadFrameSyncCommand { get; }
 
@@ -235,9 +235,6 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     public bool IsCalibrated => CalibratedChannels > 0;
 
-    /// <summary>The folder a calibration recording was last chosen from, for the next dialog.</summary>
-    public string? LastCalFolder { get; private set; }
-
     /// <summary>Extract Calibration with the settings as they stand, the time channel and the byte order; on OK, its
     /// profiles and references are the dialog's, and its report is shown, as v2.x showed it.</summary>
     private async Task ApplyCalAsync()
@@ -250,10 +247,8 @@ public sealed class StreamSetupViewModel : DialogViewModel
                                                   s.Randomized, s.Inverted, s.DataRateMbps, _swapBytes,
                                                   s.ReceiverParamsToml, s.NumReceivers, s.ReceiverChannels);
         var extract = new ExtractCalibrationViewModel(calibrationBase, _appRoot, _stepTomlPath, _calibrationFiles,
-                                                      _lastFolder, LastCalFolder);
+                                                      _folders);
         await _dialogs!.ExtractCalibrationAsync(extract);
-        _lastFolder = extract.StepFolder ?? _lastFolder;
-        LastCalFolder = extract.CalFolder ?? LastCalFolder;
         if (!extract.Accepted) return;
 
         _calibration = extract.Profiles;
@@ -354,41 +349,49 @@ public sealed class StreamSetupViewModel : DialogViewModel
     }
 
     private Task LoadFrameSyncAsync() =>
-        LoadAsync("Load Frame Sync Parameters", StreamFiles.FrameSyncFolder, StreamFiles.LoadFrameSync);
+        LoadAsync("Load Frame Sync Parameters", StreamFiles.FrameSyncFolder, FileDialog.FrameSyncFile,
+                  StreamFiles.LoadFrameSync);
 
-    private Task SaveFrameSyncAsync() => SaveAsync("Save Frame Sync Parameters", StreamFiles.SaveFrameSync);
+    private Task SaveFrameSyncAsync() =>
+        SaveAsync("Save Frame Sync Parameters", FileDialog.FrameSyncFile, StreamFiles.SaveFrameSync);
 
     private Task LoadReceiverParamsAsync() =>
-        LoadAsync("Load Receiver Parameters", StreamFiles.ReceiverParamsFolder, StreamFiles.LoadReceiverParams);
+        LoadAsync("Load Receiver Parameters", StreamFiles.ReceiverParamsFolder, FileDialog.ReceiverParamsFile,
+                  StreamFiles.LoadReceiverParams);
 
-    private Task SaveReceiverParamsAsync() => SaveAsync("Save Receiver Parameters", StreamFiles.SaveReceiverParams);
+    private Task SaveReceiverParamsAsync() =>
+        SaveAsync("Save Receiver Parameters", FileDialog.ReceiverParamsFile, StreamFiles.SaveReceiverParams);
 
-    /// <summary>The two Load buttons' shared body: ask for a file (opening in the settings subfolder, then wherever the
-    /// last one was), put what it holds on the dialog, and say so; or, when it set nothing the dialog did not already
-    /// hold (a file that is empty, unreadable or of other settings, or one that says what is shown), say that instead.
-    /// A file that cannot be read is the caller's to see.</summary>
-    private async Task LoadAsync(string title, string folder, Func<StreamSetup, string, StreamSetup> load)
+    /// <summary>The two Load buttons' shared body: ask for a file (opening where that kind was last loaded or saved,
+    /// else in the shipped settings subfolder), put what it holds on the dialog, and say so; or, when it set nothing
+    /// the dialog did not already hold (a file that is empty, unreadable or of other settings, or one that says what is
+    /// shown), say that instead. The file's folder is remembered once it was read. A file that cannot be read is the
+    /// caller's to see.</summary>
+    private async Task LoadAsync(string title, string folder, FileDialog dialog,
+                                 Func<StreamSetup, string, StreamSetup> load)
     {
-        string? path = await _files!.OpenAsync(title, StreamFiles.LoadFolder(_appRoot, folder, _lastFolder));
+        string? path = await _files!.OpenAsync(title,
+                                               StreamFiles.LoadFolder(_appRoot, folder, _folders.FolderFor(dialog)));
         if (path is null) return;
-        _lastFolder = Path.GetDirectoryName(path);
         StreamSetup shown = ToSetup(), loaded = load(shown, path);
+        _folders.RememberFolderOf(dialog, path);
         Show(loaded);
         FileMessage = loaded == shown
             ? "Nothing changed: " + Path.GetFileName(path) + " holds no setting that differs from these."
             : "Loaded " + Path.GetFileName(path) + ".";
     }
 
-    /// <summary>The two Save buttons' shared body: ask where, write the dialog's fields there, and say what was
-    /// written, or why it could not be.</summary>
-    private async Task SaveAsync(string title, Func<StreamSetup, string, string> save)
+    /// <summary>The two Save buttons' shared body: ask where (where that kind was last loaded or saved), write the
+    /// dialog's fields there, and say what was written, or why it could not be. The folder is remembered once the file
+    /// was written.</summary>
+    private async Task SaveAsync(string title, FileDialog dialog, Func<StreamSetup, string, string> save)
     {
-        string? path = await _files!.SaveAsync(title, _lastFolder);
+        string? path = await _files!.SaveAsync(title, _folders.FolderFor(dialog));
         if (path is null) return;
         try
         {
             string written = save(ToSetup(), path);
-            _lastFolder = Path.GetDirectoryName(written);
+            _folders.RememberFolderOf(dialog, written);
             FileMessage = "Saved " + Path.GetFileName(written) + ".";
         }
         catch (TmdqException e)

@@ -260,23 +260,13 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         _sources.AddRange(sources);
     }
 
-    /// <summary>The folder <paramref name="dialog"/> starts in: each file dialog where it was last used, each its own
-    /// and remembered between sessions, so that using one never moves where another starts. A dialog not used yet
-    /// starts where the one it follows was (Export where Open was, else Import CSV; the batch's recordings where its
-    /// template was, its output folder where its recordings were), else in the one folder the dialogs shared before
-    /// each kept its own.</summary>
-    public string? FolderFor(FileDialog dialog) => _shell.FolderFor(dialog, dialog switch
-    {
-        FileDialog.Export => new[] { FileDialog.Open, FileDialog.ImportCsv },
-        FileDialog.BatchRecordings => new[] { FileDialog.BatchTemplate },
-        FileDialog.BatchOutput => new[] { FileDialog.BatchRecordings },
-        _ => Array.Empty<FileDialog>(),
-    });
+    /// <summary>The folder <paramref name="dialog"/> starts in: where it was last used, each its own and remembered
+    /// between sessions, else where the one it follows was (<see cref="DialogFolders"/> holds the rule).</summary>
+    public string? FolderFor(FileDialog dialog) => _shell.Folders.FolderFor(dialog);
 
-    /// <summary>The folder of <paramref name="path"/> (a file) is where <paramref name="dialog"/> starts from now
-    /// on.</summary>
-    private void RememberFolderOf(FileDialog dialog, string path) =>
-        _shell.Remember(dialog, Path.GetDirectoryName(Path.GetFullPath(path))!);
+    /// <summary>The folder of <paramref name="path"/> (a file) is where <paramref name="dialog"/> starts from now on:
+    /// told once the file was used (read or written), never when it failed.</summary>
+    private void RememberFolderOf(FileDialog dialog, string path) => _shell.Folders.RememberFolderOf(dialog, path);
 
     public IAsyncRelayCommand OpenCommand { get; }
 
@@ -343,7 +333,6 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     {
         if (IsBusy) return;
         string name = Path.GetFileName(path);
-        RememberFolderOf(FileDialog.ImportCsv, path);
         IsBusy = true;
         try
         {
@@ -362,6 +351,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             if (await Plot.LoadCsvAsync(path, SourceLabelFor(name, joins), add: joins) == CsvLoad.Loaded)
             {
                 _shell.AddRecentFile(path);
+                RememberFolderOf(FileDialog.ImportCsv, path);
                 if (!joins) Plot.Title = BaseName(name);
                 Report("Imported " + name + ".", LogLevel.Success);
                 Log.Success("Imported CSV: " + name);
@@ -478,7 +468,6 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
         IReadOnlyList<string> picked = await _templateFiles.OpenRecordingsAsync(FolderFor(FileDialog.BatchRecordings));
         if (picked.Count == 0) return;
-        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);
         IReadOnlyList<FileCheck> checks;
         // The check runs off the UI thread with no dialog up, so Open, a drop and the rest would still be there to
         // start another load; one that did would leave the batch, once confirmed, to refuse itself (RunBatchAsync) and
@@ -501,11 +490,17 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         {
             IsBusy = false;
         }
-        var confirm = new BatchApplyViewModel(checks, FolderFor(FileDialog.BatchOutput) ?? _appRoot, _templateFiles);
+        // The output folder where it was last used, else where these recordings are (not remembered yet: that waits
+        // for the confirmation).
+        string output = _shell.Folders.LastUsed(FileDialog.BatchOutput) ??
+                        Path.GetDirectoryName(Path.GetFullPath(picked[0]))!;
+        var confirm = new BatchApplyViewModel(checks, output, _templateFiles);
         await _templateDialogs!.ConfirmBatchAsync(confirm);
         if (!confirm.Accepted || confirm.Matched.Count == 0) return;
+        // The recordings and the output folder are used once the batch is confirmed, and only then remembered.
+        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);
         string? outputFolder = confirm.ExportPerFile ? confirm.OutputFolder.Trim() : null;
-        if (outputFolder is not null) _shell.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));
+        if (outputFolder is not null) _shell.Folders.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));
         await RunBatchAsync(template, confirm.Matched, outputFolder, confirm.ReuseAppearance);
     }
 
@@ -602,15 +597,16 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         // The run's source id once its streams start to arrive on the plot: what a failure among them takes back off
         // it.
         int? arriving = null;
-        RememberFolderOf(FileDialog.Open, path);
         IsBusy = true;
         try
         {
             Report($"{verb} {name}...");
             Log.Add($"{verb}: {name}");
             Ch10File file = await StreamsRun.OpenAsync(path);
-            // A recording joins Recent Files once its channels are read, as in v2.x.
+            // A recording joins Recent Files once its channels are read, as in v2.x, and Open starts in its folder
+            // from then on: what comes after (Configure Streams, the run) is not the file's to fail.
             _shell.AddRecentFile(path);
+            RememberFolderOf(FileDialog.Open, path);
             // Read outside the core: a file gone since it was opened is the recording that failed (a
             // FileNotFoundException left to the catch below would be called the core missing).
             Log.Add("  File size: " + SizeText(StreamsRun.FileSize(path)));

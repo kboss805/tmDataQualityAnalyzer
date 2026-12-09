@@ -9,6 +9,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
 using TmDq.App.Models.Processing;
+using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
 using TmDq.App.Platform;
 using TmDq.App.Services;
@@ -465,27 +466,49 @@ public sealed class CalibrationDialogTests : IDisposable
     }
 
     [Fact]
-    public async Task BrowseStartsInTheShippedStepFilesThenWhereItLastWent()
+    public async Task BrowseStartsInTheShippedStepFilesThenWhereItLastReadOne()
     {
+        // A step file read: the step file's Browse starts in its folder from then on, and the recording's Browse too
+        // until a recording has been read.
         var files = new FakeCalFiles();
-        var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, files, stepFolder: _dir)
+        var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, files)
             { ProgressDialog = new FakeProgressDialog() };
         Assert.True(vm.BrowseStepCommand.CanExecute(null));
-        files.Answers.Enqueue(Shipped("TRC.toml"));
+        string mine = Path.Combine(_dir, "mine.toml");
+        File.Copy(Shipped("TRC.toml"), mine);
+        files.Answers.Enqueue(mine);
         await vm.BrowseStepCommand.ExecuteAsync(null);
-        Assert.Equal(("step", Path.Combine(Repo.Root, "settings", "rcvr_cals")), files.Asked[0]);
-        Assert.Equal(("TRC.toml", "✓ 11 steps parsed."), (vm.StepName, vm.StepStatus));
-        Assert.Equal(Path.GetDirectoryName(Shipped("TRC.toml")), vm.StepFolder);
+        Assert.Equal(("step", (string?)Path.Combine(Repo.Root, "settings", "rcvr_cals")), files.Asked[0]);
+        Assert.Equal(("mine.toml", "✓ 11 steps parsed."), (vm.StepName, vm.StepStatus));
+        Assert.Equal(_dir, vm.Folders.FolderFor(FileDialog.StepFile));
 
-        // The recording's dialog starts where the last recording came from, else where the step file did.
         files.Answers.Enqueue(StepCal);
         await vm.BrowseCalCommand.ExecuteAsync(null);
-        Assert.Equal(("cal", vm.StepFolder), files.Asked[1]);
-        Assert.Equal(Path.GetDirectoryName(StepCal), vm.CalFolder);
+        Assert.Equal(("cal", (string?)_dir), files.Asked[1]);
         Assert.Equal(CalibrationStatusKind.Ok, vm.CalKind);
-        await vm.BrowseCalCommand.ExecuteAsync(null);   // canceled: nothing changes
-        Assert.Equal(("cal", Path.GetDirectoryName(StepCal)), files.Asked[2]);
+        Assert.Equal(Path.GetDirectoryName(StepCal), vm.Folders.FolderFor(FileDialog.CalibrationRecording));
+
+        await vm.BrowseStepCommand.ExecuteAsync(null);   // canceled: nothing changes
+        await vm.BrowseCalCommand.ExecuteAsync(null);
+        Assert.Equal(new[] { ("step", (string?)_dir), ("cal", (string?)Path.GetDirectoryName(StepCal)) },
+                     files.Asked.Skip(2));
         Assert.Equal(StepCal, vm.CalPath);
+
+        // A step file that does not parse, and a recording that cannot be opened, are not where Browse starts next.
+        string bad = Path.Combine(_dir, "bad.toml"), notRecording = Path.Combine(_dir, "notes.ch10");
+        File.WriteAllText(bad, "this is not = [ a step file");
+        File.WriteAllText(notRecording, "not a recording");
+        var failing = new FakeCalFiles();
+        var unread = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, failing)
+            { ProgressDialog = new FakeProgressDialog() };
+        failing.Answers.Enqueue(bad);
+        await unread.BrowseStepCommand.ExecuteAsync(null);
+        Assert.Equal(CalibrationStatusKind.Fail, unread.StepKind);
+        failing.Answers.Enqueue(notRecording);
+        await unread.BrowseCalCommand.ExecuteAsync(null);
+        Assert.Equal(CalibrationStatusKind.Fail, unread.CalKind);
+        Assert.Equal(((string?)null, (string?)null), (unread.Folders.FolderFor(FileDialog.StepFile),
+                                                      unread.Folders.FolderFor(FileDialog.CalibrationRecording)));
 
         var noDialogs = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null);
         Assert.False(noDialogs.BrowseStepCommand.CanExecute(null));
@@ -567,8 +590,10 @@ public sealed class CalibrationDialogTests : IDisposable
         vm.PropertyChanged += (_, args) => said.Add(args.PropertyName);
         await vm.ApplyCalCommand.ExecuteAsync(null);
         Assert.Contains(nameof(StreamSetupViewModel.CalibrationText), said);   // the label is told
-        // The step file's folder is the dialog's last folder now, as a settings file's would be.
-        Assert.Equal(Path.GetDirectoryName(Shipped("default.toml")), vm.LastFolder);
+        // The step file's folder is kept in the stream dialog's folders, for its next Extract Calibration; the
+        // settings files keep their own.
+        Assert.Equal(Path.GetDirectoryName(Shipped("default.toml")), vm.Folders.FolderFor(FileDialog.StepFile));
+        Assert.Null(vm.Folders.FolderFor(FileDialog.FrameSyncFile));
 
         ExtractCalibrationViewModel e = Assert.Single(dialogs.Extracted);
         // Opened on the stream's last step file, with the settings as they stand, the time channel and the byte order.

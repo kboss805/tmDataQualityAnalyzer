@@ -199,12 +199,59 @@ public sealed class PreferencesTests : IDisposable
         {
             Open = "Open", ImportCsv = "ImportCsv", Export = "Export", SaveTemplate = "SaveTemplate",
             BatchTemplate = "BatchTemplate", BatchRecordings = "BatchRecordings", BatchOutput = "BatchOutput",
+            FrameSyncFile = "FrameSyncFile", ReceiverParamsFile = "ReceiverParamsFile", StepFile = "StepFile",
+            CalibrationRecording = "CalibrationRecording",
         }, folders);
         Assert.Throws<ArgumentOutOfRangeException>(() => folders[(FileDialog)99]);
         Assert.Throws<ArgumentOutOfRangeException>(() => folders.With((FileDialog)99, "x"));
     }
 
+    [Fact]
+    public void ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore()
+    {
+        var store = new PreferencesStore(
+            new Preferences { LastFolder = @"C:\shared", LastCalibrationFolder = @"C:\cal" });
+        var folders = new DialogFolders(store);
+        // Nothing used yet: the main window's seven in the folder they shared, the calibration recording in the one it
+        // kept, Configure Streams' others the platform's choice (theirs lasted one dialog).
+        string shared = @"C:\shared";
+        Assert.Equal(new[] { shared, shared, shared, shared, shared, shared, shared, null, null, null, @"C:\cal" },
+                     Enum.GetValues<FileDialog>().Select(folders.FolderFor));
+
+        // Save Template and the batch's template each start where the other was, until used themselves.
+        folders.Remember(FileDialog.SaveTemplate, @"C:\saved");
+        Assert.Equal((@"C:\saved", @"C:\saved"),
+                     (folders.FolderFor(FileDialog.SaveTemplate), folders.FolderFor(FileDialog.BatchTemplate)));
+        folders.Remember(FileDialog.BatchTemplate, @"C:\batch");
+        Assert.Equal((@"C:\saved", @"C:\batch", @"C:\batch"),
+                     (folders.FolderFor(FileDialog.SaveTemplate), folders.FolderFor(FileDialog.BatchTemplate),
+                      folders.FolderFor(FileDialog.BatchRecordings)));
+        var fresh = new DialogFolders();
+        fresh.Remember(FileDialog.BatchTemplate, @"C:\batch");
+        Assert.Equal(@"C:\batch", fresh.FolderFor(FileDialog.SaveTemplate));
+
+        // The calibration recording's own folder from before comes before the step file's; with neither, the step
+        // file's.
+        folders.Remember(FileDialog.StepFile, @"C:\steps");
+        Assert.Equal(@"C:\cal", folders.FolderFor(FileDialog.CalibrationRecording));
+        fresh.Remember(FileDialog.StepFile, @"C:\steps");
+        Assert.Equal(@"C:\steps", fresh.FolderFor(FileDialog.CalibrationRecording));
+        folders.RememberFolderOf(FileDialog.CalibrationRecording, @"C:\recordings\cal.ch10");
+        Assert.Equal(@"C:\recordings", folders.FolderFor(FileDialog.CalibrationRecording));
+        Assert.Equal(new[] { FileDialog.StepFile }, DialogFolders.Follows(FileDialog.CalibrationRecording));
+        Assert.Empty(DialogFolders.Follows(FileDialog.FrameSyncFile));
+
+        // Neither folder from before is written again.
+        Assert.Equal((@"C:\shared", @"C:\cal"), (store.Current.LastFolder, store.Current.LastCalibrationFolder));
+    }
+
     // ---- the main window keeps each preference --------------------------------------------------------------------
+
+    private static readonly FileDialog[] MainWindowDialogs =
+    {
+        FileDialog.Open, FileDialog.ImportCsv, FileDialog.Export, FileDialog.SaveTemplate, FileDialog.BatchTemplate,
+        FileDialog.BatchRecordings, FileDialog.BatchOutput,
+    };
 
     [Fact]
     public async Task EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother()
@@ -217,10 +264,20 @@ public sealed class PreferencesTests : IDisposable
         {
             Configurator = FakeConfigurator.Canceled(), Preferences = store, Picker = picker
         });
-        Assert.All(Enum.GetValues<FileDialog>(), d => Assert.Equal(legacy, vm.FolderFor(d)));
+        Assert.All(MainWindowDialogs, d => Assert.Equal(legacy, vm.FolderFor(d)));
 
-        // Open asks in its folder, and its recording's folder is Open's from then on: Export follows it until it has
-        // written.
+        // A recording that cannot be read, and a CSV that is not one the application reads, move nothing.
+        string elsewhere = Folder("elsewhere"), bad = Path.Combine(elsewhere, "bad.ch10");
+        string junk = Path.Combine(elsewhere, "junk.csv");
+        File.WriteAllText(bad, "not a recording");
+        File.WriteAllText(junk, "not,a\nrecognized,file\n");
+        await vm.LoadAsync(bad);
+        await vm.ImportCsvAsync(junk);
+        Assert.Equal((legacy, legacy), (vm.FolderFor(FileDialog.Open), vm.FolderFor(FileDialog.ImportCsv)));
+        Assert.Equal(new FileDialogFolders(), store.Current.Folders);
+
+        // Open asks in its folder, and its recording's folder is Open's from then on, once it was read (Configure
+        // Streams canceled after it does not take it back): Export follows it until it has written.
         await vm.OpenCommand.ExecuteAsync(null);
         string recordings = Path.GetDirectoryName(Prn)!;
         Assert.Equal(new[] { legacy }, picker.Folders);
@@ -251,7 +308,7 @@ public sealed class PreferencesTests : IDisposable
         // platform's choice.
         var importOnly = new MainWindowViewModel(
             new MainWindowServices { Preferences = new PreferencesStore(new Preferences()) });
-        Assert.All(Enum.GetValues<FileDialog>(), d => Assert.Null(importOnly.FolderFor(d)));
+        Assert.All(MainWindowDialogs, d => Assert.Null(importOnly.FolderFor(d)));
         await importOnly.ImportCsvAsync(csv);
         Assert.Equal((csvs, (string?)null),
                      (importOnly.FolderFor(FileDialog.Export), importOnly.FolderFor(FileDialog.Open)));
@@ -368,20 +425,37 @@ public sealed class PreferencesTests : IDisposable
     }
 
     [Fact]
-    public async Task TheLastCalibrationFolderIsKeptBetweenSessions()
+    public async Task ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions()
     {
         var store = new PreferencesStore(new Preferences { LastCalibrationFolder = @"D:\cal" });
-        string? seen = null;
+        DialogFolders? seen = null;
         var dialogs = new FakeStreamDialogs
         {
-            OnConfigure = c => { seen = c.LastCalFolder; return Task.CompletedTask; }
+            OnConfigure = c => { seen = c.Folders; return Task.CompletedTask; }
         };
         Ch10File file = StreamsRun.Open(Prn);
         Assert.Null(await new DialogConfigurator(dialogs, null, Repo.Root, null, store).ConfigureAsync(Prn, file));
-        Assert.Equal(@"D:\cal", seen);
-        Assert.Equal(@"D:\cal", store.Current.LastCalibrationFolder);
-        Assert.Null(new ConfigureStreamsViewModel(Prn, file, dialogs, null, Repo.Root).LastCalFolder);
-        // The folder Extract Calibration's recording came from is kept for the next session.
+        // The folder Extract Calibration kept on its own before is where its recording's Browse starts.
+        Assert.Equal(@"D:\cal", seen!.FolderFor(FileDialog.CalibrationRecording));
+
+        // A pattern file read is kept, though the setup dialog and Configure Streams were canceled after it.
+        string prn11 = Path.Combine(Repo.Root, "settings", "framesync_patterns", "framesync_PRN11.toml");
+        var loading = new FakeStreamDialogs();
+        loading.OnConfigure = async c =>
+        {
+            c.Rows[0].Process = true;
+            await c.Rows[0].ConfigureCommand.ExecuteAsync(null);
+        };
+        loading.OnEdit = async setup =>
+        {
+            await setup.LoadFrameSyncCommand.ExecuteAsync(null);
+            setup.CancelCommand.Execute(null);
+        };
+        await new DialogConfigurator(loading, new FakeFilePicker(prn11), Repo.Root, null, store)
+            .ConfigureAsync(Prn, file);
+        Assert.Equal(Path.GetDirectoryName(prn11), store.Current.Folders.FrameSyncFile);
+
+        // So is the folder of a calibration recording read, though Extract Calibration was canceled after it.
         var extracting = new FakeStreamDialogs();
         extracting.OnConfigure = async c =>
         {
@@ -402,10 +476,15 @@ public sealed class PreferencesTests : IDisposable
         };
         await new DialogConfigurator(extracting, null, Repo.Root, new CalFiles(), store).ConfigureAsync(Prn, file);
         Assert.Equal(Path.GetDirectoryName(Repo.Recording("step_cal, example.ch10")),
-                     store.Current.LastCalibrationFolder);
-        // Without a store there is nothing to seed or keep.
-        seen = "unset";
+                     store.Current.Folders.CalibrationRecording);
+        Assert.Equal(@"D:\cal", store.Current.LastCalibrationFolder);   // no longer written
+        var nextSession = new DialogFolders(store);
+        Assert.Equal((Path.GetDirectoryName(prn11), Path.GetDirectoryName(Repo.Recording("step_cal, example.ch10"))),
+                     (nextSession.FolderFor(FileDialog.FrameSyncFile),
+                      nextSession.FolderFor(FileDialog.CalibrationRecording)));
+
+        // Without a store the folders last as long as the dialog: nothing from before.
         await new DialogConfigurator(dialogs, null, Repo.Root).ConfigureAsync(Prn, file);
-        Assert.Null(seen);
+        Assert.Null(seen!.FolderFor(FileDialog.CalibrationRecording));
     }
 }

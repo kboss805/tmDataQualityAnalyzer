@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
 using TmDq.App.Services;
 using TmDq.Core;
@@ -25,22 +26,22 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     private int _timeChannelIndex;
     private bool _legacyChapter10;
     private bool _all;
-    private string? _lastFolder, _lastCalFolder;
+    private readonly DialogFolders _folders;
     private readonly ICalibrationFilePicker? _calibrationFiles;
 
     /// <param name="calibrationFiles">Extract Calibration's file dialogs (plan step 4.6).</param>
-    /// <param name="lastCalFolder">Where the last calibration recording came from, in an earlier session (plan step
-    /// 4.8).</param>
+    /// <param name="folders">Where each setup dialog's Load, Save and Extract Calibration start, and where they are
+    /// remembered (the preferences, so between sessions too); null keeps them for this dialog alone.</param>
     public ConfigureStreamsViewModel(string recording, Ch10File file, IStreamDialogs? dialogs,
                                      ISettingsFilePicker? files, string? appRoot,
-                                     ICalibrationFilePicker? calibrationFiles = null, string? lastCalFolder = null)
+                                     ICalibrationFilePicker? calibrationFiles = null, DialogFolders? folders = null)
     {
         Recording = recording;
         _dialogs = dialogs;
         _files = files;
         _appRoot = appRoot;
         _calibrationFiles = calibrationFiles;
-        _lastCalFolder = lastCalFolder;
+        _folders = folders ?? new DialogFolders();
         _timeChannels = file.TimeChannels;
         TimeChannelItems = _timeChannels.Select(StreamRules.ChannelText).ToList();
         _timeChannelIndex = Math.Max(0, StreamRules.IndexOfChannel(_timeChannels, file.DefaultTimeChannel));
@@ -89,8 +90,8 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     /// <summary>Why Process is not available, as the dialog says it; empty when it is.</summary>
     public string WhyNotProcess => StreamRules.WhyNotProcess(Setups) ?? string.Empty;
 
-    /// <summary>Where Extract Calibration's last calibration recording came from, for the next session.</summary>
-    public string? LastCalFolder => _lastCalFolder;
+    /// <summary>Where each setup dialog's Load, Save and Extract Calibration start, each its own.</summary>
+    public DialogFolders Folders => _folders;
 
     public IRelayCommand ProcessCommand { get; }
 
@@ -108,13 +109,10 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
         if (index < 0 || !row.Setup.Process || _dialogs is null) return;
         // A calibration is extracted with the time channel selected here and the recording's byte order, as the run
         // will read the data it calibrates (v2.x used the recording's first time channel whatever was chosen).
-        var setup = new StreamSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot), _files, _appRoot, _lastFolder,
-                                             TimeChannelId, !LegacyChapter10, _dialogs, _calibrationFiles,
-                                             _lastCalFolder);
+        var setup = new StreamSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot), _files, _appRoot, _folders,
+                                             TimeChannelId, !LegacyChapter10, _dialogs, _calibrationFiles);
         await _dialogs.EditStreamAsync(setup);
-        _lastCalFolder = setup.LastCalFolder;
         if (!setup.Accepted) return;
-        _lastFolder = setup.LastFolder;
         row.Setup = StreamRules.Accept(row.Setup, setup.ToSetup());
         if (setup.ApplyToAll)
         {

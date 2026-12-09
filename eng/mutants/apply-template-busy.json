@@ -17,8 +17,8 @@
     {
       "id": "B2",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "        finally\n        {\n            IsBusy = false;\n        }\n        var confirm",
-      "new": "        finally\n        {\n        }\n        var confirm",
+      "old": "        finally\n        {\n            IsBusy = false;\n        }\n        // The output folder",
+      "new": "        finally\n        {\n        }\n        // The output folder",
       "expect": "caught",
       "note": "the window stays busy after the check",
       "args": [
@@ -41,8 +41,8 @@
     {
       "id": "B4",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "        finally\n        {\n            IsBusy = false;\n        }\n        var confirm",
-      "new": "        finally\n        {\n            IsBusy = true;\n        }\n        var confirm",
+      "old": "        finally\n        {\n            IsBusy = false;\n        }\n        // The output folder",
+      "new": "        finally\n        {\n            IsBusy = true;\n        }\n        // The output folder",
       "expect": "caught",
       "note": "the check leaves the window busy for good",
       "args": [
