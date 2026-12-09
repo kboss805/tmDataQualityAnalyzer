@@ -692,6 +692,40 @@ TEST_CASE("FrameProcessor: derandomize undoes the IRIG 106 randomizer, in pieces
     }
 }
 
+TEST_CASE("FrameProcessor: derandomize gives every bit, and the register, as one bit at a time does")
+{
+    // The descrambler works a whole byte at a time and a last part byte bit by bit. Held here against the bit-at-a-time
+    // rule it replaced (the output bit is the input bit XOR register bits 13 and 14; the input bit shifts in), for
+    // every length from none to 25 bytes and a bit, from a register that is not zero: each output bit, the bits past
+    // the length left as they were, and the register handed on.
+    const auto by_bits = [](std::vector<uint8_t>& data, uint64_t total_bits, uint16_t& lfsr) {
+        for (uint64_t i = 0; i < total_bits; i++)
+        {
+            const unsigned shift = static_cast<unsigned>(7 - (i & 7));
+            const unsigned in = (data[i >> 3] >> shift) & 1u;
+            const unsigned out = in ^ ((lfsr >> 13) & 1u) ^ ((lfsr >> 14) & 1u);
+            lfsr = static_cast<uint16_t>(((lfsr << 1) | in) & 0x7FFF);
+            data[i >> 3] = static_cast<uint8_t>((data[i >> 3] & ~(1u << shift)) | (out << shift));
+        }
+    };
+    std::mt19937 gen(20261207);
+    std::vector<uint8_t> input(26);
+    for (uint8_t& b : input)
+    {
+        b = static_cast<uint8_t>(gen());
+    }
+    for (uint64_t bits = 0; bits <= 8 * 25 + 1; bits++)
+    {
+        INFO("bits " << bits);
+        std::vector<uint8_t> expected = input, actual = input;
+        uint16_t expected_lfsr = 0x6B29, actual_lfsr = 0x6B29;
+        by_bits(expected, bits, expected_lfsr);
+        FrameProcessorTestAccess::derandomize(actual.data(), bits, actual_lfsr);
+        CHECK(actual == expected);
+        CHECK(actual_lfsr == expected_lfsr);
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Process error paths
 // ---------------------------------------------------------------------------------------------------------------------

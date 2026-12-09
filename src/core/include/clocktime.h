@@ -26,6 +26,9 @@ std::string format(int baseDay, double baseTimeOffset, double elapsed, bool incl
 /// floating-point sum to land a millisecond short); a negative count borrows from the day count as `format` does.
 std::string formatMilliseconds(int baseDay, std::int64_t milliseconds);
 
+/// `formatMilliseconds`' stamp added to @p out, with no string of its own: a CSV export writes one a row.
+void appendMilliseconds(std::string& out, int baseDay, std::int64_t milliseconds);
+
 } // namespace clocktime
 
 #endif // CLOCKTIME_H

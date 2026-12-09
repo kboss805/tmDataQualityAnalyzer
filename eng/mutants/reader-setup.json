@@ -139,6 +139,14 @@
       "new": "    if (false || track < 0)\n",
       "expect": "caught",
       "note": "a track number that is not a whole decimal number (text, empty, a number with something after it) names channel 0, as atoi read it"
+    },
+    {
+      "id": "S18",
+      "file": "src/core/src/chapter10reader.cpp",
+      "old": "return channelList(m_pcm_channels);",
+      "new": "return channelList(m_time_channels);",
+      "expect": "caught",
+      "note": "the PCM list built from the time channels' ids (the one rule for both lists, given the wrong ids)"
     }
   ]
 }

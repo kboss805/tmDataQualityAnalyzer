@@ -110,6 +110,51 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   has not chosen (until now written down nowhere), and the release's steps. Text only; no baseline moves. Delete it
   when 3.8 ships.
 
+- **The core's hot paths do less work: a randomized stream decodes 2.7x faster, and a CSV export takes a quarter of the
+  time and memory.** From the efficiency sweep of 2026-12-07 (four read-only reviews of the code, the user choosing
+  which findings to take, one at a time). Nothing a user sees changes but the time: every output is the same bytes.
+  - **Derandomize a byte at a time** (`FrameProcessor::derandomizeBitstream`). The output bit is the input bit XOR the
+    register's bits 13 and 14, so with the register above the byte in one word a whole byte is one XOR of the word with
+    itself shifted 14 and 15 places, and the register afterwards its low fifteen bits. The bit loop is kept for a last
+    part byte, which only a test hands it (a packet is whole bytes).
+  - **A frame's words are not stored when nothing reads them.** In Frame Sync Lock mode no parameter takes a word, so
+    the scan counts the words, which drives the frame's state, and no longer stores each one (`keep_words`).
+  - **The CSV export merges its columns as it reads them** (`CsvSeriesWriter::write`). It built a 24-byte cell for every
+    sample and stable-sorted them all. Now, when every column's slots on its grid never step back (any column a run or
+    an import makes), one cursor a column gives the rows in order with no gathering; a column whose times step back or
+    are not numbers sends the whole export down the old sort, kept as the fallback. Each cell and each stamp is written
+    straight into the output (`textformat::appendFixed` with `std::to_chars`, the formatter `std::format` prints with,
+    so the same digits; `clocktime::appendMilliseconds`), with no string of its own, and the binding hands the plot's
+    sample arrays over pinned (`Arena.Pin`) instead of copying them into native memory: `ExportCsvAsync` already
+    relies on nothing writing them during an export.
+  - **The CSV and antenna log readers read each cell in place.** `textparse`'s number parsers take a `std::string_view`
+    and trim to a view (`trimmedView`); the readers stop copying each cell into a string first, the stamp is split at
+    its colons in place (its old check for a fourth colon was redundant: the seconds then do not read as a number), and
+    the import's span is kept as rows are read, not found in a second pass.
+  - **`Chapter10Reader`'s Qt-era combo-box members are gone** (`getTimeChannelComboBoxList`,
+    `getPCMChannelComboBoxList`, `timeChannelChanged`, `pcmChannelChanged`, the PCM selection they kept, and the test
+    access struct that read it), at the user's choice: nothing in the app or the ABI called them, which cleanup decision
+    D3 had kept them for the tests that pin v2.x's lists. Those tests now spell the live list as v2.x listed it (`"<id>
+    - <name>"`), so the same lists are pinned; the two cases that existed only for the members (the combo-box index, the
+    list's format) are removed. The two channel lists are built by one function (`channelList`).
+  **Measured** (a small harness over the C# binding, old core and new, pinned to the performance cores, medians of two
+  rounds): the randomized TRC recording in Frame Sync Lock 0.305 s to 0.114 s; a Frame Sync Lock run over the full
+  640 MB PRN recording 0.604 s to 0.544 s; a CSV export of 52 one-hour series at 10 ms (18.7 million samples, 190 MB)
+  3.78 s to 1.04 s, its peak working set 1,214 MB to 312 MB, and the file byte for byte the same; reading that file
+  back 2.19 s to 1.94 s.
+  **Checked:** new test `FrameProcessor: derandomize gives every bit, and the register, as one bit at a time does`
+  (every length to 25 bytes and a bit, against the bit rule it replaced). New list `eng/mutants/derandomize.json`
+  (D1-D5); `csv-export-grid.json` M1-M5 and T2 added, G8, G11 and K5 re-anchored; `phased-array-log.json` P8,
+  `arena-repeats.json` R12 re-anchored; `reader-setup.json` S18 added. M4 (every export sorted) survives as expected:
+  the sort is the merge's fallback, the same bytes. The new list's D5 was first a plain `false`, which left code the
+  compiler calls unreachable (COMPILE), and is the condition inverted instead; and a check written for the stamp's
+  fourth colon (T1) SURVIVED because it was redundant, so it was taken out with its mutant. Then every list the change
+  reaches (`eng\mutants_affected.ps1 -Base main -Run`, 16 lists, 209 mutants, in two parts in two worktrees): 199
+  CAUGHT and 10 SURVIVED, every one as its `expect` says (`arena-repeats.json` R1 and R9, `native-robustness.json` G2
+  and H3, `reader-setup.json` S1, S3 and S15, `run-log-order.json` R2, `scan-runs.json` S2, and M4). The side-by-side
+  soak (`eng\run_soak.ps1`): all 34 runs byte for byte the manifest's. **The native baseline moves to 578 test cases**
+  (two removed, one added; 1 skipped as before); the managed and app baselines do not move.
+
 - **One rule, written once, where it was written twice.** From the efficiency sweep of 2026-12-07, its duplication
   group (items 5, 6, 8 and 9; item 7, the batch output folder, waits for #450, which brings `DialogFolders`).
   - **Accept and Apply to all copy a row's settings through one pair of lists.** `StreamRules.Accept` and

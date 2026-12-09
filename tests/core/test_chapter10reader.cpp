@@ -17,15 +17,18 @@
 
 using namespace tmdq_test;
 
-/// Reads what no production caller reads back. Declared a friend of Chapter10Reader.
-struct Chapter10ReaderTestAccess
-{
-    static int currentPcmChannel(const Chapter10Reader& r) { return r.m_current_pcm_channel; }
-};
-
 namespace {
 
-int currentPcm(const Chapter10Reader& r) { return Chapter10ReaderTestAccess::currentPcmChannel(r); }
+/// A channel list spelled "<id> - <name>" a channel, as v2.x listed them: the lists the tests below pin.
+Strings spelled(const std::vector<std::pair<int, std::string>>& channels)
+{
+    Strings out;
+    for (const auto& [id, name] : channels)
+    {
+        out.push_back(std::to_string(id) + " - " + name);
+    }
+    return out;
+}
 
 /// Loads a fixture and requires it to open.
 void loadFixture(Chapter10Reader& reader, const std::string& name)
@@ -143,32 +146,14 @@ TEST_CASE("Chapter10Reader: loading a valid file succeeds and lists time and PCM
 {
     Chapter10Reader reader;
     loadFixture(reader, "agc_nzl_rasa_testfile.ch10");
-    CHECK(!reader.getTimeChannelComboBoxList().empty());
-    CHECK(!reader.getPCMChannelComboBoxList().empty());
-}
-
-TEST_CASE("Chapter10Reader: combo-box lists contain the channel id and name")
-{
-    Chapter10Reader reader;
-    loadFixture(reader, "agc_nzl_rasa_testfile.ch10");
-    for (const Strings& entries : {reader.getTimeChannelComboBoxList(), reader.getPCMChannelComboBoxList()})
-    {
-        REQUIRE(!entries.empty());
-        for (const std::string& entry : entries)
-        {
-            INFO(entry);
-            const std::size_t sep = entry.find(" - ");
-            REQUIRE(sep != std::string::npos);
-            CHECK(sep > 0);
-            CHECK(entry.size() > sep + 3);   // a name after the separator
-        }
-    }
+    CHECK(!spelled(reader.getTimeChannelList()).empty());
+    CHECK(!spelled(reader.getPCMChannelList()).empty());
 }
 
 TEST_CASE("Chapter10Reader: each fixture lists its channels exactly")
 {
-    // The combo-box strings are "<id> - <name>"; the channel list carries the bare name, which labels the stream in the
-    // dialog and on the plot.
+    // Spelled "<id> - <name>" here, as v2.x listed them; the channel list carries the bare name, which labels the
+    // stream in the dialog and on the plot.
     struct Row
     {
         const char* file;
@@ -214,14 +199,13 @@ TEST_CASE("Chapter10Reader: each fixture lists its channels exactly")
         INFO(row.file);
         Chapter10Reader reader;
         loadFixture(reader, row.file);
-        CHECK(reader.getTimeChannelComboBoxList() == row.time_list);
-        CHECK(reader.getPCMChannelComboBoxList() == row.pcm_list);
+        CHECK(spelled(reader.getTimeChannelList()) == row.time_list);
+        CHECK(spelled(reader.getPCMChannelList()) == row.pcm_list);
         CHECK(pcmChannelsWithRates(reader) == row.pcm_channels);
 
         // Defaults after a load: the first time channel, and the first PCM channel.
         CHECK(reader.getCurrentTimeChannelID() == 1);
         CHECK(reader.getFirstPCMChannelID() == row.first_pcm);
-        CHECK(currentPcm(reader) == row.first_pcm);
     }
 }
 
@@ -235,59 +219,28 @@ TEST_CASE("Chapter10Reader: a channel TMATS does not describe has no data rate")
     CHECK(reader.getTmatsDataRateBps(-1) == 0.0);
 }
 
-TEST_CASE("Chapter10Reader: the current time and PCM channels are set after a load")
+TEST_CASE("Chapter10Reader: the current time channel and the first PCM channel are set after a load")
 {
     Chapter10Reader reader;
     loadFixture(reader, "agc_nzl_rasa_testfile.ch10");
     CHECK(reader.getCurrentTimeChannelID() != -1);
-    // No production caller reads the PCM selection back through a getter, so the test access struct reaches it.
-    CHECK(currentPcm(reader) != -1);
-    CHECK(reader.getFirstPCMChannelID() == currentPcm(reader));
+    CHECK(reader.getFirstPCMChannelID() != -1);
 }
 
 TEST_CASE("Chapter10Reader: clearSettings resets the channels")
 {
     Chapter10Reader reader;
     loadFixture(reader, "agc_nzl_rasa_testfile.ch10");
-    REQUIRE(!reader.getTimeChannelComboBoxList().empty());
-    REQUIRE(!reader.getPCMChannelComboBoxList().empty());
+    REQUIRE(!spelled(reader.getTimeChannelList()).empty());
+    REQUIRE(!spelled(reader.getPCMChannelList()).empty());
 
     reader.clearSettings();
-    CHECK(reader.getTimeChannelComboBoxList().empty());
-    CHECK(reader.getPCMChannelComboBoxList().empty());
+    CHECK(spelled(reader.getTimeChannelList()).empty());
+    CHECK(spelled(reader.getPCMChannelList()).empty());
     CHECK(reader.getPCMChannelList().empty());
     CHECK(reader.getTimeChannelList().empty());
     CHECK(reader.getCurrentTimeChannelID() == -1);
     CHECK(reader.getFirstPCMChannelID() == -1);
-    CHECK(currentPcm(reader) == -1);
-}
-
-TEST_CASE("Chapter10Reader: a combo-box index selects the channel at that position")
-{
-    // Four PCM channels (13..16) and one time channel (1). The combo box has a placeholder at index 0, so index N picks
-    // the (N-1)th channel; the placeholder and anything past the end mean "none selected".
-    Chapter10Reader reader;
-    loadFixture(reader, "prn_testfile, sample.ch10");
-
-    const int pcm_expected[][2] = {{0, -1}, {1, 13}, {2, 14}, {3, 15}, {4, 16}, {5, -1}, {-1, -1}, {100, -1}};
-    for (const auto& row : pcm_expected)
-    {
-        reader.pcmChannelChanged(row[0]);
-        INFO("pcm index " << row[0]);
-        CHECK(currentPcm(reader) == row[1]);
-    }
-
-    const int time_expected[][2] = {{0, -1}, {1, 1}, {2, -1}, {-1, -1}};
-    for (const auto& row : time_expected)
-    {
-        reader.timeChannelChanged(row[0]);
-        INFO("time index " << row[0]);
-        CHECK(reader.getCurrentTimeChannelID() == row[1]);
-    }
-
-    // Selecting does not change what is listed, and the first-PCM accessor is about the list, not the selection.
-    CHECK(reader.getPCMChannelComboBoxList().size() == 4);
-    CHECK(reader.getFirstPCMChannelID() == 13);
 }
 
 TEST_CASE("Chapter10Reader: loading a file that does not exist fails")
@@ -335,8 +288,8 @@ TEST_CASE("Chapter10Reader: a failed load reports its reason and leaves no chann
         const std::string expected = std::string(row.exact_message).empty() ? "Error opening file: " + path.string()
                                                                              : std::string(row.exact_message);
         CHECK(reader.lastError() == expected);
-        CHECK(reader.getTimeChannelComboBoxList().empty());
-        CHECK(reader.getPCMChannelComboBoxList().empty());
+        CHECK(spelled(reader.getTimeChannelList()).empty());
+        CHECK(spelled(reader.getPCMChannelList()).empty());
         CHECK(reader.getFirstPCMChannelID() == -1);
         CHECK(reader.getCurrentTimeChannelID() == -1);
     }
@@ -416,8 +369,8 @@ TEST_CASE("Chapter10Reader: TMATS text decides which channels are listed and wha
         const fs::path path = writePatchedStepCal(dir, row.edits);
         Chapter10Reader reader;
         REQUIRE_MESSAGE(reader.loadChannels(path), reader.lastError());
-        CHECK(reader.getPCMChannelComboBoxList() == row.pcm_list);
-        CHECK(reader.getTimeChannelComboBoxList() == row.time_list);
+        CHECK(spelled(reader.getPCMChannelList()) == row.pcm_list);
+        CHECK(spelled(reader.getTimeChannelList()) == row.time_list);
         CHECK(reader.getFirstPCMChannelID() == (row.pcm_list.empty() ? -1 : 26));
         CHECK(reader.getCurrentTimeChannelID() == (row.time_list.empty() ? -1 : 1));
     }
@@ -427,35 +380,31 @@ TEST_CASE("Chapter10Reader: a file that fails to open leaves the previous channe
 {
     Chapter10Reader reader;
     loadFixture(reader, "prn_testfile, sample.ch10");
-    const Strings before = reader.getPCMChannelComboBoxList();
+    const Strings before = spelled(reader.getPCMChannelList());
 
     TempDir dir;
     CHECK(!reader.loadChannels(dir.file("missing.ch10")));
     CHECK(!reader.lastError().empty());
-    CHECK(reader.getPCMChannelComboBoxList() == before);
+    CHECK(spelled(reader.getPCMChannelList()) == before);
 }
 
 TEST_CASE("Chapter10Reader: a second load replaces what the first left behind")
 {
     Chapter10Reader reader;
     loadFixture(reader, "prn_testfile, sample.ch10");
-    const Strings prn_pcm = reader.getPCMChannelComboBoxList();
+    const Strings prn_pcm = spelled(reader.getPCMChannelList());
     REQUIRE(prn_pcm.size() == 4);
 
-    // Move the selection off its default, then load the same file again: the lists are what one load gives (not
-    // doubled) and the selection is back at its default.
-    reader.pcmChannelChanged(3);
-    CHECK(currentPcm(reader) == 15);
+    // Load the same file again: the lists are what one load gives (not doubled).
     loadFixture(reader, "prn_testfile, sample.ch10");
-    CHECK(reader.getPCMChannelComboBoxList() == prn_pcm);
-    CHECK(reader.getTimeChannelComboBoxList() == Strings{"1 - IRIG-B"});
-    CHECK(currentPcm(reader) == 13);
+    CHECK(spelled(reader.getPCMChannelList()) == prn_pcm);
+    CHECK(spelled(reader.getTimeChannelList()) == Strings{"1 - IRIG-B"});
+    CHECK(reader.getFirstPCMChannelID() == 13);
 
     // A different file replaces the channels outright.
     loadFixture(reader, "step_cal, example.ch10");
-    CHECK(reader.getPCMChannelComboBoxList() == Strings{"26 - CH-16 AGC STEP CALS 800K"});
+    CHECK(spelled(reader.getPCMChannelList()) == Strings{"26 - CH-16 AGC STEP CALS 800K"});
     CHECK(reader.getFirstPCMChannelID() == 26);
-    CHECK(currentPcm(reader) == 26);
     CHECK(reader.getPCMChannelList().size() == 1);
 
     // After a failure, a load that works reports nothing.
@@ -468,7 +417,7 @@ TEST_CASE("Chapter10Reader: a second load replaces what the first left behind")
 
 TEST_CASE("Chapter10Reader: the time channel list names the time channels")
 {
-    // The list a C ABI hands a host: the same channels the combo box shows, as (id, bare name) pairs.
+    // The list a C ABI hands a host, as (id, bare name) pairs.
     Chapter10Reader reader;
     CHECK(reader.getTimeChannelList().empty());   // nothing loaded, nothing listed
 
@@ -479,17 +428,9 @@ TEST_CASE("Chapter10Reader: the time channel list names the time channels")
     CHECK(times[0].second == "IRIG-B");
     CHECK(times[0].first == reader.getCurrentTimeChannelID());
 
-    // The combo box is this list, spelled "<id> - <name>".
-    Strings spelled;
-    for (const auto& [id, name] : times)
-    {
-        spelled.push_back(std::to_string(id) + " - " + name);
-    }
-    CHECK(reader.getTimeChannelComboBoxList() == spelled);
-
     // And a different file replaces it, as it replaces the PCM list.
     loadFixture(reader, "step_cal, example.ch10");
-    CHECK(reader.getTimeChannelList().size() == reader.getTimeChannelComboBoxList().size());
+    CHECK(spelled(reader.getTimeChannelList()) == Strings{"1 - IRIG-B"});
 }
 
 TEST_CASE("Chapter10Reader: a TMATS data rate is read as a whole positive decimal number, or not at all")
@@ -523,7 +464,7 @@ TEST_CASE("Chapter10Reader: getFirstPCMChannelID returns a valid id")
     loadFixture(reader, "agc_nzl_rasa_testfile.ch10");
     const int first_pcm = reader.getFirstPCMChannelID();
     CHECK(first_pcm != -1);
-    CHECK(first_pcm == currentPcm(reader));
+    CHECK(first_pcm == reader.getPCMChannelList().front().first);
 }
 
 namespace {

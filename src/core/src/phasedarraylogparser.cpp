@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "constants.h"
@@ -62,9 +63,9 @@ bool digitsAt(std::string_view s, std::size_t at, std::size_t count, int& out)
 }
 
 /// 0, 1 or 2 for HPol, VPol or Comb (any case), -1 for anything else.
-int polarizationIndex(const std::string& text)
+int polarizationIndex(std::string_view text)
 {
-    const std::string lower = textparse::asciiLower(text);
+    const std::string lower = textparse::asciiLower(std::string(text));
     if (lower == "hpol") { return 0; }
     if (lower == "vpol") { return 1; }
     if (lower == "comb") { return 2; }
@@ -136,9 +137,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
     }
     std::vector<std::string_view> columns;
     splitKeepEmpty(header_line, ',', columns);
-    if (columns.size() <= kLeadingColumns || textparse::trimmed(std::string(columns[0])) != "Time" ||
-        textparse::trimmed(std::string(columns[1])) != "Name" ||
-        textparse::trimmed(std::string(columns[2])) != "Polarity")
+    if (columns.size() <= kLeadingColumns || textparse::trimmedView(columns[0]) != "Time" ||
+        textparse::trimmedView(columns[1]) != "Name" || textparse::trimmedView(columns[2]) != "Polarity")
     {
         return result;
     }
@@ -146,7 +146,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
     std::vector<std::string> stream_names(stream_count);
     for (std::size_t j = 0; j < stream_count; ++j)
     {
-        stream_names[j] = textparse::trimmed(std::string(columns[kLeadingColumns + j]));
+        stream_names[j] = textparse::trimmed(columns[kLeadingColumns + j]);
         if (stream_names[j].empty())
         {
             stream_names[j] = "Stream " + std::to_string(j + 1);
@@ -179,8 +179,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         long long day = 0;
         int day_of_year = 0;
         double seconds = 0.0;
-        const int polarization = polarizationIndex(textparse::trimmed(std::string(fields[2])));
-        if (polarization < 0 || !parseIsoUtc(textparse::trimmed(std::string(fields[0])), day, day_of_year, seconds))
+        const int polarization = polarizationIndex(textparse::trimmedView(fields[2]));
+        if (polarization < 0 || !parseIsoUtc(textparse::trimmedView(fields[0]), day, day_of_year, seconds))
         {
             ++result.skippedRows;
             continue;
@@ -196,7 +196,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         const double elapsed =
             static_cast<double>(day - first_day) * TimeConstants::kSecondsPerDay + (seconds - first_seconds);
 
-        const std::string unit = textparse::trimmed(std::string(fields[1]));
+        const std::string_view unit = textparse::trimmedView(fields[1]);
         std::size_t unit_index = 0;
         while (unit_index < unit_names.size() && unit_names[unit_index] != unit)
         {
@@ -204,7 +204,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         }
         if (unit_index == unit_names.size())
         {
-            unit_names.push_back(unit);
+            unit_names.emplace_back(unit);
             unit_series.emplace_back(stream_count * 3);
             for (std::size_t j = 0; j < stream_count; ++j)
             {
@@ -212,7 +212,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
                 {
                     CsvSeries& s = unit_series[unit_index][j * 3 + static_cast<std::size_t>(p)];
                     s.metricType = MetricType::SNR;
-                    s.streamLabel = unit;
+                    s.streamLabel = std::string(unit);
                     s.receiverIndex = static_cast<int>(j) + 1;
                     s.channelIndex = p;
                     s.streamOrder = static_cast<int>(unit_index) + 1;
@@ -222,7 +222,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         for (std::size_t j = 0; j < stream_count; ++j)
         {
             double value = 0.0;
-            if (!textparse::parseDouble(std::string(fields[kLeadingColumns + j]), value))
+            if (!textparse::parseDouble(fields[kLeadingColumns + j], value))
             {
                 continue;   // an empty cell is no sample of that series
             }
