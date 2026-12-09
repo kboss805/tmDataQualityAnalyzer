@@ -30,8 +30,7 @@ Chapter10Reader::Chapter10Reader() :
     m_file_handle(0),
     m_header(),
     m_tmats_info(),
-    m_current_time_channel(-1),
-    m_current_pcm_channel(-1)
+    m_current_time_channel(-1)
 {
     m_buffer.resize(PCMConstants::kDefaultBufferSize);
 }
@@ -66,7 +65,6 @@ void Chapter10Reader::clearSettings()
     m_time_channels.clear();
     m_pcm_channels.clear();
     m_current_time_channel = -1; // no channel selected
-    m_current_pcm_channel = -1;
 }
 
 bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
@@ -119,53 +117,29 @@ bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
     return true;
 }
 
-std::vector<std::string> Chapter10Reader::buildChannelComboBoxList(const std::vector<int>& channel_ids) const
+std::vector<std::pair<int, std::string>> Chapter10Reader::channelList(const std::vector<int>& channel_ids) const
 {
-    std::vector<std::string> list;
+    std::vector<std::pair<int, std::string>> list;
     list.reserve(channel_ids.size());
     for (int id : channel_ids)
     {
-        list.push_back(std::to_string(id) + " - " + m_channel_data.at(id).channelName());
+        list.emplace_back(id, m_channel_data.at(id).channelName());
     }
     return list;
-}
-
-std::vector<std::string> Chapter10Reader::getTimeChannelComboBoxList() const
-{
-    return buildChannelComboBoxList(m_time_channels);
-}
-
-std::vector<std::string> Chapter10Reader::getPCMChannelComboBoxList() const
-{
-    return buildChannelComboBoxList(m_pcm_channels);
 }
 
 std::vector<std::pair<int, std::string>> Chapter10Reader::getPCMChannelList() const
 {
-    std::vector<std::pair<int, std::string>> list;
-    list.reserve(m_pcm_channels.size());
-    for (int id : m_pcm_channels)
-    {
-        // Bare channel name (no "<id> - " prefix): this drives the per-stream
-        // label shown in the Configure Streams dialog and the Frame Sync Lock
-        // plot series, where the TMATS channel number is just noise. The Receiver
-        // SNR plot series re-adds the channel number itself (see
-        // SeriesColumnSchema::snrSeriesName) since multiple SNR streams in one file
-        // need it to stay distinguishable.
-        list.emplace_back(id, m_channel_data.at(id).channelName());
-    }
-    return list;
+    // Bare channel names (no "<id> - " prefix): they label the stream in the Configure Streams dialog and the Frame
+    // Sync Lock plot series, where the TMATS channel number is just noise. The Receiver SNR plot series re-adds the
+    // channel number itself (see SeriesColumnSchema::snrSeriesName) since multiple SNR streams in one file need it to
+    // stay distinguishable.
+    return channelList(m_pcm_channels);
 }
 
 std::vector<std::pair<int, std::string>> Chapter10Reader::getTimeChannelList() const
 {
-    std::vector<std::pair<int, std::string>> list;
-    list.reserve(m_time_channels.size());
-    for (int id : m_time_channels)
-    {
-        list.emplace_back(id, m_channel_data.at(id).channelName());
-    }
-    return list;
+    return channelList(m_time_channels);
 }
 
 void Chapter10Reader::applyTmatsNames()
@@ -241,39 +215,7 @@ void Chapter10Reader::categorizeChannels()
         if (channel.channelType() == PCMConstants::kChannelTypePcm)
         {
             m_pcm_channels.push_back(channel.channelID());
-            if (m_current_pcm_channel == -1)
-            {
-                m_current_pcm_channel = channel.channelID();
-            }
         }
-    }
-}
-
-void Chapter10Reader::timeChannelChanged(int combobox_index)
-{
-    // subtract 1 from the index to account for "Select a Time Stream"
-    int list_index = combobox_index - 1;
-    if (list_index < 0 || list_index >= static_cast<int>(m_time_channels.size()))
-    {
-        m_current_time_channel = -1;
-    }
-    else
-    {
-        m_current_time_channel = m_time_channels[list_index];
-    }
-}
-
-void Chapter10Reader::pcmChannelChanged(int combobox_index)
-{
-    // subtract 1 from the index to account for "Select a PCM Stream"
-    int list_index = combobox_index - 1;
-    if (list_index < 0 || list_index >= static_cast<int>(m_pcm_channels.size()))
-    {
-        m_current_pcm_channel = -1;
-    }
-    else
-    {
-        m_current_pcm_channel = m_pcm_channels[list_index];
     }
 }
 

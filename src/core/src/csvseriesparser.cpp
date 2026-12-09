@@ -6,7 +6,9 @@
 
 #include "csvseriesparser.h"
 
+#include <algorithm>
 #include <map>
+#include <string_view>
 
 #include "constants.h"
 #include "linesource.h"
@@ -43,7 +45,7 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
     }
     // Reject anything that isn't this app's export format (e.g. the legacy "Day,Time,..." layout), so
     // an unrecognized file fails cleanly rather than being mis-parsed into garbage series.
-    if (textparse::trimmed(std::string(columns[0])) != SeriesColumnSchema::kTimeHeader)
+    if (textparse::trimmedView(columns[0]) != SeriesColumnSchema::kTimeHeader)
     {
         return result;
     }
@@ -101,6 +103,8 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
     bool have_first = false;
     double first_time = 0.0;
     int first_day = 0;
+    bool has_any_data = false;
+    double x_max = 0.0;
     std::string line;
     std::vector<std::string_view> fields;
     while (source.next(line))
@@ -144,36 +148,21 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
         for (int i = 0; i < param_count; ++i)
         {
             double value = 0.0;
-            if (textparse::parseDouble(std::string(fields[static_cast<std::size_t>(i) + 1]), value))
+            if (textparse::parseDouble(fields[static_cast<std::size_t>(i) + 1], value))
             {   // an empty cell (sparse series) parses as not-ok and is skipped
                 CsvSeries& s = series[static_cast<std::size_t>(i)];
                 s.xValues.push_back(elapsed);
                 s.yValues.push_back(value);
                 s.yMin = runningMin(s.yMin, value);
                 s.yMax = runningMax(s.yMax, value);
+                // The largest time, not the last: a file's rows need not be in time order, and the span is what the
+                // plot shows.
+                x_max = std::max(x_max, elapsed);
+                has_any_data = true;
             }
         }
     }
 
-    // Verify we got data, and take xMax from it while it is hot.
-    bool has_any_data = false;
-    double x_max = 0.0;
-    for (const CsvSeries& s : series)
-    {
-        if (!s.xValues.empty())
-        {
-            has_any_data = true;
-            // The largest time, not the last: a file's rows need not be in time order, and the span is what the plot
-            // shows.
-            for (const double x : s.xValues)
-            {
-                if (x > x_max)
-                {
-                    x_max = x;
-                }
-            }
-        }
-    }
     if (!has_any_data)
     {
         return result;
@@ -187,22 +176,30 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
 
 bool CsvSeriesParser::parseCombinedTimestamp(std::string_view stamp, int& out_day, double& out_seconds)
 {
-    // Format: "DDD:HH:MM:SS.mmm"
-    std::vector<std::string_view> parts;
-    splitKeepEmpty(stamp, ':', parts);
-    if (parts.size() != 4)
+    // Format: "DDD:HH:MM:SS.mmm", split at its first three colons in place (this runs once a row). A fourth colon is
+    // left in the seconds, which then do not read as a number.
+    std::string_view parts[4];
+    std::size_t from = 0;
+    for (int k = 0; k < 3; ++k)
     {
-        return false;
+        const std::size_t colon = stamp.find(':', from);
+        if (colon == std::string_view::npos)
+        {
+            return false;
+        }
+        parts[k] = stamp.substr(from, colon - from);
+        from = colon + 1;
     }
+    parts[3] = stamp.substr(from);
 
     int    day = 0;
     int    hours = 0;
     int    minutes = 0;
     double seconds = 0.0;   // "SS.mmm"
-    if (!textparse::parseInteger(std::string(parts[0]), day) ||
-        !textparse::parseInteger(std::string(parts[1]), hours) ||
-        !textparse::parseInteger(std::string(parts[2]), minutes) ||
-        !textparse::parseDouble(std::string(parts[3]), seconds))
+    if (!textparse::parseInteger(parts[0], day) ||
+        !textparse::parseInteger(parts[1], hours) ||
+        !textparse::parseInteger(parts[2], minutes) ||
+        !textparse::parseDouble(parts[3], seconds))
     {
         return false;
     }

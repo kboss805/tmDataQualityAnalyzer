@@ -684,7 +684,7 @@ what it produced, with progress, log and cancel), `CalibrationRun` and `StepFile
 `ImportedStreams`) and `ChartGeometry` with `SeriesIndex` (a series' envelope index, revision 3; `CsvFile.ParsePhasedArrayLog`, revision 4). The public types are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
-call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
+call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list, or an array pinned for the library to read in place, `Pin`, which the CSV export's samples are; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
 never unwinds a native thread), and `Handles`: a `SafeHandle` for each kind of native handle (run, calibration run, stream
 result, series set, series index, time base), so one kind cannot be passed for another, a handle is released exactly once,
 when it is disposed and the last hold on it has gone, and a call on a released one throws
@@ -718,7 +718,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 3. **PacketQueue** (`packetqueue.h`) - the bounded, thread-safe hand-off from the reader to one worker.
 4. **FrameProcessor** (`frameprocessor`) - the per-stream worker: drains its queue, runs the bit-serial frame-sync
    scanner (acquire and lock, off-phase rejection, bit-span lock %), and accumulates lock %, missed frames and (Receiver
-   SNR) calibrated channel values into a `ProcessedStreamData`; derandomizes and inverts as told, and applies the linear
+   SNR) calibrated channel values into a `ProcessedStreamData`; derandomizes (a byte at a time) and inverts as told,
+   stores a frame's words only when a parameter reads them, and applies the linear
    slope and offset or a non-linear `CalibrationProfile` per channel. It reads its word map through a `const FrameSetup*`
    and never changes it: the window's running sums of raw counts are the scan's own (`ScanState::channel_sums`).
    A packet is scanned in runs of bits that cannot close a window (`firstBitPastWindow` finds each run's end once per window);
@@ -764,7 +765,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     the application's CSV, matched inverses, with the `DDD:HH:MM:SS.mmm` stamp (the writer puts each column on the
     clock rounded to its own sample rate, `samplePeriodMs`, so a time is where a sample sits after its first export and
     a second export of a file read back is byte for byte the same; `clocktime::formatMilliseconds` writes the stamp in
-    integers); **SeriesColumnSchema**
+    integers). The writer merges the columns as it reads them, one cursor a column, when every column's slots run in
+    order, and sorts every sample only for a column whose times step back; **SeriesColumnSchema**
     (`seriescolumnschema`) is the single source of the column headers both use. **PhasedArrayLogParser**
     (`phasedarraylogparser`, US10.0) reads a third party's phased array antenna SNR log (ISO 8601 UTC time, a unit name, HPol / VPol /
     Comb, one column a stream) into the same `CsvParseResult`, each stream three series H, V and C; both parsers read a
@@ -1218,7 +1220,8 @@ step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_
   items through a small queue under a watchdog.
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per
   bit with every value worked by hand: the windows on both clocks, lost lock and missed frames, gap
-  extrapolation, the word map and calibration, the descrambler against an independent randomizer, inversion, and the
+  extrapolation, the word map and calibration, the descrambler against an independent randomizer and against the
+  bit-at-a-time rule for every length, inversion, and the
   exact text of everything it reports. The two "scan's output ... is what it was" cases hold the scan's output on synthetic streams to
   pinned hashes; for a change that is MEANT to move it, set `TMDQ_PRINT_SCAN_PINS` and run them (`-tc="FrameProcessor: the scan*"`): they
   print the new lists in place of checking.

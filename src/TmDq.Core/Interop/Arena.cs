@@ -16,6 +16,7 @@ internal sealed unsafe class Arena : IDisposable
         new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private readonly List<IntPtr> _blocks = new();
+    private readonly List<GCHandle> _pins = new();
 
     /// <summary>A zeroed block of <paramref name="bytes"/> bytes.</summary>
     public void* Alloc(nuint bytes)
@@ -52,6 +53,24 @@ internal sealed unsafe class Arena : IDisposable
             copy[i] = values[i];
         }
         return copy;
+    }
+
+    /// <summary>
+    /// <paramref name="values"/> for the library to read in place, or null for none. An array is pinned for as long as
+    /// the arena lives and handed over as it is, with no copy (a CSV export's samples: 16 bytes a sample, written for
+    /// nothing); anything else is copied, as <see cref="Copy{T}"/> does. So the library reads the caller's own array
+    /// while the call runs: only for an array nothing writes meanwhile (the plot's samples, as
+    /// <c>PlotViewModel.ExportCsvAsync</c> says).
+    /// </summary>
+    public T* Pin<T>(IReadOnlyList<T> values) where T : unmanaged
+    {
+        if (values is not T[] array || array.Length == 0)
+        {
+            return Copy(values);
+        }
+        GCHandle handle = GCHandle.Alloc(array, GCHandleType.Pinned);
+        _pins.Add(handle);
+        return (T*)handle.AddrOfPinnedObject();
     }
 
     /// <summary>An array of <paramref name="count"/> zeroed pointers to <typeparamref name="T"/>, for the arrays of
@@ -121,5 +140,10 @@ internal sealed unsafe class Arena : IDisposable
             NativeMemory.Free((void*)block);
         }
         _blocks.Clear();
+        foreach (GCHandle pin in _pins)
+        {
+            pin.Free();
+        }
+        _pins.Clear();
     }
 }

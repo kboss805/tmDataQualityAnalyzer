@@ -150,7 +150,21 @@ void FrameProcessor::derandomizeBitstream(uint8_t* data, uint64_t total_bits, ui
     const int kTap1 = 13;
     const int kTap2 = 14;
 
-    for (uint64_t i = 0; i < total_bits; i++)
+    // Whole bytes at once. With the register above the byte in one word, the bit that is 14 (15) places above an input
+    // bit is what tap 1 (tap 2) holds when that bit's turn comes: an earlier input bit, from the register or from this
+    // byte. So the byte's eight output bits are one XOR of the word with itself shifted, and the register afterwards is
+    // the word's low fifteen bits. Same bits out as the loop below, which is left the bits of a last part byte.
+    const uint64_t whole_bytes = total_bits >> 3;
+    uint32_t reg = lfsr;
+    for (uint64_t b = 0; b < whole_bytes; b++)
+    {
+        const uint32_t word = (reg << 8) | data[b];
+        data[b] = static_cast<uint8_t>(word ^ (word >> (kTap1 + 1)) ^ (word >> (kTap2 + 1)));
+        reg = word & kLfsrMask;
+    }
+    lfsr = static_cast<uint16_t>(reg);
+
+    for (uint64_t i = whole_bytes << 3; i < total_bits; i++)
     {
         uint32_t byte_idx = static_cast<uint32_t>(i >> 3);
         uint8_t bit_idx = static_cast<uint8_t>(7 - (i & 7));
@@ -538,6 +552,9 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
 
     // Skipping through a frame is done for sync registers the byte-wise match count handles (see countSyncMatches).
     const bool can_skip = (sync_mask >> 57) == 0 && word_len >= 1 && word_len <= 64;
+    // A frame's words are read only for the parameters taken from them (Receiver SNR). With none (Frame Sync Lock) the
+    // words are counted as ever, since the count drives the frame's state, and not stored.
+    const bool keep_words = !enabled_params.empty();
     constexpr uint64_t kSmallestSkip = 16;
 
     uint64_t pos = from;
@@ -566,7 +583,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
                     const uint64_t words_left = words_in_frame - minor_frame_word_count;
                     const uint64_t bits_seen  = data_word_bit_count + n;
                     const uint64_t completed  = std::min<uint64_t>(words_left, bits_seen / word_len);
-                    for (uint64_t t = 0; t < completed; t++)
+                    for (uint64_t t = 0; keep_words && t < completed; t++)
                     {
                         frame_words[minor_frame_word_count - 1 + t] =
                             bitsBefore(data, pos + (word_len - data_word_bit_count) + t * word_len);
@@ -675,7 +692,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
                 data_word_bit_count++;
                 if (data_word_bit_count >= word_len)
                 {
-                    if (minor_frame_word_count - 1 < words_in_frame)
+                    if (keep_words && minor_frame_word_count - 1 < words_in_frame)
                     {
                         frame_words[minor_frame_word_count - 1] = test_word;
                     }

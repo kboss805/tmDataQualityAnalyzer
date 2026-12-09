@@ -96,8 +96,8 @@
     {
       "id": "R12",
       "file": "src/TmDq.Core/Formats/CsvFile.cs",
-      "old": "YValues = arena.Copy(c.Y),",
-      "new": "YValues = arena.Copy(c.X),",
+      "old": "YValues = arena.Pin(c.Y),",
+      "new": "YValues = arena.Pin(c.X),",
       "expect": "caught",
       "note": "y column written from x"
     },
