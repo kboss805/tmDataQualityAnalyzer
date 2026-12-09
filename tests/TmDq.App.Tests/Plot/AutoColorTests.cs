@@ -184,6 +184,27 @@ public sealed class AutoColorTests
     }
 
     [Fact]
+    public void AChannelRunTwiceUnderTwoLabelsIsTwoUnits()
+    {
+        // One run can process a channel twice under two labels: two streams (PlotSeries.Stream), so two hues, each
+        // stream's lock and missed frames taking one.
+        double[] x = { 0, 1 }, y = { 90, 91 };
+        var plot = new PlotViewModel();
+        plot.SetSeries(new[]
+        {
+            PlotFixtures.Lock(0, "first", 5, 0, x, y), PlotFixtures.Missed(1, "first", 5, 0, x, y),
+            PlotFixtures.Lock(2, "second", 5, 1, x, y), PlotFixtures.Missed(3, "second", 5, 1, x, y),
+        });
+
+        plot.AutoColorVisible();
+        Assert.Equal(new[]
+                     {
+                         PlotColors.AutoHue(0), PlotColors.AutoHue(0), PlotColors.AutoHue(1), PlotColors.AutoHue(1)
+                     },
+                     plot.Series.OrderBy(s => s.Id).Select(s => s.Color));
+    }
+
+    [Fact]
     public void WithNothingDrawnAutoColorChangesNothingAndTellsNoOne()
     {
         PlotViewModel plot = Plot();

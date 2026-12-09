@@ -145,8 +145,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (times.Length == 0) return;
         _timeBase ??= new TimeBase();
 
+        // The stream's series are made with its PCM channel id as their stream order (the core's buildStreamSeries).
         StreamKey key = result.Key;
-        _series.RemoveAll(s => new StreamKey(s.SourceId, s.StreamLabel, s.StreamOrder).IsSameStream(key));
+        var replaced = new PlotStream(new StreamId(key.SourceId, key.Channel), key.Label);
+        _series.RemoveAll(s => s.Stream == replaced);
 
         bool hadSeries = _series.Count > 0;
         // An import set the clock and left the absolute base unset: placed by it, a recording would land at its epoch
@@ -719,12 +721,12 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         LockAxisView old = _lockAxisView;
         _lockAxisView = view;
         _leftMaxOverride = null;
-        // By recording and stream: two recordings' CH 1 are two streams, each shown or hidden on its own.
-        var selected = new Dictionary<(int Source, int Stream), bool>();
+        // By stream: two recordings' CH 1 are two streams, each shown or hidden on its own.
+        var selected = new Dictionary<PlotStream, bool>();
         foreach (PlotSeries s in _series)
-            if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[s.StreamId] = s.Visible;
+            if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[s.Stream] = s.Visible;
         foreach (PlotSeries s in _series)
-            if (s.IsLeftAxis) s.Visible = ShownInView(s.Metric, view) && selected.GetValueOrDefault(s.StreamId, true);
+            if (s.IsLeftAxis) s.Visible = ShownInView(s.Metric, view) && selected.GetValueOrDefault(s.Stream, true);
         SeriesChanged?.Invoke(this, EventArgs.Empty);
         RangesChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(LockAxisView));
@@ -995,9 +997,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// takes <paramref name="name"/> (trimmed) as <see cref="PlotSeries.ReceiverName"/>, both kinds alike: the series
     /// keep their own names (a receiver's are what the CSV columns read back by), and the name given is what the
     /// legend, the readout and the Readout menu read (<see cref="LegendLabel"/>: "Pod A L", an antenna's "Pod A H"),
-    /// so it is the plot's and the dialog's only. The group's own name takes it away: a receiver's "RCVR n", an
-    /// antenna stream's name in its log (as does any name for an antenna series whose name has not the log's shape,
-    /// which has no stream to name). Nothing for an empty name.
+    /// so it is the plot's and the dialog's only. The group's own name (<see cref="GroupOwnName"/>) takes it away: a
+    /// receiver's "RCVR n" (or "RCVR1"), an antenna stream's name in its log (as does any name for an antenna series
+    /// whose name has not the log's shape, which has no stream to name). Nothing for an empty name.
     /// </summary>
     public void RenameReceiver(int sourceId, int streamOrder, int receiverIndex, string name)
     {
@@ -1006,18 +1008,28 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         foreach (PlotSeries s in _series)
         {
             if (s.Metric != MetricType.Snr || s.ReceiverId != (sourceId, streamOrder, receiverIndex)) continue;
-            bool own = s.IsPhasedArray
-                ? SplitAntennaName(s) is not { } parts || given == parts.Stream
-                : given == ReceiverLabel(receiverIndex) || given == ReceiverTag(receiverIndex);
+            bool own = given == GroupOwnName(s) ||
+                       (s.IsPhasedArray ? SplitAntennaName(s) is null : given == ReceiverTag(receiverIndex));
             s.ReceiverName = own ? null : given;
         }
     }
 
-    /// <summary>The name of a phased array antenna's stream (US10.0) as Customize View shows it: the name it was given
-    /// (<see cref="RenameReceiver"/>), else its log's own, "Stream 3" of "Stream 3 H" (of "SCU1 Stream 3 H" in a log of
-    /// several units). The series' whole name when it has not that shape.</summary>
-    public static string AntennaStreamName(PlotSeries s) =>
-        s.ReceiverName ?? (SplitAntennaName(s) is { } parts ? parts.Stream : s.Name);
+    /// <summary>The name in a Receiver SNR group's box in Customize View: the name it was given
+    /// (<see cref="RenameReceiver"/>), else its own (<see cref="GroupOwnName"/>).</summary>
+    public static string GroupName(PlotSeries s) => s.ReceiverName ?? GroupOwnName(s);
+
+    /// <summary>
+    /// A Receiver SNR group's own name, the one place it is worked out: what Customize View shows beside the group's
+    /// box, what its name box holds until the group is given another, and what a name typed there clears it back to
+    /// (<see cref="RenameReceiver"/>). A receiver's is "RCVR n" (<see cref="ReceiverLabel"/>). A phased array antenna
+    /// stream's (US10.0) is the name its log's header gives it, "Pod 3" of "Pod 3 H" (of "SCU1 Pod 3 H" in a log of
+    /// several units), which is "Stream n" only where the header leaves the column unnamed; the series' whole name
+    /// when it has not that shape.
+    /// </summary>
+    public static string GroupOwnName(PlotSeries s) =>
+        !s.IsPhasedArray ? ReceiverLabel(s.ReceiverIndex)
+        : SplitAntennaName(s) is { } parts ? parts.Stream
+        : s.Name;
 
     // An antenna series' name as the core's log reader makes it: the unit's name and a space when the log holds
     // several units (PlotSeries.AntennaLead, which the import sets), the stream's name, then a space and the
@@ -1057,13 +1069,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// </summary>
     public void AutoColorVisible()
     {
-        var units = new Dictionary<(bool Lock, int Source, int Stream, string Label, int Receiver), List<PlotSeries>>();
+        var units = new Dictionary<(bool Lock, PlotStream Stream, int Receiver), List<PlotSeries>>();
         var order = new List<List<PlotSeries>>();
         foreach (PlotSeries s in _series)
         {
+            // A Frame Sync Lock stream by its stream; a receiver by its recording's channel and its index.
             var key = s.IsLeftAxis
-                ? (true, s.SourceId, s.StreamOrder, s.StreamLabel, 0)
-                : (false, s.SourceId, s.StreamOrder, string.Empty, s.ReceiverIndex);
+                ? (true, s.Stream, 0)
+                : (false, new PlotStream(s.StreamId, string.Empty), s.ReceiverIndex);
             if (!units.TryGetValue(key, out List<PlotSeries>? unit))
             {
                 unit = new List<PlotSeries>();
@@ -1141,7 +1154,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     private static bool IsSibling(PlotSeries of, PlotSeries candidate) =>
-        candidate.IsLeftAxis && candidate.StreamLabel == of.StreamLabel && candidate.StreamId == of.StreamId;
+        candidate.IsLeftAxis && candidate.Stream == of.Stream;
 
     public void Dispose() => _timeBase?.Dispose();
 }

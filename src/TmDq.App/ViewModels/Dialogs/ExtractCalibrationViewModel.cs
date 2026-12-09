@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using TmDq.App.Models.Processing;
+using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
 using TmDq.App.Services;
 using TmDq.Core;
@@ -63,18 +64,15 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
 
     /// <param name="initialStepPath">The step file the stream last used; it is loaded if it exists, else the shipped
     /// default.</param>
-    /// <param name="stepFolder">Where the step file's Browse starts once one was chosen this session.</param>
-    /// <param name="calFolder">Where the calibration recording's Browse starts once one was chosen this
-    /// session.</param>
+    /// <param name="folders">Where the two Browse buttons start, and where what they chose is remembered; null keeps
+    /// them for this dialog alone.</param>
     public ExtractCalibrationViewModel(CalibrationBase calibrationBase, string? appRoot, string? initialStepPath,
-                                       ICalibrationFilePicker? files = null, string? stepFolder = null,
-                                       string? calFolder = null)
+                                       ICalibrationFilePicker? files = null, DialogFolders? folders = null)
     {
         _base = calibrationBase;
         _appRoot = appRoot;
         _files = files;
-        StepFolder = stepFolder;
-        CalFolder = calFolder;
+        Folders = folders ?? new DialogFolders();
         BrowseStepCommand = new AsyncRelayCommand(BrowseStepAsync, () => _files is not null);
         BrowseCalCommand = new AsyncRelayCommand(BrowseCalAsync, () => _files is not null);
         OkCommand = new RelayCommand(Ok, () => CanAccept);
@@ -269,10 +267,10 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
 
     public bool CanAccept => _stepOk && _calOk && !HasClipProblem;
 
-    /// <summary>The folders the two Browse buttons last used, for the next dialog.</summary>
-    public string? StepFolder { get; private set; }
-
-    public string? CalFolder { get; private set; }
+    /// <summary>Where the two Browse buttons start: the step file's where a step file was last read, else in the
+    /// shipped step files; the recording's where a calibration recording was last read, else where the step file
+    /// was.</summary>
+    public DialogFolders Folders { get; }
 
     /// <summary>The last extraction started (a change of clip starts one without waiting for it); null before
     /// any.</summary>
@@ -288,8 +286,8 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     /// chosen).</summary>
     public Task LoadStepFileAsync(string path)
     {
-        StepFolder = Path.GetDirectoryName(path);
         LoadStepFile(path, automatic: false);
+        if (_stepOk) Folders.RememberFolderOf(FileDialog.StepFile, path);
         return Extraction ?? Task.CompletedTask;
     }
 
@@ -302,7 +300,6 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
             SetCal(CalibrationStatusKind.Fail, "Set a frame sync pattern before loading the calibration file.");
             return;
         }
-        CalFolder = Path.GetDirectoryName(path);
         _calPath = path;
         OnPropertyChanged(nameof(CalPath));
         OnPropertyChanged(nameof(CalName));
@@ -330,6 +327,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
             return;
         }
         if (version != _loadVersion) return;   // another recording was chosen while this one's channels were read
+        Folders.RememberFolderOf(FileDialog.CalibrationRecording, path);   // read: Browse starts in its folder now
         SetChannels(channels);
         await ExtractAsync();
     }
@@ -607,7 +605,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     private async Task BrowseStepAsync()
     {
         string? path = await _files!.OpenStepFileAsync(
-            StreamFiles.LoadFolder(_appRoot, StreamFiles.StepCalFolder, StepFolder));
+            StreamFiles.LoadFolder(_appRoot, StreamFiles.StepCalFolder, Folders.FolderFor(FileDialog.StepFile)));
         if (path is not null) await LoadStepFileAsync(path);
     }
 
@@ -618,7 +616,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
             SetCal(CalibrationStatusKind.Fail, "Set a frame sync pattern before loading the calibration file.");
             return;
         }
-        string? path = await _files!.OpenCalibrationRecordingAsync(CalFolder ?? StepFolder);
+        string? path = await _files!.OpenCalibrationRecordingAsync(Folders.FolderFor(FileDialog.CalibrationRecording));
         if (path is not null) await LoadCalibrationAsync(path);
     }
 
