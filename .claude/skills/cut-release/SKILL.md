@@ -139,6 +139,11 @@ holds the app's CSV exports to v2.14.2's values on each column's sample grid (si
 powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1
 ```
 
+**While the recordings lost on 2026-12-09 are missing** (`tests\data\test files\prn_testfile, full.ch10` and
+others), run the soak with `-SkipMissing` and the throughput guard with `-SkipMissing`: the soak names the runs it left
+out, and the benchmark is reported SKIPPED, so the release's speed is not guarded. Say so in the release's changelog
+section, and drop the switches once the recordings are back.
+
 It builds the native tests in **Release** (the benchmark is only meaningful against an optimized
 build), runs the whole native suite, then runs the one benchmark case **pinned to the performance
 cores** and prints a ratio block. It fails unless doctest reports that exactly that case ran and

@@ -12,6 +12,25 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The soak and the throughput guard can run without the recordings lost on 2026-12-09.** Cleaning up this
+  release's worktrees deleted 19 of the 25 files in the development machine's `tests\data`: a worktree whose whole
+  `tests\data` was a junction to the main checkout's had its "hard links" removed, and through the junction those
+  were the main checkout's own files. The 6 committed ones came back from git and 5 were copied from another project's
+  copy; the rest (the full PRN, PRN AGC and Safran recordings, `PRN_TEST_FILE0002`, `nrz-l_cal_testfile` and some
+  others) were found nowhere and may be on a machine at work. Until they are back:
+  - `eng\run_soak.ps1 -SkipMissing` lists a run whose recordings (its own, a batch's, a stream's calibration recording)
+    are not under `tests\data` as MISSING, leaves it out, and warns how many it left out; without the switch a missing
+    recording still fails, as before.
+  - `eng\run_throughput_bench.ps1 -SkipMissing` still builds and runs the native suite, then reports the benchmark
+    SKIPPED when `prn_testfile, full.ch10` is absent, and passes: the pipeline's speed is then not guarded. Without the
+    switch it fails, as before.
+  - `cut-release` runs both with the switch while the recordings are missing and says so in the release's section.
+  **Checked:** the soak with `-SkipMissing`: 24 of 34 runs made, all byte for byte the manifest's `qt` blocks
+  (the 5 copied recordings among them, so they are the same files), 10 left out and named; a missing run without the
+  switch still fails (`-Only prn-full-1s`). The benchmark with `-SkipMissing`: the native suite 578 passed (1 skipped)
+  and the benchmark SKIPPED, exit 0; without it, exit 1. PSScriptAnalyzer clean. Scripts only: no baseline moves, and
+  no mutant list covers these two scripts.
+
 - **The code-cleanup sweep after v3.7.2, and the documents it found stale.** The whole tree and everything since v3.7.0
   (#447's reflow aside) were read for dead code, duplication, convention drift and stale text, before 3.8's work is chosen.
   No dead code: every header is included, every constant and ABI export used, and the few members only tests reach are named

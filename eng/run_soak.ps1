@@ -11,7 +11,11 @@
     manifest's "qt" block (v2.14.2's values on the sample grid), how long it took and the process's peak working set.
 
     Each run writes its CSV, a 1600 x 900 image of its plot (light theme) and result.json to <Out>\<run>\, for
-    comparing the plots by eye. A run whose recording is missing fails; it does not skip.
+    comparing the plots by eye. A run whose recording is missing fails; it does not skip, unless -SkipMissing is
+    given: then a run whose recordings (its recording, a batch's recordings, a stream's calibration recording) are
+    not all under tests\data is listed as MISSING and left out, and the script says how many it left out. That is for
+    a machine that has lost some of the uncommitted recordings: the runs it can make still guard what they read, and
+    the ones it cannot are named rather than passed.
 
     The tmdq_core.dll the tests load is out\<Configuration>\tmdq_core.dll (TMDQ_CORE_DLL overrides); build it
     with eng\build_core_dll.ps1 first. Works under Windows PowerShell 5.1 and PowerShell 7.
@@ -19,13 +23,15 @@
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-Configuration Debug|Release] [-NoBuild]
                                                                       [-Only <run>[,<run>...]] [-Out <folder>]
+                                                                      [-SkipMissing]
 #>
 param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     [switch]$NoBuild,
     [string[]]$Only,
-    [string]$Out = (Join-Path ([System.IO.Path]::GetTempPath()) 'tmdq-soak')
+    [string]$Out = (Join-Path ([System.IO.Path]::GetTempPath()) 'tmdq-soak'),
+    [switch]$SkipMissing
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,7 +46,8 @@ if (-not $NoBuild) {
 }
 if (-not (Test-Path $exe)) { throw "the test executable was not produced: $exe" }
 
-$names = @((Get-Content $manifest -Raw | ConvertFrom-Json).runs | ForEach-Object { $_.name })
+$runs = @((Get-Content $manifest -Raw | ConvertFrom-Json).runs)
+$names = @($runs | ForEach-Object { $_.name })
 if ($Only) {
     $wanted = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
     $unknown = @($wanted | Where-Object { $names -notcontains $_ })
@@ -48,11 +55,34 @@ if ($Only) {
     $names = @($names | Where-Object { $wanted -contains $_ })
 }
 
+# Every recording a run reads, wherever the manifest names it: "recording" (a run's, or a stream's calibration
+# recording) and "recordings" (a batch's), at any depth.
+function Get-RunRecording($node) {
+    if ($node -is [System.Array]) { foreach ($item in $node) { Get-RunRecording $item }; return }
+    if ($node -isnot [System.Management.Automation.PSCustomObject]) { return }
+    foreach ($p in $node.PSObject.Properties) {
+        if ($p.Name -eq 'recording' -or $p.Name -eq 'recordings') { $p.Value | ForEach-Object { "$_" } }
+        else { Get-RunRecording $p.Value }
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $env:TMDQ_SOAK_OUT = $Out
 $failed = @()
+$skipped = @()
 $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
 foreach ($name in $names) {
+    if ($SkipMissing) {
+        $run = $runs | Where-Object { $_.name -eq $name } | Select-Object -First 1
+        $missing = @(Get-RunRecording $run | Sort-Object -Unique |
+            Where-Object { -not (Test-Path -LiteralPath (Join-Path (Join-Path $root 'tests\data') $_)) })
+        if ($missing.Count -gt 0) {
+            Write-Host ('{0,-32} {1}' -f $name, 'MISSING') -ForegroundColor Yellow
+            $missing | ForEach-Object { Write-Host "    not on this machine: tests\data\$_" }
+            $skipped += $name
+            continue
+        }
+    }
     $env:TMDQ_SOAK_ONLY = $name
     # The run writes result.json before it compares: one left by an earlier run must not stand in for this one.
     $result = Join-Path (Join-Path $Out $name) 'result.json'
@@ -80,8 +110,13 @@ foreach ($name in $names) {
 Remove-Item Env:TMDQ_SOAK_ONLY, Env:TMDQ_SOAK_OUT -ErrorAction SilentlyContinue
 
 Write-Host "Output: $Out"
+if ($skipped.Count -gt 0) {
+    Write-Warning ("$($skipped.Count) of $($names.Count) run(s) left out, their recordings missing (-SkipMissing); " +
+                   "they guarded nothing: $($skipped -join ', ')")
+}
+$ranCount = $names.Count - $skipped.Count
 if ($failed.Count -gt 0) {
-    throw "$($failed.Count) of $($names.Count) run(s) did not export the manifest's qt block " +
+    throw "$($failed.Count) of $ranCount run(s) did not export the manifest's qt block " +
           "(v2.14.2's values on the sample grid): $($failed -join ', ')"
 }
-Write-Host "All $($names.Count) run(s) exported the manifest's qt block (v2.14.2's values on the sample grid)."
+Write-Host "All $ranCount run(s) made exported the manifest's qt block (v2.14.2's values on the sample grid)."

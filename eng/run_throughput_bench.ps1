@@ -64,6 +64,12 @@
 #   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1
 #   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1 -SkipBuild
 #   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1 -AllCores
+#   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1 -SkipMissing
+#
+# -SkipMissing is for a machine without the full recording (it was lost on the development machine on
+# 2026-12-09): the native suite still builds and runs, and the benchmark is reported SKIPPED, loudly, and the
+# script passes. The pipeline's speed is then NOT guarded; say so in the release. Without the switch a missing
+# recording fails, as above.
 # =============================================================================
 
 param(
@@ -80,7 +86,10 @@ param(
 
     # Do not pin to the performance cores. For comparing against an unpinned run;
     # the absolute timings may then land in either mode (see the header).
-    [switch]$AllCores
+    [switch]$AllCores,
+
+    # Pass, with the benchmark skipped, when the full recording is not on this machine (see the usage above).
+    [switch]$SkipMissing
 )
 
 $ErrorActionPreference = 'Stop'
@@ -108,6 +117,7 @@ Write-Host "=== Decommutation throughput guard ($Config) ===" -ForegroundColor C
 # after a build and a multi-minute run.
 $FixtureDir = Join-Path $ProjectDir 'tests\data\test files'
 $Fixture    = Join-Path $FixtureDir 'prn_testfile, full.ch10'
+$NoFixture = $SkipMissing -and -not (Test-Path -LiteralPath $Fixture)
 if (-not (Test-Path -LiteralPath $Fixture)) {
     $Fixture = Join-Path $FixtureDir 'prn_testfile, sample.ch10'
 }
@@ -119,7 +129,10 @@ if (-not (Test-Path -LiteralPath $Fixture)) {
 }
 $FixtureMB = [math]::Round((Get-Item -LiteralPath $Fixture).Length / 1MB, 1)
 Write-Host ("  fixture   {0} ({1} MB)" -f (Split-Path -Leaf $Fixture), $FixtureMB)
-if ($FixtureMB -lt 600) {
+if ($NoFixture) {
+    Write-Host "  fixture   'prn_testfile, full.ch10' is not here: the benchmark will be SKIPPED (-SkipMissing)" `
+        -ForegroundColor Yellow
+} elseif ($FixtureMB -lt 600) {
     Write-Host ''
     Write-Host "FAILED - that is the committed sample, not the full recording." -ForegroundColor Red
     Write-Host "It holds PCM data for channels 13 and 15 only; 14 and 16 are in its TMATS" -ForegroundColor Red
@@ -145,6 +158,15 @@ if ($SkipBuild) {
 if (-not (Test-Path -LiteralPath $TestExe)) {
     Write-Host "FAILED - test executable not found: $TestExe" -ForegroundColor Red
     exit 1
+}
+
+if ($NoFixture) {
+    Write-Host ''
+    Write-Host "SKIPPED - the throughput benchmark: 'prn_testfile, full.ch10' is not in $FixtureDir." `
+        -ForegroundColor Yellow
+    Write-Host 'The rest of the native suite ran (above); the pipeline speed is NOT guarded by this run.' `
+        -ForegroundColor Yellow
+    exit 0
 }
 
 # --- pin to the performance cores (see the header) ----------------------------
