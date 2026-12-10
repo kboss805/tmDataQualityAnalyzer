@@ -492,8 +492,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
         // The output folder where it was last used, else where these recordings are (not remembered yet: that waits
         // for the confirmation).
-        string output = _shell.Folders.LastUsed(FileDialog.BatchOutput) ??
-                        Path.GetDirectoryName(Path.GetFullPath(picked[0]))!;
+        string output = _shell.Folders.FolderFor(FileDialog.BatchOutput, DialogFolders.FolderOf(picked[0]))!;
         var confirm = new BatchApplyViewModel(checks, output, _templateFiles);
         await _templateDialogs!.ConfirmBatchAsync(confirm);
         if (!confirm.Accepted || confirm.Matched.Count == 0) return;

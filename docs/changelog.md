@@ -12,6 +12,18 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The batch's output folder is proposed by the one folder rule.** `DialogFolders` already said the batch's output
+  folder follows its recordings, but nothing in the app asked it: Process Multiple Files worked the folder out by hand
+  (`LastUsed(BatchOutput)`, else the folder of the first recording picked), because the recordings just picked are not
+  remembered until the batch is confirmed. `DialogFolders.FolderFor` now takes that not-yet-remembered folder
+  (`followedNow`), after the dialog's own and before what the dialog it follows was last used in, and the batch asks it;
+  `LastUsed`, which only that copy called, is gone, and `DialogFolders.FolderOf` is the one "a file's folder, in full".
+  Nothing a user sees changes. From the 2026-12-07 efficiency sweep (its item 7).
+  **Checked:** the app suite, 966 passed, unchanged (the new precedence checks are in
+  `PreferencesTests.ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`). The mutation check of
+  `file-dialog-folders.json`: all 51 caught. FD13 and FD26 re-anchored; FD43 to FD47 added (the batch passing no folder, the argument
+  ignored, put before the dialog's own or after the followed dialog's, a relative path's folder not in full).
+
 - **The soak and the throughput guard can run without the recordings lost on 2026-12-09.** Cleaning up this
   release's worktrees deleted 19 of the 25 files in the development machine's `tests\data`: a worktree whose whole
   `tests\data` was a junction to the main checkout's had its "hard links" removed, and through the junction those

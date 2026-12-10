@@ -110,8 +110,8 @@
     {
       "id": "FD13",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "string output = _shell.Folders.LastUsed(FileDialog.BatchOutput) ??",
-      "new": "string output = _shell.Folders.LastUsed(FileDialog.BatchRecordings) ??",
+      "old": "_shell.Folders.FolderFor(FileDialog.BatchOutput, DialogFolders.FolderOf(picked[0]))!;",
+      "new": "_shell.Folders.FolderFor(FileDialog.BatchRecordings, DialogFolders.FolderOf(picked[0]))!;",
       "expect": "caught",
       "note": "the batch's output box proposes the recordings' folder last used, not the output folder last used"
     },
@@ -214,8 +214,8 @@
     {
       "id": "FD26",
       "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
-      "old": "folders[dialog] ?? KeptBefore(dialog) ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? SharedBefore(dialog);",
-      "new": "folders[dialog] ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? KeptBefore(dialog) ??\n               SharedBefore(dialog);",
+      "old": "folders[dialog] ?? KeptBefore(dialog) ?? followedNow ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? SharedBefore(dialog);",
+      "new": "folders[dialog] ?? followedNow ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? KeptBefore(dialog) ??\n               SharedBefore(dialog);",
       "expect": "caught",
       "note": "the calibration recording's own folder from before loses to the step file's"
     },
@@ -396,6 +396,46 @@
       ],
       "expect": "caught",
       "note": "an exported CSV no longer opened from Recent Files or a drop"
+    },
+    {
+      "id": "FD43",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "_shell.Folders.FolderFor(FileDialog.BatchOutput, DialogFolders.FolderOf(picked[0]))!;",
+      "new": "_shell.Folders.FolderFor(FileDialog.BatchOutput)!;",
+      "expect": "caught",
+      "note": "the batch's output box, not used yet, is not proposed where the recordings just picked are"
+    },
+    {
+      "id": "FD44",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "return folders[dialog] ?? KeptBefore(dialog) ?? followedNow ??",
+      "new": "return folders[dialog] ?? KeptBefore(dialog) ??",
+      "expect": "caught",
+      "note": "the folder the followed dialog was just chosen in is ignored"
+    },
+    {
+      "id": "FD45",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "return folders[dialog] ?? KeptBefore(dialog) ?? followedNow ??",
+      "new": "return followedNow ?? folders[dialog] ?? KeptBefore(dialog) ??",
+      "expect": "caught",
+      "note": "the followed dialog's folder just chosen comes before the dialog's own"
+    },
+    {
+      "id": "FD46",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "return folders[dialog] ?? KeptBefore(dialog) ?? followedNow ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? SharedBefore(dialog);",
+      "new": "return folders[dialog] ?? KeptBefore(dialog) ??\n               Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? followedNow ?? SharedBefore(dialog);",
+      "expect": "caught",
+      "note": "the followed dialog's last folder comes before the one just chosen"
+    },
+    {
+      "id": "FD47",
+      "file": "src/TmDq.App/Models/Settings/DialogFolders.cs",
+      "old": "public static string FolderOf(string path) => Path.GetDirectoryName(Path.GetFullPath(path))!;",
+      "new": "public static string FolderOf(string path) => Path.GetDirectoryName(path)!;",
+      "expect": "caught",
+      "note": "a relative path's folder is not given in full"
     }
   ]
 }

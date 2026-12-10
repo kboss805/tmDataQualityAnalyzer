@@ -667,7 +667,8 @@ profile, so a batch processes with the linear calibration.
   application moves. `DialogFolders` holds the rule, over the store: where a dialog was last used; else, not used yet,
   where the dialog it follows was (`DialogFolders.Follows`: Export after Open, then Import CSV; Save Template and the batch's
   template after each other; the batch's recordings after its template, its output after its recordings; the calibration
-  recording after the step file); else `LastFolder`, the one folder the main window's dialogs shared before, and for the
+  recording after the step file), or, when the dialog it follows was chosen in the same step and is not remembered yet,
+  there (`FolderFor`'s `followedNow`: the batch proposes its output folder where the recordings just picked are); else `LastFolder`, the one folder the main window's dialogs shared before, and for the
   calibration recording, before anything it follows, `LastCalibrationFolder`, the one it kept on its own: neither is written
   any more. A folder is told only once what was chosen in its dialog was used (a file read or written, a batch confirmed).
   The main window reaches it through `ShellPreferences.Folders`; Configure Streams gets one from `DialogConfigurator` and
