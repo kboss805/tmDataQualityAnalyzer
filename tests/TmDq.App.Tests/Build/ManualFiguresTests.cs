@@ -636,7 +636,9 @@ public sealed class ManualFiguresTests : IDisposable
         // Processing under way, caught in a real run: the progress dialog over the window, the log filling in beside
         // it.
         MainWindow? main = null;
-        bool caught = false;
+        // Awaited, not read: drawing the capture runs the dispatcher, which can finish the run (its last report and its
+        // end are already queued once the read is quick) and so resume this test inside the capture, before it ends.
+        var caught = new TaskCompletionSource();
         var dialog = new CapturingDialog(p =>
         {
             // the first report past 70 % says 70, 71 or 73, by how long the read took: the bar is drawn at 70
@@ -650,10 +652,11 @@ public sealed class ManualFiguresTests : IDisposable
                          (box, new SKPointI((window.Width - box.Width) / 2 + 200, (window.Height - box.Height) / 2))
                      });
             progress.Close();
-            caught = true;
+            caught.SetResult();
         });
         MainWindowViewModel vm = await PrnProcessed(progress: dialog, before: v => main = MainWindowOf(v));
-        Assert.True(caught, "the run never reported 70 %");
+        Assert.True(await Task.WhenAny(caught.Task, Task.Delay(TimeSpan.FromSeconds(30))) == caught.Task,
+                    "the run never reported 70 %");
 
         // Set Time Window, opened on the window shown.
         Window time = Shown(new TimeWindowPromptWindow(vm.Plot.FormatTime(vm.Plot.XViewMin),
