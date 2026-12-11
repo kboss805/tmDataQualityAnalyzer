@@ -218,7 +218,7 @@ public sealed class PreferencesTests : IDisposable
         // kept, Configure Streams' others the platform's choice (theirs lasted one dialog).
         string shared = @"C:\shared";
         Assert.Equal(new[] { shared, shared, shared, shared, shared, shared, shared, null, null, null, @"C:\cal" },
-                     Enum.GetValues<FileDialog>().Select(folders.FolderFor));
+                     Enum.GetValues<FileDialog>().Select(d => folders.FolderFor(d)));
 
         // Save Template and the batch's template each start where the other was, until used themselves.
         folders.Remember(FileDialog.SaveTemplate, @"C:\saved");
@@ -242,6 +242,20 @@ public sealed class PreferencesTests : IDisposable
         Assert.Equal(@"C:\recordings", folders.FolderFor(FileDialog.CalibrationRecording));
         Assert.Equal(new[] { FileDialog.StepFile }, DialogFolders.Follows(FileDialog.CalibrationRecording));
         Assert.Empty(DialogFolders.Follows(FileDialog.FrameSyncFile));
+
+        // Where the dialog it follows was chosen in this same step, not remembered yet: before what that dialog was
+        // last used in and the folder shared before, after the dialog's own.
+        folders.Remember(FileDialog.BatchRecordings, @"C:\last recordings");
+        Assert.Equal(@"C:\picked", folders.FolderFor(FileDialog.BatchOutput, followedNow: @"C:\picked"));
+        Assert.Equal(@"C:\last recordings", folders.FolderFor(FileDialog.BatchOutput));
+        Assert.Equal(@"C:\picked", new DialogFolders(store).FolderFor(FileDialog.Export, followedNow: @"C:\picked"));
+        folders.Remember(FileDialog.BatchOutput, @"C:\out");
+        Assert.Equal(@"C:\out", folders.FolderFor(FileDialog.BatchOutput, followedNow: @"C:\picked"));
+        var keptCal = new DialogFolders(new PreferencesStore(new Preferences { LastCalibrationFolder = @"C:\cal" }));
+        Assert.Equal(@"C:\cal", keptCal.FolderFor(FileDialog.CalibrationRecording, followedNow: @"C:\picked"));
+        Assert.Equal(@"C:\recordings", DialogFolders.FolderOf(@"C:\recordings\cal.ch10"));
+        Assert.Equal(Path.Combine(Environment.CurrentDirectory, "recordings"),
+                     DialogFolders.FolderOf(Path.Combine("recordings", "cal.ch10")));
 
         // Neither folder from before is written again.
         Assert.Equal((@"C:\shared", @"C:\cal"), (store.Current.LastFolder, store.Current.LastCalibrationFolder));

@@ -25,17 +25,16 @@ public sealed class DialogFolders
     /// tests').</summary>
     public DialogFolders() : this(new PreferencesStore(new Preferences())) { }
 
-    /// <summary>The folder <paramref name="dialog"/> starts in, or null for the platform's choice.</summary>
-    public string? FolderFor(FileDialog dialog)
+    /// <summary>The folder <paramref name="dialog"/> starts in, or null for the platform's choice.
+    /// <paramref name="followedNow"/> is where the dialog it follows was chosen in this same step, not remembered yet
+    /// (the batch's output folder, proposed where the recordings just picked are): it comes before what that dialog
+    /// was last used in.</summary>
+    public string? FolderFor(FileDialog dialog, string? followedNow = null)
     {
         FileDialogFolders folders = _store.Current.Folders;
-        return folders[dialog] ?? KeptBefore(dialog) ??
+        return folders[dialog] ?? KeptBefore(dialog) ?? followedNow ??
                Follows(dialog).Select(d => folders[d]).FirstOrDefault(f => f is not null) ?? SharedBefore(dialog);
     }
-
-    /// <summary>The folder <paramref name="dialog"/> was last used in, or null when it has not been: its own, with
-    /// nothing it follows.</summary>
-    public string? LastUsed(FileDialog dialog) => _store.Current.Folders[dialog];
 
     /// <summary>The dialogs whose folder <paramref name="dialog"/> starts in until it has been used, the first used
     /// first: Export where Open was, else Import CSV; Save Template and the batch's template where the other was; the
@@ -58,8 +57,10 @@ public sealed class DialogFolders
 
     /// <summary>The folder of <paramref name="path"/> (a file) is where <paramref name="dialog"/> starts from now
     /// on.</summary>
-    public void RememberFolderOf(FileDialog dialog, string path) =>
-        Remember(dialog, Path.GetDirectoryName(Path.GetFullPath(path))!);
+    public void RememberFolderOf(FileDialog dialog, string path) => Remember(dialog, FolderOf(path));
+
+    /// <summary>The folder <paramref name="path"/> (a file) is in, in full.</summary>
+    public static string FolderOf(string path) => Path.GetDirectoryName(Path.GetFullPath(path))!;
 
     // The dialog's own folder from before it was one of Folders: Extract Calibration kept its recording's on its own.
     private string? KeptBefore(FileDialog dialog) =>
