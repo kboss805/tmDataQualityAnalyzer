@@ -12,7 +12,6 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
-<<<<<<< HEAD
 - **The installer offers the application for `.c10` files as well as `.ch10`.** The application has opened `.c10`
   recordings everywhere it opens `.ch10` since the 2026-12-07 efficiency sweep, but the MSI listed it only under
   `.ch10\OpenWithProgids`, so Explorer's Open with did not offer it for a `.c10` recording. The `FileAssoc` feature
@@ -35,7 +34,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   The mutation check: D6 added to `app-dialog-scaffolding.json` (Export accepting unconditionally) and caught; that
   list and `hand-written-properties.json`, the lists guarding the code changed: 32 caught and C1 survived, as its
   list expects. The other lists `mutants_affected.ps1` names are reached only by the test file, which gained a test.
-=======
+
 - **Before 3.8: the manual's deep dive, and the figure render made reliable.** cut-release's Step 0.
   - All 30 figures, rendered fresh, are pixel for pixel the committed ones (two differ by the known checkbox
     noise only), so none was stale.
@@ -53,7 +52,6 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   **Checked:** the scene 12 runs of 12 (it failed 2 of 5 before), each figure pixel for pixel the committed one; a
   full `eng\build_manual.ps1`; the app suite, 966 passed, unchanged. No mutant list covers `ManualFiguresTests`:
   the fix is in a test, and the figure itself is the check.
->>>>>>> 4c98e844fa99e65d70427158768562baf1d7f3aa
 
 - **The batch's output folder is proposed by the one folder rule.** `DialogFolders` already said the batch's output
   folder follows its recordings, but nothing in the app asked it: Process Multiple Files worked the folder out by hand
