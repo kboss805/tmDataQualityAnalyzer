@@ -167,7 +167,7 @@ void FrameProcessor::derandomizeBitstream(uint8_t* data, uint64_t total_bits, ui
     for (uint64_t i = whole_bytes << 3; i < total_bits; i++)
     {
         uint32_t byte_idx = static_cast<uint32_t>(i >> 3);
-        uint8_t bit_idx = static_cast<uint8_t>(7 - (i & 7));
+        uint8_t bit_idx = static_cast<uint8_t>(kLastBitOfByte - (i & kLastBitOfByte));
 
         int in_bit  = (data[byte_idx] >> bit_idx) & 1;
         int lfsr_out_bit = ((lfsr >> kTap1) & 1) ^ ((lfsr >> kTap2) & 1);

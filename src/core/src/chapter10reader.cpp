@@ -29,8 +29,7 @@ Chapter10Reader::Chapter10Reader() :
     m_status(I106_OK),
     m_file_handle(0),
     m_header(),
-    m_tmats_info(),
-    m_current_time_channel(-1)
+    m_tmats_info()
 {
     m_buffer.resize(PCMConstants::kDefaultBufferSize);
 }
@@ -64,7 +63,6 @@ void Chapter10Reader::clearSettings()
     m_channel_data.clear();
     m_time_channels.clear();
     m_pcm_channels.clear();
-    m_current_time_channel = -1; // no channel selected
 }
 
 bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
@@ -90,8 +88,8 @@ bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
         return false;
     }
 
-    // The new file replaces the old contents - channels, the lists that name them, and the
-    // selection. (The lists used to keep pointers into the channels, which dangled and then
+    // The new file replaces the old contents - the channels and the lists that name them.
+    // (The lists used to keep pointers into the channels, which dangled and then
     // doubled up when a reader was loaded a second time.)
     clearSettings();
 
@@ -207,10 +205,6 @@ void Chapter10Reader::categorizeChannels()
         if (channel.channelType() == PCMConstants::kChannelTypeTime)
         {
             m_time_channels.push_back(channel.channelID());
-            if (m_current_time_channel == -1)
-            {
-                m_current_time_channel = channel.channelID();
-            }
         }
         if (channel.channelType() == PCMConstants::kChannelTypePcm)
         {
@@ -240,9 +234,13 @@ double Chapter10Reader::getTmatsDataRateBps(int channel_id) const
     return rate;
 }
 
-int Chapter10Reader::getCurrentTimeChannelID() const
+int Chapter10Reader::getFirstTimeChannelID() const
 {
-    return m_current_time_channel;
+    if (m_time_channels.empty())
+    {
+        return -1;
+    }
+    return m_time_channels.front();
 }
 
 int Chapter10Reader::getFirstPCMChannelID() const

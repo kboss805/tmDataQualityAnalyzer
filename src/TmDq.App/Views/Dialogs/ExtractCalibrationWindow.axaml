@@ -38,7 +38,7 @@
                  VerticalAlignment="Center" />
       <Button x:Name="BrowseCal" AutomationProperties.Name="Browse for the calibration recording" Grid.Row="3"
               Grid.Column="2" Content="Browse..." Command="{Binding BrowseCalCommand}"
-              ToolTip.Tip="Browse for the calibration Chapter 10 recording file. The last folder you used will be remembered." />
+              ToolTip.Tip="Browse for the calibration Chapter 10 recording file." />
       <TextBlock x:Name="CalStatus" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding CalStatus}"
                  cv:StatusPaint.Level="{Binding CalKind, Converter={x:Static cv:StatusPaint.Calibration}}"
                  TextWrapping="Wrap" MaxWidth="420" />

@@ -23,8 +23,8 @@
     {
       "id": "E3",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "ReportError(error);\n            return;",
-      "new": "ReportError(error);",
+      "old": "ReportError(CoreNotLoaded + e.Message);\n            return;",
+      "new": "ReportError(CoreNotLoaded + e.Message);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "compile",
       "note": "after a missing core, the batch goes on: the compiler holds it (the checks are unassigned), as a test would"

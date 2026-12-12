@@ -24,7 +24,7 @@ namespace TmDq.App.Tests;
 public sealed class ConfigureStreamsTests
 {
 
-    private static string Prn11 => Path.Combine(Repo.Root, "settings", "framesync_patterns", "framesync_PRN11.toml");
+    private static string Prn11 => Repo.Prn11Toml;
 
     public ConfigureStreamsTests() => NativeCore.EnsureLoaded();
 

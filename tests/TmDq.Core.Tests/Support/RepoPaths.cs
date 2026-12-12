@@ -32,6 +32,10 @@ internal static class RepoPaths
     /// <summary>The committed phased-array antenna log (a US10.0 CSV).</summary>
     public static string AntennaLog => Recording("av_snr_log.csv");
 
+    /// <summary>The shipped settings files the tests read most, named once.</summary>
+    public static string Prn11Toml => File(Path.Combine("settings", "framesync_patterns", "framesync_PRN11.toml"));
+    public static string RasaToml => File(Path.Combine("settings", "receiver_params", "RASA.toml"));
+
     private static string FindRoot()
     {
         for (DirectoryInfo? d = new(AppContext.BaseDirectory); d is not null; d = d.Parent)

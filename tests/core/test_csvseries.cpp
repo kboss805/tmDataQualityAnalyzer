@@ -1216,15 +1216,14 @@ TEST_CASE("csvseries: the numbers a cell or a stamp field may hold read as v2.14
     };
     // Plus a few thousand strings over the alphabet where the cases above live.
     const std::string alphabet = "0123456789+-.eE  infaINFNAx(),_\t";
-    std::uint32_t state = 20261022u;
-    auto next = [&state]() { state = state * 1664525u + 1013904223u; return state >> 8; };
+    Rng rng(20261022u);
     for (int i = 0; i < 20000; ++i)
     {
         std::string t;
-        const int len = int(next() % 9);
+        const int len = int(rng.next() % 9);
         for (int k = 0; k < len; ++k)
         {
-            t += alphabet[next() % std::uint32_t(alphabet.size())];
+            t += alphabet[rng.next() % std::uint32_t(alphabet.size())];
         }
         texts.push_back(t);
     }

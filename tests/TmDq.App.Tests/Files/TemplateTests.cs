@@ -36,7 +36,7 @@ public sealed class TemplateTests : IDisposable
 
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
-    private static string Fixture(string name) => Path.Combine(Repo.Root, "tests", "TmDq.App.Tests", "Templates", name);
+    private static string Fixture(string name) => Repo.Template(name);
 
 
     private static ProcessingTemplate Load(string path)

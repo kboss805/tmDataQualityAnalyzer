@@ -136,6 +136,15 @@
       ],
       "expect": "caught",
       "note": "Extract Calibration sends the pattern as typed, not as the main run sends it"
+    },
+    {
+      "id": "SR10",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "Math.Max(0, IndexOfChannel(file.TimeChannels, file.DefaultTimeChannel));",
+      "new": "Math.Max(0, IndexOfChannel(file.TimeChannels, -1));",
+      "args": ["-class", "TmDq.App.Tests.ConfigureStreamsTests", "-class", "TmDq.App.Tests.ProcessingTests", "-class", "TmDq.App.Tests.StreamRulesTests"],
+      "expect": "survived",
+      "note": "equivalent, and kept as a record: the core's default time channel is the first time channel (Chapter10Reader::getFirstTimeChannelID), so a real recording puts it at index 0 either way; the rule's work is the 0 for a recording with no time channel"
     }
   ]
 }

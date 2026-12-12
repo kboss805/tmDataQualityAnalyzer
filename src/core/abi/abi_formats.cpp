@@ -265,13 +265,8 @@ namespace {
 template <typename Parse>
 int32_t parseIntoCsv(const char* function, const char* path_utf8, tmdq_csv** out, Parse parse, const char* fileKind)
 {
-    tmdq::clearError();
-    if (!out)
-    {
-        tmdq::setError("null output");
+    if (!tmdq::beginHandleOut(out))
         return TMDQ_ERR_BADARG;
-    }
-    *out = nullptr;
     if (!path_utf8)
     {
         tmdq::setError("null path");

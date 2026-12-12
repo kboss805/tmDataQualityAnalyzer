@@ -106,7 +106,7 @@ inline StepCal loadStepCal()
     f.path = recording("step_cal, example.ch10");
     Chapter10Reader reader;
     REQUIRE(reader.loadChannels(textfile::pathFromUtf8(f.path)));
-    f.timeId = reader.getCurrentTimeChannelID();
+    f.timeId = reader.getFirstTimeChannelID();
     f.pcmId  = reader.getFirstPCMChannelID();
     f.ok     = f.timeId >= 0 && f.pcmId >= 0;
     REQUIRE(f.ok);

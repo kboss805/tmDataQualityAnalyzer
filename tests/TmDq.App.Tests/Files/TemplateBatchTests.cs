@@ -47,7 +47,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
 
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
-    private static string Fixture(string name) => Path.Combine(Repo.Root, "tests", "TmDq.App.Tests", "Templates", name);
+    private static string Fixture(string name) => Repo.Template(name);
 
 
 
@@ -406,7 +406,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         // Without frame-sync data, one image per file, named for it.
         Assert.Equal(new[] { Path.Combine(output, "step_cal, example.png"), Path.Combine(output, "a day later.png") },
                      images.Asked.Select(a => a.Path));
-        // Each recording kept as the template ran it, for Save as Template: its time channel's place and byte order.
+        // Each recording kept as the template ran it, for Save Template: its time channel's place and byte order.
         Assert.Equal(new[] { (0, 1, true), (1, 1, true) },
                      vm.Sources.Select(s => (s.SourceId, s.TimeChannelIndex, s.SwapBytes)));
     }
@@ -762,7 +762,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Null(dialogs.Shown);
     }
 
-    // ---- Save as Template -------------------------------------------------------------------------------------------
+    // ---- Save Template ----------------------------------------------------------------------------------------------
 
     [Fact]
     public async Task SaveAsTemplateCapturesTheRecordingJustProcessed()

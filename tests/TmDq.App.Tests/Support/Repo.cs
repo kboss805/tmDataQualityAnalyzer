@@ -22,6 +22,11 @@ internal static class Repo
     public static string Prn => RepoPaths.Prn;
     public static string StepCal => RepoPaths.StepCal;
     public static string AntennaLog => RepoPaths.AntennaLog;
+    public static string Prn11Toml => RepoPaths.Prn11Toml;
+    public static string RasaToml => RepoPaths.RasaToml;
+
+    /// <summary>A template file under tests/TmDq.App.Tests/Templates (a missing one fails, never skips).</summary>
+    public static string Template(string name) => File(Path.Combine("tests", "TmDq.App.Tests", "Templates", name));
 
     /// <summary>The application's output folder for the configuration these tests were built in:
     /// tests\TmDq.App.Tests\bin\Release\net10.0 becomes src\TmDq.App\bin\Release\net10.0.</summary>
