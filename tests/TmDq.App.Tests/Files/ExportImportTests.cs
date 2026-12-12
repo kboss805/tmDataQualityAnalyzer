@@ -788,6 +788,18 @@ public sealed class ExportImportTests
         Assert.Equal((2, true), (closed, vm.Accepted));
     }
 
+    [Fact]
+    public void ExportRunWhileUnavailableNeitherAcceptsNorCloses()
+    {
+        // The button is disabled, but a key or a test can still run the command: it checks its guard again.
+        var vm = new ExportViewModel("", "a.csv", "a_log.txt");
+        int closed = 0;
+        vm.CloseRequested += (_, _) => closed++;
+        Assert.False(vm.ExportCommand.CanExecute(null));
+        vm.ExportCommand.Execute(null);
+        Assert.Equal((0, false), (closed, vm.Accepted));
+    }
+
     // ---- the main window: Import CSV and Export ---------------------------------------------------------------------
 
     private sealed class FakeImages : IPlotImageExporter

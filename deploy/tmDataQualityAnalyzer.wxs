@@ -13,16 +13,16 @@
 
   SILENT INSTALL (what an administrator types), all under msiexec /i <msi> /qn:
     (nothing)                    elevated: per-machine; not elevated: per-user. The application, the settings, the
-                                 application offered for .ch10 and the full manual
+                                 application offered for .ch10 and .c10 and the full manual
     ALLUSERS=1                   per-machine (needs elevation)
     MSIINSTALLPERUSER=1          per-user, even from an elevated prompt
     ADDLOCAL=ALL                 ... and the desktop shortcut
     DESKTOPSHORTCUT=1            the desktop shortcut too (a feature Level condition, below)
-    ASSOCIATE_CH10=0             do not offer the application for .ch10 files
+    ASSOCIATE_CH10=0             do not offer the application for .ch10 or .c10 files
     FULLMANUAL=0                 no full illustrated manual
     APPLICATIONFOLDER="D:\Apps\tm"   another folder
-  The optional pieces are the features DesktopShortcut, FileAssoc (the application offered for .ch10 files: it is
-  LISTED, never made the default; see the component) and Manual (the full manual); they were the Inno Setup
+  The optional pieces are the features DesktopShortcut, FileAssoc (the application offered for .ch10 and .c10 files:
+  it is LISTED, never made the default; see the component) and Manual (the full manual); they were the Inno Setup
   installer's tasks, which this package replaced.
 
   The variables come from the command line (build_msi.ps1): AppVersion, RepoRoot, StagingApp, StagingManual, LicenseRtf.
@@ -142,8 +142,9 @@
            value a package wrote on uninstall (and on the upgrade that removes the older product) without looking at
            whose it is by then. So an association another application took after this one was installed was deleted by
            the uninstall (found by the Sandbox test, step 8b). Instead this registers the ProgID (a key of our own) and
-           lists it in .ch10\OpenWithProgids, a value named for our ProgID: removing it can only ever remove ours.
-           Windows then offers the application for .ch10 (Open with, and a one-time choice on a machine with no
+           lists it in .ch10\OpenWithProgids and .c10\OpenWithProgids (the application opens both), a value
+           named for our ProgID: removing it can only ever remove ours.
+           Windows then offers the application for both (Open with, and a one-time choice on a machine with no
            association); it takes nothing another application holds. An administrator who wants it the default sets it
            with a default-associations file (DISM /Import-DefaultAppAssociations). -->
       <Component Id="FileAssociationComponent">
@@ -154,6 +155,8 @@
         <RegistryValue Root="HKMU" Key="Software\Classes\tmDataQualityAnalyzer.ch10\shell\open\command"
                        Type="string" Value="&quot;[#AppExe]&quot; &quot;%1&quot;" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.ch10\OpenWithProgids" Name="tmDataQualityAnalyzer.ch10"
+                       Type="string" Value="" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.c10\OpenWithProgids" Name="tmDataQualityAnalyzer.ch10"
                        Type="string" Value="" />
         <RegistryValue Root="HKMU" Key="Software\tmDataQualityAnalyzer" Name="FileAssociation"
                        Type="integer" Value="1" KeyPath="yes" />
@@ -173,7 +176,7 @@
       <ComponentGroupRef Id="SettingsFiles" />
       <ComponentGroupRef Id="StartMenuItems" />
 
-      <Feature Id="FileAssoc" Title="Offer this application for .ch10 files"
+      <Feature Id="FileAssoc" Title="Offer this application for .ch10 and .c10 files"
                Description="List this application for Chapter 10 recordings (Open with). Windows asks once which application to use; an association another application holds is not taken."
                Level="1" AllowAbsent="yes">
         <Level Value="0" Condition="ASSOCIATE_CH10 = &quot;0&quot;" />

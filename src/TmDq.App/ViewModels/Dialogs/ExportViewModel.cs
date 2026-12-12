@@ -42,7 +42,7 @@ public sealed class ExportViewModel : DialogViewModel
                                                   () => _files is not null && ExportData);
         BrowseLogCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Log),
                                                  () => _files is not null && ExportLog);
-        ExportCommand = new RelayCommand(Accept, () => CanExport);
+        ExportCommand = new RelayCommand(() => AcceptIf(CanExport), () => CanExport);
     }
 
     /// <summary>

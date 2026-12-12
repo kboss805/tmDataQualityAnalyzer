@@ -1023,8 +1023,8 @@ that worktrees also need.
   and mutants D13-D16). The optional pieces are features
   (`FileAssoc`, `Manual`, `DesktopShortcut`, the last off by default), and an administrator's switches are public
   properties: `ASSOCIATE_CH10=0`, `FULLMANUAL=0`, `DESKTOPSHORTCUT=1`, `APPLICATIONFOLDER=...`. **`FileAssoc` offers the
-  application for `.ch10` and never takes the association:** it registers the ProgID and lists it under
-  `.ch10\OpenWithProgids`, and does not write `.ch10`'s default value (a ProgId with an Extension would, and Windows
+  application for `.ch10` and `.c10` and never takes the association:** it registers the ProgID and lists it under
+  `.ch10\OpenWithProgids` and `.c10\OpenWithProgids`, and does not write either one's default value (a ProgId with an Extension would, and Windows
   Installer's uninstall deletes every value a package wrote, whoever's it has become: found by the Sandbox test, and held by
   `RepoFilesTests` and a mutant). Windows therefore asks once which application to use on a machine with no association; an
   administrator who wants this the default sets it with a default-associations file (`DISM /Import-DefaultAppAssociations`).
