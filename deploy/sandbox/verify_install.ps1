@@ -13,12 +13,12 @@
 # Do not run it on a developer machine: it installs to Program Files and uninstalls again.
 #
 # What it proves: on a machine that has never seen the application, with Smart App Control ON, the signed MSI installs
-# silently and every file arrives; the .ch10 offer (never a default taken), the Start menu entry and the settings are
-# as they should be; an upgrade replaces the files and keeps an edited settings file; the older MSI over the newer is
-# refused; the installed application opens its window and processes a recording, its native core loads, and Code
-# Integrity blocked nothing of ours; an uninstall removes it and leaves the settings; the administrator's switches
-# work; the portable ZIP runs too; and an UNSIGNED build of the same exe IS blocked, which is what shows the
-# enforcement was real and not absent.
+# silently and every file arrives; the .ch10 and .c10 offer (never a default taken), the Start menu entry and the
+# settings are as they should be; an upgrade replaces the files and keeps an edited settings file; the older MSI over
+# the newer is refused; the installed application opens its window and processes a recording, its native core loads, and
+# Code Integrity blocked nothing of ours; an uninstall removes it and leaves the settings; the administrator's switches
+# work; the portable ZIP runs too; and an UNSIGNED build of the same exe IS blocked, which is what shows the enforcement
+# was real and not absent.
 #
 # Elevated, the silent installs are per-machine, as a deployment tool's are (step 3 holds that); step 8c installs,
 # upgrades and uninstalls as a user WITHOUT administrator rights (a restricted token), which is per-user, and 8d is
@@ -162,13 +162,20 @@ function Show-ArpKey([string]$Label) {
          $(if ($found.Count) { $found -join ' ; ' } else { '(none in HKLM, its 32-bit view or HKCU)' }))
 }
 function Get-MsiVersion([string]$name) { [version]($name -replace '^.*-v(\d+\.\d+\.\d+)_.*$', '$1') }
-function Test-Ch10Offered([string]$Root = 'HKLM') {
-    # The MSI offers the application for .ch10 by listing its ProgID under .ch10\OpenWithProgids, and never writes
-    # .ch10's default value (which another application may hold, and which an uninstall would delete whoever's it had
-    # become). HKLM for an install for all users, HKCU for a per-user one.
-    $key = Get-Item ($Root + ':\SOFTWARE\Classes\.ch10\OpenWithProgids') -ErrorAction SilentlyContinue
-    return (($null -ne $key) -and ($key.GetValueNames() -contains 'tmDataQualityAnalyzer.ch10'))
+function Get-OfferCount([string]$Root) {
+    # The MSI offers the application for .ch10 and .c10 by listing its ProgID under each one's OpenWithProgids, and
+    # never writes an extension's default value (which another application may hold, and which an uninstall would
+    # delete whoever's it had become). HKLM for an install for all users, HKCU for a per-user one. How many of the two
+    # list it.
+    $count = 0
+    foreach ($e in '.ch10', '.c10') {
+        $key = Get-Item ($Root + ':\SOFTWARE\Classes\' + $e + '\OpenWithProgids') -ErrorAction SilentlyContinue
+        if (($null -ne $key) -and ($key.GetValueNames() -contains 'tmDataQualityAnalyzer.ch10')) { $count++ }
+    }
+    return $count
 }
+function Test-Offered([string]$Root = 'HKLM') { return ((Get-OfferCount $Root) -eq 2) }
+function Test-NotOffered([string]$Root = 'HKLM') { return ((Get-OfferCount $Root) -eq 0) }
 
 $app = 'C:\Program Files\tmDataQualityAnalyzer'
 $exe = Join-Path $app 'tmDataQualityAnalyzer.exe'
@@ -295,9 +302,15 @@ Check 'a silent install from an elevated prompt is per-machine (what a deploymen
 if ($entries.Count -eq 1) {
     Check 'its version is the MSI''s' ([version]$entries[0].DisplayVersion -eq $v1) ([string]$entries[0].DisplayVersion)
 }
-$ext = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\.ch10' -ErrorAction SilentlyContinue).'(default)'
-Check '.ch10 offers the application (OpenWithProgids)' (Test-Ch10Offered) ''
-Check 'the install took no .ch10 default' ([string]::IsNullOrEmpty($ext)) $(if ($ext) { "it set '$ext'" } else { '' })
+$taken = @()
+foreach ($e in '.ch10', '.c10') {
+    $value = (Get-ItemProperty (Join-Path 'HKLM:\SOFTWARE\Classes' $e) -ErrorAction SilentlyContinue).'(default)'
+    if ($value) { $taken += "$e=$value" }
+}
+$ext = $taken -join ', '
+Check '.ch10 and .c10 offer the application (OpenWithProgids)' (Test-Offered) ''
+Check 'the install took no .ch10 or .c10 default' ([string]::IsNullOrEmpty($ext)) $(
+    if ($ext) { "it set '$ext'" } else { '' })
 $command = (Get-ItemProperty (Join-Path $progId 'shell\open\command') -ErrorAction SilentlyContinue).'(default)'
 Check 'the ProgID opens the installed exe' ($command -eq ('"' + $exe + '" "%1"')) ([string]$command)
 Check 'a Start menu shortcut' (Test-Path (Join-Path $startMenu 'tmDataQualityAnalyzer.lnk')) ''
@@ -327,7 +340,7 @@ Check 'the exe is still installed' (Test-Path $exe) ''
 Check 'the edited settings file survived the upgrade' (
     (Test-Path $userFile) -and ((Get-Content $userFile -Raw) -match [regex]::Escape($marker))) ''
 Check 'the Start menu shortcut is still there' (Test-Path (Join-Path $startMenu 'tmDataQualityAnalyzer.lnk')) ''
-Check '.ch10 still offers the application' (Test-Ch10Offered) ''
+Check '.ch10 and .c10 still offer the application' (Test-Offered) ''
 
 # An upgrade that DECLINES the association (the case the Inno installer's [Code] section handled, #397: an upgrade that
 # declined it left .ch10 naming a ProgID that had just been deleted, and Explorer offered a dead entry). The MSI over an
@@ -344,7 +357,7 @@ if ($entries.Count -eq 1) {
         [string]$entries[0].DisplayVersion)
 }
 $ext = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\.ch10' -ErrorAction SilentlyContinue).'(default)'
-Check '.ch10 no longer offers the application' (-not (Test-Ch10Offered)) ''
+Check 'neither .ch10 nor .c10 offers the application' (Test-NotOffered) ''
 Check '.ch10 names no ProgID that is gone' ([string]::IsNullOrEmpty($ext)) $(if ($ext) { "still '$ext'" } else { '' })
 Check 'the ProgID key is gone' (-not (Test-Path $progId)) ''
 Check 'the exe is installed' (Test-Path $exe) ''
@@ -426,7 +439,7 @@ Check 'the native core is removed' (-not (Test-Path (Join-Path $app 'tmdq_core.d
 Check 'the settings are left for the user, edit included' (
     (Test-Path $userFile) -and ((Get-Content $userFile -Raw) -match [regex]::Escape($marker))) ''
 $left = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\.ch10' -ErrorAction SilentlyContinue).'(default)'
-Check '.ch10 no longer offers the application' (-not (Test-Ch10Offered)) ''
+Check 'neither .ch10 nor .c10 offers the application' (Test-NotOffered) ''
 Check '.ch10 names no ProgID that is gone' ([string]::IsNullOrEmpty($left)) $(
     if ($left) { "still '$left'" } else { '' })
 Check 'ProgID key removed' (-not (Test-Path $progId)) ''
@@ -440,8 +453,8 @@ $code = Invoke-Msi @('/i', ('"' + $third.FullName + '"'), 'ASSOCIATE_CH10=0', 'F
                      'DESKTOPSHORTCUT=1') 'switches.log'
 Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
 Check 'the exe is installed' (Test-Path $exe) ''
-Check 'the application is not offered for .ch10, and no ProgID' (
-    (-not (Test-Ch10Offered)) -and (-not (Test-Path $progId))) ''
+Check 'the application is not offered for .ch10 or .c10, and no ProgID' (
+    (Test-NotOffered) -and (-not (Test-Path $progId))) ''
 Check 'no full manual' (-not (Test-Path (Join-Path $app 'UserManual.html'))) ''
 Check 'a desktop shortcut' (Test-Path $desktopLink) ''
 Check 'the edited settings file is still there (never overwritten)' (
@@ -461,7 +474,7 @@ Say '[8b] An association another application took is left alone by an uninstall'
 $other = 'OtherApp.ch10'
 $code = Invoke-Msi @('/i', ('"' + $third.FullName + '"')) 'install-assoc.log'
 Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
-Check '.ch10 offers the application after the install' (Test-Ch10Offered) ''
+Check '.ch10 and .c10 offer the application after the install' (Test-Offered) ''
 if (-not (Test-Path 'HKLM:\SOFTWARE\Classes\.ch10')) { New-Item -Path 'HKLM:\SOFTWARE\Classes\.ch10' -Force | Out-Null }
 Set-ItemProperty -Path 'HKLM:\SOFTWARE\Classes\.ch10' -Name '(default)' -Value $other
 $code = Invoke-Msi @('/x', ('"' + $third.FullName + '"')) 'uninstall3.log'
@@ -469,7 +482,7 @@ Check 'uninstall exit code 0' ($code -eq 0) ('exit=' + $code)
 $ext = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\.ch10' -ErrorAction SilentlyContinue).'(default)'
 Check 'the other application''s .ch10 value is left alone' ($ext -eq $other) $(
     if ($ext) { "now '$ext'" } else { 'now empty: the uninstall deleted it' })
-Check 'our offer for .ch10 is gone' (-not (Test-Ch10Offered)) ''
+Check 'our offer for .ch10 and .c10 is gone' (Test-NotOffered) ''
 Check 'our ProgID key is gone' (-not (Test-Path $progId)) ''
 if (Test-Path 'HKLM:\SOFTWARE\Classes\.ch10') {
     Remove-Item 'HKLM:\SOFTWARE\Classes\.ch10' -Recurse -Force -ErrorAction SilentlyContinue
@@ -541,8 +554,8 @@ Check 'registered in the user''s own installer hive, and the log shows ALLUSERS 
     (@(Get-PerUserRegistration).Count -eq 1) -and (Test-LoggedAllUsersDeleted 'peruser-install.log')) ''
 Check 'a Start menu shortcut for the user, none for all users' (
     (Test-Path (Join-Path $userStartMenu 'tmDataQualityAnalyzer.lnk')) -and (-not (Test-Path $startMenu))) ''
-Check '.ch10 is offered in the user''s registry only' (
-    (Test-Ch10Offered 'HKCU') -and (-not (Test-Ch10Offered 'HKLM'))) ''
+Check '.ch10 and .c10 are offered in the user''s registry only' (
+    (Test-Offered 'HKCU') -and (Test-NotOffered 'HKLM')) ''
 $commandUser = (Get-ItemProperty (Join-Path $progIdUser 'shell\open\command') -ErrorAction SilentlyContinue).'(default)'
 Check 'the ProgID opens the per-user exe' ($commandUser -eq ('"' + $userExe + '" "%1"')) ([string]$commandUser)
 Check 'the settings files are in the user''s folder' (Test-Path $userSettings) ''
@@ -568,8 +581,8 @@ Check 'the uninstall ran without administrator rights, and succeeded' ($result -
 Check 'the exe is removed' (-not (Test-Path $userExe)) ''
 Check 'no entry left in Installed apps, nor in the user''s installer hive' (
     (@(Get-ArpEntryAny).Count -eq 0) -and (@(Get-PerUserRegistration).Count -eq 0)) ''
-Check 'the offer for .ch10 and the ProgID are gone' (
-    (-not (Test-Ch10Offered 'HKCU')) -and (-not (Test-Path $progIdUser))) ''
+Check 'the offers for .ch10 and .c10 and the ProgID are gone' (
+    (Test-NotOffered 'HKCU') -and (-not (Test-Path $progIdUser))) ''
 Check 'the Start menu folder is removed' (-not (Test-Path $userStartMenu)) ''
 Check 'the settings are left for the user, edit included' (
     (Test-Path $userSettings) -and ((Get-Content $userSettings -Raw) -match [regex]::Escape($marker))) ''

@@ -12,6 +12,29 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The installer offers the application for `.c10` files as well as `.ch10`.** The application has opened `.c10`
+  recordings everywhere it opens `.ch10` since the 2026-12-07 efficiency sweep, but the MSI listed it only under
+  `.ch10\OpenWithProgids`, so Explorer's Open with did not offer it for a `.c10` recording. The `FileAssoc` feature
+  ("Offer this application for .ch10 and .c10 files") now lists the same ProgID under `.c10\OpenWithProgids` too:
+  offered, never the default, and an uninstall removes only our value. `ASSOCIATE_CH10=0` declines both. The Sandbox
+  verifier checks both extensions at every step that checked `.ch10` (offered, no default taken, gone after the
+  declining upgrade, the uninstall, the switches and the per-user uninstall); the guide, README and `cut-release`
+  say both. From the cleanup pass before 3.8; the release's Sandbox run is the first install of it.
+  **Checked:** the managed suite, 451 passed, unchanged (the MSI test, renamed
+  `TheMsiOffersTheApplicationForCh10AndC10AndNeverWritesTheDefaultAnotherApplicationMayHold`, now holds `.c10`'s
+  offer and that the MSI writes no `.c10` default); the script analyzer, clean; `deploy-paths.json`: D17 added (the
+  `.c10` offer dropped), all 17 caught. The MSI itself is built and installed first by the release.
+
+- **Export checks its guard when it runs, as every other dialog's accepting command does.** Its command accepted
+  unconditionally: the button is disabled while nothing is ticked or a ticked row has no path, but a key or a test can
+  still run a command whose CanExecute is false. `ExportCommand` now runs `AcceptIf(CanExport)`, as OK and Process do
+  in the other four dialogs. Nothing a user sees changes. From the cleanup pass before 3.8.
+  **Checked:** the app suite, 967 passed (one more:
+  `ExportImportTests.ExportRunWhileUnavailableNeitherAcceptsNorCloses`; the baseline in `.claude/CLAUDE.md` moves).
+  The mutation check: D6 added to `app-dialog-scaffolding.json` (Export accepting unconditionally) and caught; that
+  list and `hand-written-properties.json`, the lists guarding the code changed: 32 caught and C1 survived, as its
+  list expects. The other lists `mutants_affected.ps1` names are reached only by the test file, which gained a test.
+
 - **Before 3.8: the cleanup pass over everything since v3.7.2.** cut-release's Step 0, run over #450 to #457 as one
   body of work; the routine checks (markers, skips, suppressions, debug output, spelling) were clean, and no package
   is vulnerable or deprecated. What it found and this changes, none of it a behavior a user sees:

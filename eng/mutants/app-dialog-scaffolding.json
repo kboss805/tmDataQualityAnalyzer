@@ -118,6 +118,15 @@
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartPlotStateTests", "-class", "TmDq.App.Tests.ChartMenuCommandTests", "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-class", "TmDq.App.Tests.ChartViewTests", "-class", "TmDq.App.Tests.ChartPromptWindowTests"],
       "expect": "caught",
       "note": "a view with no prompts handed in has none to ask through"
+    },
+    {
+      "id": "D6",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "new RelayCommand(() => AcceptIf(CanExport), () => CanExport);",
+      "new": "new RelayCommand(Accept, () => CanExport);",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ExportImportTests"],
+      "expect": "caught",
+      "note": "Export run while unavailable (a key, a test) accepts with a ticked row that has no path"
     }
   ]
 }

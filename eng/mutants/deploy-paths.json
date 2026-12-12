@@ -132,6 +132,14 @@
       "new": "if ($false)",
       "expect": "caught",
       "note": "a WiX whose dialog moved the check box gets a label placed beside nothing, unnoticed"
+    },
+    {
+      "id": "D17",
+      "file": "deploy/tmDataQualityAnalyzer.wxs",
+      "old": "        <RegistryValue Root=\"HKMU\" Key=\"Software\\Classes\\.c10\\OpenWithProgids\" Name=\"tmDataQualityAnalyzer.ch10\"\n                       Type=\"string\" Value=\"\" />\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the MSI offering the application for .ch10 only, though it opens .c10 too"
     }
   ]
 }
