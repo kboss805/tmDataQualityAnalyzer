@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -44,7 +43,7 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
         _folders = folders ?? new DialogFolders();
         _timeChannels = file.TimeChannels;
         TimeChannelItems = _timeChannels.Select(StreamRules.ChannelText).ToList();
-        _timeChannelIndex = Math.Max(0, StreamRules.IndexOfChannel(_timeChannels, file.DefaultTimeChannel));
+        _timeChannelIndex = StreamRules.DefaultTimeIndex(file);
         Rows = new ObservableCollection<StreamRowViewModel>(
             file.PcmChannels.Select(c => new StreamRowViewModel(this, StreamDefaults.NewStream(c))));
         ProcessCommand = new RelayCommand(Process, () => CanProcess);

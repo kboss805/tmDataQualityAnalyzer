@@ -204,7 +204,7 @@ TEST_CASE("Chapter10Reader: each fixture lists its channels exactly")
         CHECK(pcmChannelsWithRates(reader) == row.pcm_channels);
 
         // Defaults after a load: the first time channel, and the first PCM channel.
-        CHECK(reader.getCurrentTimeChannelID() == 1);
+        CHECK(reader.getFirstTimeChannelID() == 1);
         CHECK(reader.getFirstPCMChannelID() == row.first_pcm);
     }
 }
@@ -223,7 +223,7 @@ TEST_CASE("Chapter10Reader: the current time channel and the first PCM channel a
 {
     Chapter10Reader reader;
     loadFixture(reader, "agc_nzl_rasa_testfile.ch10");
-    CHECK(reader.getCurrentTimeChannelID() != -1);
+    CHECK(reader.getFirstTimeChannelID() != -1);
     CHECK(reader.getFirstPCMChannelID() != -1);
 }
 
@@ -239,7 +239,7 @@ TEST_CASE("Chapter10Reader: clearSettings resets the channels")
     CHECK(spelled(reader.getPCMChannelList()).empty());
     CHECK(reader.getPCMChannelList().empty());
     CHECK(reader.getTimeChannelList().empty());
-    CHECK(reader.getCurrentTimeChannelID() == -1);
+    CHECK(reader.getFirstTimeChannelID() == -1);
     CHECK(reader.getFirstPCMChannelID() == -1);
 }
 
@@ -291,7 +291,7 @@ TEST_CASE("Chapter10Reader: a failed load reports its reason and leaves no chann
         CHECK(spelled(reader.getTimeChannelList()).empty());
         CHECK(spelled(reader.getPCMChannelList()).empty());
         CHECK(reader.getFirstPCMChannelID() == -1);
-        CHECK(reader.getCurrentTimeChannelID() == -1);
+        CHECK(reader.getFirstTimeChannelID() == -1);
     }
 }
 
@@ -372,7 +372,7 @@ TEST_CASE("Chapter10Reader: TMATS text decides which channels are listed and wha
         CHECK(spelled(reader.getPCMChannelList()) == row.pcm_list);
         CHECK(spelled(reader.getTimeChannelList()) == row.time_list);
         CHECK(reader.getFirstPCMChannelID() == (row.pcm_list.empty() ? -1 : 26));
-        CHECK(reader.getCurrentTimeChannelID() == (row.time_list.empty() ? -1 : 1));
+        CHECK(reader.getFirstTimeChannelID() == (row.time_list.empty() ? -1 : 1));
     }
 }
 
@@ -426,7 +426,7 @@ TEST_CASE("Chapter10Reader: the time channel list names the time channels")
     REQUIRE(times.size() == 1);
     CHECK(times[0].first == 1);
     CHECK(times[0].second == "IRIG-B");
-    CHECK(times[0].first == reader.getCurrentTimeChannelID());
+    CHECK(times[0].first == reader.getFirstTimeChannelID());
 
     // And a different file replaces it, as it replaces the PCM list.
     loadFixture(reader, "step_cal, example.ch10");

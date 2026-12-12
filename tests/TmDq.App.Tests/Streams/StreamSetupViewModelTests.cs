@@ -383,7 +383,7 @@ public sealed class StreamSetupViewModelTests : IDisposable
     [Fact]
     public async Task LoadingAPatternFileShowsItAndRemembersTheFolder()
     {
-        string prn11 = Path.Combine(Repo.Root, "settings", "framesync_patterns", "framesync_PRN11.toml");
+        string prn11 = Repo.Prn11Toml;
         FrameSyncFileData file = FrameSyncFile.Read(prn11);
         StreamSetupViewModel vm = Dialog(Row() with { DataRateMbps = 3 }, new FakeFilePicker(prn11));
         await vm.LoadFrameSyncCommand.ExecuteAsync(null);
@@ -400,7 +400,7 @@ public sealed class StreamSetupViewModelTests : IDisposable
     [Fact]
     public async Task AFileThatChangesNothingSaysSoAndNotThatItWasLoaded()
     {
-        string prn11 = Path.Combine(Repo.Root, "settings", "framesync_patterns", "framesync_PRN11.toml");
+        string prn11 = Repo.Prn11Toml;
         string empty = Path.Combine(_dir, "empty.toml");
         File.WriteAllText(empty, "# says nothing\n");
         StreamSetupViewModel vm = Dialog(Row() with { Inverted = false }, new FakeFilePicker(empty, prn11, prn11));
@@ -447,7 +447,7 @@ public sealed class StreamSetupViewModelTests : IDisposable
     [Fact]
     public async Task LoadingReceiverParametersShowsThemAndTheWordMap()
     {
-        string rasa = Path.Combine(Repo.Root, "settings", "receiver_params", "RASA.toml");
+        string rasa = Repo.RasaToml;
         // Every field shown starts away from what RASA says, so each one the load does not reach stays visibly wrong.
         StreamSetup shown = Row(StreamMode.ReceiverChannelInfo) with
         {

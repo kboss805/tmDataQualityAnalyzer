@@ -97,7 +97,7 @@ public sealed class ExportImportTests
         {
             Receivers(26, "CH-01", 800) with
             {
-                ReceiverParamsToml = Path.Combine(Repo.Root, "settings", "receiver_params", "RASA.toml"),
+                ReceiverParamsToml = Repo.RasaToml,
                 PolarityIndex = 1, SlopeIndex = 2, ScaleDdBPerV = 10.0, NumReceivers = 12, ReceiverChannels = 3,
             },
         }),

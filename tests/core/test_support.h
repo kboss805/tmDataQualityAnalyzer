@@ -233,7 +233,7 @@ inline StepCalFixture loadStepCalFixture()
     f.path = recordingFile("step_cal, example.ch10");
     Chapter10Reader meta;
     REQUIRE_MESSAGE(meta.loadChannels(f.path), meta.lastError());
-    f.time_id = meta.getCurrentTimeChannelID();
+    f.time_id = meta.getFirstTimeChannelID();
     f.pcm_id  = meta.getFirstPCMChannelID();
     REQUIRE(f.time_id >= 0);
     REQUIRE(f.pcm_id >= 0);

@@ -424,7 +424,7 @@ TEST_CASE("Abi: a file lists its channels like the reader")
         REQUIRE(tmdq_file_time_channel_count(file) == int(times.size()));
         REQUIRE(pcm.size() >= 1);
         REQUIRE(times.size() >= 1);
-        CHECK(tmdq_file_default_time_channel(file) == reader.getCurrentTimeChannelID());
+        CHECK(tmdq_file_default_time_channel(file) == reader.getFirstTimeChannelID());
 
         for (int i = 0; i < int(pcm.size()); ++i)
         {

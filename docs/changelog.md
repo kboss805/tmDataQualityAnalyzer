@@ -35,6 +35,38 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   list and `hand-written-properties.json`, the lists guarding the code changed: 32 caught and C1 survived, as its
   list expects. The other lists `mutants_affected.ps1` names are reached only by the test file, which gained a test.
 
+- **Before 3.8: the cleanup pass over everything since v3.7.2.** cut-release's Step 0, run over #450 to #457 as one
+  body of work; the routine checks (markers, skips, suppressions, debug output, spelling) were clean, and no package
+  is vulnerable or deprecated. What it found and this changes, none of it a behavior a user sees:
+  - `parseIntoCsv` (`abi_formats.cpp`), the one handle-returning call still opening by hand, begins with
+    `tmdq::beginHandleOut` like every other.
+  - `Chapter10Reader` kept the first time channel in a member and comments about a "selection" nothing makes any more:
+    `getCurrentTimeChannelID` is now `getFirstTimeChannelID`, worked out from the list as `getFirstPCMChannelID` is,
+    and the member and the words went.
+  - The derandomizer's loop for a last part byte uses `kLastBitOfByte` as the byte loop above it does.
+  - The app: `StreamRules.DefaultTimeIndex` is where a recording's default time channel sits, written once (Configure
+    Streams and the first-channel run each had it); the four "core not loaded" reports lose their one-use local;
+    "Save as Template" in comments is "Save Template", as the menu says; Extract Calibration's recording Browse no
+    longer alone says its folder is remembered (every dialog's is).
+  - The tests: two more hand-written copies of the test generator use `tmdq_test::Rng` (same sequence, so no case
+    moves); `PhasedArrayLogTests` uses `Env.AntennaLog`; the shipped PRN11 and RASA files and the template fixtures
+    are named once (`RepoPaths.Prn11Toml`, `RasaToml`, `Repo.Template`), so a missing one fails as a missing file.
+  - `eng\run_soak.ps1 -SkipMissing` fails when it made no run at all, rather than saying "All 0 run(s)" and
+    passing; `build-and-test` names `-SkipMissing` for the soak and the throughput guard.
+  - The guide said the CSV writer sorts only a column whose times step back; it sorts the whole export when any column
+    steps back or a time is not a number, and its stamp is `appendMilliseconds`.
+  Left, with the reason: the derandomizer's snake_case locals match the rest of that function and of
+  `frameprocessor.cpp`. The behavior differences the pass found (Export's guard, Configure Streams' Load folder, Load
+  and Save's start folders, the receiver groups' "same stream", the installer and `.c10`) are the user's to decide,
+  one at a time, and are not in this change.
+  **Checked:** native 578 passed (1 skipped), managed 451 passed (2 skipped), app 966 passed (Total 1000, 34 not
+  run): no baseline moves. PSScriptAnalyzer clean. Mutants: G8 (`abi-boundary-guards.json`), D6 (`derandomize.json`)
+  and S19 (`reader-setup.json`) added, all caught; SR10 (`stream-rules.json`) added as equivalent and kept as a record
+  (the core's default time channel is the first, so a real recording puts it at index 0 either way); E3
+  (`app-error-paths.json`) re-anchored, still COMPILE. Every list the change reaches (`mutants_affected.ps1`, 36
+  lists, 635 mutants): 618 caught, 15 survived and 2 COMPILE, each as its list expects (the survivors are the
+  equivalent ones the lists record, SR10 among them).
+
 - **Before 3.8: the manual's deep dive, and the figure render made reliable.** cut-release's Step 0.
   - All 30 figures, rendered fresh, are pixel for pixel the committed ones (two differ by the known checkbox
     noise only), so none was stale.

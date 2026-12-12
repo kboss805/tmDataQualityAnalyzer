@@ -1098,7 +1098,7 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
 
     Chapter10Reader reader;
     REQUIRE_MESSAGE(reader.loadChannels(file), reader.lastError());
-    const int time_id = reader.getCurrentTimeChannelID();
+    const int time_id = reader.getFirstTimeChannelID();
     REQUIRE_MESSAGE(time_id >= 0, "no time channel in the PRN recording");
     const auto pcm_channels = reader.getPCMChannelList();
     REQUIRE_MESSAGE(pcm_channels.size() >= 4, "the PRN recording does not have 4 PCM channels");

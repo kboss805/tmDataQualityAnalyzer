@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 using TmDq.App.Models.Streams;
@@ -35,7 +34,7 @@ public sealed class FirstChannelRun : IStreamConfigurator
         var rows = file.PcmChannels.Select((c, i) => i == 0
             ? StreamDefaults.NewStream(c) with { Process = true, Configured = true }
             : StreamDefaults.NewStream(c)).ToList();
-        int timeIndex = Math.Max(0, StreamRules.IndexOfChannel(file.TimeChannels, file.DefaultTimeChannel));
+        int timeIndex = StreamRules.DefaultTimeIndex(file);
         return Task.FromResult<StreamsChoice?>(new StreamsChoice(Request(path, file), rows, timeIndex));
     }
 }

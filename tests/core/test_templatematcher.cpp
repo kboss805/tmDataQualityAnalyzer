@@ -11,6 +11,7 @@
 
 #include "doctest.h"
 #include "templatematcher.h"
+#include "test_support.h"
 
 namespace {
 
@@ -158,9 +159,8 @@ TEST_CASE("TemplateMatcher: any integer can be a channel id")
 
 TEST_CASE("TemplateMatcher: matches a set comparison written another way, over generated inputs")
 {
-    std::uint32_t state = 20261025u;
-    auto next = [&state]() { state = state * 1664525u + 1013904223u; return state >> 8; };
-    auto below = [&](int n) { return static_cast<int>(next() % static_cast<std::uint32_t>(n)); };
+    tmdq_test::Rng rng(20261025u);
+    auto below = [&rng](int n) { return rng.below(n); };
 
     // Ids from a small pool so the sets overlap, plus the awkward ones.
     const Ids pool = { -1, 0, 1, 2, 3, 5, 8, 13, 21, 32, 33, 40, 48, 64, 255, 1000, kMin, kMax };

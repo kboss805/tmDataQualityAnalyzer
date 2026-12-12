@@ -51,9 +51,11 @@ every .NET project treats warnings as errors.
   filter that matches nothing runs zero tests, and a run of nothing must not be read as a pass.
 - **The soak** (`eng\run_soak.ps1`) after a change to processing, the plot's series or the CSV
   writer: it holds the app's exports to v2.14.2's bytes on the full and local recordings, so it runs
-  here, never in CI.
+  here, never in CI. While the recordings lost on 2026-12-09 are missing, add `-SkipMissing`: it names the runs
+  it leaves out.
 - **The throughput guard** (`eng\run_throughput_bench.ps1`) at release, or after a change to the
-  pipeline's threading: it needs the full PRN recording.
+  pipeline's threading: it needs the full PRN recording, and reports the benchmark SKIPPED under `-SkipMissing`
+  while that recording is missing (the pipeline's speed is then not guarded).
 
 ## The traps
 

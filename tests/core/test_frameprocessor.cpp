@@ -347,7 +347,7 @@ Trc loadTrc()
     Chapter10Reader reader;
     REQUIRE_MESSAGE(reader.loadChannels(t.path), reader.lastError());
     t.pcm_id  = reader.getFirstPCMChannelID();
-    t.time_id = reader.getCurrentTimeChannelID();
+    t.time_id = reader.getFirstTimeChannelID();
     REQUIRE(t.pcm_id >= 0);
     REQUIRE(t.time_id >= 0);
     return t;
@@ -375,7 +375,7 @@ int safranTimeChannel(const fs::path& path)
 {
     Chapter10Reader reader;
     REQUIRE_MESSAGE(reader.loadChannels(path), reader.lastError());
-    const int time_id = reader.getCurrentTimeChannelID();
+    const int time_id = reader.getFirstTimeChannelID();
     REQUIRE(time_id >= 0);
     return time_id;
 }
@@ -415,7 +415,7 @@ TEST_CASE("FrameProcessor: a non-ASCII path opens in both readers")
         Ch10PacketReader reader;
         std::vector<ProcessingParams*> none;
         std::string error;
-        reader.prepare(dst, meta.getCurrentTimeChannelID(), none, error);
+        reader.prepare(dst, meta.getFirstTimeChannelID(), none, error);
         CHECK_MESSAGE(error != "Error opening data file.",
                       "packet reader could not open a path the metadata reader opened");
     }

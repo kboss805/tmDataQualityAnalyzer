@@ -281,4 +281,9 @@ public static class StreamRules
             if (channels[i].Id == id) return i;
         return -1;
     }
+
+    /// <summary>Where <paramref name="file"/>'s default time channel is in its time channels; the first when it is
+    /// not one of them.</summary>
+    public static int DefaultTimeIndex(Ch10File file) =>
+        Math.Max(0, IndexOfChannel(file.TimeChannels, file.DefaultTimeChannel));
 }

@@ -97,6 +97,14 @@
       "new": "        return false;",
       "expect": "caught",
       "note": "a NULL output is refused without saying why"
+    },
+    {
+      "id": "G8",
+      "file": "src/core/abi/abi_formats.cpp",
+      "old": "    if (!tmdq::beginHandleOut(out))\n        return TMDQ_ERR_BADARG;\n    if (!path_utf8)",
+      "new": "    if (!out)\n        return TMDQ_ERR_BADARG;\n    if (!path_utf8)",
+      "expect": "caught",
+      "note": "a CSV import refused for a NULL output names no error and leaves the last one standing"
     }
   ]
 }

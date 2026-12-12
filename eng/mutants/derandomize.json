@@ -42,6 +42,14 @@
       "args": ["-tc=FrameProcessor*"],
       "expect": "caught",
       "note": "a frame's words stored only when nothing reads them: every Receiver SNR receiver reads zeros (a plain false leaves code the compiler calls unreachable)"
+    },
+    {
+      "id": "D6",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "uint8_t bit_idx = static_cast<uint8_t>(kLastBitOfByte - (i & kLastBitOfByte));",
+      "new": "uint8_t bit_idx = static_cast<uint8_t>(i & kLastBitOfByte);",
+      "expect": "caught",
+      "note": "a last part byte's bits are derandomized lowest first"
     }
   ]
 }
