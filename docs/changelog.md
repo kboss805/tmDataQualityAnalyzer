@@ -10,7 +10,31 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v3.8.0 — `.c10` recordings everywhere, and the core's hot paths faster
+
+A minor release: a `.c10` recording opens wherever a `.ch10` does and the installer offers the application for both
+(#452, #460), a randomized stream decodes 2.7x faster and a CSV export takes a quarter of the time and memory (#451),
+and every file dialog, Configure Streams' and Extract Calibration's too, keeps its own folder by one rule (#450, #457).
+Around them, the efficiency sweep of 2026-12-07 wrote each rule once (#453 to #455), and cut-release's Step 0 ran as
+three PRs: the manual's deep dive (#458), the cleanup pass over everything since v3.7.2 (#459), and the two behaviors
+it left for the user to decide (#460: Export checks its guard; the `.c10` offer).
+**Not guarded at this release:** most of the uncommitted recordings were lost on 2026-12-09, so the throughput
+benchmark ran with `-SkipMissing` and was SKIPPED (the decommutation pipeline's speed is not checked by its guard
+here; #451 measured its own changes), and the soak ran with `-SkipMissing`: the 24 runs whose recordings are here
+exported v2.14.2's values byte for byte, and the 10 that read the lost ones were left out. **Nor is Smart App Control:**
+it is off on the machine that ran the Sandbox test, which then starts in evaluation mode, so its first two checks failed
+(Smart App Control on; the unsigned control exe blocked: it ran). The other 117 passed, the `.c10` offer's ten among
+them (offered, no default taken, gone after the declining upgrade, the uninstall and the per-user uninstall), and no
+Code Integrity event named our files, but without the blocked control the run does not show that Smart App Control
+accepts the signed build. Recorded with the gap, at the user's choice.
+**Checked for the release:** native 578 test cases (1 skipped: the benchmark), managed 452 passed (1 skipped), app 967
+passed (34 not run), each with zero warnings, so no baseline moves; `check_release_consistency.ps1 -ReleaseMode`
+clean; the full manual render changed only the four figures that show the log's version line, and re-embedding the
+committed figures brought the base manual's two Customize View figures back to the committed PNGs (they had carried a
+render 12 or 13 pixels of checkbox antialiasing apart); every signature Valid by hand, the exe inside the portable ZIP
+too. The mutation check over every list (`eng\mutants_affected.ps1 -All -Run`, in two parts in two worktrees):
+964 mutants in 65 lists, 927 CAUGHT, 34 SURVIVED and 3 COMPILE, each as its `expect` says, and none left in the
+source.
 
 - **The installer offers the application for `.c10` files as well as `.ch10`.** The application has opened `.c10`
   recordings everywhere it opens `.ch10` since the 2026-12-07 efficiency sweep, but the MSI listed it only under
