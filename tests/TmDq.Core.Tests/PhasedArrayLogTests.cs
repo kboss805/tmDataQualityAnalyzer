@@ -20,7 +20,7 @@ public class PhasedArrayLogTests
     [Fact]
     public void TheCommittedSampleIsThirtyStreamsOfThreeSeriesEach()
     {
-        CsvData log = CsvFile.ParsePhasedArrayLog(Env.Recording("av_snr_log.csv"));
+        CsvData log = CsvFile.ParsePhasedArrayLog(Env.AntennaLog);
 
         Assert.Equal(90, log.Series.Count);
         Assert.Equal(0, log.SkippedRows);
@@ -65,7 +65,7 @@ public class PhasedArrayLogTests
 
             // And the application's own parser refuses the log, as the story's two kinds of file are told apart by
             // their header.
-            Assert.Throws<TmdqException>(() => CsvFile.Parse(Env.Recording("av_snr_log.csv")));
+            Assert.Throws<TmdqException>(() => CsvFile.Parse(Env.AntennaLog));
         }
         finally
         {

@@ -122,7 +122,7 @@ public sealed class ManualFiguresTests : IDisposable
     {
         Assert.Equal(TemplateLoad.Loaded,
                      TemplateFile.Read(
-                         Path.Combine(Repo.Root, "tests", "TmDq.App.Tests", "Templates", "prn-sample.json"),
+                         Repo.Template("prn-sample.json"),
                          out ProcessingTemplate? t, out _));
         return t!;
     }

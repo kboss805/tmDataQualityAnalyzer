@@ -765,9 +765,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 13. **CsvSeriesParser / CsvSeriesWriter** (`csvseriesparser`, `csvserieswriter`, `clocktime`) - the two directions of
     the application's CSV, matched inverses, with the `DDD:HH:MM:SS.mmm` stamp (the writer puts each column on the
     clock rounded to its own sample rate, `samplePeriodMs`, so a time is where a sample sits after its first export and
-    a second export of a file read back is byte for byte the same; `clocktime::formatMilliseconds` writes the stamp in
+    a second export of a file read back is byte for byte the same; `clocktime::appendMilliseconds` writes the stamp in
     integers). The writer merges the columns as it reads them, one cursor a column, when every column's slots run in
-    order, and sorts every sample only for a column whose times step back; **SeriesColumnSchema**
+    order, and sorts the whole export's samples when any column's slots step back or a time is not a number; **SeriesColumnSchema**
     (`seriescolumnschema`) is the single source of the column headers both use. **PhasedArrayLogParser**
     (`phasedarraylogparser`, US10.0) reads a third party's phased array antenna SNR log (ISO 8601 UTC time, a unit name, HPol / VPol /
     Comb, one column a stream) into the same `CsvParseResult`, each stream three series H, V and C; both parsers read a

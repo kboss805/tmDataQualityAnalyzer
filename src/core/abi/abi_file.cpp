@@ -90,7 +90,7 @@ int32_t tmdq_file_open(const char* path_utf8, tmdq_file** out)
         {
             file->pcmChannels.push_back({id, name, reader.getTmatsDataRateBps(id)});
         }
-        file->defaultTimeChannel = reader.getCurrentTimeChannelID();
+        file->defaultTimeChannel = reader.getFirstTimeChannelID();
         *out = file.release();
         return TMDQ_OK;
     });

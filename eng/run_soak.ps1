@@ -115,8 +115,10 @@ if ($skipped.Count -gt 0) {
                    "they guarded nothing: $($skipped -join ', ')")
 }
 $ranCount = $names.Count - $skipped.Count
+# Every run left out is a soak that checked nothing, which must not read as a pass.
+if ($ranCount -eq 0) { throw "no run was made: every run's recordings are missing (-SkipMissing)" }
 if ($failed.Count -gt 0) {
     throw "$($failed.Count) of $ranCount run(s) did not export the manifest's qt block " +
           "(v2.14.2's values on the sample grid): $($failed -join ', ')"
 }
-Write-Host "All $ranCount run(s) made exported the manifest's qt block (v2.14.2's values on the sample grid)."
+Write-Host "All $ranCount run(s) that were made exported the manifest's qt block (v2.14.2's values on the sample grid)."

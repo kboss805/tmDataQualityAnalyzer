@@ -147,6 +147,14 @@
       "new": "return channelList(m_time_channels);",
       "expect": "caught",
       "note": "the PCM list built from the time channels' ids (the one rule for both lists, given the wrong ids)"
+    },
+    {
+      "id": "S19",
+      "file": "src/core/src/chapter10reader.cpp",
+      "old": "    return m_time_channels.front();",
+      "new": "    return m_time_channels.back();",
+      "expect": "caught",
+      "note": "the default time channel is the last time channel, not the first"
     }
   ]
 }

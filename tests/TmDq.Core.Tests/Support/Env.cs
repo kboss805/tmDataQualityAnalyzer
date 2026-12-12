@@ -58,4 +58,5 @@ internal static class Env
     public static string Prn => RepoPaths.Prn;
     public static string StepCal => RepoPaths.StepCal;
     public static string Trc => RepoPaths.Trc;
+    public static string AntennaLog => RepoPaths.AntennaLog;
 }

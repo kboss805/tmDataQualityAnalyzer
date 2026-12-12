@@ -1061,7 +1061,7 @@ TEST_CASE("Ch10PacketReader: only the channels a stream asked for reach its queu
     const fs::path path = recordingFile("prn_testfile, sample.ch10");
     Chapter10Reader meta;
     REQUIRE_MESSAGE(meta.loadChannels(path), meta.lastError());
-    const int time_id = meta.getCurrentTimeChannelID();
+    const int time_id = meta.getFirstTimeChannelID();
     REQUIRE(time_id >= 0);
 
     const std::vector<PacketAt> packets = walkPackets(readBytes(path));

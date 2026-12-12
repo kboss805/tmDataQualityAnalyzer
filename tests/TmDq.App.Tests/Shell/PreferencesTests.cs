@@ -456,7 +456,7 @@ public sealed class PreferencesTests : IDisposable
         Assert.Equal(@"D:\cal", seen!.FolderFor(FileDialog.CalibrationRecording));
 
         // A pattern file read is kept, though the setup dialog and Configure Streams were canceled after it.
-        string prn11 = Path.Combine(Repo.Root, "settings", "framesync_patterns", "framesync_PRN11.toml");
+        string prn11 = Repo.Prn11Toml;
         var loading = new FakeStreamDialogs();
         loading.OnConfigure = async c =>
         {

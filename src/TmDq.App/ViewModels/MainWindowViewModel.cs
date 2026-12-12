@@ -246,14 +246,14 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// decided.</summary>
     public IReadOnlyList<ProcessedSource> Sources => _sources;
 
-    /// <summary>Save as Template: one processed recording's rows and its series' looks, to a file (US1.1).</summary>
+    /// <summary>Save Template: one processed recording's rows and its series' looks, to a file (US1.1).</summary>
     public IAsyncRelayCommand SaveTemplateCommand { get; }
 
     /// <summary>Process Multiple Files: a template run over recordings chosen together, one after another
     /// (US1.1).</summary>
     public IAsyncRelayCommand ApplyTemplateCommand { get; }
 
-    // Only ever while busy: Save as Template is told when the work ends.
+    // Only ever while busy: Save Template is told when the work ends.
     private void SetSources(IEnumerable<ProcessedSource> sources)
     {
         _sources.Clear();
@@ -364,8 +364,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
         {
-            string error = CoreNotLoaded + e.Message;
-            ReportError(error);
+            ReportError(CoreNotLoaded + e.Message);
         }
         finally
         {
@@ -407,7 +406,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     // ---- templates and batch (plan step 4.7, US1.1) ----------------------------------------------------------------
 
     /// <summary>
-    /// Save as Template (US1.1): with several recordings processed, which to
+    /// Save Template (US1.1): with several recordings processed, which to
     /// capture from; then where; then the template, with the series' names and colors as they are now.
     /// </summary>
     private async Task SaveTemplateAsync()
@@ -482,8 +481,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
         {
             // As Open, Import CSV and the batch say it: reported, not thrown out of the command.
-            string error = CoreNotLoaded + e.Message;
-            ReportError(error);
+            ReportError(CoreNotLoaded + e.Message);
             return;
         }
         finally
@@ -565,8 +563,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
         {
-            string error = CoreNotLoaded + e.Message;
-            ReportError(error);
+            ReportError(CoreNotLoaded + e.Message);
         }
         finally
         {
@@ -664,8 +661,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         {
             // The native core is missing or does not match this build.
             ClearUnlessAdding();
-            string error = CoreNotLoaded + e.Message;
-            ReportError(error);
+            ReportError(CoreNotLoaded + e.Message);
         }
         finally
         {

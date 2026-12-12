@@ -342,7 +342,7 @@ void buildRealRequest(CalibrationExtractor::Request& req)
     Chapter10Reader reader;
     REQUIRE_MESSAGE(reader.loadChannels(file), reader.lastError());
     const int pcm_id  = reader.getFirstPCMChannelID();
-    const int time_id = reader.getCurrentTimeChannelID();
+    const int time_id = reader.getFirstTimeChannelID();
     REQUIRE(pcm_id >= 0);
     REQUIRE(time_id >= 0);
 
@@ -378,7 +378,7 @@ void buildStepCalRequest(CalibrationExtractor::Request& req, const fs::path& ste
     REQUIRE_MESSAGE(parseStepConfig(repoFile(step_toml), steps, step_error),
                     step_toml.string() << ": " << step_error);
     req.calFilename   = file;
-    req.timeChannelId = reader.getCurrentTimeChannelID();
+    req.timeChannelId = reader.getFirstTimeChannelID();
     req.pcmChannelId  = reader.getFirstPCMChannelID();
     setAcquisition(req, "FE6B2840", 800, /*randomized*/ false, /*rate*/ 0.8, /*swap*/ true);
     req.receiverParamsToml = repoFile(receiver_params);

@@ -270,7 +270,7 @@ public sealed class StreamFilesTests : IDisposable
     public void SavingKeepsTheWordMapTheRowWouldProcessWith()
     {
         // Two receivers on screen, but the row's file is RASA's twelve: the saved map is RASA's.
-        string rasa = Path.Combine(Repo.Root, "settings", "receiver_params", "RASA.toml");
+        string rasa = Repo.RasaToml;
         StreamSetup row = Row() with
         {
             BitsInMinorFrame = 800, NumReceivers = 2, ReceiverChannels = 3, ReceiverParamsToml = rasa
