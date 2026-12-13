@@ -68,18 +68,7 @@ std::string escaped(const std::string& bytes)
 }
 
 /// `v` in %g with 12 significant digits; a NaN prints "nan" and an infinity "inf" or "-inf".
-std::string num(double v)
-{
-    if (std::isnan(v))
-    {
-        return "nan";
-    }
-    if (std::isinf(v))
-    {
-        return v > 0 ? "inf" : "-inf";
-    }
-    return std::format("{:.12g}", v);
-}
+std::string num(double v) { return formatG(v, 12); }
 
 /// A double as exact bits, with every NaN the same, so two parses can be compared for identity.
 std::string bits(double v)
@@ -103,14 +92,9 @@ std::string bitsOf(const std::vector<double>& values)
     return out;
 }
 
-struct Fnv
-{
-    std::uint64_t h = 1469598103934665603ULL;
-    void byte(unsigned char b) { h ^= b; h *= 1099511628211ULL; }
-    void bytes(const std::string& a) { for (const char c : a) byte(static_cast<unsigned char>(c)); }
-    void u64(std::uint64_t v) { for (int i = 0; i < 8; ++i) byte(static_cast<unsigned char>(v >> (8 * i))); }
-    void u32(std::uint32_t v) { for (int i = 0; i < 4; ++i) byte(static_cast<unsigned char>(v >> (8 * i))); }
-};
+/// The basis these tests' digests were recorded with: FNV-1a's offset basis with its last digit lost. Kept, so the
+/// pinned digests below stay what they were.
+constexpr std::uint64_t kFnvBasis = 1469598103934665603ULL;
 
 using Strings = std::vector<std::string>;
 
@@ -913,7 +897,7 @@ TEST_CASE("csvseries: the core reads every generated file as the code it replace
     constexpr int kFiles = 400;
     Rng rng(20261022u);
     TempDir dir;
-    Fnv f;
+    Fnv f{kFnvBasis};
     int loaded = 0, failed = 0, with_skips = 0, multi = 0, bom = 0, utf16 = 0, snr = 0, lock = 0;
     for (int n = 0; n < kFiles; ++n)
     {
@@ -1161,7 +1145,7 @@ TEST_CASE("csvseries: the clock stamp is what v2.14 wrote, for every generated t
 {
     constexpr int kCases = 8000;
     Rng rng(20261024u);
-    Fnv f;
+    Fnv f{kFnvBasis};
     int negative = 0, past_a_day = 0, with_ms = 0;
     for (int n = 0; n < kCases; ++n)
     {
@@ -1228,7 +1212,7 @@ TEST_CASE("csvseries: the numbers a cell or a stamp field may hold read as v2.14
         texts.push_back(t);
     }
 
-    Fnv f;
+    Fnv f{kFnvBasis};
     int accepted = 0, refused = 0, int_ok = 0;
     std::size_t untouched = 0;
     for (const std::string& text : texts)
@@ -1336,7 +1320,7 @@ TEST_CASE("csvseries: a large export crosses the flush threshold intact")
     const std::string bytes = readBytes(path);
     CHECK(bytes.size() > (1u << 20) + 100000u);   // past the threshold
     CHECK(bytes.size() == 1459237u);
-    Fnv f;
+    Fnv f{kFnvBasis};
     f.bytes(bytes);
     CHECK(f.h == 5120933182832587767ULL);
 }

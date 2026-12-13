@@ -1779,15 +1779,6 @@ private:
     uint64_t m_state;
 };
 
-struct Fnv
-{
-    uint64_t h = 0xCBF29CE484222325ull;
-    void byte(uint8_t b) { h = (h ^ b) * 0x100000001B3ull; }
-    void u64(uint64_t v) { for (int i = 0; i < 8; i++) byte(static_cast<uint8_t>(v >> (8 * i))); }
-    void real(double v) { uint64_t bits = 0; std::memcpy(&bits, &v, sizeof bits); u64(bits); }
-    void text(const std::string& s) { for (const char c : s) byte(static_cast<uint8_t>(c)); byte(0); }
-};
-
 /// One scenario of the pinned set: a random frame geometry, a random stream (frames, noise, flipped bits, sync-like
 /// data, lost stretches) cut into random packets (odd lengths, time gaps, times that step back), a random clock, window
 /// and mode. Everything the scan decides on is varied, so a change to how it reads bits or closes windows shows here.

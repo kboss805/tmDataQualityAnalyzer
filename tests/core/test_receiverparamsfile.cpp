@@ -21,33 +21,6 @@ namespace {
 /// Test frame size: 48 data words + 1 (matches default 16 receivers x 3 channels).
 constexpr int kTestWordsInFrame = 49;
 
-fs::path shippedReceiverParams(const std::string& name)
-{
-    return repoFile(fs::path("settings") / "receiver_params" / name);
-}
-
-/// The setup's parameters as name -> zero-based word, for comparing maps whatever their order.
-std::map<std::string, int> wordsByName(const FrameSetup& fs)
-{
-    std::map<std::string, int> out;
-    for (int i = 0; i < fs.length(); i++)
-    {
-        out[fs.getParameter(i)->name] = fs.getParameter(i)->word;
-    }
-    return out;
-}
-
-/// The parameter names in order.
-Strings namesInOrder(const FrameSetup& fs)
-{
-    Strings out;
-    for (int i = 0; i < fs.length(); i++)
-    {
-        out.push_back(fs.getParameter(i)->name);
-    }
-    return out;
-}
-
 } // namespace
 
 TEST_CASE("ReceiverParamsFile: readReceiverParams reads the shipped [Receivers] block")

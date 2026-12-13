@@ -58,18 +58,7 @@ struct Series
 };
 
 /// `v` in %g with 17 significant digits; a NaN prints "nan" and an infinity "inf" or "-inf".
-std::string num(double v)
-{
-    if (std::isnan(v))
-    {
-        return "nan";
-    }
-    if (std::isinf(v))
-    {
-        return v > 0 ? "inf" : "-inf";
-    }
-    return std::format("{:.17g}", v);
-}
+std::string num(double v) { return formatG(v, 17); }
 
 std::string joined(const std::vector<double>& values)
 {

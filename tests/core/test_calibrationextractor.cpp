@@ -135,7 +135,7 @@ std::vector<StepDefinition> dummySteps()
 /// Observes one extraction: every report it makes, in the order they arrive, and whether it finished. The ONE place
 /// these tests attach to the extractor's reports or wait for its end. The reports arrive on the extractor's own threads
 /// (and start()'s own failures on the caller's), so everything is under a lock.
-class Recorder final : public ProcessingEvents, public std::enable_shared_from_this<Recorder>
+class Recorder final : public ProcessingEvents, public LogGate, public std::enable_shared_from_this<Recorder>
 {
 public:
     explicit Recorder(CalibrationExtractor& extractor) : m_extractor(extractor) {}
@@ -187,36 +187,6 @@ public:
         {
             throw std::runtime_error("the host's handler failed");
         }
-    }
-
-    /// Parks the first thread that logs a line containing @p needle, inside logMessage(), until release(). That freezes
-    /// the reader or the worker at a chosen point in a real run, so a test can act at exactly that moment instead of
-    /// racing for it.
-    void parkOn(std::string needle)
-    {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_gate_needle = std::move(needle);
-    }
-    bool waitParked(int timeout_ms)
-    {
-        std::unique_lock<std::mutex> lock(m_mutex);
-        return m_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [this] { return m_parked; });
-    }
-    void release()
-    {
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            m_released = true;
-        }
-        m_cv.notify_all();
-    }
-    /// Throws std::bad_alloc from inside logMessage() on the thread that logs the first line containing @p needle: a
-    /// failure inside the extraction's reader or driver thread, at a chosen point, as running out of memory there would
-    /// be.
-    void throwOn(std::string needle)
-    {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_throw_needle = std::move(needle);
     }
 
     /// Waits until some log line contains @p needle.
@@ -273,49 +243,13 @@ private:
         }
     }
 
-    void maybeThrow(const std::string& message)
-    {
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            if (m_throw_needle.empty() || message.find(m_throw_needle) == std::string::npos)
-            {
-                return;
-            }
-            m_throw_needle.clear();
-        }
-        throw std::bad_alloc();
-    }
-
-    void maybePark(const std::string& message)
-    {
-        std::unique_lock<std::mutex> lock(m_mutex);
-        if (m_gate_needle.empty() || m_parked || message.find(m_gate_needle) == std::string::npos)
-        {
-            return;
-        }
-        m_parked = true;
-        m_cv.notify_all();
-        m_cv.wait(lock, [this] { return m_released; });
-    }
-
     CalibrationExtractor&    m_extractor;
     std::thread::id          m_caller;
     std::atomic<bool>        m_canceled{false};
     std::mutex               m_mutex;
     std::condition_variable  m_cv;
-    std::string              m_gate_needle;
-    std::string              m_throw_needle;
-    bool                     m_parked = false;
-    bool                     m_released = false;
 };
 
-/// Frees a parked thread however the test ends, so a failed check cannot leave the extractor's destructor waiting on a
-/// thread that is waiting on the test. Declared AFTER the extractor, so it is destroyed (and releases) first.
-struct ReleaseOnExit
-{
-    std::shared_ptr<Recorder> recorder;
-    ~ReleaseOnExit() { recorder->release(); }
-};
 
 /// A sink that says nothing: for tests that only care about the extractor's own state.
 class QuietEvents final : public ProcessingEvents
@@ -1653,7 +1587,7 @@ TEST_CASE("CalibrationExtractor: a read that throws part-way fails the extractio
     const CalibrationExtractor::Request req = stepCalRequest();
     CalibrationExtractor extractor;
     auto recorder = std::make_shared<Recorder>(extractor);
-    ReleaseOnExit guard{recorder};
+    ReleaseOnExit guard{*recorder};
     recorder->parkOn("processing...");
     recorder->start(req);
     REQUIRE(recorder->waitParked(60000));
@@ -2021,7 +1955,7 @@ TEST_CASE("CalibrationExtractor: a cancel wakes a worker that is waiting for pac
     CalibrationExtractor extractor;
     auto recorder = std::make_shared<Recorder>(extractor);
     recorder->parkOn("Reading Chapter 10 file"); // the reader's first line: it reads nothing until released
-    ReleaseOnExit guard{recorder};
+    ReleaseOnExit guard{*recorder};
     recorder->start(req);
     REQUIRE(recorder->waitParked(60000));
     // The worker's last line before it waits for a packet: it has started. What is left is its call to the queue, which
@@ -2050,7 +1984,7 @@ TEST_CASE("CalibrationExtractor: a cancel that lands after the worker has finish
     CalibrationExtractor extractor;
     auto recorder = std::make_shared<Recorder>(extractor);
     recorder->parkOn("complete —");
-    ReleaseOnExit guard{recorder};
+    ReleaseOnExit guard{*recorder};
     recorder->start(req);
     REQUIRE(recorder->waitParked(60000));
 

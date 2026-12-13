@@ -103,18 +103,7 @@ Built build(const StreamJobConfig& cfg, const std::string& app_root, bool swap_b
 }
 
 /// `v` in %g with 15 significant digits; a NaN prints "nan" and an infinity "inf" or "-inf".
-std::string num(double v)
-{
-    if (std::isnan(v))
-    {
-        return "nan";
-    }
-    if (std::isinf(v))
-    {
-        return v > 0 ? "inf" : "-inf";
-    }
-    return std::format("{:.15g}", v);
-}
+std::string num(double v) { return formatG(v, 15); }
 
 std::string joinLog(const std::vector<std::string>& log)
 {

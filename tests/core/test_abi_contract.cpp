@@ -428,8 +428,7 @@ TEST_CASE("Abi: a file lists its channels like the reader")
 
         for (int i = 0; i < int(pcm.size()); ++i)
         {
-            tmdq_channel_info info{};
-            info.struct_size = sizeof(info);
+            auto info = sized<tmdq_channel_info>();
             REQUIRE(tmdq_file_pcm_channel(file, i, &info) == int(TMDQ_OK));
             CHECK(info.channel_id == pcm[std::size_t(i)].first);
             CHECK(std::string(info.name_utf8) == pcm[std::size_t(i)].second);
@@ -437,8 +436,7 @@ TEST_CASE("Abi: a file lists its channels like the reader")
         }
         for (int i = 0; i < int(times.size()); ++i)
         {
-            tmdq_channel_info info{};
-            info.struct_size = sizeof(info);
+            auto info = sized<tmdq_channel_info>();
             REQUIRE(tmdq_file_time_channel(file, i, &info) == int(TMDQ_OK));
             CHECK(info.channel_id == times[std::size_t(i)].first);
             CHECK(std::string(info.name_utf8) == times[std::size_t(i)].second);
@@ -451,8 +449,7 @@ TEST_CASE("Abi: a file lists its channels like the reader")
     const std::string stepCal = recording("step_cal, example.ch10");
     tmdq_file* file = nullptr;
     REQUIRE(tmdq_file_open(stepCal.c_str(), &file) == int(TMDQ_OK));
-    tmdq_channel_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_channel_info>();
     REQUIRE(tmdq_file_pcm_channel(file, 0, &info) == int(TMDQ_OK));
     CHECK(info.tmats_data_rate_bps == 800000.0);
     tmdq_file_close(file);
@@ -503,8 +500,7 @@ TEST_CASE("Abi: bad arguments to the file functions are refused")
     REQUIRE(tmdq_file_time_channel_count(nullptr) == -1);
     REQUIRE(tmdq_file_pcm_channel_count(nullptr) == -1);
     CHECK(tmdq_file_default_time_channel(nullptr) == -1);
-    tmdq_channel_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_channel_info>();
     CHECK(tmdq_file_pcm_channel(nullptr, 0, &info) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_file_time_channel(nullptr, 0, &info) == int(TMDQ_ERR_BADARG));
 

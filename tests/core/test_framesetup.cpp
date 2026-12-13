@@ -24,11 +24,6 @@ constexpr int kTestWordsInFrame = 49;
 
 fs::path fixture(const std::string& name) { return repoFile(fs::path("tests") / "fixtures" / name); }
 
-fs::path shippedReceiverParams(const std::string& name)
-{
-    return repoFile(fs::path("settings") / "receiver_params" / name);
-}
-
 /// Writes a minimal word-map TOML: one group per entry, Word being 1-based.
 void writeWordMap(const fs::path& path, const std::vector<std::pair<std::string, int>>& words)
 {
@@ -38,28 +33,6 @@ void writeWordMap(const fs::path& path, const std::vector<std::pair<std::string,
         cfg.setValue(entry.first + "/Word", entry.second);
     }
     REQUIRE(cfg.save(path));
-}
-
-/// The setup's parameters as name -> zero-based word, for comparing maps whatever their order.
-std::map<std::string, int> wordsByName(const FrameSetup& fs)
-{
-    std::map<std::string, int> out;
-    for (int i = 0; i < fs.length(); i++)
-    {
-        out[fs.getParameter(i)->name] = fs.getParameter(i)->word;
-    }
-    return out;
-}
-
-/// The parameter names in order.
-Strings namesInOrder(const FrameSetup& fs)
-{
-    Strings out;
-    for (int i = 0; i < fs.length(); i++)
-    {
-        out.push_back(fs.getParameter(i)->name);
-    }
-    return out;
 }
 
 /// A calibration profile with @p n_points points, valid or not. The raw values differ per profile so a test can tell
