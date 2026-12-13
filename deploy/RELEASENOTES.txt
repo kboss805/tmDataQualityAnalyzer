@@ -1,3 +1,52 @@
+tmDataQualityAnalyzer v3.8.0 - What's New
+=================================
+
+  Installing over v3.7.2 (or v3.5.x and later) replaces it and keeps your
+  settings files and window preferences. Choose the same "for all users"
+  or "only for me" as you did before, so that it is replaced rather than
+  installed beside. If you have a version older than v3.5.0 installed with
+  its setup.exe, please read the v3.5.0 notes below.
+
+  New:
+
+  - Recordings named .c10 open everywhere a .ch10 does: Open, Process
+    Multiple Files, Recent Files, and dropping a file on the window. The
+    installer also offers the application under Open with for .c10 files,
+    as it does for .ch10 (never as the default, and not at all if you
+    turn that feature off).
+
+  Improved:
+
+  - A stream with a randomized PCM code is processed about 2.7 times
+    faster, and Export takes about a quarter of the time and memory it
+    did. Every result and every exported file is exactly the same.
+  - Configure Streams' file windows each remember their own folder
+    between sessions: its frame sync files and its receiver parameter
+    files (Load and Save of each kind share one), and Extract
+    Calibration's step file and calibration recording. Load starts in
+    the settings folder that comes with the application until you have
+    loaded or saved a file of that kind.
+  - A folder is remembered once its file has been used: a recording that
+    fails to open, or a batch you cancel, no longer moves where the next
+    window starts.
+  - In Process Multiple Files the output folder starts where you last
+    used it, otherwise beside the recordings you just chose, and it must
+    be a full path.
+
+  Fixed:
+
+  - A channel processed twice under two names showed as one row in
+    Customize View, and renaming it renamed both. Each now has its own row.
+  - After removing the recording that started first, elapsed time zero
+    stayed where that recording started if an imported CSV file had a
+    time that was not a number. It now moves to the first sample left.
+  - In Customize View, a stream of an antenna log is labeled with the
+    name the log gives it, the same name its box goes back to when
+    cleared.
+
+  Everything else is as in v3.7.2, below.
+
+
 tmDataQualityAnalyzer v3.7.2 - What's New
 =================================
 

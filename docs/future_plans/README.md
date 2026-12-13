@@ -15,11 +15,6 @@ what was built is worse than no plan at all.
 
 ## Open items
 
-- [Handoff: version 3.8 work](handoff-3.8.md). Where 3.8 stands for a session on the Windows machine: PR #450's
-  mutation verdicts still to run, the code-cleanup sweep's candidates the user has not chosen (markup and code
-  duplication, members only tests reach, analyzer settings, package upgrades), and the release steps. Delete it when
-  3.8 ships.
-
 Add an entry here when something is scoped and not yet started, and give it its own file
 once it needs more than a paragraph. An empty list is the normal resting state, not a
 prompt to invent work.
@@ -35,8 +30,9 @@ were deleted in v3.
 
 | Initiative | Landed in | Documented in |
 | --- | --- | --- |
-| One rule for "the same stream" on the plot (`PlotSeries.Stream`, `StreamId`), and an antenna stream's own name worked out once (`PlotViewModel.GroupOwnName`) | PR #450 (unreleased) | `docs/changelog.md` (Unreleased), `docs/guide.md` (US4.0, US10.0, the architecture's Customize View), `src/TmDq.App/ViewModels/Plot/PlotSeries.cs`, `eng/mutants/plot-sources.json`, `series-colors.json`, `phased-array-import.json`. Both open choices were answered from the code: the label stays in the identity (one run can process a channel twice under two labels), and an antenna log names its streams in its header |
-| The file dialogs' folders, the rest of #446: Configure Streams' four dialogs in `FileDialogFolders`, every folder remembered only once its file was used, Save Template and the batch's template following each other, the batch's output folder given in full | PR #450 (unreleased) | `docs/changelog.md` (Unreleased), `docs/guide.md` (US1.0, US1.1, Preferences), `src/TmDq.App/Models/Settings/DialogFolders.cs`, `eng/mutants/file-dialog-folders.json`. The user chose the four answers the plan left open (each kind of file its own folder, Load in the shipped folder until used, on success, the templates following each other) |
+| Version 3.8: the handoff for a session on the Windows machine (PR #450's verdicts, the sweep's open candidates, the release steps) | PRs #450-#460; released in v3.8.0 | `docs/changelog.md` (v3.8.0: each PR's findings, the user's decisions, verdicts and baselines). The handoff file was deleted in the release PR |
+| One rule for "the same stream" on the plot (`PlotSeries.Stream`, `StreamId`), and an antenna stream's own name worked out once (`PlotViewModel.GroupOwnName`) | PR #450; released in v3.8.0 | `docs/changelog.md` (v3.8.0), `docs/guide.md` (US4.0, US10.0, the architecture's Customize View), `src/TmDq.App/ViewModels/Plot/PlotSeries.cs`, `eng/mutants/plot-sources.json`, `series-colors.json`, `phased-array-import.json`. Both open choices were answered from the code: the label stays in the identity (one run can process a channel twice under two labels), and an antenna log names its streams in its header |
+| The file dialogs' folders, the rest of #446: Configure Streams' four dialogs in `FileDialogFolders`, every folder remembered only once its file was used, Save Template and the batch's template following each other, the batch's output folder given in full | PR #450; released in v3.8.0 | `docs/changelog.md` (v3.8.0), `docs/guide.md` (US1.0, US1.1, Preferences), `src/TmDq.App/Models/Settings/DialogFolders.cs`, `eng/mutants/file-dialog-folders.json`. The user chose the four answers the plan left open (each kind of file its own folder, Load in the shipped folder until used, on success, the templates following each other) |
 | v3.5.1: a deep dive after v3.5.0 (the codebase and the documents read for efficiencies, loose ends and stale text; faster test suites and kept-mutant run) | PRs #414-#417; released in v3.5.1 | `docs/changelog.md` (v3.5.1: each PR's findings, verdicts and baselines), `eng\mutants_affected.ps1`, `docs/guide.md`. The plan file was deleted after the release, which had missed it |
 | Move off Qt to Avalonia 12 on .NET 10 (the hybrid: the native core behind a C ABI, the UI in C#) | PRs #170-#249; released in v3.0.0 | `docs/claude.md` (architecture), `docs/changelog.md` (v3.0.0 and every plan step), `docs/records/parity.md` and `docs/records/soak.md`. The plan and the assessment were deleted on landing, as this index asks |
 | Switch the toolchain from MinGW to MSVC | PR #40 | `CLAUDE.md`, `docs/claude.md`, `scripts/env.ps1`, `deploy/build_release.ps1` |
