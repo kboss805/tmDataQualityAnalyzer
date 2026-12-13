@@ -11,6 +11,13 @@ using Xunit;
 
 namespace TmDq.App.Tests;
 
+/// <summary>Closes a window when the test's scope ends, pass or fail: <c>using var closing = new Closing(window);</c>
+/// in place of a try and a finally around the test's body.</summary>
+internal sealed class Closing(Window window) : IDisposable
+{
+    public void Dispose() => window.Close();
+}
+
 /// <summary>Reading a rendered frame: what a window drew, through Skia, pixel by pixel.</summary>
 internal static class Frames
 {

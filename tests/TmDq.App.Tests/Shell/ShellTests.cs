@@ -627,22 +627,16 @@ public sealed class ShellTests : IDisposable
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            try
-            {
-                // The dialogs are on the surface the chart is; the main window is the chrome around it.
-                Color expected = BrushColor(window, kind == typeof(MainWindow)
-                                               ? "SolidBackgroundFillColorBaseBrush"
-                                               : "LayerFillColorDefaultBrush");
-                Assert.True(window.Background is ISolidColorBrush, kind.Name + " has no plain background");
-                Assert.Equal((kind.Name, expected), (kind.Name, ((ISolidColorBrush)window.Background!).Color));
-                // Drawn: the window's top-left corner, inside every window's margins.
-                using ILockedFramebuffer fb = Frames.Capture(window).Lock();
-                Assert.Equal((kind.Name, expected), (kind.Name, DrawnAt(fb, 1, 1)));
-            }
-            finally
-            {
-                window.Close();
-            }
+            using var closing = new Closing(window);
+            // The dialogs are on the surface the chart is; the main window is the chrome around it.
+            Color expected = BrushColor(window, kind == typeof(MainWindow)
+                                           ? "SolidBackgroundFillColorBaseBrush"
+                                           : "LayerFillColorDefaultBrush");
+            Assert.True(window.Background is ISolidColorBrush, kind.Name + " has no plain background");
+            Assert.Equal((kind.Name, expected), (kind.Name, ((ISolidColorBrush)window.Background!).Color));
+            // Drawn: the window's top-left corner, inside every window's margins.
+            using ILockedFramebuffer fb = Frames.Capture(window).Lock();
+            Assert.Equal((kind.Name, expected), (kind.Name, DrawnAt(fb, 1, 1)));
         }
     }
 

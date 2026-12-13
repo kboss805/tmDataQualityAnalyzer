@@ -54,17 +54,11 @@ public sealed class NoSpinnersTests
             windows++;
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            try
-            {
-                string[] spinners = window.GetVisualDescendants()
-                    .Where(v => v is NumericUpDown or ButtonSpinner)
-                    .Select(v => v.GetType().Name).ToArray();
-                Assert.True(spinners.Length == 0, kind.Name + " holds " + string.Join(", ", spinners));
-            }
-            finally
-            {
-                window.Close();
-            }
+            using var closing = new Closing(window);
+            string[] spinners = window.GetVisualDescendants()
+                .Where(v => v is NumericUpDown or ButtonSpinner)
+                .Select(v => v.GetType().Name).ToArray();
+            Assert.True(spinners.Length == 0, kind.Name + " holds " + string.Join(", ", spinners));
         }
         Assert.True(windows >= 10, "only " + windows + " window kinds were checked");
     }

@@ -683,7 +683,7 @@ public sealed class PlotTests
         // As v2.x's was before a recording was opened: the grid and the ticks evenly across the plot area, the left
         // axis's values beside its ticks, and the time axis's marks without labels (there is no time yet).
         var plot = new PlotViewModel();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Rect a = s.Area;
         int nx = PlotChart.XTickCount - 1, ny = PlotChart.YTickCount - 1;
         double cellW = a.Width / nx, cellH = a.Height / ny;
@@ -737,7 +737,6 @@ public sealed class PlotTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((0.0, 0.0), (plot.XViewMin, plot.XViewMax));
         Assert.False(s.Chart.CrosshairVisible);
-        s.Window.Close();
     }
 
     [Fact]
@@ -756,7 +755,7 @@ public sealed class PlotTests
         double[] x = { 0, 100 }, y = { 10, 20 };
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "l", 1, 0, x, y) });
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Rect lockOnly = s.Chart.PlotArea;
         Assert.Equal(600 - PlotChart.OuterMargin, lockOnly.Right, 6);      // no right axis: only the outer margin
         Assert.True(lockOnly.Left > 40, "the left axis reserves its labels and title");
@@ -780,14 +779,13 @@ public sealed class PlotTests
             new Typeface(Avalonia.Controls.Documents.TextElement.GetFontFamily(s.Chart)), PlotChart.FontSize, null);
         Assert.Equal(PlotChart.OuterMargin + PlotChart.TopInset + Math.Ceiling(text.Height) + PlotChart.AxisLabelGap,
                      snrOnly.Top, 6);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheWheelZoomsAboutTheCursor()
     {
         PlotViewModel plot = HundredSeconds();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Rect a = s.Chart.PlotArea;
         double px = a.Left + a.Width * 0.3;
         double under = s.Chart.PixelToX(px);
@@ -803,7 +801,6 @@ public sealed class PlotTests
             s.Window.MouseWheel(s.At(px, a.Center.Y), new Vector(0, 1), RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.True(plot.XViewMax - plot.XViewMin >= PlotViewModel.MinZoomSpanSeconds, "the wheel collapsed the view");
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -811,7 +808,7 @@ public sealed class PlotTests
     {
         PlotViewModel plot = HundredSeconds();
         plot.SetXViewByUser(40, 60);
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Rect a = s.Chart.PlotArea;
         double from = a.Left + a.Width * 0.5, to = a.Left + a.Width * 0.25;
         double grabbed = s.Chart.PixelToX(from);
@@ -823,7 +820,6 @@ public sealed class PlotTests
         Assert.Equal(grabbed, s.Chart.PixelToX(to), 6);
         Assert.Equal(45.0, plot.XViewMin, 6);
         Assert.False(plot.CanZoomBack);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -833,7 +829,7 @@ public sealed class PlotTests
         // drag. A band is dropped without zooming; a pan stops where it got to, and the next move with no button down
         // does not carry on panning.
         PlotViewModel plot = HundredSeconds();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         IPointer? pointer = null;
         s.Chart.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Bubble,
                            handledEventsToo: true);
@@ -865,14 +861,13 @@ public sealed class PlotTests
         s.Window.MouseMove(s.At(s.Chart.XToPixel(30), a.Center.Y), RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(panned, plot.XViewMin);                              // no button, no pan
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void ABandDraggedWithCtrlOrTheMiddleButtonZoomsIntoIt()
     {
         PlotViewModel plot = HundredSeconds();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Rect a = s.Chart.PlotArea;
         double p20 = s.Chart.XToPixel(20), p60 = s.Chart.XToPixel(60);
 
@@ -904,7 +899,6 @@ public sealed class PlotTests
         plot.ZoomBack();
         Assert.Equal((0.0, 100.0), (plot.XViewMin, plot.XViewMax));
         Assert.False(plot.CanZoomBack);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -912,7 +906,7 @@ public sealed class PlotTests
     {
         PlotViewModel plot = HundredSeconds();
         plot.ApplyBandZoom(20, 30);
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Point p = s.At(s.Chart.PlotArea.Center.X, s.Chart.PlotArea.Center.Y);
         s.Window.MouseDown(p, MouseButton.Left, RawInputModifiers.None);
         s.Window.MouseUp(p, MouseButton.Left, RawInputModifiers.None);
@@ -921,7 +915,6 @@ public sealed class PlotTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((0.0, 100.0), (plot.XViewMin, plot.XViewMax));
         Assert.False(plot.CanZoomBack);
-        s.Window.Close();
     }
 
     /// <summary>The window's pixels now, rendering it first (which is what makes the chart paint).</summary>
@@ -938,7 +931,7 @@ public sealed class PlotTests
     public void TheCrosshairAndReadoutFollowTheCursorOverTheCachedPlot()
     {
         PlotViewModel plot = HundredSeconds();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         uint[] before = Pixels(s);
         int renders = s.Chart.DataLayerRenders;
         Rect area = s.Area;
@@ -984,14 +977,13 @@ public sealed class PlotTests
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "s", 1, 0, new[] { 0.0, 100.0 }, new[] { 20.0, 20.0 }) });
         Pixels(s);
         Assert.Equal(renders + 2, s.Chart.DataLayerRenders);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void AnExportOmitsTheCursorsOverlays()
     {
         PlotViewModel plot = HundredSeconds();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         double px = s.Chart.XToPixel(70);
         s.Window.MouseMove(s.At(px, s.Chart.PlotArea.Center.Y), RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
@@ -1001,7 +993,6 @@ public sealed class PlotTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(s.Chart.CrosshairVisible);
         Assert.Equal(Export(s.Chart), withCrosshair);
-        s.Window.Close();
     }
 
     /// <summary>What the export path draws, as bytes.</summary>
@@ -1036,7 +1027,7 @@ public sealed class PlotTests
         plot.RecolorSeries(0, PlotColors.StreamHues[0]);
         plot.SetRightMinOverride(0);
         plot.SetRightMaxOverride(100);
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         int perColumn = 200000 / (int)s.Chart.PlotArea.Width;
         Assert.True(perColumn > 10);
         ys[100000 + perColumn / 2] = 0.0;
@@ -1072,7 +1063,6 @@ public sealed class PlotTests
             Assert.True(Frames.Near(fb, inside, PlotColors.StreamHues[0]) > inside.Width * inside.Height * 0.5,
                         "the band is not filled in the series' color");
         }
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -1202,7 +1192,7 @@ public sealed class PlotTests
         // The hand-over cases: a series on its own axis's range, a segment's both ends, a band only where the
         // series is, an unordered series in a zoomed view, and a line through a view with no sample inside.
         var plot = new PlotViewModel();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         void Only(PlotSeries series, double? rightMax = null, (double, double)? view = null)
         {
             plot.SetSeries(new[] { series });
@@ -1262,7 +1252,6 @@ public sealed class PlotTests
         plot.SetSeriesVisibleQuiet(0, false); plot.CommitAppearance();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(0, RedIn(s, 0.0, 1.0, 0.0, 1.0));
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -1274,7 +1263,7 @@ public sealed class PlotTests
             PlotFixtures.Lock(0, "flat", 1, 0, new[] { 0.0, 1.0, 2.0 }, new[] { 100.0, 100.0, 100.0 })
         });
         plot.Title = "Flight 7";
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Color first = PlotColors.StreamHues[0];
         Rect a = s.Area;
         using (ILockedFramebuffer fb = s.Frame())
@@ -1285,7 +1274,6 @@ public sealed class PlotTests
                                     ChartPalette.Light.Title) > 20,
                         "no title");
         }
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -1293,7 +1281,7 @@ public sealed class PlotTests
     {
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "flat", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 50.0 }) });
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Rect a = s.Area;
         var above = new Rect(a.Left, 0, a.Width, a.Top - PlotChart.TopInset);
         int TitleInk()
@@ -1305,7 +1293,6 @@ public sealed class PlotTests
         plot.Title = "A much longer title than the default one, drawn across the chart";
         Dispatcher.UIThread.RunJobs();
         Assert.True(TitleInk() > before + 50, "the new title was not drawn");
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -1318,7 +1305,7 @@ public sealed class PlotTests
         {
             PlotFixtures.Lock(0, "flat", 1, 0, new[] { 0.0, 1.0, 2.0 }, new[] { 50.0, 50.0, 50.0 })
         });
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Color first = PlotColors.StreamHues[0];
         Rect a = s.Area;
         int LineAt(double y)
@@ -1340,7 +1327,6 @@ public sealed class PlotTests
         plot.ResetYRange();
         Dispatcher.UIThread.RunJobs();
         Assert.True(LineAt(a.Center.Y) > 100, "Reset did not put the line back");
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -1350,7 +1336,7 @@ public sealed class PlotTests
         double[] x = { 0, 100 }, y = { 10, 20 };
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Snr(0, "s", 1, 0, 1, 0, x, y) });
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Rect c = Frames.InWindow(s.Chart, s.Window), a = s.Area;
         // The title is centered on the outer margin's inner edge: the strip right of the plot area's frame holds its
         // right half and nothing else.
@@ -1364,6 +1350,5 @@ public sealed class PlotTests
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "l", 1, 0, x, y) });
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(0, Ink());
-        s.Window.Close();
     }
 }

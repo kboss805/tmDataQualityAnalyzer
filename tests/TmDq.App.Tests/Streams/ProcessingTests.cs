@@ -738,20 +738,14 @@ public sealed class ProcessingTests
         log.Error("an error");
         log.Add("information");
         var (_, text, _, window) = ShowLog(log.Entries);
-        try
-        {
-            Assert.Equal(Color.Parse("#C42B1C"),
-                         ((ISolidColorBrush)text.Inlines!.OfType<Run>().First().Foreground!).Color);
-            app.ApplyTheme(true);
-            Dispatcher.UIThread.RunJobs();
-            Run[] runs = text.Inlines!.OfType<Run>().ToArray();
-            Assert.Equal(Color.Parse("#FF99A4"), ((ISolidColorBrush)runs[0].Foreground!).Color);
-            Assert.False(runs[1].IsSet(TextElement.ForegroundProperty));
-        }
-        finally
-        {
-            window.Close();
-        }
+        using var closing = new Closing(window);
+        Assert.Equal(Color.Parse("#C42B1C"),
+                     ((ISolidColorBrush)text.Inlines!.OfType<Run>().First().Foreground!).Color);
+        app.ApplyTheme(true);
+        Dispatcher.UIThread.RunJobs();
+        Run[] runs = text.Inlines!.OfType<Run>().ToArray();
+        Assert.Equal(Color.Parse("#FF99A4"), ((ISolidColorBrush)runs[0].Foreground!).Color);
+        Assert.False(runs[1].IsSet(TextElement.ForegroundProperty));
     }
 
     [AvaloniaFact]

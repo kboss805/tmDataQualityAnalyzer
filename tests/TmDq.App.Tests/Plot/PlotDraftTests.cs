@@ -91,7 +91,7 @@ public sealed class PlotDraftTests
     public void AHeavyPlotIsDraftedWhileTheWheelMovesItAndDrawnInFullWhenItSettles()
     {
         PlotViewModel plot = Dense();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;   // every plot is heavy
         int full = InkInArea(s, plot);
         Assert.False(s.Chart.DraftShown);
@@ -128,7 +128,6 @@ public sealed class PlotDraftTests
         (atDropout, elsewhere) = DropoutInk(s, plot);
         Assert.True(atDropout >= 10);
         Assert.Equal(0, elsewhere);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -138,7 +137,7 @@ public sealed class PlotDraftTests
         // not after the refine delay.
         PlotViewModel plot = Dense();
         plot.SetXViewByUser(200, 600);
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;
         s.Chart.RefineDelay = TimeSpan.FromHours(1);   // only the end of the drag can settle it here
         IPointer? pointer = null;
@@ -155,7 +154,6 @@ public sealed class PlotDraftTests
         Dispatcher.UIThread.RunJobs();
         using (s.Frame()) { }
         Assert.False(s.Chart.DraftShown);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -163,7 +161,7 @@ public sealed class PlotDraftTests
     {
         PlotViewModel plot = Dense();
         plot.SetXViewByUser(200, 600);
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;
         s.Chart.RefineDelay = TimeSpan.FromHours(1);   // only the release can settle it here
         Point grab = s.At(s.Chart.PlotArea.Center.X, s.Chart.PlotArea.Center.Y);
@@ -183,14 +181,13 @@ public sealed class PlotDraftTests
         using (s.Frame()) { }
         Assert.False(s.Chart.DraftShown);
         Assert.Equal(2, s.Chart.DraftLayerRenders);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheWheelSettlesOnItsOwnAfterTheRefineDelay()
     {
         PlotViewModel plot = Dense();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;
         s.Chart.RefineDelay = TimeSpan.FromMilliseconds(100);
         Assert.Equal(TimeSpan.FromMilliseconds(150), PlotChart.DefaultRefineDelay);
@@ -212,7 +209,6 @@ public sealed class PlotDraftTests
         Assert.False(s.Chart.DraftShown, "the full picture did not come back after the gesture stopped");
         Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(75),
                     $"settled {clock.Elapsed.TotalMilliseconds} ms after the wheel, well before its 100 ms delay");
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -252,7 +248,7 @@ public sealed class PlotDraftTests
     public void AnExportDuringADraftIsTheFullPicture()
     {
         PlotViewModel plot = Dense();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;
         s.Chart.RefineDelay = TimeSpan.FromHours(1);
         s.Window.MouseWheel(s.At(300, 200), new Vector(0, 1), RawInputModifiers.None);
@@ -281,7 +277,6 @@ public sealed class PlotDraftTests
             }
             return pixels;
         }
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -293,7 +288,7 @@ public sealed class PlotDraftTests
         double[] ys = xs.Select(x => (int)x % 2 == 0 ? 10.0 : 90.0).ToArray();
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "zigzag", 1, 0, xs, ys) });
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;
         s.Chart.RefineDelay = TimeSpan.FromHours(1);
         s.Window.MouseWheel(s.At(300, 200), new Vector(0, 1), RawInputModifiers.None);
@@ -304,7 +299,6 @@ public sealed class PlotDraftTests
         int full = InkInArea(s, plot);
         Assert.False(s.Chart.DraftShown);
         Assert.True(full > draft * 1.2, $"the full picture drew {full} pixels of the line, the draft {draft}");
-        s.Window.Close();
     }
 
     /// <summary>Shows <paramref name="plot"/> at a display scaling of <paramref name="scale"/>, painted in full
@@ -373,7 +367,7 @@ public sealed class PlotDraftTests
         double[] xs = Enumerable.Range(0, 60).Select(i => (double)i).ToArray();
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "flat", 1, 0, xs, xs.Select(_ => 50.0).ToArray()) });
-        ShownChart s = ShowScaled(plot, scale);
+        using ShownChart s = ShowScaled(plot, scale);
         Color color = plot.Series[0].Color;
         double full = Thickness(s, scale, s.Chart.LeftToPixel(50), color);
         Assert.True(full > PlotChart.PenWidth * scale * 0.8,
@@ -381,7 +375,6 @@ public sealed class PlotDraftTests
         Draft(s);
         double draft = Thickness(s, scale, s.Chart.LeftToPixel(50), color);
         Assert.InRange(draft, 0.6, 1.4);
-        s.Window.Close();
     }
 
     [AvaloniaTheory]
@@ -398,12 +391,11 @@ public sealed class PlotDraftTests
         {
             PlotFixtures.Lock(0, "band", 1, 0, xs, xs.Select((_, i) => i % 2 == 0 ? 40.0 : 60.0).ToArray())
         });
-        ShownChart s = ShowScaled(plot, scale);
+        using ShownChart s = ShowScaled(plot, scale);
         Draft(s);
         double edge = Thickness(s, scale, s.Chart.LeftToPixel(60), plot.Series[0].Color);
         double expected = PlotChart.BandEdgeAlpha / 255.0;
         Assert.InRange(edge, expected * 0.6, expected * 1.4);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -461,7 +453,7 @@ public sealed class PlotDraftTests
         double[] ys = Enumerable.Repeat(95.0, Samples).ToArray();
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "s", 1, 0, xs, ys) });
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Assert.Equal(1, s.Chart.IndexCount);
         var top = new Rect(5, 0, s.Area.Width - 10, s.Area.Height * 0.1);
         Assert.True(Ink(s, plot, top) > 0);
@@ -469,7 +461,6 @@ public sealed class PlotDraftTests
         plot.SetXViewByUser(1, 999);   // a new view, so the geometry is built again
         using (s.Frame()) { }
         Assert.True(Ink(s, plot, top) > 100, "the band's top is not the index's 95: the chart walked the samples");
-        s.Window.Close();
     }
 
     // ---- the keys -------------------------------------------------------------------------------------------------
@@ -578,7 +569,7 @@ public sealed class PlotDraftTests
             PlotFixtures.Lock(6, "unordered", 7, 6, unordered, unordered.Select(_ => 60.0).ToArray()),
         }).ToList());
         Assert.Equal(4, plot.Series.Count);
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         Assert.Equal(2, s.Chart.IndexCount);
 
         // A shift of the times keeps it (it depends on the values alone); a new set of series replaces it; none, none.
@@ -591,14 +582,13 @@ public sealed class PlotDraftTests
         plot.Clear();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(0, s.Chart.IndexCount);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheCachedLayerAndTheIndexesAreReleasedWhenTheChartLeavesTheWindowAndMadeAgainIfItReturns()
     {
         PlotViewModel plot = Dense(1);
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         int inked = InkInArea(s, plot);
         Assert.True(inked > 0);
         Assert.Equal(1, s.Chart.IndexCount);
@@ -615,7 +605,6 @@ public sealed class PlotDraftTests
         // draft needs one.
         Assert.Equal(inked, InkInArea(s, plot));
         Assert.NotNull(Backing(s.Chart));
-        s.Window.Close();
     }
 
     /// <summary>The chart's cached data layer, which only the chart's own release can be seen through.</summary>

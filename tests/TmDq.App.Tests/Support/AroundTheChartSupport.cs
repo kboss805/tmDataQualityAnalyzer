@@ -126,8 +126,11 @@ internal static class AroundTheChartSupport
         return plot;
     }
 
-    internal sealed record Shown(PlotView View, Window Window)
+    internal sealed record Shown(PlotView View, Window Window) : IDisposable
     {
+        /// <summary>Closes the window: <c>using Shown s = ...</c> closes it when the test ends, pass or fail.</summary>
+        public void Dispose() => Window.Close();
+
         public Point At(Control c) => Frames.InWindow(c, Window).Center;
         public Point At(double x, double y) => Frames.InWindow(View, Window).TopLeft + new Point(x, y);
         public void Click(Control c)

@@ -135,7 +135,7 @@ public sealed class ChartPromptWindowTests
     public async Task ThePlotViewAsksInWindowsOverItsOwn()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         // What the application hands the view: until it does, every question is answered "cancel".
         Assert.IsType<NoPlotPrompts>(s.View.Prompts);
         s.View.Prompts = new WindowPlotPrompts(s.View);
@@ -145,7 +145,6 @@ public sealed class ChartPromptWindowTests
         Press(w.CancelButton);
         Assert.True(title.IsCompleted, "the title prompt is still open.");
         await title;
-        s.Window.Close();
     }
 
     [AvaloniaFact]

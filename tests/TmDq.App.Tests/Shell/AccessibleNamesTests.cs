@@ -72,14 +72,8 @@ public sealed class AccessibleNamesTests
     {
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        try
-        {
-            return Problems(what, window);
-        }
-        finally
-        {
-            window.Close();
-        }
+        using var closing = new Closing(window);
+        return Problems(what, window);
     }
 
     [AvaloniaFact]

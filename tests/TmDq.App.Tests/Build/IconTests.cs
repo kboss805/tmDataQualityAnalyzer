@@ -164,14 +164,8 @@ public sealed class IconTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            try
-            {
-                Assert.True(window.Icon is not null, kind.Name + " has no icon");
-            }
-            finally
-            {
-                window.Close();
-            }
+            using var closing = new Closing(window);
+            Assert.True(window.Icon is not null, kind.Name + " has no icon");
         }
     }
 }
