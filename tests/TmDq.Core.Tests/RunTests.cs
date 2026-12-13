@@ -427,15 +427,9 @@ public class RunTests
         Directory.CreateDirectory(dir);
         string copy = Path.Combine(dir, "recording.ch10");
         File.Copy(Env.StepCal, copy);
-        try
-        {
-            Collector c = RunToTheEnd(Request(copy, StepCal()));
-            AssertLock(Assert.Single(c.Results), 66, 99.999303, 99.953998, 100.0, 0.0, 65.0);
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(dir, recursive: true);
-        }
+        using var temp = new TempScope(dir);
+        Collector c = RunToTheEnd(Request(copy, StepCal()));
+        AssertLock(Assert.Single(c.Results), 66, 99.999303, 99.953998, 100.0, 0.0, 65.0);
     }
 
     // --- every setting reaches the core, one at a time
@@ -540,29 +534,23 @@ public class RunTests
         string root = TempFiles.NewPath("root");
         Directory.CreateDirectory(Path.Combine(root, "settings", "receiver_params"));
         File.WriteAllText(Path.Combine(root, "settings", "receiver_params", "default.toml"), "[C_RCVR1]\nWord = 7\n");
-        try
-        {
-            StreamConfig receiver = StepCal(StreamMode.ReceiverChannelInfo);
+        using var temp = new TempScope(root);
+        StreamConfig receiver = StepCal(StreamMode.ReceiverChannelInfo);
 
-            ProcessedStream own = Assert.Single(
-                RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = root }).Results);
-            ChannelData only = Assert.Single(own.Channels);
-            Assert.Equal("C_RCVR1", only.Name);
-            Assert.Equal(6, only.WordIndex);       // "Word = 7" in the file is the seventh word, index 6
+        ProcessedStream own = Assert.Single(
+            RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = root }).Results);
+        ChannelData only = Assert.Single(own.Channels);
+        Assert.Equal("C_RCVR1", only.Name);
+        Assert.Equal(6, only.WordIndex);       // "Word = 7" in the file is the seventh word, index 6
 
-            // No root: the built-in 16 receivers of 3 channels.
-            ProcessedStream none = Assert.Single(
-                RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = null }).Results);
-            Assert.Equal(48, none.Channels.Count);
+        // No root: the built-in 16 receivers of 3 channels.
+        ProcessedStream none = Assert.Single(
+            RunToTheEnd(Request(Env.StepCal, receiver) with { AppRoot = null }).Results);
+        Assert.Equal(48, none.Channels.Count);
 
-            // And the shipped map, from the repository root.
-            ProcessedStream shipped = Assert.Single(RunToTheEnd(Request(Env.StepCal, receiver)).Results);
-            Assert.Equal(48, shipped.Channels.Count);
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(root, recursive: true);
-        }
+        // And the shipped map, from the repository root.
+        ProcessedStream shipped = Assert.Single(RunToTheEnd(Request(Env.StepCal, receiver)).Results);
+        Assert.Equal(48, shipped.Channels.Count);
     }
 
     [Fact]
@@ -736,20 +724,14 @@ public class RunTests
     {
         string path = TempFiles.NewPath("wordmap", ".toml");
         File.WriteAllText(path, "[L_RCVR1]\nWord = 2\n[R_RCVR1]\nWord = 5\n");
-        try
-        {
-            StreamConfig named = StepCal(StreamMode.ReceiverChannelInfo) with { ReceiverParamsToml = path };
-            ProcessedStream s = Assert.Single(RunToTheEnd(Request(Env.StepCal, named)).Results);
+        using var temp = new TempScope(path);
+        StreamConfig named = StepCal(StreamMode.ReceiverChannelInfo) with { ReceiverParamsToml = path };
+        ProcessedStream s = Assert.Single(RunToTheEnd(Request(Env.StepCal, named)).Results);
 
-            // Not the shipped map's 48 channels: the two this file names, at the words it names (one-based in the
-            // file).
-            Assert.Equal(new[] { "L_RCVR1", "R_RCVR1" }, s.Channels.Select(c => c.Name));
-            Assert.Equal(new[] { 1, 4 }, s.Channels.Select(c => c.WordIndex));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        // Not the shipped map's 48 channels: the two this file names, at the words it names (one-based in the
+        // file).
+        Assert.Equal(new[] { "L_RCVR1", "R_RCVR1" }, s.Channels.Select(c => c.Name));
+        Assert.Equal(new[] { 1, 4 }, s.Channels.Select(c => c.WordIndex));
     }
 
     private sealed class OnlyTheDefaults : IRunObserver

@@ -212,19 +212,13 @@ public class CrashReportTests : IDisposable
     {
         string blocker = TempFiles.NewPath("crash-blocker", ".txt");
         File.WriteAllText(blocker, "a file where the folder should be");
-        try
-        {
-            var reporter = new CrashReporter(Path.Combine(blocker, "reports"), "9.8.7", _clock);
+        using var temp = new TempScope(blocker);
+        var reporter = new CrashReporter(Path.Combine(blocker, "reports"), "9.8.7", _clock);
 
-            // handled, though nothing could be written
-            Assert.True(reporter.TryWrite("x", Thrown("boom"), out string? path));
+        // handled, though nothing could be written
+        Assert.True(reporter.TryWrite("x", Thrown("boom"), out string? path));
 
-            Assert.Null(path);
-        }
-        finally
-        {
-            TempFiles.Delete(blocker);
-        }
+        Assert.Null(path);
     }
 
     [Fact]

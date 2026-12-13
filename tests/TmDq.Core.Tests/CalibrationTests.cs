@@ -94,14 +94,8 @@ public class CalibrationTests
     {
         string path = TempFiles.NewPath("steps", ".toml");
         File.WriteAllText(path, "[[Step]]\ndb = 30.5\n[[Step]]\ndb = -3\n[[Step]]\ndb = 12.25\n");
-        try
-        {
-            Assert.Equal(new[] { 30.5, -3.0, 12.25 }, StepFile.Parse(path));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        using var temp = new TempScope(path);
+        Assert.Equal(new[] { 30.5, -3.0, 12.25 }, StepFile.Parse(path));
     }
 
     [Fact]
@@ -124,14 +118,8 @@ public class CalibrationTests
         Directory.CreateDirectory(folder);
         string named = Path.Combine(folder, "steps-é.toml").Replace('\\', '/');
         File.WriteAllText(named, "[[Step]]\ndb = 1\n");
-        try
-        {
-            Assert.Equal(named, StepFile.InitialPath(root, named));
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(folder, recursive: true);
-        }
+        using var temp = new TempScope(folder);
+        Assert.Equal(named, StepFile.InitialPath(root, named));
     }
 
     // --- a calibration, compared with the core's own run
@@ -377,23 +365,17 @@ public class CalibrationTests
                           "[C_RCVR1]\nWord = 3\n[R_RCVR1]\nWord = 4\n");
         string named = Path.Combine(root, "one.toml");
         File.WriteAllText(named, "[L_RCVR1]\nWord = 2\n");
-        try
-        {
-            (_, CalibrationResult own) = RunToTheEnd(Request(r => r with { AppRoot = root }));
-            Assert.Equal(new[] { "C_RCVR1", "R_RCVR1" }, own.Channels.Select(c => c.Name));
-            // "Word = 3" is the third word, index 2
-            Assert.Equal(new[] { 2, 3 }, own.Channels.Select(c => c.WordIndex));
+        using var temp = new TempScope(root);
+        (_, CalibrationResult own) = RunToTheEnd(Request(r => r with { AppRoot = root }));
+        Assert.Equal(new[] { "C_RCVR1", "R_RCVR1" }, own.Channels.Select(c => c.Name));
+        // "Word = 3" is the third word, index 2
+        Assert.Equal(new[] { 2, 3 }, own.Channels.Select(c => c.WordIndex));
 
-            (_, CalibrationResult file) = RunToTheEnd(
-                Request(r => r with { AppRoot = root, ReceiverParamsToml = named }));
-            CalibrationChannel only = Assert.Single(file.Channels);
-            Assert.Equal("L_RCVR1", only.Name);
-            Assert.Equal(1, only.WordIndex);
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(root, recursive: true);
-        }
+        (_, CalibrationResult file) = RunToTheEnd(
+            Request(r => r with { AppRoot = root, ReceiverParamsToml = named }));
+        CalibrationChannel only = Assert.Single(file.Channels);
+        Assert.Equal("L_RCVR1", only.Name);
+        Assert.Equal(1, only.WordIndex);
     }
 
     // --- clips that leave nothing

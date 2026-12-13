@@ -76,75 +76,57 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
     public async Task AnExportImportedBeforeARecordingIsProcessedKeepsItsSeriesAndNeverSharesTheRunsSourceId()
     {
         string csv = TempFiles.NewPath("kept-export", ".csv");
-        try
-        {
-            // An export of the same recording, to import as a data set of its own.
-            var maker = new MainWindowViewModel();
-            await maker.LoadAsync(Prn);
-            Assert.True(maker.Plot.ExportCsv(csv));
-            int exported = maker.Plot.Series.Count;
+        using var temp = new TempScope(csv);
+        // An export of the same recording, to import as a data set of its own.
+        var maker = new MainWindowViewModel();
+        await maker.LoadAsync(Prn);
+        Assert.True(maker.Plot.ExportCsv(csv));
+        int exported = maker.Plot.Series.Count;
 
-            MainWindowViewModel vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(csv);
-            int[] importedIds = vm.Plot.Series.Select(s => s.SourceId).Distinct().ToArray();
-            Assert.Equal(exported, vm.Plot.Series.Count);
+        MainWindowViewModel vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(csv);
+        int[] importedIds = vm.Plot.Series.Select(s => s.SourceId).Distinct().ToArray();
+        Assert.Equal(exported, vm.Plot.Series.Count);
 
-            await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Prn);
 
-            Assert.Equal(2 * exported, vm.Plot.Series.Count);          // the import's and the run's, side by side
-            int runId = vm.Sources[0].SourceId;
-            Assert.DoesNotContain(runId, importedIds);
-            Assert.Equal(exported, vm.Plot.Series.Count(s => s.SourceId == runId));
-            Assert.Equal(importedIds.Length + 1, vm.Plot.SourceList().Count);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        Assert.Equal(2 * exported, vm.Plot.Series.Count);          // the import's and the run's, side by side
+        int runId = vm.Sources[0].SourceId;
+        Assert.DoesNotContain(runId, importedIds);
+        Assert.Equal(exported, vm.Plot.Series.Count(s => s.SourceId == runId));
+        Assert.Equal(importedIds.Length + 1, vm.Plot.SourceList().Count);
     }
 
     [AvaloniaFact]
     public async Task AnImportedFileIsNamedForItInPlotFileAndRemoveFile()
     {
         string csv = TempFiles.NewPath("named-export", ".csv");
-        try
-        {
-            var maker = new MainWindowViewModel();
-            await maker.LoadAsync(Prn);
-            Assert.True(maker.Plot.ExportCsv(csv));
+        using var temp = new TempScope(csv);
+        var maker = new MainWindowViewModel();
+        await maker.LoadAsync(Prn);
+        Assert.True(maker.Plot.ExportCsv(csv));
 
-            MainWindowViewModel vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(csv);
+        MainWindowViewModel vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(csv);
 
-            Assert.Equal(MainWindowViewModel.BaseName(Path.GetFileName(csv)),
-                         Assert.Single(vm.Plot.SourceList()).Label);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        Assert.Equal(MainWindowViewModel.BaseName(Path.GetFileName(csv)),
+                     Assert.Single(vm.Plot.SourceList()).Label);
     }
 
     [AvaloniaFact]
     public async Task AnImportThatReplacesWhatIsShownLeavesNoNameOfTheRecordingBehind()
     {
         string csv = TempFiles.NewPath("no-stale-name", ".csv");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.LoadAsync(Prn);
-            Assert.True(vm.Plot.ExportCsv(csv));
-            Assert.Equal(PrnName, Assert.Single(vm.Plot.SourceList()).Label);
+        using var temp = new TempScope(csv);
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(Prn);
+        Assert.True(vm.Plot.ExportCsv(csv));
+        Assert.Equal(PrnName, Assert.Single(vm.Plot.SourceList()).Label);
 
-            // straight into the plot (no add), which replaces what it held, with no name given
-            Assert.True(vm.Plot.LoadCsv(csv));
+        // straight into the plot (no add), which replaces what it held, with no name given
+        Assert.True(vm.Plot.LoadCsv(csv));
 
-            Assert.Equal("Source 0", Assert.Single(vm.Plot.SourceList()).Label);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        Assert.Equal("Source 0", Assert.Single(vm.Plot.SourceList()).Label);
     }
 
     [AvaloniaFact]
@@ -152,24 +134,18 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
     {
         string junk = TempFiles.NewPath("junk", ".ch10");
         File.WriteAllText(junk, "not a recording");
-        try
-        {
-            MainWindowViewModel vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(Repo.AntennaLog);
-            await vm.LoadAsync(Prn);
-            Assert.Single(vm.Sources);
-            int series = vm.Plot.Series.Count;
+        using var temp = new TempScope(junk);
+        MainWindowViewModel vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(Repo.AntennaLog);
+        await vm.LoadAsync(Prn);
+        Assert.Single(vm.Sources);
+        int series = vm.Plot.Series.Count;
 
-            await vm.LoadAsync(junk);
+        await vm.LoadAsync(junk);
 
-            Assert.Single(vm.Sources);                                  // the run and the log are both still there
-            Assert.Equal(series, vm.Plot.Series.Count);
-            Assert.Equal(90, vm.Plot.Series.Count(s => s.IsPhasedArray));
-        }
-        finally
-        {
-            TempFiles.Delete(junk);
-        }
+        Assert.Single(vm.Sources);                                  // the run and the log are both still there
+        Assert.Equal(series, vm.Plot.Series.Count);
+        Assert.Equal(90, vm.Plot.Series.Count(s => s.IsPhasedArray));
     }
 
     [AvaloniaFact]
@@ -191,27 +167,21 @@ public sealed class ImportedDataKeptTests : IClassFixture<ShortRecordings>
     public async Task AnImportedCsvJoinsWhatTheRunShowedAndTheRunStays()
     {
         string csv = TempFiles.NewPath("joins", ".csv");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.LoadAsync(Prn);
-            int run = vm.Plot.Series.Count;
-            Assert.True(vm.Plot.ExportCsv(csv));
+        using var temp = new TempScope(csv);
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(Prn);
+        int run = vm.Plot.Series.Count;
+        Assert.True(vm.Plot.ExportCsv(csv));
 
-            await vm.ImportCsvAsync(csv);
+        await vm.ImportCsvAsync(csv);
 
-            // the run stays: imports stack, they do not replace
-            Assert.NotEmpty(vm.Sources);
-            Assert.True(vm.Plot.Series.Count > run);
-            Assert.Equal(PrnName, vm.Plot.Title);
-            // The imported series are a recording of their own, named for the file and not the run's number.
-            int[] ids = vm.Plot.Series.Select(s => s.SourceId).Distinct().Order().ToArray();
-            Assert.Equal(2, ids.Length);
-            Assert.Equal(Path.GetFileNameWithoutExtension(csv), vm.Plot.SourceList().Single(s => s.Id == ids[1]).Label);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        // the run stays: imports stack, they do not replace
+        Assert.NotEmpty(vm.Sources);
+        Assert.True(vm.Plot.Series.Count > run);
+        Assert.Equal(PrnName, vm.Plot.Title);
+        // The imported series are a recording of their own, named for the file and not the run's number.
+        int[] ids = vm.Plot.Series.Select(s => s.SourceId).Distinct().Order().ToArray();
+        Assert.Equal(2, ids.Length);
+        Assert.Equal(Path.GetFileNameWithoutExtension(csv), vm.Plot.SourceList().Single(s => s.Id == ids[1]).Label);
     }
 }

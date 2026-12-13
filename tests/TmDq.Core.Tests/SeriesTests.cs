@@ -449,15 +449,9 @@ public class SeriesTests
         {
             string path = TempFiles.NewPath("orders", ".csv");
             File.WriteAllBytes(path, Convert.FromBase64String(FormatsDigest.CsvFiles[file]));
-            try
-            {
-                CsvData csv = CsvFile.Parse(path);
-                Assert.Equal(orders, ImportedStreams.AssignOrders(csv.Series));
-            }
-            finally
-            {
-                TempFiles.Delete(path);
-            }
+            using var temp = new TempScope(path);
+            CsvData csv = CsvFile.Parse(path);
+            Assert.Equal(orders, ImportedStreams.AssignOrders(csv.Series));
         }
     }
 

@@ -280,15 +280,9 @@ public class LayoutTests
 
         string copy = TempFiles.NewPath("load", ".dll");
         File.Copy(Env.DllPath(), copy);
-        try
-        {
-            InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.Load(copy));
-            Assert.Contains("already loaded", e.Message);
-        }
-        finally
-        {
-            TempFiles.Delete(copy);
-        }
+        using var temp = new TempScope(copy);
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.Load(copy));
+        Assert.Contains("already loaded", e.Message);
     }
 
     [Fact]

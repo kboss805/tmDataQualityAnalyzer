@@ -55,21 +55,15 @@ public class PhasedArrayLogTests
         string ours = TempFiles.NewPath("array", ".csv");
         string missing = TempFiles.NewPath("array-none", ".csv");
         File.WriteAllText(ours, "Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n120:00:00:00.000,5\r\n");
-        try
-        {
-            TmdqException e = Assert.Throws<TmdqException>(() => CsvFile.ParsePhasedArrayLog(ours));
-            Assert.Equal(Status.Prepare, e.Status);
-            Assert.Contains("phased array log", e.Message, StringComparison.Ordinal);
-            Assert.Throws<TmdqException>(() => CsvFile.ParsePhasedArrayLog(missing));
-            Assert.Throws<ArgumentNullException>(() => CsvFile.ParsePhasedArrayLog(null!));
+        using var temp = new TempScope(ours);
+        TmdqException e = Assert.Throws<TmdqException>(() => CsvFile.ParsePhasedArrayLog(ours));
+        Assert.Equal(Status.Prepare, e.Status);
+        Assert.Contains("phased array log", e.Message, StringComparison.Ordinal);
+        Assert.Throws<TmdqException>(() => CsvFile.ParsePhasedArrayLog(missing));
+        Assert.Throws<ArgumentNullException>(() => CsvFile.ParsePhasedArrayLog(null!));
 
-            // And the application's own parser refuses the log, as the story's two kinds of file are told apart by
-            // their header.
-            Assert.Throws<TmdqException>(() => CsvFile.Parse(Env.AntennaLog));
-        }
-        finally
-        {
-            TempFiles.Delete(ours);
-        }
+        // And the application's own parser refuses the log, as the story's two kinds of file are told apart by
+        // their header.
+        Assert.Throws<TmdqException>(() => CsvFile.Parse(Env.AntennaLog));
     }
 }

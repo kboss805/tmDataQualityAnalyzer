@@ -127,17 +127,11 @@ public sealed class ExportImportTests
     {
         PlotViewModel plot = Processed(scenario);
         string path = TempPath(".csv");
-        try
-        {
-            Assert.True(plot.ExportCsv(path));
-            byte[] bytes = TempFiles.ReadAllBytes(path);
-            Assert.Equal(length, bytes.Length);
-            Assert.Equal(sha256, Sha256(bytes));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        using var temp = new TempScope(path);
+        Assert.True(plot.ExportCsv(path));
+        byte[] bytes = TempFiles.ReadAllBytes(path);
+        Assert.Equal(length, bytes.Length);
+        Assert.Equal(sha256, Sha256(bytes));
     }
 
     // ---- the plot as an image ---------------------------------------------------------------------------------------
@@ -189,16 +183,10 @@ public sealed class ExportImportTests
     private static async Task<SKBitmap> PngOf(PlotView view)
     {
         string path = TempPath(".png");
-        try
-        {
-            (string Path, ImageFormat Format)? written = await PlotImageExport.ExportAsync(view, path);
-            Assert.Equal((path, ImageFormat.Png), written);
-            return SKBitmap.Decode(path);
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        using var temp = new TempScope(path);
+        (string Path, ImageFormat Format)? written = await PlotImageExport.ExportAsync(view, path);
+        Assert.Equal((path, ImageFormat.Png), written);
+        return SKBitmap.Decode(path);
     }
 
     [AvaloniaFact]
@@ -397,29 +385,23 @@ public sealed class ExportImportTests
         missed.Visible = false;
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "Ch32", 32, 0, X2, new[] { 90.0, 95.0 }), missed });
         string path = TempPath(".csv"), none = TempPath(".csv");
-        try
-        {
-            Assert.True(plot.ExportCsv(path));
-            Assert.Equal("Time (DOY:HH:MM:SS.mmm),Ch32 Lock (%),Ch32 Accumulated Missed Frames", HeaderOf(path));
-            byte[] everything = TempFiles.ReadAllBytes(path);
+        using var temp = new TempScope(path);
+        Assert.True(plot.ExportCsv(path));
+        Assert.Equal("Time (DOY:HH:MM:SS.mmm),Ch32 Lock (%),Ch32 Accumulated Missed Frames", HeaderOf(path));
+        byte[] everything = TempFiles.ReadAllBytes(path);
 
-            // The CSV is the data, not the view (US6.1): the other metric in view, every series hidden, zoomed in,
-            // it is the same file.
-            plot.SetLockAxisView(LockAxisView.MissedFrames);
-            plot.SetSeriesVisibleQuiet(0, false); plot.CommitAppearance();
-            plot.SetSeriesVisibleQuiet(1, false); plot.CommitAppearance();
-            plot.SetXViewByUser(0.2, 0.4);
-            Assert.True(plot.ExportCsv(path));
-            Assert.Equal(everything, TempFiles.ReadAllBytes(path));
+        // The CSV is the data, not the view (US6.1): the other metric in view, every series hidden, zoomed in,
+        // it is the same file.
+        plot.SetLockAxisView(LockAxisView.MissedFrames);
+        plot.SetSeriesVisibleQuiet(0, false); plot.CommitAppearance();
+        plot.SetSeriesVisibleQuiet(1, false); plot.CommitAppearance();
+        plot.SetXViewByUser(0.2, 0.4);
+        Assert.True(plot.ExportCsv(path));
+        Assert.Equal(everything, TempFiles.ReadAllBytes(path));
 
-            Assert.False(new PlotViewModel().ExportCsv(none));
-            Assert.False(File.Exists(none));
-            Assert.False(plot.ExportCsv(Path.Combine(TempPath(""), "no-such-folder", "x.csv")));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        Assert.False(new PlotViewModel().ExportCsv(none));
+        Assert.False(File.Exists(none));
+        Assert.False(plot.ExportCsv(Path.Combine(TempPath(""), "no-such-folder", "x.csv")));
     }
 
     private static readonly double[] X2 = { 0.0, 1.0 };
@@ -434,29 +416,22 @@ public sealed class ExportImportTests
             PlotFixtures.Make(1, "Ch5", MetricType.FrameSyncLock, 5, 1, X2, X2, source: 2),
         });
         string all = TempPath(".csv"), one = TempPath(".csv"), missing = TempPath(".csv");
-        try
-        {
-            Assert.True(plot.ExportCsv(all));
-            Assert.Equal("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%),S2| Ch5 Lock (%)", HeaderOf(all));
-            Assert.True(plot.ExportCsv(one, 2));
-            Assert.Equal("Time (DOY:HH:MM:SS.mmm),S2| Ch5 Lock (%)", HeaderOf(one));
-            Assert.False(plot.ExportCsv(missing, 7));
-            Assert.False(File.Exists(missing));
-            Assert.True(plot.ExportCsv(one, 0));   // the first source is a source like any other
-            Assert.Equal("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%)", HeaderOf(one));
+        using var temp = new TempScope(all, one);
+        Assert.True(plot.ExportCsv(all));
+        Assert.Equal("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%),S2| Ch5 Lock (%)", HeaderOf(all));
+        Assert.True(plot.ExportCsv(one, 2));
+        Assert.Equal("Time (DOY:HH:MM:SS.mmm),S2| Ch5 Lock (%)", HeaderOf(one));
+        Assert.False(plot.ExportCsv(missing, 7));
+        Assert.False(File.Exists(missing));
+        Assert.True(plot.ExportCsv(one, 0));   // the first source is a source like any other
+        Assert.Equal("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%)", HeaderOf(one));
 
-            // Read back, each series keeps its source, so it is written qualified again.
-            var imported = new PlotViewModel();
-            Assert.True(imported.LoadCsv(all));
-            Assert.Equal(new[] { 0, 2 }, imported.Series.Select(s => s.SourceId));
-            Assert.True(imported.ExportCsv(one));
-            Assert.Equal(TempFiles.ReadAllBytes(all), TempFiles.ReadAllBytes(one));
-        }
-        finally
-        {
-            TempFiles.Delete(all);
-            TempFiles.Delete(one);
-        }
+        // Read back, each series keeps its source, so it is written qualified again.
+        var imported = new PlotViewModel();
+        Assert.True(imported.LoadCsv(all));
+        Assert.Equal(new[] { 0, 2 }, imported.Series.Select(s => s.SourceId));
+        Assert.True(imported.ExportCsv(one));
+        Assert.Equal(TempFiles.ReadAllBytes(all), TempFiles.ReadAllBytes(one));
     }
 
     [Theory]
@@ -467,26 +442,19 @@ public sealed class ExportImportTests
         _ = sha256;
         PlotViewModel processed = Processed(scenario);
         string first = TempPath(".csv"), second = TempPath(".csv");
-        try
-        {
-            Assert.True(processed.ExportCsv(first));
-            var imported = new PlotViewModel();
-            Assert.True(imported.LoadCsv(first));
-            Assert.Equal(processed.Series.Select(s => (s.Metric, s.Name, s.Visible, s.X.Length)),
-                         imported.Series.Select(s => (s.Metric, s.Name, s.Visible, s.X.Length)));
-            // The file holds each sample on the grid of its rate (every scenario is once a second), so the plot read
-            // back starts on the whole second nearest the run's first sample, and ends within that second of the
-            // run's end.
-            Assert.InRange(imported.XMax, processed.XMax - 1.0, processed.XMax + 1.0);
-            Assert.Equal(processed.FormatTime(0.5), imported.FormatTime(0));
-            Assert.True(imported.ExportCsv(second));
-            Assert.Equal(TempFiles.ReadAllBytes(first), TempFiles.ReadAllBytes(second));
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(second);
-        }
+        using var temp = new TempScope(first, second);
+        Assert.True(processed.ExportCsv(first));
+        var imported = new PlotViewModel();
+        Assert.True(imported.LoadCsv(first));
+        Assert.Equal(processed.Series.Select(s => (s.Metric, s.Name, s.Visible, s.X.Length)),
+                     imported.Series.Select(s => (s.Metric, s.Name, s.Visible, s.X.Length)));
+        // The file holds each sample on the grid of its rate (every scenario is once a second), so the plot read
+        // back starts on the whole second nearest the run's first sample, and ends within that second of the
+        // run's end.
+        Assert.InRange(imported.XMax, processed.XMax - 1.0, processed.XMax + 1.0);
+        Assert.Equal(processed.FormatTime(0.5), imported.FormatTime(0));
+        Assert.True(imported.ExportCsv(second));
+        Assert.Equal(TempFiles.ReadAllBytes(first), TempFiles.ReadAllBytes(second));
     }
 
     private const string TwoStreams =
@@ -498,49 +466,43 @@ public sealed class ExportImportTests
     public void AnImportedPlotIsShownAsARunsWouldBe()
     {
         string path = WriteCsv(TwoStreams);
-        try
-        {
-            var plot = new PlotViewModel();
-            plot.SetSeries(new[] { PlotFixtures.Lock(0, "earlier", 1, 0, X2, X2) });
-            plot.ApplyBandZoom(0.2, 0.4);
-            plot.ReadoutSeriesId = 0;
-            int seriesChanged = 0, hasData = 0;
-            plot.SeriesChanged += (_, _) => seriesChanged++;
-            plot.PropertyChanged += (_, e) => hasData += e.PropertyName == nameof(PlotViewModel.HasData) ? 1 : 0;
-            Assert.True(plot.LoadCsv(path));
-            Assert.Equal(new[] { "A", "A", "B", "40 - X L_RCVR1", "40 - X R_RCVR1" }, plot.Series.Select(s => s.Name));
-            // Shown at once: the chart, the legend and Export are told; the pin to a series now gone is dropped.
-            Assert.Equal((1, 1), (seriesChanged, hasData));
-            Assert.Null(plot.ReadoutSeriesId);
-            Assert.All(plot.Series, s => Assert.True(s.SortedX));
-            Assert.Equal((10.0, 25.0), (plot.RightMin, plot.RightMax));   // the SNR shown, to 5 dB
-            // The clock is the file's: the second row is two seconds on, across midnight.
-            Assert.Equal(new[] { 0.0, 2.0 }, plot.Series[0].X);
-            Assert.Equal("001:23:59:59", plot.FormatTime(0));
-            Assert.Equal("002:00:00:01", plot.FormatTime(2));
-            Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
-            Assert.False(plot.CanZoomBack);
-            // Each Frame Sync Lock stream has its own order, shared by its two metrics, so its own color.
-            Assert.Equal(plot.Series[0].StreamOrder, plot.Series[1].StreamOrder);
-            Assert.NotEqual(plot.Series[0].StreamOrder, plot.Series[2].StreamOrder);
-            Assert.Equal(plot.Series[0].Color, plot.Series[1].Color);
-            Assert.NotEqual(plot.Series[0].Color, plot.Series[2].Color);
-            Assert.Equal(40, plot.Series[3].StreamOrder);
-            Assert.Equal((1, 0), (plot.Series[3].ReceiverIndex, plot.Series[3].ChannelIndex));
-            Assert.Equal((1, 1), (plot.Series[4].ReceiverIndex, plot.Series[4].ChannelIndex));
-            // The metric of the view in use is shown, the other hidden; SNR always.
-            Assert.Equal(new[] { true, false, true, true, true }, plot.Series.Select(s => s.Visible));
-            Assert.True(plot.CanSwitchViewMode);
-            Assert.Equal(10.0, plot.Series[3].YMin);
+        using var temp = new TempScope(path);
+        var plot = new PlotViewModel();
+        plot.SetSeries(new[] { PlotFixtures.Lock(0, "earlier", 1, 0, X2, X2) });
+        plot.ApplyBandZoom(0.2, 0.4);
+        plot.ReadoutSeriesId = 0;
+        int seriesChanged = 0, hasData = 0;
+        plot.SeriesChanged += (_, _) => seriesChanged++;
+        plot.PropertyChanged += (_, e) => hasData += e.PropertyName == nameof(PlotViewModel.HasData) ? 1 : 0;
+        Assert.True(plot.LoadCsv(path));
+        Assert.Equal(new[] { "A", "A", "B", "40 - X L_RCVR1", "40 - X R_RCVR1" }, plot.Series.Select(s => s.Name));
+        // Shown at once: the chart, the legend and Export are told; the pin to a series now gone is dropped.
+        Assert.Equal((1, 1), (seriesChanged, hasData));
+        Assert.Null(plot.ReadoutSeriesId);
+        Assert.All(plot.Series, s => Assert.True(s.SortedX));
+        Assert.Equal((10.0, 25.0), (plot.RightMin, plot.RightMax));   // the SNR shown, to 5 dB
+        // The clock is the file's: the second row is two seconds on, across midnight.
+        Assert.Equal(new[] { 0.0, 2.0 }, plot.Series[0].X);
+        Assert.Equal("001:23:59:59", plot.FormatTime(0));
+        Assert.Equal("002:00:00:01", plot.FormatTime(2));
+        Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
+        Assert.False(plot.CanZoomBack);
+        // Each Frame Sync Lock stream has its own order, shared by its two metrics, so its own color.
+        Assert.Equal(plot.Series[0].StreamOrder, plot.Series[1].StreamOrder);
+        Assert.NotEqual(plot.Series[0].StreamOrder, plot.Series[2].StreamOrder);
+        Assert.Equal(plot.Series[0].Color, plot.Series[1].Color);
+        Assert.NotEqual(plot.Series[0].Color, plot.Series[2].Color);
+        Assert.Equal(40, plot.Series[3].StreamOrder);
+        Assert.Equal((1, 0), (plot.Series[3].ReceiverIndex, plot.Series[3].ChannelIndex));
+        Assert.Equal((1, 1), (plot.Series[4].ReceiverIndex, plot.Series[4].ChannelIndex));
+        // The metric of the view in use is shown, the other hidden; SNR always.
+        Assert.Equal(new[] { true, false, true, true, true }, plot.Series.Select(s => s.Visible));
+        Assert.True(plot.CanSwitchViewMode);
+        Assert.Equal(10.0, plot.Series[3].YMin);
 
-            plot.SetLockAxisView(LockAxisView.MissedFrames);
-            Assert.True(plot.LoadCsv(path));
-            Assert.Equal(new[] { false, true, false, true, true }, plot.Series.Select(s => s.Visible));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        plot.SetLockAxisView(LockAxisView.MissedFrames);
+        Assert.True(plot.LoadCsv(path));
+        Assert.Equal(new[] { false, true, false, true, true }, plot.Series.Select(s => s.Visible));
     }
 
     [Theory]
@@ -585,55 +547,42 @@ public sealed class ExportImportTests
         string path = WriteCsv("Time (DOY:HH:MM:SS.mmm),A Lock (%),B Lock (%)\r\n" +
                                "001:00:00:00.000,1,2\r\n001:00:00:01.000\r\n001:00:00:02.000,3,4\r\nbad,5,6\r\n" +
                                "001:00:00:03.000,7,8\r\n");
-        try
-        {
-            var plot = new PlotViewModel();
-            var warnings = new List<string>();
-            plot.Warning += (_, w) => warnings.Add(w);
-            Assert.True(plot.LoadCsv(path));
-            Assert.Equal(new[] { "Skipped 2 malformed row(s) while loading the CSV." }, warnings);
-            Assert.Equal(3, plot.Series[0].X.Length);
+        using var temp = new TempScope(path);
+        var plot = new PlotViewModel();
+        var warnings = new List<string>();
+        plot.Warning += (_, w) => warnings.Add(w);
+        Assert.True(plot.LoadCsv(path));
+        Assert.Equal(new[] { "Skipped 2 malformed row(s) while loading the CSV." }, warnings);
+        Assert.Equal(3, plot.Series[0].X.Length);
 
-            warnings.Clear();
-            File.WriteAllText(path, TwoStreams);
-            Assert.True(plot.LoadCsv(path));
-            Assert.Empty(warnings);
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        warnings.Clear();
+        File.WriteAllText(path, TwoStreams);
+        Assert.True(plot.LoadCsv(path));
+        Assert.Empty(warnings);
     }
 
     [Fact]
     public async Task ACsvIsReadOffTheUiThreadWithLoadingShownAndASecondRequestDropped()
     {
         string good = WriteCsv(TwoStreams), bad = WriteCsv("Day,Time\r\n");
-        try
+        using var temp = new TempScope(good, bad);
+        var plot = new PlotViewModel();
+        var loading = new List<bool>();
+        plot.PropertyChanged += (_, e) =>
         {
-            var plot = new PlotViewModel();
-            var loading = new List<bool>();
-            plot.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(PlotViewModel.IsLoading)) loading.Add(plot.IsLoading);
-            };
-            Task<CsvLoad> first = plot.LoadCsvAsync(good);
-            Assert.True(plot.IsLoading);
-            Assert.Equal(CsvLoad.Dropped, await plot.LoadCsvAsync(good));
-            Assert.Equal(CsvLoad.Loaded, await first);
-            Assert.False(plot.IsLoading);
-            Assert.Equal(new[] { true, false }, loading);
-            Assert.Equal(5, plot.Series.Count);
+            if (e.PropertyName == nameof(PlotViewModel.IsLoading)) loading.Add(plot.IsLoading);
+        };
+        Task<CsvLoad> first = plot.LoadCsvAsync(good);
+        Assert.True(plot.IsLoading);
+        Assert.Equal(CsvLoad.Dropped, await plot.LoadCsvAsync(good));
+        Assert.Equal(CsvLoad.Loaded, await first);
+        Assert.False(plot.IsLoading);
+        Assert.Equal(new[] { true, false }, loading);
+        Assert.Equal(5, plot.Series.Count);
 
-            Assert.Equal(CsvLoad.Failed, await plot.LoadCsvAsync(bad));
-            Assert.False(plot.IsLoading);
-            Assert.Equal(5, plot.Series.Count);
-        }
-        finally
-        {
-            TempFiles.Delete(good);
-            TempFiles.Delete(bad);
-        }
+        Assert.Equal(CsvLoad.Failed, await plot.LoadCsvAsync(bad));
+        Assert.False(plot.IsLoading);
+        Assert.Equal(5, plot.Series.Count);
     }
 
     // ---- the Export dialog's state ----------------------------------------------------------------------------------
@@ -824,50 +773,38 @@ public sealed class ExportImportTests
     public async Task ImportCsvShowsTheFileTitledByItsNameAndSaysSo()
     {
         string path = WriteCsv(TwoStreams);
-        try
-        {
-            var vm = new MainWindowViewModel();
-            int before = vm.Log.Entries.Count;
-            await vm.ImportCsvAsync(path);
-            string name = Path.GetFileName(path);
-            Assert.Equal(new[] { "Info Importing CSV: " + name, "Success Imported CSV: " + name }, LinesOf(vm, before));
-            Assert.Equal(5, vm.Plot.Series.Count);
-            Assert.Equal(MainWindowViewModel.BaseName(name), vm.Plot.Title);
-            Assert.Equal(("Imported " + name + ".", LogLevel.Success), (vm.Status, vm.StatusLevel));
-            Assert.Equal(Path.GetDirectoryName(path), vm.FolderFor(FileDialog.ImportCsv));
-            Assert.False(vm.IsBusy);
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        using var temp = new TempScope(path);
+        var vm = new MainWindowViewModel();
+        int before = vm.Log.Entries.Count;
+        await vm.ImportCsvAsync(path);
+        string name = Path.GetFileName(path);
+        Assert.Equal(new[] { "Info Importing CSV: " + name, "Success Imported CSV: " + name }, LinesOf(vm, before));
+        Assert.Equal(5, vm.Plot.Series.Count);
+        Assert.Equal(MainWindowViewModel.BaseName(name), vm.Plot.Title);
+        Assert.Equal(("Imported " + name + ".", LogLevel.Success), (vm.Status, vm.StatusLevel));
+        Assert.Equal(Path.GetDirectoryName(path), vm.FolderFor(FileDialog.ImportCsv));
+        Assert.False(vm.IsBusy);
     }
 
     [Fact]
     public async Task ACsvThatIsNotAnExportIsAnErrorAndLeavesThePlotAsItWas()
     {
         string path = WriteCsv("Day,Time,A Lock (%)\r\n001,00:00:00.000,90\r\n");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "earlier", 1, 0, X2, X2) });
-            vm.Plot.Title = "earlier";
-            int before = vm.Log.Entries.Count;
-            await vm.ImportCsvAsync(path);
-            string name = Path.GetFileName(path);
-            string error = "ERROR: '" + name + "' is not a recognized CSV: neither an export of this application " +
-                           "(a 'Time (DOY:HH:MM:SS.mmm)' column) nor an " +
-                           "AV Phased Array Antenna log (the header 'Time, Name, Polarity, Stream 1, ...'), " +
-                           "with data rows. Nothing was imported.";
-            Assert.Equal(new[] { "Info Importing CSV: " + name, "Error " + error }, LinesOf(vm, before));
-            Assert.Equal(error, vm.Status);
-            Assert.True(vm.Plot.HasData);   // an import adds to the plot, so a file that is refused takes nothing away
-            Assert.Equal("earlier", vm.Plot.Title);
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        using var temp = new TempScope(path);
+        var vm = new MainWindowViewModel();
+        vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "earlier", 1, 0, X2, X2) });
+        vm.Plot.Title = "earlier";
+        int before = vm.Log.Entries.Count;
+        await vm.ImportCsvAsync(path);
+        string name = Path.GetFileName(path);
+        string error = "ERROR: '" + name + "' is not a recognized CSV: neither an export of this application " +
+                       "(a 'Time (DOY:HH:MM:SS.mmm)' column) nor an " +
+                       "AV Phased Array Antenna log (the header 'Time, Name, Polarity, Stream 1, ...'), " +
+                       "with data rows. Nothing was imported.";
+        Assert.Equal(new[] { "Info Importing CSV: " + name, "Error " + error }, LinesOf(vm, before));
+        Assert.Equal(error, vm.Status);
+        Assert.True(vm.Plot.HasData);   // an import adds to the plot, so a file that is refused takes nothing away
+        Assert.Equal("earlier", vm.Plot.Title);
     }
 
     [Fact]
@@ -875,28 +812,21 @@ public sealed class ExportImportTests
     {
         string a = WriteCsv("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%)\r\n120:00:00:00.000,5\r\n120:00:00:01.000,6\r\n");
         string b = WriteCsv("Time (DOY:HH:MM:SS.mmm),Ch7 Lock (%)\r\n120:00:00:00.000,7\r\n120:00:00:01.000,8\r\n");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(a);
-            string title = vm.Plot.Title;
-            Assert.Equal(Path.GetFileNameWithoutExtension(a), title);   // the first, into an empty plot, titles it
-            await vm.ImportCsvAsync(b);
+        using var temp = new TempScope(a, b);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(a);
+        string title = vm.Plot.Title;
+        Assert.Equal(Path.GetFileNameWithoutExtension(a), title);   // the first, into an empty plot, titles it
+        await vm.ImportCsvAsync(b);
 
-            Assert.Equal(new[] { "Ch5", "Ch7" }, vm.Plot.Series.Select(s => s.Name.Replace(" Lock (%)", "")));
-            Assert.Equal(title, vm.Plot.Title);
-            Assert.Equal(new[] { Path.GetFileNameWithoutExtension(a), Path.GetFileNameWithoutExtension(b) },
-                         vm.Plot.SourceList().Select(s => s.Label));
-            // The same file again is not mistaken for the one already there: the second is named apart.
-            await vm.ImportCsvAsync(a);
-            Assert.Equal(3, vm.Plot.SourceList().Count);
-            Assert.Equal(3, vm.Plot.SourceList().Select(s => s.Label).Distinct().Count());
-        }
-        finally
-        {
-            TempFiles.Delete(a);
-            TempFiles.Delete(b);
-        }
+        Assert.Equal(new[] { "Ch5", "Ch7" }, vm.Plot.Series.Select(s => s.Name.Replace(" Lock (%)", "")));
+        Assert.Equal(title, vm.Plot.Title);
+        Assert.Equal(new[] { Path.GetFileNameWithoutExtension(a), Path.GetFileNameWithoutExtension(b) },
+                     vm.Plot.SourceList().Select(s => s.Label));
+        // The same file again is not mistaken for the one already there: the second is named apart.
+        await vm.ImportCsvAsync(a);
+        Assert.Equal(3, vm.Plot.SourceList().Count);
+        Assert.Equal(3, vm.Plot.SourceList().Select(s => s.Label).Distinct().Count());
     }
 
     [Fact]
@@ -905,25 +835,18 @@ public sealed class ExportImportTests
         string path = WriteCsv("Time (DOY:HH:MM:SS.mmm),S3| Ch5 Lock (%),S5| Ch5 Lock (%)\r\n" +
                                "120:00:00:00.000,1,2\r\n120:00:00:01.000,3,4\r\n");
         string one =WriteCsv("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%)\r\n120:00:00:00.000,1\r\n120:00:00:01.000,3\r\n");
-        try
-        {
-            // Into an empty plot the recordings keep the file's own numbers, and are named as they are named when
-            // added beside others.
-            var plot = new PlotViewModel();
-            Assert.True(plot.LoadCsv(path, sourceLabel: "batch"));
-            Assert.Equal(new[] { (3, "batch, Source 3"), (5, "batch, Source 5") },
-                         plot.SourceList().Select(s => (s.Id, s.Label)));
+        using var temp = new TempScope(path, one);
+        // Into an empty plot the recordings keep the file's own numbers, and are named as they are named when
+        // added beside others.
+        var plot = new PlotViewModel();
+        Assert.True(plot.LoadCsv(path, sourceLabel: "batch"));
+        Assert.Equal(new[] { (3, "batch, Source 3"), (5, "batch, Source 5") },
+                     plot.SourceList().Select(s => (s.Id, s.Label)));
 
-            // A file of one recording is named for the file alone, as it always was.
-            var single = new PlotViewModel();
-            Assert.True(single.LoadCsv(one, sourceLabel: "flight"));
-            Assert.Equal(new[] { "flight" }, single.SourceList().Select(s => s.Label));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-            TempFiles.Delete(one);
-        }
+        // A file of one recording is named for the file alone, as it always was.
+        var single = new PlotViewModel();
+        Assert.True(single.LoadCsv(one, sourceLabel: "flight"));
+        Assert.Equal(new[] { "flight" }, single.SourceList().Select(s => s.Label));
     }
 
     [Fact]
@@ -933,23 +856,17 @@ public sealed class ExportImportTests
         // hand out).
         string path = WriteCsv("Time (DOY:HH:MM:SS.mmm),S3| Ch5 Lock (%),S5| Ch5 Lock (%)\r\n" +
                                "120:00:00:00.000,1,2\r\n120:00:00:01.000,3,4\r\n");
-        try
-        {
-            var plot = new PlotViewModel();
-            plot.SetSeries(new[] { PlotFixtures.Lock(0, "kept", 1, 0, X2, X2) });   // source 0
-            Assert.True(plot.LoadCsv(path, sourceLabel: "batch", add: true));
+        using var temp = new TempScope(path);
+        var plot = new PlotViewModel();
+        plot.SetSeries(new[] { PlotFixtures.Lock(0, "kept", 1, 0, X2, X2) });   // source 0
+        Assert.True(plot.LoadCsv(path, sourceLabel: "batch", add: true));
 
-            PlotSeries kept = Assert.Single(plot.Series, s => s.Name == "kept");
-            Assert.Equal(0, kept.SourceId);
-            Assert.Equal(new[] { 1, 2 },
-                         plot.Series.Where(s => s.Name != "kept").Select(s => s.SourceId).OrderBy(i => i));
-            Assert.Equal(new[] { (0, "Source 0"), (1, "batch, Source 3"), (2, "batch, Source 5") },
-                         plot.SourceList().Select(s => (s.Id, s.Label)));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        PlotSeries kept = Assert.Single(plot.Series, s => s.Name == "kept");
+        Assert.Equal(0, kept.SourceId);
+        Assert.Equal(new[] { 1, 2 },
+                     plot.Series.Where(s => s.Name != "kept").Select(s => s.SourceId).OrderBy(i => i));
+        Assert.Equal(new[] { (0, "Source 0"), (1, "batch, Source 3"), (2, "batch, Source 5") },
+                     plot.SourceList().Select(s => (s.Id, s.Label)));
     }
 
     [Fact]
@@ -957,127 +874,109 @@ public sealed class ExportImportTests
     {
         string path = WriteCsv("Time (DOY:HH:MM:SS.mmm),A Lock (%)\r\n001:00:00:00.000,1\r\nbad\r\n" +
                                "001:00:00:01.000,2\r\n");
-        try
+        using var temp = new TempScope(path);
+        var files = new FakeFiles { Answer = path };
+        var vm = new MainWindowViewModel(new MainWindowServices { Files = files });
+        Assert.True(vm.ImportCsvCommand.CanExecute(null));
+        Assert.False(new MainWindowViewModel().ImportCsvCommand.CanExecute(null));   // no file dialog
+        int before = vm.Log.Entries.Count;
+        await vm.ImportCsvCommand.ExecuteAsync(null);
+        Assert.Null(files.Folder);   // nothing opened yet
+        Assert.Equal(new[]
         {
-            var files = new FakeFiles { Answer = path };
-            var vm = new MainWindowViewModel(new MainWindowServices { Files = files });
-            Assert.True(vm.ImportCsvCommand.CanExecute(null));
-            Assert.False(new MainWindowViewModel().ImportCsvCommand.CanExecute(null));   // no file dialog
-            int before = vm.Log.Entries.Count;
-            await vm.ImportCsvCommand.ExecuteAsync(null);
-            Assert.Null(files.Folder);   // nothing opened yet
-            Assert.Equal(new[]
-            {
-                "Info Importing CSV: " + Path.GetFileName(path),
-                "Warning Skipped 1 malformed row(s) while loading the CSV.",
-                "Success Imported CSV: " + Path.GetFileName(path),
-            }, LinesOf(vm, before));
-            files.Answer = null;
-            await vm.ImportCsvCommand.ExecuteAsync(null);
-            Assert.Equal(Path.GetDirectoryName(path), files.Folder);
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+            "Info Importing CSV: " + Path.GetFileName(path),
+            "Warning Skipped 1 malformed row(s) while loading the CSV.",
+            "Success Imported CSV: " + Path.GetFileName(path),
+        }, LinesOf(vm, before));
+        files.Answer = null;
+        await vm.ImportCsvCommand.ExecuteAsync(null);
+        Assert.Equal(Path.GetDirectoryName(path), files.Folder);
     }
 
     [Fact]
     public async Task WhileBusyNeitherImportNorExportStartsAndBothAreToldWhenItEnds()
     {
         string csv = WriteCsv(TwoStreams);
-        try
+        using var temp = new TempScope(csv);
+        // Configure Streams up over a plot that has data: Export must wait too, though there is data to export.
+        var answer = new TaskCompletionSource<StreamsChoice?>();
+        // Configure Streams is up: the run is parked there until answered
+        var reached = new TaskCompletionSource();
+        var vm = new MainWindowViewModel(new MainWindowServices
         {
-            // Configure Streams up over a plot that has data: Export must wait too, though there is data to export.
-            var answer = new TaskCompletionSource<StreamsChoice?>();
-            // Configure Streams is up: the run is parked there until answered
-            var reached = new TaskCompletionSource();
-            var vm = new MainWindowViewModel(new MainWindowServices
-            {
-                Configurator = FakeConfigurator.Waiting(answer.Task, () => reached.TrySetResult()),
-                Files = new FakeFiles(), ExportDialog = new FakeExportDialog()
-            });
-            vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "earlier", 1, 0, X2, X2) });
-            int import = 0, export = 0;
-            vm.ImportCsvCommand.CanExecuteChanged += (_, _) => import++;
-            vm.ExportCommand.CanExecuteChanged += (_, _) => export++;
-            string recording = Repo.Prn;
-            Task open = vm.LoadAsync(recording);
-            // The run is parked at Configure Streams: its recording is read and the dialog is the one thing it waits
-            // for. Waited for as that, not polled for a log line in a run that might have finished first (audit Q3).
-            await reached.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
-            Assert.True(vm.IsBusy);
-            Assert.Equal(Path.GetDirectoryName(recording), vm.FolderFor(FileDialog.Open));   // where Open will start
-            Assert.False(vm.ImportCsvCommand.CanExecute(null));
-            Assert.False(vm.ExportCommand.CanExecute(null));
-            Assert.True((import, export) is ( > 0, > 0), $"told {import} and {export} times");
-            int lines = vm.Log.Entries.Count;
-            await vm.ImportCsvAsync(csv);   // ignored while busy
-            Assert.Equal(lines, vm.Log.Entries.Count);
+            Configurator = FakeConfigurator.Waiting(answer.Task, () => reached.TrySetResult()),
+            Files = new FakeFiles(), ExportDialog = new FakeExportDialog()
+        });
+        vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "earlier", 1, 0, X2, X2) });
+        int import = 0, export = 0;
+        vm.ImportCsvCommand.CanExecuteChanged += (_, _) => import++;
+        vm.ExportCommand.CanExecuteChanged += (_, _) => export++;
+        string recording = Repo.Prn;
+        Task open = vm.LoadAsync(recording);
+        // The run is parked at Configure Streams: its recording is read and the dialog is the one thing it waits
+        // for. Waited for as that, not polled for a log line in a run that might have finished first (audit Q3).
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        Assert.True(vm.IsBusy);
+        Assert.Equal(Path.GetDirectoryName(recording), vm.FolderFor(FileDialog.Open));   // where Open will start
+        Assert.False(vm.ImportCsvCommand.CanExecute(null));
+        Assert.False(vm.ExportCommand.CanExecute(null));
+        Assert.True((import, export) is ( > 0, > 0), $"told {import} and {export} times");
+        int lines = vm.Log.Entries.Count;
+        await vm.ImportCsvAsync(csv);   // ignored while busy
+        Assert.Equal(lines, vm.Log.Entries.Count);
 
-            answer.SetResult(null);
-            await open;
-            Assert.True(vm.ImportCsvCommand.CanExecute(null));
-            Assert.True(vm.ExportCommand.CanExecute(null));
-            Assert.True((import, export) is ( > 1, > 1), $"told {import} and {export} times");
+        answer.SetResult(null);
+        await open;
+        Assert.True(vm.ImportCsvCommand.CanExecute(null));
+        Assert.True(vm.ExportCommand.CanExecute(null));
+        Assert.True((import, export) is ( > 1, > 1), $"told {import} and {export} times");
 
-            // A CSV being read keeps both waiting too.
-            Task reading = vm.ImportCsvAsync(csv);
-            Assert.True(vm.IsBusy);
-            Assert.False(vm.ImportCsvCommand.CanExecute(null));
-            await reading;
-            Assert.True(vm.ImportCsvCommand.CanExecute(null));
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        // A CSV being read keeps both waiting too.
+        Task reading = vm.ImportCsvAsync(csv);
+        Assert.True(vm.IsBusy);
+        Assert.False(vm.ImportCsvCommand.CanExecute(null));
+        await reading;
+        Assert.True(vm.ImportCsvCommand.CanExecute(null));
     }
 
     [Fact]
     public async Task ExportIsOfferedWithDataAndProposesThePlotsTitleInTheLastFolder()
     {
         string csv = WriteCsv(TwoStreams);
-        try
-        {
-            var dialog = new FakeExportDialog();
-            var vm = new MainWindowViewModel(
-                new MainWindowServices { ExportDialog = dialog, ImageExporter = new FakeImages() });
-            Assert.False(vm.ExportCommand.CanExecute(null));
-            int changes = 0;
-            vm.ExportCommand.CanExecuteChanged += (_, _) => changes++;
-            await vm.ImportCsvAsync(csv);
-            Assert.True(vm.ExportCommand.CanExecute(null));
-            Assert.True(changes > 0);
-            Assert.False(new MainWindowViewModel().ExportCommand.CanExecute(null));
-            var noDialog = new MainWindowViewModel();
-            noDialog.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, X2, X2) });
-            Assert.False(noDialog.ExportCommand.CanExecute(null));   // data, but no dialog to ask with
+        using var temp = new TempScope(csv);
+        var dialog = new FakeExportDialog();
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { ExportDialog = dialog, ImageExporter = new FakeImages() });
+        Assert.False(vm.ExportCommand.CanExecute(null));
+        int changes = 0;
+        vm.ExportCommand.CanExecuteChanged += (_, _) => changes++;
+        await vm.ImportCsvAsync(csv);
+        Assert.True(vm.ExportCommand.CanExecute(null));
+        Assert.True(changes > 0);
+        Assert.False(new MainWindowViewModel().ExportCommand.CanExecute(null));
+        var noDialog = new MainWindowViewModel();
+        noDialog.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, X2, X2) });
+        Assert.False(noDialog.ExportCommand.CanExecute(null));   // data, but no dialog to ask with
 
-            int before = vm.Log.Entries.Count;
-            await vm.ExportCommand.ExecuteAsync(null);   // canceled
-            (string image, string data, string log) =
-                ExportViewModel.DefaultPaths(Path.GetDirectoryName(csv)!, vm.Plot.Title);
-            Assert.Equal((image, data, log), (dialog.Shown!.ImagePath, dialog.Shown.DataPath, dialog.Shown.LogPath));
-            Assert.Equal(before, vm.Log.Entries.Count);
+        int before = vm.Log.Entries.Count;
+        await vm.ExportCommand.ExecuteAsync(null);   // canceled
+        (string image, string data, string log) =
+            ExportViewModel.DefaultPaths(Path.GetDirectoryName(csv)!, vm.Plot.Title);
+        Assert.Equal((image, data, log), (dialog.Shown!.ImagePath, dialog.Shown.DataPath, dialog.Shown.LogPath));
+        Assert.Equal(before, vm.Log.Entries.Count);
 
-            var fresh = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog });
-            fresh.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, X2, X2) });
-            await fresh.ExportCommand.ExecuteAsync(null);
-            Assert.Equal(ExportViewModel.DefaultPaths(AppContext.BaseDirectory, PlotViewModel.DefaultTitle).Image,
-                         dialog.Shown!.ImagePath);
+        var fresh = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog });
+        fresh.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, X2, X2) });
+        await fresh.ExportCommand.ExecuteAsync(null);
+        Assert.Equal(ExportViewModel.DefaultPaths(AppContext.BaseDirectory, PlotViewModel.DefaultTitle).Image,
+                     dialog.Shown!.ImagePath);
 
-            // The root the application was handed is the folder it falls back to, not the process's own (audit S17).
-            string root = Path.Combine(Path.GetTempPath(), "tmdq-approot");
-            var rooted = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, AppRoot = root });
-            rooted.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, X2, X2) });
-            await rooted.ExportCommand.ExecuteAsync(null);
-            Assert.Equal(ExportViewModel.DefaultPaths(root, PlotViewModel.DefaultTitle).Image, dialog.Shown!.ImagePath);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        // The root the application was handed is the folder it falls back to, not the process's own (audit S17).
+        string root = Path.Combine(Path.GetTempPath(), "tmdq-approot");
+        var rooted = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, AppRoot = root });
+        rooted.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, X2, X2) });
+        await rooted.ExportCommand.ExecuteAsync(null);
+        Assert.Equal(ExportViewModel.DefaultPaths(root, PlotViewModel.DefaultTitle).Image, dialog.Shown!.ImagePath);
     }
 
     [Fact]
@@ -1157,34 +1056,26 @@ public sealed class ExportImportTests
     public void SnrStreamsOfAnyNameAreReadAsSnrOfTheirReceiversAndExportedInTheirPlaces()
     {
         string path = WriteCsv(ThreeSnrStreams), renamed = WriteCsv(ThreeNamedSnrStreams), again = TempPath(".csv");
-        try
-        {
-            var plot = new PlotViewModel();
-            Assert.True(plot.LoadCsv(path));
-            var before = plot.Series
-                             .Select(s => (s.Metric, s.StreamOrder, s.ReceiverIndex, s.ChannelIndex,
-                                           Y: string.Join(",", s.Y)))
-                             .ToList();
+        using var temp = new TempScope(path, renamed, again);
+        var plot = new PlotViewModel();
+        Assert.True(plot.LoadCsv(path));
+        var before = plot.Series
+                         .Select(s => (s.Metric, s.StreamOrder, s.ReceiverIndex, s.ChannelIndex,
+                                       Y: string.Join(",", s.Y)))
+                         .ToList();
 
-            // Each column is SNR, of its stream and receiver, in its place, with its samples, whatever its stream is
-            // called; and it exports under the names it came with, in the file's order.
-            var imported = new PlotViewModel();
-            Assert.True(imported.LoadCsv(renamed));
-            Assert.Equal(new[] { "A", "40 - Zulu L_RCVR1", "40 - Zulu R_RCVR1", "41 - Pod 2 - left L_RCVR2",
-                                 "42 - Alpha L_RCVR1" },
-                         imported.Series.Select(s => s.Name));
-            Assert.Equal(before, imported.Series.Select(s => (s.Metric, s.StreamOrder, s.ReceiverIndex, s.ChannelIndex,
-                                                              Y: string.Join(",", s.Y))));
-            Assert.Equal("Pod 2 - left", PlotViewModel.SnrStreamName(imported.Series[3]));
-            Assert.True(imported.ExportCsv(again));
-            Assert.Equal(HeaderOf(renamed), HeaderOf(again));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-            TempFiles.Delete(renamed);
-            TempFiles.Delete(again);
-        }
+        // Each column is SNR, of its stream and receiver, in its place, with its samples, whatever its stream is
+        // called; and it exports under the names it came with, in the file's order.
+        var imported = new PlotViewModel();
+        Assert.True(imported.LoadCsv(renamed));
+        Assert.Equal(new[] { "A", "40 - Zulu L_RCVR1", "40 - Zulu R_RCVR1", "41 - Pod 2 - left L_RCVR2",
+                             "42 - Alpha L_RCVR1" },
+                     imported.Series.Select(s => s.Name));
+        Assert.Equal(before, imported.Series.Select(s => (s.Metric, s.StreamOrder, s.ReceiverIndex, s.ChannelIndex,
+                                                          Y: string.Join(",", s.Y))));
+        Assert.Equal("Pod 2 - left", PlotViewModel.SnrStreamName(imported.Series[3]));
+        Assert.True(imported.ExportCsv(again));
+        Assert.Equal(HeaderOf(renamed), HeaderOf(again));
     }
 
     [Fact]
@@ -1192,54 +1083,47 @@ public sealed class ExportImportTests
     {
         string csv = WriteCsv(TwoStreams), folder = TempPath("");
         Directory.CreateDirectory(folder);
-        try
+        using var temp = new TempScope(csv, folder);
+        var images = new FakeImages();
+        var dialog = new FakeExportDialog
         {
-            var images = new FakeImages();
-            var dialog = new FakeExportDialog
+            Answer = vm =>
             {
-                Answer = vm =>
-                {
-                    vm.ExportData = true;
-                    vm.ExportLog = true;
-                    vm.ExportCommand.Execute(null);
-                },
-            };
-            var vm = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, ImageExporter = images });
-            await vm.ImportCsvAsync(csv);
-            (string image, string data, string log) = ExportViewModel.DefaultPaths(folder, vm.Plot.Title);
-            var choice = new ExportViewModel(image, data, log) { ExportData = true, ExportLog = true };
-            int before = vm.Log.Entries.Count;
-            await vm.ExportAsync(choice);
-            Assert.Equal(new[]
-            {
-                "Success Data exported to " + data,
-                "Success Plot exported as PNG to " + image,
-                "Success Log exported to " + log,
-            }, LinesOf(vm, before));
-            Assert.Equal(new[] { image }, images.Asked);
-            Assert.Equal(("Exported data, plot image and log file.", LogLevel.Success), (vm.Status, vm.StatusLevel));
-
-            // The data is the plot's own export.
-            string again = TempPath(".csv");
-            Assert.True(vm.Plot.ExportCsv(again));
-            Assert.Equal(TempFiles.ReadAllBytes(again), TempFiles.ReadAllBytes(data));
-            TempFiles.Delete(again);
-
-            // The log is the sidebar's lines, CR LF, UTF-8 with no byte-order mark, a line end last; it says where the
-            // data and the image went, since it is written after them.
-            byte[] bytes = TempFiles.ReadAllBytes(log);
-            Assert.NotEqual(0xEF, bytes[0]);
-            string text = Encoding.UTF8.GetString(bytes);
-            string[] lines = vm.Log.Entries.Take(vm.Log.Entries.Count - 1).Select(e => e.Line).ToArray();
-            Assert.Equal(string.Join("\r\n", lines) + "\r\n", text);
-            Assert.DoesNotContain("\n", text.Replace("\r\n", ""));
-            Assert.Contains("Plot exported as PNG to " + image, text);
-        }
-        finally
+                vm.ExportData = true;
+                vm.ExportLog = true;
+                vm.ExportCommand.Execute(null);
+            },
+        };
+        var vm = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, ImageExporter = images });
+        await vm.ImportCsvAsync(csv);
+        (string image, string data, string log) = ExportViewModel.DefaultPaths(folder, vm.Plot.Title);
+        var choice = new ExportViewModel(image, data, log) { ExportData = true, ExportLog = true };
+        int before = vm.Log.Entries.Count;
+        await vm.ExportAsync(choice);
+        Assert.Equal(new[]
         {
-            TempFiles.Delete(csv);
-            TempFiles.DeleteDirectory(folder, recursive: true);
-        }
+            "Success Data exported to " + data,
+            "Success Plot exported as PNG to " + image,
+            "Success Log exported to " + log,
+        }, LinesOf(vm, before));
+        Assert.Equal(new[] { image }, images.Asked);
+        Assert.Equal(("Exported data, plot image and log file.", LogLevel.Success), (vm.Status, vm.StatusLevel));
+
+        // The data is the plot's own export.
+        string again = TempPath(".csv");
+        Assert.True(vm.Plot.ExportCsv(again));
+        Assert.Equal(TempFiles.ReadAllBytes(again), TempFiles.ReadAllBytes(data));
+        TempFiles.Delete(again);
+
+        // The log is the sidebar's lines, CR LF, UTF-8 with no byte-order mark, a line end last; it says where the
+        // data and the image went, since it is written after them.
+        byte[] bytes = TempFiles.ReadAllBytes(log);
+        Assert.NotEqual(0xEF, bytes[0]);
+        string text = Encoding.UTF8.GetString(bytes);
+        string[] lines = vm.Log.Entries.Take(vm.Log.Entries.Count - 1).Select(e => e.Line).ToArray();
+        Assert.Equal(string.Join("\r\n", lines) + "\r\n", text);
+        Assert.DoesNotContain("\n", text.Replace("\r\n", ""));
+        Assert.Contains("Plot exported as PNG to " + image, text);
     }
 
     /// <summary>A plot with one long series, so that writing it takes a good fraction of a second: ten million
@@ -1282,30 +1166,23 @@ public sealed class ExportImportTests
     public async Task TheDataIsWrittenOffTheCallingThreadFromWhatThePlotHeldWhenAsked()
     {
         string sync = TempPath(".csv"), viaTask = TempPath(".csv");
-        try
-        {
-            PlotViewModel plot = LongPlot();
-            Assert.True(plot.ExportCsv(sync));
+        using var temp = new TempScope(sync, viaTask);
+        PlotViewModel plot = LongPlot();
+        Assert.True(plot.ExportCsv(sync));
 
-            // Not written when the call returns (it would be, on the calling thread), and what is written is what
-            // the plot held when it was asked, not what is left of it after: the plot is replaced before the await.
-            Task<bool> writing = plot.ExportCsvAsync(viaTask);
-            Assert.False(writing.IsCompleted);
-            plot.SetSeries(new[] { PlotFixtures.Lock(0, "other", 1, 0, new[] { 0.0 }, new[] { 1.0 }) });
-            Assert.True(await writing);
-            Assert.Equal(ReadWhenReleased(sync), ReadWhenReleased(viaTask));
+        // Not written when the call returns (it would be, on the calling thread), and what is written is what
+        // the plot held when it was asked, not what is left of it after: the plot is replaced before the await.
+        Task<bool> writing = plot.ExportCsvAsync(viaTask);
+        Assert.False(writing.IsCompleted);
+        plot.SetSeries(new[] { PlotFixtures.Lock(0, "other", 1, 0, new[] { 0.0 }, new[] { 1.0 }) });
+        Assert.True(await writing);
+        Assert.Equal(ReadWhenReleased(sync), ReadWhenReleased(viaTask));
 
-            // A refusal is the same one: no columns, no file, false.
-            string none = TempPath(".csv");
-            Assert.False(await new PlotViewModel().ExportCsvAsync(none));
-            Assert.False(File.Exists(none));
-            Assert.False(await plot.ExportCsvAsync(Path.Combine(TempPath(""), "no-such-folder", "x.csv")));
-        }
-        finally
-        {
-            TempFiles.Delete(sync);
-            TempFiles.Delete(viaTask);
-        }
+        // A refusal is the same one: no columns, no file, false.
+        string none = TempPath(".csv");
+        Assert.False(await new PlotViewModel().ExportCsvAsync(none));
+        Assert.False(File.Exists(none));
+        Assert.False(await plot.ExportCsvAsync(Path.Combine(TempPath(""), "no-such-folder", "x.csv")));
     }
 
     [Fact]
@@ -1313,35 +1190,29 @@ public sealed class ExportImportTests
     {
         string folder = TempPath("");
         Directory.CreateDirectory(folder);
-        try
+        using var temp = new TempScope(folder);
+        var vm = new MainWindowViewModel(
+            new MainWindowServices { ExportDialog = new FakeExportDialog(), ImageExporter = new FakeImages() });
+        vm.Plot.SetSeries(new[] { LongPlot().Series[0] });
+        (string image, string data, string log) = ExportViewModel.DefaultPaths(folder, "long");
+        var choice = new ExportViewModel(image, data, log)
         {
-            var vm = new MainWindowViewModel(
-                new MainWindowServices { ExportDialog = new FakeExportDialog(), ImageExporter = new FakeImages() });
-            vm.Plot.SetSeries(new[] { LongPlot().Series[0] });
-            (string image, string data, string log) = ExportViewModel.DefaultPaths(folder, "long");
-            var choice = new ExportViewModel(image, data, log)
-            {
-                ExportData = true, ExportImage = false, ExportLog = false
-            };
+            ExportData = true, ExportImage = false, ExportLog = false
+        };
 
-            Task writing = vm.ExportAsync(choice);
-            Assert.True(vm.IsBusy);
-            Assert.Equal("Exporting data...", vm.Status);
-            Assert.False(vm.ExportCommand.CanExecute(null));
-            Assert.False(vm.OpenCommand.CanExecute(null));
-            await vm.ExportAsync(choice);          // ignored: it would write the same file at the same time
-            Assert.True(vm.IsBusy);
-            await writing;
+        Task writing = vm.ExportAsync(choice);
+        Assert.True(vm.IsBusy);
+        Assert.Equal("Exporting data...", vm.Status);
+        Assert.False(vm.ExportCommand.CanExecute(null));
+        Assert.False(vm.OpenCommand.CanExecute(null));
+        await vm.ExportAsync(choice);          // ignored: it would write the same file at the same time
+        Assert.True(vm.IsBusy);
+        await writing;
 
-            Assert.False(vm.IsBusy);
-            Assert.True(vm.ExportCommand.CanExecute(null));
-            Assert.Equal(("Exported data.", LogLevel.Success), (vm.Status, vm.StatusLevel));
-            Assert.Equal(1, vm.Log.Entries.Count(e => e.Line.Contains("Data exported to", StringComparison.Ordinal)));
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(folder, recursive: true);
-        }
+        Assert.False(vm.IsBusy);
+        Assert.True(vm.ExportCommand.CanExecute(null));
+        Assert.Equal(("Exported data.", LogLevel.Success), (vm.Status, vm.StatusLevel));
+        Assert.Equal(1, vm.Log.Entries.Count(e => e.Line.Contains("Data exported to", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -1349,84 +1220,71 @@ public sealed class ExportImportTests
     {
         string csv = WriteCsv(TwoStreams), folder = TempPath("");
         Directory.CreateDirectory(folder);
-        try
+        using var temp = new TempScope(csv, folder);
+        var vm = new MainWindowViewModel(new MainWindowServices { ImageExporter = new FakeImages { Fail = true } });
+        await vm.ImportCsvAsync(csv);
+        string nowhere = Path.Combine(folder, "missing", "x");
+        var choice = new ExportViewModel(nowhere + ".bogus", nowhere + ".csv", Path.Combine(folder, "log.txt"))
         {
-            var vm = new MainWindowViewModel(new MainWindowServices { ImageExporter = new FakeImages { Fail = true } });
-            await vm.ImportCsvAsync(csv);
-            string nowhere = Path.Combine(folder, "missing", "x");
-            var choice = new ExportViewModel(nowhere + ".bogus", nowhere + ".csv", Path.Combine(folder, "log.txt"))
-            {
-                ExportData = true, ExportLog = true
-            };
-            int before = vm.Log.Entries.Count;
-            await vm.ExportAsync(choice);
-            Assert.Equal(new[]
-            {
-                "Error Error: Failed to export data to " + nowhere + ".csv",
-                "Error Error: Failed to export plot to " + nowhere + ".bogus.pdf",
-                "Success Log exported to " + Path.Combine(folder, "log.txt"),
-            }, LinesOf(vm, before));
-            // One sentence for the bar: what was written, what was not, and where the reasons are.
-            Assert.Equal(("Exported log file. Could not export data and plot image. See the log.", LogLevel.Warning),
-                         (vm.Status, vm.StatusLevel));
-
-            choice = new ExportViewModel("a.png", "a.csv", nowhere + ".txt") { ExportImage = false, ExportLog = true };
-            before = vm.Log.Entries.Count;
-            await vm.ExportAsync(choice);
-            Assert.Equal(new[] { "Error Error: Failed to export log to " + nowhere + ".txt" }, LinesOf(vm, before));
-            Assert.Equal(("Could not export log file. See the log.", LogLevel.Error), (vm.Status, vm.StatusLevel));
-
-            // With nothing to draw the image, it is a failure, not a success.
-            var noImages = new MainWindowViewModel();
-            await noImages.ImportCsvAsync(csv);
-            before = noImages.Log.Entries.Count;
-            await noImages.ExportAsync(new ExportViewModel(Path.Combine(folder, "n.png"), "n.csv", "n.txt"));
-            Assert.Equal(new[] { "Error Error: Failed to export plot to " + Path.Combine(folder, "n.png") },
-                         LinesOf(noImages, before));
-            Assert.Equal("Could not export plot image. See the log.", noImages.Status);
-
-            // Without data, nothing is written.
-            var empty = new MainWindowViewModel(new MainWindowServices { ImageExporter = new FakeImages() });
-            before = empty.Log.Entries.Count;
-            await empty.ExportAsync(new ExportViewModel(Path.Combine(folder, "e.png"), "e.csv", "e.txt"));
-            Assert.Equal(before, empty.Log.Entries.Count);
-            // nothing said, nothing written
-            Assert.Equal(("Open a Chapter 10 recording.", LogLevel.Info), (empty.Status, empty.StatusLevel));
-            Assert.False(File.Exists(Path.Combine(folder, "e.png")));
-        }
-        finally
+            ExportData = true, ExportLog = true
+        };
+        int before = vm.Log.Entries.Count;
+        await vm.ExportAsync(choice);
+        Assert.Equal(new[]
         {
-            TempFiles.Delete(csv);
-            TempFiles.DeleteDirectory(folder, recursive: true);
-        }
+            "Error Error: Failed to export data to " + nowhere + ".csv",
+            "Error Error: Failed to export plot to " + nowhere + ".bogus.pdf",
+            "Success Log exported to " + Path.Combine(folder, "log.txt"),
+        }, LinesOf(vm, before));
+        // One sentence for the bar: what was written, what was not, and where the reasons are.
+        Assert.Equal(("Exported log file. Could not export data and plot image. See the log.", LogLevel.Warning),
+                     (vm.Status, vm.StatusLevel));
+
+        choice = new ExportViewModel("a.png", "a.csv", nowhere + ".txt") { ExportImage = false, ExportLog = true };
+        before = vm.Log.Entries.Count;
+        await vm.ExportAsync(choice);
+        Assert.Equal(new[] { "Error Error: Failed to export log to " + nowhere + ".txt" }, LinesOf(vm, before));
+        Assert.Equal(("Could not export log file. See the log.", LogLevel.Error), (vm.Status, vm.StatusLevel));
+
+        // With nothing to draw the image, it is a failure, not a success.
+        var noImages = new MainWindowViewModel();
+        await noImages.ImportCsvAsync(csv);
+        before = noImages.Log.Entries.Count;
+        await noImages.ExportAsync(new ExportViewModel(Path.Combine(folder, "n.png"), "n.csv", "n.txt"));
+        Assert.Equal(new[] { "Error Error: Failed to export plot to " + Path.Combine(folder, "n.png") },
+                     LinesOf(noImages, before));
+        Assert.Equal("Could not export plot image. See the log.", noImages.Status);
+
+        // Without data, nothing is written.
+        var empty = new MainWindowViewModel(new MainWindowServices { ImageExporter = new FakeImages() });
+        before = empty.Log.Entries.Count;
+        await empty.ExportAsync(new ExportViewModel(Path.Combine(folder, "e.png"), "e.csv", "e.txt"));
+        Assert.Equal(before, empty.Log.Entries.Count);
+        // nothing said, nothing written
+        Assert.Equal(("Open a Chapter 10 recording.", LogLevel.Info), (empty.Status, empty.StatusLevel));
+        Assert.False(File.Exists(Path.Combine(folder, "e.png")));
     }
 
     [Fact]
     public async Task TheExportDialogsAnswerIsCarriedOut()
     {
         string csv = WriteCsv(TwoStreams);
-        try
-        {
-            var images = new FakeImages();
-            var dialog = new FakeExportDialog { Answer = vm => vm.ExportCommand.Execute(null) };
-            var vm = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, ImageExporter = images });
-            await vm.ImportCsvAsync(csv);
-            File.SetLastWriteTimeUtc(csv, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-            int before = vm.Log.Entries.Count;
-            await vm.ExportCommand.ExecuteAsync(null);
-            // The dialog as it opens: the image alone. Only the image is written (the data's default name is the
-            // imported file's own, which is left as it was).
-            Assert.Equal(new[] { dialog.Shown!.ImagePath }, images.Asked);
-            Assert.Equal(new[] { "Success Plot exported as PNG to " + dialog.Shown.ImagePath }, LinesOf(vm, before));
-            Assert.Equal(csv, dialog.Shown.DataPath);
-            Assert.Equal(2020, File.GetLastWriteTimeUtc(csv).Year);
-            Assert.False(File.Exists(dialog.Shown.LogPath));
-            TempFiles.Delete(ImageFiles.Resolve(dialog.Shown.ImagePath).Path);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        using var temp = new TempScope(csv);
+        var images = new FakeImages();
+        var dialog = new FakeExportDialog { Answer = vm => vm.ExportCommand.Execute(null) };
+        var vm = new MainWindowViewModel(new MainWindowServices { ExportDialog = dialog, ImageExporter = images });
+        await vm.ImportCsvAsync(csv);
+        File.SetLastWriteTimeUtc(csv, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        int before = vm.Log.Entries.Count;
+        await vm.ExportCommand.ExecuteAsync(null);
+        // The dialog as it opens: the image alone. Only the image is written (the data's default name is the
+        // imported file's own, which is left as it was).
+        Assert.Equal(new[] { dialog.Shown!.ImagePath }, images.Asked);
+        Assert.Equal(new[] { "Success Plot exported as PNG to " + dialog.Shown.ImagePath }, LinesOf(vm, before));
+        Assert.Equal(csv, dialog.Shown.DataPath);
+        Assert.Equal(2020, File.GetLastWriteTimeUtc(csv).Year);
+        Assert.False(File.Exists(dialog.Shown.LogPath));
+        TempFiles.Delete(ImageFiles.Resolve(dialog.Shown.ImagePath).Path);
     }
 
     // ---- the windows ------------------------------------------------------------------------------------------------
@@ -1545,28 +1403,22 @@ public sealed class ExportImportTests
     public async Task LoadingIsShownOverTheChartWhileACsvIsRead()
     {
         string path = WriteCsv(TwoStreams);
-        try
-        {
-            var plot = new PlotViewModel();
-            (PlotView view, Window window) = Show(plot);
-            Assert.False(view.LoadingLabel.IsVisible);
-            // Shown as the read starts; the read's end cannot reach the UI thread until its jobs run.
-            Task<CsvLoad> load = plot.LoadCsvAsync(path);
-            Assert.True(view.LoadingLabel.IsVisible);
-            view.UpdateLayout();
-            Assert.Equal("Loading...", ((TextBlock)view.LoadingLabel.Child!).Text);
-            Assert.False(view.LoadingLabel.IsHitTestVisible);
-            Rect label = Frames.InWindow(view.LoadingLabel, window), chart = Frames.InWindow(view, window);
-            Assert.Equal(chart.Center.X, label.Center.X, 0);
-            Assert.Equal(chart.Center.Y, label.Center.Y, 0);
-            Assert.Equal(CsvLoad.Loaded, await load);
-            Dispatcher.UIThread.RunJobs();
-            Assert.False(view.LoadingLabel.IsVisible);
-            window.Close();
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        using var temp = new TempScope(path);
+        var plot = new PlotViewModel();
+        (PlotView view, Window window) = Show(plot);
+        Assert.False(view.LoadingLabel.IsVisible);
+        // Shown as the read starts; the read's end cannot reach the UI thread until its jobs run.
+        Task<CsvLoad> load = plot.LoadCsvAsync(path);
+        Assert.True(view.LoadingLabel.IsVisible);
+        view.UpdateLayout();
+        Assert.Equal("Loading...", ((TextBlock)view.LoadingLabel.Child!).Text);
+        Assert.False(view.LoadingLabel.IsHitTestVisible);
+        Rect label = Frames.InWindow(view.LoadingLabel, window), chart = Frames.InWindow(view, window);
+        Assert.Equal(chart.Center.X, label.Center.X, 0);
+        Assert.Equal(chart.Center.Y, label.Center.Y, 0);
+        Assert.Equal(CsvLoad.Loaded, await load);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(view.LoadingLabel.IsVisible);
+        window.Close();
     }
 }

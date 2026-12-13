@@ -104,3 +104,20 @@ internal static class TempFiles
         || (e is IOException && e is not FileNotFoundException && e is not DirectoryNotFoundException
             && e is not PathTooLongException);
 }
+
+/// <summary>The files and folders a test made, deleted when the test's scope ends, pass or fail:
+/// <c>using var temp = new TempScope(csv, folder);</c> in place of a try and a finally around the test's body. Each
+/// goes by the strict <see cref="TempFiles.Delete(string)"/> (a folder by
+/// <see cref="TempFiles.DeleteDirectory(string, bool)"/>, with everything in it), in the order given, so a file the
+/// library still holds fails the test as it did. A path nothing was written to is not an error.</summary>
+internal sealed class TempScope(params string[] paths) : IDisposable
+{
+    public void Dispose()
+    {
+        foreach (string path in paths)
+        {
+            if (Directory.Exists(path)) TempFiles.DeleteDirectory(path, recursive: true);
+            else TempFiles.Delete(path);
+        }
+    }
+}
