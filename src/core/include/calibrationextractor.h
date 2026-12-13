@@ -157,7 +157,6 @@ private:
     int buildResults(const ProcessedStreamData& data);
     /// Ends the run: records @p summary, releases the pipeline, reports, and is last.
     void finish(bool success, const std::string& summary, bool is_error);
-    void joinDriver();
 
     EventReporter                     m_report;    ///< Where reports go; set by start().
     std::shared_ptr<Relay>            m_relay;     ///< What the reader and worker report to.

@@ -68,20 +68,15 @@ CalibrationExtractor::CalibrationExtractor()
 CalibrationExtractor::~CalibrationExtractor()
 {
     cancel();
-    joinDriver();
+    wait();
 }
 
-void CalibrationExtractor::joinDriver()
+void CalibrationExtractor::wait()
 {
     if (m_driver.joinable())
     {
         m_driver.join();
     }
-}
-
-void CalibrationExtractor::wait()
-{
-    joinDriver();
 }
 
 std::string CalibrationExtractor::error() const
@@ -113,7 +108,7 @@ void CalibrationExtractor::start(const Request& request, std::shared_ptr<Process
 void CalibrationExtractor::startRun(const Request& request, std::shared_ptr<ProcessingEvents> events)
 {
     // A previous run's driver may still be returning from its last report.
-    joinDriver();
+    wait();
 
     m_report.setSink(std::move(events));
     m_canceled = false;

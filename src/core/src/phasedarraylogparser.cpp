@@ -6,6 +6,7 @@
 #include "phasedarraylogparser.h"
 
 #include <algorithm>
+#include <chrono>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -22,23 +23,10 @@ namespace {
 
 constexpr std::size_t kLeadingColumns = 3;   // Time, Name, Polarity
 
-/// Days since 1970-01-01 of a proleptic Gregorian date (Howard Hinnant's days_from_civil).
-long long daysFromCivil(int year, int month, int day)
+/// Days since 1970-01-01 of a proleptic Gregorian date.
+long long daysSinceEpoch(const std::chrono::year_month_day& date)
 {
-    year -= month <= 2 ? 1 : 0;
-    const long long era = (year >= 0 ? year : year - 399) / 400;
-    const long long year_of_era = year - era * 400;
-    const long long day_of_year = (153LL * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
-    const long long day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    return era * 146097 + day_of_era - 719468;
-}
-
-bool isLeapYear(int year) { return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0; }
-
-int daysInMonth(int year, int month)
-{
-    static constexpr int kDays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    return month == 2 && isLeapYear(year) ? 29 : kDays[month - 1];
+    return std::chrono::sys_days{date}.time_since_epoch().count();
 }
 
 /// @p count ASCII digits at @p at, as a number; false when any is not a digit.
@@ -90,7 +78,9 @@ bool PhasedArrayLogParser::parseIsoUtc(std::string_view stamp, long long& out_da
     {
         return false;
     }
-    if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month) || hour > 23 || minute > 59 || second > 59)
+    const std::chrono::year_month_day date{std::chrono::year{year}, std::chrono::month{static_cast<unsigned>(month)},
+                                           std::chrono::day{static_cast<unsigned>(day)}};
+    if (!date.ok() || hour > 23 || minute > 59 || second > 59)
     {
         return false;
     }
@@ -113,9 +103,8 @@ bool PhasedArrayLogParser::parseIsoUtc(std::string_view stamp, long long& out_da
             scale /= 10.0;
         }
     }
-    const long long days = daysFromCivil(year, month, day);
-    out_days = days;
-    out_day_of_year = static_cast<int>(days - daysFromCivil(year, 1, 1)) + 1;
+    out_days = daysSinceEpoch(date);
+    out_day_of_year = static_cast<int>(out_days - daysSinceEpoch(date.year() / std::chrono::January / 1)) + 1;
     out_seconds = hour * TimeConstants::kSecondsPerHour + minute * TimeConstants::kSecondsPerMinute + second + fraction;
     return true;
 }

@@ -80,6 +80,25 @@ inline std::string trimmed(std::string_view s)
     return std::string(trimmedView(s));
 }
 
+/// The whole of [@p first, @p last) as one number, by `std::from_chars` with @p how (a base or a format): false,
+/// leaving @p out untouched, for an empty range, a number it cannot read, or anything after the number.
+template <typename T, typename... How>
+bool wholeNumber(const char* first, const char* last, T& out, How... how)
+{
+    if (first == last)
+    {
+        return false;
+    }
+    T value{};
+    const auto [ptr, ec] = std::from_chars(first, last, value, how...);
+    if (ec != std::errc() || ptr != last)
+    {
+        return false;
+    }
+    out = value;
+    return true;
+}
+
 /// An integer in base 10: surrounding whitespace ignored, one optional leading '+' or
 /// '-', the whole remainder must be digits, and out of range for @p Int fails rather
 /// than saturating. @return false (leaving @p out untouched) on failure.
@@ -97,18 +116,7 @@ bool parseInteger(std::string_view text, Int& out)
             return false; // one sign only: "+-3" is not a number
         }
     }
-    if (first == last)
-    {
-        return false;
-    }
-    Int value{};
-    const auto [ptr, ec] = std::from_chars(first, last, value);
-    if (ec != std::errc() || ptr != last)
-    {
-        return false;
-    }
-    out = value;
-    return true;
+    return wholeNumber(first, last, out);
 }
 
 /// An unsigned integer in base 16: surrounding whitespace ignored, an optional leading '+', an
@@ -128,18 +136,7 @@ inline bool parseUnsignedHex(std::string_view text, std::uint64_t& out)
     {
         first += 2;
     }
-    if (first == last)
-    {
-        return false;
-    }
-    std::uint64_t value = 0;
-    const auto [ptr, ec] = std::from_chars(first, last, value, 16);
-    if (ec != std::errc() || ptr != last)
-    {
-        return false;
-    }
-    out = value;
-    return true;
+    return wholeNumber(first, last, out, 16);
 }
 
 /// A double: surrounding whitespace ignored, one optional leading '+' or '-', decimal or exponent
@@ -180,18 +177,7 @@ inline bool parseDouble(std::string_view text, double& out)
             return false;
         }
     }
-    if (first == last)
-    {
-        return false;
-    }
-    double value = 0.0;
-    const auto [ptr, ec] = std::from_chars(first, last, value, std::chars_format::general);
-    if (ec != std::errc() || ptr != last)
-    {
-        return false;
-    }
-    out = value;
-    return true;
+    return wholeNumber(first, last, out, std::chars_format::general);
 }
 
 } // namespace textparse

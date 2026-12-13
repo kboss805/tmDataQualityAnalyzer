@@ -74,8 +74,7 @@ int32_t tmdq_steps_parse(const char* path_utf8, tmdq_steps** out)
     }
     if (!path_utf8)
     {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
 
     return tmdq::guarded("tmdq_steps_parse", [&]() -> int32_t {
@@ -83,8 +82,7 @@ int32_t tmdq_steps_parse(const char* path_utf8, tmdq_steps** out)
         std::string error;
         if (!parseStepConfig(tmdq::pathFromUtf8(path_utf8), steps, error))
         {
-            tmdq::setError(error.empty() ? std::string("the step file could not be read") : error);
-            return TMDQ_ERR_PREPARE;
+            return tmdq::fail(TMDQ_ERR_PREPARE, error.empty() ? std::string("the step file could not be read") : error);
         }
         auto parsed = std::make_unique<tmdq_steps>();
         for (const StepDefinition& step : steps)
@@ -131,25 +129,21 @@ int32_t tmdq_calibration_start(const tmdq_calibration_request* request, const tm
         tmdq_calibration_request req{};
         if (!tmdq::readStruct(request, kCalibrationRequestMinimum, req))
         {
-            tmdq::setError("null request or a struct_size that is too small");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "null request or a struct_size that is too small");
         }
         if (!req.cal_filename_utf8 || !*req.cal_filename_utf8)
         {
-            tmdq::setError("no calibration filename");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "no calibration filename");
         }
         if (req.step_count < 0 || (req.step_count > 0 && !req.step_db))
         {
-            tmdq::setError("step_count does not match the step array");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "step_count does not match the step array");
         }
 
         tmdq_callbacks cb{};
         if (callbacks && !tmdq::readStruct(callbacks, tmdq::kCallbacksMinimum, cb))
         {
-            tmdq::setError("a callbacks struct_size that is too small");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "a callbacks struct_size that is too small");
         }
 
         CalibrationInputs inputs;
@@ -180,8 +174,7 @@ int32_t tmdq_calibration_start(const tmdq_calibration_request* request, const tm
         std::string why;
         if (!buildCalibrationRequest(inputs, tmdq::textOf(req.app_root_utf8), built, why))
         {
-            tmdq::setError(why);
-            return TMDQ_ERR_JOB;
+            return tmdq::fail(TMDQ_ERR_JOB, why);
         }
 
         auto calibration = std::make_unique<tmdq_calibration>();
@@ -256,13 +249,11 @@ int32_t tmdq_calibration_result(const tmdq_calibration* calibration, tmdq_calibr
     tmdq::clearError();
     if (!calibration)
     {
-        tmdq::setError("null calibration");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null calibration");
     }
     if (calibration->extractor.running())
     {
-        tmdq::setError("the calibration is still running");
-        return TMDQ_ERR_STATE;
+        return tmdq::fail(TMDQ_ERR_STATE, "the calibration is still running");
     }
     return tmdq::guarded("tmdq_calibration_result", [&]() -> int32_t {
         auto& c = const_cast<tmdq_calibration&>(*calibration);   // the text is built once, lazily, and then only read
@@ -284,19 +275,16 @@ int32_t tmdq_calibration_channel_result(const tmdq_calibration* calibration, int
     tmdq::clearError();
     if (!calibration)
     {
-        tmdq::setError("null calibration");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null calibration");
     }
     if (calibration->extractor.running())
     {
-        tmdq::setError("the calibration is still running");
-        return TMDQ_ERR_STATE;
+        return tmdq::fail(TMDQ_ERR_STATE, "the calibration is still running");
     }
     const std::vector<CalibrationChannelResult>& results = calibration->extractor.results();
     if (static_cast<std::size_t>(index) >= results.size())
     {
-        tmdq::setError("channel index out of range");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "channel index out of range");
     }
     const CalibrationChannelResult& r = results[static_cast<std::size_t>(index)];
     tmdq_calibration_channel channel{};

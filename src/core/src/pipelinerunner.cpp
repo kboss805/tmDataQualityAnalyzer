@@ -36,20 +36,15 @@ PipelineRunner::PipelineRunner() = default;
 PipelineRunner::~PipelineRunner()
 {
     cancel();
-    joinDriver();
+    wait();
 }
 
-void PipelineRunner::joinDriver()
+void PipelineRunner::wait()
 {
     if (m_driver.joinable())
     {
         m_driver.join();
     }
-}
-
-void PipelineRunner::wait()
-{
-    joinDriver();
 }
 
 bool PipelineRunner::start(std::vector<StreamJob> jobs, std::shared_ptr<PipelineEvents> events,
@@ -79,7 +74,7 @@ bool PipelineRunner::startRun(std::vector<StreamJob> jobs, std::shared_ptr<Pipel
                               std::string& error)
 {
     // A previous run's reader thread may still be returning from its last report.
-    joinDriver();
+    wait();
 
     if (jobs.empty())
     {

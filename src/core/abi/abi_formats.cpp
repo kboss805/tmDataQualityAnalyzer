@@ -63,8 +63,7 @@ int32_t tmdq_frame_sync_file_read(const char* path_utf8, tmdq_frame_sync_file** 
     }
     if (!path_utf8)
     {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
     return tmdq::guarded("tmdq_frame_sync_file_read", [&]() -> int32_t {
         auto file = std::make_unique<tmdq_frame_sync_file>();
@@ -79,8 +78,7 @@ int32_t tmdq_frame_sync_file_info_get(const tmdq_frame_sync_file* file, tmdq_fra
     tmdq::clearError();
     if (!file)
     {
-        tmdq::setError("null file");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null file");
     }
     const FrameSyncFile& f = file->file;
     tmdq_frame_sync_file_info info{};
@@ -103,15 +101,13 @@ int32_t tmdq_frame_sync_file_write(const char* path_utf8, const char* pattern_ut
     tmdq::clearError();
     if (!path_utf8)
     {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
     return tmdq::guarded("tmdq_frame_sync_file_write", [&]() -> int32_t {
         if (!writeFrameSyncFile(tmdq::pathFromUtf8(path_utf8), tmdq::textOf(pattern_utf8), tmdq::textOf(mask_utf8),
                                 bits_per_frame, inverted != 0, randomized != 0))
         {
-            tmdq::setError("the pattern file could not be written");
-            return TMDQ_ERR_IO;
+            return tmdq::fail(TMDQ_ERR_IO, "the pattern file could not be written");
         }
         return TMDQ_OK;
     });
@@ -151,13 +147,11 @@ int32_t tmdq_receiver_params_read(const char* path_utf8, const tmdq_receiver_par
     tmdq::clearError();
     if (!path_utf8)
     {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
     if (!out || out->struct_size < kReceiverParamsMinimum)
     {
-        tmdq::setError("null output or a struct_size that is too small");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null output or a struct_size that is too small");
     }
     // NULL defaults are the application's; given ones are read no further than the host's struct.
     ReceiverParams start;
@@ -166,8 +160,7 @@ int32_t tmdq_receiver_params_read(const char* path_utf8, const tmdq_receiver_par
         tmdq_receiver_params given{};
         if (!tmdq::readStruct(defaults, kReceiverParamsMinimum, given))
         {
-            tmdq::setError("defaults with a struct_size that is too small");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "defaults with a struct_size that is too small");
         }
         start = toCore(given);
     }
@@ -184,14 +177,12 @@ int32_t tmdq_receiver_params_save(const char* path_utf8, const tmdq_receiver_par
     tmdq::clearError();
     if (!path_utf8)
     {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
     tmdq_receiver_params given{};
     if (!tmdq::readStruct(params, kReceiverParamsMinimum, given))
     {
-        tmdq::setError("null params or a struct_size that is too small");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null params or a struct_size that is too small");
     }
     return tmdq::guarded("tmdq_receiver_params_save", [&]() -> int32_t {
         std::string error;
@@ -200,8 +191,7 @@ int32_t tmdq_receiver_params_save(const char* path_utf8, const tmdq_receiver_par
                                                                      : std::filesystem::path(),
                                                 num_words_in_minor_frame, error))
         {
-            tmdq::setError(error);
-            return TMDQ_ERR_IO;
+            return tmdq::fail(TMDQ_ERR_IO, error);
         }
         return TMDQ_OK;
     });
@@ -224,8 +214,7 @@ int32_t tmdq_template_match(const int32_t* template_ids, int32_t template_count,
     if (template_count < 0 || file_count < 0 || (template_count > 0 && !template_ids) ||
         (file_count > 0 && !file_ids))
     {
-        tmdq::setError("a channel count does not match its array");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "a channel count does not match its array");
     }
     return tmdq::guarded("tmdq_template_match", [&]() -> int32_t {
         const std::vector<int> templateIds(template_ids, template_ids + template_count);
@@ -242,8 +231,7 @@ int32_t tmdq_match_info_get(const tmdq_match* match, tmdq_match_info* out)
     tmdq::clearError();
     if (!match)
     {
-        tmdq::setError("null match");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null match");
     }
     const TemplateMatcher::MatchResult& r = match->result;
     tmdq_match_info info{};
@@ -269,17 +257,15 @@ int32_t parseIntoCsv(const char* function, const char* path_utf8, tmdq_csv** out
         return TMDQ_ERR_BADARG;
     if (!path_utf8)
     {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
     return tmdq::guarded(function, [&]() -> int32_t {
         auto csv = std::make_unique<tmdq_csv>();
         csv->result = parse(tmdq::pathFromUtf8(path_utf8));
         if (!csv->result.success)
         {
-            tmdq::setError(std::string("the file is not a readable ") + fileKind +
-                           " (unreadable, wrong header, or no parseable sample)");
-            return TMDQ_ERR_PREPARE;
+            return tmdq::fail(TMDQ_ERR_PREPARE, std::string("the file is not a readable ") + fileKind +
+                                                    " (unreadable, wrong header, or no parseable sample)");
         }
         *out = csv.release();
         return TMDQ_OK;
@@ -304,8 +290,7 @@ int32_t tmdq_csv_info_get(const tmdq_csv* csv, tmdq_csv_info* out)
     tmdq::clearError();
     if (!csv)
     {
-        tmdq::setError("null csv");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null csv");
     }
     const CsvParseResult& r = csv->result;
     tmdq_csv_info info{};
@@ -322,14 +307,12 @@ int32_t tmdq_csv_series_get(const tmdq_csv* csv, int32_t index, tmdq_csv_series_
     tmdq::clearError();
     if (!csv)
     {
-        tmdq::setError("null csv");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null csv");
     }
     // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
     if (static_cast<std::size_t>(index) >= csv->result.series.size())
     {
-        tmdq::setError("series index out of range");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "series index out of range");
     }
     const CsvSeries& s = csv->result.series[static_cast<std::size_t>(index)];
     tmdq_csv_series_info info{};
@@ -356,13 +339,11 @@ int32_t tmdq_csv_write(const char* path_utf8, const tmdq_csv_column* const* colu
     tmdq::clearError();
     if (!path_utf8)
     {
-        tmdq::setError("null path");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
     if (count <= 0 || !columns)
     {
-        tmdq::setError("no columns to write");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "no columns to write");
     }
     return tmdq::guarded("tmdq_csv_write", [&]() -> int32_t {
         std::vector<CsvColumn> list;
@@ -372,20 +353,19 @@ int32_t tmdq_csv_write(const char* path_utf8, const tmdq_csv_column* const* colu
             tmdq_csv_column wire{};
             if (!tmdq::readStruct(columns[i], kCsvColumnMinimum, wire))
             {
-                tmdq::setError("column " + std::to_string(i) + " is null or its struct_size is too small");
-                return TMDQ_ERR_BADARG;
+                return tmdq::fail(TMDQ_ERR_BADARG,
+                                  "column " + std::to_string(i) + " is null or its struct_size is too small");
             }
             CsvColumn column;
             if (!tmdq::toMetricType(wire.metric_type, column.metricType))
             {
-                tmdq::setError("column " + std::to_string(i) + " has an unknown metric type");
-                return TMDQ_ERR_BADARG;
+                return tmdq::fail(TMDQ_ERR_BADARG, "column " + std::to_string(i) + " has an unknown metric type");
             }
             if (wire.x_count < 0 || wire.y_count < 0 || (wire.x_count > 0 && !wire.x_values) ||
                 (wire.y_count > 0 && !wire.y_values))
             {
-                tmdq::setError("column " + std::to_string(i) + " has a sample count that does not match its array");
-                return TMDQ_ERR_BADARG;
+                return tmdq::fail(TMDQ_ERR_BADARG, "column " + std::to_string(i) +
+                                                       " has a sample count that does not match its array");
             }
             column.name      = tmdq::textOf(wire.name_utf8);
             column.sourceId  = wire.source_id;
@@ -396,8 +376,7 @@ int32_t tmdq_csv_write(const char* path_utf8, const tmdq_csv_column* const* colu
         const CsvTimeBase base{base_day, base_time_offset};
         if (!CsvSeriesWriter::write(tmdq::pathFromUtf8(path_utf8), list, base))
         {
-            tmdq::setError("the CSV file could not be created or fully written");
-            return TMDQ_ERR_IO;
+            return tmdq::fail(TMDQ_ERR_IO, "the CSV file could not be created or fully written");
         }
         return TMDQ_OK;
     });
