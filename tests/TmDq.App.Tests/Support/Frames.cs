@@ -6,7 +6,10 @@ using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using TmDq.App.ViewModels;
+using TmDq.App.Views;
 using Xunit;
 
 namespace TmDq.App.Tests;
@@ -30,6 +33,13 @@ internal static class Frames
         return window;
     }
 
+    /// <summary>The main window, shown, over <paramref name="vm"/> or a new view model.</summary>
+    public static (MainWindow Window, MainWindowViewModel Vm) ShowMain(MainWindowViewModel? vm = null)
+    {
+        vm ??= new MainWindowViewModel();
+        return (Shown(new MainWindow { DataContext = vm }), vm);
+    }
+
     public static WriteableBitmap Capture(TopLevel window)
     {
         WriteableBitmap? frame = window.CaptureRenderedFrame();
@@ -44,6 +54,20 @@ internal static class Frames
         if (fb.Format == PixelFormat.Rgba8888) v = (v & 0xFF00FF00) | ((v & 0xFF) << 16) | ((v >> 16) & 0xFF);
         return v & 0xFFFFFF;
     }
+
+    /// <summary>The color drawn at a point of a window's rendered frame.</summary>
+    public static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
+        Color.FromUInt32(0xFF000000 | Pixel(fb, (int)x, (int)y));
+
+    /// <summary>The color of a theme's brush, by its resource key (a design token's brush).</summary>
+    public static Color Token(string key, ThemeVariant theme)
+    {
+        Assert.True(Application.Current!.TryFindResource(key, theme, out object? b), key);
+        return ((ISolidColorBrush)b!).Color;
+    }
+
+    /// <summary>The color of a brush in the theme a window is drawn in.</summary>
+    public static Color Token(string key, Window window) => Token(key, window.ActualThemeVariant);
 
     /// <summary>
     /// How many pixels of <paramref name="area"/> (in window coordinates) differ from <paramref name="background"/>.

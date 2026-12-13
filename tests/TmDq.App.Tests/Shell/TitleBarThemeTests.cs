@@ -77,8 +77,7 @@ public sealed class TitleBarThemeTests
         {
             using IDisposable installed = TitleBarTheme.Install(19045, _ => frame);
             var window = new Window { RequestedThemeVariant = ThemeVariant.Dark };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(window);
             Assert.True(TitleBarTheme.IsDark(frame));          // dark as it opens
             window.RequestedThemeVariant = ThemeVariant.Light;
             Dispatcher.UIThread.RunJobs();
@@ -94,8 +93,7 @@ public sealed class TitleBarThemeTests
             window.Close();
 
             var later = new Window { RequestedThemeVariant = ThemeVariant.Light };   // nor a window opened after it
-            later.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(later);
             Assert.True(TitleBarTheme.IsDark(frame));
             later.Close();
         }
@@ -113,8 +111,7 @@ public sealed class TitleBarThemeTests
         {
             using IDisposable installed = TitleBarTheme.Install(19045, w => w.IsLoaded ? frame : null);
             var window = new Window { RequestedThemeVariant = ThemeVariant.Dark };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(window);
             Assert.True(window.IsLoaded);
             Assert.True(TitleBarTheme.IsDark(frame));          // by the second hook, when the window was up
             window.Close();
@@ -135,8 +132,7 @@ public sealed class TitleBarThemeTests
             // Avalonia sets it: nothing of ours
             using IDisposable installed = TitleBarTheme.Install(22000, _ => frame);
             var window = new Window { RequestedThemeVariant = ThemeVariant.Light };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(window);
             Assert.True(TitleBarTheme.IsDark(frame));
             window.Close();
         }
@@ -159,15 +155,13 @@ public sealed class TitleBarThemeTests
             {
                 RequestedThemeVariant = ThemeVariant.Light, ExtendClientAreaToDecorationsHint = true, Title = "own"
             };
-            own.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(own);
             Assert.True(TitleBarTheme.IsDark(frame));          // the main window's own title bar: not asked of Windows
             own.Close();
 
             // no handle yet: nothing to ask, and no failure
             var none = new Window { RequestedThemeVariant = ThemeVariant.Light };
-            none.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(none);
             none.Close();
             Assert.True(TitleBarTheme.IsDark(frame));
         }

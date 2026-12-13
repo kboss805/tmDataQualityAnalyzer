@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Platform;
-using Avalonia.Threading;
 using TmDq.App.Models.Processing;
 using TmDq.App.ViewModels.Plot;
 using TmDq.App.Views.Plot;
@@ -50,8 +49,7 @@ public sealed class SeveralStreamsTests
         });
         var chart = new PlotChart { Width = 600, Height = 400, Plot = plot };
         var window = new Window { Content = chart, SizeToContent = SizeToContent.WidthAndHeight };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Rect area = Frames.InWindow(chart, window);
         Rect plotArea = new Rect(area.X + chart.PlotArea.X, area.Y + chart.PlotArea.Y, chart.PlotArea.Width,
                                  chart.PlotArea.Height);

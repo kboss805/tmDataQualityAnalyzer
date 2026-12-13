@@ -288,8 +288,7 @@ public sealed class OpenToChartTests
     {
         var vm = new MainWindowViewModel();
         var window = new MainWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         PlotChart chart = window.FindControl<PlotView>("PlotView")!.Chart;
         Assert.Same(vm.Plot, chart.Plot);
         Rect area = Frames.InWindow(chart, window);

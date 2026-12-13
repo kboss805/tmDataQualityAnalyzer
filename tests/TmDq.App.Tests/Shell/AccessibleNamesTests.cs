@@ -70,8 +70,7 @@ public sealed class AccessibleNamesTests
 
     private static List<string> ProblemsOfShown(string what, Window window)
     {
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         using var closing = new Closing(window);
         return Problems(what, window);
     }

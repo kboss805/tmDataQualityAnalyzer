@@ -334,8 +334,7 @@ public sealed class ChartPromptWindowTests
     {
         var vm = new MainWindowViewModel();
         var window = new MainWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         PlotView view = window.FindControl<PlotView>("PlotView")!;
         Assert.Same(vm.Plot, view.Plot);
         Assert.Same(vm.Plot, view.Chart.Plot);

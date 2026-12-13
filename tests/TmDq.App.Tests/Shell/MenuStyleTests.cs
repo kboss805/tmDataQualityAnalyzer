@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using TmDq.App.Views;
 using Xunit;
+using static TmDq.App.Tests.Frames;
 
 namespace TmDq.App.Tests;
 
@@ -20,15 +21,6 @@ namespace TmDq.App.Tests;
 /// </summary>
 public class MenuStyleTests
 {
-    private static Color Token(string key, ThemeVariant theme)
-    {
-        Assert.True(Application.Current!.TryFindResource(key, theme, out object? b), key);
-        return ((ISolidColorBrush)b!).Color;
-    }
-
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
-        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
-
     /// <summary>A menu of a plain entry, one with a shortcut, a disabled section heading and a separator, in a window
     /// of its own (a popup is not drawn into its window's frame).</summary>
     private static (Window Window, MenuItem Plain, MenuItem Shortcut) Menu()
@@ -42,8 +34,7 @@ public class MenuStyleTests
         presenter.Items.Add(new Separator());
         presenter.Items.Add(new MenuItem { Header = "Exit" });
         var window = new Window { Content = presenter, SizeToContent = SizeToContent.WidthAndHeight };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         return (window, plain, shortcut);
     }
 
@@ -57,8 +48,7 @@ public class MenuStyleTests
     public void TheMainMenuHasNoIconsInIt()
     {
         var window = new MainWindow { DataContext = new TmDq.App.ViewModels.MainWindowViewModel() };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         using var closing = new Closing(window);
         MenuFlyout menu = Menus.Open(window);
         // The four submenus, and what each holds (opened first: a list's items are made only then).
@@ -140,8 +130,7 @@ public class MenuStyleTests
         presenter.Items.Add(item);
         presenter.Items.Add(plain);
         var window = new Window { Content = presenter, SizeToContent = SizeToContent.WidthAndHeight };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         using var closing = new Closing(window);
         // The text drawn is the one with the underscore in it: wider than the one that lost it, by that
         // underscore.

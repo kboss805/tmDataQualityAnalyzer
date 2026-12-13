@@ -219,6 +219,21 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     /// <summary>The first sample of each source on the plot, in the order the sources were added.</summary>
+    /// <summary>The first recording processed and exported to <paramref name="csv"/>, its days of the year moved by
+    /// <paramref name="dayShift"/>: a CSV to import that starts before, with or after the recordings.</summary>
+    private async Task ExportPrnAsync(string csv, int dayShift = 0)
+    {
+        var maker = new MainWindowViewModel();
+        await maker.LoadAsync(Prn);
+        Assert.True(maker.Plot.ExportCsv(csv));
+        if (dayShift == 0) return;
+        File.WriteAllText(csv, System.Text.RegularExpressions.Regex.Replace(
+            File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
+            m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                    + dayShift:D3}:{m.Groups[2].Value}",
+            System.Text.RegularExpressions.RegexOptions.Multiline));
+    }
+
     private static double[] StartsBySource(MainWindowViewModel vm) =>
         vm.Plot.Series.GroupBy(s => s.SourceId).OrderBy(g => g.Key).Select(g => g.Min(s => s.X[0])).ToArray();
 
@@ -251,9 +266,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // none (0): given another, a recording processed after the import would be sorted in front of it.
         string csv = TempFiles.NewPath("import-first", ".csv");
         using var temp = new TempScope(csv);
-        var maker = new MainWindowViewModel();
-        await maker.LoadAsync(Prn);
-        Assert.True(maker.Plot.ExportCsv(csv));
+        await ExportPrnAsync(csv);
 
         var vm = new MainWindowViewModel();
         await vm.ImportCsvAsync(csv);
@@ -274,15 +287,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // the next recording is placed by the old one.
         string csv = TempFiles.NewPath("earlier-export", ".csv");
         using var temp = new TempScope(csv);
-        var maker = new MainWindowViewModel();
-        await maker.LoadAsync(Prn);
-        Assert.True(maker.Plot.ExportCsv(csv));
-        string text = File.ReadAllText(csv);
-        string earlier = System.Text.RegularExpressions.Regex.Replace(text, @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-            m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                    - 1:D3}:{m.Groups[2].Value}",
-            System.Text.RegularExpressions.RegexOptions.Multiline);
-        File.WriteAllText(csv, earlier);
+        await ExportPrnAsync(csv, dayShift: -1);
 
         var vm = new MainWindowViewModel();
         await vm.LoadAsync(Prn);
@@ -305,15 +310,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // earlier-starting one.
         string csv = TempFiles.NewPath("later-export", ".csv");
         using var temp = new TempScope(csv);
-        var maker = new MainWindowViewModel();
-        await maker.LoadAsync(Prn);
-        Assert.True(maker.Plot.ExportCsv(csv));
-        string later = System.Text.RegularExpressions.Regex.Replace(
-            File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-            m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                    + 1:D3}:{m.Groups[2].Value}",
-            System.Text.RegularExpressions.RegexOptions.Multiline);
-        File.WriteAllText(csv, later);
+        await ExportPrnAsync(csv, dayShift: +1);
 
         var vm = new MainWindowViewModel();
         await vm.ImportCsvAsync(csv);
@@ -354,15 +351,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // data, as above.
         string csv = TempFiles.NewPath("later-export-kept", ".csv");
         using var temp = new TempScope(csv);
-        var maker = new MainWindowViewModel();
-        await maker.LoadAsync(Prn);
-        Assert.True(maker.Plot.ExportCsv(csv));
-        string later = System.Text.RegularExpressions.Regex.Replace(
-            File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-            m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                    + 1:D3}:{m.Groups[2].Value}",
-            System.Text.RegularExpressions.RegexOptions.Multiline);
-        File.WriteAllText(csv, later);
+        await ExportPrnAsync(csv, dayShift: +1);
 
         var vm = new MainWindowViewModel();
         await vm.ImportCsvAsync(csv);

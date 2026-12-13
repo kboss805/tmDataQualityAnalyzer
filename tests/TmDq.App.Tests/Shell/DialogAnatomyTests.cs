@@ -13,6 +13,7 @@ using TmDq.App.Views.Controls;
 using TmDq.App.Views.Converters;
 using TmDq.App.Views.Dialogs;
 using Xunit;
+using static TmDq.App.Tests.Frames;
 
 namespace TmDq.App.Tests;
 
@@ -24,15 +25,6 @@ namespace TmDq.App.Tests;
 /// </summary>
 public class DialogAnatomyTests
 {
-    private static Color Brush(string key, ThemeVariant theme)
-    {
-        Assert.True(Application.Current!.TryFindResource(key, theme, out object? b), key);
-        return ((ISolidColorBrush)b!).Color;
-    }
-
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
-        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
-
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -44,8 +36,7 @@ public class DialogAnatomyTests
         {
             if (kind == typeof(MainWindow)) continue;
             dialogs++;
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(window);
             using var closing = new Closing(window);
             string name = kind.Name;
             DialogFooter footer = Assert.Single(window.GetVisualDescendants().OfType<DialogFooter>());
@@ -55,8 +46,8 @@ public class DialogAnatomyTests
             // declared.
             Assert.Equal((name, 0.0, window.ClientSize.Width), (name, band.Left, band.Width));
             Assert.Equal((name, window.ClientSize.Height), (name, band.Bottom));
-            Color baseColor = Brush("SolidBackgroundFillColorBaseBrush", window.ActualThemeVariant);
-            Color divider = Brush("DividerStrokeColorDefaultBrush", window.ActualThemeVariant);
+            Color baseColor = Token("SolidBackgroundFillColorBaseBrush", window.ActualThemeVariant);
+            Color divider = Token("DividerStrokeColorDefaultBrush", window.ActualThemeVariant);
             using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
             {
                 Assert.Equal((name, baseColor), (name, DrawnAt(fb, 2, band.Top + 8)));
@@ -117,8 +108,7 @@ public class DialogAnatomyTests
             Content = DialogFooter.Compose(new TextBlock { Text = "Body" }, ok),
             SizeToContent = SizeToContent.WidthAndHeight
         };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Assert.Equal(96.0, width);
         Assert.Equal(96.0, ok.MinWidth);
 

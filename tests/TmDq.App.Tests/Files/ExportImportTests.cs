@@ -154,8 +154,7 @@ public sealed class ExportImportTests
     {
         var view = new PlotView { Width = 600, Height = 400, Plot = plot };
         var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         return (view, window);
     }
 
@@ -1294,8 +1293,7 @@ public sealed class ExportImportTests
     {
         var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles());
         var window = new ExportWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Assert.Equal("Export", window.Title);
         Assert.Equal(500, window.MinWidth);
         Assert.Equal(new[] { "Export Plot Image", "Export Data (CSV)", "Export Log (Text)" },
@@ -1355,8 +1353,7 @@ public sealed class ExportImportTests
         {
             DataContext = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles(), dataAvailable: false)
         };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Assert.False(window.FindControl<CheckBox>("DataBox")!.IsEnabled);
         Assert.True(window.FindControl<TextBlock>("DataUnavailableNote")!.IsVisible);
         window.Close();
@@ -1365,8 +1362,7 @@ public sealed class ExportImportTests
         {
             DataContext = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles())
         };
-        normal.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(normal);
         Assert.True(normal.FindControl<CheckBox>("DataBox")!.IsEnabled);
         Assert.False(normal.FindControl<TextBlock>("DataUnavailableNote")!.IsVisible);
         normal.Close();

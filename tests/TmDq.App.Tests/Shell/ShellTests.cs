@@ -32,6 +32,7 @@ using TmDq.App.Views.Dialogs;
 using TmDq.App.Views.Plot;
 using TmDq.Core.Tests;
 using Xunit;
+using static TmDq.App.Tests.Frames;
 
 namespace TmDq.App.Tests;
 
@@ -51,15 +52,6 @@ public sealed class ShellTests : IDisposable
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
 
-    private static (MainWindow Window, MainWindowViewModel Vm) Show(MainWindowViewModel? vm = null)
-    {
-        vm ??= new MainWindowViewModel();
-        var window = new MainWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return (window, vm);
-    }
-
     private sealed class FakeHelp : IHelpActions
     {
         public readonly List<string> Asked = new();
@@ -72,7 +64,7 @@ public sealed class ShellTests : IDisposable
     [AvaloniaFact]
     public void TheTitleBarIsTheApplicationsOwnAndTellsWindowsWhatEachPartIs()
     {
-        (MainWindow window, _) = Show();
+        (MainWindow window, _) = ShowMain();
         Assert.True(window.ExtendClientAreaToDecorationsHint);
         // a resizable frame, no drawn title bar
         Assert.Equal(WindowDecorations.BorderOnly, window.WindowDecorations);
@@ -135,7 +127,7 @@ public sealed class ShellTests : IDisposable
     [AvaloniaFact]
     public void TheWindowsButtonsMinimizeMaximizeRestoreAndClose()
     {
-        (MainWindow window, _) = Show();
+        (MainWindow window, _) = ShowMain();
         window.MaximizeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal(WindowState.Maximized, window.WindowState);
         Assert.Equal(("\uE923", "Restore"),
@@ -179,7 +171,7 @@ public sealed class ShellTests : IDisposable
         var help = new FakeHelp();
         var picker = new FakeRecordingPicker();
         (MainWindow window, MainWindowViewModel vm) =
-            Show(new MainWindowViewModel(new MainWindowServices { Picker = picker, Help = help }));
+            ShowMain(new MainWindowViewModel(new MainWindowServices { Picker = picker, Help = help }));
         Menus.Open(window);
         // File, Import/Export, Settings, Help: each opens its own list; there is no Exit (the window's close button
         // is it).
@@ -235,7 +227,7 @@ public sealed class ShellTests : IDisposable
     {
         var store = new PreferencesStore(new Preferences());
         (MainWindow window, MainWindowViewModel vm) =
-            Show(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
+            ShowMain(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
         Menus.Open(window);
         MenuItem light = Entry(window, "Settings", "Light Theme"), dark = Entry(window, "Settings", "Dark Theme");
         // Two radio entries (a check mark on one), bound to the view model's commands, not one entry that says where
@@ -265,7 +257,7 @@ public sealed class ShellTests : IDisposable
     [AvaloniaFact]
     public void TheMenuIsDeclaredOnceAndOpensTheSameItemsEachTime()
     {
-        (MainWindow window, _) = Show();
+        (MainWindow window, _) = ShowMain();
         // The same items each time it opens: bound, not built.
         List<object?> first = Menus.Open(window).Items.ToList();
         window.MainMenu.Hide();
@@ -299,7 +291,7 @@ public sealed class ShellTests : IDisposable
     {
         var store = new PreferencesStore(new Preferences());
         (MainWindow window, MainWindowViewModel vm) =
-            Show(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
+            ShowMain(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
         MenuItem recent = Find(Find(Menus.Open(window).Items, "File").Items, "Recent Files");
         MenuItem none = Assert.IsType<MenuItem>(Assert.Single(Menus.Entries(recent)));
         Assert.Equal((MainWindowViewModel.NoRecentFiles, false), ((string)none.Header!, none.IsEnabled));
@@ -307,7 +299,7 @@ public sealed class ShellTests : IDisposable
 
         // Two files remembered: each by its name, newest first, and the menu follows a change while it is open.
         store.Update(p => p with { RecentFiles = new[] { @"C:\data\flight 2.ch10", @"D:\out\export.csv" } });
-        (window, vm) = Show(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
+        (window, vm) = ShowMain(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
         recent = Find(Find(Menus.Open(window).Items, "File").Items, "Recent Files");
         Assert.Equal(new[] { "flight 2.ch10", "export.csv", "-", "Clear Recent Files" }, Menus.Headers(recent));
         IReadOnlyList<object?> entries = Menus.Entries(recent);
@@ -328,7 +320,7 @@ public sealed class ShellTests : IDisposable
     {
         var picker = new FakeRecordingPicker();
         (MainWindow window, MainWindowViewModel vm) =
-            Show(new MainWindowViewModel(new MainWindowServices { Picker = picker }));
+            ShowMain(new MainWindowViewModel(new MainWindowServices { Picker = picker }));
         window.KeyPress(Key.O, RawInputModifiers.Control, PhysicalKey.O, "o");
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, picker.Asked);
@@ -346,7 +338,7 @@ public sealed class ShellTests : IDisposable
     {
         var store = new PreferencesStore(new Preferences { SidebarVisible = false });
         (MainWindow window, MainWindowViewModel vm) =
-            Show(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
+            ShowMain(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
         Border log = window.FindControl<Border>("LogPanel")!;
         Assert.Equal((0.0, 0.0, false),
                      (window.Body.ColumnDefinitions[0].Width.Value, window.Body.ColumnDefinitions[1].Width.Value,
@@ -400,7 +392,7 @@ public sealed class ShellTests : IDisposable
         for (int i = 0; i < 6; i++)
             vm.Log.Add(
                 "[CH 13 CH-01 PRN 15 5M] 67191764 bytes processed, 16369 syncs found, 16331 frames extracted " + i);
-        (MainWindow window, _) = Show(vm);
+        (MainWindow window, _) = ShowMain(vm);
         ColumnDefinition column = window.Body.ColumnDefinitions[0];
         Border log = window.FindControl<Border>("LogPanel")!;
         SelectableTextBlock text = log.GetVisualDescendants().OfType<SelectableTextBlock>().Single();
@@ -451,27 +443,17 @@ public sealed class ShellTests : IDisposable
         window.Close();
     }
 
-    private static Color BrushColor(Window window, string key)
-    {
-        Assert.True(Application.Current!.TryFindResource(key, window.ActualThemeVariant, out object? b), key);
-        return ((ISolidColorBrush)b!).Color;
-    }
-
-    /// <summary>The color drawn at a point of a window's rendered frame.</summary>
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
-        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
-
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void TheDividerIsAHairlineWithAWiderGrabAreaAndTakesTheAccentUnderThePointer(bool dark)
     {
         using var themeScope = ThemeScope.Apply(dark);
-        (MainWindow window, _) = Show();
+        (MainWindow window, _) = ShowMain();
         GridSplitter splitter = window.Splitter;
         Border line = splitter.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Line");
-        Color hairline = BrushColor(window, "DividerStrokeColorDefaultBrush"),
-              accent = BrushColor(window, "AccentFillColorDefaultBrush");
+        Color hairline = Token("DividerStrokeColorDefaultBrush", window),
+              accent = Token("AccentFillColorDefaultBrush", window);
         Rect log = Frames.InWindow(window.FindControl<Border>("LogPanel")!, window);
         double lineX = log.Right + MainWindow.SplitterWidth / 2;
 
@@ -513,10 +495,10 @@ public sealed class ShellTests : IDisposable
     public void TheLogIsTheChromeTheChartTheContentFlushBesideOneAnotherAndDividedByHairlines(bool dark)
     {
         using var themeScope = ThemeScope.Apply(dark);
-        (MainWindow window, MainWindowViewModel vm) = Show();
-        Color chrome = BrushColor(window, "SolidBackgroundFillColorBaseBrush"),
-              content = BrushColor(window, "LayerFillColorDefaultBrush"),
-              hairline = BrushColor(window, "DividerStrokeColorDefaultBrush");
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
+        Color chrome = Token("SolidBackgroundFillColorBaseBrush", window),
+              content = Token("LayerFillColorDefaultBrush", window),
+              hairline = Token("DividerStrokeColorDefaultBrush", window);
         Assert.Equal(chrome, ((ISolidColorBrush)window.Background!).Color);
         Border logPanel = window.FindControl<Border>("LogPanel")!;
         Assert.Equal(chrome, ((ISolidColorBrush)logPanel.Background!).Color);
@@ -579,8 +561,7 @@ public sealed class ShellTests : IDisposable
                 Margin = new Thickness(20), Spacing = 10, Children = { input, secondary, primary, box }
             },
         };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
 
         // Drawn, not only looked up: a pixel inside each control's padding, clear of its text and its border.
         using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
@@ -606,7 +587,7 @@ public sealed class ShellTests : IDisposable
             "TextControlBorderBrushFocused", "ComboBoxBackground", "ComboBoxBorderBrush",
             "ComboBoxDropDownBackground", "MenuFlyoutPresenterBackground", "ToolTipBackground"
         };
-        string[] found = keys.Select(k => BrushColor(window, k)).Select(c => $"#{c.R:X2}{c.G:X2}{c.B:X2}")
+        string[] found = keys.Select(k => Token(k, window)).Select(c => $"#{c.R:X2}{c.G:X2}{c.B:X2}")
                              .ToArray();
         Assert.Equal(dark
                          ? new[] { "#CCCCCC", "#0078D4", "#0078D4", "#313131", "#3C3C3C", "#1F1F1F", "#1F1F1F",
@@ -625,13 +606,11 @@ public sealed class ShellTests : IDisposable
         using var themeScope = ThemeScope.Apply(dark);
         foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
         {
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            Frames.Shown(window);
             using var closing = new Closing(window);
             // The dialogs are on the surface the chart is; the main window is the chrome around it.
-            Color expected = BrushColor(window, kind == typeof(MainWindow)
-                                           ? "SolidBackgroundFillColorBaseBrush"
-                                           : "LayerFillColorDefaultBrush");
+            Color expected = Token(kind == typeof(MainWindow) ? "SolidBackgroundFillColorBaseBrush"
+                                                              : "LayerFillColorDefaultBrush", window);
             Assert.True(window.Background is ISolidColorBrush, kind.Name + " has no plain background");
             Assert.Equal((kind.Name, expected), (kind.Name, ((ISolidColorBrush)window.Background!).Color));
             // Drawn: the window's top-left corner, inside every window's margins.
@@ -680,7 +659,7 @@ public sealed class ShellTests : IDisposable
     public async Task ARecordingOrCsvDroppedOnTheWindowOpensAsRecentFilesOpensIt()
     {
         (MainWindow window, MainWindowViewModel vm) =
-            Show(new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled() }));
+            ShowMain(new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled() }));
         var at = new Point(600, 300);
         DragDropEffects offered = DragDropEffects.Move;
         window.AddHandler(DragDrop.DragOverEvent, (_, e) => offered = e.DragEffects, RoutingStrategies.Bubble,
@@ -722,7 +701,7 @@ public sealed class ShellTests : IDisposable
         // While a run is busy nothing is offered, and a drop is not taken (audit B11): the drop follows Recent Files'
         // rule, which is the command's.
         var answer = new TaskCompletionSource<StreamsChoice?>();
-        (MainWindow busyWindow, MainWindowViewModel busy) = Show(new MainWindowViewModel(
+        (MainWindow busyWindow, MainWindowViewModel busy) = ShowMain(new MainWindowViewModel(
             new MainWindowServices { Configurator = FakeConfigurator.Waiting(answer.Task) }));
         busyWindow.AddHandler(DragDrop.DragOverEvent, (_, e) => offered = e.DragEffects, RoutingStrategies.Bubble,
                               handledEventsToo: true);
@@ -761,7 +740,7 @@ public sealed class ShellTests : IDisposable
     public void EachThemeDrawsTheChartTheLegendTheChipsAndTheLogInItsColors()
     {
         NativeCore.EnsureLoaded();   // the plot's series are made through the core
-        (MainWindow window, MainWindowViewModel vm) = Show();
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
         vm.Plot.SetXViewByUser(0.2, 0.8);   // a chip to see
         Dispatcher.UIThread.RunJobs();
@@ -906,8 +885,7 @@ public sealed class ShellTests : IDisposable
         var box = new CheckBox { Content = "c" };
         var menu = new MenuFlyoutPresenter { Items = { new MenuItem { Header = "item" } } };
         var window = new Window { Content = new StackPanel { Children = { text, button, input, combo, box, menu } } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Assert.Equal(13.0, window.FontSize);
         Assert.All(new Control[] { text, button, input, combo, box, (Control)menu.Items[0]! },
                    c => Assert.Equal((c.GetType().Name, 13.0),
@@ -990,8 +968,7 @@ public sealed class ShellTests : IDisposable
         var input = new TextBox();
         var button = new Button { Content = "OK" };
         var plain = new Window { Content = new StackPanel { Children = { input, button } } };
-        plain.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(plain);
         Assert.All(new Control[] { plain, input, button },
                    c => Assert.Equal("Segoe UI Variable Text", TextElement.GetFontFamily(c).FamilyNames[0]));
         Assert.All(new[] { input.CornerRadius, button.CornerRadius }, r => Assert.Equal(new CornerRadius(4), r));
@@ -1000,7 +977,7 @@ public sealed class ShellTests : IDisposable
         // And what we draw ourselves: the chips and the title bar's buttons are controls, the legend and the loading
         // label are overlays; the chart's and the log's text are captions, the loading label's a body. The numbers in
         // code are the tokens'.
-        (MainWindow window, MainWindowViewModel vm) = Show();
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
         vm.Plot.SetXViewByUser(0.2, 0.8);
         Dispatcher.UIThread.RunJobs();
@@ -1133,7 +1110,7 @@ public sealed class ShellTests : IDisposable
         Assert.Contains("TM Data Quality Analyzer", WindowHelpActions.AboutText);
         Assert.Contains("Version " + AppInfo.Version, WindowHelpActions.AboutText);
         Assert.Contains("IRIG 106 Chapter 10 PCM recordings", WindowHelpActions.AboutText);
-        (MainWindow window, _) = Show();
+        (MainWindow window, _) = ShowMain();
         var help = new WindowHelpActions(window);
         Task about = help.ShowAboutAsync();
         Dispatcher.UIThread.RunJobs();

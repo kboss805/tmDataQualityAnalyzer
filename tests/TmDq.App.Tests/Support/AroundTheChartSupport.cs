@@ -154,16 +154,14 @@ internal static class AroundTheChartSupport
         if (prompts is not null) view.Prompts = prompts;
         var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight };
         TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         return new Shown(view, window);
     }
 
     internal static Window Owner()
     {
         var owner = new Window { Width = 400, Height = 300, Content = new Border() };
-        owner.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(owner);
         return owner;
     }
 

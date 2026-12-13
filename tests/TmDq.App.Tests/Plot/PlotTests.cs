@@ -638,8 +638,7 @@ public sealed class PlotTests
         var window = new Window { Content = chart, SizeToContent = SizeToContent.WidthAndHeight };
         if (theme is not null) window.RequestedThemeVariant = theme;
         TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         return new ShownChart(chart, window);
     }
 

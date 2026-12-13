@@ -1001,8 +1001,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         {
             DataContext = new BatchApplyViewModel(checks, @"C:\a", new FakeTemplateFiles())
         };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         TextBlock[] glyphs = window.GetVisualDescendants().OfType<TextBlock>()
                                    .Where(t => t.Text is "✓" or "✗").ToArray();
         // Fluent's success and critical, in the theme's shade (light here: #0F7B0F and #C42B1C).

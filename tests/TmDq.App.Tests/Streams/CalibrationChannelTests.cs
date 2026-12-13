@@ -434,8 +434,7 @@ public sealed class CalibrationChannelTests
     {
         var vm = Dialog(StepCalBase(), Channels(1, new[] { 1, 2 }, 26, 27), new RecordingRunner());
         var window = new ExtractCalibrationWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         ComboBox pcm = window.FindControl<ComboBox>("CalPcmChannel")!,
                  time = window.FindControl<ComboBox>("CalTimeChannel")!;
         Assert.False(pcm.IsEffectivelyVisible);   // its row is hidden with the recording unchosen

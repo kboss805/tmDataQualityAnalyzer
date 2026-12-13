@@ -493,8 +493,7 @@ public sealed class TemplateTests : IDisposable
         plot.SetSourceLabel(1, "flight 2");
         var view = new PlotView { Width = 600, Height = 400, Plot = plot };
         var window = new Window { Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         MenuItem plotFile = Menus.Item(Menus.Open(view), "Plot File");
         Assert.True(plotFile.IsEnabled);
         Assert.Equal(new[] { "All files (overlaid)", "-", "flight 1", "flight 2" }, Menus.Headers(plotFile));

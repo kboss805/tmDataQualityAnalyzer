@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Platform;
-using Avalonia.Threading;
 using TmDq.App.ViewModels;
 using TmDq.App.Views;
 using TmDq.App.Views.Controls;
@@ -20,8 +19,7 @@ public sealed class MainWindowStartupTests
     private static MainWindow Show()
     {
         var window = new MainWindow { DataContext = new MainWindowViewModel() };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         return window;
     }
 
@@ -38,8 +36,7 @@ public sealed class MainWindowStartupTests
     {
         var vm = new MainWindowViewModel();
         var window = new MainWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Assert.Equal("tmDataQualityAnalyzer v" + VersionTests.HeaderVersion(), vm.Log.Entries[0].Text);
         // The status bar under the log and the chart says the status (the first prompt), not the version: that is the
         // log's first line and Help > About. The log and the chart reach the bar, and the bar the window's bottom.

@@ -15,6 +15,7 @@ using TmDq.App.Views.Controls;
 using TmDq.App.Views.Converters;
 using TmDq.Core.Tests;
 using Xunit;
+using static TmDq.App.Tests.Frames;
 
 namespace TmDq.App.Tests;
 
@@ -34,31 +35,13 @@ public class StatusBarTests
 
     private static string TempCsv(string name = "") => TempFiles.WriteText("statusbar", name + ".csv", Csv);
 
-    private static (MainWindow Window, MainWindowViewModel Vm) Show()
-    {
-        var vm = new MainWindowViewModel();
-        var window = new MainWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return (window, vm);
-    }
-
-    private static Color Token(string key, Window window)
-    {
-        Assert.True(Application.Current!.TryFindResource(key, window.ActualThemeVariant, out object? b), key);
-        return ((ISolidColorBrush)b!).Color;
-    }
-
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
-        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
-
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void TheStatusBarIsTheChromeUnderAHairlineAtTheFootOfTheWindowAndStaysWithTheLogHidden(bool dark)
     {
         using var themeScope = ThemeScope.Apply(dark);
-        (MainWindow window, MainWindowViewModel vm) = Show();
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
         using var closing = new Closing(window);
         Rect bar = Frames.InWindow(window.StatusBar, window), body = Frames.InWindow(window.Body, window);
         // Across the foot of the window, 24 px, the chart and the log ending where it begins.
@@ -93,7 +76,7 @@ public class StatusBarTests
     public async Task ASuccessAndAnErrorAreMarkedInFluentsStatusColors(bool dark)
     {
         using var themeScope = ThemeScope.Apply(dark);
-        (MainWindow window, MainWindowViewModel vm) = Show();
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
         string csv = TempCsv();
         using var closing = new Closing(window);
         using var temp = new TempScope(csv);
@@ -138,7 +121,7 @@ public class StatusBarTests
     public async Task ASentenceLongerThanTheBarIsTrimmedAndTheTooltipHasAllOfIt()
     {
         string csv = TempCsv(new string('x', 150));
-        (MainWindow window, MainWindowViewModel vm) = Show();
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
         using var closing = new Closing(window);
         using var temp = new TempScope(csv);
         window.Width = 700;

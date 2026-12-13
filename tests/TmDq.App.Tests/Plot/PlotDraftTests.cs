@@ -55,8 +55,7 @@ public sealed class PlotDraftTests
         var chart = new PlotChart { Width = 600, Height = 400, Plot = plot };
         var window = new Window { Content = chart, SizeToContent = SizeToContent.WidthAndHeight };
         TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         using (new ShownChart(chart, window).Frame()) { }   // the first, full, paint
         return new ShownChart(chart, window);
     }
@@ -470,8 +469,7 @@ public sealed class PlotDraftTests
     {
         var view = new PlotView { Width = 600, Height = 400, Plot = plot };
         var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         view.Chart.Focus();
         view.Chart.DraftThresholdMs = 0;
         view.Chart.RefineDelay = TimeSpan.FromHours(1);   // only a release settles it here
