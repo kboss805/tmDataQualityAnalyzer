@@ -132,11 +132,11 @@ inline fs::path repoFile(const fs::path& relative)
     return file;
 }
 
-/// A committed recording under `tests/data/test files`, required to exist (a missing one is a broken checkout, not a
+/// A committed recording under `tests/data`, required to exist (a missing one is a broken checkout, not a
 /// skip).
 inline fs::path recordingFile(const std::string& name)
 {
-    return repoFile(fs::path("tests") / "data" / "test files" / name);
+    return repoFile(fs::path("tests") / "data" / name);
 }
 
 /// UTF-8 text with its non-ASCII characters spelled out as <U+XXXX>; a byte that does not start a valid sequence is

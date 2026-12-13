@@ -139,10 +139,11 @@ holds the app's CSV exports to v2.14.2's values on each column's sample grid (si
 powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1
 ```
 
-**While the recordings lost on 2026-12-09 are missing** (`tests\data\test files\prn_testfile, full.ch10` and
-others), run the soak with `-SkipMissing` and the throughput guard with `-SkipMissing`: the soak names the runs it left
-out, and the benchmark is reported SKIPPED, so the release's speed is not guarded. Say so in the release's changelog
-section, and drop the switches once the recordings are back.
+**On a machine without the full PRN-AGC recording** (4.9 GB, not committed), run the soak with `-SkipMissing`: it
+names the two runs it leaves out; say so in the release's changelog section. Without the full PRN recording the
+throughput guard takes `-SkipMissing` too and reports the benchmark SKIPPED: the release's speed is then not
+guarded, and the changelog says that as well. (Both were lost on 2026-12-09 and found again; the full Safran
+recording was not, and its soak run was removed.)
 
 It builds the native tests in **Release** (the benchmark is only meaningful against an optimized
 build), runs the whole native suite, then runs the one benchmark case **pinned to the performance
@@ -157,7 +158,7 @@ all and the suite's "413/0/1" baseline was that hole. The script sets the variab
 asserts its ratios, and once asked for it cannot skip: a recording that cannot satisfy it is a
 failure.
 
-It needs `tests/data/test files/prn_testfile, full.ch10` (~640 MB, gitignored). The committed
+It needs `tests/data/prn_testfile, full.ch10` (~640 MB, gitignored). The committed
 sample is **not** a substitute — it carries PCM data for 2 of the 4 channels the benchmark
 times — and the script says so up front instead of letting the benchmark fail late.
 

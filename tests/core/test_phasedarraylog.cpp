@@ -1,6 +1,6 @@
 // A phased array antenna's SNR log (US10.0), read by PhasedArrayLogParser: the layout the third party writes (an ISO
 // 8601 UTC time, a unit name, a polarization, one column for each stream), the three series each stream becomes, and
-// what is rejected or skipped. The committed sample is tests/data/test files/av_snr_log.csv; the rest are small files
+// what is rejected or skipped. The committed sample is tests/data/av_snr_log.csv; the rest are small files
 // written here.
 
 #include <algorithm>

@@ -115,7 +115,7 @@ Write-Host "=== Decommutation throughput guard ($Config) ===" -ForegroundColor C
 # the committed sample, which carries PCM data for 2 of the 4
 # channels the benchmark times - it cannot produce a number, so say so here rather than
 # after a build and a multi-minute run.
-$FixtureDir = Join-Path $ProjectDir 'tests\data\test files'
+$FixtureDir = Join-Path $ProjectDir 'tests\data'
 $Fixture    = Join-Path $FixtureDir 'prn_testfile, full.ch10'
 $NoFixture = $SkipMissing -and -not (Test-Path -LiteralPath $Fixture)
 if (-not (Test-Path -LiteralPath $Fixture)) {

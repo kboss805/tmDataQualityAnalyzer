@@ -80,7 +80,7 @@ inline std::string tempUtf8()
     return temp;
 }
 
-/// A committed recording under tests/data/test files, required to exist.
+/// A committed recording under tests/data, required to exist.
 inline std::string recording(const char* name) { return utf8Of(recordingFile(name)); }
 
 /// A scratch folder whose paths come back as UTF-8 text.
