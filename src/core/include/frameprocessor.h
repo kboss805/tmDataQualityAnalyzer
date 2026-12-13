@@ -75,31 +75,14 @@ public:
     void setEvents(std::shared_ptr<ProcessingEvents> events);
 
 private:
-    /// @brief Run totals/diagnostics collected during a scan, consumed once at the
-    /// end to emit the success log or the "no syncs / no frames" error report.
-    struct ScanDiagnostics {
-        uint64_t total_bytes_processed  = 0;
-        uint64_t total_syncs_found      = 0;
-        uint64_t total_frames_extracted = 0;
-        uint64_t boundary_syncs         = 0;
-        uint64_t rows_written           = 0;
-        uint32_t bits_in_frame          = 0;
-        uint32_t sync_pat_len           = 0;
-        // The pattern actually scanned for. Reported because sync_pat_len alone
-        // cannot distinguish two configurations: PRN-11 and PRN-15 are both 32-bit
-        // patterns, so a stream configured with the wrong one looks identical in the
-        // failure report unless the value itself is printed.
-        uint64_t sync_pat               = 0;
-        uint64_t sync_mask              = 0;
-        double   elapsed_sec            = 0.0;
-    };
-
     /// @brief Mutable working state of one frame-sync scan, threaded through the
     /// per-bit helpers. Cached frame geometry and the output cadence are set once at
     /// the start of process(); the rest are the sliding sync/word registers, output
     /// windowing, lock-percentage counters, and run totals.
     struct ScanState {
         // Frame geometry (cached from ResolvedPcmAttrs; read-only during the scan).
+        // The sync pattern is reported at the end as well as its length: PRN-11 and PRN-15 are both 32 bits, so a
+        // stream configured with the wrong one looks the same in the failure report unless the value is printed.
         uint64_t sync_pat = 0, sync_mask = 0, word_mask = 0;
         uint32_t sync_pat_len = 0, bits_in_frame = 0, words_in_frame = 0, word_len = 0, min_syncs = 0;
         // Output cadence (read-only during the scan).
@@ -164,11 +147,12 @@ private:
     static std::string streamTag(const ProcessingParams& params);
 
     /// Human-readable description of the sync pattern actually being scanned for.
-    static std::string syncSpec(const ScanDiagnostics& d);
+    static std::string syncSpec(const ScanState& d);
 
     /// Emits the completion log (or the no-syncs / no-frames error) for a finished
-    /// scan and reports processingFinished(). @return true on a successful run.
-    bool reportCompletion(const ProcessingParams& params, const ScanDiagnostics& diag);
+    /// scan @p d and reports processingFinished(). @return true on a successful run.
+    bool reportCompletion(const ProcessingParams& params, const ScanState& d, uint64_t total_bytes_processed,
+                          double elapsed_sec);
 
     /// @name PCM bit-level helpers
     /// @{

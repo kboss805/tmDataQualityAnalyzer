@@ -44,6 +44,13 @@ inline bool toMetricType(int32_t value, MetricType& out)
 void setError(const std::string& message);
 void clearError();
 
+/// How a call fails: @p message as the last error, and @p status to return.
+inline int32_t fail(int32_t status, const std::string& message)
+{
+    setError(message);
+    return status;
+}
+
 /// How a call that hands back a handle begins: the last error cleared, and @p out checked and set to NULL, so
 /// that a failure leaves the host nothing to free. @return false, with the last error set, for a NULL @p out.
 template <typename T>

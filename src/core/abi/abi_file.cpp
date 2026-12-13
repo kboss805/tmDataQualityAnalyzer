@@ -44,8 +44,7 @@ int32_t describe(const std::vector<ChannelRecord>& list, int32_t index, tmdq_cha
     // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
     if (static_cast<std::size_t>(index) >= list.size())
     {
-        tmdq::setError("channel index out of range");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "channel index out of range");
     }
     const ChannelRecord& record = list[static_cast<std::size_t>(index)];
     tmdq_channel_info info{};
@@ -65,8 +64,7 @@ int32_t tmdq_file_open(const char* path_utf8, tmdq_file** out)
     }
     if (!path_utf8)
     {
-        tmdq::setError("null filename");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null filename");
     }
 
     return tmdq::guarded("tmdq_file_open", [&]() -> int32_t {
@@ -75,10 +73,10 @@ int32_t tmdq_file_open(const char* path_utf8, tmdq_file** out)
         Chapter10Reader reader;
         if (!reader.loadChannels(tmdq::pathFromUtf8(path_utf8)))
         {
-            tmdq::setError(reader.lastError().empty()
-                               ? std::string("Chapter10Reader::loadChannels failed - unreadable file or no TMATS")
-                               : reader.lastError());
-            return TMDQ_ERR_PREPARE;
+            return tmdq::fail(TMDQ_ERR_PREPARE,
+                              reader.lastError().empty()
+                                  ? std::string("Chapter10Reader::loadChannels failed - unreadable file or no TMATS")
+                                  : reader.lastError());
         }
 
         auto file = std::make_unique<tmdq_file>();
@@ -114,8 +112,7 @@ int32_t tmdq_file_time_channel(const tmdq_file* file, int32_t index, tmdq_channe
 {
     if (!file)
     {
-        tmdq::setError("null file");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null file");
     }
     return describe(file->timeChannels, index, out);
 }
@@ -124,8 +121,7 @@ int32_t tmdq_file_pcm_channel(const tmdq_file* file, int32_t index, tmdq_channel
 {
     if (!file)
     {
-        tmdq::setError("null file");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null file");
     }
     return describe(file->pcmChannels, index, out);
 }

@@ -140,7 +140,6 @@ private:
     /// Reports @p message as an error and marks the run failed: it ends with `processingFinished(false)`. What a run's
     /// thread does with an exception it caught (exceptionboundary.h) instead of letting it end the process.
     void failRun(const std::string& message);
-    void joinDriver();
 
     std::shared_ptr<PipelineEvents> m_events;
 

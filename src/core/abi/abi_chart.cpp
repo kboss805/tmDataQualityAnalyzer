@@ -111,8 +111,7 @@ int32_t tmdq_series_index_build(const double* ys, int32_t count, tmdq_series_ind
     }
     if (badArray(ys, count))
     {
-        tmdq::setError("a value count does not match its array");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "a value count does not match its array");
     }
     return tmdq::guarded("tmdq_series_index_build", [&]() -> int32_t {
         *out = new tmdq_series_index{chart::SeriesIndex(std::span<const double>(ys, static_cast<std::size_t>(count)))};
@@ -137,18 +136,15 @@ int32_t tmdq_chart_geometry_indexed(const double* xs, const double* ys, int32_t 
     chart::View v;
     if (!readView(view, v))
     {
-        tmdq::setError("null or short chart view");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null or short chart view");
     }
     if (badArray(xs, count) || badArray(ys, count))
     {
-        tmdq::setError("a sample count does not match its arrays");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "a sample count does not match its arrays");
     }
     if (index && index->index.size() != static_cast<std::size_t>(count))
     {
-        tmdq::setError("the series' index was built over another number of values");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "the series' index was built over another number of values");
     }
     return tmdq::guarded("tmdq_chart_geometry_indexed", [&]() -> int32_t {
         const std::size_t n = static_cast<std::size_t>(count);
@@ -165,8 +161,7 @@ int32_t tmdq_geometry_info_get(const tmdq_geometry* geometry, tmdq_geometry_info
     tmdq::clearError();
     if (!geometry)
     {
-        tmdq::setError("null geometry");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null geometry");
     }
     const chart::SeriesGeometry& g = geometry->geometry;
     tmdq_geometry_info info{};
@@ -176,8 +171,7 @@ int32_t tmdq_geometry_info_get(const tmdq_geometry* geometry, tmdq_geometry_info
     info.decimated     = g.decimated ? 1 : 0;
     if (!tmdq::writeStruct(info, kGeometryInfoMinimum, out))
     {
-        tmdq::setError("null or short geometry info");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null or short geometry info");
     }
     return TMDQ_OK;
 }
@@ -187,14 +181,12 @@ int32_t tmdq_geometry_band(const tmdq_geometry* geometry, int32_t index, const d
     tmdq::clearError();
     if (!geometry || !points || !point_count)
     {
-        tmdq::setError("null argument");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null argument");
     }
     const auto& bands = geometry->geometry.bands;
     if (index < 0 || static_cast<std::size_t>(index) >= bands.size())
     {
-        tmdq::setError("band index out of range");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "band index out of range");
     }
     const std::vector<chart::Point>& band = bands[static_cast<std::size_t>(index)];
     *points      = reinterpret_cast<const double*>(band.data());
@@ -223,8 +215,7 @@ int32_t tmdq_chart_transform(const tmdq_chart_view* view, int32_t kind, double v
     chart::View v;
     if (!out || !readView(view, v))
     {
-        tmdq::setError("null output, or a null or short chart view");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null output, or a null or short chart view");
     }
     switch (kind)
     {
@@ -233,8 +224,7 @@ int32_t tmdq_chart_transform(const tmdq_chart_view* view, int32_t kind, double v
         case TMDQ_Y_TO_PIXEL: *out = chart::yToPixel(v, value); return TMDQ_OK;
         case TMDQ_PIXEL_TO_Y: *out = chart::pixelToY(v, value); return TMDQ_OK;
         default:
-            tmdq::setError("unknown transform");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "unknown transform");
     }
 }
 

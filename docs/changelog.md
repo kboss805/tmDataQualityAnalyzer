@@ -12,6 +12,25 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The native core and the ABI's C++ are 185 lines shorter, with nothing a host or a user sees changed.** The third of
+  the line-count deep dive's PRs (after the managed and the native tests); it touches `src/core` and nothing above it.
+  - **`tmdq::fail(status, message)`** (`abi_internal.h`): the ABI's 73 `setError(...)` followed by `return TMDQ_...` are
+    one line each now; the message and the status returned are the same.
+  - **`ChannelData` is defined in its header:** `channeldata.cpp` held only its getters and setters, and is deleted
+    (from `tmdq_core.vcxproj` and the native tests' project too).
+  - **`FrameProcessor::reportCompletion` reads the scan state:** `ScanDiagnostics` was a field-by-field copy of
+    `ScanState` made once, at the end; its note on why the sync pattern is reported moved to `ScanState`'s field.
+  - **`joinDriver()` is folded into `wait()`** in `PipelineRunner` and `CalibrationExtractor` (it was all `wait()` did).
+  - **One `from_chars` tail in `textparse.h`** (`wholeNumber`) for the integer, hex and double parsers;
+    `tomldocument.cpp` uses `std::string::starts_with` / `ends_with` instead of its own; the phased-array log's dates
+    are checked and counted by `<chrono>` (`year_month_day::ok()`, `sys_days`) instead of a hand-written calendar.
+  **Checked:** native **578 cases (1 skipped) and 810,416 assertions** after `-Rebuild` of the core and the tests (a
+  file was deleted), 0 warnings, imports on the allow-list; managed 451 passed (2 skipped); app 967 passed (Total 999,
+  32 not run); the whole soak, 32 of 32 runs the manifest's `qt` blocks. No baseline moves. **Mutation check:** every
+  kept list the change reaches (`eng\mutants_affected.ps1 -Run`): 14 lists, 176 mutants, each verdict the one its list
+  expects. `phased-array-log.json` P2 mutated the leap-year rule this change removes; it now drops the date check
+  (`date.ok()`), and the test that refuses 2100-02-29 catches it.
+
 - **The native tests are 254 lines shorter, with every test case and every assertion kept.** The second of the
   line-count deep dive's PRs (the managed tests' was the first); this one touches only `tests/core`, and the
   application, the core and the ABI are untouched.

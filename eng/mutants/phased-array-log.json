@@ -14,11 +14,11 @@
     {
       "id": "P2",
       "file": "src/core/src/phasedarraylogparser.cpp",
-      "old": "return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;",
-      "new": "return year % 4 == 0;",
+      "old": "if (!date.ok() || hour > 23",
+      "new": "if (hour > 23",
       "args": ["-tc=PhasedArrayLog*"],
       "expect": "caught",
-      "note": "2100 is a leap year"
+      "note": "an impossible date (2100-02-29: 2100 is not a leap year) is read as a date"
     },
     {
       "id": "P3",

@@ -50,8 +50,7 @@ int32_t tmdq_stream_result_series(const tmdq_stream_result* result, double base_
     }
     if (!result)
     {
-        tmdq::setError("null result");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null result");
     }
     return tmdq::guarded("tmdq_stream_result_series", [&]() -> int32_t {
         auto set = std::make_unique<tmdq_series_set>();
@@ -67,8 +66,7 @@ int32_t tmdq_series_set_info_get(const tmdq_series_set* set, tmdq_series_set_inf
     tmdq::clearError();
     if (!set)
     {
-        tmdq::setError("null series set");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null series set");
     }
     tmdq_series_set_info info{};
     info.series_count  = static_cast<int32_t>(set->series.series.size());
@@ -82,14 +80,12 @@ int32_t tmdq_series_set_spec(const tmdq_series_set* set, int32_t index, tmdq_ser
     tmdq::clearError();
     if (!set)
     {
-        tmdq::setError("null series set");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null series set");
     }
     // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
     if (static_cast<std::size_t>(index) >= set->series.series.size())
     {
-        tmdq::setError("series index out of range");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "series index out of range");
     }
     const SeriesSpec& s = set->series.series[static_cast<std::size_t>(index)];
     tmdq_series_spec spec{};
@@ -115,8 +111,7 @@ int32_t tmdq_stream_result_key(const tmdq_stream_result* result, tmdq_stream_key
     tmdq::clearError();
     if (!result)
     {
-        tmdq::setError("null result");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null result");
     }
     const ProcessedStreamData& d = *result->data;
     tmdq_stream_key key{};
@@ -167,8 +162,7 @@ int32_t tmdq_time_base_info_get(const tmdq_time_base* base, tmdq_time_base_info*
     tmdq::clearError();
     if (!base)
     {
-        tmdq::setError("null time base");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null time base");
     }
     tmdq_time_base_info info{};
     info.base_day         = base->base.baseDay();
@@ -182,8 +176,7 @@ int32_t tmdq_time_base_reset(tmdq_time_base* base)
     tmdq::clearError();
     if (!base)
     {
-        tmdq::setError("null time base");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null time base");
     }
     base->base.reset();
     return TMDQ_OK;
@@ -194,8 +187,7 @@ int32_t tmdq_time_base_set_clock(tmdq_time_base* base, int32_t day, double offse
     tmdq::clearError();
     if (!base)
     {
-        tmdq::setError("null time base");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null time base");
     }
     base->base.setClock(day, offset);
     return TMDQ_OK;
@@ -207,8 +199,7 @@ int32_t tmdq_time_base_overlaps(const tmdq_time_base* base, double new_min_abs, 
     tmdq::clearError();
     if (!base || !out)
     {
-        tmdq::setError("null time base or output");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null time base or output");
     }
     *out = base->base.overlaps(new_min_abs, new_max_abs, existing_max_elapsed) ? 1 : 0;
     return TMDQ_OK;
@@ -219,8 +210,7 @@ int32_t tmdq_time_base_adopt(tmdq_time_base* base, double first_abs_seconds, int
     tmdq::clearError();
     if (!base || !shift)
     {
-        tmdq::setError("null time base or output");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null time base or output");
     }
     *shift = base->base.adopt(first_abs_seconds, has_series != 0);
     return TMDQ_OK;
@@ -231,8 +221,7 @@ int32_t tmdq_time_base_advance(tmdq_time_base* base, int32_t has_earliest, doubl
     tmdq::clearError();
     if (!base || !shift)
     {
-        tmdq::setError("null time base or output");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null time base or output");
     }
     *shift = base->base.advance(has_earliest != 0 ? std::optional<double>(earliest_elapsed) : std::nullopt);
     return TMDQ_OK;
@@ -245,8 +234,7 @@ int32_t tmdq_assign_imported_stream_orders(tmdq_imported_series* const* series, 
     tmdq::clearError();
     if (count < 0 || (count > 0 && !series))
     {
-        tmdq::setError("a series count that does not match its array");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "a series count that does not match its array");
     }
     return tmdq::guarded("tmdq_assign_imported_stream_orders", [&]() -> int32_t {
         std::vector<ImportedSeries> list;
@@ -256,14 +244,13 @@ int32_t tmdq_assign_imported_stream_orders(tmdq_imported_series* const* series, 
             tmdq_imported_series wire{};
             if (!tmdq::readStruct(series[i], kImportedMinimum, wire))
             {
-                tmdq::setError("series " + std::to_string(i) + " is null or its struct_size is too small");
-                return TMDQ_ERR_BADARG;
+                return tmdq::fail(TMDQ_ERR_BADARG,
+                                  "series " + std::to_string(i) + " is null or its struct_size is too small");
             }
             ImportedSeries one;
             if (!tmdq::toMetricType(wire.metric_type, one.metricType))
             {
-                tmdq::setError("series " + std::to_string(i) + " has an unknown metric type");
-                return TMDQ_ERR_BADARG;
+                return tmdq::fail(TMDQ_ERR_BADARG, "series " + std::to_string(i) + " has an unknown metric type");
             }
             one.sourceId    = wire.source_id;
             one.streamLabel = tmdq::textOf(wire.stream_label_utf8);

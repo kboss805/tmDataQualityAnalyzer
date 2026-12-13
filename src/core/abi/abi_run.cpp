@@ -126,30 +126,25 @@ int32_t tmdq_run_start(const tmdq_run_request* request, const tmdq_callbacks* ca
         tmdq_run_request req{};
         if (!tmdq::readStruct(request, kRunRequestMinimum, req))
         {
-            tmdq::setError("null request or a struct_size that is too small");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "null request or a struct_size that is too small");
         }
         if (!req.filename_utf8 || !*req.filename_utf8)
         {
-            tmdq::setError("no filename");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "no filename");
         }
         if (req.time_channel_id < 0)
         {
-            tmdq::setError("Invalid time channel.");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "Invalid time channel.");
         }
         if (req.stream_count <= 0 || !req.streams)
         {
-            tmdq::setError(kNoStreams);
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, kNoStreams);
         }
 
         tmdq_callbacks cb{};
         if (callbacks && !tmdq::readStruct(callbacks, tmdq::kCallbacksMinimum, cb))
         {
-            tmdq::setError("a callbacks struct_size that is too small");
-            return TMDQ_ERR_BADARG;
+            return tmdq::fail(TMDQ_ERR_BADARG, "a callbacks struct_size that is too small");
         }
         auto events = std::make_shared<CallbackEvents>(cb);
 
@@ -170,16 +165,14 @@ int32_t tmdq_run_start(const tmdq_run_request* request, const tmdq_callbacks* ca
             StreamJobConfig config;
             if (!readStreamConfig(req.streams[i], config, why))
             {
-                tmdq::setError("stream " + std::to_string(i) + ": " + why);
-                return TMDQ_ERR_BADARG;
+                return tmdq::fail(TMDQ_ERR_BADARG, "stream " + std::to_string(i) + ": " + why);
             }
 
             StreamJob job;
             StreamJobReport report;
             if (!buildStreamJob(config, base, context, job, report))
             {
-                tmdq::setError(report.error);
-                return TMDQ_ERR_JOB;
+                return tmdq::fail(TMDQ_ERR_JOB, report.error);
             }
             for (const std::string& line : report.log)
             {
@@ -193,8 +186,8 @@ int32_t tmdq_run_start(const tmdq_run_request* request, const tmdq_callbacks* ca
         std::string startError;
         if (!run->runner.start(std::move(jobs), events, startError))
         {
-            tmdq::setError(startError.empty() ? std::string("PipelineRunner::start failed") : startError);
-            return TMDQ_ERR_PREPARE;
+            return tmdq::fail(TMDQ_ERR_PREPARE,
+                              startError.empty() ? std::string("PipelineRunner::start failed") : startError);
         }
         *out = run.release();
         return TMDQ_OK;
@@ -248,8 +241,7 @@ int32_t tmdq_stream_result_info(const tmdq_stream_result* result, tmdq_stream_in
     tmdq::clearError();
     if (!result)
     {
-        tmdq::setError("null result");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null result");
     }
     const ProcessedStreamData& d = *result->data;
     tmdq_stream_info info{};
@@ -273,14 +265,12 @@ int32_t tmdq_stream_result_channel(const tmdq_stream_result* result, int32_t ind
     tmdq::clearError();
     if (!result)
     {
-        tmdq::setError("null result");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "null result");
     }
     // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
     if (static_cast<std::size_t>(index) >= result->data->channels.size())
     {
-        tmdq::setError("channel index out of range");
-        return TMDQ_ERR_BADARG;
+        return tmdq::fail(TMDQ_ERR_BADARG, "channel index out of range");
     }
     const ProcessedChannelSeries& s = result->data->channels[static_cast<std::size_t>(index)];
     tmdq_channel_series series{};

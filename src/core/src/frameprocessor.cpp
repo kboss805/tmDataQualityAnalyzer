@@ -450,18 +450,7 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
         std::chrono::steady_clock::now() - run_start).count();
     constexpr double kMsPerSec = 1000.0;
 
-    ScanDiagnostics diag;
-    diag.total_bytes_processed  = total_bytes_processed;
-    diag.total_syncs_found      = state.total_syncs_found;
-    diag.total_frames_extracted = state.total_frames_extracted;
-    diag.boundary_syncs         = state.boundary_syncs;
-    diag.rows_written           = state.rows_written;
-    diag.bits_in_frame          = state.bits_in_frame;
-    diag.sync_pat_len           = state.sync_pat_len;
-    diag.sync_pat               = state.sync_pat;
-    diag.sync_mask              = state.sync_mask;
-    diag.elapsed_sec            = static_cast<double>(elapsed_ms) / kMsPerSec;
-    return reportCompletion(params, diag);
+    return reportCompletion(params, state, total_bytes_processed, static_cast<double>(elapsed_ms) / kMsPerSec);
 }
 
 bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
@@ -766,7 +755,7 @@ std::string FrameProcessor::streamTag(const ProcessingParams& params)
     return std::format("[CH {} {}] ", params.pcmChannelId, label);
 }
 
-std::string FrameProcessor::syncSpec(const ScanDiagnostics& d)
+std::string FrameProcessor::syncSpec(const ScanState& d)
 {
     // The pattern is worth its characters: PRN-11 and PRN-15 are both 32 bits, so a
     // stream running the wrong one is invisible in a report that prints only the
@@ -780,12 +769,13 @@ std::string FrameProcessor::syncSpec(const ScanDiagnostics& d)
                        d.sync_mask);
 }
 
-bool FrameProcessor::reportCompletion(const ProcessingParams& params, const ScanDiagnostics& d)
+bool FrameProcessor::reportCompletion(const ProcessingParams& params, const ScanState& d,
+                                      uint64_t total_bytes_processed, double elapsed_sec)
 {
     const std::string tag = streamTag(params);
 
     m_report.log(tag + std::format("{} bytes processed, {} syncs found, {} frames extracted.",
-                                   d.total_bytes_processed, d.total_syncs_found,
+                                   total_bytes_processed, d.total_syncs_found,
                                    d.total_frames_extracted));
 
     // Both failures report on ONE line. The operators of this application know their
@@ -812,7 +802,7 @@ bool FrameProcessor::reportCompletion(const ProcessingParams& params, const Scan
     }
 
     m_report.log(tag + std::format("complete — {} samples extracted, elapsed {:.1f}s.",
-                                   d.rows_written, d.elapsed_sec));
+                                   d.rows_written, elapsed_sec));
 
     m_report.finished(true);
     return true;

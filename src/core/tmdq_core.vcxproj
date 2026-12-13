@@ -137,7 +137,6 @@
     <ClCompile Include="src\chartgeometry.cpp" />
     <ClCompile Include="src\ch10packetreader.cpp" />
     <ClCompile Include="src\ch10setup.cpp" />
-    <ClCompile Include="src\channeldata.cpp" />
     <ClCompile Include="src\chapter10reader.cpp" />
     <ClCompile Include="src\clocktime.cpp" />
     <ClCompile Include="src\csvseriesparser.cpp" />

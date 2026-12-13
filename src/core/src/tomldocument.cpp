@@ -25,16 +25,6 @@ using textparse::parseDouble;
 using textparse::parseInteger;
 using textparse::trimmed;
 
-bool startsWith(const std::string& s, char c)
-{
-    return !s.empty() && s.front() == c;
-}
-
-bool endsWith(const std::string& s, char c)
-{
-    return !s.empty() && s.back() == c;
-}
-
 /// Removes an unquoted trailing `# comment` from a value.
 ///
 /// Quote-aware: a '#' inside a double-quoted string is part of the value, which
@@ -65,7 +55,7 @@ std::string stripInlineComment(const std::string& value)
 /// meaning depends on it.
 std::string unquote(const std::string& value)
 {
-    if (value.size() < 2 || !startsWith(value, '"') || !endsWith(value, '"'))
+    if (value.size() < 2 || !value.starts_with('"') || !value.ends_with('"'))
     {
         return value;
     }
@@ -179,7 +169,7 @@ TomlDocument TomlDocument::load(const std::filesystem::path& path)
     {
         const std::string line = trimmed(raw_line);
 
-        if (line.empty() || startsWith(line, '#'))
+        if (line.empty() || line.starts_with('#'))
         {
             continue;
         }
@@ -200,7 +190,7 @@ TomlDocument TomlDocument::load(const std::filesystem::path& path)
             continue;
         }
 
-        if (startsWith(line, '[') && endsWith(line, ']'))
+        if (line.starts_with('[') && line.ends_with(']'))
         {
             // One bracket pair is stripped, and the name inside it trimmed.
             in_table = false;
@@ -219,7 +209,7 @@ TomlDocument TomlDocument::load(const std::filesystem::path& path)
 
         // A line that starts a header but is not one (`[Meta] # note`) still ends an entry: its
         // keys are not the last entry's. Outside an entry it is read as before, as a key line.
-        if (in_table && startsWith(line, '['))
+        if (in_table && line.starts_with('['))
         {
             in_table = false;
             continue;
