@@ -10,6 +10,28 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **The managed tests are 705 lines shorter, with every test and every assertion kept.** The first of five changes
+  from the line-count deep dive of 2026-12-11 (about 2,600 lines found across the tree, none of it a behavior a user
+  sees); this one touches only `tests/TmDq.Core.Tests` and `tests/TmDq.App.Tests`, and no test or class is renamed.
+  - **Temp files:** 81 tests wrapped their body in a `try` whose `finally` only deleted the files they made. Each now
+    holds `using var temp = new TempScope(...)` (`Support/TempFiles.cs`): the same strict, retrying delete, in the
+    same order, at the same moment (a `using` declaration is a `try` and a `finally`), so a file the library still
+    holds fails the test as before. One difference: a folder a failing test never got to create is no longer a
+    second error on top of the failure. Left as they were: three tests that go on after their cleanup, the lenient
+    `TryDeleteDirectory` folders, and `TempFilesTests`, which tests the deletes themselves.
+  - **Windows:** `Shown` and `ShownChart` are disposable, and 55 chart tests that ended with `s.Window.Close()` hold
+    `using Shown s = ...` instead; 14 tests whose `finally` only closed a window hold
+    `using var closing = new Closing(window)`. A test that fails now closes its window too.
+  - **Helpers written once:** `Frames.DrawnAt` and `Frames.Token` (four classes each had their own pixel and brush
+    lookup), `Frames.ShowMain` (two), 42 `Show()` and `RunJobs()` pairs through the existing `Frames.Shown`, and
+    `OpenStacksTests.ExportPrnAsync` for the export it made four times, three with the same day shift.
+  The guide's helper list and the `write-test` skill name the new helpers.
+  **Checked:** managed 451 passed (2 skipped) and app 967 passed (Total 1001, 34 not run), the same as before the
+  change on the same checkout: no baseline moves. No source file changes, so no mutant is re-anchored
+  (`RepoFilesTests`, which holds every kept mutant's text and the 120 columns, passes).
+
 ### v3.8.0 — `.c10` recordings everywhere, and the core's hot paths faster
 
 A minor release: a `.c10` recording opens wherever a `.ch10` does and the installer offers the application for both
