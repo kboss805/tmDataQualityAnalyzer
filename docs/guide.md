@@ -1160,13 +1160,16 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 The suites read the committed recordings under `tests/data` and the fixtures under `tests/fixtures`. Two
 more checks run by hand:
 
-- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 33 runs over every recording on the development
+- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 32 runs over every recording on the development
   machine, each CSV held byte for byte to the manifest's `qt` blocks (`Soak/soak.json`): v2.14.2's exported values,
   with their times moved onto each column's sample grid since the export rounds to it (PR #380). Most recordings are not committed,
-  so CI never runs it. `docs/records/soak.md` is the record of how it was set up. A missing recording fails a run;
+  so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
+  recording under other names (v2.14.2 exported a CSV per file, named after it): the copies are not kept, and the
+  run's `aliases` name the recording each stands for, which `SoakTests` hard-links under that name in a scratch
+  folder for the run. A missing recording fails a run;
   `-SkipMissing` lists such runs as MISSING and leaves them out instead (and `eng\run_throughput_bench.ps1 -SkipMissing`
   skips the benchmark when the full PRN recording is absent), for a machine without some of the recordings: most
-  of them were lost on the development machine on 2026-12-09.
+  of them were lost on the development machine on 2026-12-09, and all but the full Safran one found again.
 - **Mutation checks** (`eng\mutate.ps1`, in a worktree): every behavior change is checked against single-defect
   mutants, and a surviving mutant is a test to write or a line to remove. The lists kept in `eng/mutants` are
   regression checks: `RepoFilesTests` fails when a change moves the text one of their mutants names, and the list is

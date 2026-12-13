@@ -12,6 +12,21 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The soak keeps one copy of the full PRN recording, not four.** Asked by the user. `PRN_TEST_FILE0001`, `0002` and
+  `0003.ch10` were byte for byte `prn_testfile, full.ch10` (the same SHA-256, 671 MB each), so 2 GB of `tests/data`
+  held one recording four times. Only the soak read them:
+  - **`prn-test-file-0002-10ms` is removed (33 runs become 32):** the same streams and settings as `prn-full-10ms`
+    over the same bytes, and the same export, byte for byte.
+  - **The two batch runs keep their names:** a batch exports a CSV per recording, named after it, so they still need
+    `PRN_TEST_FILE0001` to `0003` as names. A batch run's new `aliases` map each name to the recording it stands for,
+    and `SoakTests` makes it as a hard link (a copy where the volumes differ) in a scratch folder it deletes after the
+    run. `run_soak.ps1 -SkipMissing` checks the recording an alias names.
+  The local recordings the soak needs are now the full PRN and PRN-AGC recordings, `STEPCAL 2` and `STEP CALS`.
+  **Checked:** the whole soak, with the three copies gone from the worktree's `tests/data`: 32 of 32 runs, every
+  export the manifest's `qt` block, both batch runs among them (so the hard-linked names give what the copies gave).
+  Managed 451 passed (2 skipped); app 967 passed, **Total 999 and 32 not run** (one soak case fewer: the baseline in
+  `.claude/CLAUDE.md` moves). PSScriptAnalyzer clean. Test-only: no mutant list is touched.
+
 - **The managed tests are 705 lines shorter, with every test and every assertion kept.** The first of five changes
   from the line-count deep dive of 2026-12-11 (about 2,600 lines found across the tree, none of it a behavior a user
   sees); this one touches only `tests/TmDq.Core.Tests` and `tests/TmDq.App.Tests`, and no test or class is renamed.

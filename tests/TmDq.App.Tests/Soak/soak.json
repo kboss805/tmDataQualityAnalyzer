@@ -1500,91 +1500,6 @@
       }
     },
     {
-      "name": "prn-test-file-0002-10ms",
-      "recording": "PRN_TEST_FILE0002.ch10",
-      "swapBytes": true,
-      "committed": false,
-      "note": "",
-      "streams": [
-        {
-          "channel": 13,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "10ms",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
-        },
-        {
-          "channel": 14,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "10ms",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
-        },
-        {
-          "channel": 15,
-          "mode": "lock",
-          "pattern": "A345CA5C",
-          "mask": "FFFFFFFF",
-          "bits": 2047,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "10ms",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
-        },
-        {
-          "channel": 16,
-          "mode": "lock",
-          "pattern": "A345CA5C",
-          "mask": "FFFFFFFF",
-          "bits": 2047,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "10ms",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
-        }
-      ],
-      "qt": {
-        "files": {
-          "prn-test-file-0002-10ms.csv": [
-            1892730,
-            "1ccf19bf8d81e7fc965c0914ce744f4129507ab31f143bbbb6be962fe9eb9b08"
-          ]
-        }
-      }
-    },
-    {
       "name": "batch-prn-sample-template",
       "template": "../Templates/prn-sample.json",
       "recordings": [
@@ -1594,6 +1509,11 @@
         "PRN_TEST_FILE0003.ch10",
         "prn_testfile, full.ch10"
       ],
+      "aliases": {
+        "PRN_TEST_FILE0001.ch10": "prn_testfile, full.ch10",
+        "PRN_TEST_FILE0002.ch10": "prn_testfile, full.ch10",
+        "PRN_TEST_FILE0003.ch10": "prn_testfile, full.ch10"
+      },
       "committed": false,
       "note": "the Qt application's own template, its names and colors reused",
       "qt": {
@@ -1629,6 +1549,10 @@
         "PRN_TEST_FILE0001.ch10",
         "PRN_TEST_FILE0003.ch10"
       ],
+      "aliases": {
+        "PRN_TEST_FILE0001.ch10": "prn_testfile, full.ch10",
+        "PRN_TEST_FILE0003.ch10": "prn_testfile, full.ch10"
+      },
       "committed": false,
       "note": "",
       "qt": {
