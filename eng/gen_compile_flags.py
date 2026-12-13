@@ -24,7 +24,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-# The native projects' include dirs (AdditionalIncludeDirectories in src/core/tmdq_core.vcxproj and
+# The native projects' include dirs (AdditionalIncludeDirectories in src/core/tmdq_native.props and
 # tests/core/tmdq_core_tests.vcxproj), repo-relative.
 PROJECT_INCLUDES = [
     "src/core/include",

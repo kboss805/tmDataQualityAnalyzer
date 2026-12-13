@@ -12,6 +12,31 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The project files and scripts are shorter, and the native sources are listed once.** The last of the line-count
+  deep dive's PRs; nothing a user sees changes, and the DLL and the native tests compile and link with the same
+  switches as before.
+  - **`src/core/tmdq_native.props`**, which both native projects import after `Microsoft.Cpp.props`, holds what they
+    shared word for word: the compiler and linker switches, the output folder, and the one list of the core's, the
+    ABI's and irig106's sources. A new core or ABI source now goes there alone, instead of in both projects.
+    `NativeProjectTests` follows the import, and still holds the list to the files on disk and the tests' sources to
+    the DLL's.
+  - **`Directory.Build.props`** sets the properties all four .NET projects repeated: `TargetFramework`, `Nullable`,
+    `ImplicitUsings`, `PlatformTarget`, `AppendPlatformToOutputPath`, `TreatWarningsAsErrors` and `IsPackable`. The
+    test that held each project to `AppendPlatformToOutputPath=false` now holds `Directory.Build.props` to it and every
+    project to leaving it alone.
+  - **Two script parameters nothing passed are gone** (the user's decision): `run_throughput_bench.ps1 -DebugBuild`
+    (a Debug run is not comparable with the recorded Release baseline) and `gen_third_party_notices.ps1 -AssetsFile`
+    (the package script always used the app's).
+  - **Left for the next release's Sandbox run:** `verify_install.ps1`'s repeated checks, which only that run exercises.
+**Checked:** both native projects rebuilt in Debug and Release before and after, and every compile and link command
+line holds the same switches (only their order moved); native 578 cases (1 skipped, 810,416 assertions); managed 451
+passed (2 skipped); app 967 passed (Total 999, 32 not run); no baseline moves. The soak was not run: nothing it reads
+compiles differently. **Mutation check:** every kept list the change reaches (`eng\mutants_affected.ps1 -Run`): 5
+lists, 34 mutants, all caught. New, `native-projects.json`: an ABI source left out of the shared list, the tests no
+longer importing it, a core source listed again in the tests, a test file left out, and a project setting
+`AppendPlatformToOutputPath` itself again. A core source left out, or a path that names nothing, breaks the build
+before any test runs, so they are not in it.
+
 - **The C# binding and the application are 260 lines shorter, with nothing a user sees changed.** The fourth of the
   line-count deep dive's PRs; it touches `src/TmDq.Core` and `src/TmDq.App`, and no C++.
   - **No calling-convention attributes** (the user's decision): the 76 `[UnmanagedCallConv(CallConvs = new[] {

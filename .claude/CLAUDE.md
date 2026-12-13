@@ -21,11 +21,11 @@ themselves). Use the **PowerShell** tool.
 - **Native core DLL:** `powershell -ExecutionPolicy Bypass -File eng\build_core_dll.ps1
   [-Configuration Debug|Release] [-Rebuild]` builds `src/core/` (MSBuild) into
   `out/<config>/tmdq_core.dll`, then fails on any compiler warning or on an import outside a short
-  allow-list (the C runtime, `KERNEL32`, `WS2_32`, `USER32`). CI runs it for Debug and Release. **A new core source
-  goes in `tmdq_core.vcxproj`** (headers are not listed: MSBuild finds them by `#include`), and a new ABI source (`src/core/abi/*.cpp`) in it AND in
-  `tests/core/tmdq_core_tests.vcxproj` (the `test_abi_*.cpp` files compile the ABI into the native test executable
-  and calls it as a host would); `NativeProjectTests` (managed suite) fails until every `src/core/src` source,
-  ABI source and test file is listed. **A change that deletes or renames a header is verified only by a `-Rebuild`.**
+  allow-list (the C runtime, `KERNEL32`, `WS2_32`, `USER32`). CI runs it for Debug and Release. **A new core or ABI
+  source goes in `src/core/tmdq_native.props`** (headers are not listed: MSBuild finds them by `#include`), which both
+  native projects import with the compiler switches, so the native tests compile the very sources the DLL is made of;
+  a new test file goes in `tests/core/tmdq_core_tests.vcxproj`. `NativeProjectTests` (managed suite) fails until
+  every `src/core/src` source, ABI source and test file is listed. **A change that deletes or renames a header is verified only by a `-Rebuild`.**
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.

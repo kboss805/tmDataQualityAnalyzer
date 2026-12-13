@@ -78,12 +78,6 @@ param(
     # an unrelated suite three times.
     [switch]$SkipBuild,
 
-    # Build and measure Debug instead. For iterating on the benchmark itself; the
-    # numbers are NOT comparable to the recorded Release baseline.
-    # Deliberately not named -Debug: that is a PowerShell common parameter name, and
-    # it would start colliding the moment anyone added [CmdletBinding()] above.
-    [switch]$DebugBuild,
-
     # Do not pin to the performance cores. For comparing against an unpinned run;
     # the absolute timings may then land in either mode (see the header).
     [switch]$AllCores,
@@ -97,7 +91,7 @@ $ErrorActionPreference = 'Stop'
 $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectDir = Split-Path -Parent $ScriptDir
 
-$Config = if ($DebugBuild) { 'Debug' } else { 'Release' }
+$Config = 'Release'   # the benchmark is only meaningful against an optimized build
 $TestExe = Join-Path $ProjectDir "out\$Config\tmdq_core_tests.exe"
 $CaseFilter = 'PipelineRunner throughput*'
 

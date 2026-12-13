@@ -29,7 +29,8 @@ each suite has its house style and helpers. Build and run with the **build-and-t
   `doctest::Approx`.
 - **A new file must be added to `tests/core/tmdq_core_tests.vcxproj`** (`<ClCompile
   Include="test_<name>.cpp" />`). MSBuild compiles only what the project lists, so a file left out is
-  a suite that silently never runs. `NativeProjectTests` (the managed suite) fails until it is listed.
+  a suite that silently never runs. `NativeProjectTests` (the managed suite) fails until it is listed. (A new core
+  or ABI source goes in `src/core/tmdq_native.props`, which the test project imports.)
 - **Files the tests read:** `recordingFile("<recording>")`, `repoFile("settings/...")`,
   `repoFile("tests/fixtures/...")` (`test_support.h`, which also holds `asciiOnly`, `utf16le`, the generated tests'
   `Rng`, the `step_cal` fixture `loadStepCalFixture()`, `formatG`, the `Fnv` hash, `LogGate` (park or fail the thread

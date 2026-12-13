@@ -286,13 +286,16 @@ public class RepoFilesTests
     public void EveryDotnetProjectKeepsItsOutputWhereItAlwaysIs()
     {
         // vcvars leaves Platform=x64 in the shell; with AppendPlatformToOutputPath=false a dotnet build puts its output
-        // in bin\<Configuration>\ all the same, which is why no script has to clear the variable.
+        // in bin\<Configuration>\ all the same, which is why no script has to clear the variable. Directory.Build.props
+        // sets it for every .csproj, and no project sets it back.
+        const string Setting = "<AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>";
+        string props = File.ReadAllText(RepoPaths.File("Directory.Build.props"));
+        Assert.Contains(Setting, props, StringComparison.Ordinal);
         var projects = Files("src", "*.csproj").Concat(Files("tests", "*.csproj")).ToList();
         Assert.True(projects.Count >= 4, "the projects were not found");
         foreach (string project in projects)
         {
-            Assert.Contains("<AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>",
-                            File.ReadAllText(project));
+            Assert.DoesNotContain("AppendPlatformToOutputPath", File.ReadAllText(project), StringComparison.Ordinal);
         }
     }
 

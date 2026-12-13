@@ -812,8 +812,9 @@ User opens .ch10 ─► MainWindowViewModel ─► Ch10File (TmDq.Core) ─► C
   `textformat.h` for fixed-point text that rounds a tie away from zero and `textparse.h` for the forgiving number rules the
   settings files are read with; and a header to each class, struct or enum of the core, none of them in a subfolder, so a
   header is included by its bare name),
-  sources in `src/`, the ABI in `abi/`; the doctest suite in `tests/core/`. A new core source goes in `tmdq_core.vcxproj`,
-  and a new ABI source in both native projects; `NativeProjectTests` fails until they list it. Headers are not listed:
+  sources in `src/`, the ABI in `abi/`; the doctest suite in `tests/core/`. A new core or ABI source goes in
+  `tmdq_native.props`, which both native projects import with the compiler switches they share (so the native tests
+  compile the very sources the DLL is made of); `NativeProjectTests` fails until it is listed. Headers are not listed:
   MSBuild needs only the sources (it tracks what each includes), and clangd reads `compile_flags.txt`.
 - **.NET**: `src/TmDq.Core` (the binding) and `src/TmDq.App`, each with a `.Tests` project of the same name
   under `tests/`; `eng/` holds the props and targets that `Directory.Build.props` and `Directory.Build.targets`, at
@@ -1126,8 +1127,8 @@ The `add-stream-setting` skill is the checklist. In short:
    not a bare `cmd`. They refuse a shell whose `VisualStudioVersion` is outside the pin (a Visual Studio 2026 developer
    prompt: `Assert-PinnedVisualStudio` in `eng\common.ps1`; `TMDQ_VS_RANGE` moves the pin on purpose). (The .NET
    scripts need no such environment: the projects find `mt.exe` themselves.)
-2. **`Platform=x64` in the shell**: `vcvars` sets it. A .NET build is not troubled by it (every project sets
-   `AppendPlatformToOutputPath=false`, which a test holds), and the native builds pass `/p:Platform=x64` themselves, so
+2. **`Platform=x64` in the shell**: `vcvars` sets it. A .NET build is not troubled by it (`Directory.Build.props` sets
+   `AppendPlatformToOutputPath=false` for every project, which a test holds), and the native builds pass `/p:Platform=x64` themselves, so
    nothing clears it.
 3. **A test sees an old `tmdq_core.dll`**: the managed and app tests load `out\<config>\tmdq_core.dll` (or
    `TMDQ_CORE_DLL`), so rebuild the core after changing it.

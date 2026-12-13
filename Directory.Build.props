@@ -3,7 +3,8 @@
   <!--
     MSBuild imports this file into every project under this folder, before the project's own content. It gives
     every .NET project the version read from AppVersion (src/core/include/constants.h), so no project imports it
-    itself and none can forget to: never type a version in a .csproj.
+    itself and none can forget to: never type a version in a .csproj. The properties every .NET project shares are
+    here too, so a project file holds only what is its own.
 
     Only .csproj: the native projects (tmdq_core.vcxproj, tmdq_core_tests.vcxproj) import this file too, and are
     left as they are.
@@ -14,6 +15,16 @@
   <Import Project="eng\AppVersion.props" Condition="'$(MSBuildProjectExtension)' == '.csproj'" />
 
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <!-- What every project is (eng\common.ps1's $TargetFramework is the scripts' copy of the framework). -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- vcvars leaves Platform=x64 in the shell: without this a dotnet build there would put its output in
+         bin\x64\<Configuration>\ instead of bin\<Configuration>\, where the scripts look. -->
+    <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
     <!-- The SDK's recommended analyzer set; the groups added to it and the rules left out are in .editorconfig. -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>

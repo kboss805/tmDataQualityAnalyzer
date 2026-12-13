@@ -22,7 +22,7 @@
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\gen_third_party_notices.ps1 -DepsFile <deps.json> -Out <file>
-                   [-AssetsFile <project.assets.json>] [-PackagesFolder <folder>] [-NoNativeCore]
+                   [-PackagesFolder <folder>] [-NoNativeCore]
 
     The packages are looked for in the folders restore used, read from the app's obj\project.assets.json
     (packageFolders: the global packages folder, then any fallback folders), as eng\check_package_licenses.ps1 reads
@@ -32,9 +32,6 @@
 param(
     [Parameter(Mandatory = $true)] [string]$DepsFile,
     [Parameter(Mandatory = $true)] [string]$Out,
-    # The restore's assets file, whose packageFolders say where the packages are (default: the app's, set below: Windows
-    # PowerShell 5.1 leaves $PSScriptRoot empty in a parameter's default). Ignored when -PackagesFolder is given.
-    [string]$AssetsFile,
     [string]$PackagesFolder,
     # Leave out the irig106 notice (for a package that does not ship tmdq_core.dll).
     [switch]$NoNativeCore
@@ -64,7 +61,7 @@ function Read-Text([string]$path) { return ([System.IO.File]::ReadAllText($path)
 if (-not (Test-Path -LiteralPath $DepsFile)) { throw "no deps file at $DepsFile (publish the app first)" }
 
 # The folders the packages are in: the one named, or those the restore used.
-if (-not $AssetsFile) { $AssetsFile = Join-Path $root 'src\TmDq.App\obj\project.assets.json' }
+$AssetsFile = Join-Path $root 'src\TmDq.App\obj\project.assets.json'   # the app's restore
 if ($PackagesFolder) {
     $packageFolders = @($PackagesFolder)
 } else {

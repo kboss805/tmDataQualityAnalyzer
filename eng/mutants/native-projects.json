@@ -1,0 +1,51 @@
+{
+  "suite": "managed",
+  "args": [
+    "-class",
+    "TmDq.Core.Tests.NativeProjectTests",
+    "-class",
+    "TmDq.Core.Tests.RepoFilesTests"
+  ],
+  "mutants": [
+    {
+      "id": "N1",
+      "file": "src/core/tmdq_native.props",
+      "old": "    <ClCompile Include=\"$(MSBuildThisFileDirectory)abi\\abi_series.cpp\" />\n",
+      "new": "",
+      "expect": "caught",
+      "note": "an ABI source left out of the shared list"
+    },
+    {
+      "id": "N2",
+      "file": "tests/core/tmdq_core_tests.vcxproj",
+      "old": "  <Import Project=\"..\\..\\src\\core\\tmdq_native.props\" />\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the tests stop importing the shared file: they no longer compile the DLL's sources"
+    },
+    {
+      "id": "N3",
+      "file": "tests/core/tmdq_core_tests.vcxproj",
+      "old": "    <ClCompile Include=\"test_pch.cpp\" />\n",
+      "new": "    <ClCompile Include=\"test_pch.cpp\" />\n    <ClCompile Include=\"..\\..\\src\\core\\src\\textfile.cpp\" />\n",
+      "expect": "caught",
+      "note": "a core source listed again in the test project, so it is compiled twice"
+    },
+    {
+      "id": "N4",
+      "file": "tests/core/tmdq_core_tests.vcxproj",
+      "old": "    <ClCompile Include=\"test_textfile.cpp\" />\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a test file left out: its suite would silently never run"
+    },
+    {
+      "id": "N5",
+      "file": "src/TmDq.Core/TmDq.Core.csproj",
+      "old": "    <AssemblyName>TmDq.Core</AssemblyName>\n",
+      "new": "    <AssemblyName>TmDq.Core</AssemblyName>\n    <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>\n",
+      "expect": "caught",
+      "note": "a project sets the shared output-path setting itself again: a second home that can drift from the first (set to true it would move the build output, so no suite could run)"
+    }
+  ]
+}

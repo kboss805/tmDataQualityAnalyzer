@@ -10,7 +10,8 @@ namespace TmDq.Core.Tests;
 /// The two native projects' source lists against the files on disk. MSBuild compiles only what a project lists, so a
 /// core source left out of tmdq_core.vcxproj is a link error at best, and a test file left out of
 /// tmdq_core_tests.vcxproj is a suite that silently never runs. Since the v2.x application went (plan step 6.1), every
-/// source in src/core/src is a core source, and these checks are the only ones that hold the projects to the disk.
+/// source in src/core/src is a core source, and these checks are the only ones that hold the projects to the disk. The
+/// core's, the ABI's and irig106's sources are listed once, in src/core/tmdq_native.props, which both projects import.
 /// </summary>
 public class NativeProjectTests
 {
@@ -22,14 +23,27 @@ public class NativeProjectTests
 
     private static string TestsFolder => Path.Combine(Env.RepoRoot, "tests", "core");
 
-    /// <summary>The full paths a project compiles, from its <c>ClCompile</c> items.</summary>
-    private static string[] Compiled(string project)
+    /// <summary>The full paths a project compiles, from its <c>ClCompile</c> items and those of the files it imports
+    /// from this repository (tmdq_native.props: Visual Studio's own, <c>$(VCTargetsPath)</c>, are not followed). An
+    /// import's relative path is its file's folder's; an item's is the project's, wherever the item is written, and
+    /// <c>$(MSBuildThisFileDirectory)</c> is the folder of the file that writes it, as MSBuild reads them.</summary>
+    private static string[] Compiled(string project, string? file = null)
     {
-        XDocument doc = XDocument.Load(project);
-        string folder = Path.GetDirectoryName(project)!;
+        file ??= project;
+        XDocument doc = XDocument.Load(file);
+        string projectFolder = Path.GetDirectoryName(project)!;
+        string thisFolder = Path.GetDirectoryName(file)! + Path.DirectorySeparatorChar;
+        string Resolve(string path) =>
+            Path.GetFullPath(Path.Combine(projectFolder,
+                                          path.Replace("$(MSBuildThisFileDirectory)", thisFolder,
+                                                       StringComparison.Ordinal)));
+        var imported = doc.Descendants().Where(e => e.Name.LocalName == "Import")
+                          .Select(e => e.Attribute("Project")!.Value)
+                          .Where(p => !p.StartsWith("$(VCTargetsPath)", StringComparison.Ordinal))
+                          .SelectMany(p => Compiled(project, Path.GetFullPath(Path.Combine(thisFolder, p))));
         return doc.Descendants().Where(e => e.Name.LocalName == "ClCompile" && e.Attribute("Include") is not null)
-                  .Select(e => Path.GetFullPath(Path.Combine(folder, e.Attribute("Include")!.Value)))
-                  .ToArray();
+                  .Select(e => Resolve(e.Attribute("Include")!.Value))
+                  .Concat(imported).ToArray();
     }
 
     private static string[] Under(string folder, string[] compiled) =>
