@@ -10,13 +10,11 @@ namespace TmDq.App.ViewModels.Plot;
 /// list, the id a new one takes, whether a series is of the one shown, and the title once some are removed). It reads
 /// the plot's own series list and never changes it; the plot decides what is removed, redrawn and told.
 /// </summary>
-public sealed class PlotSources
+/// <param name="series">The plot's series, read as they are each time (never copied).</param>
+public sealed class PlotSources(IReadOnlyList<PlotSeries> series)
 {
-    private readonly IReadOnlyList<PlotSeries> _series;
+    private readonly IReadOnlyList<PlotSeries> _series = series;
     private readonly Dictionary<int, string> _labels = new();
-
-    /// <param name="series">The plot's series, read as they are each time (never copied).</param>
-    public PlotSources(IReadOnlyList<PlotSeries> series) => _series = series;
 
     /// <summary>The recording Plot File shows alone, or -1 for every one overlaid.</summary>
     public int Shown { get; private set; } = -1;

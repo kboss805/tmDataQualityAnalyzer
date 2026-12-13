@@ -9,19 +9,13 @@ namespace TmDq.App.ViewModels.Plot;
 /// the discrete ones (a band, a time window entered or stepped to) remember the window first. Kept for
 /// <see cref="PlotViewModel"/>, which owns the series and says when there is data.
 /// </summary>
-internal sealed class PlotTimeWindow
+/// <param name="hasData">Whether the plot has series: every gesture is ignored without.</param>
+/// <param name="formatTime">An elapsed time as the axis labels it, for a window stepped to by a key.</param>
+internal sealed class PlotTimeWindow(Func<bool> hasData, Func<double, string> formatTime)
 {
     private readonly List<(double Min, double Max)> _history = new();
-    private readonly Func<bool> _hasData;
-    private readonly Func<double, string> _formatTime;
-
-    /// <param name="hasData">Whether the plot has series: every gesture is ignored without.</param>
-    /// <param name="formatTime">An elapsed time as the axis labels it, for a window stepped to by a key.</param>
-    public PlotTimeWindow(Func<bool> hasData, Func<double, string> formatTime)
-    {
-        _hasData = hasData;
-        _formatTime = formatTime;
-    }
+    private readonly Func<bool> _hasData = hasData;
+    private readonly Func<double, string> _formatTime = formatTime;
 
     /// <summary>Raised when a gesture moves the window (not by <see cref="ShowSpan"/>, <see cref="Show"/> or
     /// <see cref="Clear"/>, whose caller tells the chart itself).</summary>

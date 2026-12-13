@@ -11,11 +11,9 @@ using TmDq.App.Views.Dialogs;
 namespace TmDq.App.Platform;
 
 /// <summary>The manual opened in the browser, About in a box over its owner.</summary>
-public sealed class WindowHelpActions : IHelpActions
+public sealed class WindowHelpActions(Window owner) : IHelpActions
 {
-    private readonly Window _owner;
-
-    public WindowHelpActions(Window owner) => _owner = owner;
+    private readonly Window _owner = owner;
 
     public static string AboutText =>
         "TM Data Quality Analyzer\n\nVersion " + AppInfo.Version + "\n\n" +

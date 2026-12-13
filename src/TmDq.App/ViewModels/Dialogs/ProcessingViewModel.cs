@@ -14,7 +14,6 @@ public sealed class ProcessingViewModel : ObservableObject, IDisposable
 {
     private readonly CancellationTokenSource _cancel = new();
     private bool _disposed;
-    private int _progress;
     private string _text;
 
     /// <param name="text">What the dialog says while the work goes on: the run's "Processing...", or a calibration
@@ -28,8 +27,8 @@ public sealed class ProcessingViewModel : ObservableObject, IDisposable
     /// <summary>0 to 100.</summary>
     public int Progress
     {
-        get => _progress;
-        set => SetProperty(ref _progress, value);
+        get;
+        set => SetProperty(ref field, value);
     }
 
     public string Text

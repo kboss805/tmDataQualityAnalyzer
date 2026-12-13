@@ -51,8 +51,7 @@ public sealed unsafe class SeriesSet : IDisposable
         _handle = handle;
         try
         {
-            SeriesSetInfoNative info = default;
-            info.StructSize = (uint)sizeof(SeriesSetInfoNative);
+            SeriesSetInfoNative info = new() { StructSize = (uint)sizeof(SeriesSetInfoNative) };
             Library.Check(Native.tmdq_series_set_info_get(handle, &info));
             _elapsed = info.Elapsed;
             _elapsedCount = info.ElapsedCount;
@@ -61,8 +60,7 @@ public sealed unsafe class SeriesSet : IDisposable
             _values = new double*[info.SeriesCount];
             for (int i = 0; i < _specs.Length; i++)
             {
-                SeriesSpecNative s = default;
-                s.StructSize = (uint)sizeof(SeriesSpecNative);
+                SeriesSpecNative s = new() { StructSize = (uint)sizeof(SeriesSpecNative) };
                 Library.Check(Native.tmdq_series_set_spec(handle, i, &s));
                 _values[i] = s.YValues;
                 _specs[i] = new SeriesSpec(
@@ -186,8 +184,7 @@ public sealed unsafe class TimeBase : IDisposable
     {
         get
         {
-            TimeBaseInfoNative info = default;
-            info.StructSize = (uint)sizeof(TimeBaseInfoNative);
+            TimeBaseInfoNative info = new() { StructSize = (uint)sizeof(TimeBaseInfoNative) };
             Library.Check(Native.tmdq_time_base_info_get(Handle, &info));
             return new TimeBaseInfo(info.BaseDay, info.BaseAbsSeconds, info.BaseTimeOffset);
         }

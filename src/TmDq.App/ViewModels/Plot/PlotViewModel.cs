@@ -62,13 +62,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// (<see cref="AddStream"/>).</summary>
     private bool _clockOnly;
     private int _nextId;
-    private string _title = DefaultTitle;
     private double _snrMin, _snrMax = 1.0;
     private double? _leftMinOverride, _leftMaxOverride, _rightMinOverride, _rightMaxOverride;
     private LockAxisView _lockAxisView = LockAxisView.LockPercent;
     private int? _readoutSeriesId;
-    private bool _legendVisible = true;
-    private bool _isLoading;
 
     /// <summary>Raised when the series, their samples or their visibility change (the chart redraws them).</summary>
     public event EventHandler? SeriesChanged;
@@ -109,9 +106,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public string Title
     {
-        get => _title;
-        set => SetProperty(ref _title, value);
-    }
+        get;
+        set => SetProperty(ref field, value);
+    } = DefaultTitle;
 
     public LockAxisView LockAxisView => _lockAxisView;
 
@@ -250,8 +247,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>Whether a CSV is being read for the plot (the "Loading..." overlay).</summary>
     public bool IsLoading
     {
-        get => _isLoading;
-        private set => SetProperty(ref _isLoading, value);
+        get;
+        private set => SetProperty(ref field, value);
     }
 
     /// <summary>Reads a CSV, an exported one or an antenna's log (told apart by the file,
@@ -815,9 +812,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// exported images too. Remembered between sessions by the main window's view model, in the preferences.</summary>
     public bool LegendVisible
     {
-        get => _legendVisible;
-        set => SetProperty(ref _legendVisible, value);
-    }
+        get;
+        set => SetProperty(ref field, value);
+    } = true;
 
     /// <summary>Whether the window is narrower than the whole recording.</summary>
     public bool IsZoomed => _window.IsZoomed;

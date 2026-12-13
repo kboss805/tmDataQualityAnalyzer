@@ -288,7 +288,6 @@ public sealed class ReceiverGroup : ObservableObject
 {
     private readonly string _originalName;
     private string _name;
-    private bool _isExpanded;
 
     /// <param name="label">The group's own name (<see cref="PlotViewModel.GroupOwnName"/>), shown beside its
     /// box.</param>
@@ -380,10 +379,10 @@ public sealed class ReceiverGroup : ObservableObject
 
     public bool IsExpanded
     {
-        get => _isExpanded;
+        get;
         set
         {
-            if (SetProperty(ref _isExpanded, value) && Channels.Count > 0) Channels[0].Owner.ExpansionChanged();
+            if (SetProperty(ref field, value) && Channels.Count > 0) Channels[0].Owner.ExpansionChanged();
         }
     }
 

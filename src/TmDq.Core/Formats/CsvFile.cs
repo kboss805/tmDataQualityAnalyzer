@@ -84,15 +84,13 @@ public static unsafe class CsvFile
     {
         try
         {
-            CsvInfoNative info = default;
-            info.StructSize = (uint)sizeof(CsvInfoNative);
+            CsvInfoNative info = new() { StructSize = (uint)sizeof(CsvInfoNative) };
             Library.Check(Native.tmdq_csv_info_get(csv, &info));
 
             var series = new CsvSeries[info.SeriesCount];
             for (int i = 0; i < series.Length; i++)
             {
-                CsvSeriesInfoNative s = default;
-                s.StructSize = (uint)sizeof(CsvSeriesInfoNative);
+                CsvSeriesInfoNative s = new() { StructSize = (uint)sizeof(CsvSeriesInfoNative) };
                 Library.Check(Native.tmdq_csv_series_get(csv, i, &s));
                 series[i] = new CsvSeries(
                     (MetricType)s.MetricType,

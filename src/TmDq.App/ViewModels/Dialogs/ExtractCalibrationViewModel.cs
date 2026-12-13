@@ -623,12 +623,10 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     private void Ok() => AcceptIf(CanAccept);
 
     /// <summary>The extraction's reports, the progress on the dialog's thread.</summary>
-    private sealed class Observer : IRunObserver
+    private sealed class Observer(ProcessingViewModel progress) : IRunObserver
     {
-        private readonly ProcessingViewModel _progress;
+        private readonly ProcessingViewModel _progress = progress;
         private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
-
-        public Observer(ProcessingViewModel progress) => _progress = progress;
 
         public bool Success { get; private set; }
 

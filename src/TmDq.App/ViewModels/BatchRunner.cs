@@ -32,22 +32,14 @@ internal sealed record BatchResult(IReadOnlyList<ProcessedSource> Sources, strin
 /// Apply Template's batch (US1.1), as v2.x's ran it: the template over several recordings, one after another, each
 /// kept in the plot as a recording of its own; then, when a folder is given, a CSV and plot images per file.
 /// </summary>
-internal sealed class BatchRunner
+internal sealed class BatchRunner(
+    IRunHost host, PlotViewModel plot, SessionLog log, SessionExport export, string appRoot)
 {
-    private readonly IRunHost _host;
-    private readonly PlotViewModel _plot;
-    private readonly SessionLog _log;
-    private readonly SessionExport _export;
-    private readonly string _appRoot;
-
-    public BatchRunner(IRunHost host, PlotViewModel plot, SessionLog log, SessionExport export, string appRoot)
-    {
-        _host = host;
-        _plot = plot;
-        _log = log;
-        _export = export;
-        _appRoot = appRoot;
-    }
+    private readonly IRunHost _host = host;
+    private readonly PlotViewModel _plot = plot;
+    private readonly SessionLog _log = log;
+    private readonly SessionExport _export = export;
+    private readonly string _appRoot = appRoot;
 
     /// <summary>
     /// Runs <paramref name="template"/> over <paramref name="files"/> on a cleared plot: each file checked again and

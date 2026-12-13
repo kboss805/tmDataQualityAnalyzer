@@ -17,8 +17,8 @@
     {
       "id": "E1",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
-      "old": "            OnPropertyChanged(nameof(CanExport));\n            BrowseImageCommand.NotifyCanExecuteChanged();",
-      "new": "            OnPropertyChanged(nameof(CanExport));",
+      "old": "set => SetRow(ref field, value, BrowseImageCommand);",
+      "new": "set => SetRow(ref field, value);",
       "args": [
         "-stopOnFail",
         "-class",
@@ -30,8 +30,8 @@
     {
       "id": "E2",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
-      "old": "            OnPropertyChanged(nameof(CanExport));\n            BrowseDataCommand.NotifyCanExecuteChanged();",
-      "new": "            OnPropertyChanged(nameof(CanExport));",
+      "old": "SetRow(ref field, value, BrowseDataCommand);",
+      "new": "SetRow(ref field, value);",
       "args": [
         "-stopOnFail",
         "-class",
@@ -43,8 +43,8 @@
     {
       "id": "E3",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
-      "old": "            OnPropertyChanged(nameof(CanExport));\n            BrowseLogCommand.NotifyCanExecuteChanged();",
-      "new": "            OnPropertyChanged(nameof(CanExport));",
+      "old": "set => SetRow(ref field, value, BrowseLogCommand);",
+      "new": "set => SetRow(ref field, value);",
       "args": [
         "-stopOnFail",
         "-class",
@@ -56,8 +56,8 @@
     {
       "id": "E4",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
-      "old": "            if (!SetProperty(ref _exportImage, value)) return;\n            OnPropertyChanged(nameof(CanExport));\n",
-      "new": "            if (!SetProperty(ref _exportImage, value)) return;\n",
+      "old": "public bool ExportImage { get; set => SetRow(ref field, value, BrowseImageCommand); } = true;",
+      "new": "public bool ExportImage { get; set { SetProperty(ref field, value); BrowseImageCommand.NotifyCanExecuteChanged(); } } = true;",
       "args": [
         "-stopOnFail",
         "-class",
@@ -69,8 +69,8 @@
     {
       "id": "E5",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
-      "old": "            if (!SetProperty(ref _imagePath, value)) return;\n            OnPropertyChanged(nameof(CanExport));\n",
-      "new": "            if (!SetProperty(ref _imagePath, value)) return;\n",
+      "old": "set => SetRow(ref _imagePath, value); }",
+      "new": "set => SetProperty(ref _imagePath, value); }",
       "args": [
         "-stopOnFail",
         "-class",
@@ -95,8 +95,8 @@
     {
       "id": "B2",
       "file": "src/TmDq.App/ViewModels/Dialogs/BatchApplyViewModel.cs",
-      "old": "            if (!SetProperty(ref _exportPerFile, value)) return;\n            OnPropertyChanged(nameof(CanProcess));\n",
-      "new": "            if (!SetProperty(ref _exportPerFile, value)) return;\n",
+      "old": "            if (!SetProperty(ref field, value)) return;\n            OnPropertyChanged(nameof(CanProcess));\n",
+      "new": "            if (!SetProperty(ref field, value)) return;\n",
       "args": [
         "-stopOnFail",
         "-class",
@@ -121,8 +121,8 @@
     {
       "id": "M1",
       "file": "src/TmDq.App/ViewModels/MenuChoice.cs",
-      "old": "    public bool IsChecked { get => _isChecked; set => SetProperty(ref _isChecked, value); }",
-      "new": "    public bool IsChecked { get => _isChecked; set => _isChecked = value; }",
+      "old": "    public bool IsChecked { get; set => SetProperty(ref field, value); }",
+      "new": "    public bool IsChecked { get; set => field = value; }",
       "args": [
         "-stopOnFail",
         "-class",

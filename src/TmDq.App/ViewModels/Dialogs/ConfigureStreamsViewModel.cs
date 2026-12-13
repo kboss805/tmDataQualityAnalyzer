@@ -23,8 +23,6 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     private readonly string? _appRoot;
     private readonly IReadOnlyList<ChannelInfo> _timeChannels;
     private int _timeChannelIndex;
-    private bool _legacyChapter10;
-    private bool _all;
     private readonly DialogFolders _folders;
     private readonly ICalibrationFilePicker? _calibrationFiles;
 
@@ -69,16 +67,16 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
 
     /// <summary>The recording's words are not byte-swapped (older equipment). File-wide, like the time
     /// channel.</summary>
-    public bool LegacyChapter10 { get => _legacyChapter10; set => SetProperty(ref _legacyChapter10, value); }
+    public bool LegacyChapter10 { get; set => SetProperty(ref field, value); }
 
     /// <summary>The "All" box: setting it sets every row's Process. Rows changed one at a time do not change it, as in
     /// v2.x.</summary>
     public bool All
     {
-        get => _all;
+        get;
         set
         {
-            if (!SetProperty(ref _all, value)) return;
+            if (!SetProperty(ref field, value)) return;
             IReadOnlyList<StreamSetup> set = StreamRules.SetAll(Setups, value);
             for (int i = 0; i < Rows.Count; i++) Rows[i].Setup = set[i];
         }

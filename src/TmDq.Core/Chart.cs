@@ -98,8 +98,7 @@ public static unsafe class ChartGeometry
         }
         try
         {
-            GeometryInfoNative info = default;
-            info.StructSize = (uint)sizeof(GeometryInfoNative);
+            GeometryInfoNative info = new() { StructSize = (uint)sizeof(GeometryInfoNative) };
             Library.Check(Native.tmdq_geometry_info_get(geometry, &info));
             double[] segments = new ReadOnlySpan<double>(info.Segments, info.SegmentCount * 4).ToArray();
             var bands = new double[info.BandCount][];

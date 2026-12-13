@@ -39,8 +39,7 @@ public sealed unsafe class StreamResult : IDisposable
         _handle = new StreamResultHandle(handle);
         try
         {
-            StreamInfoNative info = default;
-            info.StructSize = (uint)sizeof(StreamInfoNative);
+            StreamInfoNative info = new() { StructSize = (uint)sizeof(StreamInfoNative) };
             Library.Check(Native.tmdq_stream_result_info(_handle, &info));
             _info = info;
             _label = Text.Read(info.LabelUtf8);
@@ -152,8 +151,7 @@ public sealed unsafe class StreamResult : IDisposable
         get
         {
             using HandleLease lease = Lease();   // the label is the result's: read before it can be freed
-            StreamKeyNative key = default;
-            key.StructSize = (uint)sizeof(StreamKeyNative);
+            StreamKeyNative key = new() { StructSize = (uint)sizeof(StreamKeyNative) };
             Library.Check(Native.tmdq_stream_result_key(_handle, &key));
             return new StreamKey(key.SourceId, Text.Read(key.LabelUtf8), key.Channel);
         }
@@ -162,8 +160,7 @@ public sealed unsafe class StreamResult : IDisposable
     private ChannelSeriesNative Fetch(int index)
     {
         ThrowIfDisposed();
-        ChannelSeriesNative series = default;
-        series.StructSize = (uint)sizeof(ChannelSeriesNative);
+        ChannelSeriesNative series = new() { StructSize = (uint)sizeof(ChannelSeriesNative) };
         Library.Check(Native.tmdq_stream_result_channel(_handle, index, &series));
         return series;
     }

@@ -15,11 +15,9 @@ namespace TmDq.App.Models.Settings;
 /// Kept in the preferences, so between sessions too; over a store of its own (made with no store), only for
 /// as long as the object lives.
 /// </summary>
-public sealed class DialogFolders
+public sealed class DialogFolders(PreferencesStore store)
 {
-    private readonly PreferencesStore _store;
-
-    public DialogFolders(PreferencesStore store) => _store = store;
+    private readonly PreferencesStore _store = store;
 
     /// <summary>Folders kept in memory, for as long as this lives: a dialog made with no preferences (the
     /// tests').</summary>

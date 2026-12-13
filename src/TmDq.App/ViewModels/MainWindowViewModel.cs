@@ -55,9 +55,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     // (RunWithDialogAsync), Open and a batch alike, so no caller has to remember it.
     private string _lastRunFile = string.Empty;
     private List<MenuChoice>? _recentMenu;
-    private string _status = "Open a Chapter 10 recording.";
     private LogLevel _statusLevel = LogLevel.Info;
-    private bool _isBusy;
 
     /// <param name="services">What it reaches outside itself; null, or any one left out, as
     /// <see cref="MainWindowServices"/> says.</param>
@@ -193,9 +191,9 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// there with the log hidden.</summary>
     public string Status
     {
-        get => _status;
-        private set => SetProperty(ref _status, value);
-    }
+        get;
+        private set => SetProperty(ref field, value);
+    } = "Open a Chapter 10 recording.";
 
     /// <summary>How <see cref="Status"/> went: a success, a warning (done, with something left out) or an error draw a
     /// mark and a color in the status bar; information (what is under way, the first prompt) does not.</summary>
@@ -227,10 +225,10 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     public bool IsBusy
     {
-        get => _isBusy;
+        get;
         private set
         {
-            if (!SetProperty(ref _isBusy, value)) return;
+            if (!SetProperty(ref field, value)) return;
             OpenCommand.NotifyCanExecuteChanged();
             ImportCsvCommand.NotifyCanExecuteChanged();
             ExportCommand.NotifyCanExecuteChanged();
@@ -701,12 +699,10 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
 
     /// <summary>Passes a run's log lines, which come on the core's threads, to the session log on the thread that made
     /// it, in order.</summary>
-    private sealed class UiRunLog : IRunLog
+    private sealed class UiRunLog(SessionLog log) : IRunLog
     {
-        private readonly SessionLog _log;
+        private readonly SessionLog _log = log;
         private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
-
-        public UiRunLog(SessionLog log) => _log = log;
 
         public void Line(string message) => OnUi(() => _log.Add(message));
 

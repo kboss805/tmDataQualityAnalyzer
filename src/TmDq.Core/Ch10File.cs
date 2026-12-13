@@ -60,8 +60,7 @@ public sealed unsafe class Ch10File
         var channels = new ChannelInfo[count];
         for (int i = 0; i < count; i++)
         {
-            ChannelInfoNative info = default;
-            info.StructSize = (uint)sizeof(ChannelInfoNative);
+            ChannelInfoNative info = new() { StructSize = (uint)sizeof(ChannelInfoNative) };
             Library.Check(isPcm
                 ? Native.tmdq_file_pcm_channel(handle, i, &info)
                 : Native.tmdq_file_time_channel(handle, i, &info));

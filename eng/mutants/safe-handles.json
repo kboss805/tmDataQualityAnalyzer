@@ -8,8 +8,8 @@
     {
       "id": "H1",
       "file": "src/TmDq.Core/Interop/Handles.cs",
-      "old": "        Native.tmdq_series_index_free(handle);",
-      "new": "        _ = handle;   // tmdq_series_index_free dropped",
+      "old": "=> Native.tmdq_series_index_free(native);",
+      "new": "=> _ = native;   // tmdq_series_index_free dropped",
       "args": [
         "-class",
         "TmDq.Core.Tests.HandleTests"
@@ -56,8 +56,8 @@
     {
       "id": "H5",
       "file": "src/TmDq.Core/Interop/Handles.cs",
-      "old": "        Native.tmdq_stream_result_free(handle);",
-      "new": "        _ = handle;   // tmdq_stream_result_free dropped",
+      "old": "=> Native.tmdq_stream_result_free(native);",
+      "new": "=> _ = native;   // tmdq_stream_result_free dropped",
       "args": [
         "-class",
         "TmDq.Core.Tests.RunTests"
@@ -68,8 +68,8 @@
     {
       "id": "H6",
       "file": "src/TmDq.Core/Interop/Handles.cs",
-      "old": "        Native.tmdq_series_set_free(handle);",
-      "new": "        _ = handle;   // tmdq_series_set_free dropped",
+      "old": "=> Native.tmdq_series_set_free(native);",
+      "new": "=> _ = native;   // tmdq_series_set_free dropped",
       "args": [
         "-class",
         "TmDq.Core.Tests.RunTests"
@@ -80,8 +80,8 @@
     {
       "id": "H7",
       "file": "src/TmDq.Core/Interop/Handles.cs",
-      "old": "        Native.tmdq_time_base_free(handle);",
-      "new": "        _ = handle;   // tmdq_time_base_free dropped",
+      "old": "=> Native.tmdq_time_base_free(native);",
+      "new": "=> _ = native;   // tmdq_time_base_free dropped",
       "args": [
         "-class",
         "TmDq.Core.Tests.SeriesTests"
@@ -188,8 +188,8 @@
     {
       "id": "H16",
       "file": "src/TmDq.Core/Interop/ObserverBridge.cs",
-      "old": "try { c?.Observer?.OnFinished(success != 0); }\n        catch (Exception e) { c?.Remember(e); }\n        finally { t_delivering = outer; }",
-      "new": "try { c?.Observer?.OnFinished(success != 0); }\n        catch (Exception e) { c?.Remember(e); }",
+      "old": "        catch (Exception e) { c?.Remember(e); }\n        finally { t_delivering = outer; }",
+      "new": "        catch (Exception e) { c?.Remember(e); }",
       "args": [
         "-class",
         "TmDq.Core.Tests.ObserverBridgeTests"
@@ -200,8 +200,8 @@
     {
       "id": "H17",
       "file": "src/TmDq.Core/Interop/ObserverBridge.cs",
-      "old": "try { c?.Observer?.OnProgress(percent); }\n        catch (Exception e) { c?.Remember(e); }\n        finally { t_delivering = outer; }",
-      "new": "try { c?.Observer?.OnProgress(percent); }\n        catch (Exception e) { c?.Remember(e); }\n        finally { t_delivering = null; }",
+      "old": "finally { t_delivering = outer; }",
+      "new": "finally { t_delivering = null; }",
       "args": [
         "-class",
         "TmDq.Core.Tests.ObserverBridgeTests"
