@@ -449,7 +449,7 @@ The stories below follow the workflow a first-time user takes through the applic
 - [x] A malformed or short row, or one whose polarization is none of the three, is skipped, and the user is told how many were.
   - **Scope:** like US6.3's import it is the core's CSV parser behind `PlotViewModel.LoadCsv` / `LoadCsvAsync`; it adds one recognized layout, not a general CSV importer. It replaces US6.3's rule that only files this application produced are imported, for this one layout, and leaves US6.3's flow as it was: nothing is asked, and a telemetry CSV is read exactly as before.
   - **Where the file comes from:** an AV Inc. phased array antenna, which has many receive channels (the file's streams), each measured in H, V and combined. The application's own receivers are the other shape: one receiver for each channel, with its own L, R and C. So the 30 columns are the array's streams, and an imported log is not turned into receivers.
-  - **The sample** is `tests/data/test files/av_snr_log.csv` (1.3 MB, CR LF): 7,437 data rows in 2,479 samples of three, from 19:15:35.513Z to 19:56:53.474Z on 2026-11-13 (about 41 minutes, a sample a second), one SCU (`SCU1`), 30 streams, values from -1.9 to 19.0 with one decimal, every cell filled, times never going backwards. It is the reference the tests read.
+  - **The sample** is `tests/data/av_snr_log.csv` (1.3 MB, CR LF): 7,437 data rows in 2,479 samples of three, from 19:15:35.513Z to 19:56:53.474Z on 2026-11-13 (about 41 minutes, a sample a second), one SCU (`SCU1`), 30 streams, values from -1.9 to 19.0 with one decimal, every cell filled, times never going backwards. It is the reference the tests read.
 
 ## Tech Stack
 
@@ -1157,10 +1157,10 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   `docs/records/ci_runner.md`). `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` (`RepoFilesTests`) fails when a step is
   added to `ci.yml` and not to the script, or the other way round.
 
-The suites read the committed recordings under `tests/data/test files` and the fixtures under `tests/fixtures`. Two
+The suites read the committed recordings under `tests/data` and the fixtures under `tests/fixtures`. Two
 more checks run by hand:
 
-- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 34 runs over every recording on the development
+- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 33 runs over every recording on the development
   machine, each CSV held byte for byte to the manifest's `qt` blocks (`Soak/soak.json`): v2.14.2's exported values,
   with their times moved onto each column's sample grid since the export rounds to it (PR #380). Most recordings are not committed,
   so CI never runs it. `docs/records/soak.md` is the record of how it was set up. A missing recording fails a run;

@@ -79,7 +79,7 @@ every .NET project treats warnings as errors.
 
 ```powershell
 dotnet build src\TmDq.App -c Debug
-src\TmDq.App\bin\Debug\net10.0\tmDataQualityAnalyzer.exe "tests\data\test files\prn_testfile, sample.ch10"
+src\TmDq.App\bin\Debug\net10.0\tmDataQualityAnalyzer.exe "tests\data\prn_testfile, sample.ch10"
 ```
 
 The build copies `out\Debug\tmdq_core.dll` and the repository's `settings\` beside the exe

@@ -30,17 +30,18 @@ themselves). Use the **PowerShell** tool.
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
   Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **578 test cases** (1 skipped: the
-  benchmark below). The suites read `tests/data/test files` (committed recordings) and `tests/fixtures`; in a
+  benchmark below). The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
   skipped unless `TMDQA_RUN_HEAVY_BENCH=1`, because it walks a 640 MB recording nine times. At release
   `eng\run_throughput_bench.ps1` builds the native tests in Release, runs them all, then runs that case **pinned to
   the performance cores** (absolute times were bimodal ~1.9x on this hybrid CPU) and **asserts** the parallel-vs-solo
-  ratios: the decommutation pipeline's only performance guard. It needs `tests/data/test files/prn_testfile,
+  ratios: the decommutation pipeline's only performance guard. It needs `tests/data/prn_testfile,
   full.ch10` (gitignored); the committed sample carries data for 2 of the 4 channels it times and cannot stand in.
-  **Most of the uncommitted recordings were lost on 2026-12-09** (11 of 25 files left in `tests\data`, the
-  "full" ones among the lost), so until they are back a release runs it with `-SkipMissing`, which runs the native suite and reports the
-  benchmark SKIPPED: the pipeline's speed is then not guarded, and the release notes say so.
+  **Most of the uncommitted recordings were lost on 2026-12-09**; the full PRN recording came back on 2026-12-12, so
+  the guard runs again (v3.8.0 shipped without it). On a machine without that recording `-SkipMissing` runs the
+  native suite and reports the benchmark SKIPPED: the pipeline's speed is then not guarded, and the release notes
+  say so. **Every recording a test reads is directly in `tests\data`** (the `test files` folder under it is gone).
 - **Managed library and its tests (.NET 10):** `powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1
   [-Configuration Debug|Release] [-NoBuild]` builds `src/TmDq.Core` (the C# binding of the DLL's C ABI) and
   `tests/TmDq.Core.Tests` (xunit v3, warnings are errors) and runs the test exe against
@@ -65,15 +66,17 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **967 passed / 0 failed / 0 skipped**, and **34 not run**: the soak's explicit cases (xunit's `Total: 1001` counts them, so
-  passed is the total less 34).
+  app suite. Green baseline **967 passed / 0 failed / 0 skipped**, and **33 not run**: the soak's explicit cases (xunit's `Total: 1000` counts them, so
+  passed is the total less 33).
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
   run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). Most
   runs read the full and local recordings under `tests\data`, which are not committed, so CI never runs it, and a
   missing recording fails. Run it after a change to processing, the plot's series or the CSV writer. With
   `-SkipMissing` a run whose recordings are not here is listed MISSING and left out, and the script warns how many:
-  run it so while the recordings lost on 2026-12-09 are missing (the runs left still guard what they read).
+  run it so on a machine without the full PRN-AGC recording (2 of 33 runs left out; the runs left still guard what
+  they read). The full Safran recording, lost on 2026-12-09, is gone for good and its run was removed: the committed
+  sample's runs hold Legacy Chapter 10.
   **The analyzers are on and every finding breaks the build:** `AnalysisLevel` `latest-recommended` plus the rules in
   the root `.editorconfig` (CA2000, CA1031, CA1307, CA5392 and IDE0005, an unused `using`); a rule is switched off, or a
   finding suppressed, with its reason beside it (tests have a shorter list: the `[tests/**.cs]` section).
