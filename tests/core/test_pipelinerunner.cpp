@@ -58,7 +58,7 @@ struct PipelineRunnerTestAccess
 namespace {
 
 /// Records everything a run reports, from whichever thread reports it, and lets a test wait for the end.
-class Recorder final : public PipelineEvents
+class Recorder final : public PipelineEvents, public LogGate
 {
 public:
     void logMessage(const std::string& m) override
@@ -103,30 +103,6 @@ public:
         m_cv.notify_all();
     }
 
-    /// Parks the first thread that logs a line containing @p needle, inside logMessage(), until release(). That
-    /// freezes one worker (or the reader) at a chosen point in a real run, so a test can act at exactly that moment
-    /// instead of racing for it.
-    void parkOn(std::string needle)
-    {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_gate_needle = std::move(needle);
-    }
-    bool waitParked(int timeout_ms)
-    {
-        std::unique_lock<std::mutex> lock(m_mutex);
-        return m_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [this] { return m_parked; });
-    }
-    void release()
-    {
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            m_released = true;
-        }
-        m_cv.notify_all();
-    }
-    /// Throws std::bad_alloc from inside logMessage() on the thread that logs a line containing @p needle (the first
-    /// such line only): a failure inside a run's thread, at a chosen point, as running out of memory there would be.
-    void throwOn(std::string needle) { std::lock_guard<std::mutex> lock(m_mutex); m_throw_needle = std::move(needle); }
     /// Throws std::bad_alloc from the next progressUpdated() below 100 (the reader's, part-way through the recording).
     void throwOnProgress() { m_throw_on_progress = true; }
     /// Throws std::bad_alloc from every streamProcessed(). Set before the run starts.
@@ -196,53 +172,15 @@ public:
 private:
     void add(std::string e) { std::lock_guard<std::mutex> lock(m_mutex); m_events.push_back(std::move(e)); }
 
-    void maybeThrow(const std::string& message)
-    {
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            if (m_throw_needle.empty() || message.find(m_throw_needle) == std::string::npos)
-            {
-                return;
-            }
-            m_throw_needle.clear();
-        }
-        throw std::bad_alloc();
-    }
-
-    void maybePark(const std::string& message)
-    {
-        std::unique_lock<std::mutex> lock(m_mutex);
-        if (m_gate_needle.empty() || m_parked || message.find(m_gate_needle) == std::string::npos)
-        {
-            return;
-        }
-        m_parked = true;
-        m_cv.notify_all();
-        m_cv.wait(lock, [this] { return m_released; });
-    }
-
     mutable std::mutex               m_mutex;
     std::condition_variable          m_cv;
     std::vector<std::string>         m_events;
     std::vector<ProcessedStreamData> m_results;
     int                              m_finish_count = 0;
     bool                             m_success = false;
-    std::string                      m_gate_needle;
-    bool                             m_parked = false;
-    bool                             m_released = false;
     std::function<void()>            m_on_finished;
-    std::string                      m_throw_needle;
     std::atomic<bool>                m_throw_on_result{false};
     std::atomic<bool>                m_throw_on_progress{false};
-};
-
-/// Frees a parked thread however the test ends, so a failed check cannot leave the runner's destructor waiting on a
-/// thread that is waiting on the test. Declared AFTER the runner, so it is destroyed (and releases) before the runner
-/// cancels and joins.
-struct ReleaseOnExit
-{
-    Recorder& recorder;
-    ~ReleaseOnExit() { recorder.release(); }
 };
 
 /// A lock-only stream over the fixture. @p sync other than the recording's own finds nothing.

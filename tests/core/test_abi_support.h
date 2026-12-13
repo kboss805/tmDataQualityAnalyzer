@@ -83,6 +83,15 @@ inline std::string tempUtf8()
 /// A committed recording under tests/data, required to exist.
 inline std::string recording(const char* name) { return utf8Of(recordingFile(name)); }
 
+/// A struct the host fills in, zeroed, with its struct_size set as the ABI asks.
+template <typename T>
+T sized()
+{
+    T value{};
+    value.struct_size = sizeof(T);
+    return value;
+}
+
 /// A scratch folder whose paths come back as UTF-8 text.
 struct Scratch
 {
@@ -121,8 +130,7 @@ inline StepCal loadPrnSample()
     tmdq_file* file = nullptr;
     REQUIRE(tmdq_file_open(prn.path.c_str(), &file) == int(TMDQ_OK));
     prn.timeId = tmdq_file_default_time_channel(file);
-    tmdq_channel_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_channel_info>();
     REQUIRE(tmdq_file_pcm_channel(file, 0, &info) == int(TMDQ_OK));
     prn.pcmId = info.channel_id;
     prn.ok = true;
@@ -384,8 +392,7 @@ struct Seen
     static void onStream(void* u, tmdq_stream_result* r)
     {
         Seen* s = self(u);
-        tmdq_stream_info info{};
-        info.struct_size = sizeof(info);
+        auto info = sized<tmdq_stream_info>();
         tmdq_stream_result_info(r, &info);
         {
             std::lock_guard<std::mutex> l(s->mutex);
@@ -437,8 +444,7 @@ struct Seen
 
     tmdq_callbacks callbacks()
     {
-        tmdq_callbacks c{};
-        c.struct_size = sizeof(c);
+        auto c = sized<tmdq_callbacks>();
         c.user        = this;
         c.log         = &onLog;
         c.error       = &onError;
@@ -475,8 +481,7 @@ struct Seen
         std::map<int, tmdq_stream_result*> m;
         for (tmdq_stream_result* r : results)
         {
-            tmdq_stream_info info{};
-            info.struct_size = sizeof(info);
+            auto info = sized<tmdq_stream_info>();
             tmdq_stream_result_info(r, &info);
             m[info.job_index] = r;
         }
@@ -568,8 +573,7 @@ inline std::string describeSyncFile(const FrameSyncFile& f)
 
 inline std::string describeSyncFile(const tmdq_frame_sync_file* file)
 {
-    tmdq_frame_sync_file_info i{};
-    i.struct_size = sizeof(i);
+    auto i = sized<tmdq_frame_sync_file_info>();
     if (tmdq_frame_sync_file_info_get(file, &i) != TMDQ_OK)
         return "info failed";
     return std::format("pattern=[{}] mask=[{}] has_bits={} bits={} legacy={} inverted={} has_randomized={} "
@@ -582,8 +586,7 @@ inline std::string describeSyncFile(const tmdq_frame_sync_file* file)
 inline std::string csvDifferences(const tmdq_csv* csv, const CsvParseResult& want)
 {
     Diff diff;
-    tmdq_csv_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_csv_info>();
     if (tmdq_csv_info_get(csv, &info) != TMDQ_OK)
         return "info failed";
     if (std::size_t(info.series_count) != want.series.size()) return "series count";
@@ -593,8 +596,7 @@ inline std::string csvDifferences(const tmdq_csv* csv, const CsvParseResult& wan
     if (info.x_max != want.xMax) diff << "x max";
     for (int32_t i = 0; i < info.series_count; ++i)
     {
-        tmdq_csv_series_info s{};
-        s.struct_size = sizeof(s);
+        auto s = sized<tmdq_csv_series_info>();
         if (tmdq_csv_series_get(csv, i, &s) != TMDQ_OK) { diff << "series call"; continue; }
         const CsvSeries& w = want.series[std::size_t(i)];
         const std::string at = std::to_string(i) + ":";
@@ -642,8 +644,7 @@ struct CsvColumns
         wire.reserve(owned.size());
         for (const Owned& o : owned)
         {
-            tmdq_csv_column c{};
-            c.struct_size = sizeof(c);
+            auto c = sized<tmdq_csv_column>();
             c.metric_type = o.metric;
             c.name_utf8   = o.name.c_str();
             c.x_values    = o.x.data();
@@ -718,16 +719,14 @@ inline ProcessedStreamData randomStream(std::mt19937& rng)
 inline std::string seriesDifferences(const tmdq_series_set* set, const StreamSeries& want)
 {
     Diff diff;
-    tmdq_series_set_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_series_set_info>();
     if (tmdq_series_set_info_get(set, &info) != TMDQ_OK)
         return "info failed";
     if (std::size_t(info.series_count) != want.series.size()) return "series count";
     if (!sameDoubles(info.elapsed, std::size_t(info.elapsed_count), want.elapsed)) diff << "elapsed";
     for (int32_t i = 0; i < info.series_count; ++i)
     {
-        tmdq_series_spec s{};
-        s.struct_size = sizeof(s);
+        auto s = sized<tmdq_series_spec>();
         if (tmdq_series_set_spec(set, i, &s) != TMDQ_OK) { diff << "spec call"; continue; }
         const SeriesSpec& w = want.series[std::size_t(i)];
         const std::string at = std::to_string(i) + ":";
@@ -782,8 +781,7 @@ inline bool sameDoubles(const double* a, std::size_t na, const std::vector<doubl
 /// What differs between a result the ABI delivered and the one the core made; empty if nothing.
 inline std::string differences(tmdq_stream_result* r, const ProcessedStreamData& want)
 {
-    tmdq_stream_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_stream_info>();
     if (tmdq_stream_result_info(r, &info) != TMDQ_OK)
         return "tmdq_stream_result_info failed";
     Diff diff;
@@ -805,8 +803,7 @@ inline std::string differences(tmdq_stream_result* r, const ProcessedStreamData&
     {
         for (int32_t i = 0; i < info.channel_count; ++i)
         {
-            tmdq_channel_series s{};
-            s.struct_size = sizeof(s);
+            auto s = sized<tmdq_channel_series>();
             if (tmdq_stream_result_channel(r, i, &s) != TMDQ_OK) { diff << "channel call"; continue; }
             const ProcessedChannelSeries& w = want.channels[static_cast<std::size_t>(i)];
             if (std::string(s.name_utf8) != w.name) diff << "channel name " + std::to_string(i);
@@ -952,8 +949,7 @@ struct CalGuard
 inline std::string calibrationDifferences(const tmdq_calibration* cal, const DirectCalibration& want)
 {
     Diff diff;
-    tmdq_calibration_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_calibration_info>();
     if (tmdq_calibration_result(cal, &info) != TMDQ_OK)
         return "tmdq_calibration_result failed";
     if (std::string(info.summary_utf8) != want.summary) diff << "summary";
@@ -965,8 +961,7 @@ inline std::string calibrationDifferences(const tmdq_calibration* cal, const Dir
         return diff.join(", ") + (diff.empty() ? "" : ", ") + "channel count";
     for (int32_t i = 0; i < info.channel_count; ++i)
     {
-        tmdq_calibration_channel ch{};
-        ch.struct_size = sizeof(ch);
+        auto ch = sized<tmdq_calibration_channel>();
         if (tmdq_calibration_channel_result(cal, i, &ch) != TMDQ_OK) { diff << "channel call"; continue; }
         const CalibrationChannelResult& r = want.results[std::size_t(i)];
         const std::string at = std::to_string(i) + ":";

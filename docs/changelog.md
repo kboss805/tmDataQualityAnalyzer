@@ -12,6 +12,24 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The native tests are 254 lines shorter, with every test case and every assertion kept.** The second of the
+  line-count deep dive's PRs (the managed tests' was the first); this one touches only `tests/core`, and the
+  application, the core and the ABI are untouched.
+  - **`sized<T>()`** (`test_abi_support.h`): the 56 places an ABI test declared a struct and set its `struct_size` on
+    the next line now make it in one.
+  - **One copy of each shared helper** (`test_support.h`): `num` was written three times at three precisions (now
+    `formatG(v, digits)` behind each file's one-line `num`), `Fnv` twice, the park-and-throw gate of the calibration
+    extractor's and the pipeline runner's recorders twice (now `LogGate`, each recorder deriving from it, and one
+    `ReleaseOnExit`), and `shippedReceiverParams`, `wordsByName` and `namesInOrder` twice. The CSV tests' digests were
+    recorded with an FNV offset basis missing its last digit; they pass it (`kFnvBasis`) so the pinned values stay.
+  - **Per file:** the step-detector tests build each input series in one `runs({...})` call (18 cases), and the
+    stream-job cases' expected digests name the parts most of them share (`LINEAR_OK`, `BASE_JOB`,
+    `DEFAULT_SETUP_3`, `DEFAULT_SETUP_6`: macros, so each digest stays one string literal).
+  **Checked:** the native suite before and after, Release: **578 cases (1 skipped) and 810,416 assertions**, 0 warnings,
+  so no case and no assertion was lost; managed 451 passed (2 skipped), app 967 passed (Total 999, 32 not run): no
+  baseline moves. The two mutant lists that point into `tests/core` (`native-case-names.json`,
+  `random-draw-order.json`) still find their text (`RepoFilesTests`). Test-only, so no mutation run.
+
 - **The soak keeps one copy of the full PRN recording, not four.** Asked by the user. `PRN_TEST_FILE0001`, `0002` and
   `0003.ch10` were byte for byte `prn_testfile, full.ch10` (the same SHA-256, 671 MB each), so 2 GB of `tests/data`
   held one recording four times. Only the soak read them:

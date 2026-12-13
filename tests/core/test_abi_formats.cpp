@@ -54,8 +54,7 @@ TEST_CASE("Abi: a frame sync file is read like the core")
     CHECK(tmdq_frame_sync_file_read(nullptr, &none) == int(TMDQ_ERR_BADARG));
     REQUIRE(none == nullptr);
     CHECK(tmdq_frame_sync_file_read("x", nullptr) == int(TMDQ_ERR_BADARG));
-    tmdq_frame_sync_file_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_frame_sync_file_info>();
     CHECK(tmdq_frame_sync_file_info_get(nullptr, &info) == int(TMDQ_ERR_BADARG));
     const std::string good = paths[1];
     tmdq_frame_sync_file* file = nullptr;
@@ -121,8 +120,7 @@ TEST_CASE("Abi: template matching agrees with the core")
         return std::pair<int32_t, tmdq_match*>{status, match};
     };
     auto same = [](tmdq_match* m, const TemplateMatcher::MatchResult& want) {
-        tmdq_match_info info{};
-        info.struct_size = sizeof(info);
+        auto info = sized<tmdq_match_info>();
         if (tmdq_match_info_get(m, &info) != TMDQ_OK) return false;
         if ((info.ok != 0) != want.ok || std::size_t(info.missing_count) != want.missing.size() ||
             std::size_t(info.extra_count) != want.extra.size())
@@ -178,8 +176,7 @@ TEST_CASE("Abi: template matching agrees with the core")
     CHECK(tmdq_template_match(ids, 2, nullptr, 2, &none) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_template_match(ids, 2, ids, 2, nullptr) == int(TMDQ_ERR_BADARG));
     REQUIRE(tmdq_template_match(nullptr, 0, nullptr, 0, &none) == int(TMDQ_OK));   // two empty sets
-    tmdq_match_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_match_info>();
     REQUIRE(tmdq_match_info_get(none, &info) == int(TMDQ_OK));
     CHECK(info.ok == 1);
     CHECK(tmdq_match_info_get(none, nullptr) == int(TMDQ_ERR_BADARG));
@@ -264,11 +261,9 @@ TEST_CASE("Abi: a CSV is parsed like the core")
     CHECK(tmdq_csv_parse("x", nullptr) == int(TMDQ_ERR_BADARG));
     const std::string good = generated;
     REQUIRE(tmdq_csv_parse(good.c_str(), &csv) == int(TMDQ_OK));
-    tmdq_csv_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_csv_info>();
     REQUIRE(tmdq_csv_info_get(csv, &info) == int(TMDQ_OK));
-    tmdq_csv_series_info series{};
-    series.struct_size = sizeof(series);
+    auto series = sized<tmdq_csv_series_info>();
     REQUIRE(tmdq_csv_series_get(csv, info.series_count, &series) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_csv_series_get(csv, -1, &series) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_csv_series_get(csv, 0, nullptr) == int(TMDQ_ERR_BADARG));
@@ -455,8 +450,7 @@ namespace {
 
 tmdq_receiver_params abiParams(int polarity, int slope, double scale, int receivers, int channels)
 {
-    tmdq_receiver_params p{};
-    p.struct_size = sizeof(p);
+    auto p = sized<tmdq_receiver_params>();
     p.polarity_index = polarity;
     p.slope_index = slope;
     p.scale_d_db_per_v = scale;
@@ -521,8 +515,7 @@ TEST_CASE("Abi: a receiver parameters file is read like the core")
         for (const tmdq_receiver_params& start : starts)
         {
             INFO(path);
-            tmdq_receiver_params out{};
-            out.struct_size = sizeof(out);
+            auto out = sized<tmdq_receiver_params>();
             REQUIRE(tmdq_receiver_params_read(path.c_str(), &start, &out) == int(TMDQ_OK));
             const ReceiverParams want = readReceiverParams(textfile::pathFromUtf8(path), coreParams(start));
             CHECK(describe(out) == describe(want));
@@ -533,16 +526,14 @@ TEST_CASE("Abi: a receiver parameters file is read like the core")
     CHECK(changed > 10);
 
     // Hand-checked, so the comparison is not the only witness: RASA is 12 receivers of 3 channels.
-    tmdq_receiver_params rasa{};
-    rasa.struct_size = sizeof(rasa);
+    auto rasa = sized<tmdq_receiver_params>();
     REQUIRE(tmdq_receiver_params_read(utf8Of(repoFile("settings/receiver_params/RASA.toml")).c_str(), nullptr, &rasa)
             == int(TMDQ_OK));
     CHECK(rasa.num_receivers == 12);
     CHECK(rasa.receiver_channels == 3);
 
     // NULL defaults are the application's own.
-    tmdq_receiver_params none{};
-    none.struct_size = sizeof(none);
+    auto none = sized<tmdq_receiver_params>();
     REQUIRE(tmdq_receiver_params_read(s.filePath("missing.toml").c_str(), nullptr, &none) == int(TMDQ_OK));
     CHECK(describe(none) == describe(ReceiverParams()));
 }
@@ -583,8 +574,7 @@ TEST_CASE("Abi: a receiver parameters file is saved like the core")
         {
             ++saved;
             CHECK(abiError.empty());
-            tmdq_receiver_params back{};
-            back.struct_size = sizeof(back);
+            auto back = sized<tmdq_receiver_params>();
             REQUIRE(tmdq_receiver_params_read(viaAbi.c_str(), nullptr, &back) == int(TMDQ_OK));
             CHECK(describe(back) == describe(c.params));
         }
@@ -659,8 +649,7 @@ TEST_CASE("Abi: bad arguments to the receiver parameter functions are refused")
 {
     Scratch s;
     const std::string path = writeFile(s.filePath("p.toml"), "[Parameters]\r\nScale=5\r\n");
-    tmdq_receiver_params out{};
-    out.struct_size = sizeof(out);
+    auto out = sized<tmdq_receiver_params>();
     const tmdq_receiver_params good = abiParams(0, 3, 20.0, 2, 3);
 
     CHECK(tmdq_receiver_params_read(nullptr, &good, &out) == int(TMDQ_ERR_BADARG));

@@ -47,15 +47,13 @@ TEST_CASE("Abi: a stream becomes the series the core builds")
     tmdq_stream_result* result = makeResult(known);
     tmdq_series_set* set = nullptr;
     REQUIRE(tmdq_stream_result_series(result, 990.0, &set) == int(TMDQ_OK));
-    tmdq_series_set_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_series_set_info>();
     REQUIRE(tmdq_series_set_info_get(set, &info) == int(TMDQ_OK));
     REQUIRE(info.series_count == 4);
     REQUIRE(info.elapsed_count == 2);
     CHECK(info.elapsed[0] == 10.0);
     CHECK(info.elapsed[1] == 11.0);
-    tmdq_series_spec spec{};
-    spec.struct_size = sizeof(spec);
+    auto spec = sized<tmdq_series_spec>();
     REQUIRE(tmdq_series_set_spec(set, 3, &spec) == int(TMDQ_OK));
     CHECK(spec.receiver_index == 2);
     CHECK(spec.stream_order == 40);
@@ -104,8 +102,7 @@ TEST_CASE("Abi: the time base moves like the core")
 {
     std::mt19937 rng(20261024);
     auto info = [](const tmdq_time_base* b) {
-        tmdq_time_base_info i{};
-        i.struct_size = sizeof(i);
+        auto i = sized<tmdq_time_base_info>();
         tmdq_time_base_info_get(b, &i);
         return i;
     };
@@ -179,8 +176,7 @@ TEST_CASE("Abi: the time base moves like the core")
     tmdq_time_base* base = reinterpret_cast<tmdq_time_base*>(std::uintptr_t{1});
     CHECK(tmdq_time_base_create(nullptr) == int(TMDQ_ERR_BADARG));
     REQUIRE(tmdq_time_base_create(&base) == int(TMDQ_OK));
-    tmdq_time_base_info bi{};
-    bi.struct_size = sizeof(bi);
+    auto bi = sized<tmdq_time_base_info>();
     REQUIRE(tmdq_time_base_info_get(base, &bi) == int(TMDQ_OK));
     CHECK(bi.base_day == 0);
     CHECK(bi.base_abs_seconds == 0.0);
@@ -210,8 +206,7 @@ TEST_CASE("Abi: stream keys identify the same stream")
     a.streamLabel = "Ch 13";
     a.pcmChannelId = 13;
     tmdq_stream_result* ra = makeResult(a);
-    tmdq_stream_key ka{};
-    ka.struct_size = sizeof(ka);
+    auto ka = sized<tmdq_stream_key>();
     REQUIRE(tmdq_stream_result_key(ra, &ka) == int(TMDQ_OK));
     CHECK(ka.source_id == 1);
     CHECK(std::string(ka.label_utf8) == std::string("Ch 13"));
@@ -220,8 +215,7 @@ TEST_CASE("Abi: stream keys identify the same stream")
     // Every difference of one field is a different stream; none is the same one.
     auto keyOf = [](ProcessedStreamData d, tmdq_stream_result** keep) {
         *keep = makeResult(d);
-        tmdq_stream_key k{};
-        k.struct_size = sizeof(k);
+        auto k = sized<tmdq_stream_key>();
         tmdq_stream_result_key(*keep, &k);
         return k;
     };
@@ -319,8 +313,7 @@ TEST_CASE("Abi: imported stream orders are assigned like the core")
                     std::format("{} {} {}", snr, lockWithSibling, lockWithoutSibling));
 
     // Arguments.
-    tmdq_imported_series one{};
-    one.struct_size = sizeof(one);
+    auto one = sized<tmdq_imported_series>();
     one.metric_type = TMDQ_METRIC_FRAME_SYNC_LOCK;
     one.stream_label_utf8 = "x";
     tmdq_imported_series* list[] = { &one };

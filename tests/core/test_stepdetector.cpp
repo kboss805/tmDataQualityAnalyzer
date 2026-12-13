@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "doctest.h"
@@ -31,6 +33,17 @@ void appendRun(std::vector<double>& series, double level, int count)
     {
         series.push_back(level);
     }
+}
+
+/// A series made of runs: @p count samples of @p level, for each (level, count) in turn.
+std::vector<double> runs(std::initializer_list<std::pair<double, int>> levels)
+{
+    std::vector<double> series;
+    for (const auto& [level, count] : levels)
+    {
+        appendRun(series, level, count);
+    }
+    return series;
 }
 
 const double kPeriod = 0.01; // 10 ms -> a 1.0s confirmation window is 100 samples.
@@ -62,10 +75,7 @@ TEST_CASE("StepDetector: detect finds clean steps")
 {
     std::vector<StepDefinition> steps = {{0.0}, {6.0}, {12.0}};
 
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 3000.0, 150);
+    std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 150}});
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE(r.profile.valid);
@@ -88,9 +98,7 @@ TEST_CASE("StepDetector: detect with too few plateaus fails")
     // Three steps expected, but the data only contains two plateaus.
     std::vector<StepDefinition> steps = {{0.0}, {6.0}, {12.0}};
 
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 2000.0, 150);
+    std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}});
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     CHECK(!r.profile.valid);
@@ -104,10 +112,7 @@ TEST_CASE("StepDetector: detect with extra plateaus uses the last of the monoton
     // the lowest plateau (1000) is dropped as leading pre-roll / turn-on transient.
     std::vector<StepDefinition> steps = {{0.0}, {6.0}};
 
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 3000.0, 150);
+    std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 150}});
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE(r.profile.valid);
@@ -227,10 +232,7 @@ TEST_CASE("StepDetector: a non-monotonic pairing is rejected")
     // interpolateCalibration with a near-vertical interpolation slope).
     std::vector<StepDefinition> steps = {{0.0}, {6.0}, {12.0}};
 
-    std::vector<double> raw;
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 3000.0, 150);
+    std::vector<double> raw = runs({{2000.0, 150}, {1000.0, 150}, {3000.0, 150}});
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     CHECK(!r.profile.valid);
@@ -349,10 +351,7 @@ TEST_CASE("StepDetector: the outcome names the gate that rejected")
     // Success carries Calibrated, and reports the threshold it judged edges by - the quantity a merged step is measured
     // against.
     {
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 2000.0, 150);
-        appendRun(raw, 3000.0, 150);
+        std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 150}});
         StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
         CHECK(r.profile.valid);
         CHECK(r.outcome == CalibrationOutcome::Calibrated);
@@ -362,9 +361,7 @@ TEST_CASE("StepDetector: the outcome names the gate that rejected")
     // Too few plateaus: only two levels for three expected steps. This is the shape a compressed / near-saturation
     // receiver produces, where adjacent steps merge because their separation never clears the edge threshold.
     {
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 2000.0, 150);
+        std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}});
         StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
         CHECK(!r.profile.valid);
         CHECK(r.outcome == CalibrationOutcome::TooFewPlateaus);
@@ -373,11 +370,7 @@ TEST_CASE("StepDetector: the outcome names the gate that rejected")
     // Enough plateaus, but they zig-zag instead of sweeping one way, so no run of three consecutive levels moves in a
     // single direction. Distinct from the case above and pointing at a different cause.
     {
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 3000.0, 150);
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 3000.0, 150);
+        std::vector<double> raw = runs({{1000.0, 150}, {3000.0, 150}, {1000.0, 150}, {3000.0, 150}});
         StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
         CHECK(!r.profile.valid);
         CHECK(r.detectedPlateaus >= static_cast<int>(steps.size())); // count alone looked fine
@@ -616,10 +609,7 @@ TEST_CASE("StepDetector: an unconfirmed dwell is measured from the grid")
     // missing dwell is, so it is measured directly.
     std::vector<StepDefinition> steps = {{0.0}, {6.0}, {12.0}, {18.0}, {24.0}, {30.0}};
 
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 3000.0, 150);
+    std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 150}});
     // 18 dB: jitters by a few counts for its whole dwell, so no run of it is ever stable long enough to confirm. Not
     // the midpoint of its neighbors, so a linear bridge across the hole would read the wrong dB.
     for (int i = 0; i < 150; i++)
@@ -724,10 +714,7 @@ TEST_CASE("StepDetector: a plateau needs exactly the confirmation window of stab
     for (const auto [middle, confirms] : {std::pair{102, true}, std::pair{101, false}})
     {
         INFO("middle dwell of " << middle << " samples");
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 2000.0, middle);
-        appendRun(raw, 3000.0, 150);
+        std::vector<double> raw = runs({{1000.0, 150}, {2000.0, middle}, {3000.0, 150}});
         const StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
         CHECK(r.profile.valid == confirms);
         CHECK(r.detectedPlateaus == (confirms ? 3 : 2));
@@ -888,11 +875,7 @@ TEST_CASE("StepDetector: short dwells at a coarse sample period keep their own t
 {
     // At 100 ms a confirmation is 10 samples, and dwells of 30 are long enough. Transitions 30 samples apart are
     // separate transitions, not one smeared across them.
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 30);
-    appendRun(raw, 2000.0, 30);
-    appendRun(raw, 3000.0, 30);
-    appendRun(raw, 65535.0, 60);
+    std::vector<double> raw = runs({{1000.0, 30}, {2000.0, 30}, {3000.0, 30}, {65535.0, 60}});
 
     const StepDetector::Result r = StepDetector::detect(raw, 0.1, sixDbSteps(5));
     REQUIRE_MESSAGE(r.profile.valid, std::string(calibrationOutcomeText(r.outcome)));
@@ -908,21 +891,13 @@ TEST_CASE("StepDetector: the dwell grid tolerates a little irregularity and refu
     // the first, in whole dwells, is its step. Dwells of 150, 140 and 155 samples are within a quarter-dwell of the
     // grid and calibrate. Dwells of 150 and 260 are not, and keep the linear fallback rather than a guessed numbering.
     {
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 2000.0, 140);
-        appendRun(raw, 3000.0, 155);
-        appendRun(raw, 65535.0, 300);
+        std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 140}, {3000.0, 155}, {65535.0, 300}});
         const StepDetector::Result r = StepDetector::detect(raw, kPeriod, sixDbSteps(5));
         REQUIRE_MESSAGE(r.profile.valid, std::string(calibrationOutcomeText(r.outcome)));
         CHECK(r.profile.points.back().trueDb == 12.0);
     }
     {
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 2000.0, 150);
-        appendRun(raw, 3000.0, 260);
-        appendRun(raw, 65535.0, 300);
+        std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 260}, {65535.0, 300}});
         const StepDetector::Result r = StepDetector::detect(raw, kPeriod, sixDbSteps(5));
         CHECK(!r.profile.valid);
     }
@@ -932,13 +907,9 @@ TEST_CASE("StepDetector: a dwell with no transition of its own is skipped in the
 {
     // The receiver held one level through two dwells (12 and 18 dB read the same), so the grid sees a gap of two
     // dwells. The level after it is the 24 dB step, not the 18 dB one.
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 3000.0, 300);
-    appendRun(raw, 4000.0, 150);
-    appendRun(raw, 5000.0, 150);
-    appendRun(raw, 65535.0, 300);
+    std::vector<double> raw = runs({
+        {1000.0, 150}, {2000.0, 150}, {3000.0, 300}, {4000.0, 150}, {5000.0, 150}, {65535.0, 300}
+    });
 
     const StepDetector::Result r = StepDetector::detect(raw, kPeriod, sixDbSteps(8));
     REQUIRE_MESSAGE(r.profile.valid, std::string(calibrationOutcomeText(r.outcome)));
@@ -958,11 +929,7 @@ TEST_CASE("StepDetector: an unconfirmed dwell is measured from its settled tail,
     // level is the median of the last confirmation window, 100 samples: 40 settling and 60 settled, so 3600. Measured
     // from the start of the dwell the settling samples would be the majority and read 3550; averaged, the window would
     // read 3586.4.
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 3000.0, 150);
-    appendRun(raw, 3550.0, 90);
+    std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 150}, {3550.0, 90}});
     for (int i = 0; i < 60; i++)
     {
         raw.push_back(i % 3 == 2 ? 3612.0 : 3600.0);
@@ -980,10 +947,7 @@ TEST_CASE("StepDetector: an unconfirmed dwell is measured from its settled tail,
 TEST_CASE("StepDetector: an unconfirmed dwell that is not between its neighbors is left unresolved")
 {
     // A dwell that reads below the step before it is not a clean measurement of the step between; the hole stays.
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 150);
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 3000.0, 150);
+    std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 150}});
     for (int i = 0; i < 150; i++)
     {
         raw.push_back(2500.0 + ((i % 2 == 0) ? 0.0 : 6.0));
@@ -1017,20 +981,13 @@ TEST_CASE("StepDetector: the saturated-top path needs a railed top, and enough o
     }
     // Two measured levels below the rail is too few to be worth a profile (at least three).
     {
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 2000.0, 150);
-        appendRun(raw, 65535.0, 300);
+        std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {65535.0, 300}});
         const StepDetector::Result r = StepDetector::detect(raw, kPeriod, sixDbSteps(4));
         CHECK(!r.profile.valid);
     }
     // ...and so is less than half of the step file: three of eight.
     {
-        std::vector<double> raw;
-        appendRun(raw, 1000.0, 150);
-        appendRun(raw, 2000.0, 150);
-        appendRun(raw, 3000.0, 150);
-        appendRun(raw, 65535.0, 750);
+        std::vector<double> raw = runs({{1000.0, 150}, {2000.0, 150}, {3000.0, 150}, {65535.0, 750}});
         const StepDetector::Result r = StepDetector::detect(raw, kPeriod, sixDbSteps(8));
         CHECK(!r.profile.valid);
     }
@@ -1040,12 +997,7 @@ TEST_CASE("StepDetector: two levels inside one dwell keep the linear fallback")
 {
     // The 2000 dwell moves to 2150 halfway through - too small a move for the grid to call a transition, too large for
     // the levels to merge. Both levels sit in one dwell, so they cannot both be steps, and nothing is guessed.
-    std::vector<double> raw;
-    appendRun(raw, 1000.0, 300);
-    appendRun(raw, 2000.0, 150);
-    appendRun(raw, 2150.0, 150);
-    appendRun(raw, 3000.0, 300);
-    appendRun(raw, 65535.0, 600);
+    std::vector<double> raw = runs({{1000.0, 300}, {2000.0, 150}, {2150.0, 150}, {3000.0, 300}, {65535.0, 600}});
 
     const StepDetector::Result r = StepDetector::detect(raw, kPeriod, sixDbSteps(6));
     CHECK(!r.profile.valid);

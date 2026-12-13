@@ -3,11 +3,17 @@
 #ifndef TMDQ_TEST_SUPPORT_H
 #define TMDQ_TEST_SUPPORT_H
 
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <map>
+#include <mutex>
+#include <new>
 #include <random>
 #include <sstream>
 #include <string>
@@ -16,6 +22,7 @@
 
 #include "chapter10reader.h"
 #include "doctest.h"
+#include "framesetup.h"
 
 namespace tmdq_test {
 
@@ -217,6 +224,136 @@ inline std::string utf16le(const std::string& text, bool bom = true)
     }
     return out;
 }
+
+/// @p v in %g with @p digits significant digits; a NaN prints "nan" and an infinity "inf" or "-inf".
+inline std::string formatG(double v, int digits)
+{
+    if (std::isnan(v))
+    {
+        return "nan";
+    }
+    if (std::isinf(v))
+    {
+        return v > 0 ? "inf" : "-inf";
+    }
+    return std::format("{:.{}g}", v, digits);
+}
+
+/// A 64-bit FNV-1a hash, fed field by field, for pinning a large result as one number.
+struct Fnv
+{
+    std::uint64_t h = 0xCBF29CE484222325ull;
+    void byte(std::uint8_t b) { h = (h ^ b) * 0x100000001B3ull; }
+    void bytes(const std::string& a) { for (const char c : a) byte(static_cast<std::uint8_t>(c)); }
+    void u32(std::uint32_t v) { for (int i = 0; i < 4; ++i) byte(static_cast<std::uint8_t>(v >> (8 * i))); }
+    void u64(std::uint64_t v) { for (int i = 0; i < 8; ++i) byte(static_cast<std::uint8_t>(v >> (8 * i))); }
+    void real(double v) { std::uint64_t bits = 0; std::memcpy(&bits, &v, sizeof bits); u64(bits); }
+    void text(const std::string& s) { bytes(s); byte(0); }
+};
+
+/// A receiver-parameters file the application ships, under `settings/receiver_params`.
+inline fs::path shippedReceiverParams(const std::string& name)
+{
+    return repoFile(fs::path("settings") / "receiver_params" / name);
+}
+
+/// A frame setup's parameters as name -> zero-based word, for comparing maps whatever their order.
+inline std::map<std::string, int> wordsByName(const FrameSetup& fs)
+{
+    std::map<std::string, int> out;
+    for (int i = 0; i < fs.length(); i++)
+    {
+        out[fs.getParameter(i)->name] = fs.getParameter(i)->word;
+    }
+    return out;
+}
+
+/// A frame setup's parameter names in order.
+inline Strings namesInOrder(const FrameSetup& fs)
+{
+    Strings out;
+    for (int i = 0; i < fs.length(); i++)
+    {
+        out.push_back(fs.getParameter(i)->name);
+    }
+    return out;
+}
+
+/// Parks, or fails, the thread that logs a chosen line: a recorder of a run's reports derives from it and calls
+/// maybePark() and maybeThrow() from its logMessage(). That freezes one of the run's threads (the reader, a worker, the
+/// driver) at a chosen point in a real run, so a test can act at exactly that moment instead of racing for it.
+class LogGate
+{
+public:
+    /// Parks the first thread that logs a line containing @p needle, inside maybePark(), until release().
+    void parkOn(std::string needle)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_park_needle = std::move(needle);
+    }
+    bool waitParked(int timeout_ms)
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        return m_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [this] { return m_parked; });
+    }
+    void release()
+    {
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_released = true;
+        }
+        m_cv.notify_all();
+    }
+    /// Throws std::bad_alloc from maybeThrow() on the thread that logs the first line containing @p needle: a failure
+    /// inside one of the run's threads, at a chosen point, as running out of memory there would be.
+    void throwOn(std::string needle)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_throw_needle = std::move(needle);
+    }
+
+protected:
+    void maybePark(const std::string& message)
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        if (m_park_needle.empty() || m_parked || message.find(m_park_needle) == std::string::npos)
+        {
+            return;
+        }
+        m_parked = true;
+        m_cv.notify_all();
+        m_cv.wait(lock, [this] { return m_released; });
+    }
+    void maybeThrow(const std::string& message)
+    {
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (m_throw_needle.empty() || message.find(m_throw_needle) == std::string::npos)
+            {
+                return;
+            }
+            m_throw_needle.clear();
+        }
+        throw std::bad_alloc();
+    }
+
+private:
+    std::mutex              m_mutex;
+    std::condition_variable m_cv;
+    std::string             m_park_needle;
+    std::string             m_throw_needle;
+    bool                    m_parked = false;
+    bool                    m_released = false;
+};
+
+/// Frees a parked thread however the test ends, so a failed check cannot leave the run's destructor waiting on a thread
+/// that is waiting on the test. Declared AFTER the run's owner, so it is destroyed (and releases) before that owner
+/// cancels and joins.
+struct ReleaseOnExit
+{
+    LogGate& gate;
+    ~ReleaseOnExit() { gate.release(); }
+};
 
 /// The small committed recording most native tests run: `step_cal, example.ch10`, one PCM channel with 800-bit frames
 /// and sync FE6B2840, and the ids of its time channel and first PCM channel.

@@ -10,8 +10,7 @@ namespace {
 
 tmdq_chart_view abiView(const chart::View& v)
 {
-    tmdq_chart_view out{};
-    out.struct_size = sizeof(out);
+    auto out = sized<tmdq_chart_view>();
     out.x_lower = v.xLower;
     out.x_upper = v.xUpper;
     out.y_lower = v.yLower;
@@ -63,8 +62,7 @@ TEST_CASE("Abi: a series geometry is the core's")
         const tmdq_chart_view view = abiView(v);
         tmdq_geometry* g = nullptr;
         REQUIRE(tmdq_chart_geometry(xs.data(), ys.data(), n, sorted ? 1 : 0, &view, &g) == int(TMDQ_OK));
-        tmdq_geometry_info info{};
-        info.struct_size = sizeof(info);
+        auto info = sized<tmdq_geometry_info>();
         REQUIRE(tmdq_geometry_info_get(g, &info) == int(TMDQ_OK));
         CHECK(info.struct_size == sizeof(info));
         CHECK(info.decimated == (expected.decimated ? 1 : 0));
@@ -195,8 +193,7 @@ TEST_CASE("Abi: bad arguments to the chart functions are refused")
     CHECK(tmdq_chart_geometry(nullptr, ys, 3, 1, &view, &g) == int(TMDQ_ERR_BADARG));
     CHECK(tmdq_chart_geometry(xs, nullptr, 3, 1, &view, &g) == int(TMDQ_ERR_BADARG));
     REQUIRE(tmdq_chart_geometry(nullptr, nullptr, 0, 1, &view, &g) == int(TMDQ_OK));   // no samples is no line
-    tmdq_geometry_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_geometry_info>();
     REQUIRE(tmdq_geometry_info_get(g, &info) == int(TMDQ_OK));
     CHECK(info.segment_count == 0);
     CHECK(info.segments == nullptr);
@@ -292,8 +289,7 @@ TEST_CASE("Abi: a series index gives the core's indexed geometry")
         const tmdq_chart_view view = abiView(v);
         tmdq_geometry* g = nullptr;
         REQUIRE(tmdq_chart_geometry_indexed(xs.data(), ys.data(), n, 1, index, &view, &g) == int(TMDQ_OK));
-        tmdq_geometry_info info{};
-        info.struct_size = sizeof(info);
+        auto info = sized<tmdq_geometry_info>();
         REQUIRE(tmdq_geometry_info_get(g, &info) == int(TMDQ_OK));
         CHECK(info.decimated == (expected.decimated ? 1 : 0));
         REQUIRE(info.segment_count == int(expected.segments.size()));

@@ -40,8 +40,7 @@ TEST_CASE("Abi: a run of several streams matches what the core makes")
         REQUIRE_MESSAGE(diff.empty(), ("job " + std::to_string(job) + " differs in: " + diff));
     }
     // The source id and the labels came through the request.
-    tmdq_stream_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_stream_info>();
     REQUIRE(tmdq_stream_result_info(got.at(0), &info) == int(TMDQ_OK));
     CHECK(info.source_id == 7);
     CHECK(std::string(info.label_utf8) == std::string("lock stream"));
@@ -370,11 +369,9 @@ TEST_CASE("Abi: bad arguments to the run functions are refused")
     tmdq_run_wait(nullptr);
     tmdq_run_free(nullptr);
     tmdq_stream_result_free(nullptr);
-    tmdq_stream_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_stream_info>();
     CHECK(tmdq_stream_result_info(nullptr, &info) == int(TMDQ_ERR_BADARG));
-    tmdq_channel_series series{};
-    series.struct_size = sizeof(series);
+    auto series = sized<tmdq_channel_series>();
     CHECK(tmdq_stream_result_channel(nullptr, 0, &series) == int(TMDQ_ERR_BADARG));
 
     // A run with no callbacks at all is allowed: it just runs.
@@ -451,8 +448,7 @@ TEST_CASE("Abi: a result outlives its run and is freed from any thread")
 
     REQUIRE(seen.results.size() == std::size_t{1});
     tmdq_stream_result* result = seen.results[0];
-    tmdq_stream_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_stream_info>();
     REQUIRE(tmdq_stream_result_info(result, &info) == int(TMDQ_OK));
     REQUIRE(info.sample_count > 0);
     REQUIRE(info.channel_count > 0);
@@ -460,8 +456,7 @@ TEST_CASE("Abi: a result outlives its run and is freed from any thread")
     double sum = 0.0;
     for (int i = 0; i < info.sample_count; ++i)
         sum += info.times_sec[i];
-    tmdq_channel_series series{};
-    series.struct_size = sizeof(series);
+    auto series = sized<tmdq_channel_series>();
     REQUIRE(tmdq_stream_result_channel(result, info.channel_count - 1, &series) == int(TMDQ_OK));
     for (int i = 0; i < info.sample_count; ++i)
         sum += series.values[i];
@@ -543,8 +538,7 @@ TEST_CASE("Abi: a successful call clears the last error")
     REQUIRE(tmdq_file_open(f.path.c_str(), &file) == int(TMDQ_OK));
     CHECK(std::string(tmdq_last_error()) == std::string());   // the success left no stale message behind
 
-    tmdq_channel_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_channel_info>();
     CHECK(tmdq_file_pcm_channel(file, 99, &info) == int(TMDQ_ERR_BADARG));
     REQUIRE(!std::string(tmdq_last_error()).empty());
     REQUIRE(tmdq_file_pcm_channel(file, 0, &info) == int(TMDQ_OK));
@@ -565,14 +559,12 @@ TEST_CASE("Abi: a successful call clears the last error")
     REQUIRE(runToTheEnd(request, seen));
     CHECK(std::string(tmdq_last_error()) == std::string());
 
-    tmdq_stream_info info2{};
-    info2.struct_size = sizeof(info2);
+    auto info2 = sized<tmdq_stream_info>();
     CHECK(tmdq_stream_result_info(nullptr, &info2) == int(TMDQ_ERR_BADARG));
     REQUIRE(!std::string(tmdq_last_error()).empty());
     REQUIRE(tmdq_stream_result_info(seen.results.at(0), &info2) == int(TMDQ_OK));
     CHECK(std::string(tmdq_last_error()) == std::string());
-    tmdq_channel_series series{};
-    series.struct_size = sizeof(series);
+    auto series = sized<tmdq_channel_series>();
     // a lock stream has none
     CHECK(tmdq_stream_result_channel(seen.results.at(0), 0, &series) == int(TMDQ_ERR_BADARG));
     REQUIRE(!std::string(tmdq_last_error()).empty());

@@ -115,8 +115,7 @@ TEST_CASE("Abi: a calibration matches what the extractor makes")
     Case calibrated_case = receiverCase(f);
     for (int32_t i = 0; i < int(want.results.size()); ++i)
     {
-        tmdq_calibration_channel ch{};
-        ch.struct_size = sizeof(ch);
+        auto ch = sized<tmdq_calibration_channel>();
         REQUIRE(tmdq_calibration_channel_result(guard.handle, i, &ch) == int(TMDQ_OK));
         if (ch.valid)
             calibrated_case.calibration[ch.word_index] =
@@ -269,11 +268,9 @@ TEST_CASE("Abi: bad arguments to the calibration functions are refused")
     CHECK(tmdq_calibration_running(nullptr) == 0);
     tmdq_calibration_wait(nullptr);
     tmdq_calibration_free(nullptr);
-    tmdq_calibration_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_calibration_info>();
     CHECK(tmdq_calibration_result(nullptr, &info) == int(TMDQ_ERR_BADARG));
-    tmdq_calibration_channel ch{};
-    ch.struct_size = sizeof(ch);
+    auto ch = sized<tmdq_calibration_channel>();
     CHECK(tmdq_calibration_channel_result(nullptr, 0, &ch) == int(TMDQ_ERR_BADARG));
 
     // A run with no callbacks at all just runs; and a finished one refuses a bad index, a short struct, no output.
@@ -345,12 +342,10 @@ TEST_CASE("Abi: results are refused while a calibration runs and cancel ends it"
     REQUIRE(tmdq_calibration_start(&request.req, &callbacks, &guard.handle) == int(TMDQ_OK));
     CHECK(tmdq_calibration_running(guard.handle) == 1);
 
-    tmdq_calibration_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_calibration_info>();
     CHECK(tmdq_calibration_result(guard.handle, &info) == int(TMDQ_ERR_STATE));
     REQUIRE(!std::string(tmdq_last_error()).empty());
-    tmdq_calibration_channel ch{};
-    ch.struct_size = sizeof(ch);
+    auto ch = sized<tmdq_calibration_channel>();
     CHECK(tmdq_calibration_channel_result(guard.handle, 0, &ch) == int(TMDQ_ERR_STATE));
 
     tmdq_calibration_cancel(guard.handle);
@@ -395,8 +390,7 @@ TEST_CASE("Abi: wait alone is enough to see a calibration end")
     CHECK(tmdq_calibration_running(guard.handle) == 0);
     REQUIRE(seen.finishedCount == 1);
     CHECK(seen.finishedSuccess == 1);
-    tmdq_calibration_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_calibration_info>();
     REQUIRE(tmdq_calibration_result(guard.handle, &info) == int(TMDQ_OK));
     REQUIRE(info.channel_count == 48);
     tmdq_calibration_wait(guard.handle);   // and again is harmless
@@ -447,8 +441,7 @@ TEST_CASE("Abi: freeing a calibration from its own finished callback is refused 
                          "was not released",
                   seen.waitError);
     CHECK(seen.finishedSuccess == 1);
-    tmdq_calibration_info info{};
-    info.struct_size = sizeof(info);
+    auto info = sized<tmdq_calibration_info>();
     REQUIRE(tmdq_calibration_result(guard.handle, &info) == int(TMDQ_OK));
     CHECK(info.channel_count == 48);
 }
@@ -477,8 +470,7 @@ TEST_CASE("Abi: a threshold that had to be relaxed is reported")
     int reported = 0;
     for (int32_t i = 0; i < int(want.results.size()); ++i)
     {
-        tmdq_calibration_channel ch{};
-        ch.struct_size = sizeof(ch);
+        auto ch = sized<tmdq_calibration_channel>();
         REQUIRE(tmdq_calibration_channel_result(guard.handle, i, &ch) == int(TMDQ_OK));
         reported += ch.threshold_relaxed;
     }

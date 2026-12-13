@@ -31,9 +31,11 @@ each suite has its house style and helpers. Build and run with the **build-and-t
   Include="test_<name>.cpp" />`). MSBuild compiles only what the project lists, so a file left out is
   a suite that silently never runs. `NativeProjectTests` (the managed suite) fails until it is listed.
 - **Files the tests read:** `recordingFile("<recording>")`, `repoFile("settings/...")`,
-  `repoFile("tests/fixtures/...")` (`test_support.h`, which also holds `asciiOnly`, `utf16le`, the generated tests' `Rng` and the `step_cal` fixture,
-  `loadStepCalFixture()`: add a helper there when a second test file needs it, never a second copy). A missing committed file is a failure, never a
-  skip: the recordings are in the repository.
+  `repoFile("tests/fixtures/...")` (`test_support.h`, which also holds `asciiOnly`, `utf16le`, the generated tests'
+  `Rng`, the `step_cal` fixture `loadStepCalFixture()`, `formatG`, the `Fnv` hash, `LogGate` (park or fail the thread
+  that logs a chosen line) with its `ReleaseOnExit`, and the receiver-params helpers; `test_abi_support.h` adds
+  `sized<T>()` for a struct the host fills in): add a helper there when a second test file needs it, never a second
+  copy. A missing committed file is a failure, never a skip: the recordings are in the repository.
 - **The ABI** is compiled into the test executable (the `test_abi_*.cpp` files call `tmdq_*` as a host would),
   so a new ABI function gets its native case there, and its struct layout a pin.
 - **A seeded generator is drawn from one statement at a time.** C++ does not say which operand of `a() * x + b()` or
