@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using TmDq.App.ViewModels;
 using Xunit;
@@ -52,19 +51,12 @@ public sealed class NoSpinnersTests
         foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
         {
             windows++;
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
-            try
-            {
-                string[] spinners = window.GetVisualDescendants()
-                    .Where(v => v is NumericUpDown or ButtonSpinner)
-                    .Select(v => v.GetType().Name).ToArray();
-                Assert.True(spinners.Length == 0, kind.Name + " holds " + string.Join(", ", spinners));
-            }
-            finally
-            {
-                window.Close();
-            }
+            Frames.Shown(window);
+            using var closing = new Closing(window);
+            string[] spinners = window.GetVisualDescendants()
+                .Where(v => v is NumericUpDown or ButtonSpinner)
+                .Select(v => v.GetType().Name).ToArray();
+            Assert.True(spinners.Length == 0, kind.Name + " holds " + string.Join(", ", spinners));
         }
         Assert.True(windows >= 10, "only " + windows + " window kinds were checked");
     }

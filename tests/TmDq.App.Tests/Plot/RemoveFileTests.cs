@@ -361,31 +361,24 @@ public sealed class RemoveFileTests : IDisposable
             "001:10:00:05.000,80.000000,\r\n" +
             "001:10:00:nan,81.000000,70.000000\r\n" +
             "001:10:00:07.000,82.000000,71.000000\r\n");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(early);
-            await vm.ImportCsvAsync(late);
-            PlotSeries b = vm.Plot.Series.Single(s => s.Name == "B");
-            PlotSeries c = vm.Plot.Series.Single(s => s.Name == "C");
-            Assert.Equal(5.0, b.X[0], 6);
-            Assert.True(double.IsNaN(b.X[1]));   // the row is kept, with a time that is not a number
-            Assert.False(b.SortedX);
-            Assert.True(double.IsNaN(c.X[0]));
-            Assert.True(c.SortedX);
+        using var temp = new TempScope(early, late);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(early);
+        await vm.ImportCsvAsync(late);
+        PlotSeries b = vm.Plot.Series.Single(s => s.Name == "B");
+        PlotSeries c = vm.Plot.Series.Single(s => s.Name == "C");
+        Assert.Equal(5.0, b.X[0], 6);
+        Assert.True(double.IsNaN(b.X[1]));   // the row is kept, with a time that is not a number
+        Assert.False(b.SortedX);
+        Assert.True(double.IsNaN(c.X[0]));
+        Assert.True(c.SortedX);
 
-            Assert.True(vm.Plot.RemoveSource(vm.Plot.Series.Single(s => s.Name == "A").SourceId));
+        Assert.True(vm.Plot.RemoveSource(vm.Plot.Series.Single(s => s.Name == "A").SourceId));
 
-            Assert.Equal(0.0, b.X[0], 9);
-            Assert.Equal(2.0, b.X[^1], 9);
-            Assert.Equal(2.0, c.X[^1], 9);
-            Assert.Equal("001:10:00:05", vm.Plot.FormatTime(0.0));
-        }
-        finally
-        {
-            TempFiles.Delete(early);
-            TempFiles.Delete(late);
-        }
+        Assert.Equal(0.0, b.X[0], 9);
+        Assert.Equal(2.0, b.X[^1], 9);
+        Assert.Equal(2.0, c.X[^1], 9);
+        Assert.Equal("001:10:00:05", vm.Plot.FormatTime(0.0));
     }
 
     [Fact]
@@ -401,23 +394,16 @@ public sealed class RemoveFileTests : IDisposable
             "Time (DOY:HH:MM:SS.mmm),D Lock (%)\r\n" +
             "001:10:00:05.000,\r\n" +
             "001:10:00:nan,50.000000\r\n");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(early);
-            await vm.ImportCsvAsync(late);
-            PlotSeries d = vm.Plot.Series.Single(s => s.Name == "D");
-            Assert.True(double.IsNaN(Assert.Single(d.X)));
+        using var temp = new TempScope(early, late);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(early);
+        await vm.ImportCsvAsync(late);
+        PlotSeries d = vm.Plot.Series.Single(s => s.Name == "D");
+        Assert.True(double.IsNaN(Assert.Single(d.X)));
 
-            Assert.True(vm.Plot.RemoveSource(vm.Plot.Series.Single(s => s.Name == "A").SourceId));
+        Assert.True(vm.Plot.RemoveSource(vm.Plot.Series.Single(s => s.Name == "A").SourceId));
 
-            Assert.Equal("001:10:00:00", vm.Plot.FormatTime(0.0));
-        }
-        finally
-        {
-            TempFiles.Delete(early);
-            TempFiles.Delete(late);
-        }
+        Assert.Equal("001:10:00:00", vm.Plot.FormatTime(0.0));
     }
 
     [Fact]

@@ -194,22 +194,15 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         string a = TempFiles.NewPath("case-a"), b = TempFiles.NewPath("case-b");
         Directory.CreateDirectory(a);
         Directory.CreateDirectory(b);
-        try
-        {
-            string first = Path.Combine(a, "Flight.ch10"), second = Path.Combine(b, "flight.ch10");
-            File.Copy(Prn, first);
-            File.Copy(Prn, second);
-            var vm = new MainWindowViewModel();
-            await vm.LoadAsync(first);
-            await vm.LoadAsync(second);
+        using var temp = new TempScope(a, b);
+        string first = Path.Combine(a, "Flight.ch10"), second = Path.Combine(b, "flight.ch10");
+        File.Copy(Prn, first);
+        File.Copy(Prn, second);
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(first);
+        await vm.LoadAsync(second);
 
-            Assert.Equal(new[] { "Flight", "flight (2)" }, vm.Plot.SourceList().Select(x => x.Label));
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(a, recursive: true);
-            TempFiles.DeleteDirectory(b, recursive: true);
-        }
+        Assert.Equal(new[] { "Flight", "flight (2)" }, vm.Plot.SourceList().Select(x => x.Label));
     }
 
     [AvaloniaFact]
@@ -226,6 +219,21 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     }
 
     /// <summary>The first sample of each source on the plot, in the order the sources were added.</summary>
+    /// <summary>The first recording processed and exported to <paramref name="csv"/>, its days of the year moved by
+    /// <paramref name="dayShift"/>: a CSV to import that starts before, with or after the recordings.</summary>
+    private async Task ExportPrnAsync(string csv, int dayShift = 0)
+    {
+        var maker = new MainWindowViewModel();
+        await maker.LoadAsync(Prn);
+        Assert.True(maker.Plot.ExportCsv(csv));
+        if (dayShift == 0) return;
+        File.WriteAllText(csv, System.Text.RegularExpressions.Regex.Replace(
+            File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
+            m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                    + dayShift:D3}:{m.Groups[2].Value}",
+            System.Text.RegularExpressions.RegexOptions.Multiline));
+    }
+
     private static double[] StartsBySource(MainWindowViewModel vm) =>
         vm.Plot.Series.GroupBy(s => s.SourceId).OrderBy(g => g.Key).Select(g => g.Min(s => s.X[0])).ToArray();
 
@@ -257,27 +265,19 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // A run keeps its streams in job order by sorting every series on its job sequence, and an imported series has
         // none (0): given another, a recording processed after the import would be sorted in front of it.
         string csv = TempFiles.NewPath("import-first", ".csv");
-        try
-        {
-            var maker = new MainWindowViewModel();
-            await maker.LoadAsync(Prn);
-            Assert.True(maker.Plot.ExportCsv(csv));
+        using var temp = new TempScope(csv);
+        await ExportPrnAsync(csv);
 
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(csv);
-            int imported = vm.Plot.Series.Count;
-            int importedSource = vm.Plot.Series[0].SourceId;
-            await vm.LoadAsync(Second);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(csv);
+        int imported = vm.Plot.Series.Count;
+        int importedSource = vm.Plot.Series[0].SourceId;
+        await vm.LoadAsync(Second);
 
-            Assert.True(vm.Plot.Series.Count > imported);
-            // the import first, as it was shown
-            Assert.All(vm.Plot.Series.Take(imported), s => Assert.Equal(importedSource, s.SourceId));
-            Assert.All(vm.Plot.Series.Skip(imported), s => Assert.NotEqual(importedSource, s.SourceId));
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        Assert.True(vm.Plot.Series.Count > imported);
+        // the import first, as it was shown
+        Assert.All(vm.Plot.Series.Take(imported), s => Assert.Equal(importedSource, s.SourceId));
+        Assert.All(vm.Plot.Series.Skip(imported), s => Assert.NotEqual(importedSource, s.SourceId));
     }
 
     [AvaloniaFact]
@@ -286,34 +286,20 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // Importing a file that starts before everything shown moves the clock earlier; the base must move with it, or
         // the next recording is placed by the old one.
         string csv = TempFiles.NewPath("earlier-export", ".csv");
-        try
-        {
-            var maker = new MainWindowViewModel();
-            await maker.LoadAsync(Prn);
-            Assert.True(maker.Plot.ExportCsv(csv));
-            string text = File.ReadAllText(csv);
-            string earlier = System.Text.RegularExpressions.Regex.Replace(text, @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                        - 1:D3}:{m.Groups[2].Value}",
-                System.Text.RegularExpressions.RegexOptions.Multiline);
-            File.WriteAllText(csv, earlier);
+        using var temp = new TempScope(csv);
+        await ExportPrnAsync(csv, dayShift: -1);
 
-            var vm = new MainWindowViewModel();
-            await vm.LoadAsync(Prn);
-            await vm.ImportCsvAsync(csv);
-            await vm.LoadAsync(Second);
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(Prn);
+        await vm.ImportCsvAsync(csv);
+        await vm.LoadAsync(Second);
 
-            double[] starts = StartsBySource(vm);       // the first recording, the import, the second recording
-            Assert.Equal(3, starts.Length);
-            // a day after the file (the export snaps to its sample grid: within a second)
-            Assert.Equal(86400.0, starts[0], 0);
-            Assert.Equal(0.0, starts[1], 1);
-            Assert.Equal(starts[0], starts[2], 1);      // the same recording again, at the same clock time
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        double[] starts = StartsBySource(vm);       // the first recording, the import, the second recording
+        Assert.Equal(3, starts.Length);
+        // a day after the file (the export snaps to its sample grid: within a second)
+        Assert.Equal(86400.0, starts[0], 0);
+        Assert.Equal(0.0, starts[1], 1);
+        Assert.Equal(starts[0], starts[2], 1);      // the same recording again, at the same clock time
     }
 
     [AvaloniaFact]
@@ -323,32 +309,18 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // seconds early and Zoom Back would land there. An export a day later than the recording stands for the
         // earlier-starting one.
         string csv = TempFiles.NewPath("later-export", ".csv");
-        try
-        {
-            var maker = new MainWindowViewModel();
-            await maker.LoadAsync(Prn);
-            Assert.True(maker.Plot.ExportCsv(csv));
-            string later = System.Text.RegularExpressions.Regex.Replace(
-                File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                        + 1:D3}:{m.Groups[2].Value}",
-                System.Text.RegularExpressions.RegexOptions.Multiline);
-            File.WriteAllText(csv, later);
+        using var temp = new TempScope(csv);
+        await ExportPrnAsync(csv, dayShift: +1);
 
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(csv);
-            vm.Plot.ZoomWindow(2.0);
-            Assert.True(vm.Plot.CanZoomBack);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(csv);
+        vm.Plot.ZoomWindow(2.0);
+        Assert.True(vm.Plot.CanZoomBack);
 
-            await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Prn);
 
-            Assert.False(vm.Plot.CanZoomBack);
-            Assert.Equal(0.0, vm.Plot.XViewMin);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        Assert.False(vm.Plot.CanZoomBack);
+        Assert.Equal(0.0, vm.Plot.XViewMin);
     }
 
     [AvaloniaFact]
@@ -378,36 +350,22 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         // the user moves with them, so it still shows the same clock times. An export a day later stands for the later
         // data, as above.
         string csv = TempFiles.NewPath("later-export-kept", ".csv");
-        try
-        {
-            var maker = new MainWindowViewModel();
-            await maker.LoadAsync(Prn);
-            Assert.True(maker.Plot.ExportCsv(csv));
-            string later = System.Text.RegularExpressions.Regex.Replace(
-                File.ReadAllText(csv), @"^(\d{3}):(\d\d:\d\d:\d\d\.\d{3})",
-                m => $"{int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                        + 1:D3}:{m.Groups[2].Value}",
-                System.Text.RegularExpressions.RegexOptions.Multiline);
-            File.WriteAllText(csv, later);
+        using var temp = new TempScope(csv);
+        await ExportPrnAsync(csv, dayShift: +1);
 
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(csv);
-            double span = vm.Plot.XViewMax;
-            vm.Plot.SetXViewByUser(span * 0.25, span * 0.5);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(csv);
+        double span = vm.Plot.XViewMax;
+        vm.Plot.SetXViewByUser(span * 0.25, span * 0.5);
 
-            await vm.LoadAsync(Prn);
+        await vm.LoadAsync(Prn);
 
-            double moved = vm.Plot.XViewMin - span * 0.25;
-            // a day later, the export snapped to its grid
-            Assert.Equal(86400.0, moved, 0);
-            // the same width
-            Assert.Equal(span * 0.25, vm.Plot.XViewMax - vm.Plot.XViewMin, 6);
-            Assert.True(vm.Plot.IsZoomed);
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        double moved = vm.Plot.XViewMin - span * 0.25;
+        // a day later, the export snapped to its grid
+        Assert.Equal(86400.0, moved, 0);
+        // the same width
+        Assert.Equal(span * 0.25, vm.Plot.XViewMax - vm.Plot.XViewMin, 6);
+        Assert.True(vm.Plot.IsZoomed);
     }
 
     [AvaloniaFact]
@@ -438,27 +396,21 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
     {
         string junk = TempFiles.NewPath("add-junk", ".ch10");
         File.WriteAllText(junk, "not a recording");
-        try
-        {
-            bool cancel = false;
-            var configurator = FakeConfigurator.From((path, file) =>
-                cancel ? Task.FromResult<StreamsChoice?>(null) : new FirstChannelRun().ConfigureAsync(path, file));
-            var vm = new MainWindowViewModel(new MainWindowServices { Configurator = configurator });
-            await vm.LoadAsync(Prn);
-            int series = vm.Plot.Series.Count;
+        using var temp = new TempScope(junk);
+        bool cancel = false;
+        var configurator = FakeConfigurator.From((path, file) =>
+            cancel ? Task.FromResult<StreamsChoice?>(null) : new FirstChannelRun().ConfigureAsync(path, file));
+        var vm = new MainWindowViewModel(new MainWindowServices { Configurator = configurator });
+        await vm.LoadAsync(Prn);
+        int series = vm.Plot.Series.Count;
 
-            await vm.LoadAsync(junk);                        // not a recording
-            Assert.Equal((series, 1), (vm.Plot.Series.Count, vm.Sources.Count));
+        await vm.LoadAsync(junk);                        // not a recording
+        Assert.Equal((series, 1), (vm.Plot.Series.Count, vm.Sources.Count));
 
-            cancel = true;
-            await vm.LoadAsync(Second);                     // Configure Streams canceled
-            Assert.Equal((series, 1), (vm.Plot.Series.Count, vm.Sources.Count));
-            Assert.Equal(NameOf(Prn), vm.Plot.Title);
-        }
-        finally
-        {
-            TempFiles.Delete(junk);
-        }
+        cancel = true;
+        await vm.LoadAsync(Second);                     // Configure Streams canceled
+        Assert.Equal((series, 1), (vm.Plot.Series.Count, vm.Sources.Count));
+        Assert.Equal(NameOf(Prn), vm.Plot.Title);
     }
 
     [AvaloniaFact]

@@ -63,15 +63,9 @@ public class FileTests
     {
         string junk = TempFiles.NewPath("junk", ".ch10");
         File.WriteAllBytes(junk, new byte[4096]);
-        try
-        {
-            TmdqException e = Assert.Throws<TmdqException>(() => Ch10File.Open(junk));
-            Assert.Equal(Status.Prepare, e.Status);
-        }
-        finally
-        {
-            TempFiles.Delete(junk);
-        }
+        using var temp = new TempScope(junk);
+        TmdqException e = Assert.Throws<TmdqException>(() => Ch10File.Open(junk));
+        Assert.Equal(Status.Prepare, e.Status);
     }
 
     [Fact]
@@ -84,16 +78,10 @@ public class FileTests
         Directory.CreateDirectory(dir);
         string copy = Path.Combine(dir, "recording.ch10");
         File.Copy(Env.StepCal, copy);
-        try
-        {
-            Ch10File.Open(copy);
-            TempFiles.Delete(copy);
-            Assert.False(File.Exists(copy));
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(dir, recursive: true);
-        }
+        using var temp = new TempScope(dir);
+        Ch10File.Open(copy);
+        TempFiles.Delete(copy);
+        Assert.False(File.Exists(copy));
     }
 
     [Fact]
@@ -109,15 +97,9 @@ public class FileTests
         Directory.CreateDirectory(dir);
         string copy = Path.Combine(dir, "recording.ch10");
         File.Copy(Env.StepCal, copy);
-        try
-        {
-            Ch10File opened = Ch10File.Open(copy);
-            Assert.Equal(26, Assert.Single(opened.PcmChannels).Id);
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(dir, recursive: true);
-        }
+        using var temp = new TempScope(dir);
+        Ch10File opened = Ch10File.Open(copy);
+        Assert.Equal(26, Assert.Single(opened.PcmChannels).Id);
     }
 
     [Fact]

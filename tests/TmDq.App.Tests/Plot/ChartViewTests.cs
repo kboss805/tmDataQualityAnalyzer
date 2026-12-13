@@ -38,7 +38,7 @@ public sealed class ChartViewTests
     public void TheChipBarIsOverTheChartAtTheTopLeftAndOnlyWithData()
     {
         var plot = new PlotViewModel();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Assert.False(s.View.ChipBar.IsVisible);
         Assert.Same(s.View.Overlay, s.View.ChipBar.Parent);
         Assert.Same(s.View.ChipBar, s.View.ViewModeChip.Parent);
@@ -61,7 +61,6 @@ public sealed class ChartViewTests
         Assert.False(s.View.ViewModeChip.IsVisible);
         Assert.False(s.View.ResetChip.IsVisible);
         Assert.Equal(new Size(0, 0), s.View.ChipBar.Bounds.Size);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -70,7 +69,7 @@ public sealed class ChartViewTests
         // No control row around the chart (US4.0, US4.1). The chart
         // fills the view, and every control the view holds is in the overlay over it.
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Grid root = Assert.IsType<Grid>(s.View.Content);
         Assert.Equal(new Control[] { s.View.Chart, s.View.Overlay, s.View.LoadingLabel }, root.Children);
         Assert.Equal(s.View.Bounds.Size, s.View.Chart.Bounds.Size);
@@ -81,14 +80,13 @@ public sealed class ChartViewTests
         Assert.All(controls, c => Assert.True(c.GetLogicalAncestors().Contains(s.View.Overlay),
                                               c.GetType().Name + " is outside the overlay"));
         Assert.False(s.View.LoadingLabel.IsHitTestVisible);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheViewModeChipSwitchesTheLeftAxisAndIsNamedForWhereItGoes()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Button chip = s.View.ViewModeChip;
         Assert.True(chip.IsVisible);
         Assert.Equal("Show Missed Frames", chip.Content);
@@ -102,14 +100,13 @@ public sealed class ChartViewTests
         Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
         s.Click(chip);
         Assert.Equal(LockAxisView.LockPercent, plot.LockAxisView);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheResetChipAppearsOnlyOnceTheViewHasChanged()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Button chip = s.View.ResetChip;
         Assert.False(chip.IsVisible);
         Assert.Equal("Reset view", chip.Content);
@@ -129,14 +126,13 @@ public sealed class ChartViewTests
         s.Click(chip);
         Assert.False(plot.HasRangeOverride);
         Assert.False(chip.IsVisible);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheFramesyncLegendFloatsAtTheTopLeftOfThePlotAreaUnderItsTitleWithARowPerSeriesShown()
     {
         var plot = new PlotViewModel();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend legend = s.View.FrameSyncLegend;
         Assert.False(legend.IsVisible);
         Assert.Equal("Framesync Series", legend.Title);
@@ -179,14 +175,13 @@ public sealed class ChartViewTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(legend.IsVisible);
         Assert.Equal(0, legend.RowCount);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheSnrLegendFloatsAtTheTopRightOfThePlotAreaWithAShortRowPerSeriesAndTheFullNameAHoverAway()
     {
         var plot = new PlotViewModel();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend legend = s.View.SnrLegend;
         Assert.False(legend.IsVisible);
         Assert.Equal("SNR Series", legend.Title);
@@ -210,14 +205,13 @@ public sealed class ChartViewTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(legend.IsVisible);
         Assert.Equal(0, legend.RowCount);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheTwoLegendsListEachOnesOwnMetricAndALegendWithNothingToListIsNotDrawn()
     {
         var plot = new PlotViewModel();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend frameSync = s.View.FrameSyncLegend, snr = s.View.SnrLegend;
 
         plot.SetSeries(LockStream(0, "Ch 5", 5, 0).Concat(new[] { Snr(10, 40, 0, 1, 0), Snr(11, 40, 0, 1, 2) }));
@@ -248,14 +242,13 @@ public sealed class ChartViewTests
         plot.LegendVisible = true;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((true, true), (frameSync.IsVisible, snr.IsVisible));
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void AFramesyncLegendDraggedOffTheChartStopsAMarginInsideItsCorner()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend legend = s.View.FrameSyncLegend;
         Point grab = s.At(legend);
         s.Window.MouseDown(grab, MouseButton.Left, RawInputModifiers.None);
@@ -268,14 +261,13 @@ public sealed class ChartViewTests
         s.View.Width = 800;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new Point(PlotLegend.EdgeMargin, PlotLegend.EdgeMargin), legend.Position);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheYAxesAreTickedAtRoundValuesWhateverTheirRange()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Assert.Equal(new[] { 0.0, 20, 40, 60, 80, 100 }, s.View.Chart.LeftTicks);
         Assert.Empty(s.View.Chart.RightTicks);   // no Receiver SNR, no right axis
 
@@ -290,14 +282,13 @@ public sealed class ChartViewTests
         plot.SetRightMaxOverride(42);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { 0.0, 10, 20, 30, 40 }, s.View.Chart.RightTicks);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheSnrLegendSitsLeftOfTheRightAxisLabelsAndTheFramesyncOneRightOfTheLeftAxisLabels()
     {
         var plot = new PlotViewModel();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend right = s.View.SnrLegend, left = s.View.FrameSyncLegend;
 
         // Receiver SNR is on the right axis, whose labels and title are in the gutter beyond the plot area: the legend
@@ -321,14 +312,13 @@ public sealed class ChartViewTests
         Assert.True(plot.LeftAxisVisible);
         Assert.True(s.View.Chart.PlotArea.Left > 40, $"the left gutter is {s.View.Chart.PlotArea.Left} wide");
         Assert.Equal(s.View.Chart.PlotArea.Left + PlotLegend.EdgeMargin, left.Position.X, 6);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheLegendIsBuiltAgainForWhatItListsAndNotWhenTheWindowOrAnAxisMoves()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend legend = s.View.FrameSyncLegend;
         Control row = legend.Rows[0];
         string Label() => ((Panel)legend.Rows[0]).Children.OfType<TextBlock>().Single().Text!;
@@ -373,14 +363,13 @@ public sealed class ChartViewTests
         plot.LegendVisible = true;
         Dispatcher.UIThread.RunJobs();
         Assert.True(legend.IsVisible);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheDataLayerIsPaintedAgainForAWindowOrATitleAndNotForAPropertyItDoesNotDraw()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotChart chart = s.View.Chart;
         Frames.Capture(s.Window);
         int renders = chart.DataLayerRenders;
@@ -401,14 +390,13 @@ public sealed class ChartViewTests
         plot.Title = "A different title";
         Frames.Capture(s.Window);
         Assert.Equal(renders + 2, chart.DataLayerRenders);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheDataLayersBitmapIsPaintedAgainAtTheSameSizeAndMadeAgainOnlyForANewSize()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotChart chart = s.View.Chart;
         Frames.Capture(s.Window);
         int made = chart.BackingBitmapsMade, renders = chart.DataLayerRenders;
@@ -447,7 +435,6 @@ public sealed class ChartViewTests
         s.View.Width = 700;
         Frames.Capture(s.Window);
         Assert.Equal(made + 1, chart.BackingBitmapsMade);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -486,7 +473,7 @@ public sealed class ChartViewTests
     public void ADenseLegendIsCappedAndScrollsWithoutCoveringALabel()
     {
         PlotViewModel plot = SnrOnly(48);
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend legend = s.View.SnrLegend;
         Assert.Equal(48, legend.RowCount);
         Assert.Equal(240, legend.Bounds.Height, 6);   // 60 % of the chart's 400
@@ -519,14 +506,13 @@ public sealed class ChartViewTests
         plot.SetSeries(new[] { PlotFixtures.Lock(0, new string('W', 300), 1, 0, X3, X3) });
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(270, s.View.FrameSyncLegend.Bounds.Width, 6);   // 45 % of the chart's 600
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheLegendIsDraggedAnywhereInsideTheChartAndKeptThere()
     {
         PlotViewModel plot = SnrOnly();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend legend = s.View.SnrLegend;
         Point start = legend.Position;
         Assert.False(legend.UserMoved);
@@ -565,7 +551,6 @@ public sealed class ChartViewTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new Point(600 - legend.Bounds.Width - PlotLegend.EdgeMargin, PlotLegend.EdgeMargin),
                      legend.Position);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -573,7 +558,7 @@ public sealed class ChartViewTests
     {
         var plot = new PlotViewModel();
         plot.SetSeries(LockStream(0, "Ch 5", 5, 0).Concat(new[] { Snr(10, 40, 0, 1, 0) }));
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         s.View.Width = 800;
         Dispatcher.UIThread.RunJobs();
         PlotLegend left = s.View.FrameSyncLegend, right = s.View.SnrLegend;
@@ -582,7 +567,6 @@ public sealed class ChartViewTests
         Assert.Equal(area.Right - right.Bounds.Width - PlotLegend.EdgeMargin, right.Position.X, 6);
         Assert.Equal(area.Top + PlotLegend.EdgeMargin, left.Position.Y, 6);
         Assert.Equal(left.Position.Y, right.Position.Y, 6);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -593,7 +577,7 @@ public sealed class ChartViewTests
         var plot = new PlotViewModel();
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "yellow", 1, 0, new[] { 0.0, 2.0 }, new[] { 50.0, 50.0 }) });
         plot.RecolorSeries(0, yellow);
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Color Swatch() =>
             ((ImmutableSolidColorBrush)((Border)((Panel)s.View.FrameSyncLegend.Rows[0]).Children[0]).Background!).Color;
         Assert.Equal(ChartPalette.Light.SeriesColor(yellow), Swatch());
@@ -615,7 +599,6 @@ public sealed class ChartViewTests
         s.Window.RequestedThemeVariant = ThemeVariant.Light;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(ChartPalette.Light.SeriesColor(yellow), Swatch());
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -664,7 +647,7 @@ public sealed class ChartViewTests
         plot.RecolorSeries(0, Color.FromRgb(204, 0, 0));
         plot.SetRightMinOverride(0);
         plot.SetRightMaxOverride(100);
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotLegend legend = s.View.SnrLegend;
         Assert.Equal(ChartPalette.Light.LegendBackground, ((ImmutableSolidColorBrush)legend.Background!).Color);
         Assert.Equal(185, ChartPalette.Light.LegendBackground.A);
@@ -689,14 +672,13 @@ public sealed class ChartViewTests
                 if (r > g + 40 && r > b + 40) reddish++;
             }
         Assert.True(reddish > 10, $"only {reddish} pixels of the line show through the legend");
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void AHiddenLegendStaysHiddenUntilShownAgain()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Assert.True(s.View.FrameSyncLegend.IsVisible);
         plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
@@ -712,7 +694,6 @@ public sealed class ChartViewTests
         plot.LegendVisible = true;
         Dispatcher.UIThread.RunJobs();
         Assert.True(s.View.FrameSyncLegend.IsVisible);
-        s.Window.Close();
     }
 
     private static MenuItem Item(ItemsControl menu, string header) => Menus.Item(menu, header);
@@ -776,7 +757,7 @@ public sealed class ChartViewTests
     [AvaloniaFact]
     public void TheMenuAdvertisesEveryKeyOfThePlot()
     {
-        Shown s = Show(LockPlot(), prompts: new FakePrompts());
+        using Shown s = Show(LockPlot(), prompts: new FakePrompts());
         ContextMenu menu = Menus.Open(s.View);
         Assert.Contains("(V)", (string)Item(menu, "View Mode  (V)").Header!);
         Assert.Equal(new KeyGesture(Key.L), Item(menu, "Show Legend").InputGesture);
@@ -785,14 +766,13 @@ public sealed class ChartViewTests
         Assert.Equal(new KeyGesture(Key.Back), Item(Item(menu, "X Axis"), "Zoom Back").InputGesture);
         // Advertised only: the keys are the plot's, so a menu item's gesture must not be a hot key of its own.
         Assert.All(new[] { Item(menu, "Show Legend"), Item(menu, "Reset View") }, i => Assert.Null(i.HotKey));
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheMenusDataItemsWaitForData()
     {
         var plot = new PlotViewModel();
-        Shown s = Show(plot, prompts: new FakePrompts());
+        using Shown s = Show(plot, prompts: new FakePrompts());
         ContextMenu empty = Menus.Open(s.View);
         foreach (string h in new[]
                  {
@@ -817,14 +797,13 @@ public sealed class ChartViewTests
         // One metric only: nothing to switch to.
         plot.SetSeries(SnrOnly().Series.ToArray());
         Assert.False(Item(Menus.Open(s.View), "View Mode  (V)").IsEffectivelyEnabled);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public async Task TheMenuSetsTheViewModeAndTheLegend()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot, prompts: new FakePrompts());
+        using Shown s = Show(plot, prompts: new FakePrompts());
         ContextMenu menu = Menus.Open(s.View);
         MenuItem lockItem = Item(Item(menu, "View Mode  (V)"), "Lock Percentage");
         MenuItem accum = Item(Item(menu, "View Mode  (V)"), "Missed Frames");
@@ -846,7 +825,6 @@ public sealed class ChartViewTests
         Assert.False(Item(Menus.Open(s.View), "Show Legend").IsChecked);
         await Choose(Item(Menus.Open(s.View), "Show Legend"));
         Assert.True(s.View.FrameSyncLegend.IsVisible);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -854,7 +832,7 @@ public sealed class ChartViewTests
     {
         PlotViewModel plot = LockPlot();
         var prompts = new FakePrompts();
-        Shown s = Show(plot, prompts: prompts);
+        using Shown s = Show(plot, prompts: prompts);
 
         Assert.False(Item(Item(Menus.Open(s.View), "X Axis"), "Zoom Back").IsEffectivelyEnabled);
         plot.ApplyBandZoom(0.2, 1.8);
@@ -898,7 +876,6 @@ public sealed class ChartViewTests
             "Set Plot Title", "Set Time Window", "Set Left Y-Axis Minimum", "Set Left Y-Axis Maximum",
             "Set Right Y-Axis Minimum", "Set Right Y-Axis Maximum", "Customize",
         }, prompts.Asked);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
@@ -906,7 +883,7 @@ public sealed class ChartViewTests
     {
         var plot = new PlotViewModel();
         plot.SetSeries(LockStream(0, "Ch 5", 5, 0).Append(Snr(2, 40, 1, 1, 0)));
-        Shown s = Show(plot, prompts: new FakePrompts());
+        using Shown s = Show(plot, prompts: new FakePrompts());
         MenuItem readout = Item(Menus.Open(s.View), "Readout");
         Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5", plot.Series[2].Name }, Headers(readout));
         Assert.True(Item(readout, "Nearest series (automatic)").IsChecked);
@@ -936,14 +913,13 @@ public sealed class ChartViewTests
         Assert.Null(plot.ReadoutSeriesId);
         Assert.True(Item(readout, "Nearest series (automatic)").IsChecked);
         Assert.Equal(new[] { "Nearest series (automatic)", "-", "Ch 5" }, Headers(readout));
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void ARightClickOnTheChartOpensTheMenu()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot, prompts: new FakePrompts());
+        using Shown s = Show(plot, prompts: new FakePrompts());
         Point p = s.At(300, 200);
         s.Window.MouseDown(p, MouseButton.Right, RawInputModifiers.None);
         s.Window.MouseUp(p, MouseButton.Right, RawInputModifiers.None);
@@ -954,14 +930,13 @@ public sealed class ChartViewTests
         Assert.Equal("Set Plot Title...", ((MenuItem)menu.Items[0]!).Header);
         Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));   // no pan from the right button
         menu.Close();
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheKeysDriveTheViewWhileTheChartHasFocus()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         s.View.Chart.Focus();
         Dispatcher.UIThread.RunJobs();
         int reachedWindow = 0;
@@ -1022,14 +997,13 @@ public sealed class ChartViewTests
         Assert.Equal(0.16, plot.XViewMax - plot.XViewMin, 12);
         Assert.True(plot.LegendVisible);
         Assert.Equal(3, reachedWindow);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void ThePlotsCommandsAreItsOwnAndLetGoOfAPlotReplaced()
     {
         PlotViewModel first = LockPlot();
-        Shown s = Show(first, prompts: new FakePrompts());
+        using Shown s = Show(first, prompts: new FakePrompts());
         PlotCommands old = s.View.Commands!;
         Assert.Same(old, s.View.Root.DataContext);
         Assert.True(old.CanSwitchViewMode);
@@ -1055,14 +1029,13 @@ public sealed class ChartViewTests
         s.View.Prompts = prompts;
         s.View.Commands!.SetTitleCommand.Execute(null);
         Assert.Equal(new[] { "Set Plot Title" }, prompts.Asked);
-        s.Window.Close();
     }
 
     [AvaloniaFact]
     public void TheKeysDoNothingWithoutData()
     {
         var plot = new PlotViewModel();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         s.View.Chart.Focus();
         foreach (Key k in new[]
                  {
@@ -1071,7 +1044,6 @@ public sealed class ChartViewTests
             s.Key(k);
         Assert.True(plot.LegendVisible);
         Assert.False(plot.HasData);
-        s.Window.Close();
     }
 
     [AvaloniaFact]

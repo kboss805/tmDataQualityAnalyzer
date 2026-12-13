@@ -126,8 +126,11 @@ internal static class AroundTheChartSupport
         return plot;
     }
 
-    internal sealed record Shown(PlotView View, Window Window)
+    internal sealed record Shown(PlotView View, Window Window) : IDisposable
     {
+        /// <summary>Closes the window: <c>using Shown s = ...</c> closes it when the test ends, pass or fail.</summary>
+        public void Dispose() => Window.Close();
+
         public Point At(Control c) => Frames.InWindow(c, Window).Center;
         public Point At(double x, double y) => Frames.InWindow(View, Window).TopLeft + new Point(x, y);
         public void Click(Control c)
@@ -151,16 +154,14 @@ internal static class AroundTheChartSupport
         if (prompts is not null) view.Prompts = prompts;
         var window = new Window { Content = view, SizeToContent = SizeToContent.WidthAndHeight };
         TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         return new Shown(view, window);
     }
 
     internal static Window Owner()
     {
         var owner = new Window { Width = 400, Height = 300, Content = new Border() };
-        owner.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(owner);
         return owner;
     }
 

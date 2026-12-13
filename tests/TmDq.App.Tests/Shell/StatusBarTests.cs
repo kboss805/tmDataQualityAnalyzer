@@ -15,6 +15,7 @@ using TmDq.App.Views.Controls;
 using TmDq.App.Views.Converters;
 using TmDq.Core.Tests;
 using Xunit;
+using static TmDq.App.Tests.Frames;
 
 namespace TmDq.App.Tests;
 
@@ -34,63 +35,39 @@ public class StatusBarTests
 
     private static string TempCsv(string name = "") => TempFiles.WriteText("statusbar", name + ".csv", Csv);
 
-    private static (MainWindow Window, MainWindowViewModel Vm) Show()
-    {
-        var vm = new MainWindowViewModel();
-        var window = new MainWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return (window, vm);
-    }
-
-    private static Color Token(string key, Window window)
-    {
-        Assert.True(Application.Current!.TryFindResource(key, window.ActualThemeVariant, out object? b), key);
-        return ((ISolidColorBrush)b!).Color;
-    }
-
-    private static Color DrawnAt(ILockedFramebuffer fb, double x, double y) =>
-        Color.FromUInt32(0xFF000000 | Frames.Pixel(fb, (int)x, (int)y));
-
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void TheStatusBarIsTheChromeUnderAHairlineAtTheFootOfTheWindowAndStaysWithTheLogHidden(bool dark)
     {
         using var themeScope = ThemeScope.Apply(dark);
-        (MainWindow window, MainWindowViewModel vm) = Show();
-        try
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
+        using var closing = new Closing(window);
+        Rect bar = Frames.InWindow(window.StatusBar, window), body = Frames.InWindow(window.Body, window);
+        // Across the foot of the window, 24 px, the chart and the log ending where it begins.
+        Assert.Equal((0.0, window.ClientSize.Width, 24.0, window.ClientSize.Height),
+                     (bar.Left, bar.Width, bar.Height, bar.Bottom));
+        Assert.Equal(bar.Top, body.Bottom);
+        // The chrome's color under a divider's hairline: drawn.
+        Color chrome = Token("SolidBackgroundFillColorBaseBrush", window),
+              divider = Token("DividerStrokeColorDefaultBrush", window);
+        using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
         {
-            Rect bar = Frames.InWindow(window.StatusBar, window), body = Frames.InWindow(window.Body, window);
-            // Across the foot of the window, 24 px, the chart and the log ending where it begins.
-            Assert.Equal((0.0, window.ClientSize.Width, 24.0, window.ClientSize.Height),
-                         (bar.Left, bar.Width, bar.Height, bar.Bottom));
-            Assert.Equal(bar.Top, body.Bottom);
-            // The chrome's color under a divider's hairline: drawn.
-            Color chrome = Token("SolidBackgroundFillColorBaseBrush", window),
-                  divider = Token("DividerStrokeColorDefaultBrush", window);
-            using (ILockedFramebuffer fb = Frames.Capture(window).Lock())
-            {
-                Assert.Equal(chrome, DrawnAt(fb, 2, bar.Top + 8));
-                Assert.Equal(divider, DrawnAt(fb, 2, bar.Top));
-            }
-            // It says the status, in the caption size, with the whole of it in the tooltip; the first prompt has no
-            // mark.
-            Assert.Equal(("Open a Chapter 10 recording.", "Open a Chapter 10 recording.", false),
-                         (window.StatusText.Text, ToolTip.GetTip(window.StatusText), window.StatusMark.IsVisible));
-            Assert.Equal((12.0, TextTrimming.CharacterEllipsis),
-                         (window.StatusText.FontSize, window.StatusText.TextTrimming));
+            Assert.Equal(chrome, DrawnAt(fb, 2, bar.Top + 8));
+            Assert.Equal(divider, DrawnAt(fb, 2, bar.Top));
+        }
+        // It says the status, in the caption size, with the whole of it in the tooltip; the first prompt has no
+        // mark.
+        Assert.Equal(("Open a Chapter 10 recording.", "Open a Chapter 10 recording.", false),
+                     (window.StatusText.Text, ToolTip.GetTip(window.StatusText), window.StatusMark.IsVisible));
+        Assert.Equal((12.0, TextTrimming.CharacterEllipsis),
+                     (window.StatusText.FontSize, window.StatusText.TextTrimming));
 
-            // With the log hidden it is the one place the outcome shows.
-            vm.SidebarVisible = false;
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(window.StatusBar.IsEffectivelyVisible);
-            Assert.Equal("Open a Chapter 10 recording.", window.StatusText.Text);
-        }
-        finally
-        {
-            window.Close();
-        }
+        // With the log hidden it is the one place the outcome shows.
+        vm.SidebarVisible = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.StatusBar.IsEffectivelyVisible);
+        Assert.Equal("Open a Chapter 10 recording.", window.StatusText.Text);
     }
 
     [AvaloniaTheory]
@@ -99,40 +76,34 @@ public class StatusBarTests
     public async Task ASuccessAndAnErrorAreMarkedInFluentsStatusColors(bool dark)
     {
         using var themeScope = ThemeScope.Apply(dark);
-        (MainWindow window, MainWindowViewModel vm) = Show();
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
         string csv = TempCsv();
-        try
-        {
-            await vm.ImportCsvAsync(csv);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal(("Imported " + Path.GetFileName(csv) + ".", "✓", true),
-                         (window.StatusText.Text, window.StatusMark.Text, window.StatusMark.IsVisible));
-            Assert.Equal(Token("SystemFillColorSuccessBrush", window),
-                         ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
+        using var closing = new Closing(window);
+        using var temp = new TempScope(csv);
+        await vm.ImportCsvAsync(csv);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(("Imported " + Path.GetFileName(csv) + ".", "✓", true),
+                     (window.StatusText.Text, window.StatusMark.Text, window.StatusMark.IsVisible));
+        Assert.Equal(Token("SystemFillColorSuccessBrush", window),
+                     ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
 
-            // An error: the sentence, a cross in the critical color. (The text stays the text color.)
-            Assert.Null(vm.ReadTemplate(Path.Combine(Path.GetTempPath(), "tmdq-no-such-template.json")));
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal(("Could not read the template. See the log.", "✗"),
-                         (window.StatusText.Text, window.StatusMark.Text));
-            Assert.Equal(Token("SystemFillColorCriticalBrush", window),
-                         ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
-            Assert.Equal(Token("TextFillColorPrimaryBrush", window),
-                         ((ISolidColorBrush)window.StatusText.Foreground!).Color);
+        // An error: the sentence, a cross in the critical color. (The text stays the text color.)
+        Assert.Null(vm.ReadTemplate(Path.Combine(Path.GetTempPath(), "tmdq-no-such-template.json")));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(("Could not read the template. See the log.", "✗"),
+                     (window.StatusText.Text, window.StatusMark.Text));
+        Assert.Equal(Token("SystemFillColorCriticalBrush", window),
+                     ((ISolidColorBrush)window.StatusMark.Foreground!).Color);
+        Assert.Equal(Token("TextFillColorPrimaryBrush", window),
+                     ((ISolidColorBrush)window.StatusText.Foreground!).Color);
 
-            // And it is drawn: the mark's area differs from the bar's background.
-            Rect mark = Frames.InWindow(window.StatusMark, window);
-            using ILockedFramebuffer fb = Frames.Capture(window).Lock();
-            Assert.True(
-                Frames.CountDifferent(fb, mark,
-                                      Token("SolidBackgroundFillColorBaseBrush", window).ToUInt32() & 0xFFFFFF) > 5,
-                "the mark is not drawn");
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-            window.Close();
-        }
+        // And it is drawn: the mark's area differs from the bar's background.
+        Rect mark = Frames.InWindow(window.StatusMark, window);
+        using ILockedFramebuffer fb = Frames.Capture(window).Lock();
+        Assert.True(
+            Frames.CountDifferent(fb, mark,
+                                  Token("SolidBackgroundFillColorBaseBrush", window).ToUInt32() & 0xFFFFFF) > 5,
+            "the mark is not drawn");
     }
 
     [Fact]
@@ -150,22 +121,16 @@ public class StatusBarTests
     public async Task ASentenceLongerThanTheBarIsTrimmedAndTheTooltipHasAllOfIt()
     {
         string csv = TempCsv(new string('x', 150));
-        (MainWindow window, MainWindowViewModel vm) = Show();
-        try
-        {
-            window.Width = 700;
-            await vm.ImportCsvAsync(csv);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal("Imported " + Path.GetFileName(csv) + ".", ToolTip.GetTip(window.StatusText));
-            Rect bar = Frames.InWindow(window.StatusBar, window), text = Frames.InWindow(window.StatusText, window);
-            Assert.True(text.Right <= bar.Right, $"the text ({text.Right}) runs past the bar ({bar.Right})");
-            Assert.True(window.StatusText.TextLayout.TextLines[0].HasCollapsed,
-                        "the long sentence was not collapsed to an ellipsis");
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-            window.Close();
-        }
+        (MainWindow window, MainWindowViewModel vm) = ShowMain();
+        using var closing = new Closing(window);
+        using var temp = new TempScope(csv);
+        window.Width = 700;
+        await vm.ImportCsvAsync(csv);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Imported " + Path.GetFileName(csv) + ".", ToolTip.GetTip(window.StatusText));
+        Rect bar = Frames.InWindow(window.StatusBar, window), text = Frames.InWindow(window.StatusText, window);
+        Assert.True(text.Right <= bar.Right, $"the text ({text.Right}) runs past the bar ({bar.Right})");
+        Assert.True(window.StatusText.TextLayout.TextLines[0].HasCollapsed,
+                    "the long sentence was not collapsed to an ellipsis");
     }
 }

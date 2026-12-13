@@ -7,7 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Platform;
-using Avalonia.Threading;
 using TmDq.App.Views;
 using TmDq.App.Views.Dialogs;
 using Xunit;
@@ -162,16 +161,9 @@ public sealed class IconTests
         // a title bar each.
         foreach ((Type kind, Window window) in EveryWindowKind())
         {
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
-            try
-            {
-                Assert.True(window.Icon is not null, kind.Name + " has no icon");
-            }
-            finally
-            {
-                window.Close();
-            }
+            Frames.Shown(window);
+            using var closing = new Closing(window);
+            Assert.True(window.Icon is not null, kind.Name + " has no icon");
         }
     }
 }

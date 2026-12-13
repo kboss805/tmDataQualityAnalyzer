@@ -70,18 +70,12 @@ public class CompositionRootTests : IDisposable
         Assert.False(vm.ExportCommand.CanExecute(null));
         string csv = TempFiles.NewPath("compose", ".csv");
         File.WriteAllText(csv, Csv, new UTF8Encoding(false));
-        try
-        {
-            // An import asks nothing (the file says what it is, US10.0): no window opens over the main one.
-            window.Show();
-            await vm.ImportCsvAsync(csv);
-            Assert.Empty(window.OwnedWindows);
-            Assert.True(vm.ExportCommand.CanExecute(null));
-        }
-        finally
-        {
-            TempFiles.Delete(csv);
-        }
+        using var temp = new TempScope(csv);
+        // An import asks nothing (the file says what it is, US10.0): no window opens over the main one.
+        window.Show();
+        await vm.ImportCsvAsync(csv);
+        Assert.Empty(window.OwnedWindows);
+        Assert.True(vm.ExportCommand.CanExecute(null));
     }
 
     [AvaloniaFact]
@@ -174,22 +168,16 @@ public class CompositionRootTests : IDisposable
         string report = TempFiles.NewPath("compose-smoke", ".txt");
         var window = new MainWindow();
         MainWindowViewModel vm = _app.Compose(window, report, _root, _appData);
-        try
-        {
-            // Nothing is read from, or written to, the preferences' folder: the smoke test must not leave its recording
-            // in anyone's Recent Files, nor create a settings folder on the machine it checks.
-            Assert.False(Directory.Exists(PreferencesFolder));
+        using var temp = new TempScope(report);
+        // Nothing is read from, or written to, the preferences' folder: the smoke test must not leave its recording
+        // in anyone's Recent Files, nor create a settings folder on the machine it checks.
+        Assert.False(Directory.Exists(PreferencesFolder));
 
-            // And a recording is processed with no Configure Streams to answer (a dialog would never be answered).
-            window.Show();
-            Assert.Equal(Startup.ExitProcessed,
-                         await Startup.RunSmokeAsync(vm, Repo.Prn, report));
-            Assert.StartsWith("ok samples=116 ", File.ReadAllText(report));
-            Assert.False(Directory.Exists(PreferencesFolder));   // the recording was remembered in memory only
-        }
-        finally
-        {
-            TempFiles.Delete(report);
-        }
+        // And a recording is processed with no Configure Streams to answer (a dialog would never be answered).
+        window.Show();
+        Assert.Equal(Startup.ExitProcessed,
+                     await Startup.RunSmokeAsync(vm, Repo.Prn, report));
+        Assert.StartsWith("ok samples=116 ", File.ReadAllText(report));
+        Assert.False(Directory.Exists(PreferencesFolder));   // the recording was remembered in memory only
     }
 }

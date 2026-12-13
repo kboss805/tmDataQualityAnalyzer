@@ -152,17 +152,11 @@ public class LibraryTests
     {
         string copy = TempFiles.NewPath("copy", ".dll");
         File.Copy(Env.DllPath(), copy);
-        try
-        {
-            InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.Load(copy));
-            Assert.Contains("already loaded", e.Message);
-            Assert.Contains(Library.LoadedPath!, e.Message);
-            Assert.Contains(copy, e.Message);
-        }
-        finally
-        {
-            TempFiles.Delete(copy);
-        }
+        using var temp = new TempScope(copy);
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => Library.Load(copy));
+        Assert.Contains("already loaded", e.Message);
+        Assert.Contains(Library.LoadedPath!, e.Message);
+        Assert.Contains(copy, e.Message);
     }
 
     [Fact]

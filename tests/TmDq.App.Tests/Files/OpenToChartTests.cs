@@ -109,18 +109,12 @@ public sealed class OpenToChartTests
     {
         string junk = TempFiles.NewPath("app-junk", ".ch10");
         File.WriteAllBytes(junk, new byte[4096]);
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.LoadAsync(junk);
-            Assert.Null(Startup.FirstLockSeries(vm.Plot));
-            Assert.False(vm.IsBusy);
-            Assert.StartsWith(Path.GetFileName(junk) + " could not be opened: ", vm.Status);
-        }
-        finally
-        {
-            TempFiles.Delete(junk);
-        }
+        using var temp = new TempScope(junk);
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(junk);
+        Assert.Null(Startup.FirstLockSeries(vm.Plot));
+        Assert.False(vm.IsBusy);
+        Assert.StartsWith(Path.GetFileName(junk) + " could not be opened: ", vm.Status);
     }
 
     [AvaloniaFact]
@@ -165,20 +159,14 @@ public sealed class OpenToChartTests
         to.CopyTo(bytes, at);
         string copy = TempFiles.NewPath("app-nopcm", ".ch10");
         File.WriteAllBytes(copy, bytes);
-        try
-        {
-            NativeCore.EnsureLoaded();
-            Assert.Empty(Ch10File.Open(copy).PcmChannels);
-            var vm = new MainWindowViewModel();
-            await vm.LoadAsync(copy);
-            Assert.Null(Startup.FirstLockSeries(vm.Plot));
-            Assert.False(vm.IsBusy);
-            Assert.Equal(Path.GetFileName(copy) + " has no PCM channel to process.", vm.Status);
-        }
-        finally
-        {
-            TempFiles.Delete(copy);
-        }
+        using var temp = new TempScope(copy);
+        NativeCore.EnsureLoaded();
+        Assert.Empty(Ch10File.Open(copy).PcmChannels);
+        var vm = new MainWindowViewModel();
+        await vm.LoadAsync(copy);
+        Assert.Null(Startup.FirstLockSeries(vm.Plot));
+        Assert.False(vm.IsBusy);
+        Assert.Equal(Path.GetFileName(copy) + " has no PCM channel to process.", vm.Status);
     }
 
     private static int IndexOf(byte[] haystack, byte[] needle, int start = 0)
@@ -300,8 +288,7 @@ public sealed class OpenToChartTests
     {
         var vm = new MainWindowViewModel();
         var window = new MainWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         PlotChart chart = window.FindControl<PlotView>("PlotView")!.Chart;
         Assert.Same(vm.Plot, chart.Plot);
         Rect area = Frames.InWindow(chart, window);
@@ -420,17 +407,11 @@ public sealed class OpenToChartTests
     public async Task TheSmokeRunExitsZeroAndWritesTheReportWhenTheStreamIsProcessed()
     {
         string file = TempFiles.NewPath("smoke", ".txt");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            Assert.Equal(0, await Startup.RunSmokeAsync(vm, Repo.Prn, file));
-            Assert.Equal(Startup.SmokeReport(vm) + Environment.NewLine, File.ReadAllText(file));
-            Assert.StartsWith("ok samples=116 ", File.ReadAllText(file));
-        }
-        finally
-        {
-            TempFiles.Delete(file);
-        }
+        using var temp = new TempScope(file);
+        var vm = new MainWindowViewModel();
+        Assert.Equal(0, await Startup.RunSmokeAsync(vm, Repo.Prn, file));
+        Assert.Equal(Startup.SmokeReport(vm) + Environment.NewLine, File.ReadAllText(file));
+        Assert.StartsWith("ok samples=116 ", File.ReadAllText(file));
     }
 
     [AvaloniaFact]
@@ -438,17 +419,10 @@ public sealed class OpenToChartTests
     {
         string junk = TempFiles.NewPath("smoke-junk", ".ch10"), file = TempFiles.NewPath("smoke", ".txt");
         File.WriteAllText(junk, "not a recording");
-        try
-        {
-            var vm = new MainWindowViewModel();
-            Assert.Equal(1, await Startup.RunSmokeAsync(vm, junk, file));
-            Assert.StartsWith("failed | ", File.ReadAllText(file));
-        }
-        finally
-        {
-            TempFiles.Delete(junk);
-            TempFiles.Delete(file);
-        }
+        using var temp = new TempScope(junk, file);
+        var vm = new MainWindowViewModel();
+        Assert.Equal(1, await Startup.RunSmokeAsync(vm, junk, file));
+        Assert.StartsWith("failed | ", File.ReadAllText(file));
     }
 
     [AvaloniaFact]

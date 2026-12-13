@@ -110,19 +110,13 @@ public class FormatsTests
         {
             string[] f = line.Split('|');
             string path = TempFile(f[1] + ".toml", Convert.FromBase64String(FormatsDigest.PatternFiles[f[1]]));
-            try
+            using var temp = new TempScope(path);
+            FrameSyncFileData got = FrameSyncFile.Read(path);
+            var want = new FrameSyncFileData(Unhex(f[2]), Unhex(f[3]), f[4] == "1" ? int.Parse(f[5]) : null,
+                                             f[6] == "1", f[7] == "1", f[8] == "1" ? f[9] == "1" : null);
+            if (got != want)
             {
-                FrameSyncFileData got = FrameSyncFile.Read(path);
-                var want = new FrameSyncFileData(Unhex(f[2]), Unhex(f[3]), f[4] == "1" ? int.Parse(f[5]) : null,
-                                                 f[6] == "1", f[7] == "1", f[8] == "1" ? f[9] == "1" : null);
-                if (got != want)
-                {
-                    wrong.Add($"{f[1]}: {got} instead of {want}");
-                }
-            }
-            finally
-            {
-                TempFiles.Delete(path);
+                wrong.Add($"{f[1]}: {got} instead of {want}");
             }
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
@@ -161,17 +155,11 @@ public class FormatsTests
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, "pattern-é.toml");
         File.WriteAllText(path, "[Frame]\nFrameSync = \"FE6B2840\"\nBitsPerFrame = 800\n");
-        try
-        {
-            Assert.Equal(new FrameSyncFileData("FE6B2840", string.Empty, 800, false, false, null),
-                         FrameSyncFile.Read(path));
-            FrameSyncFile.Write(path, "AB", null, 64, false, false);
-            Assert.Equal("AB", FrameSyncFile.Read(path).Pattern);
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(folder, recursive: true);
-        }
+        using var temp = new TempScope(folder);
+        Assert.Equal(new FrameSyncFileData("FE6B2840", string.Empty, 800, false, false, null),
+                     FrameSyncFile.Read(path));
+        FrameSyncFile.Write(path, "AB", null, 64, false, false);
+        Assert.Equal("AB", FrameSyncFile.Read(path).Pattern);
     }
 
     [Fact]
@@ -185,18 +173,12 @@ public class FormatsTests
         {
             string[] want = answers.Single(a => a.StartsWith("W|" + w[1] + "|")).Split('|');
             string path = TempFiles.NewPath("write", ".toml");
-            try
-            {
-                FrameSyncFile.Write(path, Unhex(w[2]), Unhex(w[3]), int.Parse(w[4]), w[5] == "1", w[6] == "1");
-                Assert.True(want[2] == "1", w[1]);
-                Assert.True(string.Equals(want[3], Convert.ToHexString(TempFiles.ReadAllBytes(path)),
-                                          StringComparison.OrdinalIgnoreCase),
-                            $"{w[1]}: the file differs from the core's");
-            }
-            finally
-            {
-                TempFiles.Delete(path);
-            }
+            using var temp = new TempScope(path);
+            FrameSyncFile.Write(path, Unhex(w[2]), Unhex(w[3]), int.Parse(w[4]), w[5] == "1", w[6] == "1");
+            Assert.True(want[2] == "1", w[1]);
+            Assert.True(string.Equals(want[3], Convert.ToHexString(TempFiles.ReadAllBytes(path)),
+                                      StringComparison.OrdinalIgnoreCase),
+                        $"{w[1]}: the file differs from the core's");
         }
     }
 
@@ -204,19 +186,13 @@ public class FormatsTests
     public void WhatIsWrittenIsReadBack()
     {
         string path = TempFiles.NewPath("roundtrip", ".toml");
-        try
-        {
-            FrameSyncFile.Write(path, "334AABBF", "FFFFFFFF", 32767, true, false);
-            Assert.Equal(new FrameSyncFileData("334AABBF", "FFFFFFFF", 32767, false, true, false),
-                         FrameSyncFile.Read(path));
-            FrameSyncFile.Write(path, "FE6B2840", null, 800, false, true);
-            Assert.Equal(new FrameSyncFileData("FE6B2840", string.Empty, 800, false, false, true),
-                         FrameSyncFile.Read(path));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        using var temp = new TempScope(path);
+        FrameSyncFile.Write(path, "334AABBF", "FFFFFFFF", 32767, true, false);
+        Assert.Equal(new FrameSyncFileData("334AABBF", "FFFFFFFF", 32767, false, true, false),
+                     FrameSyncFile.Read(path));
+        FrameSyncFile.Write(path, "FE6B2840", null, 800, false, true);
+        Assert.Equal(new FrameSyncFileData("FE6B2840", string.Empty, 800, false, false, true),
+                     FrameSyncFile.Read(path));
     }
 
     [Fact]
@@ -315,47 +291,41 @@ public class FormatsTests
             string name = f[1];
             string[][] series = all.Skip(i + 1).TakeWhile(x => x[0] == "s").ToArray();
             string path = TempFile(name + ".csv", Convert.FromBase64String(FormatsDigest.CsvFiles[name]));
-            try
+            using var temp = new TempScope(path);
+            if (f[2] == "0")
             {
-                if (f[2] == "0")
+                TmdqException e = Assert.Throws<TmdqException>(() => CsvFile.Parse(path));
+                if (e.Status != Status.Prepare || e.Message.Length == 0)
                 {
-                    TmdqException e = Assert.Throws<TmdqException>(() => CsvFile.Parse(path));
-                    if (e.Status != Status.Prepare || e.Message.Length == 0)
-                    {
-                        wrong.Add($"{name}: refused with {e.Status} '{e.Message}'");
-                    }
-                    continue;
+                    wrong.Add($"{name}: refused with {e.Status} '{e.Message}'");
                 }
-
-                CsvData got = CsvFile.Parse(path);
-                if (got.BaseDay != int.Parse(f[3]) || !Same(got.BaseTimeOffset, D(f[4])) || !Same(got.XMax, D(f[5])) ||
-                    got.SkippedRows != int.Parse(f[6]) || got.Series.Count != int.Parse(f[7]) ||
-                    got.Series.Count != series.Length)
-                {
-                    wrong.Add($"{name}: info day {got.BaseDay} offset {got.BaseTimeOffset:R} xmax {got.XMax:R} " +
-                              $"skipped {got.SkippedRows} n {got.Series.Count}");
-                    continue;
-                }
-
-                for (int s = 0; s < series.Length; s++)
-                {
-                    string[] w = series[s];
-                    CsvSeries g = got.Series[s];
-                    bool ok = (int)g.Metric == int.Parse(w[2]) && g.Name == Unhex(w[3]) &&
-                              g.StreamLabel == Unhex(w[4]) &&
-                              g.ReceiverIndex == int.Parse(w[5]) && g.ChannelIndex == int.Parse(w[6]) &&
-                              g.StreamOrder == int.Parse(w[7]) &&
-                              g.SourceId == int.Parse(w[8]) && Same(g.YMin, D(w[9])) && Same(g.YMax, D(w[10])) &&
-                              Same(g.X, Ds(w[11])) && Same(g.Y, Ds(w[12]));
-                    if (!ok)
-                    {
-                        wrong.Add($"{name}: series {s} ({g.Name}) differs");
-                    }
-                }
+                continue;
             }
-            finally
+
+            CsvData got = CsvFile.Parse(path);
+            if (got.BaseDay != int.Parse(f[3]) || !Same(got.BaseTimeOffset, D(f[4])) || !Same(got.XMax, D(f[5])) ||
+                got.SkippedRows != int.Parse(f[6]) || got.Series.Count != int.Parse(f[7]) ||
+                got.Series.Count != series.Length)
             {
-                TempFiles.Delete(path);
+                wrong.Add($"{name}: info day {got.BaseDay} offset {got.BaseTimeOffset:R} xmax {got.XMax:R} " +
+                          $"skipped {got.SkippedRows} n {got.Series.Count}");
+                continue;
+            }
+
+            for (int s = 0; s < series.Length; s++)
+            {
+                string[] w = series[s];
+                CsvSeries g = got.Series[s];
+                bool ok = (int)g.Metric == int.Parse(w[2]) && g.Name == Unhex(w[3]) &&
+                          g.StreamLabel == Unhex(w[4]) &&
+                          g.ReceiverIndex == int.Parse(w[5]) && g.ChannelIndex == int.Parse(w[6]) &&
+                          g.StreamOrder == int.Parse(w[7]) &&
+                          g.SourceId == int.Parse(w[8]) && Same(g.YMin, D(w[9])) && Same(g.YMax, D(w[10])) &&
+                          Same(g.X, Ds(w[11])) && Same(g.Y, Ds(w[12]));
+                if (!ok)
+                {
+                    wrong.Add($"{name}: series {s} ({g.Name}) differs");
+                }
             }
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
@@ -391,38 +361,32 @@ public class FormatsTests
         // what is measured is what the private memory grew by that the managed heap's own commitment does not account
         // for.
         string path = TempFiles.NewPath("bigcsv", ".csv");
-        try
-        {
-            double[] x = Enumerable.Range(0, 100_000).Select(i => i * 0.01).ToArray();
-            double[] y = Enumerable.Range(0, 100_000).Select(i => (double)(i % 100)).ToArray();
-            CsvFile.Write(path,
-                          Enumerable.Range(0, 4)
-                                    .Select(i => new CsvColumn(MetricType.FrameSyncLock, "S" + i, 0, x, y)).ToList(),
-                          1, 0);
-            Assert.Equal(4, CsvFile.Parse(path).Series.Count);
+        using var temp = new TempScope(path);
+        double[] x = Enumerable.Range(0, 100_000).Select(i => i * 0.01).ToArray();
+        double[] y = Enumerable.Range(0, 100_000).Select(i => (double)(i % 100)).ToArray();
+        CsvFile.Write(path,
+                      Enumerable.Range(0, 4)
+                                .Select(i => new CsvColumn(MetricType.FrameSyncLock, "S" + i, 0, x, y)).ToList(),
+                      1, 0);
+        Assert.Equal(4, CsvFile.Parse(path).Series.Count);
 
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            long before = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
-            long managedBefore = GC.GetGCMemoryInfo(GCKind.FullBlocking).TotalCommittedBytes;
-            for (int i = 0; i < 30; i++)
-            {
-                Assert.Equal(100_000, CsvFile.Parse(path).Series[0].X.Length);
-            }
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            long grown = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 - before;
-            long managed = Math.Max(0, GC.GetGCMemoryInfo(GCKind.FullBlocking).TotalCommittedBytes - managedBefore);
-            long native = grown - managed;
-            Assert.True(native < 100L * 1024 * 1024,
-                        $"private memory grew by {grown / (1024 * 1024)} MiB over thirty parses, " +
-                        $"{managed / (1024 * 1024)} MiB of it the managed heap's commitment, " +
-                        $"leaving {native / (1024 * 1024)} MiB");
-        }
-        finally
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        long before = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
+        long managedBefore = GC.GetGCMemoryInfo(GCKind.FullBlocking).TotalCommittedBytes;
+        for (int i = 0; i < 30; i++)
         {
-            TempFiles.Delete(path);
+            Assert.Equal(100_000, CsvFile.Parse(path).Series[0].X.Length);
         }
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        long grown = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 - before;
+        long managed = Math.Max(0, GC.GetGCMemoryInfo(GCKind.FullBlocking).TotalCommittedBytes - managedBefore);
+        long native = grown - managed;
+        Assert.True(native < 100L * 1024 * 1024,
+                    $"private memory grew by {grown / (1024 * 1024)} MiB over thirty parses, " +
+                    $"{managed / (1024 * 1024)} MiB of it the managed heap's commitment, " +
+                    $"leaving {native / (1024 * 1024)} MiB");
     }
 
     [Fact]
@@ -451,18 +415,12 @@ public class FormatsTests
         {
             string[] want = answers.Single(a => a.StartsWith("X|" + head[1] + "|")).Split('|');
             string path = TempFiles.NewPath("csvwrite", ".csv");
-            try
-            {
-                CsvFile.Write(path, Columns(cols), int.Parse(head[2]), D(head[3]));
-                Assert.True(want[2] == "1", head[1]);
-                Assert.True(string.Equals(want[3], Convert.ToHexString(TempFiles.ReadAllBytes(path)),
-                                          StringComparison.OrdinalIgnoreCase),
-                            $"{head[1]}: the file differs from the core's");
-            }
-            finally
-            {
-                TempFiles.Delete(path);
-            }
+            using var temp = new TempScope(path);
+            CsvFile.Write(path, Columns(cols), int.Parse(head[2]), D(head[3]));
+            Assert.True(want[2] == "1", head[1]);
+            Assert.True(string.Equals(want[3], Convert.ToHexString(TempFiles.ReadAllBytes(path)),
+                                      StringComparison.OrdinalIgnoreCase),
+                        $"{head[1]}: the file differs from the core's");
         }
     }
 
@@ -470,41 +428,35 @@ public class FormatsTests
     public void AWrittenCsvIsAnExactFileAndIsReadBackWithTheSameIdentities()
     {
         string path = TempFiles.NewPath("csvroundtrip", ".csv");
-        try
+        using var temp = new TempScope(path);
+        var columns = new List<CsvColumn>
         {
-            var columns = new List<CsvColumn>
-            {
-                new(MetricType.FrameSyncLock, "Ch A", 0, new[] { 0.0, 1.0 }, new[] { 99.0, 98.0 }),
-                new(MetricType.AccumulatedMissedFrames, "Ch A", 0, new[] { 0.0, 1.0 }, new[] { 0.0, 2.0 }),
-                new(MetricType.Snr, "40 - Ch A L_RCVR2", 1, new[] { 0.0, 1.0 }, new[] { -80.5, -79.25 }),
-            };
-            CsvFile.Write(path, columns, 120, 77125.5);
+            new(MetricType.FrameSyncLock, "Ch A", 0, new[] { 0.0, 1.0 }, new[] { 99.0, 98.0 }),
+            new(MetricType.AccumulatedMissedFrames, "Ch A", 0, new[] { 0.0, 1.0 }, new[] { 0.0, 2.0 }),
+            new(MetricType.Snr, "40 - Ch A L_RCVR2", 1, new[] { 0.0, 1.0 }, new[] { -80.5, -79.25 }),
+        };
+        CsvFile.Write(path, columns, 120, 77125.5);
 
-            // The header, hand-written: CR LF, the clock column, the metric suffixes and the source qualifier.
-            string text = TempFiles.ReadAllText(path);
-            Assert.StartsWith(
-                "Time (DOY:HH:MM:SS.mmm),Ch A Lock (%),Ch A Accumulated Missed Frames,S1| 40 - Ch A L_RCVR2\r\n", text);
-            Assert.Contains("120:21:25:25.500,99.000000,0.000000,-80.500000\r\n", text);
-            Assert.Contains("120:21:25:26.500,98.000000,2.000000,-79.250000\r\n", text);
-            Assert.NotEqual(0xEF, TempFiles.ReadAllBytes(path)[0]);       // no byte-order mark
+        // The header, hand-written: CR LF, the clock column, the metric suffixes and the source qualifier.
+        string text = TempFiles.ReadAllText(path);
+        Assert.StartsWith(
+            "Time (DOY:HH:MM:SS.mmm),Ch A Lock (%),Ch A Accumulated Missed Frames,S1| 40 - Ch A L_RCVR2\r\n", text);
+        Assert.Contains("120:21:25:25.500,99.000000,0.000000,-80.500000\r\n", text);
+        Assert.Contains("120:21:25:26.500,98.000000,2.000000,-79.250000\r\n", text);
+        Assert.NotEqual(0xEF, TempFiles.ReadAllBytes(path)[0]);       // no byte-order mark
 
-            CsvData back = CsvFile.Parse(path);
-            Assert.Equal(120, back.BaseDay);
-            Assert.Equal(77125.5, back.BaseTimeOffset);
-            Assert.Equal(1.0, back.XMax);
-            Assert.Equal(new[] { MetricType.FrameSyncLock, MetricType.AccumulatedMissedFrames, MetricType.Snr },
-                         back.Series.Select(s => s.Metric));
-            Assert.Equal(new[] { "Ch A", "Ch A", "40 - Ch A L_RCVR2" }, back.Series.Select(s => s.Name));
-            Assert.Equal(new[] { 0, 0, 1 }, back.Series.Select(s => s.SourceId));
-            Assert.Equal(new[] { 99.0, 98.0 }, back.Series[0].Y);
-            Assert.Equal(new[] { -80.5, -79.25 }, back.Series[2].Y);
-            Assert.Equal(40, back.Series[2].StreamOrder);
-            Assert.Equal(2, back.Series[2].ReceiverIndex);
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        CsvData back = CsvFile.Parse(path);
+        Assert.Equal(120, back.BaseDay);
+        Assert.Equal(77125.5, back.BaseTimeOffset);
+        Assert.Equal(1.0, back.XMax);
+        Assert.Equal(new[] { MetricType.FrameSyncLock, MetricType.AccumulatedMissedFrames, MetricType.Snr },
+                     back.Series.Select(s => s.Metric));
+        Assert.Equal(new[] { "Ch A", "Ch A", "40 - Ch A L_RCVR2" }, back.Series.Select(s => s.Name));
+        Assert.Equal(new[] { 0, 0, 1 }, back.Series.Select(s => s.SourceId));
+        Assert.Equal(new[] { 99.0, 98.0 }, back.Series[0].Y);
+        Assert.Equal(new[] { -80.5, -79.25 }, back.Series[2].Y);
+        Assert.Equal(40, back.Series[2].StreamOrder);
+        Assert.Equal(2, back.Series[2].ReceiverIndex);
     }
 
     [Fact]

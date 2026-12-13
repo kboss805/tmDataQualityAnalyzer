@@ -477,19 +477,13 @@ public sealed class ProcessingTests
     {
         string junk = TempFiles.NewPath("app-junk", ".ch10");
         File.WriteAllBytes(junk, new byte[4096]);
-        try
-        {
-            var dialog = new FakeProcessingDialog();
-            var vm = new MainWindowViewModel(new MainWindowServices { ProcessingDialog = dialog });
-            await vm.LoadAsync(junk);
-            Assert.Equal("Opening: " + Path.GetFileName(junk), vm.Log.Entries[^2].Text);
-            Assert.Equal((vm.Status, LogLevel.Error), (vm.Log.Entries[^1].Text, vm.Log.Entries[^1].Level));
-            Assert.Empty(dialog.Shown);
-        }
-        finally
-        {
-            TempFiles.Delete(junk);
-        }
+        using var temp = new TempScope(junk);
+        var dialog = new FakeProcessingDialog();
+        var vm = new MainWindowViewModel(new MainWindowServices { ProcessingDialog = dialog });
+        await vm.LoadAsync(junk);
+        Assert.Equal("Opening: " + Path.GetFileName(junk), vm.Log.Entries[^2].Text);
+        Assert.Equal((vm.Status, LogLevel.Error), (vm.Log.Entries[^1].Text, vm.Log.Entries[^1].Level));
+        Assert.Empty(dialog.Shown);
     }
 
     [AvaloniaFact]
@@ -744,20 +738,14 @@ public sealed class ProcessingTests
         log.Error("an error");
         log.Add("information");
         var (_, text, _, window) = ShowLog(log.Entries);
-        try
-        {
-            Assert.Equal(Color.Parse("#C42B1C"),
-                         ((ISolidColorBrush)text.Inlines!.OfType<Run>().First().Foreground!).Color);
-            app.ApplyTheme(true);
-            Dispatcher.UIThread.RunJobs();
-            Run[] runs = text.Inlines!.OfType<Run>().ToArray();
-            Assert.Equal(Color.Parse("#FF99A4"), ((ISolidColorBrush)runs[0].Foreground!).Color);
-            Assert.False(runs[1].IsSet(TextElement.ForegroundProperty));
-        }
-        finally
-        {
-            window.Close();
-        }
+        using var closing = new Closing(window);
+        Assert.Equal(Color.Parse("#C42B1C"),
+                     ((ISolidColorBrush)text.Inlines!.OfType<Run>().First().Foreground!).Color);
+        app.ApplyTheme(true);
+        Dispatcher.UIThread.RunJobs();
+        Run[] runs = text.Inlines!.OfType<Run>().ToArray();
+        Assert.Equal(Color.Parse("#FF99A4"), ((ISolidColorBrush)runs[0].Foreground!).Color);
+        Assert.False(runs[1].IsSet(TextElement.ForegroundProperty));
     }
 
     [AvaloniaFact]

@@ -817,8 +817,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, new FakeCalFiles());
         var window = new ExtractCalibrationWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Assert.Equal("Extract Calibration", window.Title);
         Assert.Equal("default.toml", window.FindControl<TextBlock>("StepName")!.Text);
         TextBlock step = window.FindControl<TextBlock>("StepStatus")!,
@@ -848,8 +847,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, new FakeCalFiles());
         var window = new ExtractCalibrationWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         TextBlock problems = window.FindControl<TextBlock>("ClipProblems")!;
         window.FindControl<TextBox>("ClipStart")!.Text = "soon";
         window.FindControl<TextBox>("ClipEnd")!.Text = "100001";
@@ -875,8 +873,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var vm = new StreamSetupViewModel(StepCalRow(), null, Repo.Root, null, 1, true, new FakeStreamDialogs());
         var window = new StreamSetupWindow { DataContext = vm };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Button apply = window.FindControl<Button>("ApplyCal")!;
         Assert.Equal("Apply Calibration", apply.Content);
         Assert.Same(vm.ApplyCalCommand, apply.Command);
@@ -895,8 +892,7 @@ public sealed class CalibrationDialogTests : IDisposable
             },
             null, Repo.Root, null, 1, true, new FakeStreamDialogs());
         window = new StreamSetupWindow { DataContext = calibrated };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         label = window.FindControl<TextBlock>("CalibrationLabel")!;
         Assert.Equal("1 channel(s) calibrated (non-linear)", label.Text);
         Assert.NotEqual(Colors.Gray, ((ISolidColorBrush)label.Foreground!).Color);
@@ -905,8 +901,7 @@ public sealed class CalibrationDialogTests : IDisposable
         var lockStream = new StreamSetupViewModel(StepCalRow(StreamMode.FrameSyncLock), null, Repo.Root, null, 1, true,
                                                   new FakeStreamDialogs());
         window = new StreamSetupWindow { DataContext = lockStream };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        Frames.Shown(window);
         Assert.False(window.FindControl<Button>("ApplyCal")!.IsEffectivelyVisible);   // Receiver SNR only
         window.Close();
     }

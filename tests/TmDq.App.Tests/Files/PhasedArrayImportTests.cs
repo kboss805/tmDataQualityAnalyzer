@@ -37,22 +37,15 @@ public sealed class PhasedArrayImportTests
         Assert.All(log.Series, s => Assert.True(s.IsPhasedArray));
         string ours = WriteOwnExport();
         string neither = WriteNeither();
-        try
-        {
-            var export = new PlotViewModel();
-            Assert.True(export.LoadCsv(ours));
-            PlotSeries only = Assert.Single(export.Series);
-            Assert.False(only.IsPhasedArray);
-            Assert.Equal(MetricType.FrameSyncLock, only.Metric);
-            var none = new PlotViewModel();
-            Assert.False(none.LoadCsv(neither));
-            Assert.Empty(none.Series);
-        }
-        finally
-        {
-            TempFiles.Delete(ours);
-            TempFiles.Delete(neither);
-        }
+        using var temp = new TempScope(ours, neither);
+        var export = new PlotViewModel();
+        Assert.True(export.LoadCsv(ours));
+        PlotSeries only = Assert.Single(export.Series);
+        Assert.False(only.IsPhasedArray);
+        Assert.Equal(MetricType.FrameSyncLock, only.Metric);
+        var none = new PlotViewModel();
+        Assert.False(none.LoadCsv(neither));
+        Assert.Empty(none.Series);
     }
 
     [Fact]
@@ -99,21 +92,15 @@ public sealed class PhasedArrayImportTests
     {
         var vm = new MainWindowViewModel();
         string neither = WriteNeither();
-        try
-        {
-            await vm.ImportCsvAsync(neither);
-            Assert.Equal($"ERROR: '{Path.GetFileName(neither)}' is not a recognized CSV: neither an export of this " +
-                         "application (a 'Time (DOY:HH:MM:SS.mmm)' column) " +
-                         "nor an AV Phased Array Antenna log (the header 'Time, Name, Polarity, Stream 1, ...'), " +
-                         "with data rows. Nothing was imported.", vm.Status);
-            Assert.Equal(LogLevel.Error, vm.StatusLevel);
-            Assert.False(vm.Plot.HasData);
-            Assert.DoesNotContain(neither, vm.RecentFiles);
-        }
-        finally
-        {
-            TempFiles.Delete(neither);
-        }
+        using var temp = new TempScope(neither);
+        await vm.ImportCsvAsync(neither);
+        Assert.Equal($"ERROR: '{Path.GetFileName(neither)}' is not a recognized CSV: neither an export of this " +
+                     "application (a 'Time (DOY:HH:MM:SS.mmm)' column) " +
+                     "nor an AV Phased Array Antenna log (the header 'Time, Name, Polarity, Stream 1, ...'), " +
+                     "with data rows. Nothing was imported.", vm.Status);
+        Assert.Equal(LogLevel.Error, vm.StatusLevel);
+        Assert.False(vm.Plot.HasData);
+        Assert.DoesNotContain(neither, vm.RecentFiles);
     }
 
     [Fact]
@@ -129,19 +116,13 @@ public sealed class PhasedArrayImportTests
         Assert.False(vm.Plot.HasData);
 
         string held = WriteNeither();
-        try
-        {
-            using var lockIt = new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            await vm.ImportCsvAsync(held);
-            Assert.StartsWith($"ERROR: '{Path.GetFileName(held)}' could not be read: ", vm.Status);
-            Assert.DoesNotContain("not a recognized", vm.Status);
-            Assert.EndsWith(" Nothing was imported.", vm.Status);
-            Assert.False(vm.Plot.HasData);
-        }
-        finally
-        {
-            TempFiles.Delete(held);
-        }
+        using var temp = new TempScope(held);
+        using var lockIt = new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        await vm.ImportCsvAsync(held);
+        Assert.StartsWith($"ERROR: '{Path.GetFileName(held)}' could not be read: ", vm.Status);
+        Assert.DoesNotContain("not a recognized", vm.Status);
+        Assert.EndsWith(" Nothing was imported.", vm.Status);
+        Assert.False(vm.Plot.HasData);
     }
 
     [Fact]
@@ -236,40 +217,34 @@ public sealed class PhasedArrayImportTests
                 text.Append(CultureInfo.InvariantCulture, $"{time}, SCU1, {polarity}, {i}.0, {i + 1}.0, {i + 2}.0\r\n");
         }
         File.WriteAllText(path, text.ToString());
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(path);
-            var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
-            List<ReceiverGroup> streams = customize.SnrStreams.Single().Receivers.OrderBy(r => r.Index).ToList();
-            Assert.Equal(new[] { "Pod A", "Stream 2", "Pod C" }, streams.Select(r => r.Label));
-            Assert.Equal(new[] { "Pod A", "Stream 2", "Pod C" }, streams.Select(r => r.Name));
+        using var temp = new TempScope(path);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(path);
+        var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+        List<ReceiverGroup> streams = customize.SnrStreams.Single().Receivers.OrderBy(r => r.Index).ToList();
+        Assert.Equal(new[] { "Pod A", "Stream 2", "Pod C" }, streams.Select(r => r.Label));
+        Assert.Equal(new[] { "Pod A", "Stream 2", "Pod C" }, streams.Select(r => r.Name));
 
-            streams[2].Name = "Right";
-            customize.Apply();
-            PlotSeries[] third = vm.Plot.Series.Where(s => s.ReceiverIndex == 3).ToArray();
-            Assert.Equal(3, third.Length);
-            Assert.All(third, s => Assert.Equal("Right", s.ReceiverName));
+        streams[2].Name = "Right";
+        customize.Apply();
+        PlotSeries[] third = vm.Plot.Series.Where(s => s.ReceiverIndex == 3).ToArray();
+        Assert.Equal(3, third.Length);
+        Assert.All(third, s => Assert.Equal("Right", s.ReceiverName));
 
-            // Opened again, the label is still the log's name. "Stream 3", the name its place would have, is a name
-            // like any other; the log's name clears it.
-            static ReceiverGroup Pod(CustomizeViewModel c) =>
-                c.SnrStreams.Single().Receivers.Single(r => r.Index == 3);
-            var again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
-            Assert.Equal(("Pod C", "Right"), (Pod(again).Label, Pod(again).Name));
-            Pod(again).Name = "Stream 3";
-            again.Apply();
-            Assert.All(third, s => Assert.Equal("Stream 3", s.ReceiverName));
-            var last = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
-            Pod(last).Name = " Pod C ";
-            last.Apply();
-            Assert.All(third, s => Assert.Null(s.ReceiverName));
-            Assert.Equal("Pod C C", PlotViewModel.LegendLabel(third.Single(s => s.ChannelIndex == 2)));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        // Opened again, the label is still the log's name. "Stream 3", the name its place would have, is a name
+        // like any other; the log's name clears it.
+        static ReceiverGroup Pod(CustomizeViewModel c) =>
+            c.SnrStreams.Single().Receivers.Single(r => r.Index == 3);
+        var again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+        Assert.Equal(("Pod C", "Right"), (Pod(again).Label, Pod(again).Name));
+        Pod(again).Name = "Stream 3";
+        again.Apply();
+        Assert.All(third, s => Assert.Equal("Stream 3", s.ReceiverName));
+        var last = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+        Pod(last).Name = " Pod C ";
+        last.Apply();
+        Assert.All(third, s => Assert.Null(s.ReceiverName));
+        Assert.Equal("Pod C C", PlotViewModel.LegendLabel(third.Single(s => s.ChannelIndex == 2)));
     }
 
     [Fact]
@@ -285,37 +260,31 @@ public sealed class PhasedArrayImportTests
                     text.Append(CultureInfo.InvariantCulture, $"{time}, {unitName}, {polarity}, {i}.0, {i + 1}.0\r\n");
         }
         File.WriteAllText(path, text.ToString());
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(path);
-            // a unit's name leads its series' in such a log
-            Assert.Contains(vm.Plot.Series, s => s.Name == "SCU2 Stream 1 H");
-            var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
-            SnrStreamGroup second =
-                customize.SnrStreams.Single(u => u.Label.EndsWith("SCU2", StringComparison.Ordinal));
-            ReceiverGroup stream = second.Receivers.Single(r => r.Label == "Stream 1");
-            Assert.Equal("Stream 1", stream.Name);
-            stream.Name = "Pod B";
+        using var temp = new TempScope(path);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(path);
+        // a unit's name leads its series' in such a log
+        Assert.Contains(vm.Plot.Series, s => s.Name == "SCU2 Stream 1 H");
+        var customize = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+        SnrStreamGroup second =
+            customize.SnrStreams.Single(u => u.Label.EndsWith("SCU2", StringComparison.Ordinal));
+        ReceiverGroup stream = second.Receivers.Single(r => r.Label == "Stream 1");
+        Assert.Equal("Stream 1", stream.Name);
+        stream.Name = "Pod B";
 
-            customize.Apply();
+        customize.Apply();
 
-            Assert.Equal(new[] { "SCU2 Pod B H", "SCU2 Pod B V", "SCU2 Pod B C" },
-                         // its unit's name still leads
-                         vm.Plot.Series.Where(s => s.ReceiverName == "Pod B").Select(PlotViewModel.LegendLabel));
-            // the other unit's stream 1 keeps its name
-            PlotSeries other = vm.Plot.Series.Single(s => s.Name == "SCU1 Stream 1 H");
-            Assert.Equal(("SCU1 Stream 1 H", null), (PlotViewModel.LegendLabel(other), other.ReceiverName));
-            // Opened again, the dialog shows the name given in that unit only.
-            var again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
-            Assert.Equal(new[] { "Stream 1", "Stream 2", "Pod B", "Stream 2" },
-                         again.SnrStreams.OrderBy(u => u.Label, StringComparer.Ordinal)
-                              .SelectMany(u => u.Receivers.OrderBy(r => r.Index)).Select(r => r.Name));
-        }
-        finally
-        {
-            TempFiles.Delete(path);
-        }
+        Assert.Equal(new[] { "SCU2 Pod B H", "SCU2 Pod B V", "SCU2 Pod B C" },
+                     // its unit's name still leads
+                     vm.Plot.Series.Where(s => s.ReceiverName == "Pod B").Select(PlotViewModel.LegendLabel));
+        // the other unit's stream 1 keeps its name
+        PlotSeries other = vm.Plot.Series.Single(s => s.Name == "SCU1 Stream 1 H");
+        Assert.Equal(("SCU1 Stream 1 H", null), (PlotViewModel.LegendLabel(other), other.ReceiverName));
+        // Opened again, the dialog shows the name given in that unit only.
+        var again = new CustomizeViewModel(vm.Plot, new NoPlotPrompts());
+        Assert.Equal(new[] { "Stream 1", "Stream 2", "Pod B", "Stream 2" },
+                     again.SnrStreams.OrderBy(u => u.Label, StringComparer.Ordinal)
+                          .SelectMany(u => u.Receivers.OrderBy(r => r.Index)).Select(r => r.Name));
     }
 
     [Fact]
@@ -325,25 +294,18 @@ public sealed class PhasedArrayImportTests
         await vm.ImportCsvAsync(Repo.AntennaLog);
         string only = TempFiles.NewPath("array-only", ".csv");
         string mixed = TempFiles.NewPath("array-mixed", ".csv");
-        try
-        {
-            Assert.False(vm.Plot.ExportCsv(only));   // nothing to write: no file
-            Assert.False(File.Exists(only));
+        using var temp = new TempScope(only, mixed);
+        Assert.False(vm.Plot.ExportCsv(only));   // nothing to write: no file
+        Assert.False(File.Exists(only));
 
-            // Beside a series of a telemetry receiver, which US6.1 still exports in full.
-            List<PlotSeries> series = vm.Plot.Series.Take(3).ToList();
-            series.Add(PlotFixtures.Lock(1000, "CH-01 PRN", 1, 0, new[] { 0.0, 1.0 }, new[] { 99.0, 98.0 }));
-            vm.Plot.SetSeries(series);
-            Assert.True(vm.Plot.ExportCsv(mixed));
-            CsvData written = CsvFile.Parse(mixed);
-            Assert.Equal(new[] { "CH-01 PRN" }, written.Series.Select(s => s.Name));
-            Assert.DoesNotContain("Stream", File.ReadAllText(mixed), StringComparison.Ordinal);
-        }
-        finally
-        {
-            TempFiles.Delete(only);
-            TempFiles.Delete(mixed);
-        }
+        // Beside a series of a telemetry receiver, which US6.1 still exports in full.
+        List<PlotSeries> series = vm.Plot.Series.Take(3).ToList();
+        series.Add(PlotFixtures.Lock(1000, "CH-01 PRN", 1, 0, new[] { 0.0, 1.0 }, new[] { 99.0, 98.0 }));
+        vm.Plot.SetSeries(series);
+        Assert.True(vm.Plot.ExportCsv(mixed));
+        CsvData written = CsvFile.Parse(mixed);
+        Assert.Equal(new[] { "CH-01 PRN" }, written.Series.Select(s => s.Name));
+        Assert.DoesNotContain("Stream", File.ReadAllText(mixed), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -409,33 +371,25 @@ public sealed class PhasedArrayImportTests
         string first = WriteLog("keep-first", Noon, 60);                     // 19:00:00 to 19:00:59
         string later = WriteLog("keep-later", Noon.AddSeconds(10), 10);       // inside it: elapsed zero stays
         string earlier = WriteLog("keep-earlier", Noon.AddSeconds(-30), 10);  // before it: everything moves 30 s later
-        try
-        {
-            (MainWindowViewModel vm, _) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            vm.Plot.ApplyBandZoom(10.0, 20.0);   // a discrete zoom: Zoom Back returns to the whole span
-            int pinned = vm.Plot.Series[0].Id;
-            vm.Plot.ReadoutSeriesId = pinned;
-            Assert.True(vm.Plot.CanZoomBack);
+        using var temp = new TempScope(first, later, earlier);
+        (MainWindowViewModel vm, _) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        vm.Plot.ApplyBandZoom(10.0, 20.0);   // a discrete zoom: Zoom Back returns to the whole span
+        int pinned = vm.Plot.Series[0].Id;
+        vm.Plot.ReadoutSeriesId = pinned;
+        Assert.True(vm.Plot.CanZoomBack);
 
-            // Added inside what is shown: nothing moved, so the way back and the pin are as they were (a run keeps
-            // them too).
-            await vm.ImportCsvAsync(later);
-            Assert.True(vm.Plot.CanZoomBack);
-            Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
+        // Added inside what is shown: nothing moved, so the way back and the pin are as they were (a run keeps
+        // them too).
+        await vm.ImportCsvAsync(later);
+        Assert.True(vm.Plot.CanZoomBack);
+        Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
 
-            // Added before it: elapsed zero moved, and the history's views are 30 s too early to go back to, so it
-            // goes; the series the pin names are still there.
-            await vm.ImportCsvAsync(earlier);
-            Assert.False(vm.Plot.CanZoomBack);
-            Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(later);
-            TempFiles.Delete(earlier);
-        }
+        // Added before it: elapsed zero moved, and the history's views are 30 s too early to go back to, so it
+        // goes; the series the pin names are still there.
+        await vm.ImportCsvAsync(earlier);
+        Assert.False(vm.Plot.CanZoomBack);
+        Assert.Equal(pinned, vm.Plot.ReadoutSeriesId);
     }
 
     [Fact]
@@ -444,32 +398,24 @@ public sealed class PhasedArrayImportTests
         string first = WriteLog("zoom-first", Noon, 60);                     // 19:00:00 to 19:00:59
         string later = WriteLog("zoom-later", Noon.AddSeconds(10), 10);       // inside it: elapsed zero stays
         string earlier = WriteLog("zoom-earlier", Noon.AddSeconds(-30), 10);  // before it: everything moves 30 s later
-        try
-        {
-            (MainWindowViewModel vm, _) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            vm.Plot.SetXViewByUser(10.0, 20.0);   // the ten seconds the user is looking at
+        using var temp = new TempScope(first, later, earlier);
+        (MainWindowViewModel vm, _) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        vm.Plot.SetXViewByUser(10.0, 20.0);   // the ten seconds the user is looking at
 
-            await vm.ImportCsvAsync(later);
-            Assert.Equal((10.0, 20.0), (vm.Plot.XViewMin, vm.Plot.XViewMax));   // not taken back out to the whole span
+        await vm.ImportCsvAsync(later);
+        Assert.Equal((10.0, 20.0), (vm.Plot.XViewMin, vm.Plot.XViewMax));   // not taken back out to the whole span
 
-            await vm.ImportCsvAsync(earlier);
-            Assert.Equal((40.0, 50.0), (vm.Plot.XViewMin, vm.Plot.XViewMax));   // the same clock times, now 30 s later
-            Assert.Equal("317:19:00:10", vm.Plot.FormatTime(vm.Plot.XViewMin));
-            Assert.Equal(89.0, vm.Plot.XMax, 6);
+        await vm.ImportCsvAsync(earlier);
+        Assert.Equal((40.0, 50.0), (vm.Plot.XViewMin, vm.Plot.XViewMax));   // the same clock times, now 30 s later
+        Assert.Equal("317:19:00:10", vm.Plot.FormatTime(vm.Plot.XViewMin));
+        Assert.Equal(89.0, vm.Plot.XMax, 6);
 
-            // Not zoomed in, a log added widens the window to the whole span, as it always did.
-            (MainWindowViewModel whole, _) = NewWindow();
-            await whole.ImportCsvAsync(later);
-            await whole.ImportCsvAsync(first);
-            Assert.Equal((0.0, 59.0), (whole.Plot.XViewMin, whole.Plot.XViewMax));
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(later);
-            TempFiles.Delete(earlier);
-        }
+        // Not zoomed in, a log added widens the window to the whole span, as it always did.
+        (MainWindowViewModel whole, _) = NewWindow();
+        await whole.ImportCsvAsync(later);
+        await whole.ImportCsvAsync(first);
+        Assert.Equal((0.0, 59.0), (whole.Plot.XViewMin, whole.Plot.XViewMax));
     }
 
     [Fact]
@@ -477,34 +423,27 @@ public sealed class PhasedArrayImportTests
     {
         string first = WriteLog("first", Noon, 20);                    // 19:00:00 to 19:00:19
         string second = WriteLog("second", Noon.AddSeconds(10), 20);   // 19:00:10 to 19:00:29
-        try
-        {
-            (MainWindowViewModel vm, List<string> warnings) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            await vm.ImportCsvAsync(second);
+        using var temp = new TempScope(first, second);
+        (MainWindowViewModel vm, List<string> warnings) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        await vm.ImportCsvAsync(second);
 
-            // two streams of three, twice: nothing was cleared
-            Assert.Equal(12, vm.Plot.Series.Count);
-            // they overlap
-            Assert.Empty(warnings);
-            Assert.Equal(Path.GetFileNameWithoutExtension(first), vm.Plot.Title);   // the title stays the first's
-            PlotSeries[] ofFirst = vm.Plot.Series.Take(6).ToArray(), ofSecond = vm.Plot.Series.Skip(6).ToArray();
-            Assert.Equal(0.0, ofFirst[0].X[0], 6);
-            Assert.Equal(10.0, ofSecond[0].X[0], 6);                    // ten seconds later on the clock
-            Assert.Equal(29.0, ofSecond[0].X[^1], 6);
-            Assert.Equal("317:19:00:10", vm.Plot.FormatTime(10.0));     // the axis still starts at the first's clock
-            Assert.All(ofSecond, s => Assert.Equal(ofSecond[0].SourceId, s.SourceId));
-            Assert.NotEqual(ofFirst[0].SourceId, ofSecond[0].SourceId);
-            // Two recordings for the Plot File selector, the second named for its file.
-            Assert.Equal(2, vm.Plot.SourceList().Count);
-            Assert.Equal(Path.GetFileNameWithoutExtension(second), vm.Plot.SourceList()[1].Label);
-            Assert.Equal(29.0, vm.Plot.XViewMax, 6);                    // the view takes in both
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(second);
-        }
+        // two streams of three, twice: nothing was cleared
+        Assert.Equal(12, vm.Plot.Series.Count);
+        // they overlap
+        Assert.Empty(warnings);
+        Assert.Equal(Path.GetFileNameWithoutExtension(first), vm.Plot.Title);   // the title stays the first's
+        PlotSeries[] ofFirst = vm.Plot.Series.Take(6).ToArray(), ofSecond = vm.Plot.Series.Skip(6).ToArray();
+        Assert.Equal(0.0, ofFirst[0].X[0], 6);
+        Assert.Equal(10.0, ofSecond[0].X[0], 6);                    // ten seconds later on the clock
+        Assert.Equal(29.0, ofSecond[0].X[^1], 6);
+        Assert.Equal("317:19:00:10", vm.Plot.FormatTime(10.0));     // the axis still starts at the first's clock
+        Assert.All(ofSecond, s => Assert.Equal(ofSecond[0].SourceId, s.SourceId));
+        Assert.NotEqual(ofFirst[0].SourceId, ofSecond[0].SourceId);
+        // Two recordings for the Plot File selector, the second named for its file.
+        Assert.Equal(2, vm.Plot.SourceList().Count);
+        Assert.Equal(Path.GetFileNameWithoutExtension(second), vm.Plot.SourceList()[1].Label);
+        Assert.Equal(29.0, vm.Plot.XViewMax, 6);                    // the view takes in both
     }
 
     [Fact]
@@ -512,29 +451,22 @@ public sealed class PhasedArrayImportTests
     {
         string first = WriteLog("late", Noon, 20);
         string second = WriteLog("early", Noon.AddSeconds(-5), 20);    // 18:59:55 to 19:00:14
-        try
-        {
-            (MainWindowViewModel vm, List<string> warnings) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            int[] versions = vm.Plot.Series.Select(s => s.Version).ToArray();
-            await vm.ImportCsvAsync(second);
+        using var temp = new TempScope(first, second);
+        (MainWindowViewModel vm, List<string> warnings) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        int[] versions = vm.Plot.Series.Select(s => s.Version).ToArray();
+        await vm.ImportCsvAsync(second);
 
-            Assert.Empty(warnings);
-            PlotSeries[] ofFirst = vm.Plot.Series.Take(6).ToArray(), ofSecond = vm.Plot.Series.Skip(6).ToArray();
-            // their samples moved, so the chart redraws them
-            Assert.All(ofFirst.Zip(versions), p => Assert.True(p.First.Version > p.Second));
-            // moved right by the five seconds the other starts before it
-            Assert.Equal(5.0, ofFirst[0].X[0], 6);
-            Assert.Equal(0.0, ofSecond[0].X[0], 6);
-            // elapsed zero is the earliest sample on the plot
-            Assert.Equal("317:18:59:55", vm.Plot.FormatTime(0.0));
-            Assert.Equal("317:19:00:00", vm.Plot.FormatTime(5.0));
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(second);
-        }
+        Assert.Empty(warnings);
+        PlotSeries[] ofFirst = vm.Plot.Series.Take(6).ToArray(), ofSecond = vm.Plot.Series.Skip(6).ToArray();
+        // their samples moved, so the chart redraws them
+        Assert.All(ofFirst.Zip(versions), p => Assert.True(p.First.Version > p.Second));
+        // moved right by the five seconds the other starts before it
+        Assert.Equal(5.0, ofFirst[0].X[0], 6);
+        Assert.Equal(0.0, ofSecond[0].X[0], 6);
+        // elapsed zero is the earliest sample on the plot
+        Assert.Equal("317:18:59:55", vm.Plot.FormatTime(0.0));
+        Assert.Equal("317:19:00:00", vm.Plot.FormatTime(5.0));
     }
 
     [Fact]
@@ -542,52 +474,38 @@ public sealed class PhasedArrayImportTests
     {
         string first = WriteLog("late", Noon, 20);                     // 19:00:00 to 19:00:19
         string second = WriteLog("early", Noon.AddSeconds(-5), 20);    // 18:59:55 to 19:00:14
-        try
-        {
-            (MainWindowViewModel vm, _) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            await vm.ImportCsvAsync(second);
-            PlotSeries late = vm.Plot.Series[0];
-            Assert.Equal(5.0, late.X[0], 6);
+        using var temp = new TempScope(first, second);
+        (MainWindowViewModel vm, _) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        await vm.ImportCsvAsync(second);
+        PlotSeries late = vm.Plot.Series[0];
+        Assert.Equal(5.0, late.X[0], 6);
 
-            Assert.True(vm.Plot.RemoveSource(vm.Plot.Series[^1].SourceId));
+        Assert.True(vm.Plot.RemoveSource(vm.Plot.Series[^1].SourceId));
 
-            // Zero is the first sample left, and the clock is the files' own: a clock worked out from the absolute
-            // base, which an imported file's clock never set, read day 1 of 1970.
-            Assert.Equal(0.0, late.X[0], 9);
-            Assert.Equal("317:19:00:00", vm.Plot.FormatTime(0.0));
-            Assert.Equal("317:19:00:19", vm.Plot.FormatTime(late.X[^1]));
-            Assert.Equal((0.0, 19.0), (vm.Plot.XViewMin, Math.Round(vm.Plot.XViewMax, 6)));
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(second);
-        }
+        // Zero is the first sample left, and the clock is the files' own: a clock worked out from the absolute
+        // base, which an imported file's clock never set, read day 1 of 1970.
+        Assert.Equal(0.0, late.X[0], 9);
+        Assert.Equal("317:19:00:00", vm.Plot.FormatTime(0.0));
+        Assert.Equal("317:19:00:19", vm.Plot.FormatTime(late.X[^1]));
+        Assert.Equal((0.0, 19.0), (vm.Plot.XViewMin, Math.Round(vm.Plot.XViewMax, 6)));
     }
 
     [Fact]
     public async Task ALogJoinedToWhatIsShownLeavesItsColors()
     {
         string first = WriteLog("first", Noon, 5), second = WriteLog("second", Noon.AddSeconds(2), 5);
-        try
-        {
-            (MainWindowViewModel vm, _) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            PlotSeries shown = vm.Plot.Series[0];
-            vm.Plot.RecolorSeries(shown.Id, Avalonia.Media.Colors.Teal);
+        using var temp = new TempScope(first, second);
+        (MainWindowViewModel vm, _) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        PlotSeries shown = vm.Plot.Series[0];
+        vm.Plot.RecolorSeries(shown.Id, Avalonia.Media.Colors.Teal);
 
-            await vm.ImportCsvAsync(second);
+        await vm.ImportCsvAsync(second);
 
-            Assert.Equal(Avalonia.Media.Colors.Teal, shown.Color);
-            // the joined log's own, as the first's were given
-            Assert.Equal(vm.Plot.Series[1].Color, vm.Plot.Series[7].Color);
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(second);
-        }
+        Assert.Equal(Avalonia.Media.Colors.Teal, shown.Color);
+        // the joined log's own, as the first's were given
+        Assert.Equal(vm.Plot.Series[1].Color, vm.Plot.Series[7].Color);
     }
 
     [Fact]
@@ -595,24 +513,17 @@ public sealed class PhasedArrayImportTests
     {
         string first = WriteLog("today", Noon, 10);
         string second = WriteLog("tomorrow", Noon.AddDays(1), 10);
-        try
-        {
-            (MainWindowViewModel vm, List<string> warnings) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            await vm.ImportCsvAsync(second);
+        using var temp = new TempScope(first, second);
+        (MainWindowViewModel vm, List<string> warnings) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        await vm.ImportCsvAsync(second);
 
-            Assert.Equal(12, vm.Plot.Series.Count);
-            // The file that does not overlap is named, as a recording's is.
-            Assert.Equal("The log's recording time ('" + Path.GetFileName(second) +
-                         "') does not overlap the data already shown. " +
-                         "They will share one time axis with a large gap between them.", Assert.Single(warnings));
-            Assert.Equal(86400.0, vm.Plot.Series[6].X[0], 6);
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(second);
-        }
+        Assert.Equal(12, vm.Plot.Series.Count);
+        // The file that does not overlap is named, as a recording's is.
+        Assert.Equal("The log's recording time ('" + Path.GetFileName(second) +
+                     "') does not overlap the data already shown. " +
+                     "They will share one time axis with a large gap between them.", Assert.Single(warnings));
+        Assert.Equal(86400.0, vm.Plot.Series[6].X[0], 6);
     }
 
     [AvaloniaFact]
@@ -645,21 +556,14 @@ public sealed class PhasedArrayImportTests
     {
         string first = WriteLog("now", Noon, 10);
         string second = WriteLog("yesterday", Noon.AddDays(-1), 10);
-        try
-        {
-            (MainWindowViewModel vm, List<string> warnings) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            await vm.ImportCsvAsync(second);
+        using var temp = new TempScope(first, second);
+        (MainWindowViewModel vm, List<string> warnings) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        await vm.ImportCsvAsync(second);
 
-            Assert.Single(warnings);
-            Assert.Equal(86400.0, vm.Plot.Series[0].X[0], 6);           // what was shown is now a day in
-            Assert.Equal(0.0, vm.Plot.Series[6].X[0], 6);
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(second);
-        }
+        Assert.Single(warnings);
+        Assert.Equal(86400.0, vm.Plot.Series[0].X[0], 6);           // what was shown is now a day in
+        Assert.Equal(0.0, vm.Plot.Series[6].X[0], 6);
     }
 
     [Fact]
@@ -667,21 +571,14 @@ public sealed class PhasedArrayImportTests
     {
         string first = WriteLog("kept", Noon, 10);
         string neither = WriteNeither();
-        try
-        {
-            (MainWindowViewModel vm, _) = NewWindow();
-            await vm.ImportCsvAsync(first);
-            await vm.ImportCsvAsync(neither);
+        using var temp = new TempScope(first, neither);
+        (MainWindowViewModel vm, _) = NewWindow();
+        await vm.ImportCsvAsync(first);
+        await vm.ImportCsvAsync(neither);
 
-            Assert.StartsWith("ERROR: ", vm.Status, StringComparison.Ordinal);
-            Assert.Equal(6, vm.Plot.Series.Count);                      // the plot is as it was, not cleared first
-            Assert.Equal(Path.GetFileNameWithoutExtension(first), vm.Plot.Title);
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(neither);
-        }
+        Assert.StartsWith("ERROR: ", vm.Status, StringComparison.Ordinal);
+        Assert.Equal(6, vm.Plot.Series.Count);                      // the plot is as it was, not cleared first
+        Assert.Equal(Path.GetFileNameWithoutExtension(first), vm.Plot.Title);
     }
 
     [Fact]
@@ -690,30 +587,23 @@ public sealed class PhasedArrayImportTests
         // The order the user found it in: the antenna's log first, then an export of this application's own.
         string first = WriteLog("log-first", Noon, 10);
         string ours = WriteOwnExport();
-        try
-        {
-            var vm = new MainWindowViewModel();
-            await vm.ImportCsvAsync(first);
-            Assert.Equal(6, vm.Plot.Series.Count);
-            string title = vm.Plot.Title;
-            await vm.ImportCsvAsync(ours);
+        using var temp = new TempScope(first, ours);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(first);
+        Assert.Equal(6, vm.Plot.Series.Count);
+        string title = vm.Plot.Title;
+        await vm.ImportCsvAsync(ours);
 
-            // the log is still there, and the export with it
-            Assert.Equal(7, vm.Plot.Series.Count);
-            Assert.Equal(6, vm.Plot.Series.Count(s => s.IsPhasedArray));
-            PlotSeries added = Assert.Single(vm.Plot.Series, s => !s.IsPhasedArray);
-            Assert.Equal(MetricType.FrameSyncLock, added.Metric);
-            // a recording of its own
-            Assert.NotEqual(vm.Plot.Series.First(s => s.IsPhasedArray).SourceId, added.SourceId);
-            // the title stays, as it does for a log
-            Assert.Equal(title, vm.Plot.Title);
-            Assert.Equal(new[] { Path.GetFileNameWithoutExtension(first), Path.GetFileNameWithoutExtension(ours) },
-                         vm.Plot.SourceList().Select(s => s.Label));
-        }
-        finally
-        {
-            TempFiles.Delete(first);
-            TempFiles.Delete(ours);
-        }
+        // the log is still there, and the export with it
+        Assert.Equal(7, vm.Plot.Series.Count);
+        Assert.Equal(6, vm.Plot.Series.Count(s => s.IsPhasedArray));
+        PlotSeries added = Assert.Single(vm.Plot.Series, s => !s.IsPhasedArray);
+        Assert.Equal(MetricType.FrameSyncLock, added.Metric);
+        // a recording of its own
+        Assert.NotEqual(vm.Plot.Series.First(s => s.IsPhasedArray).SourceId, added.SourceId);
+        // the title stays, as it does for a log
+        Assert.Equal(title, vm.Plot.Title);
+        Assert.Equal(new[] { Path.GetFileNameWithoutExtension(first), Path.GetFileNameWithoutExtension(ours) },
+                     vm.Plot.SourceList().Select(s => s.Label));
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -8,8 +9,11 @@ namespace TmDq.App.Tests;
 /// <summary>A chart shown in a window of its own, for the tests that drive it and read what it paints
 /// (<c>PlotTests</c>, <c>PlotDraftTests</c>): where a point of it is in the window, its plot area there, and a frame of
 /// the window.</summary>
-internal sealed record ShownChart(PlotChart Chart, Window Window)
+internal sealed record ShownChart(PlotChart Chart, Window Window) : IDisposable
 {
+    /// <summary>Closes the window: <c>using ShownChart s = ...</c> closes it as the test ends, pass or fail.</summary>
+    public void Dispose() => Window.Close();
+
     /// <summary>A point of the chart, in the window's coordinates (where the mouse is driven).</summary>
     public Point At(double x, double y) => Frames.InWindow(Chart, Window).TopLeft + new Point(x, y);
 

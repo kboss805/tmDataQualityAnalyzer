@@ -59,7 +59,9 @@ each suite has its house style and helpers. Build and run with the **build-and-t
   `DeleteDirectory`, `ReadAllBytes`, `ReadAllText`; `tests/TmDq.Core.Tests/Support/TempFiles.cs`, linked into the
   app tests), never a bare `File.Delete` in a `finally`: a virus scanner's hold on a new file fails a test
   whose every check passes, and `TempFiles` retries for a few seconds yet still throws on a handle the
-  library leaked. A scratch folder of a test that runs a build tool or a script goes through
+  library leaked. A test that makes temp files holds `using var temp = new TempScope(csv, folder);` right after
+  making them (a folder goes with everything in it), not a `try` and a `finally` around its body; a class whose
+  every test writes files keeps one scratch folder and deletes it in `Dispose`. A scratch folder of a test that runs a build tool or a script goes through
   `TempFiles.TryDeleteDirectory`, which gives up quietly because a child process may still hold a file in it (a
   leftover folder in `%TEMP%` is no failure of the product): never an empty `catch` in a `Dispose`.
 
@@ -93,7 +95,9 @@ each suite has its house style and helpers. Build and run with the **build-and-t
   `Repo.File("settings/...")` (all through `RepoPaths`, which the library tests use too); a script in eng\ runs
   through `Scripts.Run`. A test that switches the theme holds `using var themeScope = ThemeScope.Apply(dark);`, which
   puts the shared app's theme back. A temporary path is `TempFiles.NewPath("<stem>", ".ext")`, never composed inline; a window shown for a test
-  is `Frames.Shown`. A test that writes a preferences
+  is `Frames.Shown` (the main window: `Frames.ShowMain`) and is closed by a scope, so that a failing test closes it
+  too: `using Shown s = Show(plot);`, `using ShownChart s = ...`, or `using var closing = new Closing(window);`.
+  A drawn pixel's color is `Frames.DrawnAt` and a theme brush's is `Frames.Token`. A test that writes a preferences
   file writes it to a temporary folder, never to `%APPDATA%`.
 
 ## Naming
