@@ -12,19 +12,13 @@ namespace TmDq.App;
 /// Only <c>Program.Main</c> installs it: the tests build the application's types without it, so they hang no handler on
 /// the process. The installer's smoke test installs it with no message, because it has no one to dismiss a box.
 /// </summary>
-public sealed class CrashHandling
+/// <param name="reporter">Writes the report.</param>
+/// <param name="tell">Shows the user the message (<see cref="Message"/>), or null to tell no one.</param>
+public sealed class CrashHandling(CrashReporter reporter, Action<string>? tell)
 {
-    private readonly CrashReporter _reporter;
-    private readonly Action<string>? _tell;
+    private readonly CrashReporter _reporter = reporter;
+    private readonly Action<string>? _tell = tell;
     private int _told;
-
-    /// <param name="reporter">Writes the report.</param>
-    /// <param name="tell">Shows the user the message (<see cref="Message"/>), or null to tell no one.</param>
-    public CrashHandling(CrashReporter reporter, Action<string>? tell)
-    {
-        _reporter = reporter;
-        _tell = tell;
-    }
 
     /// <summary>The handling installed by <see cref="Install"/>, or null when none is (the tests, and before Main has
     /// run).</summary>

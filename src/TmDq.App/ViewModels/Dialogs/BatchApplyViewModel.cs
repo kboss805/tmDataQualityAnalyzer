@@ -40,9 +40,7 @@ public sealed class BatchApplyViewModel : DialogViewModel
 
     private readonly ITemplateFilePicker? _files;
 
-    private bool _exportPerFile;
     private string _outputFolder;
-    private bool _reuseAppearance = true;
 
     public BatchApplyViewModel(IReadOnlyList<FileCheck> checks, string outputFolder, ITemplateFilePicker? files = null)
     {
@@ -57,10 +55,10 @@ public sealed class BatchApplyViewModel : DialogViewModel
 
     public bool ExportPerFile
     {
-        get => _exportPerFile;
+        get;
         set
         {
-            if (!SetProperty(ref _exportPerFile, value)) return;
+            if (!SetProperty(ref field, value)) return;
             OnPropertyChanged(nameof(CanProcess));
             BrowseCommand.NotifyCanExecuteChanged();
         }
@@ -76,7 +74,7 @@ public sealed class BatchApplyViewModel : DialogViewModel
         }
     }
 
-    public bool ReuseAppearance { get => _reuseAppearance; set => SetProperty(ref _reuseAppearance, value); }
+    public bool ReuseAppearance { get; set => SetProperty(ref field, value); } = true;
 
     public int MatchCount => Rows.Count(r => r.Check.Ok);
 

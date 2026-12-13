@@ -8,11 +8,9 @@ using TmDq.App.Views.Dialogs;
 namespace TmDq.App.Platform;
 
 /// <summary>The template commands' dialogs as windows, modal to the main window.</summary>
-public sealed class WindowTemplateDialogs : ITemplateDialogs
+public sealed class WindowTemplateDialogs(Window owner) : ITemplateDialogs
 {
-    private readonly Window _owner;
-
-    public WindowTemplateDialogs(Window owner) => _owner = owner;
+    private readonly Window _owner = owner;
 
     public async Task ConfirmBatchAsync(BatchApplyViewModel vm)
     {

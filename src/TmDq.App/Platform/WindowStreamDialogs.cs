@@ -7,14 +7,12 @@ using TmDq.App.Views.Dialogs;
 namespace TmDq.App.Platform;
 
 /// <summary>The dialogs as windows, each modal to the one that opened it.</summary>
-public sealed class WindowStreamDialogs : IStreamDialogs
+public sealed class WindowStreamDialogs(Window owner) : IStreamDialogs
 {
-    private readonly Window _owner;
+    private readonly Window _owner = owner;
     private Window? _configure, _setup;
 
     private Window Top => _setup ?? _configure ?? _owner;
-
-    public WindowStreamDialogs(Window owner) => _owner = owner;
 
     public async Task ConfigureStreamsAsync(ConfigureStreamsViewModel vm)
     {

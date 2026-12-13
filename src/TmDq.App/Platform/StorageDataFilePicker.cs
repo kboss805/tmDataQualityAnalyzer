@@ -8,7 +8,7 @@ using TmDq.App.Services;
 namespace TmDq.App.Platform;
 
 /// <summary>The platform's file dialogs, owned by a window, with v2.x's titles and filters.</summary>
-public sealed class StorageDataFilePicker : IDataFilePicker
+public sealed class StorageDataFilePicker(TopLevel owner) : IDataFilePicker
 {
     private static readonly FilePickerFileType Csv = new("CSV Files") { Patterns = new[] { "*.csv" } };
     private static readonly FilePickerFileType Png = new("PNG Files") { Patterns = new[] { "*.png" } };
@@ -16,9 +16,7 @@ public sealed class StorageDataFilePicker : IDataFilePicker
     private static readonly FilePickerFileType Svg = new("SVG Files") { Patterns = new[] { "*.svg" } };
     private static readonly FilePickerFileType Text = new("Text Files") { Patterns = new[] { "*.txt" } };
 
-    private readonly TopLevel _owner;
-
-    public StorageDataFilePicker(TopLevel owner) => _owner = owner;
+    private readonly TopLevel _owner = owner;
 
     /// <summary>What Import from CSV offers: CSV files only, an export of this application or an antenna's log
     /// (US6.3, US10.0), starting at <paramref name="start"/>.</summary>

@@ -105,11 +105,11 @@ internal unsafe struct CallbacksNative
 {
     public uint StructSize;
     public void* User;
-    public delegate* unmanaged[Cdecl]<void*, byte*, void> Log;
-    public delegate* unmanaged[Cdecl]<void*, byte*, void> Error;
-    public delegate* unmanaged[Cdecl]<void*, int, void> Progress;
-    public delegate* unmanaged[Cdecl]<void*, void*, void> StreamDone;
-    public delegate* unmanaged[Cdecl]<void*, int, void> Finished;
+    public delegate* unmanaged<void*, byte*, void> Log;
+    public delegate* unmanaged<void*, byte*, void> Error;
+    public delegate* unmanaged<void*, int, void> Progress;
+    public delegate* unmanaged<void*, void*, void> StreamDone;
+    public delegate* unmanaged<void*, int, void> Finished;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]

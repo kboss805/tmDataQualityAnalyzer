@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -71,16 +70,11 @@ internal sealed unsafe class ObserverBridge : IDisposable
         }
     }
 
-    private sealed class Context
+    private sealed class Context(IRunObserver? observer)
     {
         private Exception? _observerException;
 
-        public Context(IRunObserver? observer)
-        {
-            Observer = observer;
-        }
-
-        public IRunObserver? Observer { get; }
+        public IRunObserver? Observer { get; } = observer;
 
         public Exception? ObserverException => Volatile.Read(ref _observerException);
 
@@ -100,41 +94,42 @@ internal sealed unsafe class ObserverBridge : IDisposable
         return outer;
     }
 
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static void OnLog(void* user, byte* message)
+    /// <summary>
+    /// Hands one report to the observer of <paramref name="user"/>'s context, if it has one, with this thread marked as
+    /// inside the callback; an exception the observer throws is remembered for the run, never let out into native code.
+    /// </summary>
+    private static void Deliver<T>(void* user, T value, Action<IRunObserver, T> report)
     {
         Context? c = From(user);
         Context? outer = Enter(c);
-        try { c?.Observer?.OnLog(Text.Read(message)); }
+        try
+        {
+            if (c?.Observer is { } observer)
+            {
+                report(observer, value);
+            }
+        }
         catch (Exception e) { c?.Remember(e); }
         finally { t_delivering = outer; }
     }
 
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static void OnError(void* user, byte* message)
-    {
-        Context? c = From(user);
-        Context? outer = Enter(c);
-        try { c?.Observer?.OnError(Text.Read(message)); }
-        catch (Exception e) { c?.Remember(e); }
-        finally { t_delivering = outer; }
-    }
+    [UnmanagedCallersOnly]
+    private static void OnLog(void* user, byte* message) =>
+        Deliver(user, (IntPtr)message, static (o, m) => o.OnLog(Text.Read((byte*)m)));
 
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static void OnProgress(void* user, int percent)
-    {
-        Context? c = From(user);
-        Context? outer = Enter(c);
-        try { c?.Observer?.OnProgress(percent); }
-        catch (Exception e) { c?.Remember(e); }
-        finally { t_delivering = outer; }
-    }
+    [UnmanagedCallersOnly]
+    private static void OnError(void* user, byte* message) =>
+        Deliver(user, (IntPtr)message, static (o, m) => o.OnError(Text.Read((byte*)m)));
+
+    [UnmanagedCallersOnly]
+    private static void OnProgress(void* user, int percent) =>
+        Deliver(user, percent, static (o, p) => o.OnProgress(p));
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
         Justification = "The wrapper takes ownership of the native result and passes it to the observer, which " +
                         "disposes it (or its handle's finalizer does); a wrapper that could not be made released the " +
                         "result itself.")]
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    [UnmanagedCallersOnly]
     private static void OnStreamDone(void* user, void* result)
     {
         Context? c = From(user);
@@ -156,13 +151,7 @@ internal sealed unsafe class ObserverBridge : IDisposable
         }
     }
 
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static void OnFinished(void* user, int success)
-    {
-        Context? c = From(user);
-        Context? outer = Enter(c);
-        try { c?.Observer?.OnFinished(success != 0); }
-        catch (Exception e) { c?.Remember(e); }
-        finally { t_delivering = outer; }
-    }
+    [UnmanagedCallersOnly]
+    private static void OnFinished(void* user, int success) =>
+        Deliver(user, success != 0, static (o, ok) => o.OnFinished(ok));
 }

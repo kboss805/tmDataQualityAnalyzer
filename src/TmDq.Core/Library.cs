@@ -6,15 +6,10 @@ using System.Runtime.InteropServices;
 namespace TmDq.Core;
 
 /// <summary>A call into tmdq_core.dll failed. Carries the library's own status and its message.</summary>
-public sealed class TmdqException : Exception
+public sealed class TmdqException(Status status, string message) : Exception(message)
 {
-    public TmdqException(Status status, string message) : base(message)
-    {
-        Status = status;
-    }
-
     /// <summary>What the library returned.</summary>
-    public Status Status { get; }
+    public Status Status { get; } = status;
 }
 
 /// <summary>

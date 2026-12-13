@@ -179,17 +179,11 @@ public static class StreamsRun
         $"{s.ChannelCount.ToString(CultureInfo.InvariantCulture)} channel(s)";
 
     /// <summary>Gathers one run's reports; its log goes through a <see cref="RunLogOrder"/>.</summary>
-    private sealed class Collector : IRunObserver
+    private sealed class Collector(IProgress<int>? progress, IRunLog? log) : IRunObserver
     {
-        private readonly IProgress<int>? _progress;
+        private readonly IProgress<int>? _progress = progress;
 
-        public Collector(IProgress<int>? progress, IRunLog? log)
-        {
-            _progress = progress;
-            Log = new RunLogOrder(log);
-        }
-
-        public RunLogOrder Log { get; }
+        public RunLogOrder Log { get; } = new RunLogOrder(log);
 
         public List<string> Errors { get; } = new();
 

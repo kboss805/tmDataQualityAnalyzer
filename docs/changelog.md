@@ -12,6 +12,30 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The C# binding and the application are 260 lines shorter, with nothing a user sees changed.** The fourth of the
+  line-count deep dive's PRs; it touches `src/TmDq.Core` and `src/TmDq.App`, and no C++.
+  - **No calling-convention attributes** (the user's decision): the 76 `[UnmanagedCallConv(CallConvs = new[] {
+    typeof(CallConvCdecl) })]` in `Native.cs` are removed, and the five callbacks are plain `[UnmanagedCallersOnly]`
+    with their struct fields `delegate* unmanaged<...>`. On x64 there is one calling convention, and every project
+    builds for x64 only.
+  - **Primary constructors** (the user's decision) for the 24 classes whose constructor only stored its arguments: the
+    12 Platform adapters, `BatchRunner`, `CrashHandling`, `PlotTimeWindow`, `TmdqException` and eight more. Each field
+    stays `readonly`, set from the parameter. `CalibrationRun`, `ProcessingRun` and `Ch10File` keep their private
+    constructors (a primary one would be public), and `ChannelItem` its working one.
+  - **The binding:** one `ReleaseHandle` on `NativeHandle` over each kind's `Free`, and no empty handle constructors;
+    `ObserverBridge`'s log, error, progress and end callbacks through one `Deliver` (the stream-done callback, which
+    owns a native result, keeps its own); 16 native structs sized in their initializer.
+  - **The view models:** 18 backing fields only their property touched are the `field` keyword now, and the Export
+    dialog's six rows go through one `SetRow`.
+  - **Left, on purpose:** an `AskLimitAsync` for the four axis prompts (about 5 lines) and folding
+    `PlotViewImageExporter` into `PlotView` (a view would implement a service interface, the one Platform adapter
+    outside `Platform/`).
+**Checked:** managed 451 passed (2 skipped); app 967 passed (Total 999, 32 not run); the whole soak, 32 of 32 runs the
+manifest's `qt` blocks; no baseline moves. **Mutation check:** every kept list the change reaches
+(`eng\mutants_affected.ps1 -Run`, in two parts): 32 lists, 597 mutants, each verdict the one its list expects.
+Re-anchored on the rewritten text, each breaking what it broke before: `safe-handles.json` H1, H5, H6, H7 (each handle's
+`Free`), H16, H17 (`Deliver`'s `finally`), and `hand-written-properties.json` E1 to E5, B2 and M1.
+
 - **The native core and the ABI's C++ are 185 lines shorter, with nothing a host or a user sees changed.** The third of
   the line-count deep dive's PRs (after the managed and the native tests); it touches `src/core` and nothing above it.
   - **`tmdq::fail(status, message)`** (`abi_internal.h`): the ABI's 73 `setError(...)` followed by `return TMDQ_...` are

@@ -6,13 +6,11 @@ using TmDq.App.Services;
 namespace TmDq.App.Platform;
 
 /// <summary>The platform's file dialogs, owned by a window, filtered to TOML files.</summary>
-public sealed class StorageSettingsFilePicker : ISettingsFilePicker
+public sealed class StorageSettingsFilePicker(TopLevel owner) : ISettingsFilePicker
 {
     private static readonly FilePickerFileType Toml = new("TOML files") { Patterns = new[] { "*.toml" } };
 
-    private readonly TopLevel _owner;
-
-    public StorageSettingsFilePicker(TopLevel owner) => _owner = owner;
+    private readonly TopLevel _owner = owner;
 
     public async Task<string?> OpenAsync(string title, string? folder)
     {

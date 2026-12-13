@@ -11,11 +11,9 @@ namespace TmDq.App.Platform;
 
 /// <summary>The plot's questions as windows, modal to the window that holds the host control (plan step 4.4). A
 /// question with no window to sit over is answered "cancel".</summary>
-public sealed class WindowPlotPrompts : IPlotPrompts
+public sealed class WindowPlotPrompts(Control host) : IPlotPrompts
 {
-    private readonly Control _host;
-
-    public WindowPlotPrompts(Control host) => _host = host;
+    private readonly Control _host = host;
 
     private Window? Owner => TopLevel.GetTopLevel(_host) as Window;
 

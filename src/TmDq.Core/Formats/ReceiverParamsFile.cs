@@ -20,8 +20,7 @@ public static unsafe class ReceiverParamsFile
     public static ReceiverParams Defaults()
     {
         Library.RequireLoaded();
-        ReceiverParamsNative result = default;
-        result.StructSize = (uint)sizeof(ReceiverParamsNative);
+        ReceiverParamsNative result = new() { StructSize = (uint)sizeof(ReceiverParamsNative) };
         using var arena = new Arena();
         // An empty path is a file that says nothing, read from the core's own defaults.
         Library.Check(Native.tmdq_receiver_params_read(arena.Utf8(string.Empty), null, &result));
@@ -38,8 +37,7 @@ public static unsafe class ReceiverParamsFile
     {
         Library.RequireLoaded();
         ArgumentNullException.ThrowIfNull(path);
-        ReceiverParamsNative result = default;
-        result.StructSize = (uint)sizeof(ReceiverParamsNative);
+        ReceiverParamsNative result = new() { StructSize = (uint)sizeof(ReceiverParamsNative) };
         using var arena = new Arena();
         if (current is null)
         {

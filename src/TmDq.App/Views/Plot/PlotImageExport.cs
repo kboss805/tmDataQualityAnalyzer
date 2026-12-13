@@ -102,16 +102,10 @@ public static class PlotImageExport
     }
 
     /// <summary>A stand-in the size of the chart that draws what an export shows of it.</summary>
-    private sealed class ChartFrame : Control
+    private sealed class ChartFrame(PlotChart chart, Size size) : Control
     {
-        private readonly PlotChart _chart;
-        private readonly Size _size;
-
-        public ChartFrame(PlotChart chart, Size size)
-        {
-            _chart = chart;
-            _size = size;
-        }
+        private readonly PlotChart _chart = chart;
+        private readonly Size _size = size;
 
         public override void Render(DrawingContext context) => _chart.RenderTo(context, _size);
     }

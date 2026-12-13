@@ -8,13 +8,11 @@ using TmDq.App.Services;
 namespace TmDq.App.Platform;
 
 /// <summary>The platform's file dialogs, owned by a window, with v2.x's titles and filters.</summary>
-public sealed class StorageTemplateFilePicker : ITemplateFilePicker
+public sealed class StorageTemplateFilePicker(TopLevel owner) : ITemplateFilePicker
 {
     private static readonly FilePickerFileType Templates = new("Template Files") { Patterns = new[] { "*.json" } };
 
-    private readonly TopLevel _owner;
-
-    public StorageTemplateFilePicker(TopLevel owner) => _owner = owner;
+    private readonly TopLevel _owner = owner;
 
     public async Task<string?> OpenTemplateAsync(string? folder)
     {

@@ -6,11 +6,9 @@ using TmDq.App.Services;
 namespace TmDq.App.Platform;
 
 /// <summary>The platform's open-file dialog, owned by a window.</summary>
-public sealed class StorageRecordingPicker : IRecordingPicker
+public sealed class StorageRecordingPicker(TopLevel owner) : IRecordingPicker
 {
-    private readonly TopLevel _owner;
-
-    public StorageRecordingPicker(TopLevel owner) => _owner = owner;
+    private readonly TopLevel _owner = owner;
 
     /// <summary>What Open offers: Chapter 10 recordings and nothing else, as v2.x's did (US6.3: a CSV is imported,
     /// never opened), starting at <paramref name="start"/>: Open's own folder, given to the dialog so that it is not

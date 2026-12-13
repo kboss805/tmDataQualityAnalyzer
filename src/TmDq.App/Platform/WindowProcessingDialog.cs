@@ -6,12 +6,10 @@ using TmDq.App.Views.Dialogs;
 namespace TmDq.App.Platform;
 
 /// <summary>The progress dialog as a window, modal to the main window.</summary>
-public sealed class WindowProcessingDialog : IProcessingDialog
+public sealed class WindowProcessingDialog(Window owner) : IProcessingDialog
 {
-    private readonly Window _owner;
+    private readonly Window _owner = owner;
     private ProcessingWindow? _window;
-
-    public WindowProcessingDialog(Window owner) => _owner = owner;
 
     public void Show(ProcessingViewModel vm)
     {

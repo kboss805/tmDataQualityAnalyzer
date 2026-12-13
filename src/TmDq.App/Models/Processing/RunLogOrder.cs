@@ -8,15 +8,13 @@ namespace TmDq.App.Models.Processing;
 /// those written on the starting thread are the job builder's, which come before the summary; anything the run's
 /// own threads say in that moment follows the summary.
 /// </summary>
-public sealed class RunLogOrder : IRunLog
+public sealed class RunLogOrder(IRunLog? log) : IRunLog
 {
-    private readonly IRunLog? _log;
+    private readonly IRunLog? _log = log;
     private readonly object _gate = new();
     private readonly List<(bool Error, string Text)> _jobLines = new();
     private List<(bool Error, string Text)>? _held;
     private int _startingThread;
-
-    public RunLogOrder(IRunLog? log) => _log = log;
 
     /// <summary>Called on the thread about to start the run.</summary>
     public void Starting()

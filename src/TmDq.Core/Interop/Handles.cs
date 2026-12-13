@@ -15,8 +15,8 @@ namespace TmDq.Core;
 // result's samples) that are read only afterwards: a Dispose on another thread in between would free them under the
 // read. Such a call and its copy are made under a Lease, which holds the handle open until the copy is done. A span the
 // binding hands out over native memory is no copy, and no lease can cover it: it is valid until the Dispose.
-// Only the free functions, which run in ReleaseHandle, take the raw value. The public parameterless constructors are
-// the marshaller's, for a handle a function returns.
+// Only the free functions, which run in ReleaseHandle, take the raw value. The implicit public parameterless
+// constructors are the marshaller's, for a handle a function returns.
 
 /// <summary>What every handle has in common: it is invalid when zero (or -1), and owned.</summary>
 internal abstract class NativeHandle : SafeHandleZeroOrMinusOneIsInvalid
@@ -26,6 +26,15 @@ internal abstract class NativeHandle : SafeHandleZeroOrMinusOneIsInvalid
     }
 
     protected NativeHandle(IntPtr handle) : this() => SetHandle(handle);
+
+    /// <summary>The native free of this kind of handle, which <see cref="ReleaseHandle"/> calls.</summary>
+    protected abstract void Free(IntPtr native);
+
+    protected override bool ReleaseHandle()
+    {
+        Free(handle);
+        return true;
+    }
 
     /// <summary>
     /// Holds the handle open until the lease is disposed, as the marshaller does for the length of one call: a Dispose
@@ -63,15 +72,9 @@ internal readonly ref struct HandleLease
 /// </summary>
 internal abstract class CallbackRunHandle : NativeHandle
 {
-    protected CallbackRunHandle()
-    {
-    }
-
-    /// <summary>What the run calls back into; freed with the run, never before the native threads are gone.</summary>
+    /// <summary>What the run calls back into; freed with the run, never before the native threads are gone. Its
+    /// <see cref="NativeHandle.Free"/> cancels, waits for every thread, and releases the run.</summary>
     internal ObserverBridge? Bridge { get; set; }
-
-    /// <summary>The native free: cancels, waits for every thread, and releases the run.</summary>
-    protected abstract void Free(IntPtr native);
 
     /// <summary>The native calls a run and an extraction each make on their own kind of handle.</summary>
     protected abstract bool NativeRunning();
@@ -148,10 +151,6 @@ internal abstract class CallbackRunHandle : NativeHandle
 /// <summary>A processing run in flight. Releasing it cancels and waits, then frees the callbacks' context.</summary>
 internal sealed class RunHandle : CallbackRunHandle
 {
-    public RunHandle()
-    {
-    }
-
     protected override void Free(IntPtr native) => Native.tmdq_run_free(native);
     protected override bool NativeRunning() => Native.tmdq_run_running(this) != 0;
     protected override void NativeCancel() => Native.tmdq_run_cancel(this);
@@ -163,10 +162,6 @@ internal sealed class RunHandle : CallbackRunHandle
 /// </summary>
 internal sealed class CalibrationRunHandle : CallbackRunHandle
 {
-    public CalibrationRunHandle()
-    {
-    }
-
     protected override void Free(IntPtr native) => Native.tmdq_calibration_free(native);
     protected override bool NativeRunning() => Native.tmdq_calibration_running(this) != 0;
     protected override void NativeCancel() => Native.tmdq_calibration_cancel(this);
@@ -181,25 +176,13 @@ internal sealed class StreamResultHandle : NativeHandle
     {
     }
 
-    protected override bool ReleaseHandle()
-    {
-        Native.tmdq_stream_result_free(handle);
-        return true;
-    }
+    protected override void Free(IntPtr native) => Native.tmdq_stream_result_free(native);
 }
 
 /// <summary>A stream's series on the shared time axis.</summary>
 internal sealed class SeriesSetHandle : NativeHandle
 {
-    public SeriesSetHandle()
-    {
-    }
-
-    protected override bool ReleaseHandle()
-    {
-        Native.tmdq_series_set_free(handle);
-        return true;
-    }
+    protected override void Free(IntPtr native) => Native.tmdq_series_set_free(native);
 }
 
 /// <summary>A series' envelope index.</summary>
@@ -208,27 +191,11 @@ internal sealed class SeriesIndexHandle : NativeHandle
     /// <summary>No index: what a geometry is asked for when it is to be walked, not looked up.</summary>
     internal static readonly SeriesIndexHandle None = new();
 
-    public SeriesIndexHandle()
-    {
-    }
-
-    protected override bool ReleaseHandle()
-    {
-        Native.tmdq_series_index_free(handle);
-        return true;
-    }
+    protected override void Free(IntPtr native) => Native.tmdq_series_index_free(native);
 }
 
 /// <summary>The clock the shared elapsed axis hangs from.</summary>
 internal sealed class TimeBaseHandle : NativeHandle
 {
-    public TimeBaseHandle()
-    {
-    }
-
-    protected override bool ReleaseHandle()
-    {
-        Native.tmdq_time_base_free(handle);
-        return true;
-    }
+    protected override void Free(IntPtr native) => Native.tmdq_time_base_free(native);
 }

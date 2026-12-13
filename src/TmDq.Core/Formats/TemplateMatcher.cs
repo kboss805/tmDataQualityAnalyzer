@@ -27,8 +27,7 @@ public static unsafe class TemplateMatcher
         Library.Check(Native.tmdq_template_match(template, templateIds.Count, file, fileIds.Count, out IntPtr match));
         try
         {
-            MatchInfoNative info = default;
-            info.StructSize = (uint)sizeof(MatchInfoNative);
+            MatchInfoNative info = new() { StructSize = (uint)sizeof(MatchInfoNative) };
             Library.Check(Native.tmdq_match_info_get(match, &info));
             return new TemplateMatchResult(
                 info.Ok != 0,

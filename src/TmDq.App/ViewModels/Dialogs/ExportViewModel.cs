@@ -18,9 +18,6 @@ public sealed class ExportViewModel : DialogViewModel
 
     private readonly IDataFilePicker? _files;
 
-    private bool _exportImage = true;
-    private bool _exportData;
-    private bool _exportLog;
     private string _imagePath;
     private string _dataPath;
     private string _logPath;
@@ -58,16 +55,7 @@ public sealed class ExportViewModel : DialogViewModel
                 Path.Combine(folder, name + "_log.txt"));
     }
 
-    public bool ExportImage
-    {
-        get => _exportImage;
-        set
-        {
-            if (!SetProperty(ref _exportImage, value)) return;
-            OnPropertyChanged(nameof(CanExport));
-            BrowseImageCommand.NotifyCanExecuteChanged();
-        }
-    }
+    public bool ExportImage { get; set => SetRow(ref field, value, BrowseImageCommand); } = true;
 
     /// <summary>Whether the plot has data Export Data can write; when not, the box is disabled and stays
     /// unticked.</summary>
@@ -75,56 +63,21 @@ public sealed class ExportViewModel : DialogViewModel
 
     public bool ExportData
     {
-        get => _exportData;
+        get;
         set
         {
             if (value && !DataAvailable) return;
-            if (!SetProperty(ref _exportData, value)) return;
-            OnPropertyChanged(nameof(CanExport));
-            BrowseDataCommand.NotifyCanExecuteChanged();
+            SetRow(ref field, value, BrowseDataCommand);
         }
     }
 
-    public bool ExportLog
-    {
-        get => _exportLog;
-        set
-        {
-            if (!SetProperty(ref _exportLog, value)) return;
-            OnPropertyChanged(nameof(CanExport));
-            BrowseLogCommand.NotifyCanExecuteChanged();
-        }
-    }
+    public bool ExportLog { get; set => SetRow(ref field, value, BrowseLogCommand); }
 
-    public string ImagePath
-    {
-        get => _imagePath;
-        set
-        {
-            if (!SetProperty(ref _imagePath, value)) return;
-            OnPropertyChanged(nameof(CanExport));
-        }
-    }
+    public string ImagePath { get => _imagePath; set => SetRow(ref _imagePath, value); }
 
-    public string DataPath
-    {
-        get => _dataPath;
-        set
-        {
-            if (!SetProperty(ref _dataPath, value)) return;
-            OnPropertyChanged(nameof(CanExport));
-        }
-    }
+    public string DataPath { get => _dataPath; set => SetRow(ref _dataPath, value); }
 
-    public string LogPath
-    {
-        get => _logPath;
-        set
-        {
-            if (!SetProperty(ref _logPath, value)) return;
-            OnPropertyChanged(nameof(CanExport));
-        }
-    }
+    public string LogPath { get => _logPath; set => SetRow(ref _logPath, value); }
 
     /// <summary>Some box ticked, and every ticked row with a path.</summary>
     public bool CanExport =>
@@ -144,6 +97,16 @@ public sealed class ExportViewModel : DialogViewModel
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName == nameof(CanExport)) ExportCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Sets one of a row's values: when it changes, whether Export can run is asked again, and so (for a box)
+    /// is whether the row's Browse can.</summary>
+    private void SetRow<T>(ref T field, T value, IAsyncRelayCommand? browse = null,
+                           [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (!SetProperty(ref field, value, name)) return;
+        OnPropertyChanged(nameof(CanExport));
+        browse?.NotifyCanExecuteChanged();
     }
 
     /// <summary>A save dialog starting at the row's path; a name chosen without a suffix gets the row's own.</summary>

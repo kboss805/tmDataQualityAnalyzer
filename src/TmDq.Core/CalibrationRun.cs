@@ -112,15 +112,13 @@ public sealed unsafe class CalibrationRun : IDisposable
         // the strings and arrays are the run's: copied before it can be freed
         using HandleLease lease = handle.Lease();
 
-        CalibrationInfoNative info = default;
-        info.StructSize = (uint)sizeof(CalibrationInfoNative);
+        CalibrationInfoNative info = new() { StructSize = (uint)sizeof(CalibrationInfoNative) };
         Library.Check(Native.tmdq_calibration_result(handle, &info));
 
         var channels = new CalibrationChannel[info.ChannelCount];
         for (int i = 0; i < channels.Length; i++)
         {
-            CalibrationChannelNative c = default;
-            c.StructSize = (uint)sizeof(CalibrationChannelNative);
+            CalibrationChannelNative c = new() { StructSize = (uint)sizeof(CalibrationChannelNative) };
             Library.Check(Native.tmdq_calibration_channel_result(handle, i, &c));
 
             var points = new CalibrationPoint[c.PointCount];

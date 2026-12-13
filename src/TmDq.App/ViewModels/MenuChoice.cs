@@ -14,8 +14,6 @@ public sealed class MenuChoice : ObservableObject
     /// <summary>The header Avalonia draws as a separator.</summary>
     private const string SeparatorHeader = "-";
 
-    private bool _isChecked;
-
     public MenuChoice(string header, ICommand? command = null, object? parameter = null)
     {
         Header = header;
@@ -44,5 +42,5 @@ public sealed class MenuChoice : ObservableObject
 
     public bool IsSeparator => Header == SeparatorHeader;
 
-    public bool IsChecked { get => _isChecked; set => SetProperty(ref _isChecked, value); }
+    public bool IsChecked { get; set => SetProperty(ref field, value); }
 }

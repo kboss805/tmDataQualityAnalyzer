@@ -6,13 +6,11 @@ using TmDq.App.Services;
 namespace TmDq.App.Platform;
 
 /// <summary>The platform's open dialogs, owned by a window, with v2.x's titles and filters.</summary>
-public sealed class StorageCalibrationFilePicker : ICalibrationFilePicker
+public sealed class StorageCalibrationFilePicker(TopLevel owner) : ICalibrationFilePicker
 {
     private static readonly FilePickerFileType Toml = new("TOML Files") { Patterns = new[] { "*.toml" } };
 
-    private readonly TopLevel _owner;
-
-    public StorageCalibrationFilePicker(TopLevel owner) => _owner = owner;
+    private readonly TopLevel _owner = owner;
 
     public Task<string?> OpenStepFileAsync(string? folder) =>
         OpenAsync("Select Step Configuration (TOML)", Toml, folder);

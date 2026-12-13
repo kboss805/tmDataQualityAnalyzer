@@ -35,8 +35,7 @@ public static unsafe class FrameSyncFile
         Library.Check(Native.tmdq_frame_sync_file_read(arena.Utf8(path), out IntPtr file));
         try
         {
-            FrameSyncFileInfoNative info = default;
-            info.StructSize = (uint)sizeof(FrameSyncFileInfoNative);
+            FrameSyncFileInfoNative info = new() { StructSize = (uint)sizeof(FrameSyncFileInfoNative) };
             Library.Check(Native.tmdq_frame_sync_file_info_get(file, &info));
             return new FrameSyncFileData(
                 Text.Read(info.PatternUtf8),

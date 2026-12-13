@@ -43,9 +43,6 @@ public sealed class StreamSetupViewModel : DialogViewModel
     private string _scaleText;
     private string _numReceiversText;
     private string _receiverChannelsText;
-    private bool _applyToAll;
-    private string _fileMessage = string.Empty;
-    private IReadOnlyList<string> _problems = Array.Empty<string>();
 
     private readonly int _timeChannelId;
     private readonly bool _swapBytes;
@@ -173,7 +170,7 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     public int SlopeIndex { get => _slopeIndex; set => Set(ref _slopeIndex, value); }
 
-    public bool ApplyToAll { get => _applyToAll; set => SetProperty(ref _applyToAll, value); }
+    public bool ApplyToAll { get; set => SetProperty(ref field, value); }
 
     /// <summary>The receiver-parameters file the word map comes from, as a file name; empty for the shipped
     /// default.</summary>
@@ -181,10 +178,11 @@ public sealed class StreamSetupViewModel : DialogViewModel
         _receiverParamsToml.Length == 0 ? "(default word map)" : Path.GetFileName(_receiverParamsToml);
 
     /// <summary>What the last Load or Save did, or why it failed; empty before either.</summary>
-    public string FileMessage { get => _fileMessage; private set => SetProperty(ref _fileMessage, value); }
+    public string FileMessage { get; private set => SetProperty(ref field, value); } = string.Empty;
 
     /// <summary>What stops OK, in the order <see cref="StreamRules.Problems"/> gives it.</summary>
-    public IReadOnlyList<string> Problems { get => _problems; private set => SetProperty(ref _problems, value); }
+    public IReadOnlyList<string> Problems { get; private set => SetProperty(ref field, value); } =
+        Array.Empty<string>();
 
     public string ProblemText => string.Join(Environment.NewLine, Problems);
 
