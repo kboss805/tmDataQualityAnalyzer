@@ -52,7 +52,7 @@ internal static class Env
             "tmdq_core.dll has not been built: run eng\\build_core_dll.ps1 (or set TMDQ_CORE_DLL)");
     }
 
-    /// <summary>A committed recording under tests/data/test files.</summary>
+    /// <summary>A committed recording under tests/data.</summary>
     public static string Recording(string name) => RepoPaths.Recording(name);
 
     public static string Prn => RepoPaths.Prn;

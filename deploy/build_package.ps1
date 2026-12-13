@@ -283,7 +283,7 @@ foreach ($f in $pe) {
 # with the defaults, writes one line and exits (src\TmDq.App\Startup.cs). The committed PRN sample's answer is
 # known: 116 one-second windows of channel 13, mean lock 93.532 %.
 Write-Host '[7/8] Processing a recording with the staged application...'
-$Recording = Join-Path $Root 'tests\data\test files\prn_testfile, sample.ch10'
+$Recording = Join-Path $Root 'tests\data\prn_testfile, sample.ch10'
 $Expected  = 'ok samples=116 mean=93.532 channel=13 '
 $report = Join-Path $Stage 'smoke.txt'
 $env:TMDQ_SMOKE_REPORT = $report

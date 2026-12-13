@@ -16,7 +16,7 @@ internal static class Repo
     public static string Project(string name) =>
         Path.Combine(Root, name.EndsWith(".Tests", StringComparison.Ordinal) ? "tests" : "src", name);
 
-    /// <summary>A committed recording under tests/data/test files (a missing one fails, never skips).</summary>
+    /// <summary>A committed recording under tests/data (a missing one fails, never skips).</summary>
     public static string Recording(string name) => RepoPaths.Recording(name);
 
     public static string Prn => RepoPaths.Prn;

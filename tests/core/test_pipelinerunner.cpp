@@ -1091,8 +1091,8 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     // still prefers the full file where it exists and falls back to the sample path; eng\run_throughput_bench.ps1
     // refuses a fixture that is only the sample before it starts.
     const fs::path root        = repoRoot();
-    const fs::path full_path   = root / "tests" / "data" / "test files" / "prn_testfile, full.ch10";
-    const fs::path sample_path = root / "tests" / "data" / "test files" / "prn_testfile, sample.ch10";
+    const fs::path full_path   = root / "tests" / "data" / "prn_testfile, full.ch10";
+    const fs::path sample_path = root / "tests" / "data" / "prn_testfile, sample.ch10";
     const fs::path file        = fs::exists(full_path) ? full_path : sample_path;
     REQUIRE_MESSAGE(fs::exists(file), "no PRN recording found beside the tests: " << file.string());
 

@@ -3,7 +3,7 @@
   "runs": [
     {
       "name": "prn-sample",
-      "recording": "test files/prn_testfile, sample.ch10",
+      "recording": "prn_testfile, sample.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "step 4.5's oracle run",
@@ -54,7 +54,7 @@
     },
     {
       "name": "prn-sample-4ch-100ms",
-      "recording": "test files/prn_testfile, sample.ch10",
+      "recording": "prn_testfile, sample.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -139,7 +139,7 @@
     },
     {
       "name": "prn-sample-4ch-10ms",
-      "recording": "test files/prn_testfile, sample.ch10",
+      "recording": "prn_testfile, sample.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -224,7 +224,7 @@
     },
     {
       "name": "prn-sample-mask-rate",
-      "recording": "test files/prn_testfile, sample.ch10",
+      "recording": "prn_testfile, sample.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "a narrower sync mask, and a data rate typed over the TMATS one",
@@ -275,7 +275,7 @@
     },
     {
       "name": "step_cal-snr-1s",
-      "recording": "test files/step_cal, example.ch10",
+      "recording": "step_cal, example.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -309,7 +309,7 @@
     },
     {
       "name": "step_cal-snr-100ms",
-      "recording": "test files/step_cal, example.ch10",
+      "recording": "step_cal, example.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -343,7 +343,7 @@
     },
     {
       "name": "step_cal-snr-10ms",
-      "recording": "test files/step_cal, example.ch10",
+      "recording": "step_cal, example.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -377,7 +377,7 @@
     },
     {
       "name": "step_cal-snr-calibrated",
-      "recording": "test files/step_cal, example.ch10",
+      "recording": "step_cal, example.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "calibrated from itself with the clips the manual shows",
@@ -399,7 +399,7 @@
           "channels": 3,
           "receiverParams": "receiver_params/default.toml",
           "calibration": {
-            "recording": "test files/step_cal, example.ch10",
+            "recording": "step_cal, example.ch10",
             "steps": "rcvr_cals/default.toml",
             "clipStart": 6.0,
             "clipEnd": 2.0
@@ -417,7 +417,7 @@
     },
     {
       "name": "step_cal-lock-10ms",
-      "recording": "test files/step_cal, example.ch10",
+      "recording": "step_cal, example.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -451,7 +451,7 @@
     },
     {
       "name": "trc-snr-1s",
-      "recording": "test files/agc_rnrz-l_trc_testfile.ch10",
+      "recording": "agc_rnrz-l_trc_testfile.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -485,7 +485,7 @@
     },
     {
       "name": "trc-snr-trc-100ms",
-      "recording": "test files/agc_rnrz-l_trc_testfile.ch10",
+      "recording": "agc_rnrz-l_trc_testfile.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -519,7 +519,7 @@
     },
     {
       "name": "trc-lock-10ms",
-      "recording": "test files/agc_rnrz-l_trc_testfile.ch10",
+      "recording": "agc_rnrz-l_trc_testfile.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -553,7 +553,7 @@
     },
     {
       "name": "rasa-snr-1s",
-      "recording": "test files/agc_nzl_rasa_testfile.ch10",
+      "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -587,7 +587,7 @@
     },
     {
       "name": "rasa-snr-10ms",
-      "recording": "test files/agc_nzl_rasa_testfile.ch10",
+      "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
       "committed": true,
       "note": "",
@@ -621,7 +621,7 @@
     },
     {
       "name": "safran-sample-1s",
-      "recording": "test files/safran_testfile, sample.ch10",
+      "recording": "safran_testfile, sample.ch10",
       "swapBytes": false,
       "committed": true,
       "note": "",
@@ -672,7 +672,7 @@
     },
     {
       "name": "safran-sample-100ms",
-      "recording": "test files/safran_testfile, sample.ch10",
+      "recording": "safran_testfile, sample.ch10",
       "swapBytes": false,
       "committed": true,
       "note": "",
@@ -723,7 +723,7 @@
     },
     {
       "name": "prn-full-1s",
-      "recording": "test files/prn_testfile, full.ch10",
+      "recording": "prn_testfile, full.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -808,7 +808,7 @@
     },
     {
       "name": "prn-full-10ms",
-      "recording": "test files/prn_testfile, full.ch10",
+      "recording": "prn_testfile, full.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "the largest CSV and the densest plot",
@@ -892,59 +892,8 @@
       }
     },
     {
-      "name": "safran-full-1s",
-      "recording": "test files/safran_testfile, full.ch10",
-      "swapBytes": false,
-      "committed": false,
-      "note": "",
-      "streams": [
-        {
-          "channel": 13,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
-        },
-        {
-          "channel": 14,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
-        }
-      ],
-      "qt": {
-        "files": {
-          "safran-full-1s.csv": [
-            194162,
-            "fc12b60b73baef006329bd2a8d3d781841b5b06e2baa1cee20e5b782e3367f1b"
-          ]
-        }
-      }
-    },
-    {
       "name": "prn_agc-full-1s",
-      "recording": "test files/prn_agc_testfile, full.ch10",
+      "recording": "prn_agc_testfile, full.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1046,7 +995,7 @@
     },
     {
       "name": "prn_agc-full-100ms",
-      "recording": "test files/prn_agc_testfile, full.ch10",
+      "recording": "prn_agc_testfile, full.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1148,7 +1097,7 @@
     },
     {
       "name": "stepcal1-rasa-1s",
-      "recording": "STEPCAL 1 (NRZ-L).ch10",
+      "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1216,7 +1165,7 @@
     },
     {
       "name": "nrz-l-rasa-100ms",
-      "recording": "nrz-l_testfile.ch10",
+      "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1250,7 +1199,7 @@
     },
     {
       "name": "nrz-l_cal-rasa-1s",
-      "recording": "nrz-l_cal_testfile.ch10",
+      "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1284,7 +1233,7 @@
     },
     {
       "name": "nrz-l-rasa-calibrated",
-      "recording": "nrz-l_testfile.ch10",
+      "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "calibrated from its own calibration recording with the RASA step file",
@@ -1306,7 +1255,7 @@
           "channels": 3,
           "receiverParams": "receiver_params/RASA.toml",
           "calibration": {
-            "recording": "nrz-l_cal_testfile.ch10",
+            "recording": "agc_nzl_rasa_testfile.ch10",
             "steps": "rcvr_cals/RASA.toml",
             "clipStart": 0.0,
             "clipEnd": 0.0
@@ -1324,7 +1273,7 @@
     },
     {
       "name": "rasa-calibrated-from-stepcal1",
-      "recording": "test files/agc_nzl_rasa_testfile.ch10",
+      "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1346,7 +1295,7 @@
           "channels": 3,
           "receiverParams": "receiver_params/RASA.toml",
           "calibration": {
-            "recording": "STEPCAL 1 (NRZ-L).ch10",
+            "recording": "agc_nzl_rasa_testfile.ch10",
             "steps": "rcvr_cals/RASA.toml",
             "clipStart": 0.0,
             "clipEnd": 0.0
@@ -1478,7 +1427,7 @@
     },
     {
       "name": "rnrz-l-trc-snr-1s",
-      "recording": "rnrz-l_testfile.ch10",
+      "recording": "agc_rnrz-l_trc_testfile.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1512,7 +1461,7 @@
     },
     {
       "name": "rnrz-l-trc-calibrated",
-      "recording": "rnrz-l_testfile.ch10",
+      "recording": "agc_rnrz-l_trc_testfile.ch10",
       "swapBytes": true,
       "committed": false,
       "note": "",
@@ -1534,7 +1483,7 @@
           "channels": 3,
           "receiverParams": "receiver_params/TRC.toml",
           "calibration": {
-            "recording": "rnrz-l_testfile.ch10",
+            "recording": "agc_rnrz-l_trc_testfile.ch10",
             "steps": "rcvr_cals/TRC.toml",
             "clipStart": 0.0,
             "clipEnd": 0.0
@@ -1639,11 +1588,11 @@
       "name": "batch-prn-sample-template",
       "template": "../Templates/prn-sample.json",
       "recordings": [
-        "test files/prn_testfile, sample.ch10",
+        "prn_testfile, sample.ch10",
         "PRN_TEST_FILE0001.ch10",
         "PRN_TEST_FILE0002.ch10",
         "PRN_TEST_FILE0003.ch10",
-        "test files/prn_testfile, full.ch10"
+        "prn_testfile, full.ch10"
       ],
       "committed": false,
       "note": "the Qt application's own template, its names and colors reused",
@@ -1676,7 +1625,7 @@
       "name": "batch-prn-4ch-100ms",
       "template": "prn-4ch-100ms.json",
       "recordings": [
-        "test files/prn_testfile, sample.ch10",
+        "prn_testfile, sample.ch10",
         "PRN_TEST_FILE0001.ch10",
         "PRN_TEST_FILE0003.ch10"
       ],

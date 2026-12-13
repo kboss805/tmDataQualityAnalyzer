@@ -121,7 +121,7 @@ if (-not $Payload -or $Payload.Count -eq 0) {
     $Payload = @(
         ($Setup -replace '_setup\.msi$', '_portable.zip'),
         (Join-Path $deployDir 'staging\unsigned'),
-        (Join-Path $repoRoot 'tests\data\test files\prn_testfile, sample.ch10'),
+        (Join-Path $repoRoot 'tests\data\prn_testfile, sample.ch10'),
         $oldSetup.FullName
     ) + $newerMsis
 }

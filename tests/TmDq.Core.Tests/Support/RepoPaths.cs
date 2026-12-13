@@ -22,8 +22,8 @@ internal static class RepoPaths
         return path;
     }
 
-    /// <summary>A committed recording under tests/data/test files.</summary>
-    public static string Recording(string name) => File(Path.Combine("tests", "data", "test files", name));
+    /// <summary>A committed recording under tests/data.</summary>
+    public static string Recording(string name) => File(Path.Combine("tests", "data", name));
 
     /// <summary>The committed recordings most tests read, named once.</summary>
     public static string Prn => Recording("prn_testfile, sample.ch10");

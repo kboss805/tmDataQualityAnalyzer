@@ -10,6 +10,35 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **Every recording a test reads is directly in `tests/data`; the `test files` folder under it is gone.** Asked by the
+  user: the folder is already under `tests`, so a second level said nothing. The six committed files moved up by
+  `git mv` (no content change), and everything that named the old folder follows: `RepoPaths.Recording`, the native
+  `recording()` helper, the throughput benchmark and its script, `build_package.ps1`'s and the Sandbox runner's PRN
+  sample, `tests/.gitignore` (the same six files tracked, everything else in the folder ignored), the guide,
+  `.claude/CLAUDE.md` and the skills. **After pulling this, move any untracked recordings up by hand** (the full PRN
+  and PRN-AGC recordings, the PRN test files, the two step-cal recordings).
+  - **The soak reads only that folder, and needs fewer local files.** Seven runs read `STEPCAL 1 (NRZ-L).ch10`,
+    `nrz-l_testfile.ch10` (the same file under another name), `nrz-l_cal_testfile.ch10` (lost) or
+    `rnrz-l_testfile.ch10` (byte for byte the committed `agc_rnrz-l_trc_testfile.ch10`), as the recording or as the
+    calibration source. All seven now read the committed RASA and TRC recordings and export their `qt` blocks
+    unchanged, so those four local files are no longer needed and the two runs lost with `nrz-l_cal_testfile` are
+    back. `STEPCAL 2`, `STEP CALS` and the three PRN test files are read from `tests/data` like the rest.
+  - **`safran-full-1s` is removed (34 runs become 33).** The full Safran recording (2.6 GB) was lost on 2026-12-09 and
+    is not coming back. Its run used the same two streams and settings as `safran-sample-1s`, on a longer file; the
+    committed sample's two runs and the app suite's export, batch and open tests hold Legacy Chapter 10, and the
+    full PRN and PRN-AGC recordings hold length. Not guarded any more: a long run in the legacy byte order.
+  - **The recordings found again:** the full PRN recording and the three PRN test files (2026-12-12), so the
+    throughput guard runs again without `-SkipMissing`; the guide, `.claude/CLAUDE.md` and `cut-release` say which
+    switch is still needed where (the soak's, on a machine without the 4.9 GB PRN-AGC recording).
+  **Checked:** native 578 passed (1 skipped), managed 451 passed (2 skipped); app 967 passed, **Total 1000 and 33
+  not run** (one soak case fewer: the baseline in `.claude/CLAUDE.md` moves). The soak with `-SkipMissing`: 31 of 33
+  runs made, every export the manifest's `qt` block, both batch runs among them; the two left out read the PRN-AGC
+  recording. The throughput guard passed (4-stream parallel 1414 ms: 1.06x the slowest solo, 0.62x all-sequential),
+  the first run of it since the loss; v3.8.0 shipped without it. PSScriptAnalyzer clean. No mutant list quotes the
+  old folder.
+
 ### v3.8.0 — `.c10` recordings everywhere, and the core's hot paths faster
 
 A minor release: a `.c10` recording opens wherever a `.ch10` does and the installer offers the application for both
