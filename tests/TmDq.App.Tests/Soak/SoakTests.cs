@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -79,6 +80,7 @@ public sealed class SoakTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
         var result = new JsonObject();
+        string links = TempFiles.NewPath("soak-links");
         try
         {
             if (run.ContainsKey("template"))
@@ -86,7 +88,9 @@ public sealed class SoakTests
                 ProcessingTemplate? template =
                     vm.ReadTemplate(Path.Combine(Path.GetDirectoryName(ManifestPath)!, (string)run["template"]!));
                 Assert.NotNull(template);
-                string[] recordings = run["recordings"]!.AsArray().Select(r => Data((string)r!)).ToArray();
+                Directory.CreateDirectory(links);
+                string[] recordings =
+                    run["recordings"]!.AsArray().Select(r => BatchRecording(run, (string)r!, links)).ToArray();
                 var clock = Stopwatch.StartNew();
                 await vm.RunBatchAsync(template, recordings, dir, reuseAppearance: true);
                 result["seconds"] = Math.Round(clock.Elapsed.TotalSeconds, 3);
@@ -105,6 +109,7 @@ public sealed class SoakTests
         finally
         {
             window.Close();
+            if (Directory.Exists(links)) Directory.Delete(links, recursive: true);
         }
 
         var files = new JsonObject();
@@ -144,6 +149,27 @@ public sealed class SoakTests
                     "(the full and local recordings are not committed)");
         return path;
     }
+
+    /// <summary>
+    /// A batch's recording: one under tests/data, or a name the run's <c>aliases</c> gives to one. A batch exports a
+    /// CSV per recording, named after it, so the runs v2.14.2 made over copies of one recording need those copies'
+    /// names; the copies themselves were dropped from tests/data, and each name is made here, in
+    /// <paramref name="links"/>, as a hard link to the recording it names (a copy where the two are on different
+    /// volumes).
+    /// </summary>
+    private static string BatchRecording(JsonObject run, string name, string links)
+    {
+        if (run["aliases"]?[name] is not JsonNode target) return Data(name);
+        string source = Data((string)target!);
+        string path = Path.Combine(links, name);
+        if (!CreateHardLinkW(path, source, IntPtr.Zero)) File.Copy(source, path);
+        return path;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLinkW(string fileName, string existingFileName, IntPtr securityAttributes);
 
     private static string Settings(string relative) => Path.Combine(Repo.Root, "settings", relative);
 

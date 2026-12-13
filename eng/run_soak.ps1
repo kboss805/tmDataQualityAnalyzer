@@ -12,10 +12,10 @@
 
     Each run writes its CSV, a 1600 x 900 image of its plot (light theme) and result.json to <Out>\<run>\, for
     comparing the plots by eye. A run whose recording is missing fails; it does not skip, unless -SkipMissing is
-    given: then a run whose recordings (its recording, a batch's recordings, a stream's calibration recording) are
-    not all under tests\data is listed as MISSING and left out, and the script says how many it left out. That is for
-    a machine that has lost some of the uncommitted recordings: the runs it can make still guard what they read, and
-    the ones it cannot are named rather than passed.
+    given: then a run whose recordings (its recording, a batch's recordings or the ones its aliases name, a stream's
+    calibration recording) are not all under tests\data is listed as MISSING and left out, and the script says how
+    many it left out. That is for a machine that has lost some of the uncommitted recordings: the runs it can make
+    still guard what they read, and the ones it cannot are named rather than passed.
 
     The tmdq_core.dll the tests load is out\<Configuration>\tmdq_core.dll (TMDQ_CORE_DLL overrides); build it
     with eng\build_core_dll.ps1 first. Works under Windows PowerShell 5.1 and PowerShell 7.
@@ -74,7 +74,11 @@ $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminati
 foreach ($name in $names) {
     if ($SkipMissing) {
         $run = $runs | Where-Object { $_.name -eq $name } | Select-Object -First 1
-        $missing = @(Get-RunRecording $run | Sort-Object -Unique |
+        # A batch's alias names a recording under another name (SoakTests makes it as a hard link): check that one.
+        $aliases = $run.aliases
+        $missing = @(Get-RunRecording $run |
+            ForEach-Object { if ($aliases -and $aliases.PSObject.Properties[$_]) { $aliases.$_ } else { $_ } } |
+            Sort-Object -Unique |
             Where-Object { -not (Test-Path -LiteralPath (Join-Path (Join-Path $root 'tests\data') $_)) })
         if ($missing.Count -gt 0) {
             Write-Host ('{0,-32} {1}' -f $name, 'MISSING') -ForegroundColor Yellow
