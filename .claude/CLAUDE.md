@@ -66,15 +66,15 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **967 passed / 0 failed / 0 skipped**, and **33 not run**: the soak's explicit cases (xunit's `Total: 1000` counts them, so
-  passed is the total less 33).
+  app suite. Green baseline **967 passed / 0 failed / 0 skipped**, and **32 not run**: the soak's explicit cases (xunit's `Total: 999` counts them, so
+  passed is the total less 32).
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
   run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). Most
   runs read the full and local recordings under `tests\data`, which are not committed, so CI never runs it, and a
   missing recording fails. Run it after a change to processing, the plot's series or the CSV writer. With
   `-SkipMissing` a run whose recordings are not here is listed MISSING and left out, and the script warns how many:
-  run it so on a machine without the full PRN-AGC recording (2 of 33 runs left out; the runs left still guard what
+  run it so on a machine without the full PRN-AGC recording (2 of 32 runs left out; the runs left still guard what
   they read). The full Safran recording, lost on 2026-12-09, is gone for good and its run was removed: the committed
   sample's runs hold Legacy Chapter 10.
   **The analyzers are on and every finding breaks the build:** `AnalysisLevel` `latest-recommended` plus the rules in
