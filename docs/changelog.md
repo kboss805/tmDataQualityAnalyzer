@@ -12,6 +12,11 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
+  - **Reset View**, in the chart's chip as in the menu (the chip said "Reset view"); the manual, the guide and the
+    README with it.
+  **Checked:** app 967 passed (Total 999, 32 not run); the figures rendered again, and only `walk-csv-03-customize`
+  differed (12 pixels, 2 levels at most, at a checkbox's edge: the known noise), so none changed.
 - **The cleanup before the next release** (code-cleanup, both passes, on main after #468): what the line-count PRs left
   half done, comments and docs gone stale, and values written in two places. Nothing a user sees changes.
   - **Finished from the line-count PRs.** `SessionExport`, `DialogConfigurator`, `MenuChoice` and `PreferencesStore`

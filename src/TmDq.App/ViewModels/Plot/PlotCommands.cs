@@ -78,7 +78,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// <summary>Whether there is another left-axis metric to switch to: the View Mode menu and its chip.</summary>
     public bool CanSwitchViewMode => _plot.CanSwitchViewMode;
 
-    /// <summary>The Reset view chip: only once the view differs from the default.</summary>
+    /// <summary>The Reset View chip: only once the view differs from the default.</summary>
     public bool CanResetView => _plot.CanResetView;
 
     /// <summary>Plot File: something to choose between only with more than one recording (a batch, a second Open, an
@@ -142,7 +142,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// <summary>Both axes scaled to the data again, the window kept: Y Axes &gt; Reset.</summary>
     public IRelayCommand ResetYCommand { get; }
 
-    /// <summary>Both at once: the Reset view chip, Reset View, and R.</summary>
+    /// <summary>Both at once: the Reset View chip, Reset View, and R.</summary>
     public IRelayCommand ResetViewCommand { get; }
 
     /// <summary>The arrow keys: a tenth of the window earlier or later.</summary>

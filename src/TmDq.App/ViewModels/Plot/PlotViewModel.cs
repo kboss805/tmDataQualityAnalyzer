@@ -819,11 +819,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>Whether the window is narrower than the whole recording.</summary>
     public bool IsZoomed => _window.IsZoomed;
 
-    /// <summary>Whether the view differs from the default (zoomed, or an axis limit set): the Reset view chip's
+    /// <summary>Whether the view differs from the default (zoomed, or an axis limit set): the Reset View chip's
     /// rule.</summary>
     public bool CanResetView => HasData && (IsZoomed || HasRangeOverride);
 
-    /// <summary>The whole span and automatic scaling again: the Reset view chip, the menu's Reset View and R.</summary>
+    /// <summary>The whole span and automatic scaling again: the Reset View chip, the menu's Reset View and R.</summary>
     public void ResetView()
     {
         ResetXRange();

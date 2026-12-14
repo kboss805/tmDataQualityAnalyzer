@@ -109,7 +109,7 @@ public sealed class ChartViewTests
         using Shown s = Show(plot);
         Button chip = s.View.ResetChip;
         Assert.False(chip.IsVisible);
-        Assert.Equal("Reset view", chip.Content);
+        Assert.Equal("Reset View", chip.Content);
         Assert.Equal("Restore the full time span and automatic axis scaling (or double-click the chart)",
                      ToolTip.GetTip(chip));
 
