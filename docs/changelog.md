@@ -22,6 +22,10 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     **Checked:** six renders, byte for byte the same, the bar 253 of 313 pixels; app 967 passed (Total 999, 32 not
     run), managed 453 (2 skipped); the full render changed only this figure (`walk-csv-03-customize`'s checkbox-edge
     noise, 15 pixels and 4 levels at most, kept as committed).
+  - **The walk-throughs' last three menu names end in three dots** (Manual Override..., Save Template..., Process
+    Multiple Files...): #470 replaced the ellipsis character and left these three written as `&hellip;`.
+  - **Kept, by decision:** a stream that reads no data still reports "no frame sync found", with the pattern and the
+    bits per frame (CH-04 in the error figure): a wrong pattern is the likelier cause, and the message names it.
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
   - **Reset View**, in the chart's chip as in the menu (the chip said "Reset view"); the manual, the guide and the
     README with it.
