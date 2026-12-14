@@ -18,7 +18,7 @@ internal static class Program
                                                       Environment.GetFolderPath(
                                                           Environment.SpecialFolder.ApplicationData)),
                               AppInfo.Version),
-            Startup.SmokeReportPath() is null ? text => NativeMessageBox.Show("tmDataQualityAnalyzer", text) : null);
+            Startup.SmokeReportPath() is null ? text => NativeMessageBox.Show(AppInfo.Title, text) : null);
         BuildAvaloniaApp()
             .AfterSetup(_ => Dispatcher.UIThread.UnhandledException +=
                             (_, e) => crash.Raised("an unhandled exception on the UI thread", e.Exception))
