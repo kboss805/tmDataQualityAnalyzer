@@ -15,6 +15,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
   - **Reset View**, in the chart's chip as in the menu (the chip said "Reset view"); the manual, the guide and the
     README with it.
+  - **Three dots** in Extract Calibration's "Processing calibration file...", as in every other label and menu item
+    (it was the single ellipsis character).
   **Checked:** app 967 passed (Total 999, 32 not run); the figures rendered again, and only `walk-csv-03-customize`
   differed (12 pixels, 2 levels at most, at a checkbox's edge: the known noise), so none changed.
 - **The cleanup before the next release** (code-cleanup, both passes, on main after #468): what the line-count PRs left
