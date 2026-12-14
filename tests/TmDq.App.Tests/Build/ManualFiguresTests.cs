@@ -806,8 +806,8 @@ public sealed class ManualFiguresTests : IDisposable
         Save("walk-cust-01-lock-tab.png", window);
         window.Close();
 
-        // The Receiver SNR tab: one receiver expanded, only its combined channel shown (how a plot opens), so its box
-        // is partly set.
+        // The Receiver SNR Streams tab: one receiver expanded, only its combined channel shown (how a plot opens), so
+        // its box is partly set.
         MainWindowViewModel snr = await StepCalProcessed();
         var snrView = new CustomizeViewModel(snr.Plot, new NoPlotPrompts());
         ReceiverGroup first = snrView.SelectedSnrStream!.Receivers.First();

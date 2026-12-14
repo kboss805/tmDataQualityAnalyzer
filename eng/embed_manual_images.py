@@ -177,18 +177,18 @@ after('<h2 id="getting-started">1. Getting started</h2>',
 # v2.12.1 moved the receiver SNR field descriptions into it.
 after('<h2 id="plot">3. Working with the plot</h2>',
       fig('walk-cust-01-lock-tab.png',
-          'Customize View, on the Frame Sync Lock tab: one row per stream with its color and an '
+          'Customize View, on the Frame Sync Lock Streams tab: one row per stream with its color and an '
           'editable name. Hiding a stream here removes it from the plot without reprocessing.',
           'Customize View dialog on the Frame Sync Lock Streams tab listing two streams')
     + fig('walk-cust-02-snr-tree.png',
-          'The same dialog on the Receiver SNR tab. Telemetry Stream Group picks the stream. '
+          'The same dialog on the Receiver SNR Streams tab. Telemetry Stream Group picks the stream. '
           'Channels are grouped under their receiver, each with a box beside its color to name it, '
           'and a group toggle shows a partial state when only some of its channels are visible - '
           'which is how a 48-channel file is narrowed to the few receivers worth looking at.',
-          'Customize View dialog on the Receiver SNR tab showing a collapsible '
+          'Customize View dialog on the Receiver SNR Streams tab showing a collapsible '
           'receiver and channel tree')
     + fig('walk-cust-03-recolor.png',
-          'Choosing a series color, from its color in Customize View (on the Receiver SNR tab, a '
+          'Choosing a series color, from its color in Customize View (on the Receiver SNR Streams tab, a '
           'receiver\'s color swatch). Custom names (a receiver\'s too) and colors are what a processing template '
           'carries between files.',
           'The color picker dialog for choosing a plot series color'))
@@ -232,10 +232,11 @@ before('<p><strong>A log joins the plot instead of replacing it.</strong>',
            'Stream n C.',
            'Plot of 30 phased array antenna SNR series with the Receiver SNR scale on the right')
      + fig('walk-csv-03-customize.png',
-           'Customize View on the log, on the Receiver SNR tab: the antenna\'s SCU, then its streams, each with a box '
-           'beside its color to rename it, one expanded to its H, V and C series. Only C is shown at first, so the '
-           'stream\'s box is part-set.',
-           'Customize View dialog on the Receiver SNR tab showing the SCU1 group with Stream 1 expanded to H, V and C'))
+           'Customize View on the log, on the Receiver SNR Streams tab: the antenna\'s SCU, then its streams, each '
+           'with a box beside its color to rename it, one expanded to its H, V and C series. Only C is shown at first, '
+           'so the stream\'s box is part-set.',
+           'Customize View dialog on the Receiver SNR Streams tab showing the SCU1 group with Stream 1 expanded to H, '
+           'V and C'))
 
 # Placed immediately before the heading of the section's first subsection, which is where the dialog is described:
 # "Each of the three outputs has its own check box and its own filename" is the paragraph above it. (It was once

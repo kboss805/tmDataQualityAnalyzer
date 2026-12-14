@@ -30,6 +30,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     the mutant lists' notes and a shipped pattern file's comment said "tick" and "ticked" for a check mark or a checked
     box; they say "check mark" and "checked" (an axis's ticks keep the word: that one is American too). The antenna
     figure's caption says the hues "repeat after 15", where they "came round again".
+  - **Customize View's tabs are named as the dialog names them**, the Frame Sync Lock Streams tab and the Receiver SNR
+    Streams tab, in the manual's captions and alt text, the walk-throughs, the README, the guide and two tests'
+    comments (they said "the Frame Sync Lock tab", "the Receiver SNR tab").
   - **Kept, by decision:** a stream that reads no data still reports "no frame sync found", with the pattern and the
     bits per frame (CH-04 in the error figure): a wrong pattern is the likelier cause, and the message names it.
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
