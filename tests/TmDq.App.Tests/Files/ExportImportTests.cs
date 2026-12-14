@@ -665,7 +665,7 @@ public sealed class ExportImportTests
         Assert.False(vm.ExportCommand.CanExecute(null));
         Assert.True(changes > 0);
         vm.ExportImage = false;
-        Assert.False(vm.CanExport);   // nothing ticked
+        Assert.False(vm.CanExport);   // nothing checked
         vm.ExportData = true;
         Assert.True(vm.CanExport);   // the data alone
         vm.DataPath = "";
@@ -677,7 +677,7 @@ public sealed class ExportImportTests
         Assert.False(vm.CanExport);
         vm.LogPath = "x.txt";
         vm.ExportImage = true;
-        Assert.False(vm.CanExport);  // the image ticked with no path
+        Assert.False(vm.CanExport);  // the image checked with no path
     }
 
     [Fact]
@@ -1333,7 +1333,7 @@ public sealed class ExportImportTests
         vm.ExportData = true;
         Assert.False(vm.ExportData);
         Assert.False(vm.BrowseDataCommand.CanExecute(null));
-        Assert.True(vm.CanExport);   // the image, ticked at first, still exports
+        Assert.True(vm.CanExport);   // the image, checked at first, still exports
 
         vm.ExportLog = true;   // the other rows are not affected
         Assert.True(vm.ExportLog);

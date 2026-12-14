@@ -84,7 +84,7 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 
 - **Single Hamburger Menu**: Every command lives in one ☰ menu in the window's title bar, in four submenus: File, Import/Export, Settings (the themes) and Help
 - **Custom Title Bar**: The window's own title bar with minimize/maximize/close buttons; native Windows drag, resize, snap layouts and double-click-maximize are preserved
-- **Status Bar**: A strip along the bottom of the window says in one short sentence what happened last (a file being processed, a run finished, a CSV imported, a template saved, or why something could not be done), marked with a tick, a warning sign or a cross; the log keeps the detail
+- **Status Bar**: A strip along the bottom of the window says in one short sentence what happened last (a file being processed, a run finished, a CSV imported, a template saved, or why something could not be done), marked with a check mark, a warning sign or a cross; the log keeps the detail
 - **Toggleable Sidebar**: Show or hide the log sidebar from the title bar or with **Ctrl+B**; the choice persists across sessions
 - **Dark & Light Themes**: Fluent dark and light themes, chosen under ☰ menu > Settings; every window, dialog and the plot follow it
 - **Built-in User Manual**: An HTML user manual opens in the default browser from ☰ menu > Help > **User Manual**

@@ -699,7 +699,7 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(new[] { Readiness.Ready, Readiness.Idle, Readiness.Ready, Readiness.Idle },
                      configure.Rows.Select(r => StreamRules.ReadinessOf(r.Setup)));
         Assert.True(configure.CanProcess);
-        // And it is the run the plot figures come from: the streams ticked here are the curves drawn there.
+        // And it is the run the plot figures come from: the streams checked here are the curves drawn there.
         Assert.Equal(configure.Rows.Where(r => r.Process).Select(r => r.Label),
                      PlotFixtures.Locks(await PrnProcessed()).Select(s => s.Name));
         Window window = Shown(new ConfigureStreamsWindow { DataContext = configure });

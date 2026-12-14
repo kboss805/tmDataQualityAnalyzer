@@ -126,7 +126,7 @@
       "new": "new RelayCommand(Accept, () => CanExport);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
-      "note": "Export run while unavailable (a key, a test) accepts with a ticked row that has no path"
+      "note": "Export run while unavailable (a key, a test) accepts with a checked row that has no path"
     }
   ]
 }

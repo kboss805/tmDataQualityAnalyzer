@@ -35,7 +35,8 @@ public static class StatusPaint
     public static readonly IValueConverter OfLog =
         new FuncValueConverter<LogLevel, StatusLevel?>(l => LogView.StatusOf(l));
 
-    /// <summary>The mark before a status line: a tick for a success, a warning sign, a cross for an error.</summary>
+    /// <summary>The mark before a status line: a check mark for a success, a warning sign, a cross for an
+    /// error.</summary>
     public static readonly IValueConverter Mark = new FuncValueConverter<LogLevel, string>(l => MarkOf(l));
 
     /// <summary>The batch confirmation's glyph (<see cref="OfMatch"/>).</summary>

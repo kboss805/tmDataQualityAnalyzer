@@ -1,6 +1,6 @@
 namespace TmDq.App;
 
-/// <summary>The marks the application writes before a status, a row or a reason, once each: the tick, the warning
+/// <summary>The marks the application writes before a status, a row or a reason, once each: the check mark, the warning
 /// sign and the cross, as v2.x wrote them. Written as escapes, so that no editor shows another character.</summary>
 public static class Glyphs
 {

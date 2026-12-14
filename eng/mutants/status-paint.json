@@ -16,7 +16,7 @@
       "old": "Readiness.Ready => StatusLevel.Success,",
       "new": "Readiness.Ready => StatusLevel.Neutral,",
       "expect": "caught",
-      "note": "a ready row's tick gray"
+      "note": "a ready row's check mark gray"
     },
     {
       "id": "P3",

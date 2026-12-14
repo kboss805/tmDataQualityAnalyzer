@@ -25,7 +25,7 @@
         "TmDq.App.Tests.ExportImportTests"
       ],
       "expect": "caught",
-      "note": "Browse stays enabled when the image row is unticked"
+      "note": "Browse stays enabled when the image row is unchecked"
     },
     {
       "id": "E2",
@@ -38,7 +38,7 @@
         "TmDq.App.Tests.ExportImportTests"
       ],
       "expect": "caught",
-      "note": "Browse stays enabled when the data row is unticked"
+      "note": "Browse stays enabled when the data row is unchecked"
     },
     {
       "id": "E3",
@@ -51,7 +51,7 @@
         "TmDq.App.Tests.ExportImportTests"
       ],
       "expect": "caught",
-      "note": "Browse stays enabled when the log row is unticked"
+      "note": "Browse stays enabled when the log row is unchecked"
     },
     {
       "id": "E4",
@@ -90,7 +90,7 @@
         "TmDq.App.Tests.TemplateBatchTests"
       ],
       "expect": "caught",
-      "note": "Browse stays disabled after Export per file is ticked"
+      "note": "Browse stays disabled after Export per file is checked"
     },
     {
       "id": "B2",
@@ -103,7 +103,7 @@
         "TmDq.App.Tests.TemplateBatchTests"
       ],
       "expect": "caught",
-      "note": "Process is not re-asked when exporting per file is ticked with no folder"
+      "note": "Process is not re-asked when exporting per file is checked with no folder"
     },
     {
       "id": "B3",

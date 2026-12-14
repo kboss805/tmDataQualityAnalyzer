@@ -589,7 +589,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         OnPropertyChanged(nameof(CalStatus));
     }
 
-    /// <summary>A status line as v2.x wrote it: a tick, a warning sign or a cross before the text.</summary>
+    /// <summary>A status line as v2.x wrote it: a check mark, a warning sign or a cross before the text.</summary>
     public static string Marked(CalibrationStatusKind kind, string text) => kind switch
     {
         CalibrationStatusKind.Ok => Glyphs.Ok + " " + text,
