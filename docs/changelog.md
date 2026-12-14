@@ -20,6 +20,11 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   - **Menu items named as the application shows them**, with three dots ("File > Open...", "Export...", "Save
     Template..."), in the manual, the walkthroughs, the guide and the README; a CSV sample's "…" and a file-name
     pattern's stay.
+  - **The lock percentage has two names, not four:** "Lock %" for the short controls (the View Mode menu's item, which
+    said "Lock Percentage", and the chip's "Show Lock %") and "Frame Sync Lock (%)" for the chip's tooltip (which said
+    "Frame Sync Lock %") and the left axis (which said "Framesync Lock (%)"), the mode's name everywhere else. The axis
+    label is only drawn (the chart and its exported image), never written into the CSV, so no export changes. Nine
+    figures rendered again, each differing only in the axis label's strip (674 pixels).
   **Checked:** app 967 passed (Total 999, 32 not run); the figures rendered again, and only `walk-csv-03-customize`
   differed (12 pixels, 2 levels at most, at a checkbox's edge: the known noise), so none changed.
 - **The cleanup before the next release** (code-cleanup, both passes, on main after #468): what the line-count PRs left

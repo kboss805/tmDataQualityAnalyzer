@@ -66,7 +66,7 @@
                emptied. -->
           <MenuItem Header="Clear Plot..." Command="{Binding ClearPlotCommand}" />
           <MenuItem Header="View Mode  (V)" IsEnabled="{Binding CanSwitchViewMode}">
-            <MenuItem Header="Lock Percentage" ToggleType="Radio" IsChecked="{Binding IsLockPercentView, Mode=OneWay}"
+            <MenuItem Header="Lock %" ToggleType="Radio" IsChecked="{Binding IsLockPercentView, Mode=OneWay}"
                       Command="{Binding ShowLockPercentCommand}" />
             <MenuItem Header="Missed Frames" ToggleType="Radio" IsChecked="{Binding IsMissedFramesView, Mode=OneWay}"
                       Command="{Binding ShowMissedFramesCommand}" />

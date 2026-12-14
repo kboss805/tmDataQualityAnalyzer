@@ -31,7 +31,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 {
     public const string DefaultTitle = "Framesync/SNR Plot";
     public const string XAxisLabel = "Time (DDD:HH:MM:SS)";
-    public const string LockAxisLabel = "Framesync Lock (%)";
+    public const string LockAxisLabel = "Frame Sync Lock (%)";
     public const string MissedFramesAxisLabel = "Accumulated Missed Frames";
     public const string SnrAxisLabel = "Receiver SNR (dB)";
     public const double LockAxisMin = 0.0, LockAxisMax = 100.0;

@@ -95,7 +95,7 @@ public sealed class ChartViewTests
         s.Click(chip);
         Assert.Equal(LockAxisView.MissedFrames, plot.LockAxisView);
         Assert.Equal("Show Lock %", chip.Content);
-        Assert.Equal("Switch the left axis to Frame Sync Lock %", ToolTip.GetTip(chip));
+        Assert.Equal("Switch the left axis to Frame Sync Lock (%)", ToolTip.GetTip(chip));
         // The click was the chip's: the chart under it did not pan or zoom.
         Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
         s.Click(chip);
@@ -724,7 +724,7 @@ public sealed class ChartViewTests
                          "Set Left Min...", "Set Left Max...", "-", "Set Right Min...", "Set Right Max...", "-", "Reset"
                      },
                      Headers(Item(menu, "Y Axes")));
-        Assert.Equal(new[] { "Lock Percentage", "Missed Frames" }, Headers(Item(menu, "View Mode  (V)")));
+        Assert.Equal(new[] { "Lock %", "Missed Frames" }, Headers(Item(menu, "View Mode  (V)")));
         Assert.DoesNotContain(Headers(menu), h => h.Contains("Export"));
         // Plot File waits for batch runs (plan step 4.7): one recording has nothing to switch between.
         Assert.False(Item(menu, "Plot File").IsEnabled);
@@ -797,7 +797,7 @@ public sealed class ChartViewTests
         PlotViewModel plot = LockPlot();
         using Shown s = Show(plot, prompts: new FakePrompts());
         ContextMenu menu = Menus.Open(s.View);
-        MenuItem lockItem = Item(Item(menu, "View Mode  (V)"), "Lock Percentage");
+        MenuItem lockItem = Item(Item(menu, "View Mode  (V)"), "Lock %");
         MenuItem accum = Item(Item(menu, "View Mode  (V)"), "Missed Frames");
         Assert.Equal(MenuItemToggleType.Radio, accum.ToggleType);
         Assert.True(lockItem.IsChecked);
@@ -805,7 +805,7 @@ public sealed class ChartViewTests
         await Choose(accum);
         Assert.Equal(LockAxisView.MissedFrames, plot.LockAxisView);
         Assert.True(Item(Item(Menus.Open(s.View), "View Mode  (V)"), "Missed Frames").IsChecked);
-        await Choose(Item(Item(Menus.Open(s.View), "View Mode  (V)"), "Lock Percentage"));
+        await Choose(Item(Item(Menus.Open(s.View), "View Mode  (V)"), "Lock %"));
         Assert.Equal(LockAxisView.LockPercent, plot.LockAxisView);
 
         MenuItem legend = Item(menu, "Show Legend");

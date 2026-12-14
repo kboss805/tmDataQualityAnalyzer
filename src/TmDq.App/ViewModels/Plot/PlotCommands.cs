@@ -96,7 +96,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
 
     public string ViewModeChipTip => IsLockPercentView
         ? "Switch the left axis to Accumulated Missed Frames"
-        : "Switch the left axis to Frame Sync Lock %";
+        : "Switch the left axis to Frame Sync Lock (%)";
 
     /// <summary>Whether a CSV is being read for the plot (the "Loading..." overlay).</summary>
     public bool IsLoading => _plot.IsLoading;
