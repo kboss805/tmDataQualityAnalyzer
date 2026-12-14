@@ -2,11 +2,11 @@ using System;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using TmDq.App.ViewModels;
 using TmDq.App.ViewModels.Plot;
 using TmDq.App.Views.Controls;
+using TmDq.App.Views.Converters;
 
 namespace TmDq.App.Views.Dialogs;
 
@@ -77,7 +77,7 @@ public sealed class NumberPromptWindow : PromptWindow<double?>
         };
         AutomationProperties.SetName(Field, label.TrimEnd(':', ' '));
         Problem = new TextBlock { IsVisible = false };
-        Problem[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("SystemFillColorCriticalBrush");
+        StatusPaint.SetLevel(Problem, StatusLevel.Critical);
         Field.PropertyChanged += (_, e) =>
         {
             if (e.Property == TextBox.TextProperty) Check();

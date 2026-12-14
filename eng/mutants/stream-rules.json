@@ -145,6 +145,15 @@
       "args": ["-class", "TmDq.App.Tests.ConfigureStreamsTests", "-class", "TmDq.App.Tests.ProcessingTests", "-class", "TmDq.App.Tests.StreamRulesTests"],
       "expect": "survived",
       "note": "equivalent, and kept as a record: the core's default time channel is the first time channel (Chapter10Reader::getFirstTimeChannelID), so a real recording puts it at index 0 either way; the rule's work is the 0 for a recording with no time channel"
+    },
+    {
+      "id": "SR11",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "mode == StreamMode.FrameSyncLock ? \"Frame Sync Lock\" : \"Receiver SNR\";",
+      "new": "mode == StreamMode.FrameSyncLock ? \"Receiver SNR\" : \"Frame Sync Lock\";",
+      "args": ["-class", "TmDq.App.Tests.ConfigureStreamsTests", "-class", "TmDq.App.Tests.StreamWindowsTests", "-class", "TmDq.App.Tests.StreamSetupViewModelTests"],
+      "expect": "caught",
+      "note": "the one place a mode is named, swapped: the Mode list and the stream's own dialog both read it"
     }
   ]
 }

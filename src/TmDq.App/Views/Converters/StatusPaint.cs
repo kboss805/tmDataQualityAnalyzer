@@ -4,6 +4,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Styling;
 using TmDq.App.Models.Logging;
+using TmDq.App.Models.Streams;
 using TmDq.App.ViewModels.Dialogs;
 using TmDq.App.Views.Controls;
 
@@ -26,7 +27,7 @@ public enum StatusLevel
 public static class StatusPaint
 {
     /// <summary>Paints a text with its status color, following the theme:
-    /// <c>v:Status.Level="{Binding ...}"</c>.</summary>
+    /// <c>cv:StatusPaint.Level="{Binding ...}"</c>.</summary>
     public static readonly AttachedProperty<StatusLevel?> LevelProperty =
         AvaloniaProperty.RegisterAttached<TextBlock, StatusLevel?>("Level", typeof(StatusPaint));
 
@@ -40,9 +41,17 @@ public static class StatusPaint
     /// <summary>The batch confirmation's glyph (<see cref="OfMatch"/>).</summary>
     public static readonly IValueConverter Match = new FuncValueConverter<bool, StatusLevel?>(ok => OfMatch(ok));
 
-    /// <summary>Extract Calibration's two status lines (<see cref="Of"/>).</summary>
+    /// <summary>Extract Calibration's two status lines (<see cref="Of(CalibrationStatusKind)"/>).</summary>
     public static readonly IValueConverter Calibration =
         new FuncValueConverter<CalibrationStatusKind, StatusLevel?>(k => Of(k));
+
+    /// <summary>Configure Streams' Ready column (<see cref="Of(Readiness)"/>).</summary>
+    public static readonly IValueConverter OfReadiness = new FuncValueConverter<Readiness, StatusLevel?>(r => Of(r));
+
+    /// <summary>A line that is neutral (gray) until what it reports is done, then in the text's own color: a stream's
+    /// calibration line.</summary>
+    public static readonly IValueConverter NeutralUntil =
+        new FuncValueConverter<bool, StatusLevel?>(done => done ? null : StatusLevel.Neutral);
 
     static StatusPaint() => LevelProperty.Changed.AddClassHandler<TextBlock>((text, e) =>
     {
@@ -65,6 +74,15 @@ public static class StatusPaint
 
     /// <summary>Success for a file that matches the template, critical for one that does not.</summary>
     public static StatusLevel OfMatch(bool ok) => ok ? StatusLevel.Success : StatusLevel.Critical;
+
+    /// <summary>Success for a row that will be processed, neutral for an unchecked one, critical for a checked one
+    /// that cannot be processed yet.</summary>
+    public static StatusLevel Of(Readiness readiness) => readiness switch
+    {
+        Readiness.Ready => StatusLevel.Success,
+        Readiness.Idle => StatusLevel.Neutral,
+        _ => StatusLevel.Critical,
+    };
 
     /// <summary>Success, caution (a warning) or critical, and neutral while pending.</summary>
     public static StatusLevel Of(CalibrationStatusKind kind) => kind switch

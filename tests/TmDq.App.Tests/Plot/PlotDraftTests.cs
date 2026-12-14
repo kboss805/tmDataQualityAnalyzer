@@ -216,7 +216,7 @@ public sealed class PlotDraftTests
         // The rule: a draft only when the last full paint took longer than the threshold.
         Assert.Equal(30.0, PlotChart.DefaultDraftThresholdMs);
         PlotViewModel plot = Dense();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = double.MaxValue;
         s.Window.MouseWheel(s.At(300, 200), new Vector(0, 1), RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
@@ -231,7 +231,7 @@ public sealed class PlotDraftTests
             PlotFixtures.Lock(0, "s", 1, 0, Enumerable.Range(0, 200).Select(i => (double)i).ToArray(),
                               Enumerable.Range(0, 200).Select(i => 50.0 + i % 7).ToArray())
         });
-        ShownChart t = Show(small);
+        using ShownChart t = Show(small);
         Assert.True(t.Chart.LastFullPaintMs < PlotChart.DefaultDraftThresholdMs,
                     $"a 200-sample plot took {t.Chart.LastFullPaintMs} ms");
         t.Window.MouseWheel(t.At(300, 200), new Vector(0, 1), RawInputModifiers.None);
@@ -239,8 +239,6 @@ public sealed class PlotDraftTests
         using (t.Frame()) { }
         Assert.False(t.Chart.DraftShown);
         Assert.Equal(0, t.Chart.DraftLayerRenders);
-        s.Window.Close();
-        t.Window.Close();
     }
 
     [AvaloniaFact]
@@ -407,7 +405,7 @@ public sealed class PlotDraftTests
         // a plot that is right (audit Q3). The delay is a Task.Delay, which Windows' coarse timer can end up to a
         // tick (15.6 ms) early, so the end is held to 3/4 of the delay, not to the whole of it.
         PlotViewModel plot = Dense();
-        ShownChart s = Show(plot);
+        using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;
         s.Chart.RefineDelay = TimeSpan.FromMilliseconds(1000);
         var sinceFirst = Stopwatch.StartNew();
@@ -418,7 +416,6 @@ public sealed class PlotDraftTests
         Pump(s, TimeSpan.FromMilliseconds(200));
         if (sinceFirst.Elapsed >= TimeSpan.FromMilliseconds(900))
         {
-            s.Window.Close();
             Assert.Skip($"the machine stalled ({sinceFirst.ElapsedMilliseconds} ms to the check): " +
                         "the first delay may have run out");
         }
@@ -428,7 +425,6 @@ public sealed class PlotDraftTests
         Assert.False(s.Chart.DraftShown);
         Assert.True(sinceSecond.Elapsed >= TimeSpan.FromMilliseconds(750),
                     $"settled {sinceSecond.Elapsed.TotalMilliseconds} ms after the last step");
-        s.Window.Close();
 
         static void Pump(ShownChart s, TimeSpan time)
         {

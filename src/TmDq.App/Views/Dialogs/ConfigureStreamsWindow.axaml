@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TmDq.App.ViewModels.Dialogs"
         xmlns:c="using:TmDq.App.Views.Controls"
+        xmlns:cv="using:TmDq.App.Views.Converters"
         x:Class="TmDq.App.Views.Dialogs.ConfigureStreamsWindow"
         x:DataType="vm:ConfigureStreamsViewModel"
         Title="{x:Static vm:ConfigureStreamsViewModel.Title}"
@@ -18,13 +19,6 @@
       <Setter Property="FontSize" Value="16" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorNeutralBrush}" />
-    </Style>
-    <Style Selector="TextBlock.ready.isReady">
-      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-    </Style>
-    <Style Selector="TextBlock.ready.isBlocking">
-      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
     </Style>
   </Window.Styles>
 
@@ -88,8 +82,8 @@
                       AutomationProperties.Name="{Binding Label, StringFormat=Configure {0}}"
                       HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding ConfigureCommand}"
                       ToolTip.Tip="Open configuration dialog for this stream's frame sync, data rate, and receiver parameters." />
-              <TextBlock Grid.Column="5" Classes="ready" Classes.isReady="{Binding IsReady}"
-                         Classes.isBlocking="{Binding IsBlocking}" Text="{Binding ReadyGlyph}"
+              <TextBlock Grid.Column="5" Classes="ready" Text="{Binding ReadyGlyph}"
+                         cv:StatusPaint.Level="{Binding Readiness, Converter={x:Static cv:StatusPaint.OfReadiness}}"
                          ToolTip.Tip="{Binding ReadyTip}" />
             </Grid>
           </DataTemplate>

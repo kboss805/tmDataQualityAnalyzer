@@ -16,17 +16,10 @@ namespace TmDq.App.Tests;
 /// theme. What the window does once it is open (title bar, menu, sidebar, themes) is <c>ShellTests</c>'.</summary>
 public sealed class MainWindowStartupTests
 {
-    private static MainWindow Show()
-    {
-        var window = new MainWindow { DataContext = new MainWindowViewModel() };
-        Frames.Shown(window);
-        return window;
-    }
-
     [AvaloniaFact]
     public void TheWindowIsTitledTmDataQualityAnalyzer()
     {
-        MainWindow window = Show();
+        MainWindow window = Frames.ShowMain().Window;
         Assert.Equal("TM Data Quality Analyzer", window.Title);
         window.Close();
     }
@@ -34,9 +27,7 @@ public sealed class MainWindowStartupTests
     [AvaloniaFact]
     public void TheVersionTheBuildReadFromTheHeaderIsTheLogsFirstLineAndTheStatusBarSaysTheStatusNotTheVersion()
     {
-        var vm = new MainWindowViewModel();
-        var window = new MainWindow { DataContext = vm };
-        Frames.Shown(window);
+        (MainWindow window, MainWindowViewModel vm) = Frames.ShowMain();
         Assert.Equal("tmDataQualityAnalyzer v" + VersionTests.HeaderVersion(), vm.Log.Entries[0].Text);
         // The status bar under the log and the chart says the status (the first prompt), not the version: that is the
         // log's first line and Help > About. The log and the chart reach the bar, and the bar the window's bottom.
@@ -54,7 +45,7 @@ public sealed class MainWindowStartupTests
         // A rendered frame, through Skia, read pixel by pixel: the log's first line holds the drawn text and an empty
         // patch of the window does not. Layout alone cannot show this, and on the CI runner (no desktop) it is the
         // proof that the headless platform really renders there.
-        MainWindow window = Show();
+        MainWindow window = Frames.ShowMain().Window;
         Border log = window.FindControl<Border>("LogPanel")!;
         Control text = window.FindControl<LogView>("Log")!.GetLogicalDescendants().OfType<SelectableTextBlock>()
                              .Single();
@@ -80,7 +71,7 @@ public sealed class MainWindowStartupTests
     public void TheWindowOpensAtItsDefaultSizeAndCannotShrinkPastItsMinimum()
     {
         // v2.x's size, centered, on a screen that holds it (the headless platform's is larger).
-        MainWindow window = Show();
+        MainWindow window = Frames.ShowMain().Window;
         Assert.Equal(new Size(1920, 1080), window.ClientSize);
         Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);
         Assert.Equal(640, window.MinWidth);

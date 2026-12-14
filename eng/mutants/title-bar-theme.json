@@ -73,16 +73,16 @@
     {
       "id": "B9",
       "file": "src/TmDq.App/Platform/TitleBarTheme.cs",
-      "old": "            first.Dispose();\n            second.Dispose();",
-      "new": "            first.Dispose();\n            _ = second;",
+      "old": "            _first.Dispose();\n            _second.Dispose();",
+      "new": "            _first.Dispose();\n            _ = _second;",
       "expect": "caught",
       "note": "one of the two hooks is never stopped"
     },
     {
       "id": "B10",
       "file": "src/TmDq.App/Platform/TitleBarTheme.cs",
-      "old": "            first.Dispose();\n            second.Dispose();",
-      "new": "            _ = first;\n            second.Dispose();",
+      "old": "            _first.Dispose();\n            _second.Dispose();",
+      "new": "            _ = _first;\n            _second.Dispose();",
       "expect": "caught",
       "note": "the other hook is never stopped"
     },

@@ -92,10 +92,6 @@ std::string bitsOf(const std::vector<double>& values)
     return out;
 }
 
-/// The basis these tests' digests were recorded with: FNV-1a's offset basis with its last digit lost. Kept, so the
-/// pinned digests below stay what they were.
-constexpr std::uint64_t kFnvBasis = 1469598103934665603ULL;
-
 using Strings = std::vector<std::string>;
 
 // ---------------------------------------------------------------------------

@@ -58,19 +58,20 @@ public sealed record ChartPalette(Color Background, Color Foreground, Color Grid
         return 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
     }
 
+    // Each color as App.axaml writes its theme's token, so the two read alike (ThePalettesAreVsCodeModerns holds the
+    // values); the legend's background is the chart's, translucent.
     public static readonly ChartPalette Light = new(
-        Colors.White, Color.FromRgb(59, 59, 59), Color.FromRgb(200, 200, 200), Color.FromRgb(0x00, 0x5F, 0xB8),
-        Color.FromArgb(PlotLegend.BackgroundAlpha, 255, 255, 255), Color.FromRgb(206, 206, 206),
-        Color.FromRgb(59, 59, 59))
+        Rgb(0xFFFFFF), Rgb(0x3B3B3B), Rgb(0xC8C8C8), Rgb(0x005FB8), Legend(0xFFFFFF), Rgb(0xCECECE), Rgb(0x3B3B3B))
     {
         MinSeriesContrast = 2.0,
     };
 
     public static readonly ChartPalette Dark = new(
-        Color.FromRgb(31, 31, 31), Color.FromRgb(204, 204, 204), Color.FromRgb(60, 60, 60),
-        Color.FromRgb(0x4D, 0xAA, 0xFC),
-        Color.FromArgb(PlotLegend.BackgroundAlpha, 31, 31, 31), Color.FromRgb(60, 60, 60),
-        Color.FromRgb(204, 204, 204));
+        Rgb(0x1F1F1F), Rgb(0xCCCCCC), Rgb(0x3C3C3C), Rgb(0x4DAAFC), Legend(0x1F1F1F), Rgb(0x3C3C3C), Rgb(0xCCCCCC));
+
+    private static Color Rgb(uint rgb) => Color.FromUInt32(0xFF000000 | rgb);
+
+    private static Color Legend(uint rgb) => Color.FromUInt32(((uint)PlotLegend.BackgroundAlpha << 24) | rgb);
 
     /// <summary>The palette of <paramref name="theme"/>: the dark one for the dark theme, else the light one.</summary>
     public static ChartPalette For(ThemeVariant? theme) => theme == ThemeVariant.Dark ? Dark : Light;

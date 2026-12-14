@@ -200,18 +200,12 @@ public class FormatsTests
     {
         string folder = TempFiles.NewPath("a-folder");
         Directory.CreateDirectory(folder);
-        try
-        {
-            // a folder is not a file
-            TmdqException e = Assert.Throws<TmdqException>(
-                () => FrameSyncFile.Write(folder, "AB", "", 64, false, false));
-            Assert.Equal(Status.Io, e.Status);
-            Assert.Throws<ArgumentNullException>(() => FrameSyncFile.Write(null!, "AB", "", 64, false, false));
-        }
-        finally
-        {
-            TempFiles.DeleteDirectory(folder);
-        }
+        using var temp = new TempScope(folder);
+        // a folder is not a file
+        TmdqException e = Assert.Throws<TmdqException>(
+            () => FrameSyncFile.Write(folder, "AB", "", 64, false, false));
+        Assert.Equal(Status.Io, e.Status);
+        Assert.Throws<ArgumentNullException>(() => FrameSyncFile.Write(null!, "AB", "", 64, false, false));
     }
 
     // --- template matching

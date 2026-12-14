@@ -1,7 +1,7 @@
 // test_pch.h - the precompiled header of the native tests (tmdq_core_tests.vcxproj).
 //
-// doctest and the standard headers that most test files include, parsed once instead of by each of the 31 files that
-// use doctest. The project forces it into every test_*.cpp (ForcedIncludeFiles), so a test file need not include it,
+// doctest and the standard headers that most test files include, parsed once instead of by each test file that uses
+// doctest. The project forces it into every test_*.cpp (ForcedIncludeFiles), so a test file need not include it,
 // and the includes a test file has stay as they are, for clangd and for a reader of the file alone. Not used by
 // main.cpp, which defines DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN before doctest.h (a precompiled doctest.h would ignore
 // the define), nor by the core's sources and irig106's C files, which the project compiles for the test executable too.

@@ -1,0 +1,46 @@
+{
+  "suite": "app",
+  "args": ["-stopOnFail", "-class", "TmDq.App.Tests.StreamWindowsTests", "-class", "TmDq.App.Tests.ChartPromptWindowTests", "-class", "TmDq.App.Tests.CalibrationDialogTests"],
+  "mutants": [
+    {
+      "id": "P1",
+      "file": "src/TmDq.App/Views/Converters/StatusPaint.cs",
+      "old": "Readiness.Idle => StatusLevel.Neutral,",
+      "new": "Readiness.Idle => StatusLevel.Critical,",
+      "expect": "caught",
+      "note": "an unchecked row's cross red, as if it held up Process"
+    },
+    {
+      "id": "P2",
+      "file": "src/TmDq.App/Views/Converters/StatusPaint.cs",
+      "old": "Readiness.Ready => StatusLevel.Success,",
+      "new": "Readiness.Ready => StatusLevel.Neutral,",
+      "expect": "caught",
+      "note": "a ready row's tick gray"
+    },
+    {
+      "id": "P3",
+      "file": "src/TmDq.App/Views/Converters/StatusPaint.cs",
+      "old": "done => done ? null : StatusLevel.Neutral",
+      "new": "done => done ? null : (StatusLevel?)null",
+      "expect": "caught",
+      "note": "a stream with no calibration says so in the text's own color, not gray"
+    },
+    {
+      "id": "P4",
+      "file": "src/TmDq.App/Views/Dialogs/StreamSetupWindow.axaml",
+      "old": "HorizontalAlignment=\"Left\" cv:StatusPaint.Level=\"Critical\"",
+      "new": "HorizontalAlignment=\"Left\"",
+      "expect": "caught",
+      "note": "why OK is held, in the text's own color, not red"
+    },
+    {
+      "id": "P5",
+      "file": "src/TmDq.App/Views/Dialogs/PromptWindows.cs",
+      "old": "StatusPaint.SetLevel(Problem, StatusLevel.Critical);",
+      "new": "StatusPaint.SetLevel(Problem, null);",
+      "expect": "caught",
+      "note": "the number prompt's problem in the text's own color, not red"
+    }
+  ]
+}

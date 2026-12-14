@@ -136,6 +136,9 @@ Cheap searches, run every release. All were clean at v3.6.1; the point is to not
 
 ## Language and naming
 
+- **The C# shapes `docs/guide.md` asks for** (Coding Conventions, C#): a constructor that only stores its arguments
+  is a primary constructor with `readonly` fields, and a backing field only its property touches is `field`. A
+  storing-only constructor written out, or a `_x` field only its own property reads, is drift.
 - **American English everywhere** the project writes: identifiers, comments, docs, UI text, scripts, mutant
   notes (color, canceled, license, center, behavior, gray). The exceptions are text that is not ours or is history:
   `third_party/**`, the earlier entries of `docs/changelog.md` and `docs/records/**`, earlier releases' notes,

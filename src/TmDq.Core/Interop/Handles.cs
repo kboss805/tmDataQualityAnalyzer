@@ -72,8 +72,7 @@ internal readonly ref struct HandleLease
 /// </summary>
 internal abstract class CallbackRunHandle : NativeHandle
 {
-    /// <summary>What the run calls back into; freed with the run, never before the native threads are gone. Its
-    /// <see cref="NativeHandle.Free"/> cancels, waits for every thread, and releases the run.</summary>
+    /// <summary>What the run calls back into; freed with the run, never before the native threads are gone.</summary>
     internal ObserverBridge? Bridge { get; set; }
 
     /// <summary>The native calls a run and an extraction each make on their own kind of handle.</summary>

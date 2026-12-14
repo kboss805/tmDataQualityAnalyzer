@@ -295,11 +295,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     /// is chosen). Refused, with the reason in its status, while the stream has no frame sync pattern.</summary>
     public async Task LoadCalibrationAsync(string path)
     {
-        if (_base.SyncPattern.Trim().Length == 0)
-        {
-            SetCal(CalibrationStatusKind.Fail, "Set a frame sync pattern before loading the calibration file.");
-            return;
-        }
+        if (RefusedWithoutPattern()) return;
         _calPath = path;
         OnPropertyChanged(nameof(CalPath));
         OnPropertyChanged(nameof(CalName));
@@ -521,7 +517,7 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
             // success flag it records cannot be trusted, so say so rather than show a result (audit B4).
             if (run.ObserverException is { } failure)
             {
-                SetCal(CalibrationStatusKind.Fail, "A report from the core could not be handled: " + failure.Message);
+                SetCal(CalibrationStatusKind.Fail, StreamsRun.UnhandledReport + failure.Message);
                 return;
             }
             try
@@ -609,13 +605,18 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
         if (path is not null) await LoadStepFileAsync(path);
     }
 
+    /// <summary>Whether a calibration recording is refused because the stream has no frame sync pattern (said in
+    /// the status): before the file dialog opens, and for a path given without one.</summary>
+    private bool RefusedWithoutPattern()
+    {
+        if (_base.SyncPattern.Trim().Length != 0) return false;
+        SetCal(CalibrationStatusKind.Fail, "Set a frame sync pattern before loading the calibration file.");
+        return true;
+    }
+
     private async Task BrowseCalAsync()
     {
-        if (_base.SyncPattern.Trim().Length == 0)
-        {
-            SetCal(CalibrationStatusKind.Fail, "Set a frame sync pattern before loading the calibration file.");
-            return;
-        }
+        if (RefusedWithoutPattern()) return;
         string? path = await _files!.OpenCalibrationRecordingAsync(Folders.FolderFor(FileDialog.CalibrationRecording));
         if (path is not null) await LoadCalibrationAsync(path);
     }

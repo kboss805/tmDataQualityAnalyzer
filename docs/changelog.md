@@ -12,6 +12,50 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The cleanup before the next release** (code-cleanup, both passes, on main after #468): what the line-count PRs left
+  half done, comments and docs gone stale, and values written in two places. Nothing a user sees changes.
+  - **Finished from the line-count PRs.** `SessionExport`, `DialogConfigurator`, `MenuChoice` and `PreferencesStore`
+    are primary constructors, and `CoreCalibrationRunner.Running` and `TitleBarTheme.Both` keep their arguments in
+    `readonly` fields, as every other one does; `docs/guide.md` (C# conventions) and `code-cleanup` now state both rules
+    (primary constructors and `field`). `writeOut` returns through `tmdq::fail` like the ABI's other 73 errors. Three
+    native suites (`framesync`, `seriescolumnschema`, `textformat`) hash with `Fnv` and `kFnvBasis`, now in
+    `test_support.h`, instead of their own loops (the digests are unchanged). Six app tests open the main window with
+    `Frames.ShowMain`; the windows of five chart tests close when the test ends, pass or fail (one never closed,
+    since before v3.8.0); four `try`/`finally` cleanups are `TempScope` and `Closing`.
+  - **Stale comments and docs.** `test_pch.h` no longer counts the test files; `syncSpec` points at `ScanState` for
+    why the pattern is printed instead of repeating it; `StatusPaint`'s example names the property it has; the note on
+    a run handle's `Free` left the `Bridge` property; `docs/guide.md` names the classes that share
+    `AroundTheChartSupport`; `.claude/CLAUDE.md` says a run with no Debug core is managed 451 / 2.
+  - **CA5392 is on for the tests too.** Every test P/Invoke names its search path (System32), as `SoakTests` and
+    `TitleBarThemeTests` did, so the stale reason that switched it off (it named one kernel32 import; the tests have
+    ten) is gone, and `IconTests`' `EnumResourceNamesW` joined the others in `PeResources`.
+  - **The core:** `abi_calibration.cpp` includes `<mutex>` (it uses `std::call_once`) and no longer `stepdetector.h`
+    (nothing from it); `LineBuilder::have_prev` is `havePrev`.
+  - **Written once.** The main window's log and divider columns are sized only by the code (`ShowSidebar`, as the view
+    model arrives), which overwrote the XAML's copies of the numbers; the divider's grab margin is the code's
+    `SplitterMargin`, which the XAML reads. Taking the XAML's widths away showed a window that opens with the log
+    hidden kept the unsized column's `1*` as the width to return to, so the log came back one pixel wide: only a
+    width in pixels is kept now. A mode's name is
+    `StreamRowViewModel.NameOf`, which the Mode list and the stream's own dialog both read. Every status color goes
+    through `StatusPaint`: Configure Streams' Ready column (`OfReadiness`; `IsBlocking`, which only chose the color, is
+    gone), the stream dialog's problems and calibration line, and the number prompt's message. `StatusBrushes`, which
+    held only a series' color, is `SeriesBrushes`. About's and the manual's box texts live in `WindowHelpActions`, which
+    shows them. The "no frame sync pattern" refusal and the "report the core could not handle" line are each written
+    once. `ChartPalette` writes its colors in App.axaml's hex.
+  - **Looked at and kept:** Configure Streams' two column lists (a header and a row template cannot share one, and
+    `TheHeaderAndTheRowsOfTheStreamListHaveTheSameColumns` holds them alike); `StreamKey.IsSameStream`'s documentation
+    (accurate); the user-visible wording the sweep found, the number prompt's messages included, which waits for the
+    user's decisions one at a time.
+**Checked:** native 578 cases (1 skipped, 810,416 assertions) after a `-Rebuild`, the core's imports on the
+allow-list; managed 453 total, 0 failed, 2 skipped (no Debug core here); app 967 passed (Total 999, 32 not run); the
+consistency check. Mutation check: the new lists `status-paint.json` (P1-P5) and `main-window-layout.json` (L1-L5)
+10 of 10 caught, after P3's list was given `CalibrationDialogTests` (which already held the calibration line's
+gray) and two tests were made stricter (the number prompt's message is critical; a calibrated line is not the neutral
+gray, where it was "not `Colors.Gray`", which nothing is); SR11 (`stream-rules.json`), EX11 and EX12
+(`calibration-channel.json`) and A23 (`series-colors.json`) caught. Re-anchored to the moved text and caught again:
+O1-O3 (`app-error-paths.json`), B1 and B2 (`calibration-observer.json`, B3 surviving as recorded), B9 and B10
+(`title-bar-theme.json`, the whole list run: B11 and B12 surviving as recorded). The other lists the change reaches
+are left for the release's full run: they guard files this change touched only to move or rename text.
 - **The project files and scripts are shorter, and the native sources are listed once.** The last of the line-count
   deep dive's PRs; nothing a user sees changes, and the DLL and the native tests compile and link with the same
   switches as before.

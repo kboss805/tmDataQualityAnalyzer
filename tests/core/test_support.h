@@ -251,6 +251,10 @@ struct Fnv
     void text(const std::string& s) { bytes(s); byte(0); }
 };
 
+/// The basis several suites' digests were recorded with: FNV-1a's offset basis with its last digit lost
+/// (`Fnv f{kFnvBasis}`). Kept, so the pinned digests stay what they were.
+constexpr std::uint64_t kFnvBasis = 1469598103934665603ULL;
+
 /// A receiver-parameters file the application ships, under `settings/receiver_params`.
 inline fs::path shippedReceiverParams(const std::string& name)
 {

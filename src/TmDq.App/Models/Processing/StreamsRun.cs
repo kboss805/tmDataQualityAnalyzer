@@ -47,6 +47,10 @@ public sealed class NothingProcessedException : RecordingException
 /// off the UI thread.</summary>
 public static class StreamsRun
 {
+    /// <summary>What begins the line about a report the core made that its observer could not handle (a run's and an
+    /// extraction's), the failure's message after it.</summary>
+    public const string UnhandledReport = "A report from the core could not be handled: ";
+
     /// <summary>Opens <paramref name="path"/> and reads its channels on a worker thread.</summary>
     /// <exception cref="RecordingException">The file is not a recording the core can read, or has no PCM
     /// channel.</exception>
@@ -126,7 +130,7 @@ public static class StreamsRun
             // A report the core made that the observer could not handle was caught at the boundary and kept; said
             // here, or the stream it concerned would be missing with no reason.
             if (run.ObserverException is { } failure)
-                observer.OnError("A report from the core could not be handled: " + failure.Message);
+                observer.OnError(UnhandledReport + failure.Message);
         }
         var completed = observer.Results.OrderBy(r => r.Summary.JobIndex).ToList();
         List<StreamSummary> streams = completed.Select(r => r.Summary).ToList();

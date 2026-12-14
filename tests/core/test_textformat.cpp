@@ -11,9 +11,13 @@
 #include <string>
 
 #include "doctest.h"
+#include "test_support.h"
 #include "textformat.h"
 
 namespace {
+
+using tmdq_test::Fnv;
+using tmdq_test::kFnvBasis;
 
 struct Recorded
 {
@@ -360,21 +364,16 @@ TEST_CASE("textformat: a sweep of arbitrary doubles formats as v2.14 formatted t
         state ^= state << 17;
         return state;
     };
-    uint64_t digest = 1469598103934665603ull;
+    Fnv digest{kFnvBasis};
     for (int i = 0; i < 20000; i++)
     {
         const double unit  = static_cast<double>(next() >> 11) / static_cast<double>(1ull << 53);   // [0, 1)
         const int exponent = static_cast<int>(next() % 9);                                           // 1e-3 .. 1e5
         const double v     = (unit - 0.3) * pow10[exponent];
         const int d        = static_cast<int>(next() % 4);
-        const std::string text = ours(v, d) + "\n";
-        for (const unsigned char c : text)
-        {
-            digest ^= c;
-            digest *= 1099511628211ull;
-        }
+        digest.bytes(ours(v, d) + "\n");
     }
-    CHECK(digest == kSweepDigest);
+    CHECK(digest.h == kSweepDigest);
 }
 
 TEST_CASE("textformat: large and small magnitudes format as v2.14 formatted them")

@@ -7,27 +7,19 @@ using TmDq.Core;
 namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>Asks the user, through Configure Streams, what to process (US1.0).</summary>
-public sealed class DialogConfigurator : IStreamConfigurator
+/// <param name="appRoot">Where settings/ is: the defaults files, and the shipped receiver word map.</param>
+/// <param name="calibrationFiles">Extract Calibration's file dialogs.</param>
+/// <param name="preferences">Where the folders Configure Streams' file dialogs last used are kept between
+/// sessions.</param>
+public sealed class DialogConfigurator(IStreamDialogs dialogs, ISettingsFilePicker? files, string? appRoot,
+                                       ICalibrationFilePicker? calibrationFiles = null,
+                                       PreferencesStore? preferences = null) : IStreamConfigurator
 {
-    private readonly IStreamDialogs _dialogs;
-    private readonly ISettingsFilePicker? _files;
-    private readonly string? _appRoot;
-    private readonly ICalibrationFilePicker? _calibrationFiles;
-    private readonly PreferencesStore? _preferences;
-
-    /// <param name="appRoot">Where settings/ is: the defaults files, and the shipped receiver word map.</param>
-    /// <param name="calibrationFiles">Extract Calibration's file dialogs.</param>
-    /// <param name="preferences">Where the folders Configure Streams' file dialogs last used are kept between
-    /// sessions.</param>
-    public DialogConfigurator(IStreamDialogs dialogs, ISettingsFilePicker? files, string? appRoot,
-                              ICalibrationFilePicker? calibrationFiles = null, PreferencesStore? preferences = null)
-    {
-        _dialogs = dialogs;
-        _files = files;
-        _appRoot = appRoot;
-        _calibrationFiles = calibrationFiles;
-        _preferences = preferences;
-    }
+    private readonly IStreamDialogs _dialogs = dialogs;
+    private readonly ISettingsFilePicker? _files = files;
+    private readonly string? _appRoot = appRoot;
+    private readonly ICalibrationFilePicker? _calibrationFiles = calibrationFiles;
+    private readonly PreferencesStore? _preferences = preferences;
 
     public async Task<StreamsChoice?> ConfigureAsync(string path, Ch10File file)
     {

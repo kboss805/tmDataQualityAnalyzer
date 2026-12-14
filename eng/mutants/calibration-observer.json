@@ -5,8 +5,8 @@
     {
       "id": "B1",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
-      "old": "could not be handled: \" + failure.Message);\n                return;",
-      "new": "could not be handled: \" + failure.Message);",
+      "old": "StreamsRun.UnhandledReport + failure.Message);\n                return;",
+      "new": "StreamsRun.UnhandledReport + failure.Message);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.CalibrationDialogTests"],
       "expect": "caught",
       "note": "an observer that threw is said, and then the result is asked for and shown anyway"
@@ -14,8 +14,8 @@
     {
       "id": "B2",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
-      "old": "if (run.ObserverException is { } failure)\n            {\n                SetCal(CalibrationStatusKind.Fail, \"A report",
-      "new": "if (run.ObserverException is { } failure && failure.Message.Length < 0)\n            {\n                SetCal(CalibrationStatusKind.Fail, \"A report",
+      "old": "if (run.ObserverException is { } failure)\n            {\n                SetCal(CalibrationStatusKind.Fail, StreamsRun",
+      "new": "if (run.ObserverException is { } failure && failure.Message.Length < 0)\n            {\n                SetCal(CalibrationStatusKind.Fail, StreamsRun",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.CalibrationDialogTests"],
       "expect": "caught",
       "note": "the calibration run's ObserverException is never read, as it was before audit B4"
@@ -23,7 +23,7 @@
     {
       "id": "B3",
       "file": "src/TmDq.App/Models/Processing/CoreCalibrationRunner.cs",
-      "old": "public Exception? ObserverException => run.ObserverException;",
+      "old": "public Exception? ObserverException => _run.ObserverException;",
       "new": "public Exception? ObserverException => null;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.CalibrationDialogTests"],
       "expect": "survived",

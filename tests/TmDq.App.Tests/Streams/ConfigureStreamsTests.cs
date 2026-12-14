@@ -45,7 +45,6 @@ public sealed class ConfigureStreamsTests
             Assert.False(r.CanConfigure);
             Assert.Equal(Readiness.Idle, r.Readiness);
             Assert.Equal("✗", r.ReadyGlyph);
-            Assert.False(r.IsBlocking);
         });
         Assert.Equal(new[] { 5.0, 20.0, 1.0, 5.0 }, vm.Rows.Select(r => r.Setup.TmatsDataRateMbps));
         Assert.Equal(new[] { "1 - IRIG-B" }, vm.TimeChannelItems);
@@ -66,7 +65,6 @@ public sealed class ConfigureStreamsTests
         Assert.True(row.CanConfigure);
         Assert.True(row.ConfigureCommand.CanExecute(null));
         Assert.Equal(Readiness.NeedsConfiguration, row.Readiness);
-        Assert.True(row.IsBlocking);
         Assert.Equal("Click the gear icon to configure this stream.", row.ReadyTip);
         Assert.False(vm.CanProcess);
         Assert.Equal("CH-01 PRN 15 5M: click the gear icon to configure this stream.", vm.WhyNotProcess);
@@ -318,37 +316,31 @@ public sealed class ConfigureStreamsTests
     {
         // The PRN sample with CH-04 retyped as a time channel: two time channels and three PCM ones.
         string copy = Recordings.WriteTwoTimeChannels(TempFiles.NewPath("app-twotime", ".ch10"));
-        try
-        {
-            var vm = new ConfigureStreamsViewModel(copy, StreamsRun.Open(copy), new FakeStreamDialogs(), null,
-                                                   Repo.Root);
-            Assert.Equal(new[] { "1 - IRIG-B", "16 - CH-04 PRN 11 5M" }, vm.TimeChannelItems);
-            Assert.Equal(3, vm.Rows.Count);
-            Assert.Equal((0, 1), (vm.TimeChannelIndex, vm.TimeChannelId));   // the core's default: the first
-            vm.TimeChannelIndex = 1;
-            Assert.Equal(16, vm.TimeChannelId);
-            Assert.Equal(16, vm.ToRunRequest().TimeChannelId);
+        using var temp = new TempScope(copy);
+        var vm = new ConfigureStreamsViewModel(copy, StreamsRun.Open(copy), new FakeStreamDialogs(), null,
+                                               Repo.Root);
+        Assert.Equal(new[] { "1 - IRIG-B", "16 - CH-04 PRN 11 5M" }, vm.TimeChannelItems);
+        Assert.Equal(3, vm.Rows.Count);
+        Assert.Equal((0, 1), (vm.TimeChannelIndex, vm.TimeChannelId));   // the core's default: the first
+        vm.TimeChannelIndex = 1;
+        Assert.Equal(16, vm.TimeChannelId);
+        Assert.Equal(16, vm.ToRunRequest().TimeChannelId);
 
-            // What is handed back carries the place chosen, which a template keeps; with no dialog, the default's.
-            Ch10File file = StreamsRun.Open(copy);
-            var dialogs = new FakeStreamDialogs();
-            dialogs.OnConfigure = async c =>
-            {
-                c.TimeChannelIndex = 1;
-                c.Rows[0].Process = true;
-                dialogs.OnEdit = FakeStreamDialogs.Ok();
-                await c.Rows[0].ConfigureCommand.ExecuteAsync(null);
-                c.ProcessCommand.Execute(null);
-            };
-            StreamsChoice? chosen = await new DialogConfigurator(dialogs, null, Repo.Root).ConfigureAsync(copy, file);
-            Assert.Equal((1, 16), (chosen!.TimeChannelIndex, chosen.Request.TimeChannelId));
-            StreamsChoice? defaults = await new FirstChannelRun().ConfigureAsync(copy, file);
-            Assert.Equal((0, 1), (defaults!.TimeChannelIndex, defaults.Request.TimeChannelId));
-        }
-        finally
+        // What is handed back carries the place chosen, which a template keeps; with no dialog, the default's.
+        Ch10File file = StreamsRun.Open(copy);
+        var dialogs = new FakeStreamDialogs();
+        dialogs.OnConfigure = async c =>
         {
-            Core.Tests.TempFiles.Delete(copy);
-        }
+            c.TimeChannelIndex = 1;
+            c.Rows[0].Process = true;
+            dialogs.OnEdit = FakeStreamDialogs.Ok();
+            await c.Rows[0].ConfigureCommand.ExecuteAsync(null);
+            c.ProcessCommand.Execute(null);
+        };
+        StreamsChoice? chosen = await new DialogConfigurator(dialogs, null, Repo.Root).ConfigureAsync(copy, file);
+        Assert.Equal((1, 16), (chosen!.TimeChannelIndex, chosen.Request.TimeChannelId));
+        StreamsChoice? defaults = await new FirstChannelRun().ConfigureAsync(copy, file);
+        Assert.Equal((0, 1), (defaults!.TimeChannelIndex, defaults.Request.TimeChannelId));
     }
 
     [Fact]

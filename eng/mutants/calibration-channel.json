@@ -248,6 +248,22 @@
       "new": "if (channels[i].Id != id) return i;",
       "expect": "caught",
       "note": "the channel lookup finds the first channel that is NOT the one asked for"
+    },
+    {
+      "id": "EX11",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "if (_base.SyncPattern.Trim().Length != 0) return false;",
+      "new": "if (_base.SyncPattern.Trim().Length >= 0) return false;",
+      "expect": "caught",
+      "note": "a calibration recording taken, and Browse opening its dialog, with no frame sync pattern"
+    },
+    {
+      "id": "EX12",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExtractCalibrationViewModel.cs",
+      "old": "        if (RefusedWithoutPattern()) return;\n        string? path",
+      "new": "        string? path",
+      "expect": "caught",
+      "note": "Browse opens its file dialog with no frame sync pattern (the path it returns would be refused)"
     }
   ]
 }

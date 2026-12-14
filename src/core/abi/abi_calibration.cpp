@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -22,7 +23,6 @@
 #include "calibrationreport.h"
 #include "calibrationrequest.h"
 #include "stepconfigfile.h"
-#include "stepdetector.h"
 
 namespace {
 

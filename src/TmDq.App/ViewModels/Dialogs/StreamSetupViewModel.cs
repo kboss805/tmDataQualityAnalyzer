@@ -103,7 +103,7 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     public bool IsReceiverSnr => _start.Mode == StreamMode.ReceiverChannelInfo;
 
-    public string ModeName => IsReceiverSnr ? "Receiver SNR" : "Frame Sync Lock";
+    public string ModeName => StreamRowViewModel.NameOf(_start.Mode);
 
     public string Title => $"Configure {ModeName} — {_start.Label}";
 

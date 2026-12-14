@@ -90,18 +90,18 @@ struct LineBuilder
 {
     std::vector<Segment>& segments;
     Point prev{};
-    bool  have_prev = false;
+    bool  havePrev = false;
 
     void add(const Point& pt)
     {
-        if (have_prev)
+        if (havePrev)
         {
             segments.push_back(Segment{prev, pt});
         }
         prev      = pt;
-        have_prev = true;
+        havePrev = true;
     }
-    void breakLine() { have_prev = false; }
+    void breakLine() { havePrev = false; }
 };
 
 /// A series' band, built as two edges: tops left-to-right, bottoms right-to-left, so closing the polygon traces the

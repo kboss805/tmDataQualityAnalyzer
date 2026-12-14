@@ -157,8 +157,7 @@ int32_t writeOut(const T& value, std::size_t minimum, T* out)
     {
         return TMDQ_OK;
     }
-    setError("null output or a struct_size that is too small");
-    return TMDQ_ERR_BADARG;
+    return fail(TMDQ_ERR_BADARG, "null output or a struct_size that is too small");
 }
 
 } // namespace tmdq
