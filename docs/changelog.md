@@ -24,6 +24,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     noise, 15 pixels and 4 levels at most, kept as committed).
   - **The walk-throughs' last three menu names end in three dots** (Manual Override..., Save Template..., Process
     Multiple Files...): #470 replaced the ellipsis character and left these three written as `&hellip;`.
+  - **The batch figure's alt text names the dialog by its title**, "Process Multiple Files" (it still said "Batch
+    Process Files", its earlier title).
   - **Kept, by decision:** a stream that reads no data still reports "no frame sync found", with the pattern and the
     bits per frame (CH-04 in the error figure): a wrong pattern is the likelier cause, and the message names it.
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
