@@ -10,24 +10,18 @@ namespace TmDq.App.Models.Settings;
 /// "portable" beside the exe), in a <c>tmDataQualityAnalyzer</c> folder beside the exe, where v2.x kept its settings
 /// too. Every change is written at once.
 /// </summary>
-public sealed class PreferencesStore
+/// <param name="file">The file each change is written to; null keeps the preferences in memory (the tests'
+/// store).</param>
+public sealed class PreferencesStore(Preferences current, string? file = null)
 {
     public const string FileName = "preferences.json";
     public const string PortableMarker = "portable";
     private const string FolderName = "tmDataQualityAnalyzer";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-    private readonly string? _file;
+    private readonly string? _file = file;
 
-    /// <param name="file">The file each change is written to; null keeps the preferences in memory (the tests'
-    /// store).</param>
-    public PreferencesStore(Preferences current, string? file = null)
-    {
-        Current = current;
-        _file = file;
-    }
-
-    public Preferences Current { get; private set; }
+    public Preferences Current { get; private set; } = current;
 
     /// <summary>Where the preferences live for an application in <paramref name="appDirectory"/>.</summary>
     public static string FolderFor(string appDirectory, string appData) =>

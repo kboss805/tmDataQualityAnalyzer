@@ -13,9 +13,13 @@
 #include "doctest.h"
 #include "framesync.h"
 #include "processingparams.h"
+#include "test_support.h"
 #include "textparse.h"
 
 namespace {
+
+using tmdq_test::Fnv;
+using tmdq_test::kFnvBasis;
 
 // What v2.14.2's hex conversion answered (accepted or not, and the value), recorded with a throwaway diagnostic.
 struct HexCase { const char* text; bool ok; unsigned long long value; };
@@ -144,7 +148,7 @@ TEST_CASE("framesync: parseUnsignedHex agrees with v2.14 on arbitrary text")
     // digest when the sweep was recorded.
     const std::string alphabet = "0123456789abcdefABCDEFxX+- \t";
     Xorshift next{0x2545F4914F6CDD1Dull};
-    std::uint64_t digest = 1469598103934665603ull;
+    Fnv digest{kFnvBasis};
     int accepted = 0;
     for (int i = 0; i < 40000; i++)
     {
@@ -157,14 +161,9 @@ TEST_CASE("framesync: parseUnsignedHex agrees with v2.14 on arbitrary text")
         std::uint64_t value = 0;
         const bool ok = ourHex(s, value);
         accepted += ok ? 1 : 0;
-        const std::string text = (ok ? "1:" + std::to_string(value) : std::string("0")) + "\n";
-        for (const unsigned char c : text)
-        {
-            digest ^= c;
-            digest *= 1099511628211ull;
-        }
+        digest.bytes((ok ? "1:" + std::to_string(value) : std::string("0")) + "\n");
     }
-    CHECK(digest == kSweepDigest);
+    CHECK(digest.h == kSweepDigest);
     CHECK(accepted == kSweepAccepted);   // the sweep reached both outcomes in volume
 }
 

@@ -93,8 +93,6 @@ dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA2000.severity = none
 # CA1031: a test that catches everything does so to fail on it, or to keep a cleanup from hiding the failure.
 dotnet_diagnostic.CA1031.severity = none
-# CA5392: the one kernel32 import reads a PE file's resources.
-dotnet_diagnostic.CA5392.severity = none
 
 # ---------------------------------------------------------------------------------------------------------------
 # C#: code style, set to how the code is already written

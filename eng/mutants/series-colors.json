@@ -350,6 +350,15 @@
       "new": "        _ = Palette;   // the row made, and never painted\n        return row;",
       "expect": "caught",
       "note": "a new legend row has no colors until the theme changes"
+    },
+    {
+      "id": "A23",
+      "file": "src/TmDq.App/Views/Plot/ChartPalette.cs",
+      "old": "Color.FromUInt32(0xFF000000 | rgb)",
+      "new": "Color.FromUInt32(0xFE000000 | rgb)",
+      "args": ["-class", "TmDq.App.Tests.ShellTests"],
+      "expect": "caught",
+      "note": "the palette's opaque colors written one step translucent"
     }
   ]
 }

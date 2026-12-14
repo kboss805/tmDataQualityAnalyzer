@@ -47,8 +47,7 @@ public class MenuStyleTests
     [AvaloniaFact]
     public void TheMainMenuHasNoIconsInIt()
     {
-        var window = new MainWindow { DataContext = new TmDq.App.ViewModels.MainWindowViewModel() };
-        Frames.Shown(window);
+        MainWindow window = Frames.ShowMain().Window;
         using var closing = new Closing(window);
         MenuFlyout menu = Menus.Open(window);
         // The four submenus, and what each holds (opened first: a list's items are made only then).

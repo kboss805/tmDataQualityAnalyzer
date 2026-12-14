@@ -17,10 +17,13 @@
 
 #include "doctest.h"
 #include "seriescolumnschema.h"
+#include "test_support.h"
 
 namespace {
 
 using SeriesColumnSchema::ParsedColumn;
+using tmdq_test::Fnv;
+using tmdq_test::kFnvBasis;
 
 ParsedColumn parseHeader(const std::string& header)
 {
@@ -426,7 +429,7 @@ TEST_CASE("SeriesColumnSchema: reads every generated header as v2.14 did")
     constexpr int kHeaders = 40000;
 
     // FNV-1a over what each header resolved to, one line per header.
-    std::uint64_t digest = 1469598103934665603ULL;
+    Fnv digest{kFnvBasis};
     int metricSeen[3] = { 0, 0, 0 };
     int withSource = 0, withOrder = 0, withReceiver = 0, withLabel = 0, qualifierLeftInName = 0;
 
@@ -435,11 +438,7 @@ TEST_CASE("SeriesColumnSchema: reads every generated header as v2.14 did")
         const std::string header = generateHeader(rng);
         const ParsedColumn got = parseHeader(header);
 
-        for (unsigned char c : describe(got) + "\n")
-        {
-            digest ^= c;
-            digest *= 1099511628211ULL;
-        }
+        digest.bytes(describe(got) + "\n");
 
         ++metricSeen[static_cast<int>(got.metricType)];
         withSource += got.sourceId != 0;
@@ -449,7 +448,7 @@ TEST_CASE("SeriesColumnSchema: reads every generated header as v2.14 did")
         qualifierLeftInName += got.sourceId == 0 && header.starts_with('S') && got.name == header;
     }
 
-    CHECK(digest == 6058731668784468133ULL);
+    CHECK(digest.h == 6058731668784468133ULL);
 
     // The counters v2.14.2's implementation reached, and so the volume the generator reaches.
     CHECK(metricSeen[0] == 31209);   // SNR

@@ -19,22 +19,26 @@ namespace TmDq.App.Views;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
-    public const string AboutTitle = "About";
-    public const string ManualNotWritten = "Could not open the user manual.";
-
-    /// <summary>The narrowest the divider drags the log to, and the divider's width: a hairline.</summary>
-    public const double LogMinWidth = 200, SplitterWidth = 1;
+    /// <summary>The log's width when the window opens, the narrowest the divider drags it to, and the divider's
+    /// width: a hairline.</summary>
+    public const double LogWidth = 400, LogMinWidth = 200, SplitterWidth = 1;
 
     /// <summary>How far the divider's grab area reaches into the log and the chart on each side of its
     /// hairline.</summary>
     public const double SplitterReach = 3;
+
+    /// <summary>The divider's margin, which the markup reads: its grab area, <see cref="SplitterReach"/> each
+    /// side.</summary>
+    public static readonly Thickness SplitterMargin = new(-SplitterReach, 0);
+
+    private static readonly GridLength LogColumn = new(LogWidth), SplitterColumn = new(SplitterWidth);
 
     private MainWindowViewModel? _watched;
 
     /// <summary>The menu behind the hamburger button.</summary>
     public MenuFlyout MainMenu => (MenuFlyout)MenuButton.Flyout!;
 
-    private GridLength _sidebarWidth = new(400);
+    private GridLength _sidebarWidth = LogColumn;
 
     /// <summary>The size the window opens at, as v2.x's did: a standard high-definition screen's.</summary>
     public static readonly Size DefaultSize = new(1920, 1080);
@@ -97,11 +101,11 @@ public sealed partial class MainWindow : Window
         {
             log.Width = _sidebarWidth;
             log.MinWidth = LogMinWidth;
-            splitter.Width = new GridLength(SplitterWidth);
+            splitter.Width = SplitterColumn;
         }
         else
         {
-            if (log.Width.Value > 0) _sidebarWidth = log.Width;
+            if (log.Width.IsAbsolute && log.Width.Value > 0) _sidebarWidth = log.Width;   // not before it was sized
             log.MinWidth = 0;
             log.Width = new GridLength(0);
             splitter.Width = new GridLength(0);

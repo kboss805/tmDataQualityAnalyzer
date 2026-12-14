@@ -43,9 +43,9 @@
         <Expander.Header>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" IsThreeState="False"
-                      Foreground="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
+                      Foreground="{Binding Color, Converter={x:Static cv:SeriesBrushes.FromColor}}"
                       AutomationProperties.Name="{Binding Label, StringFormat=All channels of {0}}" />
-            <Button Classes="swatch" Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
+            <Button Classes="swatch" Background="{Binding Color, Converter={x:Static cv:SeriesBrushes.FromColor}}"
                     Command="{Binding PickColorCommand}"
                     ToolTip.Tip="Change the receiver's color (its channels follow, lighter)"
                     AutomationProperties.Name="{Binding Label, StringFormat=Change the color of {0}}" />
@@ -62,7 +62,7 @@
               <!-- On screen a channel is "L", "R" or "C" under its receiver; aloud it says whose (a screen reader
                    hears no tree). -->
               <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}"
-                        Foreground="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
+                        Foreground="{Binding Color, Converter={x:Static cv:SeriesBrushes.FromColor}}"
                         AutomationProperties.Name="{Binding AccessibleName}" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -93,7 +93,7 @@
                   <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6" Margin="0,2">
                     <CheckBox Grid.Column="0" Content="{Binding Label}" IsChecked="{Binding IsChecked}" MinWidth="80" />
                     <Button Grid.Column="1" Classes="swatch"
-                            Background="{Binding Color, Converter={x:Static cv:StatusBrushes.FromColor}}"
+                            Background="{Binding Color, Converter={x:Static cv:SeriesBrushes.FromColor}}"
                             Command="{Binding PickColorCommand}" ToolTip.Tip="Change series color"
                             AutomationProperties.Name="{Binding Label, StringFormat=Change the color of {0}}" />
                     <TextBox Grid.Column="2" Text="{Binding Name}" ToolTip.Tip="Rename this stream's series"

@@ -50,7 +50,7 @@
     {
       "id": "O1",
       "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
-      "old": "observer.OnError(\"A report from the core could not be handled: \" + failure.Message);",
+      "old": "observer.OnError(UnhandledReport + failure.Message);",
       "new": "_ = failure;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ProcessingTests"],
       "expect": "caught",
@@ -59,8 +59,8 @@
     {
       "id": "O2",
       "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
-      "old": "observer.OnError(\"A report from the core could not be handled: \" + failure.Message);",
-      "new": "observer.Errors.Add(\"A report from the core could not be handled: \" + failure.Message);",
+      "old": "observer.OnError(UnhandledReport + failure.Message);",
+      "new": "observer.Errors.Add(UnhandledReport + failure.Message);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ProcessingTests"],
       "expect": "caught",
       "note": "said in the outcome but not in the log"
@@ -68,8 +68,8 @@
     {
       "id": "O3",
       "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
-      "old": "observer.OnError(\"A report from the core could not be handled: \" + failure.Message);",
-      "new": "observer.OnError(\"A report from the core could not be handled.\");",
+      "old": "observer.OnError(UnhandledReport + failure.Message);",
+      "new": "observer.OnError(UnhandledReport);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ProcessingTests"],
       "expect": "caught",
       "note": "the reason lost"

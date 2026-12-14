@@ -832,8 +832,9 @@ User opens .ch10 ─► MainWindowViewModel ─► Ch10File (TmDq.Core) ─► C
     the application hands it the windows).
   - `Views/`: `MainWindow`; the dialogs' windows, XAML and built in code, in `Views/Dialogs/`; the plot's view, chart,
     legend, image export, palette and Customize View in `Views/Plot/`; the controls the windows share (`LogView`,
-    `DialogFooter`) in `Views/Controls/`; and what turns a view model's state into paint (`StatusPaint`,
-    `StatusBrushes`) in `Views/Converters/`. Each folder of `Views/` mirrors the one of `ViewModels/` it shows.
+    `DialogFooter`) in `Views/Controls/`; and what turns a view model's state into paint (`StatusPaint`, every
+    status color; `SeriesBrushes`, a series' own) in `Views/Converters/`. Each folder of `Views/` mirrors the one of
+    `ViewModels/` it shows.
   - `Services/`: the interfaces a view model asks the user through (file dialogs, dialogs, prompts, Help) and nothing
     else; `LayerTests` holds it to interfaces.
   - `Platform/`: their Avalonia implementations, which the application hands in (`App.Compose` in `App.axaml.cs`, to the view models and
@@ -869,6 +870,12 @@ User opens .ch10 ─► MainWindowViewModel ─► Ch10File (TmDq.Core) ─► C
   properties (`SetProperty`, and the `OnPropertyChanged` for what depends on them) and its commands
   (`new RelayCommand`) by hand; CommunityToolkit.Mvvm's source generators are not used, so nothing is `partial` but a
   window beside its XAML.
+  - A constructor that only stores its arguments is a **primary constructor**, each argument kept in a `readonly`
+    field set from it (`private readonly SessionLog _log = log;`), never read as the captured parameter: the field
+    says it cannot change. A constructor that checks or computes stays a constructor.
+  - A backing field that only its own property touches is the property's **`field`** (`get; set => SetProperty(ref
+    field, value);`). One that other members read stays a named `_camelCase` field (`MainWindowViewModel._statusLevel`,
+    which `HasStatusMark` reads).
 - **Comments say what the code does and why**, on their own: a rule is stated, not explained by another library's
   behavior. A test whose expected answer was recorded from v2.14.2 says so once ("as v2.14").
 
@@ -1344,7 +1351,8 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   gestures), `PlotDraftTests` (the draft a gesture - the wheel, a drag, a held pan or zoom key - paints on a heavy plot
   and the full picture after it, a dropout in both, the draft's lines and band outlines one device pixel thick at 2x and 3x
   display scaling, an export never drafted, each long series' index and when it goes, the cached layer and the indexes
-  released when the chart leaves the window), and six classes around the chart, which share `Support\AroundTheChartSupport`:
+  released when the chart leaves the window), and the classes around the chart, all but `PlotSourcesTests` sharing
+  `Support\AroundTheChartSupport` (as `AccessibleNamesTests` does):
   `ChartPlotStateTests` (the plot's state the legend, chips and menu read, and which notifications repaint the data
   layer), `ChartMenuCommandTests` (the right-click menu's commands, asked through a fake of the prompts),
   `CustomizeViewStateTests` (Customize View's rows and what a choice in it does, each recording's streams on their own), `AutoColorTests` (Auto Color's

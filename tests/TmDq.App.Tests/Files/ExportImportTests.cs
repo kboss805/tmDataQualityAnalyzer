@@ -326,29 +326,23 @@ public sealed class ExportImportTests
         plot.Title = "Pass 3";
         (PlotView view, Window window) = Show(plot);
         string svg = TempPath(".svg"), pdf = TempPath(".PDF"), other = TempPath(".bogus");
-        try
-        {
-            Assert.Equal((svg, ImageFormat.Svg), await PlotImageExport.ExportAsync(view, svg));
-            XElement root = XDocument.Load(svg).Root!;
-            Assert.Equal("svg", root.Name.LocalName);
-            Assert.Equal(("600", "400"), ((string?)root.Attribute("width"), (string?)root.Attribute("height")));
+        using var closing = new Closing(window);
+        using var temp = new TempScope(svg, pdf, other + ".pdf");
+        Assert.Equal((svg, ImageFormat.Svg), await PlotImageExport.ExportAsync(view, svg));
+        XElement root = XDocument.Load(svg).Root!;
+        Assert.Equal("svg", root.Name.LocalName);
+        Assert.Equal(("600", "400"), ((string?)root.Attribute("width"), (string?)root.Attribute("height")));
 
-            Assert.Equal((pdf, ImageFormat.Pdf), await PlotImageExport.ExportAsync(view, pdf));
-            string text = Encoding.Latin1.GetString(TempFiles.ReadAllBytes(pdf));
-            Assert.StartsWith("%PDF-", text);
-            Assert.Contains("/MediaBox [0 0 600 400]", text);   // the chart's size, in points
-            Assert.Contains("/Title (Pass 3)", text);            // the plot's title, as the document's
-            Assert.Contains("/Creator (tmDataQualityAnalyzer)", text);
+        Assert.Equal((pdf, ImageFormat.Pdf), await PlotImageExport.ExportAsync(view, pdf));
+        string text = Encoding.Latin1.GetString(TempFiles.ReadAllBytes(pdf));
+        Assert.StartsWith("%PDF-", text);
+        Assert.Contains("/MediaBox [0 0 600 400]", text);   // the chart's size, in points
+        Assert.Contains("/Title (Pass 3)", text);            // the plot's title, as the document's
+        Assert.Contains("/Creator (tmDataQualityAnalyzer)", text);
 
-            Assert.Equal((other + ".pdf", ImageFormat.Pdf), await PlotImageExport.ExportAsync(view, other));
-            Assert.StartsWith("%PDF-", Encoding.Latin1.GetString(TempFiles.ReadAllBytes(other + ".pdf")));
-            Assert.False(File.Exists(other));
-        }
-        finally
-        {
-            foreach (string f in new[] { svg, pdf, other + ".pdf" }) TempFiles.Delete(f);
-            window.Close();
-        }
+        Assert.Equal((other + ".pdf", ImageFormat.Pdf), await PlotImageExport.ExportAsync(view, other));
+        Assert.StartsWith("%PDF-", Encoding.Latin1.GetString(TempFiles.ReadAllBytes(other + ".pdf")));
+        Assert.False(File.Exists(other));
     }
 
     [AvaloniaFact]

@@ -18,6 +18,7 @@ using TmDq.App.Platform;
 using TmDq.App.ViewModels;
 using TmDq.App.ViewModels.Plot;
 using TmDq.App.Views;
+using TmDq.App.Views.Converters;
 using TmDq.App.Views.Dialogs;
 using TmDq.App.Views.Plot;
 using Xunit;
@@ -59,6 +60,7 @@ public sealed class ChartPromptWindowTests
         Assert.Equal(!accepted, w.Problem.IsVisible);
         // the words, as given: not rebuilt from the rule they come from
         if (!accepted) Assert.Equal(problem, w.Problem.Text);
+        Assert.Equal(StatusLevel.Critical, StatusPaint.GetLevel(w.Problem));   // in the status color of an error
         w.Field.Text = "7";
         Assert.True(w.OkButton.IsEnabled);
         Assert.False(w.Problem.IsVisible);
@@ -332,9 +334,7 @@ public sealed class ChartPromptWindowTests
     [AvaloniaFact]
     public void TheMainWindowHoldsThePlotView()
     {
-        var vm = new MainWindowViewModel();
-        var window = new MainWindow { DataContext = vm };
-        Frames.Shown(window);
+        (MainWindow window, MainWindowViewModel vm) = Frames.ShowMain();
         PlotView view = window.FindControl<PlotView>("PlotView")!;
         Assert.Same(vm.Plot, view.Plot);
         Assert.Same(vm.Plot, view.Chart.Plot);

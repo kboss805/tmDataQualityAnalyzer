@@ -13,6 +13,7 @@ internal static class Env
     public static string RepoRoot => RepoPaths.Root;
 
     [DllImport("kernel32")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetACP();
 
     public static uint ActiveCodePage => GetACP();

@@ -81,10 +81,12 @@ public static class TitleBarTheme
 
     private sealed class Both(IDisposable first, IDisposable second) : IDisposable
     {
+        private readonly IDisposable _first = first, _second = second;
+
         public void Dispose()
         {
-            first.Dispose();
-            second.Dispose();
+            _first.Dispose();
+            _second.Dispose();
         }
     }
 

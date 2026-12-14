@@ -1115,7 +1115,7 @@ public sealed class ShellTests : IDisposable
         Task about = help.ShowAboutAsync();
         Dispatcher.UIThread.RunJobs();
         var box = Assert.IsType<ReportWindow>(Assert.Single(window.OwnedWindows));
-        Assert.Equal((MainWindow.AboutTitle, WindowHelpActions.AboutText), (box.Title, box.Body.Text));
+        Assert.Equal((WindowHelpActions.AboutTitle, WindowHelpActions.AboutText), (box.Title, box.Body.Text));
         box.Close();
         Dispatcher.UIThread.RunJobs();
         Assert.True(about.IsCompleted);
@@ -1125,7 +1125,8 @@ public sealed class ShellTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         await Until(() => window.OwnedWindows.Count == 1);
         var failed = Assert.IsType<ReportWindow>(Assert.Single(window.OwnedWindows));
-        Assert.Equal(("User Manual", MainWindow.ManualNotWritten), (failed.Title, failed.Body.Text));
+        Assert.Equal((WindowHelpActions.ManualTitle, WindowHelpActions.ManualNotWritten),
+                     (failed.Title, failed.Body.Text));
         failed.Close();
         Dispatcher.UIThread.RunJobs();
         await manual;

@@ -286,9 +286,7 @@ public sealed class OpenToChartTests
     [AvaloniaFact]
     public async Task TheChartDrawsTheSeriesOnceItIsProcessed()
     {
-        var vm = new MainWindowViewModel();
-        var window = new MainWindow { DataContext = vm };
-        Frames.Shown(window);
+        (MainWindow window, MainWindowViewModel vm) = Frames.ShowMain();
         PlotChart chart = window.FindControl<PlotView>("PlotView")!.Chart;
         Assert.Same(vm.Plot, chart.Plot);
         Rect area = Frames.InWindow(chart, window);
@@ -445,14 +443,8 @@ public sealed class OpenToChartTests
         Assert.StartsWith("ok samples=116 mean=93.532 channel=13 | Finished processing prn_testfile, sample.ch10: ",
                           report);
         string file = TempFiles.NewPath("smoke", ".txt");
-        try
-        {
-            Startup.WriteSmokeReport(file, vm);
-            Assert.Equal(report + Environment.NewLine, File.ReadAllText(file));
-        }
-        finally
-        {
-            File.Delete(file);
-        }
+        using var temp = new TempScope(file);
+        Startup.WriteSmokeReport(file, vm);
+        Assert.Equal(report + Environment.NewLine, File.ReadAllText(file));
     }
 }

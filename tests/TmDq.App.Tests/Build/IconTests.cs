@@ -23,11 +23,6 @@ public sealed class IconTests
 {
     private static readonly IntPtr RtIcon = new IntPtr(3), RtGroupIcon = new IntPtr(14);
 
-    private delegate bool EnumResNameProc(IntPtr module, IntPtr type, IntPtr name, IntPtr param);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool EnumResourceNamesW(IntPtr module, IntPtr type, EnumResNameProc callback, IntPtr param);
-
     private static string IconFile => Repo.File(Path.Combine("assets", "icon.ico"));
 
     /// <summary>

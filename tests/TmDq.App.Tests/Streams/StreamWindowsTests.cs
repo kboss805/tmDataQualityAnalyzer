@@ -14,6 +14,7 @@ using TmDq.App.Models.Processing;
 using TmDq.App.Models.Streams;
 using TmDq.App.Platform;
 using TmDq.App.ViewModels.Dialogs;
+using TmDq.App.Views.Converters;
 using TmDq.App.Views.Dialogs;
 using TmDq.Core;
 using Xunit;
@@ -171,12 +172,12 @@ public sealed class StreamWindowsTests
         var w = Shown(new ConfigureStreamsWindow { DataContext = vm });
         Grid first = RowGrids(w)[0];
         TextBlock ready = InRow<TextBlock>(first, 5);
-        Assert.DoesNotContain("isBlocking", ready.Classes);
+        Assert.Equal(StatusLevel.Neutral, StatusPaint.GetLevel(ready));
 
         InRow<CheckBox>(first, 0).IsChecked = true;   // as a click does
         Dispatcher.UIThread.RunJobs();
         Assert.True(vm.Rows[0].Process);
-        Assert.Contains("isBlocking", ready.Classes);
+        Assert.Equal(StatusLevel.Critical, StatusPaint.GetLevel(ready));
         Assert.Equal("✗", ready.Text);
         Assert.Equal("Click the gear icon to configure this stream.", ToolTip.GetTip(ready));
         Button gear = InRow<Button>(first, 4);
@@ -185,15 +186,14 @@ public sealed class StreamWindowsTests
         await vm.Rows[0].ConfigureCommand.ExecuteAsync(null);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("✓", ready.Text);
-        Assert.Contains("isReady", ready.Classes);
-        Assert.DoesNotContain("isBlocking", ready.Classes);
+        Assert.Equal(StatusLevel.Success, StatusPaint.GetLevel(ready));
         Assert.True(w.FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
         Assert.Equal("", w.FindControl<TextBlock>("WhyNot")!.Text);
 
         InRow<ComboBox>(first, 3).SelectedIndex = 0;   // Receiver SNR
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(StreamMode.ReceiverChannelInfo, vm.Rows[0].Setup.Mode);
-        Assert.Contains("isBlocking", ready.Classes);
+        Assert.Equal(StatusLevel.Critical, StatusPaint.GetLevel(ready));
         Assert.False(w.FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
         w.Close();
     }
@@ -227,7 +227,7 @@ public sealed class StreamWindowsTests
         {
             var r = (StreamRowViewModel)row.DataContext!;
             TextBlock mark = InRow<TextBlock>(row, 5);
-            string expected = r.IsReady ? "#0F7B0F" : r.IsBlocking ? "#C42B1C" : "#72000000";
+            string expected = r.IsReady ? "#0F7B0F" : r.Readiness != Readiness.Idle ? "#C42B1C" : "#72000000";
             Assert.Equal((r.Label, Color.Parse(expected)), (r.Label, ((ISolidColorBrush)mark.Foreground!).Color));
             seen.Add((mark.Text!, expected));
         }

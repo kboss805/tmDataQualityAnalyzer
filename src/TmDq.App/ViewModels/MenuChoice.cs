@@ -9,31 +9,24 @@ namespace TmDq.App.ViewModels;
 /// drawn as the menu's line. Only whether it is chosen changes once made, so a choice in an open menu is never
 /// replaced under the pointer.
 /// </summary>
-public sealed class MenuChoice : ObservableObject
+public sealed class MenuChoice(string header, ICommand? command = null, object? parameter = null) : ObservableObject
 {
     /// <summary>The header Avalonia draws as a separator.</summary>
     private const string SeparatorHeader = "-";
 
-    public MenuChoice(string header, ICommand? command = null, object? parameter = null)
-    {
-        Header = header;
-        Command = command;
-        Parameter = parameter;
-    }
-
     /// <summary>A line between two groups of entries.</summary>
     public static MenuChoice Separator() => new(SeparatorHeader) { IsEnabled = false };
 
-    public string Header { get; }
+    public string Header { get; } = header;
 
     /// <summary>What a menu item is given to draw: <see cref="Header"/> with each underscore doubled. Avalonia reads a
     /// single underscore in a menu item's text as the mark of its keyboard shortcut and leaves it out, so a recording
     /// called <c>prn_testfile</c> was listed as "prntestfile"; a doubled one is drawn as one.</summary>
     public string DisplayHeader => Header.Replace("_", "__", System.StringComparison.Ordinal);
 
-    public ICommand? Command { get; }
+    public ICommand? Command { get; } = command;
 
-    public object? Parameter { get; }
+    public object? Parameter { get; } = parameter;
 
     public bool IsEnabled { get; init; } = true;
 

@@ -895,7 +895,7 @@ public sealed class CalibrationDialogTests : IDisposable
         Frames.Shown(window);
         label = window.FindControl<TextBlock>("CalibrationLabel")!;
         Assert.Equal("1 channel(s) calibrated (non-linear)", label.Text);
-        Assert.NotEqual(Colors.Gray, ((ISolidColorBrush)label.Foreground!).Color);
+        Assert.NotEqual(Color.Parse("#72000000"), ((ISolidColorBrush)label.Foreground!).Color);   // the text's own
         window.Close();
 
         var lockStream = new StreamSetupViewModel(StepCalRow(StreamMode.FrameSyncLock), null, Repo.Root, null, 1, true,

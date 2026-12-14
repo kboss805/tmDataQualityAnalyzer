@@ -131,7 +131,13 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
 /// <summary>One row of Configure Streams.</summary>
 public sealed class StreamRowViewModel : ObservableObject
 {
-    public static readonly IReadOnlyList<string> Modes = new[] { "Receiver SNR", "Frame Sync Lock" };
+    /// <summary>Each mode's name, in the Mode list and in the stream's own dialog.</summary>
+    public static string NameOf(StreamMode mode) =>
+        mode == StreamMode.FrameSyncLock ? "Frame Sync Lock" : "Receiver SNR";
+
+    /// <summary>The Mode list, in <see cref="ModeIndex"/>'s order.</summary>
+    public static readonly IReadOnlyList<string> Modes =
+        new[] { NameOf(StreamMode.ReceiverChannelInfo), NameOf(StreamMode.FrameSyncLock) };
 
     private readonly ConfigureStreamsViewModel _owner;
     private StreamSetup _setup;
@@ -174,9 +180,6 @@ public sealed class StreamRowViewModel : ObservableObject
     public Readiness Readiness => StreamRules.ReadinessOf(Setup);
 
     public bool IsReady => Readiness == Readiness.Ready;
-
-    /// <summary>A checked row that cannot be processed yet (a red cross; an unchecked row's cross is gray).</summary>
-    public bool IsBlocking => Readiness is Readiness.NeedsConfiguration or Readiness.MissingPattern;
 
     public string ReadyGlyph => IsReady ? Glyphs.Ok : Glyphs.Fail;
 

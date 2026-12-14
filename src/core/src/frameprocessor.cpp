@@ -757,10 +757,8 @@ std::string FrameProcessor::streamTag(const ProcessingParams& params)
 
 std::string FrameProcessor::syncSpec(const ScanState& d)
 {
-    // The pattern is worth its characters: PRN-11 and PRN-15 are both 32 bits, so a
-    // stream running the wrong one is invisible in a report that prints only the
-    // length. The mask is not - it is all-ones on every ordinary configuration, so
-    // it appears only when it is actually constraining something.
+    // The pattern is printed (ScanState says why); the mask is all-ones on every ordinary configuration, so it appears
+    // only when it is actually constraining something.
     if (d.sync_mask == fullSyncMask(static_cast<int>(d.sync_pat_len)))
     {
         return std::format("pattern 0x{:X} ({} bits)", d.sync_pat, d.sync_pat_len);

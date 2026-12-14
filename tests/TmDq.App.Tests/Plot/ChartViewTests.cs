@@ -441,7 +441,7 @@ public sealed class ChartViewTests
     public void TheTextTheLayoutIsMadeOfIsMeasuredOnceUntilTheThemeChanges()
     {
         PlotViewModel plot = LockPlot();
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         PlotChart chart = s.View.Chart;
         Frames.Capture(s.Window);
         int measured = chart.TextMeasurements;
@@ -455,18 +455,11 @@ public sealed class ChartViewTests
 
         var app = (App)Application.Current!;
         using var themeScope = ThemeScope.Keep();
-        try
-        {
-            app.ApplyTheme(app.ActualThemeVariant != ThemeVariant.Dark);
-            Dispatcher.UIThread.RunJobs();
-            _ = chart.PlotArea;
-            Assert.Equal(measured + 1, chart.TextMeasurements);
-            Assert.Equal(area, chart.PlotArea);   // the same font: the same layout
-        }
-        finally
-        {
-            s.Window.Close();
-        }
+        app.ApplyTheme(app.ActualThemeVariant != ThemeVariant.Dark);
+        Dispatcher.UIThread.RunJobs();
+        _ = chart.PlotArea;
+        Assert.Equal(measured + 1, chart.TextMeasurements);
+        Assert.Equal(area, chart.PlotArea);   // the same font: the same layout
     }
 
     [AvaloniaFact]
@@ -611,7 +604,7 @@ public sealed class ChartViewTests
             PlotFixtures.Snr(1, "dotted", 1, 0, 16, 0, new[] { 0.0, 2.0 }, new[] { 60.0, 60.0 }),
             PlotFixtures.Snr(2, "dotted and strong", 1, 0, 16, 2, new[] { 0.0, 2.0 }, new[] { 70.0, 70.0 }),
         });
-        Shown s = Show(plot);
+        using Shown s = Show(plot);
         Dispatcher.UIThread.RunJobs();
         Border Swatch(int row) => Assert.IsType<Border>(
             ((StackPanel)(row == 0 ? s.View.FrameSyncLegend : s.View.SnrLegend)
@@ -712,7 +705,7 @@ public sealed class ChartViewTests
     [AvaloniaFact]
     public void TheMenuLeadsWithTheTitleAndHoldsEveryPlotControlAndNoExport()
     {
-        Shown s = Show(LockPlot(), prompts: new FakePrompts());
+        using Shown s = Show(LockPlot(), prompts: new FakePrompts());
         ContextMenu menu = Menus.Open(s.View);
         Assert.Equal(new[]
         {
@@ -742,7 +735,7 @@ public sealed class ChartViewTests
         s.Window.Close();
 
         // Without a plot there is nothing to bind to, and no menu.
-        Shown bare = Show(null);
+        using Shown bare = Show(null);
         Assert.Null(bare.View.Commands);
         Assert.False(bare.View.ChipBar.IsVisible);
         Assert.False(bare.View.LoadingLabel.IsVisible);
@@ -751,7 +744,6 @@ public sealed class ChartViewTests
         bare.Window.MouseUp(p, MouseButton.Right, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.False(bare.View.ChartMenu.IsOpen);
-        bare.Window.Close();
     }
 
     [AvaloniaFact]

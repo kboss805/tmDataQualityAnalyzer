@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TmDq.App.ViewModels"
+        xmlns:v="using:TmDq.App.Views"
         xmlns:c="using:TmDq.App.Views.Controls"
         xmlns:cv="using:TmDq.App.Views.Converters"
         xmlns:pv="using:TmDq.App.Views.Plot"
@@ -175,9 +176,10 @@
       </Grid>
     </Border>
     <Grid x:Name="Body" x:FieldModifier="public">
+      <!-- The log's column and the divider's are sized by the code (ShowSidebar), as the view model arrives. -->
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="400" MinWidth="200" />
-        <ColumnDefinition Width="1" />
+        <ColumnDefinition />
+        <ColumnDefinition />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
       <Border x:Name="LogPanel" Grid.Column="0" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
@@ -188,7 +190,8 @@
               Background="{DynamicResource LayerFillColorDefaultBrush}">
         <pv:PlotView x:Name="PlotView" Plot="{Binding Plot}" />
       </Border>
-      <GridSplitter x:Name="Splitter" x:FieldModifier="public" Grid.Column="1" ResizeDirection="Columns" Margin="-3,0"
+      <GridSplitter x:Name="Splitter" x:FieldModifier="public" Grid.Column="1" ResizeDirection="Columns"
+                    Margin="{x:Static v:MainWindow.SplitterMargin}"
                     IsVisible="{Binding SidebarVisible}" />
     </Grid>
   </DockPanel>

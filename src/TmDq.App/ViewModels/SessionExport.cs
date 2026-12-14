@@ -14,22 +14,14 @@ namespace TmDq.App.ViewModels;
 /// The session written out (US6.0 to US6.2): the plot's data as CSV, the plot as an image and the log as text, each
 /// saying in the log where it went or that it failed, in v2.14.2's words.
 /// </summary>
-internal sealed class SessionExport
+/// <param name="report">The status line: what the Export dialog did, in a sentence.</param>
+internal sealed class SessionExport(PlotViewModel plot, SessionLog log, IPlotImageExporter? images,
+                                    Action<string, LogLevel> report)
 {
-    private readonly PlotViewModel _plot;
-    private readonly SessionLog _log;
-    private readonly IPlotImageExporter? _images;
-    private readonly Action<string, LogLevel> _report;
-
-    /// <param name="report">The status line: what the Export dialog did, in a sentence.</param>
-    public SessionExport(PlotViewModel plot, SessionLog log, IPlotImageExporter? images,
-                         Action<string, LogLevel> report)
-    {
-        _plot = plot;
-        _log = log;
-        _images = images;
-        _report = report;
-    }
+    private readonly PlotViewModel _plot = plot;
+    private readonly SessionLog _log = log;
+    private readonly IPlotImageExporter? _images = images;
+    private readonly Action<string, LogLevel> _report = report;
 
     /// <summary>Whether there is anything to write an image with.</summary>
     public bool CanWriteImages => _images is not null;

@@ -1,0 +1,46 @@
+{
+  "suite": "app",
+  "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ShellTests", "-class", "TmDq.App.Tests.ProcessingTests"],
+  "mutants": [
+    {
+      "id": "L1",
+      "file": "src/TmDq.App/Views/MainWindow.axaml.cs",
+      "old": "LogWidth = 400,",
+      "new": "LogWidth = 300,",
+      "expect": "caught",
+      "note": "the log opens narrower than v2.x's 400"
+    },
+    {
+      "id": "L2",
+      "file": "src/TmDq.App/Views/MainWindow.axaml.cs",
+      "old": "log.MinWidth = LogMinWidth;",
+      "new": "log.MinWidth = 0;",
+      "expect": "caught",
+      "note": "the divider drags the log to nothing"
+    },
+    {
+      "id": "L3",
+      "file": "src/TmDq.App/Views/MainWindow.axaml.cs",
+      "old": "splitter.Width = SplitterColumn;",
+      "new": "splitter.Width = new GridLength(4);",
+      "expect": "caught",
+      "note": "the divider a 4 px bar, not a hairline"
+    },
+    {
+      "id": "L4",
+      "file": "src/TmDq.App/Views/MainWindow.axaml",
+      "old": "Margin=\"{x:Static v:MainWindow.SplitterMargin}\"",
+      "new": "Margin=\"0\"",
+      "expect": "caught",
+      "note": "the divider's grab area only its hairline"
+    },
+    {
+      "id": "L5",
+      "file": "src/TmDq.App/Views/MainWindow.axaml.cs",
+      "old": "if (log.Width.IsAbsolute && log.Width.Value > 0)",
+      "new": "if (log.Width.Value > 0)",
+      "expect": "caught",
+      "note": "a window that opens with the log hidden keeps the unsized column's 1* and shows the log one pixel wide"
+    }
+  ]
+}

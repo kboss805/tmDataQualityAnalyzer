@@ -816,8 +816,8 @@ public sealed class ProcessingTests
     [AvaloniaFact]
     public void TheMainWindowShowsTheLogBesideTheChart()
     {
-        var vm = new MainWindowViewModel(new MainWindowServices { Clock = new StoppedClock() });
-        MainWindow window = Shown(new MainWindow { DataContext = vm });
+        (MainWindow window, MainWindowViewModel vm) =
+            Frames.ShowMain(new MainWindowViewModel(new MainWindowServices { Clock = new StoppedClock() }));
         Control panel = window.FindControl<Control>("LogPanel")!;
         Control chart = window.FindControl<PlotView>("PlotView")!;
         Rect p = Frames.InWindow(panel, window), c = Frames.InWindow(chart, window);
