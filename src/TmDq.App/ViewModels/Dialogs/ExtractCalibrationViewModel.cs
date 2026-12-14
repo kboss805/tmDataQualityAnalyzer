@@ -38,7 +38,7 @@ public enum CalibrationStatusKind
 public sealed class ExtractCalibrationViewModel : DialogViewModel
 {
     public const string Title = "Extract Calibration";
-    public const string ProcessingText = "Processing calibration file…";
+    public const string ProcessingText = "Processing calibration file...";
     public const decimal ClipMaximum = 100000m;
 
     private readonly CalibrationBase _base;

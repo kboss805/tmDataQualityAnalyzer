@@ -215,7 +215,7 @@ public sealed class PlotChart : Control
     public double LegendLeftEdge(Size size) => AreaFor(size).Left;
 
     /// <summary>The top of both legends' place: the plot area's, which leaves the corner above it to the chips (View
-    /// Mode, Reset view) and the title.</summary>
+    /// Mode, Reset View) and the title.</summary>
     public double LegendTop(Size size) => AreaFor(size).Top + PlotLegend.EdgeMargin;
 
     private Rect AreaFor(Size size)

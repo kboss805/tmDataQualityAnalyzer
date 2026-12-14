@@ -31,7 +31,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 {
     public const string DefaultTitle = "Framesync/SNR Plot";
     public const string XAxisLabel = "Time (DDD:HH:MM:SS)";
-    public const string LockAxisLabel = "Framesync Lock (%)";
+    public const string LockAxisLabel = "Frame Sync Lock (%)";
     public const string MissedFramesAxisLabel = "Accumulated Missed Frames";
     public const string SnrAxisLabel = "Receiver SNR (dB)";
     public const double LockAxisMin = 0.0, LockAxisMax = 100.0;
@@ -819,11 +819,11 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>Whether the window is narrower than the whole recording.</summary>
     public bool IsZoomed => _window.IsZoomed;
 
-    /// <summary>Whether the view differs from the default (zoomed, or an axis limit set): the Reset view chip's
+    /// <summary>Whether the view differs from the default (zoomed, or an axis limit set): the Reset View chip's
     /// rule.</summary>
     public bool CanResetView => HasData && (IsZoomed || HasRangeOverride);
 
-    /// <summary>The whole span and automatic scaling again: the Reset view chip, the menu's Reset View and R.</summary>
+    /// <summary>The whole span and automatic scaling again: the Reset View chip, the menu's Reset View and R.</summary>
     public void ResetView()
     {
         ResetXRange();

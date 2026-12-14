@@ -623,7 +623,7 @@ public sealed class PlotTests
         // TestConstants' plotConstants: the texts themselves (plotconstants.h), where every other test compares a
         // label with the constant it was drawn from.
         Assert.Equal("Time (DDD:HH:MM:SS)", PlotViewModel.XAxisLabel);
-        Assert.Equal("Framesync Lock (%)", PlotViewModel.LockAxisLabel);
+        Assert.Equal("Frame Sync Lock (%)", PlotViewModel.LockAxisLabel);
         Assert.Equal("Accumulated Missed Frames", PlotViewModel.MissedFramesAxisLabel);
         Assert.Equal("Receiver SNR (dB)", PlotViewModel.SnrAxisLabel);
         Assert.Equal("Framesync/SNR Plot", PlotViewModel.DefaultTitle);

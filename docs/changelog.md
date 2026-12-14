@@ -12,6 +12,28 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
+  - **Reset View**, in the chart's chip as in the menu (the chip said "Reset view"); the manual, the guide and the
+    README with it.
+  - **Three dots** in Extract Calibration's "Processing calibration file...", as in every other label and menu item
+    (it was the single ellipsis character).
+  - **Menu items named as the application shows them**, with three dots ("File > Open...", "Export...", "Save
+    Template..."), in the manual, the walkthroughs, the guide and the README; a CSV sample's "…" and a file-name
+    pattern's stay.
+  - **The lock percentage has two names, not four:** "Lock %" for the short controls (the View Mode menu's item, which
+    said "Lock Percentage", and the chip's "Show Lock %") and "Frame Sync Lock (%)" for the chip's tooltip (which said
+    "Frame Sync Lock %") and the left axis (which said "Framesync Lock (%)"), the mode's name everywhere else. The axis
+    label is only drawn (the chart and its exported image), never written into the CSV, so no export changes. Nine
+    figures rendered again, each differing only in the axis label's strip (674 pixels).
+  - **The crash box is titled "TM Data Quality Analyzer"**, the window's title (`AppInfo.Title`), not
+    "tmDataQualityAnalyzer". The installer, the Start menu entry and the log's first line keep the product's name.
+  - **Open's file dialog is titled "Open Chapter 10 Recording"**, in Title Case like every other file dialog's title
+    (it was "Open a Chapter 10 recording").
+  - **Looked at and kept** (the user's decisions): the number prompt's "Enter a number." and "Not a number." (one field,
+    named in its label, so the short form loses nothing); a canceled run's two levels, information when Configure
+    Streams is closed and a warning once a run is stopped (as the status bar was designed).
+  **Checked:** app 967 passed (Total 999, 32 not run); the figures rendered again, and only `walk-csv-03-customize`
+  differed (12 pixels, 2 levels at most, at a checkbox's edge: the known noise), so none changed.
 - **The cleanup before the next release** (code-cleanup, both passes, on main after #468): what the line-count PRs left
   half done, comments and docs gone stale, and values written in two places. Nothing a user sees changes.
   - **Finished from the line-count PRs.** `SessionExport`, `DialogConfigurator`, `MenuChoice` and `PreferencesStore`

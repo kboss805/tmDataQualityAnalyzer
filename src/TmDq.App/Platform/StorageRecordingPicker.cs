@@ -15,7 +15,7 @@ public sealed class StorageRecordingPicker(TopLevel owner) : IRecordingPicker
     /// the platform's memory, which any file dialog of the application's last moved.</summary>
     public static FilePickerOpenOptions Options(IStorageFolder? start) => new()
     {
-        Title = "Open a Chapter 10 recording",
+        Title = "Open Chapter 10 Recording",
         AllowMultiple = false,
         FileTypeFilter = new[] { StorageDialogs.Chapter10 },
         SuggestedStartLocation = start,
