@@ -27,6 +27,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     figures rendered again, each differing only in the axis label's strip (674 pixels).
   - **The crash box is titled "TM Data Quality Analyzer"**, the window's title (`AppInfo.Title`), not
     "tmDataQualityAnalyzer". The installer, the Start menu entry and the log's first line keep the product's name.
+  - **Open's file dialog is titled "Open Chapter 10 Recording"**, in Title Case like every other file dialog's title
+    (it was "Open a Chapter 10 recording").
   **Checked:** app 967 passed (Total 999, 32 not run); the figures rendered again, and only `walk-csv-03-customize`
   differed (12 pixels, 2 levels at most, at a checkbox's edge: the known noise), so none changed.
 - **The cleanup before the next release** (code-cleanup, both passes, on main after #468): what the line-count PRs left
