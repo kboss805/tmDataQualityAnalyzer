@@ -90,12 +90,12 @@ plots two data-quality metrics over time, per stream:</p>
 
 <ol>
   <li>Open the application menu with the <strong>≡</strong> button at the top left.</li>
-  <li>Choose <strong>File → Open…</strong> (or press <kbd>Ctrl+O</kbd>) and select a <code>.ch10</code>
+  <li>Choose <strong>File → Open...</strong> (or press <kbd>Ctrl+O</kbd>) and select a <code>.ch10</code>
       (or <code>.c10</code>) file — or simply drag and drop the file anywhere onto the window. Recently opened files are
       listed under <strong>Recent Files</strong>. Opening a recording adds it to the plot: everything already on it
       stays (the recordings opened before and anything imported), and each recording is its own entry in
       <strong>Plot File</strong> and <strong>Remove File</strong>. To start again, right-click the chart and choose
-      <strong>Clear Plot…</strong>.</li>
+      <strong>Clear Plot...</strong>.</li>
   <li>The <strong>Configure Streams</strong> dialog appears, listing every PCM channel found in the
       recording. Configure the streams you want (see <a href="#configure">section&nbsp;2</a>) and
       press <strong>Process</strong>.</li>
@@ -225,14 +225,14 @@ amount of space shows data.</p>
 </figure>
 
 <ul>
-  <li><strong>Set Plot Title…</strong> — the title shown above the chart and carried into exports.</li>
+  <li><strong>Set Plot Title...</strong> — the title shown above the chart and carried into exports.</li>
   <li><strong>Plot File</strong> — whenever the plot holds more than one recording (a batch run, a second
       Open, an import or an antenna's log added beside what is shown), picks which file's series are shown, or
       <em>All files (overlaid)</em>. Disabled when only one file is loaded.</li>
-  <li><strong>Remove File…</strong> — asks which recording, batch file or imported CSV to drop (the list starts on the file you are viewing, or the first one), and removes every
+  <li><strong>Remove File...</strong> — asks which recording, batch file or imported CSV to drop (the list starts on the file you are viewing, or the first one), and removes every
       series of it from the plot and from the next CSV export while the others stay. Use it to get rid of data you
       are no longer interested in. The recording on disk is not touched: process it again to bring it back.</li>
-  <li><strong>Clear Plot…</strong> — removes everything from the plot, with its title and view, after asking once: pick
+  <li><strong>Clear Plot...</strong> — removes everything from the plot, with its title and view, after asking once: pick
       <em>Everything on the plot</em> and press OK (nothing is chosen for you, so a stray Enter cannot clear it). Opening
       recordings and importing files add to the plot, so this is how you start again.</li>
   <li><strong>View Mode&nbsp;(V)</strong> — for Frame Sync Lock data, switches the left axis
@@ -241,7 +241,7 @@ amount of space shows data.</p>
       cycles between the two views rather than picking one.</li>
   <li><strong>Customize View</strong> — a submenu of three ways to change how the series look:
     <ul>
-  <li><strong>Manual Override…</strong> — the Customize View dialog: rename streams, change their colors, and show or hide
+  <li><strong>Manual Override...</strong> — the Customize View dialog: rename streams, change their colors, and show or hide
       individual series. Colors are given automatically from one set of 15 hues: Frame Sync Lock (and a stream's
       missed frames) is drawn as a <em>solid</em> line, Receiver SNR as a <em>dotted</em> one, so the two are told
       apart even where they share a hue; a receiver's L and R are lighter tints of its C. A receiver's swatch sets
@@ -258,7 +258,7 @@ amount of space shows data.</p>
       Solid and dotted lines stay as they are, a receiver's L and R stay tints of its C, and series that are hidden keep
       their colors. Every hue it gives reads on both the light and the dark theme. Run it again after showing other series
       or choosing another file under <strong>Plot File</strong>.</li>
-  <li><strong>Reset Colors…</strong> — after asking, gives every series, shown or hidden, the color it had when it was
+  <li><strong>Reset Colors...</strong> — after asking, gives every series, shown or hidden, the color it had when it was
       first plotted, replacing colors set in Customize View, by a template or by Auto Color.</li>
     </ul></li>
   <li><strong>Show Legend</strong>&nbsp;(L) — shows or hides both legends. The choice is remembered
@@ -270,15 +270,15 @@ amount of space shows data.</p>
       that series' value at the cursor's time (marked <em>(pinned)</em>), no matter which curve
       is nearer. Only series currently on the plot are listed; if a pinned series is hidden or
       re-processed, the readout reverts to automatic.</li>
-  <li><strong>X Axis → Set Time Window…</strong> — type a start and stop time as
+  <li><strong>X Axis → Set Time Window...</strong> — type a start and stop time as
       <code>DDD:HH:MM:SS</code> to zoom to an exact span. Values outside the file's range are
       clamped to it and a note appears in the log. <strong>Zoom Back</strong> (<kbd>Backspace</kbd>)
       steps out to the view before the last zoom, one level at a time, so you can drill into an
       event and retrace your way out; it remembers drags and time windows, not every turn of the
       mouse wheel. <strong>Reset Span</strong> is the same idea taken to its limit — it returns
       to the full time range and forgets the levels.</li>
-  <li><strong>Y Axes → Set Left Min… / Set Left Max… / Set Right Min… / Set Right
-      Max…</strong> — pin either end of the left (lock&nbsp;% or missed frames) or right
+  <li><strong>Y Axes → Set Left Min... / Set Left Max... / Set Right Min... / Set Right
+      Max...</strong> — pin either end of the left (lock&nbsp;% or missed frames) or right
       (SNR&nbsp;dB) axis. Pinning a minimum is how you separate healthy streams that all sit
       in the top few percent of the lock axis: set the left minimum to 98 and the difference
       between 98.4&nbsp;% and 99.7&nbsp;% fills the plot. A limit you do not set keeps scaling
@@ -389,11 +389,11 @@ to the nearest calibrated step rather than extrapolating.</p>
 <p>A <strong>processing template</strong> captures one configured file's complete per-stream setup —
 modes, frame-sync settings, SNR layout, plus each series' custom name and color — independent of any
 file path.</p>
-<h3>Save Template…</h3>
-<p>After processing a file, choose <strong>File → Save Template…</strong> from the menu to write the
+<h3>Save Template...</h3>
+<p>After processing a file, choose <strong>File → Save Template...</strong> from the menu to write the
 template as a <code>.json</code> file.</p>
-<h3>Process Multiple Files…</h3>
-<p>Choose <strong>File → Process Multiple Files…</strong>:</p>
+<h3>Process Multiple Files...</h3>
+<p>Choose <strong>File → Process Multiple Files...</strong>:</p>
 <ol>
   <li>Pick a template file, then select any number of <code>.ch10</code> (or <code>.c10</code>) files.</li>
   <li>Each file is validated up front: its PCM channel-ID set must exactly match the template's.
@@ -412,7 +412,7 @@ extra or missing channel is rejected — this guarantees settings are never sile
 wrong physical channel.</div>
 
 <h2 id="import-export">6. Import &amp; export</h2>
-<p><strong>Export…</strong> is on the main menu, under Import/Export.
+<p><strong>Export...</strong> is on the main menu, under Import/Export.
 Each of the three outputs has its own check box and its own filename, so any combination can be
 produced in one action. The dialog proposes the folder you last exported to, even after a restart; until you have
 exported, the folder you last opened a recording from (or, if you have only imported, the folder of the last CSV).</p>
@@ -458,7 +458,7 @@ columns. Hide to make the <em>picture</em> readable, not to filter the <em>data<
 <h3>Importing a CSV</h3>
 
 <ul>
-  <li><strong>Import/Export → Import from CSV…</strong> loads a CSV straight onto the plot, with
+  <li><strong>Import/Export → Import from CSV...</strong> loads a CSV straight onto the plot, with
       no reprocessing, beside whatever the plot already shows: imports stack, each as a recording of its own
       that <strong>Remove File</strong> takes out again. Dropping a <code>.csv</code> onto the window, or choosing one under
       <strong>File → Recent Files</strong>, does the same. Because it
