@@ -14,7 +14,7 @@
 # Visual Studio 2026 developer prompt) is refused, here and in the build scripts (common.ps1), rather than built in.
 #
 # vcvars also sets Platform=x64. That is left alone: the native builds pass /p:Platform=x64 themselves, and a .NET
-# build is not troubled by it, because every .csproj sets AppendPlatformToOutputPath=false (a test holds that).
+# build is not troubled by it, because Directory.Build.props sets AppendPlatformToOutputPath=false (a test holds that).
 # =============================================================================
 
 # The pinned range and its check live in common.ps1 (Get-PinnedVsRange, Assert-PinnedVisualStudio), shared with the

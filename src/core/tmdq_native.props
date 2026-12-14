@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What the two native projects share: tmdq_core.vcxproj (the DLL) and tests\core\tmdq_core_tests.vcxproj (its doctest
+  suite) both import it, right after Microsoft.Cpp.props, so the core, the C ABI and irig106 are compiled with the same
+  switches in both, and both compile the same list of sources. A new core or ABI source goes in this file, nowhere
+  else; NativeProjectTests (tests/TmDq.Core.Tests) holds the list to the files on disk.
+
+  Compiler switches: C++20, /utf-8, /permissive-, warning level 4 with warnings as errors (the irig106 headers external,
+  audit A1 and T7), and UNICODE. The vendored irig106 C library is compiled with warnings off. Nothing is linked beyond
+  the C runtime and Windows system libraries, so a core source that reached for anything else would fail to build.
+
+  Paths start from $(MSBuildThisFileDirectory), this file's folder (src\core\): a relative path in an imported file is
+  read from the importing project's folder.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <PropertyGroup>
+    <!-- At the repository root, in the ignored out\ (each project puts its objects in a folder of out\obj\). -->
+    <OutDir>$(MSBuildThisFileDirectory)..\..\out\$(Configuration)\</OutDir>
+    <LinkIncremental Condition="'$(Configuration)' == 'Debug'">true</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)' != 'Debug'">false</LinkIncremental>
+    <!-- The vendored irig106 headers are external: their warnings (C4201 and the rest) are the library's own. -->
+    <ExternalIncludePath>$(MSBuildThisFileDirectory)..\..\third_party\irig106\include;$(ExternalIncludePath)</ExternalIncludePath>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <!-- Hardening (audit A4), measured: with /sdl and /guard:cf the throughput bench ran no slower (three alternating
+           runs each, pinned to the performance cores: 11.6 s against 12.1 s for the 4-stream run, a layout effect and
+           not a benefit). The DLL reads recordings whose bytes nobody here controls; control flow guard makes a
+           corrupted indirect call harder to turn into a jump to code of the attacker's choice. -->
+      <SDLCheck>true</SDLCheck>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)abi;$(MSBuildThisFileDirectory)include;$(MSBuildThisFileDirectory)..\..\third_party\irig106\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>UNICODE;_UNICODE;WIN32;WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/utf-8 /Zc:__cplusplus /Zc:throwingNew %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <!-- irig106 uses ntohs and friends. -->
+      <AdditionalDependencies>ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)' == 'Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)' != 'Debug'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <!-- The C ABI, src\core\abi\*.cpp: the DLL's exports, compiled into the tests too, so the test_abi_*.cpp files call
+       tmdq_* as a host would, without loading the DLL. -->
+  <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\tmdq_core.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_file.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_run.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_calibration.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_chart.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_formats.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_series.cpp" />
+  </ItemGroup>
+
+  <!-- The core: every source in src\core\src. -->
+  <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\calibrationextractor.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\calibrationreport.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\calibrationrequest.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\chartgeometry.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\ch10packetreader.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\ch10setup.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\chapter10reader.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\clocktime.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\csvseriesparser.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\csvserieswriter.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\frameprocessor.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\framesetup.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\framesyncfile.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\linesource.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\phasedarraylogparser.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\pipelinerunner.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\receivernames.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\receiverparamsfile.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\seriesbuilder.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\seriescolumnschema.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\stepconfigfile.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\stepdetector.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\stepplateaus.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\stepsaturated.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\streamjobbuilder.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\templatematcher.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\textfile.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\tomldocument.cpp" />
+  </ItemGroup>
+
+  <!-- The vendored irig106 library: plain C, third-party, no warnings. In dependency order. -->
+  <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\irig106ch10.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_time.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_data_stream.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_time.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats_g.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats_r.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats_m.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats_p.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats_b.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats_c.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_tmats_d.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\i106_decode_pcmf1.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Update="$(MSBuildThisFileDirectory)..\..\third_party\irig106\src\*.c">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemGroup>
+
+</Project>
