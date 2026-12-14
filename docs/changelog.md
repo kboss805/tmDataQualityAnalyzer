@@ -12,6 +12,16 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The manual deep dive before the next release** (cut-release's Step 0, on main after #470), each fix the user's
+  decision.
+  - **The Processing figure is the same on every machine.** `walk-fs-04-processing` drew the run's own progress
+    dialog, and drawing runs the dispatcher: on a quick read the run's queued reports reached it first, so the bar came
+    out full (six renders of six on 2026-12-13) where #470 had drawn it at 70%. `ManualFiguresTests` now draws the
+    dialog from a copy the run never reports to, its bar where the log's last "% read" line says the read is (81%,
+    where it had stood at 70% beside a log reading 81%).
+    **Checked:** six renders, byte for byte the same, the bar 253 of 313 pixels; app 967 passed (Total 999, 32 not
+    run), managed 453 (2 skipped); the full render changed only this figure (`walk-csv-03-customize`'s checkbox-edge
+    noise, 15 pixels and 4 levels at most, kept as committed).
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
   - **Reset View**, in the chart's chip as in the menu (the chip said "Reset view"); the manual, the guide and the
     README with it.

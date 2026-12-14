@@ -190,6 +190,17 @@ public sealed class ManualFiguresTests : IDisposable
         public void Close() { }
     }
 
+    /// <summary>The percentage of the log's last "n% read..." line in the window's log; 70 when there is none yet.
+    /// </summary>
+    private static int LastRead(MainWindow window)
+    {
+        string? line = ((MainWindowViewModel)window.DataContext!).Log.Entries.Select(e => e.Text)
+                       .LastOrDefault(t => t.EndsWith("% read...", StringComparison.Ordinal));
+        return line is null
+                   ? 70
+                   : int.Parse(line[..line.IndexOf('%')], System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>The PRN sample's two streams that carry data, as the template v2.14.2 saved has them
     /// (CH-01 on PRN 15, CH-03 on PRN 11), processed; and, with <paramref name="withBadStream"/>, CH-04 on PRN 15,
     /// which finds no sync.</summary>
@@ -641,10 +652,12 @@ public sealed class ManualFiguresTests : IDisposable
         var caught = new TaskCompletionSource();
         var dialog = new CapturingDialog(p =>
         {
-            // the first report past 70 % says 70, 71 or 73, by how long the read took: the bar is drawn at 70
-            p.Progress = 70;
             using SKBitmap window = Capture(main!, settle: false);
-            Window progress = Shown(new ProcessingWindow { DataContext = p });
+            // Drawn from a copy the run never reports to: drawing runs the dispatcher, and on a fast machine the run's
+            // queued reports reached the live one first and the bar came out full. Its bar is where the log says the
+            // read is, so the two agree.
+            using var frozen = new ProcessingViewModel(p.Text) { Progress = LastRead(main!) };
+            Window progress = Shown(new ProcessingWindow { DataContext = frozen });
             using (SKBitmap box = Capture(progress, settle: false))
                 Save("walk-fs-04-processing.png", window,
                      new[]
