@@ -1,3 +1,30 @@
+tmDataQualityAnalyzer v3.8.1 - What's New
+=================================
+
+  Installing over v3.8.0 (or v3.5.x and later) replaces it and keeps your
+  settings files and window preferences. Choose the same "for all users"
+  or "only for me" as you did before, so that it is replaced rather than
+  installed beside. If you have a version older than v3.5.0 installed with
+  its setup.exe, please read the v3.5.0 notes below.
+
+  Improved:
+
+  - The application says each thing one way: "Reset View" on the chart's
+    button as in the menu, "Lock %" in the View Mode menu and on the
+    chart's button, and "Frame Sync Lock (%)" on the plot's axis and in
+    its tooltip. Open's file window is titled "Open Chapter 10
+    Recording", and the box shown after an unexpected error carries the
+    window's title.
+  - When a frame sync stream finishes, its line in the log gives its
+    samples only. It no longer ends in "0 channel(s)", a count that only
+    a Receiver SNR stream has.
+  - The User Manual's pictures and wording match the application: menu
+    names, Customize View's tab names, and the progress shown while a
+    recording is processed.
+
+  Everything else is as in v3.8.0, below.
+
+
 tmDataQualityAnalyzer v3.8.0 - What's New
 =================================
 
