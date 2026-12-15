@@ -10,7 +10,14 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v3.8.1 — One wording, and the code and tests shorter
+
+A patch release of the work after v3.8.0. What a user sees: one wording for what the application says (#470: "Reset
+View", "Lock %" and "Frame Sync Lock (%)", Open's dialog title, the crash box's title), a lock stream's completed log
+line that no longer ends in "0 channel(s)", and the manual's deep dive (#471). Under it, five PRs made the tests, the
+core, the binding, the app and the scripts about 1,500 lines shorter with nothing a user sees changed (#462, #465 to
+#468), the recordings moved to one folder (#463, #464), and cut-release's Step 0 ran as the cleanup sweep (#469, #470)
+and the manual's deep dive (#471).
 
 - **The manual deep dive before the next release** (cut-release's Step 0, on main after #470), each fix the user's
   decision.
