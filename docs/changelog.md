@@ -10,6 +10,16 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **Avalonia 12.2.1** (from 12.2.0; the upgrade the cleanup sweep of 2026-12-13 found, in a PR of its own). Only
+  Avalonia's own packages move: SkiaSharp 3.119.4 and HarfBuzzSharp 8.3.1.3 stay. Avalonia.Headless.XUnit 12.2.1 is
+  still built for xunit 3.2.2, so xunit stays on 3.x (`Directory.Packages.props` says so).
+  **Checked:** the package licenses, all on the allow-list; app 967 passed (Total 999, 32 not run), managed 453
+  (2 skipped), 0 warnings; a full `build_manual.ps1` rendered every figure as committed but for the known checkbox-edge
+  noise in `walk-csv-03-customize` and `walk-cust-02-snr-tree` (12 and 15 pixels, 4 levels at most; kept as
+  committed).
+
 ### v3.8.1 — One wording, and the code and tests shorter
 
 A patch release of the work after v3.8.0. What a user sees: one wording for what the application says (#470: "Reset
