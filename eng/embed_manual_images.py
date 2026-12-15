@@ -105,25 +105,25 @@ def before(anchor, block):
     s = s.replace(anchor, block + anchor, 1)
 
 after('<p>Each PCM channel row in the Configure Streams dialog has:</p>',
-      fig('Config Streams Dialog.png',
+      fig('configure-streams-dialog.png',
           'The Configure Streams dialog. Each row is one PCM channel; the Ready column confirms a '
           'stream is fully configured before you press Process.',
           'Configure Streams dialog listing four PCM channels with Process, Mode, Configure and Ready columns'))
 
 after('<p>Right-click anywhere on the chart. Entries stay disabled until something is on the plot: '
       'a processed recording or an imported CSV.</p>',
-      fig('Main Context Menu.png',
+      fig('context-menu.png',
           'The plot’s right-click menu — every plot control lives here. Entries that need more than '
           'one loaded file, such as Plot File, stay disabled until they apply.',
           'The plot right-click menu open over a chart, showing Set Plot Title, Plot File, Remove File, Clear Plot, '
           'View Mode (V), Customize View, Show Legend, Readout, X Axis, Y Axes and Reset View')
-    + fig('Customize View Submenu.png',
+    + fig('customize-view-submenu.png',
           'Customize View, opened: three ways to change how the series look. <strong>Manual Override…</strong> is the '
           'dialog above. <strong>Auto Color</strong> gives the streams shown the most different colors the palette '
           'has. <strong>Reset Colors…</strong> gives every series the color it was first plotted with, after asking.',
           'The Customize View submenu open beside the plot right-click menu, showing Manual Override, Auto Color and '
           'Reset Colors')
-    + fig('Y Axes Submenu.png',
+    + fig('y-axes-submenu.png',
           'Y Axes, opened. Either end of either axis can be pinned, and a limit left alone still '
           'scales to the data — so setting only the left minimum to 98 spreads a set of streams '
           'that all sit near 100% across the whole plot instead of overlapping in one line at the '
@@ -132,23 +132,23 @@ after('<p>Right-click anywhere on the chart. Entries stay disabled until somethi
           'Set Left Max, Set Right Min, Set Right Max and Reset'))
 
 after('stays flat at zero in the Missed Frames view.</p>',
-      fig('FrameSync Percentage Plot with Legend.png',
+      fig('lock-plot-legend.png',
           'Lock&nbsp;% view. These streams hold near 100% and then drop vertically to zero at loss '
           'of lock — the sharp cliffs are the events worth investigating. The legend names each '
           'stream, and there is no SNR scale on the right because this file carries none.',
           'Frame sync lock percentage plot with two streams near 100 percent, one dropping vertically to zero')
-    + fig('Frame Error Accumulation Plot with Legend.png',
+    + fig('missed-frames-plot-legend.png',
           'The same streams in <strong>Missed Frames</strong> view (press <kbd>V</kbd>, or use the '
           'on-chart button, to switch). Each vertical rise is frames lost at one of those cliffs; a '
           'flat line means no frames were missed.',
           'Accumulated missed frames plot showing step increases where lock was lost'))
 
 after('to the nearest calibrated step rather than extrapolating.</p>',
-      fig('Uncalibrated SNR Plot without Legend.png',
+      fig('snr-plot-uncalibrated.png',
           'An AGC step sweep <strong>without</strong> a calibration profile: the steps are uneven '
           'and the channels sit slightly apart, because raw counts are only being scaled linearly.',
           'Receiver SNR staircase without calibration, showing uneven step heights and offset channels')
-    + fig('Calibrated SNR Plot without Legend.png',
+    + fig('snr-plot-calibrated.png',
           'The same sweep <strong>with</strong> a non-linear calibration profile attached: the steps '
           'are evenly spaced and reach the injected levels, topping out at 60&nbsp;dB. Comparing '
           'these two is the quickest way to confirm a calibration actually took.',
@@ -213,11 +213,11 @@ after('<h2 id="interface">7. Interface &amp; settings</h2>',
 # The legend-toggle bullet is the one place where the with/without contrast is the
 # point, rather than incidental to whatever else the figure illustrates.
 after('      sessions, and hidden legends are also left out of exported images.</li>\n',
-      fig('FrameSync Percentage Plot with Legend.png',
+      fig('lock-plot-legend.png',
           'The Framesync Series legend, at the top left of the plot area — one row per visible series, draggable '
           'anywhere inside the chart.',
           'Plot with the Framesync Series legend overlay visible in the top-left corner')
-    + fig('FrameSync Percentage Plot without Legend.png',
+    + fig('lock-plot.png',
           'The same plot with the legends hidden - right-click the chart and use <strong>Show Legend</strong>, or '
           'press <kbd>L</kbd>. Hidden legends are also left out of exported images.',
           'The same plot with the legend overlay hidden'))
@@ -242,7 +242,7 @@ before('<p><strong>A log joins the plot instead of replacing it.</strong>',
 # "Each of the three outputs has its own check box and its own filename" is the paragraph above it. (It was once
 # placed at the end of the section, and the antenna log's text now ends that.)
 before('<h3>What each output contains</h3>',
-       fig('Export Dialog.png',
+       fig('export-dialog.png',
            'The export dialog. Each output has its own check box and filename, so you can produce '
            'any combination — image, data, log — in a single action.',
            'Export dialog with separate check boxes and filename fields for image, CSV and log output'))

@@ -33,6 +33,12 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   - **Customize View's tabs are named as the dialog names them**, the Frame Sync Lock Streams tab and the Receiver SNR
     Streams tab, in the manual's captions and alt text, the walk-throughs, the README, the guide and two tests'
     comments (they said "the Frame Sync Lock tab", "the Receiver SNR tab").
+  - **The last eleven figures named as v2.x named them follow the folder's style**: lower case, hyphens, and the
+    application's words (`FrameSync Percentage Plot with Legend.png` is `lock-plot-legend.png`, `Frame Error
+    Accumulation Plot with Legend.png` is `missed-frames-plot-legend.png`, `Config Streams Dialog.png` is
+    `configure-streams-dialog.png`). A reader never sees the names (the manual embeds its pictures).
+    **Checked:** a full render wrote every figure byte for byte as committed, under the new names, and the base manual
+    came out the same; app 967 passed (Total 999, 32 not run), managed 453 (2 skipped).
   - **Kept, by decision:** a stream that reads no data still reports "no frame sync found", with the pattern and the
     bits per frame (CH-04 in the error figure): a wrong pattern is the likelier cause, and the message names it.
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).

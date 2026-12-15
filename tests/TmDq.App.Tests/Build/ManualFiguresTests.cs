@@ -541,14 +541,14 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.False(vm.Plot.RightAxisVisible);                                     // "no SNR scale on the right"
         MainWindow w = MainWindowOf(vm);
         SKRectI chart = Bounds(PlotViewOf(w), w);
-        Save("FrameSync Percentage Plot with Legend.png", w, chart);
+        Save("lock-plot-legend.png", w, chart);
         vm.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
-        Save("FrameSync Percentage Plot without Legend.png", w, chart);
+        Save("lock-plot.png", w, chart);
         vm.Plot.LegendVisible = true;
         vm.Plot.SetLockAxisView(LockAxisView.MissedFrames);
         Dispatcher.UIThread.RunJobs();
-        Save("Frame Error Accumulation Plot with Legend.png", w, chart);
+        Save("missed-frames-plot-legend.png", w, chart);
 
         // The light theme, the whole window: the choice applies to every window, dialog and plot.
         vm.Plot.SetLockAxisView(LockAxisView.LockPercent);
@@ -601,7 +601,7 @@ public sealed class ManualFiguresTests : IDisposable
         var at = new SKPointI(chart.Left + 260, chart.Top + 120);
         using (SKBitmap menu = Capture(context))
         {
-            Save("Main Context Menu.png", window, new[] { (menu, at) }, chart);
+            Save("context-menu.png", window, new[] { (menu, at) }, chart);
             // The Customize View submenu beside it: the three ways to change how the series look, which the caption
             // names.
             List<object?> looksItems = Take(customize);
@@ -610,7 +610,7 @@ public sealed class ManualFiguresTests : IDisposable
             Window looks = MenuOf(looksItems, view.Commands);
             Point looksAt = customize.TranslatePoint(new Point(customize.Bounds.Width, 0), context)!.Value;
             using (SKBitmap looksMenu = Capture(looks))
-                Save("Customize View Submenu.png", window,
+                Save("customize-view-submenu.png", window,
                      new[]
                      {
                          (menu, at), (looksMenu, new SKPointI(at.X + (int)looksAt.X - 4, at.Y + (int)looksAt.Y - 4))
@@ -621,7 +621,7 @@ public sealed class ManualFiguresTests : IDisposable
             Window axes = MenuOf(Take(yAxes), view.Commands);
             Point item = yAxes.TranslatePoint(new Point(yAxes.Bounds.Width, 0), context)!.Value;
             using (SKBitmap subMenu = Capture(axes))
-                Save("Y Axes Submenu.png", window,
+                Save("y-axes-submenu.png", window,
                      new[] { (menu, at), (subMenu, new SKPointI(at.X + (int)item.X - 4, at.Y + (int)item.Y - 4)) },
                      chart);
             axes.Close();
@@ -680,7 +680,7 @@ public sealed class ManualFiguresTests : IDisposable
         // The Export dialog, on its defaults.
         (string image, string data, string log) = ExportViewModel.DefaultPaths(ShownFolder, vm.Plot.Title);
         Window export = Shown(new ExportWindow { DataContext = new ExportViewModel(image, data, log) });
-        Save("Export Dialog.png", export);
+        Save("export-dialog.png", export);
         export.Close();
         main!.Close();
     }
@@ -703,7 +703,7 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(configure.Rows.Where(r => r.Process).Select(r => r.Label),
                      PlotFixtures.Locks(await PrnProcessed()).Select(s => s.Name));
         Window window = Shown(new ConfigureStreamsWindow { DataContext = configure });
-        Save("Config Streams Dialog.png", window);
+        Save("configure-streams-dialog.png", window);
         Save("walk-fs-02-configure-streams.png", window);
         window.Close();
 
@@ -757,10 +757,10 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.False(linear.Plot.LeftAxisVisible);   // "no left-hand axis"
         MainWindow w = MainWindowOf(linear);
         SKRectI chart = Bounds(PlotViewOf(w), w);
-        Save("Uncalibrated SNR Plot with Legend.png", w, chart);
+        Save("snr-plot-uncalibrated-legend.png", w, chart);
         linear.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
-        Save("Uncalibrated SNR Plot without Legend.png", w, chart);
+        Save("snr-plot-uncalibrated.png", w, chart);
         w.Close();
 
         // Extract Calibration as it opens: the shipped step file loaded and confirmed, the recording still to choose.
@@ -793,7 +793,7 @@ public sealed class ManualFiguresTests : IDisposable
         w = MainWindowOf(calibrated);
         calibrated.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
-        Save("Calibrated SNR Plot without Legend.png", w, Bounds(PlotViewOf(w), w));
+        Save("snr-plot-calibrated.png", w, Bounds(PlotViewOf(w), w));
         w.Close();
     }
 
