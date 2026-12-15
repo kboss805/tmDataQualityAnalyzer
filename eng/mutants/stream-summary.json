@@ -40,8 +40,8 @@
     {
       "id": "S4",
       "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
-      "old": "$\"{s.ChannelCount.ToString(CultureInfo.InvariantCulture)} channel(s)\";",
-      "new": "$\"{s.SampleCount.ToString(CultureInfo.InvariantCulture)} channel(s)\";",
+      "old": ": $\", {s.ChannelCount.ToString(CultureInfo.InvariantCulture)} channel(s)\");",
+      "new": ": $\", {s.SampleCount.ToString(CultureInfo.InvariantCulture)} channel(s)\");",
       "expect": "caught",
       "note": "a stream's log line says its samples for its channels"
     },
@@ -52,6 +52,22 @@
       "new": "new StreamSummary(result.JobIndex, \"\",",
       "expect": "caught",
       "note": "a summary without its label"
+    },
+    {
+      "id": "S6",
+      "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
+      "old": "(mode == StreamMode.FrameSyncLock",
+      "new": "(mode != StreamMode.FrameSyncLock",
+      "expect": "caught",
+      "note": "the channel count on the lock streams' lines and not on the Receiver SNR streams'"
+    },
+    {
+      "id": "S7",
+      "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
+      "old": "Log.Line(Completed(summary, result.Mode));",
+      "new": "Log.Line(Completed(summary, StreamMode.ReceiverChannelInfo));",
+      "expect": "caught",
+      "note": "a lock stream's line ends in 0 channel(s) again"
     }
   ]
 }

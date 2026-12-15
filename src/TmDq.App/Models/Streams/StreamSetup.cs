@@ -98,6 +98,6 @@ public enum Readiness
     /// <summary>Checked and configured, but without a frame sync pattern: a red cross.</summary>
     MissingPattern,
 
-    /// <summary>A green tick: the row will be processed.</summary>
+    /// <summary>A green check mark: the row will be processed.</summary>
     Ready,
 }

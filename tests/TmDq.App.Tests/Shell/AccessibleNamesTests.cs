@@ -109,9 +109,9 @@ public sealed class AccessibleNamesTests
         problems.AddRange(ProblemsOfShown("CustomizeViewWindow with rows",
                                           new CustomizeViewWindow { DataContext = customize }));
 
-        // Its Receiver SNR tab, every receiver open: each receiver's channels are "L", "R" and "C" on screen, so their
-        // boxes need names that say whose they are (the tab was never shown here, and three receivers' "L" went unheard
-        // as one).
+        // Its Receiver SNR Streams tab, every receiver open: each receiver's channels are "L", "R" and "C" on screen,
+        // so their boxes need names that say whose they are (the tab was never shown here, and three receivers' "L"
+        // went unheard as one).
         var snr = new CustomizeViewModel(Mixed(), new FakePrompts());
         Assert.NotNull(snr.SelectedSnrStream);
         foreach (ReceiverGroup g in snr.SelectedSnrStream!.Receivers) g.IsExpanded = true;
@@ -128,7 +128,7 @@ public sealed class AccessibleNamesTests
             Assert.Equal(new[] { "Open or close RCVR 1", "Open or close RCVR 2", "Open or close RCVR 3" },
                          snrWindow.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.Name == "ExpanderHeader")
                              .Select(t => ControlAutomationPeer.CreatePeerForElement(t).GetName()));
-            problems.AddRange(Problems("CustomizeViewWindow, Receiver SNR tab", snrWindow));
+            problems.AddRange(Problems("CustomizeViewWindow, Receiver SNR Streams tab", snrWindow));
         }
         finally
         {

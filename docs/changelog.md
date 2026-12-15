@@ -12,6 +12,44 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The manual deep dive before the next release** (cut-release's Step 0, on main after #470), each fix the user's
+  decision.
+  - **The Processing figure is the same on every machine.** `walk-fs-04-processing` drew the run's own progress
+    dialog, and drawing runs the dispatcher: on a quick read the run's queued reports reached it first, so the bar came
+    out full (six renders of six on 2026-12-13) where #470 had drawn it at 70%. `ManualFiguresTests` now draws the
+    dialog from a copy the run never reports to, its bar where the log's last "% read" line says the read is (81%,
+    where it had stood at 70% beside a log reading 81%).
+    **Checked:** six renders, byte for byte the same, the bar 253 of 313 pixels; app 967 passed (Total 999, 32 not
+    run), managed 453 (2 skipped); the full render changed only this figure (`walk-csv-03-customize`'s checkbox-edge
+    noise, 15 pixels and 4 levels at most, kept as committed).
+  - **The walk-throughs' last three menu names end in three dots** (Manual Override..., Save Template..., Process
+    Multiple Files...): #470 replaced the ellipsis character and left these three written as `&hellip;`.
+  - **The batch figure's alt text names the dialog by its title**, "Process Multiple Files" (it still said "Batch
+    Process Files", its earlier title).
+  - **American wording for a check mark:** the manual, the walk-throughs, the README, the guide, the code's comments,
+    the mutant lists' notes and a shipped pattern file's comment said "tick" and "ticked" for a check mark or a checked
+    box; they say "check mark" and "checked" (an axis's ticks keep the word: that one is American too). The antenna
+    figure's caption says the hues "repeat after 15", where they "came round again".
+  - **Customize View's tabs are named as the dialog names them**, the Frame Sync Lock Streams tab and the Receiver SNR
+    Streams tab, in the manual's captions and alt text, the walk-throughs, the README, the guide and two tests'
+    comments (they said "the Frame Sync Lock tab", "the Receiver SNR tab").
+  - **The last eleven figures named as v2.x named them follow the folder's style**: lower case, hyphens, and the
+    application's words (`FrameSync Percentage Plot with Legend.png` is `lock-plot-legend.png`, `Frame Error
+    Accumulation Plot with Legend.png` is `missed-frames-plot-legend.png`, `Config Streams Dialog.png` is
+    `configure-streams-dialog.png`). A reader never sees the names (the manual embeds its pictures).
+    **Checked:** a full render wrote every figure byte for byte as committed, under the new names, and the base manual
+    came out the same; app 967 passed (Total 999, 32 not run), managed 453 (2 skipped).
+  - **A lock stream's completed line ends at its samples** ("CH-01 PRN 15 5M: 116 samples"): `StreamsRun.Completed`
+    wrote v2.14.2's ", 0 channel(s)" on every lock stream, which has no receiver channels to count, so each such line
+    ended as if something were missing. A Receiver SNR stream keeps its count ("184 samples, 48 channel(s)"). The two
+    figures that show a finished run's log, `walk-err-01-log-error` and `walk-theme-01-light-plot`, are re-rendered.
+    **Checked:** the mutation check, `stream-summary.json` 7 of 7 caught (S4 re-anchored; S6, the mode test inverted,
+    and S7, every stream logged as Receiver SNR, added) and `run-log-order.json` 5 caught and R1, R2 surviving as
+    expected (M4 re-anchored); the full render changed those two figures in the log's two lines only (636 pixels,
+    68 wide) and `walk-csv-03-customize` / `walk-cust-02-snr-tree` by their checkbox-edge noise (13 pixels, 4 levels;
+    kept as committed); app 967 passed (Total 999, 32 not run), managed 453 (2 skipped).
+  - **Kept, by decision:** a stream that reads no data still reports "no frame sync found", with the pattern and the
+    bits per frame (CH-04 in the error figure): a wrong pattern is the likelier cause, and the message names it.
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).
   - **Reset View**, in the chart's chip as in the menu (the chip said "Reset view"); the manual, the guide and the
     README with it.

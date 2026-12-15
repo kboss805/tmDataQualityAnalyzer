@@ -206,7 +206,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    /// <summary>Whether the status bar draws a mark (a tick, a warning sign, a cross) before the status.</summary>
+    /// <summary>Whether the status bar draws a mark (a check mark, a warning sign, a cross) before the
+    /// status.</summary>
     public bool HasStatusMark => _statusLevel != LogLevel.Info;
 
     /// <summary>Sets the status line and how it went.</summary>

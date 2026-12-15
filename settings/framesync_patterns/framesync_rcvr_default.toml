@@ -10,7 +10,7 @@
 #   Randomized    - true if the stream is RNRZ-L and must be derandomized.
 #                   Present and false here on purpose: loading this file then
 #                   SETS the Derandomize box rather than leaving whatever was
-#                   already ticked, so the loaded state is always explicit.
+#                   already checked, so the loaded state is always explicit.
 
 [Frame]
 FrameSync = "FE6B2840"

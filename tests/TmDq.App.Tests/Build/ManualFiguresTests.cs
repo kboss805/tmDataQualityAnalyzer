@@ -190,6 +190,17 @@ public sealed class ManualFiguresTests : IDisposable
         public void Close() { }
     }
 
+    /// <summary>The percentage of the log's last "n% read..." line in the window's log; 70 when there is none yet.
+    /// </summary>
+    private static int LastRead(MainWindow window)
+    {
+        string? line = ((MainWindowViewModel)window.DataContext!).Log.Entries.Select(e => e.Text)
+                       .LastOrDefault(t => t.EndsWith("% read...", StringComparison.Ordinal));
+        return line is null
+                   ? 70
+                   : int.Parse(line[..line.IndexOf('%')], System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>The PRN sample's two streams that carry data, as the template v2.14.2 saved has them
     /// (CH-01 on PRN 15, CH-03 on PRN 11), processed; and, with <paramref name="withBadStream"/>, CH-04 on PRN 15,
     /// which finds no sync.</summary>
@@ -346,7 +357,7 @@ public sealed class ManualFiguresTests : IDisposable
                 System.Text.RegularExpressions.Regex.Match(e.Text, @"^\[CH (\d+) ");
             if (m.Success) return int.Parse(m.Groups[1].Value);
             System.Text.RegularExpressions.Match s =
-                System.Text.RegularExpressions.Regex.Match(e.Text, @"^\s*(.+?): \d+ samples, ");
+                System.Text.RegularExpressions.Regex.Match(e.Text, @"^\s*(.+?): \d+ samples(,|$)");
             return s.Success && byTag.TryGetValue(s.Groups[1].Value, out int channel) ? channel : null;
         }
 
@@ -420,7 +431,7 @@ public sealed class ManualFiguresTests : IDisposable
             L("11% read..."), L("[CH 13 CH-01 PRN 15 5M] processing..."), L("42% read..."),
             L("[CH 16 CH-04 PRN 11 5M] 0 bytes processed."), L("[CH 15 CH-03 PRN 11 1M] 5 bytes processed."),
             L("[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 1.9s."),
-            L("  CH-03 PRN 11 1M: 109 samples, 0 channel(s)"),
+            L("  CH-03 PRN 11 1M: 109 samples"),
             L("Processing complete — results plotted from memory."),
         };
         Assert.Equal(new[]
@@ -431,7 +442,7 @@ public sealed class ManualFiguresTests : IDisposable
             "[CH 16 CH-04 PRN 11 5M] processing...", "21% read...", "41% read...", "61% read...", "81% read...",
             "[CH 15 CH-03 PRN 11 1M] 5 bytes processed.",
             "[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 2.0s.",
-            "  CH-03 PRN 11 1M: 109 samples, 0 channel(s)", "[CH 16 CH-04 PRN 11 5M] 0 bytes processed.",
+            "  CH-03 PRN 11 1M: 109 samples", "[CH 16 CH-04 PRN 11 5M] 0 bytes processed.",
             "Processing complete — results plotted from memory.",
         }, Steady(logged).Select(e => e.Text));
 
@@ -530,14 +541,14 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.False(vm.Plot.RightAxisVisible);                                     // "no SNR scale on the right"
         MainWindow w = MainWindowOf(vm);
         SKRectI chart = Bounds(PlotViewOf(w), w);
-        Save("FrameSync Percentage Plot with Legend.png", w, chart);
+        Save("lock-plot-legend.png", w, chart);
         vm.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
-        Save("FrameSync Percentage Plot without Legend.png", w, chart);
+        Save("lock-plot.png", w, chart);
         vm.Plot.LegendVisible = true;
         vm.Plot.SetLockAxisView(LockAxisView.MissedFrames);
         Dispatcher.UIThread.RunJobs();
-        Save("Frame Error Accumulation Plot with Legend.png", w, chart);
+        Save("missed-frames-plot-legend.png", w, chart);
 
         // The light theme, the whole window: the choice applies to every window, dialog and plot.
         vm.Plot.SetLockAxisView(LockAxisView.LockPercent);
@@ -590,7 +601,7 @@ public sealed class ManualFiguresTests : IDisposable
         var at = new SKPointI(chart.Left + 260, chart.Top + 120);
         using (SKBitmap menu = Capture(context))
         {
-            Save("Main Context Menu.png", window, new[] { (menu, at) }, chart);
+            Save("context-menu.png", window, new[] { (menu, at) }, chart);
             // The Customize View submenu beside it: the three ways to change how the series look, which the caption
             // names.
             List<object?> looksItems = Take(customize);
@@ -599,7 +610,7 @@ public sealed class ManualFiguresTests : IDisposable
             Window looks = MenuOf(looksItems, view.Commands);
             Point looksAt = customize.TranslatePoint(new Point(customize.Bounds.Width, 0), context)!.Value;
             using (SKBitmap looksMenu = Capture(looks))
-                Save("Customize View Submenu.png", window,
+                Save("customize-view-submenu.png", window,
                      new[]
                      {
                          (menu, at), (looksMenu, new SKPointI(at.X + (int)looksAt.X - 4, at.Y + (int)looksAt.Y - 4))
@@ -610,7 +621,7 @@ public sealed class ManualFiguresTests : IDisposable
             Window axes = MenuOf(Take(yAxes), view.Commands);
             Point item = yAxes.TranslatePoint(new Point(yAxes.Bounds.Width, 0), context)!.Value;
             using (SKBitmap subMenu = Capture(axes))
-                Save("Y Axes Submenu.png", window,
+                Save("y-axes-submenu.png", window,
                      new[] { (menu, at), (subMenu, new SKPointI(at.X + (int)item.X - 4, at.Y + (int)item.Y - 4)) },
                      chart);
             axes.Close();
@@ -641,10 +652,12 @@ public sealed class ManualFiguresTests : IDisposable
         var caught = new TaskCompletionSource();
         var dialog = new CapturingDialog(p =>
         {
-            // the first report past 70 % says 70, 71 or 73, by how long the read took: the bar is drawn at 70
-            p.Progress = 70;
             using SKBitmap window = Capture(main!, settle: false);
-            Window progress = Shown(new ProcessingWindow { DataContext = p });
+            // Drawn from a copy the run never reports to: drawing runs the dispatcher, and on a fast machine the run's
+            // queued reports reached the live one first and the bar came out full. Its bar is where the log says the
+            // read is, so the two agree.
+            using var frozen = new ProcessingViewModel(p.Text) { Progress = LastRead(main!) };
+            Window progress = Shown(new ProcessingWindow { DataContext = frozen });
             using (SKBitmap box = Capture(progress, settle: false))
                 Save("walk-fs-04-processing.png", window,
                      new[]
@@ -667,7 +680,7 @@ public sealed class ManualFiguresTests : IDisposable
         // The Export dialog, on its defaults.
         (string image, string data, string log) = ExportViewModel.DefaultPaths(ShownFolder, vm.Plot.Title);
         Window export = Shown(new ExportWindow { DataContext = new ExportViewModel(image, data, log) });
-        Save("Export Dialog.png", export);
+        Save("export-dialog.png", export);
         export.Close();
         main!.Close();
     }
@@ -686,11 +699,11 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(new[] { Readiness.Ready, Readiness.Idle, Readiness.Ready, Readiness.Idle },
                      configure.Rows.Select(r => StreamRules.ReadinessOf(r.Setup)));
         Assert.True(configure.CanProcess);
-        // And it is the run the plot figures come from: the streams ticked here are the curves drawn there.
+        // And it is the run the plot figures come from: the streams checked here are the curves drawn there.
         Assert.Equal(configure.Rows.Where(r => r.Process).Select(r => r.Label),
                      PlotFixtures.Locks(await PrnProcessed()).Select(s => s.Name));
         Window window = Shown(new ConfigureStreamsWindow { DataContext = configure });
-        Save("Config Streams Dialog.png", window);
+        Save("configure-streams-dialog.png", window);
         Save("walk-fs-02-configure-streams.png", window);
         window.Close();
 
@@ -744,10 +757,10 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.False(linear.Plot.LeftAxisVisible);   // "no left-hand axis"
         MainWindow w = MainWindowOf(linear);
         SKRectI chart = Bounds(PlotViewOf(w), w);
-        Save("Uncalibrated SNR Plot with Legend.png", w, chart);
+        Save("snr-plot-uncalibrated-legend.png", w, chart);
         linear.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
-        Save("Uncalibrated SNR Plot without Legend.png", w, chart);
+        Save("snr-plot-uncalibrated.png", w, chart);
         w.Close();
 
         // Extract Calibration as it opens: the shipped step file loaded and confirmed, the recording still to choose.
@@ -780,7 +793,7 @@ public sealed class ManualFiguresTests : IDisposable
         w = MainWindowOf(calibrated);
         calibrated.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
-        Save("Calibrated SNR Plot without Legend.png", w, Bounds(PlotViewOf(w), w));
+        Save("snr-plot-calibrated.png", w, Bounds(PlotViewOf(w), w));
         w.Close();
     }
 
@@ -793,8 +806,8 @@ public sealed class ManualFiguresTests : IDisposable
         Save("walk-cust-01-lock-tab.png", window);
         window.Close();
 
-        // The Receiver SNR tab: one receiver expanded, only its combined channel shown (how a plot opens), so its box
-        // is partly set.
+        // The Receiver SNR Streams tab: one receiver expanded, only its combined channel shown (how a plot opens), so
+        // its box is partly set.
         MainWindowViewModel snr = await StepCalProcessed();
         var snrView = new CustomizeViewModel(snr.Plot, new NoPlotPrompts());
         ReceiverGroup first = snrView.SelectedSnrStream!.Receivers.First();

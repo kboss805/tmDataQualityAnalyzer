@@ -105,25 +105,25 @@ def before(anchor, block):
     s = s.replace(anchor, block + anchor, 1)
 
 after('<p>Each PCM channel row in the Configure Streams dialog has:</p>',
-      fig('Config Streams Dialog.png',
+      fig('configure-streams-dialog.png',
           'The Configure Streams dialog. Each row is one PCM channel; the Ready column confirms a '
           'stream is fully configured before you press Process.',
           'Configure Streams dialog listing four PCM channels with Process, Mode, Configure and Ready columns'))
 
 after('<p>Right-click anywhere on the chart. Entries stay disabled until something is on the plot: '
       'a processed recording or an imported CSV.</p>',
-      fig('Main Context Menu.png',
+      fig('context-menu.png',
           'The plot’s right-click menu — every plot control lives here. Entries that need more than '
           'one loaded file, such as Plot File, stay disabled until they apply.',
           'The plot right-click menu open over a chart, showing Set Plot Title, Plot File, Remove File, Clear Plot, '
           'View Mode (V), Customize View, Show Legend, Readout, X Axis, Y Axes and Reset View')
-    + fig('Customize View Submenu.png',
+    + fig('customize-view-submenu.png',
           'Customize View, opened: three ways to change how the series look. <strong>Manual Override…</strong> is the '
           'dialog above. <strong>Auto Color</strong> gives the streams shown the most different colors the palette '
           'has. <strong>Reset Colors…</strong> gives every series the color it was first plotted with, after asking.',
           'The Customize View submenu open beside the plot right-click menu, showing Manual Override, Auto Color and '
           'Reset Colors')
-    + fig('Y Axes Submenu.png',
+    + fig('y-axes-submenu.png',
           'Y Axes, opened. Either end of either axis can be pinned, and a limit left alone still '
           'scales to the data — so setting only the left minimum to 98 spreads a set of streams '
           'that all sit near 100% across the whole plot instead of overlapping in one line at the '
@@ -132,23 +132,23 @@ after('<p>Right-click anywhere on the chart. Entries stay disabled until somethi
           'Set Left Max, Set Right Min, Set Right Max and Reset'))
 
 after('stays flat at zero in the Missed Frames view.</p>',
-      fig('FrameSync Percentage Plot with Legend.png',
+      fig('lock-plot-legend.png',
           'Lock&nbsp;% view. These streams hold near 100% and then drop vertically to zero at loss '
           'of lock — the sharp cliffs are the events worth investigating. The legend names each '
           'stream, and there is no SNR scale on the right because this file carries none.',
           'Frame sync lock percentage plot with two streams near 100 percent, one dropping vertically to zero')
-    + fig('Frame Error Accumulation Plot with Legend.png',
+    + fig('missed-frames-plot-legend.png',
           'The same streams in <strong>Missed Frames</strong> view (press <kbd>V</kbd>, or use the '
           'on-chart button, to switch). Each vertical rise is frames lost at one of those cliffs; a '
           'flat line means no frames were missed.',
           'Accumulated missed frames plot showing step increases where lock was lost'))
 
 after('to the nearest calibrated step rather than extrapolating.</p>',
-      fig('Uncalibrated SNR Plot without Legend.png',
+      fig('snr-plot-uncalibrated.png',
           'An AGC step sweep <strong>without</strong> a calibration profile: the steps are uneven '
           'and the channels sit slightly apart, because raw counts are only being scaled linearly.',
           'Receiver SNR staircase without calibration, showing uneven step heights and offset channels')
-    + fig('Calibrated SNR Plot without Legend.png',
+    + fig('snr-plot-calibrated.png',
           'The same sweep <strong>with</strong> a non-linear calibration profile attached: the steps '
           'are evenly spaced and reach the injected levels, topping out at 60&nbsp;dB. Comparing '
           'these two is the quickest way to confirm a calibration actually took.',
@@ -177,18 +177,18 @@ after('<h2 id="getting-started">1. Getting started</h2>',
 # v2.12.1 moved the receiver SNR field descriptions into it.
 after('<h2 id="plot">3. Working with the plot</h2>',
       fig('walk-cust-01-lock-tab.png',
-          'Customize View, on the Frame Sync Lock tab: one row per stream with its color and an '
+          'Customize View, on the Frame Sync Lock Streams tab: one row per stream with its color and an '
           'editable name. Hiding a stream here removes it from the plot without reprocessing.',
           'Customize View dialog on the Frame Sync Lock Streams tab listing two streams')
     + fig('walk-cust-02-snr-tree.png',
-          'The same dialog on the Receiver SNR tab. Telemetry Stream Group picks the stream. '
+          'The same dialog on the Receiver SNR Streams tab. Telemetry Stream Group picks the stream. '
           'Channels are grouped under their receiver, each with a box beside its color to name it, '
           'and a group toggle shows a partial state when only some of its channels are visible - '
           'which is how a 48-channel file is narrowed to the few receivers worth looking at.',
-          'Customize View dialog on the Receiver SNR tab showing a collapsible '
+          'Customize View dialog on the Receiver SNR Streams tab showing a collapsible '
           'receiver and channel tree')
     + fig('walk-cust-03-recolor.png',
-          'Choosing a series color, from its color in Customize View (on the Receiver SNR tab, a '
+          'Choosing a series color, from its color in Customize View (on the Receiver SNR Streams tab, a '
           'receiver\'s color swatch). Custom names (a receiver\'s too) and colors are what a processing template '
           'carries between files.',
           'The color picker dialog for choosing a plot series color'))
@@ -213,11 +213,11 @@ after('<h2 id="interface">7. Interface &amp; settings</h2>',
 # The legend-toggle bullet is the one place where the with/without contrast is the
 # point, rather than incidental to whatever else the figure illustrates.
 after('      sessions, and hidden legends are also left out of exported images.</li>\n',
-      fig('FrameSync Percentage Plot with Legend.png',
+      fig('lock-plot-legend.png',
           'The Framesync Series legend, at the top left of the plot area — one row per visible series, draggable '
           'anywhere inside the chart.',
           'Plot with the Framesync Series legend overlay visible in the top-left corner')
-    + fig('FrameSync Percentage Plot without Legend.png',
+    + fig('lock-plot.png',
           'The same plot with the legends hidden - right-click the chart and use <strong>Show Legend</strong>, or '
           'press <kbd>L</kbd>. Hidden legends are also left out of exported images.',
           'The same plot with the legend overlay hidden'))
@@ -227,21 +227,22 @@ after('      sessions, and hidden legends are also left out of exported images.<
 before('<p><strong>A log joins the plot instead of replacing it.</strong>',
        fig('walk-csv-02-antenna-plot.png',
            'An antenna log of 30 streams imported into an empty plot, here the whole of its 41 minutes: the 30 '
-           'combined (C) series, one hue per stream (the hues come round again after 15), dotted as all Receiver SNR '
+           'combined (C) series, one hue per stream (the hues repeat after 15), dotted as all Receiver SNR '
            'is, on the Receiver SNR scale. The legend is hidden so that the scale shows; with it, each row reads '
            'Stream n C.',
            'Plot of 30 phased array antenna SNR series with the Receiver SNR scale on the right')
      + fig('walk-csv-03-customize.png',
-           'Customize View on the log, on the Receiver SNR tab: the antenna\'s SCU, then its streams, each with a box '
-           'beside its color to rename it, one expanded to its H, V and C series. Only C is shown at first, so the '
-           'stream\'s box is part-set.',
-           'Customize View dialog on the Receiver SNR tab showing the SCU1 group with Stream 1 expanded to H, V and C'))
+           'Customize View on the log, on the Receiver SNR Streams tab: the antenna\'s SCU, then its streams, each '
+           'with a box beside its color to rename it, one expanded to its H, V and C series. Only C is shown at first, '
+           'so the stream\'s box is part-set.',
+           'Customize View dialog on the Receiver SNR Streams tab showing the SCU1 group with Stream 1 expanded to H, '
+           'V and C'))
 
 # Placed immediately before the heading of the section's first subsection, which is where the dialog is described:
 # "Each of the three outputs has its own check box and its own filename" is the paragraph above it. (It was once
 # placed at the end of the section, and the antenna log's text now ends that.)
 before('<h3>What each output contains</h3>',
-       fig('Export Dialog.png',
+       fig('export-dialog.png',
            'The export dialog. Each output has its own check box and filename, so you can produce '
            'any combination — image, data, log — in a single action.',
            'Export dialog with separate check boxes and filename fields for image, CSV and log output'))

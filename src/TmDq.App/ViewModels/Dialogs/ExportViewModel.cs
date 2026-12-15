@@ -7,9 +7,9 @@ using TmDq.App.Services;
 namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
-/// The Export dialog's state (plan step 4.5; US6.0 to US6.2): three rows, the plot image (ticked by
+/// The Export dialog's state (plan step 4.5; US6.0 to US6.2): three rows, the plot image (checked by
 /// default), the data and the log, each a box and a path with Browse. A row's path and Browse are enabled only while
-/// its box is ticked, and Export only while some box is ticked and every ticked row has a path. There is no format
+/// its box is checked, and Export only while some box is checked and every checked row has a path. There is no format
 /// choice: an image's suffix decides it.
 /// </summary>
 public sealed class ExportViewModel : DialogViewModel
@@ -24,7 +24,7 @@ public sealed class ExportViewModel : DialogViewModel
 
     /// <param name="files">The save dialogs Browse opens; null leaves Browse unavailable.</param>
     /// <param name="dataAvailable">False when the plot holds nothing Export Data writes (an antenna's log alone,
-    /// US10.0): the data row's box cannot be ticked.</param>
+    /// US10.0): the data row's box cannot be checked.</param>
     public ExportViewModel(string imagePath, string dataPath, string logPath, IDataFilePicker? files = null,
                            bool dataAvailable = true)
     {
@@ -58,7 +58,7 @@ public sealed class ExportViewModel : DialogViewModel
     public bool ExportImage { get; set => SetRow(ref field, value, BrowseImageCommand); } = true;
 
     /// <summary>Whether the plot has data Export Data can write; when not, the box is disabled and stays
-    /// unticked.</summary>
+    /// unchecked.</summary>
     public bool DataAvailable { get; }
 
     public bool ExportData
@@ -79,7 +79,7 @@ public sealed class ExportViewModel : DialogViewModel
 
     public string LogPath { get => _logPath; set => SetRow(ref _logPath, value); }
 
-    /// <summary>Some box ticked, and every ticked row with a path.</summary>
+    /// <summary>Some box checked, and every checked row with a path.</summary>
     public bool CanExport =>
         (ExportImage || ExportData || ExportLog) &&
         (!ExportImage || ImagePath.Length > 0) && (!ExportData || DataPath.Length > 0) &&
