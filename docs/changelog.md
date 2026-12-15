@@ -18,6 +18,11 @@ line that no longer ends in "0 channel(s)", and the manual's deep dive (#471). U
 core, the binding, the app and the scripts about 1,500 lines shorter with nothing a user sees changed (#462, #465 to
 #468), the recordings moved to one folder (#463, #464), and cut-release's Step 0 ran as the cleanup sweep (#469, #470)
 and the manual's deep dive (#471).
+**Guarded again:** the full PRN recording is back, so the throughput benchmark ran and passed (four streams in
+parallel in 0.62x the all-sequential time, 1.04x the slowest solo run, pinned to the performance cores), and the soak
+ran all 32 runs, each exporting v2.14.2's values byte for byte. The Sandbox test passed all 119 checks, Smart App
+Control's two among them (on, and the unsigned control blocked), which v3.8.0 could not show; the user clicked through
+the installer's wizard.
 
 - **The manual deep dive before the next release** (cut-release's Step 0, on main after #470), each fix the user's
   decision.
