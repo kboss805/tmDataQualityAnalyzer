@@ -329,7 +329,7 @@ public sealed class ProcessingTests
 
         public void Line(string message)
         {
-            if (message.Contains("samples,", StringComparison.Ordinal))
+            if (System.Text.RegularExpressions.Regex.IsMatch(message, @": \d+ samples(,|$)"))   // a stream completed
                 throw new InvalidOperationException("the log is full");
             lock (Lines) Lines.Add((false, message));
         }
@@ -453,7 +453,7 @@ public sealed class ProcessingTests
         // The reader's first line after the summary; the stream's own first line may come before it (the core keeps
         // order per source only, as TheRunLogsTheJobLinesThenTheSummaryThenWhatTheRunSays says).
         Assert.Single(lines.Skip(12), l => l == "Reading Chapter 10 file...");
-        int completed = lines.IndexOf("  CH-01 PRN 15 5M: 116 samples, 0 channel(s)");
+        int completed = lines.IndexOf("  CH-01 PRN 15 5M: 116 samples");
         Assert.True(completed > 12, "the stream's line is missing or out of place");
         Assert.Equal("Processing complete — results plotted from memory.", lines[^1]);
         Assert.Equal(LogLevel.Success, vm.Log.Entries[^1].Level);

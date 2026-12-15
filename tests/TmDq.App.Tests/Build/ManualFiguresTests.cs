@@ -357,7 +357,7 @@ public sealed class ManualFiguresTests : IDisposable
                 System.Text.RegularExpressions.Regex.Match(e.Text, @"^\[CH (\d+) ");
             if (m.Success) return int.Parse(m.Groups[1].Value);
             System.Text.RegularExpressions.Match s =
-                System.Text.RegularExpressions.Regex.Match(e.Text, @"^\s*(.+?): \d+ samples, ");
+                System.Text.RegularExpressions.Regex.Match(e.Text, @"^\s*(.+?): \d+ samples(,|$)");
             return s.Success && byTag.TryGetValue(s.Groups[1].Value, out int channel) ? channel : null;
         }
 
@@ -431,7 +431,7 @@ public sealed class ManualFiguresTests : IDisposable
             L("11% read..."), L("[CH 13 CH-01 PRN 15 5M] processing..."), L("42% read..."),
             L("[CH 16 CH-04 PRN 11 5M] 0 bytes processed."), L("[CH 15 CH-03 PRN 11 1M] 5 bytes processed."),
             L("[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 1.9s."),
-            L("  CH-03 PRN 11 1M: 109 samples, 0 channel(s)"),
+            L("  CH-03 PRN 11 1M: 109 samples"),
             L("Processing complete — results plotted from memory."),
         };
         Assert.Equal(new[]
@@ -442,7 +442,7 @@ public sealed class ManualFiguresTests : IDisposable
             "[CH 16 CH-04 PRN 11 5M] processing...", "21% read...", "41% read...", "61% read...", "81% read...",
             "[CH 15 CH-03 PRN 11 1M] 5 bytes processed.",
             "[CH 15 CH-03 PRN 11 1M] complete — 1 samples extracted, elapsed 2.0s.",
-            "  CH-03 PRN 11 1M: 109 samples, 0 channel(s)", "[CH 16 CH-04 PRN 11 5M] 0 bytes processed.",
+            "  CH-03 PRN 11 1M: 109 samples", "[CH 16 CH-04 PRN 11 5M] 0 bytes processed.",
             "Processing complete — results plotted from memory.",
         }, Steady(logged).Select(e => e.Text));
 

@@ -39,6 +39,15 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     `configure-streams-dialog.png`). A reader never sees the names (the manual embeds its pictures).
     **Checked:** a full render wrote every figure byte for byte as committed, under the new names, and the base manual
     came out the same; app 967 passed (Total 999, 32 not run), managed 453 (2 skipped).
+  - **A lock stream's completed line ends at its samples** ("CH-01 PRN 15 5M: 116 samples"): `StreamsRun.Completed`
+    wrote v2.14.2's ", 0 channel(s)" on every lock stream, which has no receiver channels to count, so each such line
+    ended as if something were missing. A Receiver SNR stream keeps its count ("184 samples, 48 channel(s)"). The two
+    figures that show a finished run's log, `walk-err-01-log-error` and `walk-theme-01-light-plot`, are re-rendered.
+    **Checked:** the mutation check, `stream-summary.json` 7 of 7 caught (S4 re-anchored; S6, the mode test inverted,
+    and S7, every stream logged as Receiver SNR, added) and `run-log-order.json` 5 caught and R1, R2 surviving as
+    expected (M4 re-anchored); the full render changed those two figures in the log's two lines only (636 pixels,
+    68 wide) and `walk-csv-03-customize` / `walk-cust-02-snr-tree` by their checkbox-edge noise (13 pixels, 4 levels;
+    kept as committed); app 967 passed (Total 999, 32 not run), managed 453 (2 skipped).
   - **Kept, by decision:** a stream that reads no data still reports "no frame sync found", with the pattern and the
     bits per frame (CH-04 in the error figure): a wrong pattern is the likelier cause, and the message names it.
 - **One wording for what the application says** (the cleanup sweep's user-visible findings, each the user's decision).

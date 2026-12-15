@@ -177,10 +177,14 @@ public static class StreamsRun
         _ => throw new ArgumentOutOfRangeException(nameof(period), period, null),
     };
 
-    /// <summary>The line logged for a stream that completed, in v2.14.2's words.</summary>
-    private static string Completed(StreamSummary s) =>
-        $"  {s.Label}: {s.SampleCount.ToString(CultureInfo.InvariantCulture)} samples, " +
-        $"{s.ChannelCount.ToString(CultureInfo.InvariantCulture)} channel(s)";
+    /// <summary>The line logged for a stream that completed, in v2.14.2's words: its samples, and a Receiver SNR
+    /// stream's channels. A lock stream has no channels to count, and v2.14.2's "0 channel(s)" ended every one of its
+    /// lines as if something were missing.</summary>
+    private static string Completed(StreamSummary s, StreamMode mode) =>
+        $"  {s.Label}: {s.SampleCount.ToString(CultureInfo.InvariantCulture)} samples" +
+        (mode == StreamMode.FrameSyncLock
+             ? ""
+             : $", {s.ChannelCount.ToString(CultureInfo.InvariantCulture)} channel(s)");
 
     /// <summary>Gathers one run's reports; its log goes through a <see cref="RunLogOrder"/>.</summary>
     private sealed class Collector(IProgress<int>? progress, IRunLog? log) : IRunObserver
@@ -210,7 +214,7 @@ public static class StreamsRun
             // of the stream here is a line and a count.
             var summary = new StreamSummary(result.JobIndex, result.Label, result.SampleCount, result.ChannelCount);
             lock (Results) Results.Add((summary, result));
-            Log.Line(Completed(summary));
+            Log.Line(Completed(summary, result.Mode));
         }
     }
 }
