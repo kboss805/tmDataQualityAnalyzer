@@ -90,10 +90,11 @@ function Get-FileSignature($dir) {
                                } else { '-' }) }
     }
 }
-function Invoke-Msi([string[]]$ArgList, [string]$LogName) {
+function Invoke-Msi([string]$Action, $Msi, [string]$LogName, [string[]]$Properties = @()) {
     # msiexec runs elevated here (the Sandbox user is an administrator). The exit code is what a deployment tool reads.
     $logPath = Join-Path $OUT $LogName
-    $all = @($ArgList) + @('/qn', '/norestart', '/l*v', ('"' + $logPath + '"'))
+    $all = @($Action, ('"' + $Msi.FullName + '"')) + $Properties +
+           @('/qn', '/norestart', '/l*v', ('"' + $logPath + '"'))
     $p = Start-Process msiexec.exe -ArgumentList $all -PassThru
     $null = $p.Handle
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -112,15 +113,23 @@ function Invoke-Msi([string[]]$ArgList, [string]$LogName) {
     Say ('  {0} took {1:N0} s' -f $LogName, $clock.Elapsed.TotalSeconds)
     return $p.ExitCode
 }
-function Get-ArpEntry {
-    @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
-      ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'tmDataQualityAnalyzer*' })
+function Invoke-MsiOk([string]$Action, $Msi, [string]$LogName, [string[]]$Properties = @(),
+                      [string]$Name = 'msiexec exit code 0') {
+    # Invoke-Msi, and a check that it succeeded.
+    $code = Invoke-Msi $Action $Msi $LogName $Properties
+    Check $Name ($code -eq 0) ('exit=' + $code)
 }
-function Get-ArpEntryUser {
-    # The Installed apps entries of a per-user install: in the user's own hive.
-    @(Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
-      ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'tmDataQualityAnalyzer*' })
+# Where Installed apps entries are: the machine hive and its 32-bit view, and the user's own hive (a per-user install).
+$machineUninstall = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+                    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+$userUninstall = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+function Get-UninstallKey([string[]]$Roots) {
+    # This product's keys under those roots.
+    @(Get-ChildItem $Roots -ErrorAction SilentlyContinue | Where-Object {
+        (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -like 'tmDataQualityAnalyzer*' })
+}
+function Get-ArpEntry([string[]]$Roots = $machineUninstall) {
+    @(Get-UninstallKey $Roots | ForEach-Object { Get-ItemProperty $_.PSPath })
 }
 function Get-ArpEntryAny {
     # Every Installed apps entry of the product, wherever it is. WINDOWS INSTALLER writes it, not the package: for a
@@ -129,7 +138,7 @@ function Get-ArpEntryAny {
     # count entries, and what makes the install per-user is the product's registration in the user's own installer
     # hive (Get-PerUserRegistration), the log's "Deleting ALLUSERS property" and the files, not the hive of the
     # Installed apps entry.
-    @(Get-ArpEntry) + @(Get-ArpEntryUser)
+    Get-ArpEntry ($machineUninstall + $userUninstall)
 }
 function Get-PerUserRegistration {
     # The products Windows Installer holds in the user's own hive: a per-user install is registered there, an
@@ -146,18 +155,8 @@ function Test-LoggedAllUsersDeleted([string]$LogName) {
             Join-Path $OUT $LogName) -Pattern 'Deleting ALLUSERS property' -SimpleMatch -ErrorAction SilentlyContinue)
 }
 function Show-ArpKey([string]$Label) {
-    # Where the Installed apps entry of this product is, as registry paths (the machine hive, its 32-bit view, this
-    # user's hive).
-    $roots = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-             'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall',
-             'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
-    $found = @(foreach ($root in $roots) {
-        Get-ChildItem $root -ErrorAction SilentlyContinue |
-            Where-Object {
-                (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -like 'tmDataQualityAnalyzer*'
-            } |
-            ForEach-Object { $_.Name }
-    })
+    # Where the Installed apps entry of this product is, as registry paths.
+    $found = @(Get-UninstallKey ($machineUninstall + $userUninstall) | ForEach-Object { $_.Name })
     Say ('  [{0}] uninstall entries: {1}' -f $Label,
          $(if ($found.Count) { $found -join ' ; ' } else { '(none in HKLM, its 32-bit view or HKCU)' }))
 }
@@ -176,6 +175,50 @@ function Get-OfferCount([string]$Root) {
 }
 function Test-Offered([string]$Root = 'HKLM') { return ((Get-OfferCount $Root) -eq 2) }
 function Test-NotOffered([string]$Root = 'HKLM') { return ((Get-OfferCount $Root) -eq 0) }
+function Get-ExtensionDefault([string]$Extension = '.ch10') {
+    # The extension's default value: the ProgID that opens it, which the MSI must never write.
+    (Get-ItemProperty (Join-Path 'HKLM:\SOFTWARE\Classes' $Extension) -ErrorAction SilentlyContinue).'(default)'
+}
+function Test-NoAssociation {
+    # Nothing of the association is left: no offer, no default naming a ProgID that is gone, no ProgID.
+    $ext = Get-ExtensionDefault
+    Check 'neither .ch10 nor .c10 offers the application' (Test-NotOffered) ''
+    Check '.ch10 names no ProgID that is gone' ([string]::IsNullOrEmpty($ext)) $(
+        if ($ext) { "still '$ext'" } else { '' })
+    Check 'the ProgID key is gone' (-not (Test-Path $progId)) ''
+}
+function Test-OneEntry([object[]]$Entries, [string]$Name, [version]$Version, [string]$Whose) {
+    # One Installed apps entry; with a version, a second check that the entry is at it.
+    Check $Name ($Entries.Count -eq 1) (
+        ($Entries | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }) -join '; ')
+    if ($Version -and ($Entries.Count -eq 1)) {
+        Check "its version is the $Whose" ([version]$Entries[0].DisplayVersion -eq $Version) (
+            [string]$Entries[0].DisplayVersion)
+    }
+}
+function Test-Edited([string]$File) {
+    # The settings file still carries the line the test appended to it.
+    return ((Test-Path $File) -and ((Get-Content $File -Raw) -match [regex]::Escape($marker)))
+}
+function Test-WindowOpen([string]$ExePath, [string]$Name, [scriptblock]$WhileOpen) {
+    # Start the application, check its main window opens, run $WhileOpen with the live process, then close it.
+    $p = Start-Process $ExePath -PassThru
+    $null = $p.Handle
+    $title = Wait-Window $p 30
+    Check $Name ($title -eq 'TM Data Quality Analyzer') ("title '" + $title + "'")
+    $live = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
+    if ($live) {
+        if ($WhileOpen) { & $WhileOpen $live }
+        Stop-Process -Id $p.Id -Force
+        Start-Sleep -Seconds 2
+    }
+}
+function Invoke-Inno([string]$Path, [string[]]$ArgList) {
+    # Run v2.x's Inno Setup installer or uninstaller silently, wait for it, and return its exit code.
+    $p = Start-Process $Path -ArgumentList (@($ArgList) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -PassThru
+    $null = $p.Handle; $p.WaitForExit(300000) | Out-Null; $p.WaitForExit()
+    return $p.ExitCode
+}
 
 $app = 'C:\Program Files\tmDataQualityAnalyzer'
 $exe = Join-Path $app 'tmDataQualityAnalyzer.exe'
@@ -258,11 +301,9 @@ if (-not $old2x) {
     Check 'the v2.x setup is in the payload' $false `
         'pass tmDataQualityAnalyzer-v2.14.2_setup.exe (deploy\ or the Drive release folder)'
 } else {
-    $ip = Start-Process $old2x.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
-        '/ALLUSERS' -PassThru
-    $null = $ip.Handle; $ip.WaitForExit(300000) | Out-Null; $ip.WaitForExit()
-    Check 'v2.x installed (Inno)' ($ip.ExitCode -eq 0) ('exit=' + $ip.ExitCode)
-    $code = Invoke-Msi @('/i', ('"' + $first.FullName + '"')) 'refused.log'
+    $innoCode = Invoke-Inno $old2x.FullName @('/ALLUSERS')
+    Check 'v2.x installed (Inno)' ($innoCode -eq 0) ('exit=' + $innoCode)
+    $code = Invoke-Msi '/i' $first 'refused.log'
     Check 'the MSI stopped (a launch condition: exit 1603)' ($code -eq 1603) ('exit=' + $code)
     $why = if (Test-Path (Join-Path $OUT 'refused.log')) {
         (Select-String -Path (Join-Path $OUT 'refused.log') -Pattern 'earlier tmDataQualityAnalyzer' -SimpleMatch `
@@ -271,11 +312,7 @@ if (-not $old2x) {
     Check 'the log carries the message that says what to do' ([bool]$why) ''
     Check 'the MSI installed nothing' (-not (Test-Path (Join-Path $app 'tmdq_core.dll'))) ''
     $unins = Get-ChildItem $app -Filter 'unins*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($unins) {
-        $up = Start-Process $unins.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
-        $null = $up.Handle; $up.WaitForExit(300000) | Out-Null; $up.WaitForExit()
-        Start-Sleep -Seconds 3
-    }
+    if ($unins) { $null = Invoke-Inno $unins.FullName @(); Start-Sleep -Seconds 3 }
     Check 'v2.x uninstalled' (-not (Test-Path (Join-Path $app 'bin\tmDataQualityAnalyzer.exe'))) ''
     Remove-Item $app -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -283,8 +320,7 @@ if (-not $old2x) {
 # --- 3. A fresh silent install. ---
 Say ''
 Say '[3] Fresh silent install of the release MSI'
-$code = Invoke-Msi @('/i', ('"' + $first.FullName + '"')) 'install1.log'
-Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
+Invoke-MsiOk '/i' $first 'install1.log'
 foreach ($f in 'tmDataQualityAnalyzer.exe', 'tmdq_core.dll', 'libSkiaSharp.dll', 'libHarfBuzzSharp.dll',
                'av_libglesv2.dll', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt', 'RELEASENOTES.txt', 'UserManual.html',
                'MSVCP140.dll', 'VCRUNTIME140.dll', 'VCRUNTIME140_1.dll') {
@@ -294,17 +330,12 @@ foreach ($f in 'framesync_patterns\framesync_rcvr_default.toml', 'framesync_patt
                'receiver_params\default.toml', 'rcvr_cals\default.toml') {
     Check "installed settings\$f" (Test-Path (Join-Path $app "settings\$f")) ''
 }
-$entries = @(Get-ArpEntry)
-Check 'one entry in Installed apps' ($entries.Count -eq 1) (
-    ($entries | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }) -join '; ')
+Test-OneEntry @(Get-ArpEntry) 'one entry in Installed apps' $v1 'MSI''s'
 Check 'a silent install from an elevated prompt is per-machine (what a deployment tool does), not per-user' (
-    @(Get-ArpEntryUser).Count -eq 0) ''
-if ($entries.Count -eq 1) {
-    Check 'its version is the MSI''s' ([version]$entries[0].DisplayVersion -eq $v1) ([string]$entries[0].DisplayVersion)
-}
+    @(Get-ArpEntry $userUninstall).Count -eq 0) ''
 $taken = @()
 foreach ($e in '.ch10', '.c10') {
-    $value = (Get-ItemProperty (Join-Path 'HKLM:\SOFTWARE\Classes' $e) -ErrorAction SilentlyContinue).'(default)'
+    $value = Get-ExtensionDefault $e
     if ($value) { $taken += "$e=$value" }
 }
 $ext = $taken -join ', '
@@ -321,24 +352,15 @@ foreach ($s in $sigs) { Say ('    {0,-10} {1,-28} {2}' -f $s.Status, $s.Signer, 
 Check 'every PE file validly signed' ((@($sigs | Where-Object { $_.Status -ne 'Valid' })).Count -eq 0) (
     "$($sigs.Count) files")
 if (Test-Path $userFile) { Add-Content -Path $userFile -Value $marker }
-Check 'the user edit is in a settings file' (
-    (Test-Path $userFile) -and ((Get-Content $userFile -Raw) -match [regex]::Escape($marker))) ''
+Check 'the user edit is in a settings file' (Test-Edited $userFile) ''
 
 # --- 4. Upgrade, then a downgrade the MSI must refuse. ---
 Say ''
 Say '[4] Upgrade to the newer MSI'
-$code = Invoke-Msi @('/i', ('"' + $second.FullName + '"')) 'upgrade.log'
-Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
-$entries = @(Get-ArpEntry)
-Check 'still one entry in Installed apps' ($entries.Count -eq 1) (
-    ($entries | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }) -join '; ')
-if ($entries.Count -eq 1) {
-    Check 'its version is the newer MSI''s' ([version]$entries[0].DisplayVersion -eq $v2) (
-        [string]$entries[0].DisplayVersion)
-}
+Invoke-MsiOk '/i' $second 'upgrade.log'
+Test-OneEntry @(Get-ArpEntry) 'still one entry in Installed apps' $v2 'newer MSI''s'
 Check 'the exe is still installed' (Test-Path $exe) ''
-Check 'the edited settings file survived the upgrade' (
-    (Test-Path $userFile) -and ((Get-Content $userFile -Raw) -match [regex]::Escape($marker))) ''
+Check 'the edited settings file survived the upgrade' (Test-Edited $userFile) ''
 Check 'the Start menu shortcut is still there' (Test-Path (Join-Path $startMenu 'tmDataQualityAnalyzer.lnk')) ''
 Check '.ch10 and .c10 still offer the application' (Test-Offered) ''
 
@@ -347,23 +369,12 @@ Check '.ch10 and .c10 still offer the application' (Test-Offered) ''
 # older MSI removes the older product's registry entries, so the offer and the ProgID should both be gone.
 Say ''
 Say '[4b] Upgrade that declines the association (ASSOCIATE_CH10=0)'
-$code = Invoke-Msi @('/i', ('"' + $third.FullName + '"'), 'ASSOCIATE_CH10=0') 'upgrade-declined.log'
-Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
-$entries = @(Get-ArpEntry)
-Check 'still one entry in Installed apps' ($entries.Count -eq 1) (
-    ($entries | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }) -join '; ')
-if ($entries.Count -eq 1) {
-    Check 'its version is the newest MSI''s' ([version]$entries[0].DisplayVersion -eq $v3) (
-        [string]$entries[0].DisplayVersion)
-}
-$ext = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\.ch10' -ErrorAction SilentlyContinue).'(default)'
-Check 'neither .ch10 nor .c10 offers the application' (Test-NotOffered) ''
-Check '.ch10 names no ProgID that is gone' ([string]::IsNullOrEmpty($ext)) $(if ($ext) { "still '$ext'" } else { '' })
-Check 'the ProgID key is gone' (-not (Test-Path $progId)) ''
+Invoke-MsiOk '/i' $third 'upgrade-declined.log' @('ASSOCIATE_CH10=0')
+Test-OneEntry @(Get-ArpEntry) 'still one entry in Installed apps' $v3 'newest MSI''s'
+Test-NoAssociation
 Check 'the exe is installed' (Test-Path $exe) ''
-Check 'the edited settings file survived' (
-    (Test-Path $userFile) -and ((Get-Content $userFile -Raw) -match [regex]::Escape($marker))) ''
-$code = Invoke-Msi @('/i', ('"' + $first.FullName + '"')) 'downgrade.log'
+Check 'the edited settings file survived' (Test-Edited $userFile) ''
+$code = Invoke-Msi '/i' $first 'downgrade.log'
 Check 'installing the older MSI over the newer one is refused' ($code -ne 0) ('exit=' + $code)
 $entries = @(Get-ArpEntry)
 if ($entries.Count -eq 1) {
@@ -374,18 +385,12 @@ if ($entries.Count -eq 1) {
 # --- 5. The installed app runs under Smart App Control; its first run starts from the default preferences. ---
 Say ''
 Say '[5] Launch the installed app'
-$ap = Start-Process $exe -PassThru
-$null = $ap.Handle
-$title = Wait-Window $ap 30
-Check 'main window opened' ($title -eq 'TM Data Quality Analyzer') ("title '" + $title + "'")
-$live = Get-Process -Id $ap.Id -ErrorAction SilentlyContinue
-if ($live) {
+Test-WindowOpen $exe 'main window opened' {
+    param($live)
     $natives = @($live.Modules | Where-Object { $_.ModuleName -match '^(libSkiaSharp|libHarfBuzzSharp)' })
     Check 'Skia and HarfBuzz loaded from the install folder' (
         ($natives.Count -eq 2) -and (@($natives | Where-Object { $_.FileName -notlike "$app*" })).Count -eq 0) (
         ($natives | ForEach-Object { $_.ModuleName }) -join ', ')
-    Stop-Process -Id $ap.Id -Force
-    Start-Sleep -Seconds 2
 }
 $prefs = Join-Path $prefsDir 'preferences.json'
 $json = if (Test-Path $prefs) { Get-Content $prefs -Raw } else { '' }
@@ -432,35 +437,25 @@ if ($h -ne [IntPtr]::Zero) {
 # --- 7. Uninstall. ---
 Say ''
 Say '[7] Silent uninstall'
-$code = Invoke-Msi @('/x', ('"' + $third.FullName + '"')) 'uninstall.log'
-Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
+Invoke-MsiOk '/x' $third 'uninstall.log'
 Check 'the exe is removed' (-not (Test-Path $exe)) ''
 Check 'the native core is removed' (-not (Test-Path (Join-Path $app 'tmdq_core.dll'))) ''
-Check 'the settings are left for the user, edit included' (
-    (Test-Path $userFile) -and ((Get-Content $userFile -Raw) -match [regex]::Escape($marker))) ''
-$left = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\.ch10' -ErrorAction SilentlyContinue).'(default)'
-Check 'neither .ch10 nor .c10 offers the application' (Test-NotOffered) ''
-Check '.ch10 names no ProgID that is gone' ([string]::IsNullOrEmpty($left)) $(
-    if ($left) { "still '$left'" } else { '' })
-Check 'ProgID key removed' (-not (Test-Path $progId)) ''
+Check 'the settings are left for the user, edit included' (Test-Edited $userFile) ''
+Test-NoAssociation
 Check 'no entry left in Installed apps' (@(Get-ArpEntry).Count -eq 0) ''
 Check 'the Start menu folder is removed' (-not (Test-Path $startMenu)) ''
 
 # --- 8. The switches an administrator uses. ---
 Say ''
 Say '[8] Silent install with ASSOCIATE_CH10=0 FULLMANUAL=0 DESKTOPSHORTCUT=1'
-$code = Invoke-Msi @('/i', ('"' + $third.FullName + '"'), 'ASSOCIATE_CH10=0', 'FULLMANUAL=0',
-                     'DESKTOPSHORTCUT=1') 'switches.log'
-Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
+Invoke-MsiOk '/i' $third 'switches.log' @('ASSOCIATE_CH10=0', 'FULLMANUAL=0', 'DESKTOPSHORTCUT=1')
 Check 'the exe is installed' (Test-Path $exe) ''
 Check 'the application is not offered for .ch10 or .c10, and no ProgID' (
     (Test-NotOffered) -and (-not (Test-Path $progId))) ''
 Check 'no full manual' (-not (Test-Path (Join-Path $app 'UserManual.html'))) ''
 Check 'a desktop shortcut' (Test-Path $desktopLink) ''
-Check 'the edited settings file is still there (never overwritten)' (
-    (Test-Path $userFile) -and ((Get-Content $userFile -Raw) -match [regex]::Escape($marker))) ''
-$code = Invoke-Msi @('/x', ('"' + $third.FullName + '"')) 'uninstall2.log'
-Check 'uninstall exit code 0' ($code -eq 0) ('exit=' + $code)
+Check 'the edited settings file is still there (never overwritten)' (Test-Edited $userFile) ''
+Invoke-MsiOk '/x' $third 'uninstall2.log' -Name 'uninstall exit code 0'
 Check 'the desktop shortcut is removed' (-not (Test-Path $desktopLink)) ''
 Check 'no entry left in Installed apps' (@(Get-ArpEntry).Count -eq 0) ''
 
@@ -472,14 +467,12 @@ Check 'no entry left in Installed apps' (@(Get-ArpEntry).Count -eq 0) ''
 Say ''
 Say '[8b] An association another application took is left alone by an uninstall'
 $other = 'OtherApp.ch10'
-$code = Invoke-Msi @('/i', ('"' + $third.FullName + '"')) 'install-assoc.log'
-Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
+Invoke-MsiOk '/i' $third 'install-assoc.log'
 Check '.ch10 and .c10 offer the application after the install' (Test-Offered) ''
 if (-not (Test-Path 'HKLM:\SOFTWARE\Classes\.ch10')) { New-Item -Path 'HKLM:\SOFTWARE\Classes\.ch10' -Force | Out-Null }
 Set-ItemProperty -Path 'HKLM:\SOFTWARE\Classes\.ch10' -Name '(default)' -Value $other
-$code = Invoke-Msi @('/x', ('"' + $third.FullName + '"')) 'uninstall3.log'
-Check 'uninstall exit code 0' ($code -eq 0) ('exit=' + $code)
-$ext = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\.ch10' -ErrorAction SilentlyContinue).'(default)'
+Invoke-MsiOk '/x' $third 'uninstall3.log' -Name 'uninstall exit code 0'
+$ext = Get-ExtensionDefault
 Check 'the other application''s .ch10 value is left alone' ($ext -eq $other) $(
     if ($ext) { "now '$ext'" } else { 'now empty: the uninstall deleted it' })
 Check 'our offer for .ch10 and .c10 is gone' (Test-NotOffered) ''
@@ -544,12 +537,7 @@ Check 'with MSIINSTALLPERUSER=1 the installer ran without administrator rights, 
 Check 'installed into the user''s own folder (LocalAppData\Programs)' (Test-Path $userExe) $userExe
 Check 'nothing went to Program Files' (-not (Test-Path $exe)) ''
 Show-ArpKey '8c after the install'
-$entries = @(Get-ArpEntryAny)
-Check 'one entry in Installed apps' ($entries.Count -eq 1) (
-    ($entries | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }) -join '; ')
-if ($entries.Count -eq 1) {
-    Check 'its version is the MSI''s' ([version]$entries[0].DisplayVersion -eq $v1) ([string]$entries[0].DisplayVersion)
-}
+Test-OneEntry @(Get-ArpEntryAny) 'one entry in Installed apps' $v1 'MSI''s'
 Check 'registered in the user''s own installer hive, and the log shows ALLUSERS dropped' (
     (@(Get-PerUserRegistration).Count -eq 1) -and (Test-LoggedAllUsersDeleted 'peruser-install.log')) ''
 Check 'a Start menu shortcut for the user, none for all users' (
@@ -559,23 +547,12 @@ Check '.ch10 and .c10 are offered in the user''s registry only' (
 $commandUser = (Get-ItemProperty (Join-Path $progIdUser 'shell\open\command') -ErrorAction SilentlyContinue).'(default)'
 Check 'the ProgID opens the per-user exe' ($commandUser -eq ('"' + $userExe + '" "%1"')) ([string]$commandUser)
 Check 'the settings files are in the user''s folder' (Test-Path $userSettings) ''
-$up = Start-Process $userExe -PassThru
-$null = $up.Handle
-$utitle = Wait-Window $up 30
-Check 'the per-user application opens its window' ($utitle -eq 'TM Data Quality Analyzer') ("title '" + $utitle + "'")
-if (Get-Process -Id $up.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $up.Id -Force; Start-Sleep -Seconds 2 }
+Test-WindowOpen $userExe 'the per-user application opens its window'
 if (Test-Path $userSettings) { Add-Content -Path $userSettings -Value $marker }
 $result = Invoke-MsiAsStandardUser @('/i', $second.FullName, 'MSIINSTALLPERUSER=1') 'peruser-upgrade'
 Check 'the upgrade ran without administrator rights, and succeeded' ($result -eq 'admin=False exit=0') $result
-$entries = @(Get-ArpEntryAny)
-Check 'still one entry in Installed apps' ($entries.Count -eq 1) (
-    ($entries | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }) -join '; ')
-if ($entries.Count -eq 1) {
-    Check 'its version is the newer MSI''s' ([version]$entries[0].DisplayVersion -eq $v2) (
-        [string]$entries[0].DisplayVersion)
-}
-Check 'the edited settings file survived the upgrade' (
-    (Test-Path $userSettings) -and ((Get-Content $userSettings -Raw) -match [regex]::Escape($marker))) ''
+Test-OneEntry @(Get-ArpEntryAny) 'still one entry in Installed apps' $v2 'newer MSI''s'
+Check 'the edited settings file survived the upgrade' (Test-Edited $userSettings) ''
 $result = Invoke-MsiAsStandardUser @('/x', $second.FullName) 'peruser-uninstall'
 Check 'the uninstall ran without administrator rights, and succeeded' ($result -eq 'admin=False exit=0') $result
 Check 'the exe is removed' (-not (Test-Path $userExe)) ''
@@ -584,8 +561,7 @@ Check 'no entry left in Installed apps, nor in the user''s installer hive' (
 Check 'the offers for .ch10 and .c10 and the ProgID are gone' (
     (Test-NotOffered 'HKCU') -and (-not (Test-Path $progIdUser))) ''
 Check 'the Start menu folder is removed' (-not (Test-Path $userStartMenu)) ''
-Check 'the settings are left for the user, edit included' (
-    (Test-Path $userSettings) -and ((Get-Content $userSettings -Raw) -match [regex]::Escape($marker))) ''
+Check 'the settings are left for the user, edit included' (Test-Edited $userSettings) ''
 Remove-Item $userApp -Recurse -Force -ErrorAction SilentlyContinue
 
 # --- 8d. MSIINSTALLPERUSER=1 from an ELEVATED prompt still installs per-user (the switch for an administrator who
@@ -594,17 +570,13 @@ Say ''
 Say '[8d] MSIINSTALLPERUSER=1 from an elevated prompt installs per-user'
 # (the same switch as 8c, from the other side: with elevation available it must still go to the user's folder, not
 # Program Files)
-$code = Invoke-Msi @('/i', ('"' + $third.FullName + '"'), 'MSIINSTALLPERUSER=1') 'install-peruser-switch.log'
-Check 'msiexec exit code 0' ($code -eq 0) ('exit=' + $code)
+Invoke-MsiOk '/i' $third 'install-peruser-switch.log' @('MSIINSTALLPERUSER=1')
 Check 'installed into the user''s own folder' ((Test-Path $userExe) -and (-not (Test-Path $exe))) ''
 Show-ArpKey '8d after the install'
-$entries = @(Get-ArpEntryAny)
-Check 'one entry in Installed apps' ($entries.Count -eq 1) (
-    ($entries | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }) -join '; ')
+Test-OneEntry @(Get-ArpEntryAny) 'one entry in Installed apps'
 Check 'registered in the user''s own installer hive, and the log shows ALLUSERS dropped' (
     (@(Get-PerUserRegistration).Count -eq 1) -and (Test-LoggedAllUsersDeleted 'install-peruser-switch.log')) ''
-$code = Invoke-Msi @('/x', ('"' + $third.FullName + '"')) 'uninstall-peruser-switch.log'
-Check 'uninstall exit code 0' ($code -eq 0) ('exit=' + $code)
+Invoke-MsiOk '/x' $third 'uninstall-peruser-switch.log' -Name 'uninstall exit code 0'
 Check 'removed' (
     (-not (Test-Path $userExe)) -and (@(Get-ArpEntryAny).Count -eq 0) -and (@(Get-PerUserRegistration).Count -eq 0)) ''
 Remove-Item $userApp -Recurse -Force -ErrorAction SilentlyContinue
@@ -623,11 +595,7 @@ Check 'ZIP holds the full manual, the readme and the portable marker' (
     (Get-ChildItem $pdir -Recurse -Filter 'README.txt') -and
     (Get-ChildItem $pdir -Recurse -Filter 'portable')) ''
 if ($pexe) {
-    $pp = Start-Process $pexe -PassThru
-    $null = $pp.Handle
-    $ptitle = Wait-Window $pp 30
-    Check 'portable app opened its window' ($ptitle -eq 'TM Data Quality Analyzer') ("title '" + $ptitle + "'")
-    if (Get-Process -Id $pp.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $pp.Id -Force }
+    Test-WindowOpen $pexe 'portable app opened its window'
     Invoke-RecordingRun $pexe 'the portable app'
 }
 

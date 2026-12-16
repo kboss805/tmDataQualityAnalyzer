@@ -19,6 +19,26 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   (2 skipped), 0 warnings; a full `build_manual.ps1` rendered every figure as committed but for the known checkbox-edge
   noise in `walk-csv-03-customize` and `walk-cust-02-snr-tree` (12 and 15 pixels, 4 levels at most; kept as
   committed).
+- **The Sandbox verifier says each check once** (`deploy\sandbox\verify_install.ps1`, held from the line-count deep
+  dive of 2026-12-11 until a Sandbox run could prove it). Checks that were repeated step by step are now helpers:
+  - `Invoke-MsiOk` runs msiexec and checks its exit code. `Invoke-Msi` now takes the action, the package and its
+    properties, and quotes the path itself.
+  - `Test-OneEntry` checks for one Installed apps entry and, given a version, that the entry is at it.
+  - `Test-Edited` checks that the edited settings file kept its edit.
+  - `Test-NoAssociation` checks that the offer, the extension's default value and the ProgID are all gone.
+  - `Test-WindowOpen` starts the app, checks its window and closes it. The install step's Skia check runs while the
+    window is open.
+  - `Invoke-Inno` runs v2.x's Inno installer and uninstaller.
+  - `Get-ExtensionDefault` reads an extension's default value.
+  - `Get-UninstallKey` and the two root lists replace three copies of the uninstall-key paths, and `Get-ArpEntryUser`
+    is gone.
+
+  Nothing the run checks changes. Two details move: step 7's ProgID check is now named as step 4b's ("the ProgID key
+  is gone"), and in step 3 the per-machine check now comes after the version check.
+  The script goes from 656 to 624 lines.
+  **Checked:** PSScriptAnalyzer (`eng\check_scripts.ps1`) found nothing. A Sandbox run of the folded verifier passed
+  119 of 119 checks, as many as v3.8.1's run. It used a signed v3.8.1 package rebuilt from the tag, with Smart App
+  Control on (state 1) and the unsigned control blocked.
 
 ### v3.8.1 — One wording, and the code and tests shorter
 
