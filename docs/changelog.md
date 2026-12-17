@@ -19,6 +19,10 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   (2 skipped), 0 warnings; a full `build_manual.ps1` rendered every figure as committed but for the known checkbox-edge
   noise in `walk-csv-03-customize` and `walk-cust-02-snr-tree` (12 and 15 pixels, 4 levels at most; kept as
   committed).
+- **Avalonia 12.2.2** (from 12.2.1, a day after the upgrade above, in a PR of its own). Again only Avalonia's own
+  packages move: SkiaSharp 3.119.4 and HarfBuzzSharp 8.3.1.3 stay, and Avalonia.Headless.XUnit 12.2.2 still resolves
+  xunit 3.2.2. **Checked:** the package licenses, all on the allow-list; app 967 passed (Total 999, 32 not run),
+  managed 453 (2 skipped), 0 warnings; a full `build_manual.ps1` rendered every figure byte for byte as committed.
 - **The Sandbox verifier says each check once** (`deploy\sandbox\verify_install.ps1`, held from the line-count deep
   dive of 2026-12-11 until a Sandbox run could prove it). Checks that were repeated step by step are now helpers:
   - `Invoke-MsiOk` runs msiexec and checks its exit code. `Invoke-Msi` now takes the action, the package and its
