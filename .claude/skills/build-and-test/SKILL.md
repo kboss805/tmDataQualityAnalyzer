@@ -34,7 +34,7 @@ powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1 -Configuration Rele
 powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 -Configuration Release
 ```
 
-CI is three jobs: `ci` builds the core in Debug and Release, then runs the three suites in Release; `native-debug`, beside it, runs the native suite in Debug; and `native-asan` runs it in Release under AddressSanitizer (`eng\test_native.ps1 -Sanitize`, into `out\Release-asan`). A native change that touches memory (buffers, lifetimes, threads, irig106 calls) is worth a `-Sanitize` run before the push. Use the same configuration for the DLL and the suites
+CI is three jobs: `ci` builds the core in Debug and Release, then runs the three suites in Release; `native-debug`, beside it, runs the native suite in Debug; and `native-asan` runs it in Release under AddressSanitizer (`eng\test_native.ps1 -Sanitize`, into `out\Release-asan`). A native change that touches memory (buffers, lifetimes, threads, irig106 calls) is worth a `-Sanitize` run before the push. `native-asan` then fuzzes the readers for 30 s each (`eng\fuzz.ps1`); after a change to a reader of user files (TOML, CSV import, antenna log, Chapter 10 open) run `eng\fuzz.ps1 -Seconds 600` here: CI's 30 s holds the build, it does not search. Use the same configuration for the DLL and the suites
 that load it: the managed and app scripts take `out\<config>\tmdq_core.dll` (or
 `TMDQ_CORE_DLL`), and a Debug suite against a Release DLL built an hour ago tests the hour-old core.
 

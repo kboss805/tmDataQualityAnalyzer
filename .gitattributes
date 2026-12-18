@@ -15,6 +15,9 @@ assets/*.html linguist-documentation
 docs/** linguist-documentation
 third_party/** linguist-vendored
 
+# The fuzzer's seeds (tests/fuzz/seeds, eng\fuzz.ps1): inputs, kept byte for byte (line endings included)
+tests/fuzz/seeds/** -text
+
 # Templates v2.x wrote, compared byte for byte (CR LF included): stored exactly as written
 tests/TmDq.App.Tests/Templates/*.json -text
 

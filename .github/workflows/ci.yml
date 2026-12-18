@@ -6,7 +6,8 @@ name: CI
 #   ci            the required check: the version literals, the script analyzer, the core in Debug and Release, and
 #                 the native, managed and app suites in Release.
 #   native-debug  the native suite in Debug. Not required yet.
-#   native-asan   the native suite in Release under AddressSanitizer. Not required yet.
+#   native-asan   the native suite in Release under AddressSanitizer, then the readers fuzzed for 30 s each. Not
+#                 required yet.
 #
 # Only GitHub's own actions are used (checkout, setup-dotnet, upload-artifact). MSVC is set up by the scripts
 # themselves, as on a developer's machine: eng\env.ps1 imports vcvars64.bat of the Visual Studio 2022 that vswhere
@@ -196,7 +197,8 @@ jobs:
   # recordings whose bytes nobody here controls, hands buffers between threads, and compiles in irig106, whose memory
   # it must give back in the right order; an out-of-bounds read or a use after free there passes a plain run, or
   # crashes far from its cause. Instrumented, it stops the run with a report naming the line. Release, for speed: the
-  # suite takes about 1.7 times as long. Not a required check yet.
+  # suite takes about 1.7 times as long. Then the readers are fuzzed (eng\fuzz.ps1), 30 s each; an input that broke one
+  # is uploaded with the logs. Not a required check yet.
   native-asan:
     runs-on: windows-2022
     timeout-minutes: 45
@@ -214,11 +216,22 @@ jobs:
           powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed (AddressSanitizer)" }
 
+      - name: Fuzz the readers (libFuzzer, 30 s each)
+        shell: powershell
+        run: |
+          # The core's readers of user files, each fed libFuzzer's inputs from its committed seeds (eng\fuzz.ps1). Long
+          # enough to hold the build and the seeds, not to search: a search runs for minutes on a developer's machine.
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 30
+          if ($LASTEXITCODE -ne 0) { throw "the fuzzer found a defect" }
+
       - name: Build logs (on failure)
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: build-logs-asan
-          path: out/*.log
+          path: |
+            out/*.log
+            out/fuzz/crashes/
           if-no-files-found: ignore
           retention-days: 7

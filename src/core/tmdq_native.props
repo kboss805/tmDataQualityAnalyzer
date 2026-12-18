@@ -73,14 +73,26 @@
        or a double free stops the run at the line that did it, where without it the test passes or crashes elsewhere.
        Its own output folders, so an instrumented build never mixes with or replaces the plain one; /RTC (Debug's
        default) cannot be combined with it, and an incremental link drops its instrumentation. -->
+  <!-- TmdqSanitize=fuzzer (tests\fuzz\tmdq_fuzz.vcxproj sets it) is the same with libFuzzer's coverage on top, into
+       out\<cfg>-fuzz: libFuzzer steers its inputs toward the branches they have not reached yet. -->
   <PropertyGroup Condition="'$(TmdqSanitize)' == 'address'">
     <OutDir>$(MSBuildThisFileDirectory)..\..\out\$(Configuration)-asan\</OutDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TmdqSanitize)' == 'fuzzer'">
+    <OutDir>$(MSBuildThisFileDirectory)..\..\out\$(Configuration)-fuzz\</OutDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TmdqSanitize)' != ''">
     <LinkIncremental>false</LinkIncremental>
   </PropertyGroup>
-  <ItemDefinitionGroup Condition="'$(TmdqSanitize)' == 'address'">
+  <ItemDefinitionGroup Condition="'$(TmdqSanitize)' != ''">
     <ClCompile>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <AdditionalOptions>/fsanitize=address %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(TmdqSanitize)' == 'fuzzer'">
+    <ClCompile>
+      <AdditionalOptions>/fsanitize=fuzzer %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
 

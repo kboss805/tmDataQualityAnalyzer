@@ -65,6 +65,25 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   instrumentation check), and the ASan step dropped from `ci_local.ps1`, or `-Sanitize` dropped from it or from
   `ci.yml` (`TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder`).
   **Baseline:** the sanitized native suite, 577 passed and 2 skipped.
+- **The readers, fuzzed** (`eng\fuzz.ps1`, `tests/fuzz`; CI's `native-asan` job runs it for 30 s a target). libFuzzer
+  under AddressSanitizer feeds every reader of a file the user hands the application: `toml` (`TomlDocument` and the
+  frame-sync, receiver-parameter, word-map and step-configuration readers over it), `csv` (the CSV import),
+  `phasedarray` (the antenna log import) and `ch10` (`Chapter10Reader::loadChannels`: irig106's packet reading, TMATS
+  decoding and the channel walk). One executable holds the four, the target named by `TMDQ_FUZZ_TARGET`.
+  `TmdqSanitize=fuzzer` in `tmdq_native.props` instruments every source (`/fsanitize=address /fsanitize=fuzzer`, into
+  `out\<cfg>-fuzz`). Each target starts from committed seeds (`tests/fuzz/seeds`, `-text` in `.gitattributes`) and
+  the corpus earlier runs grew (`out\fuzz\corpus`); an input that breaks one is kept in `out\fuzz\crashes` and fails
+  the script, and CI uploads it with the logs. The ASan runtime step is shared (`Install-AsanRuntime` in
+  `eng\common.ps1`, used by `test_native.ps1 -Sanitize` too). `eng\ci_local.ps1` runs it last (`-SkipSanitize` leaves
+  it out too); `NativeProjectTests` holds the project to its targets, the DLL's sources and the instrumentation.
+  **Checked:** a search of 10 minutes a target found nothing: 73,541 inputs to `toml`, 107,951 to `csv`, 89,921 to
+  `phasedarray` and 18,334 to `ch10` (30 a second: each opens a recording), every one without a crash, a hang or a bad
+  access, with coverage still growing at the end. A heap overflow planted in the harness failed the script within
+  20 s, which named the input and the command that replays it; restored, CI's 30 s pass is clean. Hand mutants on
+  `TheFuzzerCompilesItsTargetsAndTheDllsOwnSourcesInstrumented`, each CAUGHT: the project's `TmdqSanitize` taken out,
+  and a target file it does not list. Under ASan the native suite is unchanged (577 passed, 2 skipped); managed 454
+  (2 skipped), 0 warnings; PSScriptAnalyzer found nothing.
+  **Baseline:** managed 454 (453 passed and 1 skipped with a Debug core built; 452 and 2 without).
 
 ### v3.8.1 — One wording, and the code and tests shorter
 

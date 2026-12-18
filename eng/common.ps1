@@ -141,6 +141,21 @@ function Assert-ImportsAllowed([string]$File, [string]$Also = '') {
     return $deps
 }
 
+# An executable built under AddressSanitizer (eng\test_native.ps1 -Sanitize, eng\fuzz.ps1): copies the sanitizer's
+# runtime beside it, so it runs from any shell without PATH, and throws unless its imports are the allow-list's plus
+# that runtime, and that runtime is among them: without it nothing was instrumented, and a pass would prove nothing.
+# The runtime comes with the compiler (Initialize-MsvcEnvironment sets VCToolsInstallDir).
+function Install-AsanRuntime([string]$Exe) {
+    $asanDll = 'clang_rt.asan_dynamic-x86_64.dll'
+    $runtime = Join-Path $env:VCToolsInstallDir "bin\Hostx64\x64\$asanDll"
+    if (-not (Test-Path $runtime)) { throw "the AddressSanitizer runtime is not there: $runtime" }
+    Copy-Item $runtime (Split-Path $Exe) -Force
+    $deps = Assert-ImportsAllowed $Exe -Also ('^' + [regex]::Escape($asanDll) + '$')
+    if ($deps -notcontains $asanDll) {
+        throw "$(Split-Path $Exe -Leaf) does not import ${asanDll}: it was not instrumented"
+    }
+}
+
 # The version, "Major.Minor.Patch", from the text of src\core\include\constants.h: AppVersion is its one source
 # (eng\AppVersion.props reads the same three numbers). Throws when one is missing.
 function Get-AppVersionFromHeader([string]$ConstantsText) {

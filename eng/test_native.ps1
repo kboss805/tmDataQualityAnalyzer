@@ -44,8 +44,6 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $flavor = if ($Sanitize) { "$Configuration-asan" } else { $Configuration }
 $outDir = Join-Path $root "out\$flavor"
 $exe = Join-Path $outDir 'tmdq_core_tests.exe'
-# The AddressSanitizer runtime the instrumented executable imports (x64, the C runtime as a DLL).
-$asanDll = 'clang_rt.asan_dynamic-x86_64.dll'
 
 if (-not $NoBuild) {
     . (Join-Path $PSScriptRoot 'common.ps1')
@@ -61,19 +59,8 @@ if (-not $NoBuild) {
     Invoke-MsbuildChecked (Join-Path $root 'tests\core\tmdq_core_tests.vcxproj') $Configuration `
         -Rebuild:$Rebuild $log $exe -Property $props
 
-    if ($Sanitize) {
-        # The runtime comes with the compiler (vcvars sets VCToolsInstallDir); beside the exe, it is found without
-        # PATH, and -NoBuild runs from any shell.
-        $runtime = Join-Path $env:VCToolsInstallDir "bin\Hostx64\x64\$asanDll"
-        if (-not (Test-Path $runtime)) { throw "the AddressSanitizer runtime is not there: $runtime" }
-        Copy-Item $runtime $outDir -Force
-        $deps = Assert-ImportsAllowed $exe -Also ('^' + [regex]::Escape($asanDll) + '$')
-        # Without the runtime among its imports, nothing was instrumented, and a pass would prove nothing.
-        if ($deps -notcontains $asanDll) { throw "the executable does not import ${asanDll}: it was not instrumented" }
-    }
-    else {
-        $null = Assert-ImportsAllowed $exe
-    }
+    if ($Sanitize) { Install-AsanRuntime $exe }
+    else { $null = Assert-ImportsAllowed $exe }
 }
 if (-not (Test-Path $exe)) { throw "the test executable is not there: $exe (build it, or drop -NoBuild)" }
 
