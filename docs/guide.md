@@ -924,7 +924,19 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   `eng/AppVersion.props` (the version, read from `AppVersion`) and `eng/PackageLicenses.targets` (the
   license allow-list) into every .NET project, so none imports them itself. `Directory.Packages.props` holds every
   package version once (central package management; Avalonia's share `AvaloniaVersion`), and `global.json` names the
-  SDK (10.0.100 or a newer one, no prerelease). The root `.editorconfig` holds the editor settings (charset, final
+  SDK (10.0.100 or a newer one, no prerelease). **Every package is also pinned by the hash of its contents**: each
+  project has a committed `packages.lock.json` (`RestorePackagesWithLockFile`, in `Directory.Build.props`) naming
+  every package it restores, transitive ones and the win-x64 native assets included, with its version and SHA-512.
+  A restore whose package does not hash to that value fails (NU1403) on any machine; CI restores in **locked mode**
+  (`CI=true`, which GitHub's runners set), which also refuses any change to the graph (NU1004). After a version
+  change in `Directory.Packages.props`, `dotnet restore tmdq.sln` rewrites the lock files: commit them with the
+  change, and read the diff, which shows every transitive package that moved. The release publish cannot restore in
+  locked mode (the SDK adds `Microsoft.NET.ILLink.Tasks` at its own version to a single-file publish), so the package
+  script has it write its lock files into `deploy\staging\publish-lock` (`-p:TmDqPublishLockDir`) and
+  `eng\check_publish_lock.ps1` then requires every package the publish restored to be in the committed lock file,
+  version and hash, that one SDK package excepted (`PackageLockTests`). Not covered: the SDK itself, the runtime pack
+  and the ReadyToRun compiler, which NuGet fetches for a publish outside any lock file (Microsoft-signed), and the
+  WiX tool (`dotnet-tools.json` pins its version only). The root `.editorconfig` holds the editor settings (charset, final
   newline, indentation; line ends are `.gitattributes`') and the analyzers: `AnalysisLevel` is `latest-recommended`
   (`Directory.Build.props`), plus the rules the file names (CA2000, CA1031, CA1307, CA5392) and minus the ones it
   switches off with a reason; with warnings as errors, every one of them breaks the build. An unused `using` (IDE0005)
@@ -1344,7 +1356,10 @@ the committed recordings against numbers v2.14.2 produced, every setting reachin
 and lifetimes (`RunTests`); calibration against the core's extractor (`CalibrationTests`, an extraction disposed from its own callback included); the file formats byte for
 byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
 suite's one skip); `eng\check_release_core.ps1`, the package script's refusal of a Debug core, run on real import lists and on the
-built cores (`ReleaseCoreGuardTests`); `eng\check_release_hashes.ps1`, the weekly check of the published releases, given a
+built cores (`ReleaseCoreGuardTests`); `eng\check_publish_lock.ps1`, the package script's refusal of a publish that restored a
+package the committed lock files do not name (changed contents, another version, an unnamed package, the wrong section,
+nothing to compare), with the lock files, `Directory.Build.props` and the package script read (`PackageLockTests`);
+`eng\check_release_hashes.ps1`, the weekly check of the published releases, given a
 replaced, added and removed file, a moved and a deleted tag, a deleted and an unrecorded release, a file without a digest,
 nothing to compare and a list that does not parse, with the committed list and the workflow read (`ReleaseHashesTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
 had (a re-indent re-anchored, a deleted line, added lines moved with the re-indent, rewritten and repeated text left, a list's

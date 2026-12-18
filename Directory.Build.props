@@ -37,4 +37,33 @@
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
+  <!--
+    Every package a project restores, transitive ones included, is pinned by version AND by the SHA-512 of its
+    contents in the project's packages.lock.json, which is committed. Directory.Packages.props pins only the version
+    of the packages named there: without the lock file a transitive package could move, and a package republished
+    under the same version would be taken as it came.
+
+    A restore whose package does not hash to the lock file's value fails (NU1403), everywhere. LOCKED MODE goes
+    further and refuses to change the lock file at all (NU1004): CI sets it (GitHub's runners set CI=true) and the
+    package script passes it, so neither can resolve anything the lock file does not name. On a developer's machine
+    a restore after a version change rewrites the lock files, and the change is in the pull request to be read.
+
+    RuntimeIdentifiers (plural: it changes what is restored, not what is built) puts win-x64 in the lock files, so
+    they name the packages' native assets the published application carries.
+
+    THE RELEASE PUBLISH cannot restore in locked mode: a self-contained single-file publish makes the SDK add a
+    package of its own (Microsoft.NET.ILLink.Tasks, the single-file analyzer), at the version of the SDK that is
+    installed, so a lock file holding it would break with every SDK update and on every machine with another one.
+    The package script therefore passes TmDqPublishLockDir: the publish writes the lock files of what it restored
+    THERE, leaving the committed ones alone, and eng\check_publish_lock.ps1 then requires every package in them to
+    be in the committed lock file with the same version and the same hash, the SDK's own package excepted.
+  -->
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <RestoreLockedMode Condition="'$(CI)' == 'true' and '$(TmDqPublishLockDir)' == ''">true</RestoreLockedMode>
+    <NuGetLockFilePath Condition="'$(TmDqPublishLockDir)' != ''"
+        >$(TmDqPublishLockDir)\$(MSBuildProjectName).lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+
 </Project>
