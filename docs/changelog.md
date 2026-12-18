@@ -20,6 +20,14 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   full manual has it too. The other figures render unchanged. **Checked:** the figure looked at; figure coverage 31/31.
   **Baseline:** unchanged.
 
+- **The version 4.0 plan takes three more of the user's decisions** (`docs/future_plans/v4-dqm-dqe.md`). A missed
+  DQE header counts as zero: the block is thrown away and counted as DQM 0 (BEP 0.5) for its span, so the payload
+  size is a setting of the stream, which a header that is not there cannot give. That replaces the plan's line that
+  a window with no frames records a gap; what a window with no bits at all records is listed as still to decide.
+  The test data is of two kinds: a small synthetic recording, and a DQE twin of the full PRN-AGC recording whose BEP
+  has to line up block for block with Frame Sync Lock on the original. And version 4.0 is the next release, with no
+  3.9.0 before it. A document only: no code, no baseline moved.
+
 - **A plan for version 4.0: data quality from DQM/DQE** (`docs/future_plans/v4-dqm-dqe.md`, listed in the index's
   Open items). Frame Sync Lock needs a stream's sync pattern and frame length, which are not always known; IRIG 106
   Chapter 2, Appendix 2-G gives a measure that needs neither, the bit error probability a receiver reports in each
