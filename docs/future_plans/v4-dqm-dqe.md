@@ -26,6 +26,18 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
 - **Test data is of two kinds** (Phases, step 1): a small synthetic recording, and a DQE twin of the full PRN-AGC
   recording whose BEP has to line up with Frame Sync Lock on the original.
 - **Version 4.0 is the next release.** No 3.9.0 maintenance release comes before it.
+- **BEP shares the left axis with lock %, aligned end to end** (2026-12-18): 0% is BEP 0.5 and 100% is BEP 1e-12.
+  With both kinds plotted the tick labels read lock % with BEP in parentheses, "50 (1e-6)"; with one kind, that kind's
+  numbers alone. BEP appears only when a DQM/DQE stream has been processed.
+- **A DQM/DQE stream has two views, as Frame Sync has** (2026-12-18): BEP over time, and a running total of estimated
+  bit errors. The total was chosen over a running average of BEP.
+- **No DQE lock % series** (2026-12-18). The count of missed blocks goes in the stream's log line.
+- **Detect for the payload size is in 4.0** (2026-12-18).
+- **A window with no bits counts as BEP 0.5** (2026-12-18), as Frame Sync records 0% lock there.
+- **Header stripping comes after 4.0** (2026-12-18), first. In 4.0 a DQE channel is analyzed as DQM/DQE only.
+- **4.0 writes a recording without the DQE headers** (2026-12-18): a command under the File menu, "Strip DQM/DQE
+  Header" or the like, that takes a recording and writes a new Chapter 10 file holding the raw stream. The lab
+  records with DQE; its customers often have no use for the headers. It is planned after the analysis work above.
 
 ## What the standard defines
 
@@ -119,21 +131,45 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
   the bad frames; the mean of BEP is the window's expected error rate. This is the opposite of the SNR rule (raw
   counts averaged first, calibrated once) and the guide's domain invariants should say so.
   A missed block enters the mean as BEP 0.5, so a window of missed blocks reads 0.5, the worst the axis shows.
-- A window the recording has **no bits** for (a gap between packets) is a different case and is still to decide:
-  Frame Sync records 0% lock there.
-- **Payload size on Format 1:** entered, with a Detect that measures the sync spacing as a help in entering it.
-  Limits as the standard's: 1024 to 16,384 in steps of 32.
+- **A window with no bits (decided):** a gap between packets records BEP 0.5 for the window, where Frame Sync
+  records 0% lock, so the two agree across the same dropout. The running total adds half the bits the window should
+  have held at the data rate, as Frame Sync adds the frames it should have held to Accumulated Missed Frames.
+- **Payload size on Format 1:** entered, default 4096. Limits as the standard's: 1024 to 16,384 in steps of 32.
+- **Detect (decided, in 4.0):** reads the start of the channel, measures the spacing of the `0xFAC4` sync words and
+  fills in the payload size (the spacing less 48). The user can type over it. A wrong payload size finds no second
+  header where one is expected, and the whole stream reads BEP 0.5 with nothing to say why: Detect is the guard
+  against that. It is a short pre-scan behind one new call of the ABI.
 
 ### Results
 
-- **BEP over time (decided)**, one series per stream, named and exported like the lock series.
-- **DQE lock %**: the lock percentage of the DQE frames themselves, from the same scan. On Format 2 input it has no
-  meaning (the packets are frame-aligned) and is left out.
-- **Accumulated estimated bit errors** (sum of BEP x payload bits): the counterpart of Accumulated Missed Frames, as a
-  second view of the same axis. Optional.
-- **The axis:** BEP spans twelve decades, so a linear axis shows nothing. Proposal: scale by exponent internally
-  (-log10) and label the ticks as BEP (1e-3, 1e-6, 1e-9), worse at the bottom to match lock %. That is a tick
-  formatter on a linear axis, not a general log axis.
+- **BEP over time (decided)**, one series per stream, named and exported like the lock series. It is the
+  counterpart of Lock %.
+- **Accumulated estimated bit errors (decided):** a running total over the pass, each block's BEP times its payload
+  bits. A missed block adds half its payload (BEP 0.5), and so does each block a window with no bits should have
+  held. It is the counterpart of Accumulated Missed Frames: a count that only climbs, shown as the left axis's second
+  view with its own scale, switched as Missed Frames is today.
+- **No DQE lock % series (decided).** A missed header already shows in both views, as a dip to 0.5 and as a jump in
+  the total. The count of missed blocks goes in the stream's log line with the frame totals.
+- **The axis (decided): BEP is drawn on the lock % axis.** The DQM is already a linear count of the exponent, so a
+  BEP value sits at -log10(BEP / (1 - BEP)) / 12 of the axis's height, which is DQM / 65536:
+
+  | Lock % position | BEP |
+  | --- | --- |
+  | 100 | 1e-12 |
+  | 75 | 1e-9 |
+  | 50 | 1e-6 |
+  | 25 | 1e-3 |
+  | 0 | 0.5 |
+
+  Grid lines at steps of 25 are round for both, and a missed header lands where 0% lock does. The series is drawn on
+  the 0 to 100 axis that exists; only the labels' text changes, so there is no log axis to build.
+- **The tick labels (decided):**
+  - both kinds plotted: lock % with BEP in parentheses, "50 (1e-6)", and a title that names both;
+  - only Frame Sync plotted: the labels of today;
+  - only BEP plotted: the BEP numbers alone, titled BEP.
+- **The positions align; the meanings do not.** A stream at 50% lock is not a stream at BEP 1e-6: the two share a
+  top, a bottom and a direction. The manual says so where it shows the axis.
+- BEP, its labels and the total's view appear only when a DQM/DQE stream has been processed.
 - New metric types (core, ABI, C#), the series builder, CSV column suffixes with the import parser's classification,
   the Customize View tab, the legend and the smoke report.
 
@@ -146,12 +182,34 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 - Templates gain the mode; Apply to all, readiness and the problem list follow the mode.
 - A channel TMATS marks `PDTF` = 2 defaults to DQM/DQE.
 
-### Later: the payload under the headers
+### A recording without the headers (decided, in 4.0)
+
+A File menu command takes a recording made with DQE and writes a new Chapter 10 file with the 48-bit headers
+removed: the stream as it was before the receiver wrapped it, for a customer who has no use for the DQM.
+
+- It writes a file and analyzes nothing. It is not the in-memory stripping below, though both cut the same bits.
+- It is the inverse of phase 1's generator, which wraps a stream in DQE. The two share one Chapter 10 packet writer
+  (headers, lengths, checksums), so that writer belongs in the core, not in the test tools.
+- The headers are found as the analysis finds them: by position on Format 2, by the sync search on Format 1 with
+  the payload size from Detect or entered.
+- To settle when its phase is scoped:
+  - what the output's packets are: a Format 2 channel becomes PCM Format 1, with TMATS (`PDTF`, the bit rate)
+    changed to match;
+  - what happens to a block whose header was missed, where the cut cannot be placed;
+  - the time stamps, since the stream's rate falls by N / (N + 48);
+  - which channels are stripped and what the others do (copied as they are);
+  - where the command asks for the output file, and what it reports when it is done.
+
+### After 4.0 (decided): the payload under the headers
 
 Stripping the 48-bit headers gives back the original bitstream. With that stage (after the DQE scan, before the
 frame scan, and built through `applyAcquisition` so the calibration extractor mirrors it), Frame Sync and SNR work on
-a DQE channel, and one channel can give BEP and lock together. It is a separate phase: DQM/DQE alone is the goal
-first.
+a DQE channel, and one channel can give BEP and lock together. It is the first work after 4.0: it touches the
+calibration extractor, which has to mirror the main run exactly, and DQM/DQE alone is the goal of 4.0.
+
+Until then **a DQE channel is analyzed as DQM/DQE only**: Frame Sync or SNR chosen for one shows little or no lock,
+because every header shifts the frame under it. SNR is the one that may be missed, where a receiver puts DQE on the
+output that carries its AGC words. The 4.0 scan is built with this stage in mind.
 
 ## Phases
 
@@ -170,11 +228,14 @@ Each is one PR or a small bundle, in this order.
 2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.
 3. **Format 2 reader.** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of file content: it
    gets a fuzz target.
-4. **Results.** Metric types, series, CSV export and import, the BEP axis.
-5. **Dialogs.** The three-entry Mode, the three dialogs, templates.
+4. **Results.** Metric types, series, CSV export and import, BEP on the lock % axis with its labels, the running
+   total's view.
+5. **Dialogs.** The three-entry Mode, the three dialogs, Detect, templates.
 6. **Documents and guards.** User stories (the user owns the text), both manuals and their figures, soak runs,
    mutation lists, the guide's test catalog.
-7. **Later:** header stripping for Frame Sync and SNR on a DQE channel.
+7. **Strip DQM/DQE Header (decided, in 4.0).** The File menu command that writes a recording without the headers,
+   on the packet writer phase 1 made.
+8. **After 4.0 (decided):** header stripping in memory, for Frame Sync and SNR on a DQE channel.
 
 The manual moves with each phase that changes what it shows, as every change does.
 
@@ -193,11 +254,12 @@ Not yet read:
 - **RCC 218 (TMoIP):** whether it carries DQM was not confirmed.
 - **RCC 118 Vol 2, Chapter 11:** the DQM test methods.
 - The ITC papers beyond their abstracts. One (2025, Quasonix) reports DQE framing slips that tag bad data as good:
-  a reason to plot DQE lock % beside BEP.
+  a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide, one at a time: the BEP axis as proposed; the accumulated-errors view; DQE lock % as a series; Detect for
-the payload size; what a window with no bits records; whether header stripping is in 4.0 or after.
+To decide, one at a time: the contents of each of the three dialogs; the rule that gives each block of the PRN-AGC
+twin its DQM; the points listed under A recording without the headers. Everything else this list held was decided
+on 2026-12-18 (see Decided).
 
 ## The lab recording: what to capture
 
