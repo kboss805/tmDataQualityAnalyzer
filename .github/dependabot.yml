@@ -1,0 +1,23 @@
+# Dependabot keeps the workflows' actions current. Every action is pinned to a commit (see ci.yml's header), which
+# never moves by itself, so without this the pins would go stale: once a week Dependabot opens a pull request that
+# moves a pin to the newest release's commit and updates the version in the comment beside it. Read what changed in
+# the action before merging it; CI runs on the pull request with the new commit.
+#
+# cooldown: a release is proposed only once it is a week old, so one that was published by mistake, or by someone
+# who should not have, has time to be noticed and withdrawn first. (Security updates do not wait.)
+#
+# Only the actions. NuGet packages are upgraded by hand, one pull request each, with their lock files
+# (Directory.Packages.props): Avalonia's packages move together and each upgrade re-renders the manual's figures.
+#
+# KEEP THIS FILE PURE ASCII (RepoFilesTests).
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
