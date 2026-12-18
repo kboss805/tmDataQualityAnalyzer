@@ -31,7 +31,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   those the list rests on a second source. The script against GitHub: PASS, 32 releases and 74 files; with one digit
   of the list changed: FAIL, naming the file. `ReleaseHashesTests` (15 cases) gives the script each tampering through
   `-State`; seven hand mutants of the script's comparisons (a digest, an unrecorded release, an empty list, a tag's
-  commit, a deleted release, an added file, a missing digest), each CAUGHT by its own case. **Baseline:** managed 452 -> 467 passed (466 / 2 skipped without a Debug core).
+  commit, a deleted release, an added file, a missing digest), each CAUGHT by its own case. **Baseline:** managed
+  452 -> 467 passed (466 / 2 skipped without a Debug core).
 
 - **Avalonia 12.2.1** (from 12.2.0; the upgrade the cleanup sweep of 2026-12-13 found, in a PR of its own). Only
   Avalonia's own packages move: SkiaSharp 3.119.4 and HarfBuzzSharp 8.3.1.3 stay. Avalonia.Headless.XUnit 12.2.1 is
