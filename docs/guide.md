@@ -1153,13 +1153,20 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 `write-test` skills say how to run and extend them:
 
 - **The native core** (doctest, `tests/core`): `eng\test_native.ps1`, filtered with
-  `-tc="<name>*"` while iterating.
+  `-tc="<name>*"` while iterating. With `-Sanitize` it is built and run under **AddressSanitizer** (MSVC's
+  `/fsanitize=address`, switched on by `TmdqSanitize=address` in `src/core/tmdq_native.props`): every source is
+  instrumented, irig106 included, and an out-of-bounds access, a use after free or a double free stops the run with a
+  report naming the line and where the memory was allocated and freed. It builds into `out\<cfg>-asan` (objects apart
+  from the plain build's), copies the sanitizer's runtime DLL beside the exe and admits that one import beyond the
+  allow-list. The suite takes about 1.7 times as long. One case skips under it (`__SANITIZE_ADDRESS__`): "a reader gives
+  its decoded TMATS back" measures private memory, which ASan's quarantine of freed blocks grows with nothing leaked.
+  Its first run found a test reading freed memory (a range-for over a temporary's member, in `test_chartgeometry.cpp`).
 - **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1`.
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
   (`-BuildOnly` builds the app and its tests without running them: `eng\run_soak.ps1` builds with it).
 - **All of CI, here** (`eng\ci_local.ps1`): the release consistency check, the script analyzer, the core in Debug and Release,
   and the three suites in `.github/workflows/ci.yml`'s order, each step's time at the end; it stops at the first failure
-  (`-KeepGoing` runs them all, `-SkipDebugCore` leaves out the Debug core build and `-SkipDebugTests` the native tests in Debug). Run it before a push: on this
+  (`-KeepGoing` runs them all, `-SkipDebugCore` leaves out the Debug core build and `-SkipDebugTests` the native tests in Debug, `-SkipSanitize` those under AddressSanitizer). Run it before a push: on this
   machine's cores it finds what the hosted run would, sooner. It is **not** the required check (`main` requires the
   Actions run's `ci`, which nothing local can post, and a self-hosted runner is out while the repository is public:
   `docs/records/ci_runner.md`). `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` (`RepoFilesTests`) fails when a step is
@@ -1207,16 +1214,17 @@ stays in folders of its own.
 
 ### Continuous Integration
 
-`.github/workflows/ci.yml` has two jobs, both on GitHub-hosted `windows-2022` (Visual Studio 2022, as releases are
+`.github/workflows/ci.yml` has three jobs, all on GitHub-hosted `windows-2022` (Visual Studio 2022, as releases are
 built), on every push to `main` and every PR. The job `ci` (the required check) runs the release consistency check, the
 script analyzer (`eng\check_scripts.ps1`, PSScriptAnalyzer pinned to one version), the core built in Debug and Release (the
 Debug one to see that it compiles warning-free, and for `ReleaseCoreGuardTests`' Debug case), then the native, managed and app
 suites in Release. The job `native-debug` runs beside it on a runner of its own and runs the native suite in Debug (a Debug-only
 failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369), so the run takes as
-long as before. It is not a required check yet. Only GitHub's own actions are used: MSVC is set up by the scripts themselves (`eng\env.ps1`), which
+long as before. The job `native-asan`, on a third runner, runs the native suite in Release under AddressSanitizer
+(`test_native.ps1 -Sanitize`, above). Neither is a required check yet. Only GitHub's own actions are used: MSVC is set up by the scripts themselves (`eng\env.ps1`), which
 refuse a Visual Studio outside the pin (`Initialize-MsvcEnvironment` in `eng\common.ps1`), as on a developer's machine. A push to
 a PR cancels that PR's older run; a push to `main` never cancels one, and the checkout keeps no token for the later steps. A failed
-job uploads the MSBuild logs in `out/` as an artifact (`build-logs`, `build-logs-debug`; seven days). It runs with a read-only token (`permissions: contents:
+job uploads the MSBuild logs in `out/` as an artifact (`build-logs`, `build-logs-debug`, `build-logs-asan`; seven days). It runs with a read-only token (`permissions: contents:
 read`) and stops after 45 minutes. The workflow's own constraints (ASCII-only, Windows PowerShell 5.1) are in its
 header comment, and `RepoFilesTests` holds the scripts, the installer script and the workflow to ASCII. The self-hosted runner CI used until plan
 step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_runner.md) records how, and why it must not come back.

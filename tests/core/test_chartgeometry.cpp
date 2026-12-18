@@ -1057,7 +1057,9 @@ TEST_CASE("ChartGeometry: the envelope comes from the index when there is one, a
     REQUIRE(g.segments.size() == 3);
     for (const chart::Segment& s : g.segments) CHECK(s.from.y == 100.0);
     // Walked, the same columns are at the top.
-    for (const chart::Point& p : chart::buildSeriesGeometry(xs, ys, true, fourColumns()).bands[0]) CHECK(p.y == 0.0);
+    // (Held in a local: a range-for over a member of a temporary reads it after it is destroyed, before C++23.)
+    const chart::SeriesGeometry walked = chart::buildSeriesGeometry(xs, ys, true, fourColumns());
+    for (const chart::Point& p : walked.bands[0]) CHECK(p.y == 0.0);
 
     // Its own index gives what walking gives.
     const chart::SeriesIndex own(ys);

@@ -338,18 +338,25 @@ public class RepoFilesTests
                                        .Select(m => m.Groups[1].Value).ToArray();
 
         var inWorkflow = new List<string>();
-        foreach (Match m in Regex.Matches(workflow, @"-File eng\\(\w+)\.ps1(?: -Configuration (\$cfg|\w+))?"))
+        // A step under AddressSanitizer (-Sanitize, the native-asan job) is a step of its own.
+        foreach (Match m in Regex.Matches(workflow,
+                                          @"-File eng\\(\w+)\.ps1(?: -Configuration (\$cfg|\w+))?( -Sanitize)?"))
         {
             string step = m.Groups[1].Value;
             string configuration = m.Groups[2].Value;
+            string sanitize = m.Groups[3].Value;
             if (configuration == "$cfg") inWorkflow.AddRange(configurations.Select(c => step + " -Configuration " + c));
-            else inWorkflow.Add(configuration.Length == 0 ? step : step + " -Configuration " + configuration);
+            else inWorkflow.Add((configuration.Length == 0 ? step : step + " -Configuration " + configuration)
+                                + sanitize);
         }
 
-        var inLocal = Regex.Matches(local, @"(?m)^Invoke-CiStep '[^']+' 'eng\\(\w+)\.ps1'(?: '-Configuration (\w+)')?")
-                           .Select(m => m.Groups[2].Length == 0
-                                            ? m.Groups[1].Value
-                                            : m.Groups[1].Value + " -Configuration " + m.Groups[2].Value)
+        const string localStep =
+            @"(?m)^Invoke-CiStep '[^']+' 'eng\\(\w+)\.ps1'(?: '-Configuration (\w+)( -Sanitize)?')?";
+        var inLocal = Regex.Matches(local, localStep)
+                           .Select(m => (m.Groups[2].Length == 0
+                                             ? m.Groups[1].Value
+                                             : m.Groups[1].Value + " -Configuration " + m.Groups[2].Value)
+                                        + m.Groups[3].Value)
                            .ToList();
 
         Assert.True(inWorkflow.Count >= 6,

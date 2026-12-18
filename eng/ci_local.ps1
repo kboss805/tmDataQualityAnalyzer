@@ -14,7 +14,8 @@
         4. the native tests (doctest), Release
         5. the managed tests, Release
         6. the application's tests (Avalonia, headless), Release
-        7. the native tests, Debug (the workflow's second job, which runs beside the first; here it runs last)
+        7. the native tests, Debug (the workflow's second job, which runs beside the first; here it runs after it)
+        8. the native tests under AddressSanitizer, Release (the third job, native-asan; here it runs last)
 
     It stops at the first step that fails, as CI does; -KeepGoing runs the rest anyway and lists every failure. The
     hosted job also installs .NET 10: here it is whatever is installed. MSVC is loaded the same way in both places: the
@@ -25,16 +26,20 @@
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\ci_local.ps1 [-KeepGoing] [-SkipDebugCore] [-SkipDebugTests]
+                                                                  [-SkipSanitize]
         ... -KeepGoing      run every step even after one fails, then list the failures
         ... -SkipDebugCore  leave out the Debug build of the core (CI builds it to see that Debug compiles warning-free,
                             and for ReleaseCoreGuardTests' Debug case, which skips without it); the hosted run still
                             does
         ... -SkipDebugTests leave out the native tests in Debug (about 100 s); the hosted run still runs them
+        ... -SkipSanitize   leave out the native tests under AddressSanitizer (about 2 minutes with their build); the
+                            hosted run still runs them
 #>
 param(
     [switch]$KeepGoing,
     [switch]$SkipDebugCore,
-    [switch]$SkipDebugTests
+    [switch]$SkipDebugTests,
+    [switch]$SkipSanitize
 )
 $ErrorActionPreference = 'Stop'
 
@@ -44,6 +49,7 @@ Set-Location $root
 $keepGoing = $KeepGoing.IsPresent
 $skipDebugCore = $SkipDebugCore.IsPresent
 $skipDebugTests = $SkipDebugTests.IsPresent
+$skipSanitize = $SkipSanitize.IsPresent
 $results = New-Object System.Collections.Generic.List[object]
 $failed = $false
 $total = [System.Diagnostics.Stopwatch]::StartNew()
@@ -53,7 +59,8 @@ $total = [System.Diagnostics.Stopwatch]::StartNew()
 function Invoke-CiStep([string]$Name, [string]$Script, [string]$Arguments = '') {
     $debugCore = $skipDebugCore -and $Script -like '*build_core_dll*'
     $debugTests = $skipDebugTests -and $Script -like '*test_native*'
-    if (($debugCore -or $debugTests) -and $Arguments -eq '-Configuration Debug') {
+    $sanitized = $skipSanitize -and $Arguments -like '*-Sanitize*'
+    if ((($debugCore -or $debugTests) -and $Arguments -eq '-Configuration Debug') -or $sanitized) {
         $results.Add([pscustomobject]@{ Name = $Name; Outcome = 'skipped'; Seconds = 0 })
         return
     }
@@ -86,6 +93,7 @@ Invoke-CiStep 'Native tests (doctest)' 'eng\test_native.ps1' '-Configuration Rel
 Invoke-CiStep 'Managed tests (TmDq.Core against the native DLL)' 'eng\test_dotnet.ps1' '-Configuration Release'
 Invoke-CiStep 'App tests (Avalonia, headless)' 'eng\test_app.ps1' '-Configuration Release'
 Invoke-CiStep 'Native tests (doctest), Debug' 'eng\test_native.ps1' '-Configuration Debug'
+Invoke-CiStep 'Native tests (doctest), AddressSanitizer' 'eng\test_native.ps1' '-Configuration Release -Sanitize'
 
 Write-Host ''
 Write-Host '============================================'

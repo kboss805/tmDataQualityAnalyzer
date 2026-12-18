@@ -43,6 +43,28 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   **Checked:** PSScriptAnalyzer (`eng\check_scripts.ps1`) found nothing. A Sandbox run of the folded verifier passed
   119 of 119 checks, as many as v3.8.1's run. It used a signed v3.8.1 package rebuilt from the tag, with Smart App
   Control on (state 1) and the unsigned control blocked.
+- **The native tests under AddressSanitizer** (`eng\test_native.ps1 -Sanitize`, and the CI job `native-asan`, not
+  required yet). The core reads recordings whose bytes nobody here controls, hands buffers between threads and
+  compiles in irig106; an out-of-bounds read or a use after free there passed a plain run, or crashed far from its
+  cause. MSVC's `/fsanitize=address` is now switched on by `TmdqSanitize=address` in `src/core/tmdq_native.props`,
+  for the test executable only (never the DLL), into `out\<cfg>-asan` with objects of its own. The script copies the
+  sanitizer's runtime beside the exe and admits that one import beyond the allow-list (`Assert-ImportsAllowed -Also`);
+  `Invoke-MsbuildChecked` takes MSBuild properties (`-Property`). `eng\ci_local.ps1` runs the step last
+  (`-SkipSanitize` leaves it out), and `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` reads `-Sanitize`.
+  - **Its first run found a test reading freed memory:** `test_chartgeometry.cpp` looped over
+    `buildSeriesGeometry(...).bands[0]`, and in C++20 the temporary geometry is destroyed before the loop's body runs,
+    so its `CHECK`s read freed memory and could pass on garbage. It is held in a local now. No other range-for over a
+    temporary's member is in `src` or `tests`.
+  - One case skips under it (`__SANITIZE_ADDRESS__`): "a reader gives its decoded TMATS back" measures private
+    memory, and ASan's quarantine of freed blocks grew it by 13 to 136 MB with nothing leaked. The plain Debug and
+    Release runs keep it.
+  **Checked:** under ASan, Release and Debug each 577 passed, 2 skipped, 0 warnings (the suite takes 71 s against
+  43 s plain); plain Release unchanged, 578 passed, 1 skipped; the DLL's build and imports unchanged; managed 453
+  (2 skipped); PSScriptAnalyzer found nothing. A `-Sanitize` build whose exe does not import the sanitizer's runtime
+  fails ("it was not instrumented"). Hand mutants, each CAUGHT: `/fsanitize` taken out of the props (the
+  instrumentation check), and the ASan step dropped from `ci_local.ps1`, or `-Sanitize` dropped from it or from
+  `ci.yml` (`TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder`).
+  **Baseline:** the sanitized native suite, 577 passed and 2 skipped.
 
 ### v3.8.1 — One wording, and the code and tests shorter
 

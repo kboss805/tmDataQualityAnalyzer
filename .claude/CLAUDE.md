@@ -30,7 +30,9 @@ themselves). Use the **PowerShell** tool.
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
   Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **578 test cases** (1 skipped: the
-  benchmark below). The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
+  benchmark below). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
+  `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
+  **577 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine). The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
   skipped unless `TMDQA_RUN_HEAVY_BENCH=1`, because it walks a 640 MB recording nine times. At release
