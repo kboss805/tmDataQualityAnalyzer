@@ -1,0 +1,194 @@
+# Version 4.0: data quality from DQM/DQE
+
+**Status:** planning (started 2026-12-17). Nothing is built. Not committed to a schedule.
+
+## Why
+
+Frame Sync Lock measures a link by how well the PCM minor-frame sync pattern holds. That needs the frame's sync
+pattern and length, which are not always known. IRIG 106 gives a second measure that needs neither: a telemetry
+receiver can wrap its output in **Data Quality Encapsulation (DQE)** frames, each carrying a **Data Quality Metric
+(DQM)**, the receiver's own estimate of the bit error probability (BEP) of the bits in that frame. Version 4.0 adds
+DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
+
+## Decided (the user, 2026-12-17)
+
+- The per-stream Mode drop-down in Configure Streams has **three entries: Frame Sync, DQM/DQE, SNR.** DQM/DQE is one
+  entry and one analysis.
+- **Each entry opens its own dialog** with only the settings that analysis needs. The single stream setup dialog of
+  today is reworked into three.
+- **The presentation is BEP, not the raw DQM number**, plotted over time the way Frame Sync Lock stands in for bit
+  error rate today.
+- No recording with DQE exists yet. The user will make one in the lab; until then the work runs on synthesized data.
+
+## What the standard defines
+
+IRIG 106 Chapter 2, Appendix 2-G (first in 106-17; read in 106-17, -19, -20, -22 and -23, quotes checked in 106-23).
+
+### The DQE frame
+
+"The block format is equivalent to a fixed-length PCM frame."
+
+| Field | Bits | Content |
+| --- | --- | --- |
+| SW | 16 | Sync word, always `0xFAC4` |
+| RSV | 12 | Reserved, zero |
+| VER | 4 | 0 = 106-17, 1 = 106-22 |
+| DQM | 16 | The metric, below |
+| PAYLOAD | 1024 to 16,384 | The data bits, any multiple of 32 |
+
+- The header is 48 bits, most significant bit first.
+- **Payload size is the only setting the standard gives.** Its defaults: 4096 bits; 3200 with STC; the code's
+  information block (1024 or 4096) with LDPC.
+- The payload size is **not in the header**. A reader of a raw stream knows it by agreement or measures it from the
+  spacing of the sync words.
+- The stream's bit rate rises by (N + 48) / N for a payload of N bits: about 1.2% at 4096, 4.7% at 1024.
+- "Any bit manipulation should be done prior to placing the data into the PAYLOAD field without affecting the 48 bits
+  of header encapsulation. Examples of bit manipulation are inversion and de-randomization." So the header is never
+  randomized, and the payload is normally derandomized and polarity-corrected already. It is a "should": a randomized
+  payload is possible.
+- The standard says nothing about how the payload lines up with the PCM minor frames inside it (treat it as
+  unaligned), about sync acquisition, or about what a receiver sends with no signal.
+
+### The DQM
+
+- LR = BEP / (1 - BEP).
+- DQM = floor(-log10(LR) x 65536 / 12), capped at 65535 (106-22 and later; earlier editions round, a difference of
+  one count at most).
+- Inverse: LR = 10^(-12 x DQM / 65536), BEP = LR / (1 + LR).
+- 0 is a BEP of 0.5; 65535 is 1e-12 or better. 32767 is 1e-6.
+- One value per frame: the "average quality of the data bits in the payload" of that frame. The payload size is
+  therefore also the metric's update interval (N / bit rate).
+- The standard "does not define how the telemetry receiver performs BEP estimates": accuracy is the vendor's.
+
+### In a Chapter 10 recording
+
+Two forms, and the app should read both.
+
+1. **PCM Data, Format 2 (data type `0x0A`, "DQE PCM")**, Chapter 11 section 11.2.2.3, added in 106-19.
+   - The packet body is whole DQE frames: "frame-aligned within the PCM Format 2 packets". No sync search is needed.
+   - The channel-specific data word carries the **payload size** (bits 15-0), the LDPC rate and block size (bits
+     19-16, 23-20), STC (bit 24) and the alignment mode (bit 25: 0 = 16-bit, 1 = 32-bit, which inserts 16 zero
+     padding bits after the sync word).
+   - TMATS names it: `R-x\PDTF-n` = 2 ("DQM/DQE"), Chapter 9, 106-22 and later.
+2. **PCM Data, Format 1, throughput.** A recorder that does not know DQE records the stream as ordinary PCM at the
+   raised rate. This is an inference, not from the standard. Here the reader searches for `0xFAC4` and needs the
+   payload size from the user or from measuring the sync spacing.
+
+## What the code has today
+
+- **The sync search fits as it is.** `FrameProcessor::scanBits` takes any pattern up to 64 bits with a mask and any
+  frame length in bits. `FAC4`, mask `FFFF`, frame N + 48 bits locks on a DQE stream.
+- **The DQM is a word the scan already reaches.** Words are 16 bits; after the sync word, word 0 is RSV+VER and
+  word 1 is the DQM. Receiver SNR reads words the same way (in lock, at a boundary-aligned sync, with a whole frame).
+- **The reader takes only PCM Format 1** (`ch10packetreader.cpp`), and the vendored irig106 has no Format 2. The
+  constant and the channel-specific word are read in our core: `third_party/irig106` is not edited.
+- **Channels come from TMATS only** (`Chapter10Reader::loadChannels`): whether a Format 2 channel is listed today, and
+  how `PDTF` is read, is to be checked.
+- **There are two stream modes in three places** (core `StreamMode`, the ABI's `tmdq_stream_mode`, C# `StreamMode`)
+  and **three metric types in three places** (SNR, lock, missed frames).
+- **The chart has two linear Y axes** (left: lock % or missed frames; right: SNR). There is no log axis.
+- **Receiver SNR and Frame Sync on a DQE-wrapped stream lose lock**: the 48-bit headers shift every minor frame.
+
+## Design
+
+Marked **(decided)** where the user chose it; the rest are proposals to confirm one at a time.
+
+### Processing
+
+- A third stream mode, DQM/DQE, in the core, the ABI (append-only: revision 5) and the binding.
+- **Format 1 input:** the existing scan with the DQE pattern and frame length. Derandomize is off for the search (the
+  header is never randomized). Invert stays available: at least one receiver inverts the header with the data, giving
+  `0x053B`.
+- **Format 2 input:** frames are cut by position, the payload size read from the channel-specific word. The 32-bit
+  alignment mode's padding is skipped.
+- **Per frame:** DQM to BEP by the inverse above. Frames with a nonzero RSV or an unknown VER are counted for the log.
+- **Per window: the mean of the frames' BEP, not of their DQM.** A mean of DQM is a geometric mean of BEP and hides
+  the bad frames; the mean of BEP is the window's expected error rate. This is the opposite of the SNR rule (raw
+  counts averaged first, calibrated once) and the guide's domain invariants should say so.
+- A window with no frames records no BEP value (a gap), not a zero: zero would read as a perfect link.
+- **Payload size on Format 1:** entered, with a Detect that measures the sync spacing. Limits as the standard's:
+  1024 to 16,384 in steps of 32.
+
+### Results
+
+- **BEP over time (decided)**, one series per stream, named and exported like the lock series.
+- **DQE lock %**: the lock percentage of the DQE frames themselves, from the same scan. On Format 2 input it has no
+  meaning (the packets are frame-aligned) and is left out.
+- **Accumulated estimated bit errors** (sum of BEP x payload bits): the counterpart of Accumulated Missed Frames, as a
+  second view of the same axis. Optional.
+- **The axis:** BEP spans twelve decades, so a linear axis shows nothing. Proposal: scale by exponent internally
+  (-log10) and label the ticks as BEP (1e-3, 1e-6, 1e-9), worse at the bottom to match lock %. That is a tick
+  formatter on a linear axis, not a general log axis.
+- New metric types (core, ABI, C#), the series builder, CSV column suffixes with the import parser's classification,
+  the Customize View tab, the legend and the smoke report.
+
+### Dialogs (decided: three entries, a dialog each)
+
+- **Frame Sync:** pattern, mask, bits per frame, Load/Save, data rate, average period, Derandomize, Invert.
+- **SNR:** the same frame-sync fields (SNR words are read only in lock) and the receiver group.
+- **DQM/DQE:** payload size with Detect (Format 1 only; shown read-only from the packet on Format 2), data rate,
+  average period, Invert. The sync word is fixed and shown, not edited.
+- Templates gain the mode; Apply to all, readiness and the problem list follow the mode.
+- A channel TMATS marks `PDTF` = 2 defaults to DQM/DQE.
+
+### Later: the payload under the headers
+
+Stripping the 48-bit headers gives back the original bitstream. With that stage (after the DQE scan, before the
+frame scan, and built through `applyAcquisition` so the calibration extractor mirrors it), Frame Sync and SNR work on
+a DQE channel, and one channel can give BEP and lock together. It is a separate phase: DQM/DQE alone is the goal
+first.
+
+## Phases
+
+Each is one PR or a small bundle, in this order.
+
+1. **Test data.** A generator that wraps a committed recording's PCM in DQE, in both forms, with a known DQM
+   sequence, payload sizes at the limits, inverted polarity and a stretch with no frames. Fixtures small enough to
+   commit.
+2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.
+3. **Format 2 reader.** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of file content: it
+   gets a fuzz target.
+4. **Results.** Metric types, series, CSV export and import, the BEP axis.
+5. **Dialogs.** The three-entry Mode, the three dialogs, templates.
+6. **Documents and guards.** User stories (the user owns the text), both manuals and their figures, soak runs,
+   mutation lists, the guide's test catalog.
+7. **Later:** header stripping for Frame Sync and SNR on a DQE channel.
+
+The manual moves with each phase that changes what it shows, as every change does.
+
+## Open questions
+
+Settled by the lab recording:
+
+- **Format 2 byte and word order.** Chapter 11's tables are ambiguous, and its text says "a 24-bit header" where its
+  own tables and Chapter 2 show 48. Until a real file is read, the Format 2 reader's order is provisional.
+- **Which form the lab's recorder writes**: Format 2, Format 1, or either.
+- **What the DQM reads, and whether frames keep coming, with no RF.**
+- **Whether the payload arrives derandomized** from the receivers in use.
+
+Not yet read:
+
+- **RCC 218 (TMoIP):** whether it carries DQM was not confirmed.
+- **RCC 118 Vol 2, Chapter 11:** the DQM test methods.
+- The ITC papers beyond their abstracts. One (2025, Quasonix) reports DQE framing slips that tag bad data as good:
+  a reason to plot DQE lock % beside BEP.
+- Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
+
+To decide, one at a time: the BEP axis as proposed; the accumulated-errors view; DQE lock % as a series; Detect for
+the payload size; whether header stripping is in 4.0 or after.
+
+## The lab recording: what to capture
+
+- **Both forms** if the recorder allows: the same stream as Format 2 and as Format 1 throughput.
+- **A payload the app already locks on** (PRN15 or a framed pattern), to check the stripped payload against Frame
+  Sync.
+- **A signal that varies:** attenuation in steps, and a stretch with no RF.
+- **A second pass off the defaults:** a payload size other than 4096, and inverted data polarity.
+- **The settings written down:** receiver model and firmware, payload size, derandomization, the recorder's PCM
+  setup.
+
+## Sources
+
+- IRIG 106 Chapter 2, Appendix 2-G; Chapter 11, section 11.2.2.3 and Table 11-4; Chapter 9, `R-x\PDTF-n`:
+  `https://www.irig106.org/docs/106-23/` (`chapter2.pdf`, `chapter11.pdf`, `chapter9.pdf`), and the same under
+  `106-17`, `106-19`, `106-20`, `106-22`.
