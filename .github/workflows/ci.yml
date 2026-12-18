@@ -8,7 +8,10 @@ name: CI
 #   native-debug  the native suite in Debug. Not required yet.
 #   native-asan   the native suite in Release under AddressSanitizer. Not required yet.
 #
-# Only GitHub's own actions are used (checkout, setup-dotnet, upload-artifact). MSVC is set up by the scripts
+# Only GitHub's own actions are used (checkout, setup-dotnet, upload-artifact), each PINNED TO A COMMIT, its version in
+# the comment after it: a tag such as v7 can be moved to other code, a commit cannot. Never write `uses: x@v7`
+# (RepoFilesTests refuses it); Dependabot (.github\dependabot.yml) proposes the new commit when an action is updated,
+# and the pull request shows what changed. MSVC is set up by the scripts
 # themselves, as on a developer's machine: eng\env.ps1 imports vcvars64.bat of the Visual Studio 2022 that vswhere
 # finds, and eng\common.ps1 refuses any other. The .NET builds need no developer environment (they find mt.exe through
 # eng\WindowsSdkTools.targets).
@@ -53,7 +56,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
           persist-credentials: false
@@ -79,7 +82,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
@@ -153,7 +156,7 @@ jobs:
       - name: Build logs (on failure)
         # The MSBuild logs of the native steps, which hold what the console shows only in part. Kept for a week.
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-logs
           path: out/*.log
@@ -169,7 +172,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
           persist-credentials: false
@@ -185,7 +188,7 @@ jobs:
 
       - name: Build logs (on failure)
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-logs-debug
           path: out/*.log
@@ -202,7 +205,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
           persist-credentials: false
@@ -216,7 +219,7 @@ jobs:
 
       - name: Build logs (on failure)
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-logs-asan
           path: out/*.log

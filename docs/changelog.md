@@ -12,6 +12,17 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Every GitHub Action is pinned to a commit.** The workflows said `uses: actions/checkout@v7`, and a tag is a name
+  its owner (or whoever gets into the owner's account) can move to other code, which would then run with the
+  repository checked out. All eight uses in `ci.yml` and `release-hashes.yml` now name the commit their tag named on
+  2026-12-18, the version in a comment: checkout v7.0.1, setup-dotnet v6.1.0, upload-artifact v7.0.2. The same code
+  runs as before. `.github/dependabot.yml` (new) has Dependabot propose the newer commit weekly, once a release is
+  a week old (`cooldown`); it watches the actions only, NuGet upgrades stay by hand. `RepoFilesTests` refuses a
+  workflow whose action is not one of GitHub's own pinned to a full commit id with its version beside it.
+  **Checked:** each commit read from the action's repository through the API, and it is the one its exact version
+  tag names too; the new test with one pin put back to `@v7`: fails, naming the line. **Baseline:** managed
+  475 -> 476 passed (475 / 2 skipped without a Debug core).
+
 - **Every NuGet package is pinned by the hash of its contents.** `Directory.Packages.props` pinned the versions of the
   packages it names; a transitive package could still move, and a package republished under the same version would
   have been taken as it came.

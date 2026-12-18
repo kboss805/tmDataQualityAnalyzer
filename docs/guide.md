@@ -1233,7 +1233,10 @@ Debug one to see that it compiles warning-free, and for `ReleaseCoreGuardTests`'
 suites in Release. The job `native-debug` runs beside it on a runner of its own and runs the native suite in Debug (a Debug-only
 failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369), so the run takes as
 long as before. The job `native-asan`, on a third runner, runs the native suite in Release under AddressSanitizer
-(`test_native.ps1 -Sanitize`, above). Neither is a required check yet. Only GitHub's own actions are used: MSVC is set up by the scripts themselves (`eng\env.ps1`), which
+(`test_native.ps1 -Sanitize`, above). Neither is a required check yet. Only GitHub's own actions are used, each pinned to a commit with its version in a comment beside it
+(`uses: actions/checkout@<40 hex> # v7.0.1`): a tag such as `v7` can be moved to other code, a commit cannot, and
+`RepoFilesTests` refuses a workflow that names a tag. `.github/dependabot.yml` has Dependabot open a pull request, weekly,
+when an action has a release at least a week old; read what changed in the action before merging it. MSVC is set up by the scripts themselves (`eng\env.ps1`), which
 refuse a Visual Studio outside the pin (`Initialize-MsvcEnvironment` in `eng\common.ps1`), as on a developer's machine. A push to
 a PR cancels that PR's older run; a push to `main` never cancels one, and the checkout keeps no token for the later steps. A failed
 job uploads the MSBuild logs in `out/` as an artifact (`build-logs`, `build-logs-debug`, `build-logs-asan`; seven days). It runs with a read-only token (`permissions: contents:
