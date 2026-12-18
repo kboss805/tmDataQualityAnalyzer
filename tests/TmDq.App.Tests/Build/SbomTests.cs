@@ -159,15 +159,16 @@ public sealed class SbomTests : IDisposable
         AddPackage("Some.Lib", "1.0.0", Mit);
         Directory.CreateDirectory(Path.Combine(App, "settings"));
         File.WriteAllText(Path.Combine(App, "tmDataQualityAnalyzer.exe"), "the exe");
-        File.WriteAllText(Path.Combine(App, "settings", "prn.toml"), "a template");
+        // Not "prn.toml": PRN is a device name, which Windows Server 2022 (CI) opens in place of the file.
+        File.WriteAllText(Path.Combine(App, "settings", "default.toml"), "a template");
         var r = Run();
         Assert.True(r.Exit == 0, r.Output);
         var files = Components(r.Bom!, "file").ToDictionary(f => f.GetProperty("name").GetString()!,
                                                             f => f.GetProperty("hashes")[0]);
-        Assert.Equal(new[] { "settings/prn.toml", "tmDataQualityAnalyzer.exe" }, files.Keys.Order());
+        Assert.Equal(new[] { "settings/default.toml", "tmDataQualityAnalyzer.exe" }, files.Keys.Order());
         Assert.Equal(Hex(SHA256.HashData("a template"u8.ToArray())),
-                     files["settings/prn.toml"].GetProperty("content").GetString());
-        Assert.Equal("SHA-256", files["settings/prn.toml"].GetProperty("alg").GetString());
+                     files["settings/default.toml"].GetProperty("content").GetString());
+        Assert.Equal("SHA-256", files["settings/default.toml"].GetProperty("alg").GetString());
     }
 
     [Fact]
