@@ -32,7 +32,12 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
 - **A DQM/DQE stream has two views, as Frame Sync has** (2026-12-18): BEP over time, and a running total of estimated
   bit errors. The total was chosen over a running average of BEP.
 - **No DQE lock % series** (2026-12-18). The count of missed blocks goes in the stream's log line.
-- **Detect for the payload size is in 4.0** (2026-12-18).
+- **The operator enters the payload size and the DQE sync word; nothing is detected** (2026-12-18). The dialog
+  starts from the IRIG defaults, 4096 bits and `FAC4`. A Detect button was decided earlier the same day and then
+  withdrawn: it needs a pre-scan of the recording, and Frame Sync does not search for a frame length or a pattern
+  either. Detection, for DQE and for Frame Sync alike, is an idea for a later release.
+- **One drop-down, the Mode** (2026-12-18): Frame Sync, DQM/DQE, SNR. A second column for how the stream is packaged
+  was considered and not wanted.
 - **A window with no bits counts as BEP 0.5** (2026-12-18), as Frame Sync records 0% lock there.
 - **Stripping the headers inside the analysis is in 4.0, as its last phase** (2026-12-18), so that Frame Sync and
   SNR lock on a DQE channel. The user first put it after 4.0, then kept it in: 4.0 is in no rush to release.
@@ -136,10 +141,11 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
   records 0% lock, so the two agree across the same dropout. The running total adds half the bits the window should
   have held at the data rate, as Frame Sync adds the frames it should have held to Accumulated Missed Frames.
 - **Payload size on Format 1:** entered, default 4096. Limits as the standard's: 1024 to 16,384 in steps of 32.
-- **Detect (decided, in 4.0):** reads the start of the channel, measures the spacing of the `0xFAC4` sync words and
-  fills in the payload size (the spacing less 48). The user can type over it. A wrong payload size finds no second
-  header where one is expected, and the whole stream reads BEP 0.5 with nothing to say why: Detect is the guard
-  against that. It is a short pre-scan behind one new call of the ABI.
+- **The sync word (decided):** entered like the payload size, default `FAC4`. The operator is taken to know what
+  the receiver was set to, as with a Frame Sync pattern.
+- **No detection in 4.0 (decided).** A wrong payload size finds no second header where one is expected, and the
+  whole stream reads BEP 0.5. The stream's log line has to say so plainly (headers found against blocks expected),
+  since nothing else will. Measuring the sync spacing to find the payload size is left for a later release.
 
 ### Results
 
@@ -182,16 +188,15 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 
   | Control | Behavior |
   | --- | --- |
-  | Sync word | Shown as `FAC4`, read-only: the standard fixes it |
+  | Sync word | Entered, default `FAC4`, the standard's |
   | Payload Size (bits) | Entered, default 4096, 1024 to 16,384 in steps of 32; from the packet on Format 2 |
-  | Detect | Fills Payload Size from the sync spacing |
   | Data Rate (Mbps) | As today: blank uses the recording's own rate |
   | Average Period | As today: 10 ms, 100 ms or 1 s |
   | Invert | As today, for a receiver that inverts the header with the data |
   | Apply to all | As today, to the other DQM/DQE streams |
 
   Left out: Derandomize (the header is never randomized), the Frame Sync pattern, mask and bits per frame, and
-  Load and Save to a TOML file (the payload size is the one real setting, and templates carry a stream's settings).
+  Load and Save to a TOML file (there are two settings to keep, and templates carry a stream's settings).
 - Templates gain the mode; Apply to all, readiness and the problem list follow the mode.
 - A channel TMATS marks `PDTF` = 2 defaults to DQM/DQE.
 
@@ -204,7 +209,7 @@ removed: the stream as it was before the receiver wrapped it, for a customer who
 - It is the inverse of phase 1's generator, which wraps a stream in DQE. The two share one Chapter 10 packet writer
   (headers, lengths, checksums), so that writer belongs in the core, not in the test tools.
 - The headers are found as the analysis finds them: by position on Format 2, by the sync search on Format 1 with
-  the payload size from Detect or entered.
+  the payload size as entered.
 - To settle when its phase is scoped:
   - what the output's packets are: a Format 2 channel becomes PCM Format 1, with TMATS (`PDTF`, the bit rate)
     changed to match;
@@ -223,8 +228,12 @@ a DQE channel, and one channel can give BEP and lock together.
   extractor, which has to mirror the main run exactly, so it goes in when everything it leans on is settled.
 - Until that phase lands **a DQE channel is analyzed as DQM/DQE only**: Frame Sync or SNR chosen for one shows
   little or no lock, because every header shifts the frame under it.
-- The Frame Sync and SNR dialogs then need a way to say a channel carries DQE, and its payload size (Detect again).
-  That is settled with the dialogs.
+- Frame Sync and SNR then have to be told a channel carries DQE, and its payload size. How is still to decide:
+  the user wants those dialogs kept as they are, with one Mode drop-down and no detection.
+- **The order when a payload is still randomized:** the headers are stripped first, then the payload alone is
+  derandomized. The header is outside the randomization (the receiver adds it after the transmitter's randomizing,
+  and Appendix 2-G keeps bit manipulation out of the 48 header bits); a derandomizer run across the headers would
+  spoil the bits after each one.
 - The 4.0 scan is built with this stage in mind from the start.
 
 ## Phases
@@ -246,7 +255,7 @@ Each is one PR or a small bundle, in this order.
    gets a fuzz target.
 4. **Results.** Metric types, series, CSV export and import, BEP on the lock % axis with its labels, the running
    total's view.
-5. **Dialogs.** The three-entry Mode, the three dialogs, Detect, templates.
+5. **Dialogs.** The three-entry Mode, the three dialogs, templates.
 6. **Documents and guards.** User stories (the user owns the text), both manuals and their figures, soak runs,
    mutation lists, the guide's test catalog.
 7. **Strip DQM/DQE Header (decided, in 4.0).** The File menu command that writes a recording without the headers,
@@ -274,7 +283,8 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide, one at a time: the contents of the Frame Sync and SNR dialogs; the rule that gives each block of the PRN-AGC
+To decide, one at a time: the contents of the Frame Sync and SNR dialogs, and how they are told a channel carries
+DQE; the rule that gives each block of the PRN-AGC
 twin its DQM; the points listed under A recording without the headers. Everything else this list held was decided
 on 2026-12-18 (see Decided).
 

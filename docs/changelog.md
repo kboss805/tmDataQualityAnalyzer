@@ -16,13 +16,14 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   drawn on the lock % axis, aligned end to end (0% is BEP 0.5, 100% is 1e-12, which is the DQM's own scale, so grid
   lines at steps of 25 are round for both), the tick labels reading lock % with BEP in parentheses when both kinds are
   plotted. A DQM/DQE stream has two views as Frame Sync has: BEP over time and a running total of estimated bit
-  errors. There is no DQE lock % series; Detect for the payload size is in 4.0; a window with no bits counts as BEP
-  0.5, as Frame Sync records 0% there; stripping the headers in memory, for Frame Sync and SNR on a DQE channel, is
-  4.0's last phase (first put after 4.0, then kept in). One thing is added to 4.0: a File menu command that writes a
-  recording without the DQE headers, for customers who have no use for them, on the Chapter 10 packet writer the test
-  data generator needs anyway. The DQM/DQE dialog's contents are decided too. Still to decide: the Frame Sync and SNR
-  dialogs' contents, the rule that gives the PRN-AGC twin's blocks their DQM, and the points listed for the new
-  command. A document only: no code, no baseline moved.
+  errors. There is no DQE lock % series; the operator enters the payload size and the DQE sync word, from the IRIG
+  defaults (4096 bits, `FAC4`), and nothing is detected (a Detect button was decided and then withdrawn the same day);
+  a window with no bits counts as BEP 0.5, as Frame Sync records 0% there; stripping the headers in memory, for Frame
+  Sync and SNR on a DQE channel, is 4.0's last phase (first put after 4.0, then kept in). One thing is added to 4.0: a
+  File menu command that writes a recording without the DQE headers, for customers who have no use for them, on the
+  Chapter 10 packet writer the test data generator needs anyway. The DQM/DQE dialog's contents are decided too. Still
+  to decide: the Frame Sync and SNR dialogs' contents, the rule that gives the PRN-AGC twin's blocks their DQM, and
+  the points listed for the new command. A document only: no code, no baseline moved.
 
 - **The version 4.0 plan takes three more of the user's decisions** (`docs/future_plans/v4-dqm-dqe.md`). A missed
   DQE header counts as zero: the block is thrown away and counted as DQM 0 (BEP 0.5) for its span, so the payload
