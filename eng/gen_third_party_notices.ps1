@@ -58,50 +58,18 @@ $Rule = '=' * 100
 
 function Read-Text([string]$path) { return ([System.IO.File]::ReadAllText($path)).Trim() }
 
-if (-not (Test-Path -LiteralPath $DepsFile)) { throw "no deps file at $DepsFile (publish the app first)" }
-
-# The folders the packages are in: the one named, or those the restore used.
-$AssetsFile = Join-Path $root 'src\TmDq.App\obj\project.assets.json'   # the app's restore
-if ($PackagesFolder) {
-    $packageFolders = @($PackagesFolder)
-} else {
-    if (-not (Test-Path -LiteralPath $AssetsFile)) {
-        throw "no assets file at $AssetsFile (restore the app first, or pass -PackagesFolder)"
-    }
-    $assets = Get-Content -LiteralPath $AssetsFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    $packageFolders = @($assets.packageFolders.PSObject.Properties | ForEach-Object { $_.Name })
-    if ($packageFolders.Count -eq 0) { throw "$AssetsFile names no packages folder" }
-}
-$deps = Get-Content -LiteralPath $DepsFile -Raw -Encoding UTF8 | ConvertFrom-Json
-$target = $deps.targets.($deps.runtimeTarget.name)
-if (-not $target) { throw "$DepsFile has no runtime target '$($deps.runtimeTarget.name)'" }
-
-# --- What ships: every package or runtime pack with runtime or native files in the runtime target. ---
-$shipped = New-Object System.Collections.Generic.List[object]
-foreach ($lib in $target.PSObject.Properties) {
-    $files = @()
-    foreach ($section in 'runtime', 'native') {
-        if ($lib.Value.$section) { $files += @($lib.Value.$section.PSObject.Properties.Name) }
-    }
-    $files = @($files | Where-Object { $_ -match '\.(dll|exe)$' })
-    if ($files.Count -eq 0) { continue }
-    $info = $deps.libraries.($lib.Name)
-    if ($info.type -notin 'package', 'runtimepack') { continue }   # the app's own projects
-    $id, $version = $lib.Name -split '/', 2
-    $id = $id -replace '^runtimepack\.', ''
-    $shipped.Add([pscustomobject]@{ Id = $id; Version = $version; Files = $files.Count })
-}
-if ($shipped.Count -eq 0) { throw "$DepsFile lists no third-party files: is it the publish deps file?" }
+# What ships (every package or runtime pack with runtime or native files in the runtime target) and the folders the
+# packages are in: eng\common.ps1, which eng\gen_sbom.ps1 reads them through too.
+. (Join-Path $PSScriptRoot 'common.ps1')
+$shipped = Get-ShippedPackage $DepsFile
+$packageFolders = Get-PackageFolder $root $PackagesFolder
 
 # --- Each package's license and notices. ---
 $sections = [ordered]@{}        # license text -> list of "Id Version" sharing it, plus its header lines
 $notices = [ordered]@{}         # notices text -> list of packages carrying it
 $summary = New-Object System.Collections.Generic.List[string]
 foreach ($p in ($shipped | Sort-Object Id)) {
-    $relative = Join-Path $p.Id.ToLowerInvariant() $p.Version.ToLowerInvariant()
-    $dir = $packageFolders | ForEach-Object { Join-Path $_ $relative } |
-           Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    if (-not $dir) { throw "$($p.Id) $($p.Version): not found under $($packageFolders -join '; ') (restore first)" }
+    $dir = Find-PackageDirectory $p $packageFolders
     $nuspecPath = Join-Path $dir ($p.Id.ToLowerInvariant() + '.nuspec')
 
     $license = ''; $copyright = ''; $url = ''

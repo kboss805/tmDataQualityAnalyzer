@@ -75,7 +75,7 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **973 passed / 0 failed / 0 skipped**, and **32 not run**: the soak's explicit cases (xunit's `Total: 1005` counts them, so
+  app suite. Green baseline **982 passed / 0 failed / 0 skipped**, and **32 not run**: the soak's explicit cases (xunit's `Total: 1014` counts them, so
   passed is the total less 32).
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
@@ -107,6 +107,7 @@ themselves). Use the **PowerShell** tool.
   (`SizeOf<T>()`), `StackFrame.GetMethod()`. **`eng\check_aot.ps1`** (a CI step) builds with the AOT analyzers and fails
   on one (IL2026, IL3050); the publish fails on any AOT warning, and its smoke run checks the crash reporter's AOT form. A
   crash report's frames are offsets in the exe: `eng\symbolize_frames.ps1` reads them with the release's symbols ZIP. It adds the VC++ runtime DLLs `tmdq_core.dll` imports, generates `THIRD-PARTY-NOTICES.txt`
+  and the release's SBOM (`eng\gen_sbom.ps1`: CycloneDX, every component and shipped file; attached to the GitHub release)
   (`eng\gen_third_party_notices.ps1`, from the publish's deps file), and builds the portable ZIP and the **MSI**
   (`deploy\tmDataQualityAnalyzer.wxs`, built by `deploy\build_msi.ps1` with WiX 6.0.2, a repo-local dotnet tool
   pinned in `dotnet-tools.json`: **per-user or per-machine** (elevated, e.g. a deployment tool: per-machine; a user without admin

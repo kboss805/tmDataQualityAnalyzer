@@ -17,7 +17,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   native tests 157 s, the app tests 126 s, the core's two builds 75 s, the managed tests 63 s), with 3 s of queue, so
   the wait for it was most of a merge. It is now three jobs on a runner each: `native-release` (the version
   literals, the script analyzer, the native suite), `managed` (the core in Debug and Release, the managed suite) and
-  `app` (the Release core again, about 40 s that waiting for `managed` would more than cost, then the app suite and
+  `app` (the Release core again, a minute that waiting for `managed` would more than cost, then the app suite and
   the AOT analysis). Branch protection still requires the one check `ci`: it is now a small job that needs the three
   and fails unless each ended in success, with `if: always()` so that a failed or canceled job cannot leave it
   skipped, which GitHub counts as passed. Nothing a check guards changed: the same scripts, arguments and baselines.
@@ -25,6 +25,30 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` counts the Release core build the workflow repeats once.
   **Checked:** a new test, `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`), which
   fails by hand when `if: always()` is removed and when a job is dropped from `needs`. Managed baseline 477 -> 478 passed.
+  **Measured:** the pull request's first hosted run had `ci` green 256 s after the push (`app` 247 s, the longest
+  of the three), against the median 487 s; `native-asan`, 308 s and not required, is now the longest job.
+
+- **The manual shows the Remove Files dialog.** Its entry in the plot's menu described the checklist (#482) with no
+  picture of it. `ManualFiguresTests` renders `remove-files-dialog.png` from the real dialog: the batch walkthrough's
+  three recordings, Remove Files asked through `PlotCommands.RemoveFileAsync` (so the question and the names are the
+  application's), the one shown starting checked and a second checked by the scene; the test asserts the names, the
+  two boxes checked and "Remove 2 Files" before it saves. The base manual places it in the Remove Files entry, so the
+  full manual has it too. The other figures render unchanged. **Checked:** the figure looked at; figure coverage 31/31.
+  **Baseline:** unchanged.
+
+- **The release carries a software bill of materials** (`tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json`, CycloneDX 1.6),
+  attached to the GitHub release beside the packages, so a user's scanner can match an advisory against what a
+  release is made of without asking. `eng\gen_sbom.ps1` writes it in `deploy\build_package.ps1` after signing: every
+  package and the .NET runtime pack the publish's deps file lists, each with its package URL, NuGet's SHA-512 and its
+  declared license; the Native AOT runtime the link puts into the exe, from the publish's lock file (a lock without it
+  fails: the SBOM would leave out code the exe holds); irig106 at the version its `config.h` names; the VC++ runtime
+  beside the core; and every file of the staged application with its SHA-256. The deps-file reading
+  `gen_third_party_notices.ps1` had moved to `eng\common.ps1` (`Get-ShippedPackage`, `Get-PackageFolder`,
+  `Find-PackageDirectory`), so the notices and the SBOM list the same packages; the notices' mutants N1 and N2 were
+  re-anchored there and are still CAUGHT. The cut-release skill attaches the SBOM (four files in the one
+  `gh release create`). **Checked:** `SbomTests` (9 cases) against the real script; the new list
+  `eng\mutants\sbom.json`, 9 of 9 CAUGHT; an unsigned package build, its SBOM read back. App baseline 973 to 982
+  passed (Total 1014).
 
 - **The version 4.0 plan takes three more of the user's decisions** (`docs/future_plans/v4-dqm-dqe.md`). A missed
   DQE header counts as zero: the block is thrown away and counted as DQM 0 (BEP 0.5) for its span, so the payload
