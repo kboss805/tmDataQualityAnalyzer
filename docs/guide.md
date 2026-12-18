@@ -1173,12 +1173,26 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   allow-list. The suite takes about 1.7 times as long. One case skips under it (`__SANITIZE_ADDRESS__`): "a reader gives
   its decoded TMATS back" measures private memory, which ASan's quarantine of freed blocks grows with nothing leaked.
   Its first run found a test reading freed memory (a range-for over a temporary's member, in `test_chartgeometry.cpp`).
+- **The readers, fuzzed** (libFuzzer, `tests/fuzz`): `eng\fuzz.ps1 [-Target ...] [-Seconds 300]`. `fuzz_targets.cpp`
+  holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every
+  settings reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
+  `phasedarray` (the phased-array log import) and `ch10` (`Chapter10Reader::loadChannels`: irig106's packet reading and
+  TMATS decoding, and the channel walk). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
+  `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
+  `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
+  access. Each target starts from its committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the CSV
+  fixtures, the head of the antenna log, the first 32 KiB of three recordings) and the corpus earlier runs grew
+  (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in `out\fuzz\crashes\<target>` and the script
+  fails, naming it and the command that replays it. `NativeProjectTests` holds the project to its targets, the DLL's
+  sources and the instrumentation. CI runs it for 30 s a target (`native-asan`), which holds the build and the seeds
+  but searches little; after a change to a reader, run it here for minutes.
 - **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1`.
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
   (`-BuildOnly` builds the app and its tests without running them: `eng\run_soak.ps1` builds with it).
 - **All of CI, here** (`eng\ci_local.ps1`): the release consistency check, the script analyzer, the core in Debug and Release,
   and the three suites in `.github/workflows/ci.yml`'s order, each step's time at the end; it stops at the first failure
-  (`-KeepGoing` runs them all, `-SkipDebugCore` leaves out the Debug core build and `-SkipDebugTests` the native tests in Debug, `-SkipSanitize` those under AddressSanitizer). Run it before a push: on this
+  (`-KeepGoing` runs them all, `-SkipDebugCore` leaves out the Debug core build and `-SkipDebugTests` the native tests in Debug, `-SkipSanitize` those under AddressSanitizer and the fuzzing). Run it before a push: on this
   machine's cores it finds what the hosted run would, sooner. It is **not** the required check (`main` requires the
   Actions run's `ci`, which nothing local can post, and a self-hosted runner is out while the repository is public:
   `docs/records/ci_runner.md`). `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` (`RepoFilesTests`) fails when a step is
@@ -1233,7 +1247,8 @@ Debug one to see that it compiles warning-free, and for `ReleaseCoreGuardTests`'
 suites in Release. The job `native-debug` runs beside it on a runner of its own and runs the native suite in Debug (a Debug-only
 failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369), so the run takes as
 long as before. The job `native-asan`, on a third runner, runs the native suite in Release under AddressSanitizer
-(`test_native.ps1 -Sanitize`, above). Neither is a required check yet. Only GitHub's own actions are used, each pinned to a commit with its version in a comment beside it
+(`test_native.ps1 -Sanitize`, above), then fuzzes the readers for 30 s each (`eng\fuzz.ps1`), uploading any input that
+broke one with its logs. Neither is a required check yet. Only GitHub's own actions are used, each pinned to a commit with its version in a comment beside it
 (`uses: actions/checkout@<40 hex> # v7.0.1`): a tag such as `v7` can be moved to other code, a commit cannot, and
 `RepoFilesTests` refuses a workflow that names a tag. `.github/dependabot.yml` has Dependabot open a pull request, weekly,
 when an action has a release at least a week old; read what changed in the action before merging it. MSVC is set up by the scripts themselves (`eng\env.ps1`), which

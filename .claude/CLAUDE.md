@@ -32,7 +32,8 @@ themselves). Use the **PowerShell** tool.
   Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **578 test cases** (1 skipped: the
   benchmark below). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **577 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine). The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
+  **577 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
   skipped unless `TMDQA_RUN_HEAVY_BENCH=1`, because it walks a 640 MB recording nine times. At release
@@ -44,6 +45,11 @@ themselves). Use the **PowerShell** tool.
   the guard runs again (v3.8.0 shipped without it). On a machine without that recording `-SkipMissing` runs the
   native suite and reports the benchmark SKIPPED: the pipeline's speed is then not guarded, and the release notes
   say so. **Every recording a test reads is directly in `tests\data`** (the `test files` folder under it is gone).
+- **Fuzzing the readers (libFuzzer + ASan):** `powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target
+  toml,csv,phasedarray,ch10] [-Seconds 300]` builds `tests/fuzz` (one exe, the target named by `TMDQ_FUZZ_TARGET`)
+  and feeds each reader of a user's file inputs grown from `tests/fuzz/seeds/<target>`; a crash or hang fails it and
+  keeps the input in `out\fuzz\crashes`. **Run it for minutes after changing a reader** (TOML, CSV import, antenna log,
+  Chapter 10 open); CI runs 30 s a target in `native-asan`. A new reader of user files gets a target there.
 - **Managed library and its tests (.NET 10):** `powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1
   [-Configuration Debug|Release] [-NoBuild]` builds `src/TmDq.Core` (the C# binding of the DLL's C ABI) and
   `tests/TmDq.Core.Tests` (xunit v3, warnings are errors) and runs the test exe against
@@ -52,9 +58,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **476 passed / 0
+  prompt. Green baseline **477 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 475 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 476 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the

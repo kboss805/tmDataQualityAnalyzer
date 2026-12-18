@@ -1,0 +1,5 @@
+[Frame]
+BitsPerFrame = 32767
+FrameSync = "334AABBF"
+FrameSyncMask = "FFFFFFFF"
+Randomized = false

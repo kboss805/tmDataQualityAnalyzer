@@ -104,4 +104,22 @@ public class NativeProjectTests
                      Tests.Where(p => !p.StartsWith(tests, StringComparison.OrdinalIgnoreCase))
                           .Order(StringComparer.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void TheFuzzerCompilesItsTargetsAndTheDllsOwnSourcesInstrumented()
+    {
+        // tests/fuzz/tmdq_fuzz.vcxproj (eng\fuzz.ps1): its targets, and the sources the DLL is made of, every one
+        // instrumented, because the project itself asks for TmdqSanitize=fuzzer: a fuzz build without the coverage
+        // and AddressSanitizer would run and find nothing.
+        string fuzz = Path.Combine(Env.RepoRoot, "tests", "fuzz");
+        string project = Path.Combine(fuzz, "tmdq_fuzz.vcxproj");
+        string[] compiled = Compiled(project);
+        Assert.Equal(OnDisk(fuzz, "*.cpp"), Under(fuzz, compiled));
+        Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase),
+                     compiled.Where(p => !p.StartsWith(fuzz, StringComparison.OrdinalIgnoreCase))
+                             .Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Contains(XDocument.Load(project).Descendants(),
+                        e => e.Name.LocalName == "TmdqSanitize" && e.Attribute("Condition") is null
+                             && e.Value == "fuzzer");
+    }
 }

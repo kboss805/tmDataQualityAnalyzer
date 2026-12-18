@@ -1,0 +1,100 @@
+<#
+.SYNOPSIS
+    Fuzzes the core's readers with libFuzzer under AddressSanitizer (tests\fuzz).
+
+.DESCRIPTION
+    The readers of the files a user hands the application - the settings TOMLs (toml), an exported CSV (csv), a
+    phased-array SNR log (phasedarray) and a Chapter 10 recording's channel list, irig106's packet reading and TMATS
+    decoding included (ch10) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has
+    reached yet. Every source is instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds
+    access, a use after free, a double free, an exception that escapes, a hang (-Timeout) or a runaway allocation stops
+    the target and fails the script.
+
+    1. MSBuild builds out\<Configuration>-fuzz\tmdq_fuzz.exe with zero warnings, and the AddressSanitizer runtime is
+       copied beside it (eng\common.ps1, Install-AsanRuntime).
+    2. Each target runs from its committed seeds (tests\fuzz\seeds\<target>) and the corpus earlier runs grew
+       (out\fuzz\corpus\<target>, gitignored, kept between runs so each run starts where the last one stopped).
+    3. An input that broke a target is written to out\fuzz\crashes\<target>\ and named in the failure, with the
+       command that replays it.
+
+    CI runs it for 30 s a target (the native-asan job): enough to hold the build and the seeds, not to search. Run it
+    longer here after a change to a reader: -Seconds 600 is ten minutes a target.
+
+    Works under Windows PowerShell 5.1 and PowerShell 7. If msbuild is not already on PATH, eng\env.ps1 is dot-sourced
+    to import the Visual Studio 2022 tools.
+
+    Usage:
+        powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target toml,csv,phasedarray,ch10] [-Seconds 300]
+                                                              [-Configuration Debug|Release] [-NoBuild]
+        ... -Target    the targets to run, every one by default
+        ... -Seconds   how long each runs (300 by default)
+        ... -Timeout   the seconds one input may take before it counts as a hang (10 by default)
+        ... -NoBuild   run the executable that is there
+#>
+param(
+    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10')]
+    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10'),
+    [ValidateRange(1, 86400)]
+    [int]$Seconds = 300,
+    [ValidateRange(1, 3600)]
+    [int]$Timeout = 10,
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Release',
+    [switch]$NoBuild
+)
+$ErrorActionPreference = 'Stop'
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$exe = Join-Path $root "out\$Configuration-fuzz\tmdq_fuzz.exe"
+
+if (-not $NoBuild) {
+    . (Join-Path $PSScriptRoot 'common.ps1')
+    Initialize-MsvcEnvironment $PSScriptRoot
+    New-Item -ItemType Directory -Force (Split-Path $exe) | Out-Null
+    if (Test-Path $exe) { Remove-Item $exe -Force }   # a stale executable must never pass for a fresh build
+    Write-Host "Building tmdq_fuzz ($Configuration, x64) ..."
+    Invoke-MsbuildChecked (Join-Path $root 'tests\fuzz\tmdq_fuzz.vcxproj') $Configuration `
+        -Log (Join-Path $root "out\fuzz_$Configuration.log") -Product $exe
+    Install-AsanRuntime $exe
+}
+if (-not (Test-Path $exe)) { throw "the fuzz executable is not there: $exe (build it, or drop -NoBuild)" }
+
+$failures = New-Object System.Collections.Generic.List[string]
+foreach ($t in $Target) {
+    $seeds = Join-Path $root "tests\fuzz\seeds\$t"
+    $corpus = Join-Path $root "out\fuzz\corpus\$t"
+    $crashes = Join-Path $root "out\fuzz\crashes\$t"
+    New-Item -ItemType Directory -Force $corpus, $crashes | Out-Null
+    # A recording's packets are larger than a text file's lines: the ch10 seeds are the first 32 KiB of recordings.
+    $maxLen = if ($t -eq 'ch10') { 65536 } else { 8192 }
+    $before = @(Get-ChildItem $crashes -File).Count
+
+    Write-Host ''
+    Write-Host "=== $t, $Seconds s" -ForegroundColor Cyan
+    $env:TMDQ_FUZZ_TARGET = $t
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr, where libFuzzer reports, into a terminating error
+    # The corpus first: libFuzzer writes the inputs it keeps to the first folder, and reads the seeds from the second.
+    & $exe $corpus $seeds "-max_total_time=$Seconds" "-timeout=$Timeout" "-max_len=$maxLen" `
+        "-artifact_prefix=$crashes\" -print_final_stats=1 2>&1 | ForEach-Object { "$_" } |
+        Where-Object { $_ -notmatch '^#\d+\s+(NEW|REDUCE|pulse)' } | Out-Host
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $previous
+
+    $found = @(Get-ChildItem $crashes -File | Sort-Object LastWriteTime | Select-Object -Skip $before)
+    if ($code -ne 0 -or $found.Count -gt 0) {
+        $what = 'no input kept'
+        if ($found.Count -gt 0) { $what = ($found | ForEach-Object { $_.FullName }) -join ', ' }
+        $failures.Add("$t (exit $code): $what")
+    }
+}
+Remove-Item Env:\TMDQ_FUZZ_TARGET -ErrorAction SilentlyContinue
+
+Write-Host ''
+if ($failures.Count -gt 0) {
+    $failures | ForEach-Object { Write-Host "  FOUND  $_" -ForegroundColor Red }
+    Write-Host '  Replay one: set TMDQ_FUZZ_TARGET to the target, then run the exe with the input as its argument:'
+    Write-Host "    `$env:TMDQ_FUZZ_TARGET = '<target>'; & '$exe' <input>"
+    throw "$($failures.Count) target(s) found a defect"
+}
+Write-Host "Fuzzing found nothing: $($Target -join ', '), $Seconds s each."

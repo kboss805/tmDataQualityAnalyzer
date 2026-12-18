@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  tmdq_fuzz.exe - the core's readers under libFuzzer and AddressSanitizer (fuzz_targets.cpp; eng\fuzz.ps1 builds it
+  and runs it). The core, the C ABI and irig106 come from src\core\tmdq_native.props with the DLL's compiler switches,
+  and TmdqSanitize=fuzzer instruments every one of them: /fsanitize=address /fsanitize=fuzzer, into out\<cfg>-fuzz\.
+  libFuzzer supplies main().
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{4E2A7C51-9B3D-4F06-A8E1-6D5C2B9F0A73}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>tmdq_fuzz</RootNamespace>
+    <ProjectName>tmdq_fuzz</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- Always instrumented: a fuzz build without it finds nothing. -->
+    <TmdqSanitize>fuzzer</TmdqSanitize>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)' == 'Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)' != 'Debug'">false</UseDebugLibraries>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="..\..\src\core\tmdq_native.props" />
+
+  <PropertyGroup>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\out\obj\$(PlatformToolset)\$(Configuration)-fuzz\</IntDir>
+    <TargetName>tmdq_fuzz</TargetName>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- Debug information in each object (/Z7), as the native tests have it: parallel compiles sharing a .pdb fail
+           intermittently (tests\core\tmdq_core_tests.vcxproj says how). -->
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <!-- The C ABI is compiled in rather than imported from the DLL (TMDQ_API empty). -->
+      <PreprocessorDefinitions>TMDQ_ABI_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+    </Link>
+    <!-- The UTF-8 active code page, as the application and the tests have: irig106's narrow open() reads it. -->
+    <Manifest>
+      <AdditionalManifestFiles>$(MSBuildThisFileDirectory)..\..\assets\utf8codepage.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <ClCompile Include="fuzz_targets.cpp" />
+  </ItemGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
