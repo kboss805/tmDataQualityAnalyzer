@@ -11,16 +11,18 @@
 #                                              users: kept with the release, so a crash dump or stack trace of that
 #                                              version can be read)
 #
-# THE LAYOUT IS A SINGLE-FILE PUBLISH, and that is what keeps signing honest. A
-# self-contained folder publish ships 27 unsigned PE files: 22 Avalonia assemblies,
-# MicroCom.Runtime, Tmds.DBus.Protocol and our 3. Smart App Control blocks unsigned
-# code (the spike saw error 4551 in a clean Sandbox), and signing the third-party
-# assemblies would put this project's publisher identity on code it did not write.
-# Single-file bundles every managed assembly into OUR exe, so the one signature
-# covers them; the three native libraries left beside it are already signed by their
-# own publishers (libSkiaSharp and libHarfBuzzSharp by Microsoft, av_libglesv2 by
-# AvaloniaUI OU). This script therefore signs ONLY our own binaries - the exe and
-# tmdq_core.dll - and fails rather than sign anything else it finds unsigned.
+# THE LAYOUT IS A NATIVE AOT PUBLISH: every managed assembly (ours, Avalonia's and the
+# .NET runtime's) is compiled ahead of time into OUR exe, and that is what keeps signing
+# honest. A self-contained folder publish ships 27 unsigned PE files: 22 Avalonia
+# assemblies, MicroCom.Runtime, Tmds.DBus.Protocol and our 3. Smart App Control blocks
+# unsigned code (the spike saw error 4551 in a clean Sandbox), and signing the
+# third-party assemblies would put this project's publisher identity on code it did not
+# write. In one exe the one signature covers them (the single-file publish, the layout
+# before Native AOT, did the same by bundling them); the three native libraries left beside it
+# are already signed by their own publishers (libSkiaSharp and libHarfBuzzSharp by
+# Microsoft, av_libglesv2 by AvaloniaUI OU). This script therefore signs ONLY our own
+# binaries - the exe and tmdq_core.dll - and fails rather than sign anything else it
+# finds unsigned.
 #
 # Parameters:
 #   -SignCertSha1  thumbprint of the code-signing certificate (CurrentUser\My).
@@ -115,27 +117,45 @@ $CoreDll = Join-Path $Root 'out\Release\tmdq_core.dll'
 & powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\check_release_core.ps1') -Dll $CoreDll
 if ($LASTEXITCODE -ne 0) { throw 'the core just built is not a Release build (see above)' }
 
-# --- 2. Single-file, self-contained, ReadyToRun publish. ---
-# ReadyToRun: the managed code is shipped already compiled, so a launch does not compile it first. Measured
-# (2026-11-24, this machine, 15 launches each): the window is up in 370 ms instead of 742 ms, and a run of the PRN
-# sample takes 835 ms instead of 1299 ms; the exe is 132 MB instead of 87 MB (the ZIP about 16 MB bigger). The results
-# of a run are the same, and so are the IL offsets of a crash report. It needs the Crossgen2 package for win-x64, which
-# NuGet fetches into the package cache.
-Write-Host '[2/8] Publishing the application (self-contained, single-file, ReadyToRun)...'
+# --- 2. Native AOT publish. ---
+# Native AOT: the managed code, the .NET runtime's included, is compiled to machine code into one exe; there is no JIT
+# and no IL at run time. Measured against the single-file ReadyToRun publish it replaced (December 2026, this machine,
+# 10 launches each): the window is up in 439 ms instead of 742 ms and the process holds 111 MB instead of 158 MB; the
+# exe is 24 MB instead of 129 MB and the ZIP 18 MB instead of 63 MB. The results of a run are the same. What it cannot
+# run (reflection-based JSON, Marshal.SizeOf(Type)) is found where it is written by eng\check_aot.ps1, a CI step; this
+# publish fails on any warning of the AOT compiler as well. A crash report's frames are offsets in the exe, which the
+# exe's .pdb in the symbols ZIP reads (step 8). The compiler links with the Visual C++ linker, which it finds with
+# vswhere by its bare name: the Visual Studio Installer's folder goes on PATH for it.
+Write-Host '[2/8] Publishing the application (Native AOT)...'
 if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
+$installer = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer'
+if (-not (Get-Command vswhere.exe -ErrorAction SilentlyContinue)) {
+    if (-not (Test-Path (Join-Path $installer 'vswhere.exe'))) {
+        throw "vswhere.exe is not on PATH nor in '$installer': the Native AOT link cannot find the linker"
+    }
+    $env:PATH = "$installer;$env:PATH"
+}
 # The publish writes the lock files of what it restored into $PublishLock, not over the committed ones, and the check
 # after it requires each package there to be in the committed lock file with the same version and hash
 # (Directory.Build.props says why the publish cannot simply restore in locked mode).
 $PublishLock = Join-Path $Stage 'publish-lock'
-& dotnet publish (Join-Path $Root 'src\TmDq.App') -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=portable "-p:TmDqPublishLockDir=$PublishLock" `
-    -o $Publish -nologo -v minimal
+New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+$publishLog = Join-Path $Stage 'publish.log'
+& dotnet publish (Join-Path $Root 'src\TmDq.App') -c Release -r win-x64 -p:PublishAot=true `
+    "-p:TmDqPublishLockDir=$PublishLock" -o $Publish -nologo -v minimal | Tee-Object -FilePath $publishLog
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+# A warning of the AOT compiler (IL2xxx trimming, IL3xxx AOT) is code that may fail in the release and nowhere else.
+$aotWarnings = @(Select-String -Path $publishLog -Pattern 'warning IL\d{4}' | ForEach-Object { $_.Line } |
+                 Sort-Object -Unique)
+if ($aotWarnings.Count) {
+    throw ("the Native AOT publish warned (code the release may not be able to run; $publishLog):`n" +
+           ($aotWarnings -join "`n"))
+}
 & powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\check_publish_lock.ps1') -PublishLockDir $PublishLock
 if ($LASTEXITCODE -ne 0) { throw 'the publish restored a package the committed lock files do not name (see above)' }
 
-# --- 3. The manifest and the icon must have reached the bundled host (the manifest once did not; TmDq.App.csproj
-# says why). ---
+# --- 3. The manifest and the icon must have reached the published exe (the manifest did not, once in a single-file
+# publish's host and once in the first Native AOT build; TmDq.App.csproj says why). ---
 Write-Host '[3/8] Checking the published exe''s manifest and icon...'
 $manifest = Join-Path $Stage 'manifest.xml'
 & mt -nologo "-inputresource:$(Join-Path $Publish 'tmDataQualityAnalyzer.exe');#1" "-out:$manifest" | Out-Null
@@ -150,7 +170,7 @@ Write-Host '  OK: UTF-8 code page and Windows 10 compatibility'
 
 # The icon, likewise: v3.0.0 shipped without one, so Explorer, the taskbar and the shortcuts showed a generic exe. The
 # exe's icon group must hold assets\icon.ico's images, byte for byte (TmDq.App.Tests' IconTests hold the build's exe;
-# this holds the single-file host). C# 5 for Windows PowerShell 5.1's Add-Type.
+# this holds the published one). C# 5 for Windows PowerShell 5.1's Add-Type.
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -245,7 +265,9 @@ foreach ($name in $crtImports) {
 }
 Write-Host "  VC++ runtime for tmdq_core.dll ($($crtDir.Name)): $($crtImports -join ', ')"
 Copy-Item (Join-Path $Root 'LICENSE') (Join-Path $AppDir 'LICENSE.txt')
-$deps = Join-Path $Root "src\TmDq.App\obj\Release\$TargetFramework\win-x64\tmDataQualityAnalyzer.deps.json"
+# The publish's own build writes it (a Native AOT publish bundles none, so it is in bin\, not obj\): every package and
+# the .NET runtime pack the exe was compiled from.
+$deps = Join-Path $Root "src\TmDq.App\bin\Release\$TargetFramework\win-x64\tmDataQualityAnalyzer.deps.json"
 & powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\gen_third_party_notices.ps1') `
     -DepsFile $deps -Out (Join-Path $AppDir 'THIRD-PARTY-NOTICES.txt')
 if ($LASTEXITCODE -ne 0) { throw 'gen_third_party_notices.ps1 failed' }
@@ -260,7 +282,7 @@ $unsignedOthers = @($pe |
 if ($unsignedOthers.Count) {
     throw ('third-party files are unsigned and will not be signed with this project''s certificate: ' +
            (($unsignedOthers | ForEach-Object { $_.Name }) -join ', ') +
-           '. A layout change has exposed code that must ship inside the single-file bundle ' +
+           '. A layout change has exposed code that must ship compiled into the exe ' +
            'or signed by its own publisher.')
 }
 if ($SignCertSha1) {
@@ -305,9 +327,17 @@ try {
 }
 $line = if (Test-Path $report) { (Get-Content $report -Raw).Trim() } else { '(no report)' }
 if ($p.HasExited -and $p.ExitCode -eq 0 -and $line.StartsWith($Expected)) {
-    Write-Host "  OK: $line"
+    Write-Host "  OK: $(($line -split "`r?`n")[0])"
 } else {
     $Failures.Add("the staged application did not process the PRN sample as expected (exit $($p.ExitCode)): $line")
+}
+# The report's second line is where a crash report would say the smoke run's own frame was (Startup.SmokeFrame). From
+# a Native AOT exe that must be an offset in the exe, the form the symbols ZIP's .pdb reads: an IL offset, or none,
+# means the crash reports of this build cannot be read back to a line, and nothing else runs that code before a crash.
+if ($line -match '(?m)^crash-report frame: tmDataQualityAnalyzer\.exe\+0x[0-9a-f]+$') {
+    Write-Host "  OK: $($Matches[0])"
+} else {
+    $Failures.Add("the staged application's crash reports would not give offsets in the exe: $line")
 }
 
 # --- 8. The packages. ---
@@ -337,7 +367,9 @@ foreach ($attempt in 1..5) {
 # GitHub release; the application's crash report (src\TmDq.App\CrashHandling.cs) is read with these.
 $Symbols = Join-Path $Stage 'symbols'
 New-Item -ItemType Directory -Force -Path $Symbols | Out-Null
-foreach ($pdb in @((Join-Path $Publish 'tmDataQualityAnalyzer.pdb'), (Join-Path $Publish 'TmDq.Core.pdb'),
+# Native AOT: the exe's .pdb is the one for all of its code, ours, Avalonia's and the runtime's (the managed
+# assemblies' own .pdb files describe IL the release does not run, so they are not kept).
+foreach ($pdb in @((Join-Path $Publish 'tmDataQualityAnalyzer.pdb'),
                    [System.IO.Path]::ChangeExtension($CoreDll, '.pdb'))) {
     if (Test-Path $pdb) { Copy-Item $pdb $Symbols }
     else { $Failures.Add("the symbols ZIP is missing $(Split-Path $pdb -Leaf)") }
@@ -346,12 +378,23 @@ Set-Content -Path (Join-Path $Symbols 'README.txt') -Encoding ASCII -Value @(
     "tmDataQualityAnalyzer v$version - debug symbols",
     '',
     'Not part of the installer or the portable ZIP. They match that version''s binaries:',
-    '  tmDataQualityAnalyzer.pdb, TmDq.Core.pdb   the managed code inside tmDataQualityAnalyzer.exe',
-    '  tmdq_core.pdb                              tmdq_core.dll, the native core',
+    '  tmDataQualityAnalyzer.pdb   tmDataQualityAnalyzer.exe: all its code, compiled ahead of time (Native AOT)',
+    '  tmdq_core.pdb               tmdq_core.dll, the native core',
     '',
-    ('Keep them with the release. Load them in WinDbg or Visual Studio to read a crash dump, ' +
-     'or a stack trace from a crash report, of this version.')
+    ('Keep them with the release. A crash report''s frames read "tmDataQualityAnalyzer.exe+0x<offset>"; ' +
+     'eng\symbolize_frames.ps1 -Exe <this version''s exe> -Symbols <this folder> -Report <the report> names ' +
+     'the function and the source line of each. WinDbg or Visual Studio read a crash dump with them.')
 )
+# The symbols must read this build's crash reports: the smoke run's frame (step 7), through the signed exe, must come
+# back as the function that took it, in its source file.
+if ($line -match '(?m)^crash-report frame: tmDataQualityAnalyzer\.exe\+(0x[0-9a-f]+)$') {
+    $read = (& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\symbolize_frames.ps1') -Exe $Exe `
+                 -Symbols $Symbols -Offset $Matches[1] 2>&1 | Out-String)
+    if ($read -match 'Startup__SmokeFrame.*Startup\.cs:\d+') {
+        Write-Host '  OK: the symbols read a crash report''s frame'
+    }
+    else { $Failures.Add("the symbols do not read the smoke run's frame back to Startup.cs: $read") }
+}
 if (Test-Path $SymbolsZip) { Remove-Item $SymbolsZip -Force }
 Compress-Archive -Path (Join-Path $Symbols '*') -DestinationPath $SymbolsZip -Force
 

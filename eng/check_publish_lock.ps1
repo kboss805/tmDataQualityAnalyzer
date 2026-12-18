@@ -4,17 +4,19 @@
 
 .DESCRIPTION
     Each project's packages.lock.json pins every package it restores by version and by the SHA-512 of its contents,
-    and CI restores in locked mode, which refuses anything else. The release publish cannot: a self-contained
-    single-file publish makes the SDK add a package of its own (Microsoft.NET.ILLink.Tasks, the single-file
-    analyzer) at the installed SDK's version, and locked mode refuses any reference the lock file does not hold
+    and CI restores in locked mode, which refuses anything else. The release publish cannot: a Native AOT publish
+    makes the SDK add packages of its own (the AOT compiler, Microsoft.DotNet.ILCompiler, and its analyzers,
+    Microsoft.NET.ILLink.Tasks) at the installed SDK's version, and locked mode refuses any reference the lock
+    file does not hold
     (Directory.Build.props says so at length).
 
     So deploy\build_package.ps1 has the publish write the lock files of what it restored into a folder of its own
     (-p:TmDqPublishLockDir=<dir>, one <Project>.lock.json each) and runs this script on that folder. For every
     project there, every package the publish restored must be in the project's committed packages.lock.json, in the
     same section (the framework, or the framework and runtime), with the same version and the same content hash.
-    The packages in $SdkOwned are the exception, and only those: they are build tools that come with the SDK, as
-    the runtime pack and the ReadyToRun compiler do, and none of them is in the published application's own code.
+    The packages in $SdkOwned are the exception, and only those: they come with the SDK, as the runtime pack does,
+    at its version, and are Microsoft's (the analyzers run in the build only; the AOT compiler links the .NET
+    runtime into the exe, as the runtime pack's files are).
 
     DESIGN NOTE - this check must be able to FAIL. A folder with no lock file, a lock file whose project or whose
     committed lock file cannot be found, and a run that compared no package at all are failures, not passes.
@@ -34,7 +36,12 @@ $ErrorActionPreference = 'Stop'
 # The SDK's own build-time packages, which a publish adds at the installed SDK's version. Nothing else is excused: a
 # name added here is a package the release may take unpinned, so say why beside it.
 $SdkOwned = @(
-    'Microsoft.NET.ILLink.Tasks'    # the single-file and trim analyzers; runs in the build, ships nothing
+    'Microsoft.NET.ILLink.Tasks'    # the trim and AOT analyzers; runs in the build, ships nothing
+    # The Native AOT compiler and the runtime it links into the exe: Microsoft's, at the SDK's runtime version, the
+    # same code under the same license as the runtime pack, which is not pinned here either (the deps file names it
+    # for the third-party notices).
+    'Microsoft.DotNet.ILCompiler'
+    'runtime.win-x64.Microsoft.DotNet.ILCompiler'
 )
 
 if (-not $PublishLockDir) {

@@ -204,6 +204,14 @@
       "new": "needed = ticks.Length;\n            }\n        }\n        throw new TmdqException(Status.Internal,\n            $\"the tick count",
       "expect": "caught",
       "note": "more ticks on the second call are asked for again in a buffer no larger: they never fit"
+    },
+    {
+      "id": "R-AOT1",
+      "file": "src/TmDq.Core/Library.cs",
+      "old": "        (id, typeof(T), Marshal.SizeOf<T>());",
+      "new": "        (id, typeof(T), Marshal.SizeOf<T>() + 8);",
+      "expect": "caught",
+      "note": "the size the table carries is not the struct's: every layout check compares the wrong number"
     }
   ]
 }

@@ -275,7 +275,7 @@ Say ('  code integrity: ' + $(if ($dg) {
 
 # --- 1. Negative control: an unsigned build of the same exe must be blocked. ---
 Say ''
-Say '[1] Negative control: the UNSIGNED single-file exe'
+Say '[1] Negative control: the UNSIGNED exe'
 $control = Join-Path $env:TEMP 'tmdq-unsigned'
 New-Item -ItemType Directory -Force -Path $control | Out-Null
 Copy-Item (Join-Path $IN 'unsigned\*') $control -Force

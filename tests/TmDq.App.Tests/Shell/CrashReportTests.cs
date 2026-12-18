@@ -94,7 +94,7 @@ public class CrashReportTests : IDisposable
         Assert.True(Reporter().TryWrite("x", Thrown("the outer failure", ThrownInner()), out string? path));
 
         string text = File.ReadAllText(path!);
-        Assert.Contains("Frames with IL offsets", text);
+        Assert.Contains("Frames (to read with the release's symbols ZIP):", text);
         // The release carries no symbols, so a method and an offset are what its symbols ZIP turns into a line: one per
         // frame, four hex digits, for the outer exception's frame and for the inner one's.
         Assert.Matches(@"  TmDq\.App\.Tests\.CrashReportTests\.Thrown IL_[0-9a-f]{4}\r\n", text);
@@ -109,7 +109,7 @@ public class CrashReportTests : IDisposable
 
         string text = File.ReadAllText(path!);
         Assert.Contains("a string was thrown", text);
-        Assert.DoesNotContain("Frames with IL offsets", text);
+        Assert.DoesNotContain("Frames (to read with the release's symbols ZIP):", text);
     }
 
     [Fact]

@@ -12,6 +12,54 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The release is compiled with Native AOT.** `deploy\build_package.ps1` published single-file and ReadyToRun: the
+  managed code precompiled, but the .NET runtime still there to load it, with a JIT for what was not. It now publishes
+  with `PublishAot`: every managed assembly, the runtime's included, compiled to machine code in the one exe, which the
+  one signature still covers. Measured against the build it replaced (10 alternating launches each): the window is up
+  in 439 ms instead of 742 ms, the process holds 111 MB instead of 158 MB, the exe is 24 MB instead of 129 MB, and the
+  portable ZIP is 21 MB instead of 63 MB (the MSI 18 MB). The results of a run are the same, and so is the
+  preferences file.
+  - **Three things the tests passed and the AOT exe could not run**, found by the first AOT build: the C# binding's
+    check of the mirrored structs' sizes used `Marshal.SizeOf(Type)`, which threw at the first use of the core
+    (`Library.Mirror<T>` measures each with `SizeOf<T>()` where the table names it); the preferences used the
+    reflection-based JSON serializer, which threw on the first save (`PreferencesJson`, a source-generated
+    `JsonSerializerContext`); and the crash reporter named a frame's method through `StackFrame.GetMethod()`, which AOT
+    cannot keep (`DiagnosticMethodInfo`, which it does).
+  - **The generated JSON reader read a missing key as false.** It assigns an init-only property in the object's
+    initializer, the keys the file lacks too, so a `preferences.json` without `LegendVisible` (any file written before
+    that preference) hid the legend. `Preferences`' properties are settable now, which the reader assigns only when
+    the file has the key, as the reflection-based one did; `PreferencesTests` reads a file with no keys.
+  - **The manifest:** an AOT publish creates none of the hosts `mt.exe` patches; its exe takes the managed assembly's
+    own resources, and the first AOT build had the default manifest (no UTF-8 code page: a recording in a folder with
+    a non-ASCII name would not open). `ApplicationManifest` compiles ours in for an AOT publish, and the package
+    script, which reads the manifest back out of the published exe, passes.
+  - **Crash reports from the release give offsets in the exe**, `tmDataQualityAnalyzer.exe+0x53c661`, where a build run
+    from IL gives `IL_002a` (`CrashReporter.Where`): AOT code has no IL offsets. The symbols ZIP now holds the exe's own
+    `.pdb` (all of its code; `TmDq.Core.pdb` described IL the release does not run, and is gone) and `tmdq_core.pdb`,
+    and the new `eng\symbolize_frames.ps1` turns a report's frames into functions and source lines through Windows'
+    own `dbghelp.dll`, with no debugger installed. The package script holds the release to it: the smoke report's new
+    second line is where a crash report would place the smoke run's own frame (`Startup.SmokeFrame`), which must be an
+    offset in the exe, and the symbols must read it back to `Startup.cs`.
+  - **CI finds AOT-unsafe code where it is written:** the new `eng\check_aot.ps1`, a step of `ci` after the app's tests
+    (and of `eng\ci_local.ps1`), builds the app and the library with the AOT analyzers (`IsAotCompatible`, into
+    `out\aot`) and fails on a finding (IL2026, IL3050). The publish fails on any AOT warning as well.
+  - **Lock files:** the AOT compiler (`Microsoft.DotNet.ILCompiler` and its win-x64 package) and the analyzers come at
+    the SDK's own version, as the runtime pack does; `eng\check_publish_lock.ps1` excuses those three by name, and
+    holds every other package to the committed lock files as before. The AOT linker finds the Visual C++ linker
+    through `vswhere` by its bare name, so the package script puts the Visual Studio Installer's folder on PATH.
+
+  **Checked:** the signed package built in full (manifest, icon, every signature, inside the ZIP too, the smoke run,
+  the crash frame, the symbols reading it back, the MSI), and the Sandbox under Smart App Control passed 119 of 119 on
+  its MSI (the unsigned exe blocked; installed and portable, the PRN sample processed). The unsigned package too (manifest, icon, the smoke run, the crash frame, the symbols reading
+  it back, the MSI), and the offset the smoke run reported read back to `Startup.cs:58`; the analyzer build with
+  `Marshal.SizeOf(typeof(T))` put back: fails, IL3050. Kept mutants, each CAUGHT: K18 and K19 (`crash-report.json`: a frame's IL offset lost, its
+  declaring type dropped), F-AOT1 (`file-dialog-folders.json`: `LegendVisible` init-only again), R-AOT1
+  (`arena-repeats.json`: the table's size not the struct's) and E-AOT1 (`app-error-paths.json`: the smoke report's frame
+  line dropped); by hand, each CAUGHT: the `ApplicationManifest` line removed (`ManifestTests`), the AOT step removed
+  from `ci_local.ps1` (`RepoFilesTests`), and the exe offset written as `+53c661` (the package script: INCOMPLETE, the
+  crash reports would not give offsets in the exe). **Baseline:** app 967 -> 968 passed (Total
+  1000, 32 not run); managed 478, unchanged.
+
 - **Every GitHub Action is pinned to a commit.** The workflows said `uses: actions/checkout@v7`, and a tag is a name
   its owner (or whoever gets into the owner's account) can move to other code, which would then run with the
   repository checked out. All eight uses in `ci.yml` and `release-hashes.yml` now name the commit their tag named on

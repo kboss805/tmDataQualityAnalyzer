@@ -35,9 +35,11 @@ public class LayoutTests
     public void EveryMirroredStructHasTheSizeTheDllReports()
     {
         Assert.NotEmpty(Library.Mirrored);
-        foreach ((StructId id, Type type) in Library.Mirrored)
+        foreach ((StructId id, Type type, int size) in Library.Mirrored)
         {
             Assert.Equal(Native.tmdq_sizeof((int)id), Marshal.SizeOf(type));
+            // The size the table carries, measured by the generic SizeOf the Native AOT release can run, is the type's.
+            Assert.Equal(Marshal.SizeOf(type), size);
         }
         Assert.Equal(0, Native.tmdq_sizeof(0));
         Assert.Equal(0, Native.tmdq_sizeof(9999));

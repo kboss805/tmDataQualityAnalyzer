@@ -154,6 +154,16 @@ jobs:
           powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 -Configuration Release
           if ($LASTEXITCODE -ne 0) { throw "the app tests failed" }
 
+      - name: Native AOT analysis
+        shell: powershell
+        run: |
+          # The release is compiled with Native AOT, and the tests run from IL: code the AOT build cannot run
+          # (reflection-based JSON, Marshal.SizeOf(Type)) passes them. This builds with the AOT analyzers, which
+          # name it, and fails on a finding.
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\check_aot.ps1
+          if ($LASTEXITCODE -ne 0) { throw "the Native AOT analysis found code the release cannot run" }
+
       - name: Build logs (on failure)
         # The MSBuild logs of the native steps, which hold what the console shows only in part. Kept for a week.
         if: failure()

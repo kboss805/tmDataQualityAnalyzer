@@ -112,8 +112,8 @@
     {
       "id": "K14",
       "file": "src/TmDq.App/Models/Logging/CrashReporter.cs",
-      "old": "offset.ToString(\"x4\", CultureInfo.InvariantCulture)",
-      "new": "offset.ToString(\"d\", CultureInfo.InvariantCulture)",
+      "old": "il.ToString(\"x4\", CultureInfo.InvariantCulture)",
+      "new": "il.ToString(\"d\", CultureInfo.InvariantCulture)",
       "expect": "caught",
       "note": "the offset is decimal, not the IL_xxxx a disassembler and the symbols tools use"
     },
@@ -196,6 +196,22 @@
       "new": "            return (e is InvalidCastException ? \"\" : throw new InvalidOperationException(\"mutant\", e)) + error.GetType().FullName + \" (its text could not be read: \"",
       "expect": "caught",
       "note": "an object whose ToString throws takes the crash report down with it"
+    },
+    {
+      "id": "K18",
+      "file": "src/TmDq.App/Models/Logging/CrashReporter.cs",
+      "old": "        if (il != StackFrame.OFFSET_UNKNOWN) return",
+      "new": "        if (il == int.MinValue) return",
+      "expect": "caught",
+      "note": "a frame run from IL loses its IL offset (the AOT branch, an offset in the exe, is held by the package script's smoke run)"
+    },
+    {
+      "id": "K19",
+      "file": "src/TmDq.App/Models/Logging/CrashReporter.cs",
+      "old": "frames.Append(\"  \").Append(method.DeclaringTypeName).Append('.')",
+      "new": "frames.Append(\"  \").Append('.')",
+      "expect": "caught",
+      "note": "a frame names its method without the type that declares it"
     }
   ]
 }

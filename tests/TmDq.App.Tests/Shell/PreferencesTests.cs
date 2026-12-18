@@ -105,6 +105,13 @@ public sealed class PreferencesTests : IDisposable
                           "{\"SidebarVisible\": false, \"Theme\": null, \"RecentFiles\": null, \"Folders\": null}");
         Assert.Equal(new Preferences { SidebarVisible = false }, PreferencesStore.Load(partial).Current);
         Assert.NotNull(PreferencesStore.Load(partial).Current.Folders);
+        // A file with no keys at all (one written before each preference existed) is every default, the two that
+        // default to true included: the source-generated serializer once read a missing key as false.
+        string empty = Folder("empty");
+        File.WriteAllText(Path.Combine(empty, PreferencesStore.FileName), "{}");
+        Assert.Equal((true, true), (PreferencesStore.Load(empty).Current.SidebarVisible,
+                                    PreferencesStore.Load(empty).Current.LegendVisible));
+        Assert.Equal(new Preferences(), PreferencesStore.Load(empty).Current);
         string holes = Folder("holes");
         File.WriteAllText(Path.Combine(holes, PreferencesStore.FileName),
                           "{\"RecentFiles\": [null, \"C:\\\\a.ch10\"]}");

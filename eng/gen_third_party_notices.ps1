@@ -5,8 +5,8 @@
 .DESCRIPTION
     The app is GPL-3.0 and ships third-party code under MIT and BSD licenses, all of which require their copyright
     and license text to travel with the binaries. This builds that file from the publish's own dependency file
-    (obj\<cfg>\<tfm>\<rid>\<app>.deps.json, which lists every package and the runtime pack whose files the publish
-    contains, single-file or not), so it cannot drift from the package list:
+    (bin\<cfg>\<tfm>\<rid>\<app>.deps.json, which lists every package and the runtime pack the publish's exe is
+    compiled from or ships beside it), so it cannot drift from the package list:
 
       - every package with files in the runtime target, and the .NET runtime pack;
       - for each, its license: the package's own license file when it carries one, else the standard text of its

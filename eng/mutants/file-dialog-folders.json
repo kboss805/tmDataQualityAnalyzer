@@ -436,6 +436,14 @@
       "new": "public static string FolderOf(string path) => Path.GetDirectoryName(path)!;",
       "expect": "caught",
       "note": "a relative path's folder is not given in full"
+    },
+    {
+      "id": "F-AOT1",
+      "file": "src/TmDq.App/Models/Settings/Preferences.cs",
+      "old": "    public bool LegendVisible { get; set; } = true;",
+      "new": "    public bool LegendVisible { get; init; } = true;",
+      "expect": "caught",
+      "note": "init-only again: the source-generated serializer reads a file without LegendVisible as false, and the legend is hidden"
     }
   ]
 }

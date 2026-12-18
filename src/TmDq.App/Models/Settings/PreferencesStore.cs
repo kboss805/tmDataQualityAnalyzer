@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace TmDq.App.Models.Settings;
 
@@ -18,7 +19,6 @@ public sealed class PreferencesStore(Preferences current, string? file = null)
     public const string PortableMarker = "portable";
     private const string FolderName = "tmDataQualityAnalyzer";
 
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private readonly string? _file = file;
 
     public Preferences Current { get; private set; } = current;
@@ -48,7 +48,7 @@ public sealed class PreferencesStore(Preferences current, string? file = null)
     {
         try
         {
-            Preferences? read = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(file), Json);
+            Preferences? read = JsonSerializer.Deserialize(File.ReadAllText(file), PreferencesJson.Default.Preferences);
             return read is null ? null : read with
             {
                 Theme = read.Theme ?? Preferences.DarkTheme,
@@ -77,7 +77,7 @@ public sealed class PreferencesStore(Preferences current, string? file = null)
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-            File.WriteAllText(_file, JsonSerializer.Serialize(Current, Json));
+            File.WriteAllText(_file, JsonSerializer.Serialize(Current, PreferencesJson.Default.Preferences));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -85,3 +85,12 @@ public sealed class PreferencesStore(Preferences current, string? file = null)
         }
     }
 }
+
+/// <summary>
+/// The preferences' JSON, generated when the application is built. The release is compiled with Native AOT, which has
+/// no serializer that discovers a type's properties at run time: a reflection-based one threw there, on the first
+/// save. Written as before: indented, the properties under their own names, in their declared order.
+/// </summary>
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(Preferences))]
+internal sealed partial class PreferencesJson : JsonSerializerContext;

@@ -51,12 +51,13 @@
     RuntimeIdentifiers (plural: it changes what is restored, not what is built) puts win-x64 in the lock files, so
     they name the packages' native assets the published application carries.
 
-    THE RELEASE PUBLISH cannot restore in locked mode: a self-contained single-file publish makes the SDK add a
-    package of its own (Microsoft.NET.ILLink.Tasks, the single-file analyzer), at the version of the SDK that is
-    installed, so a lock file holding it would break with every SDK update and on every machine with another one.
-    The package script therefore passes TmDqPublishLockDir: the publish writes the lock files of what it restored
-    THERE, leaving the committed ones alone, and eng\check_publish_lock.ps1 then requires every package in them to
-    be in the committed lock file with the same version and the same hash, the SDK's own package excepted.
+    THE RELEASE PUBLISH cannot restore in locked mode: a Native AOT publish makes the SDK add packages of its own
+    (the AOT compiler, Microsoft.DotNet.ILCompiler, and the analyzers, Microsoft.NET.ILLink.Tasks), at the version
+    of the SDK that is installed, so a lock file holding them would break with every SDK update and on every machine
+    with another one. The package script therefore passes TmDqPublishLockDir: the publish writes the lock files of
+    what it restored THERE, leaving the committed ones alone, and eng\check_publish_lock.ps1 then requires every
+    package in them to be in the committed lock file with the same version and the same hash, the SDK's own
+    packages excepted. eng\check_aot.ps1 (the analyzers alone, a CI step) restores the same way.
   -->
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

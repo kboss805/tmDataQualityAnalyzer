@@ -144,11 +144,11 @@ public static unsafe class Library
     }
 
     /// <summary>Throws unless every mirrored struct is exactly as large as the native side says its twin is.</summary>
-    internal static void CheckLayouts(IEnumerable<(StructId Id, Type Type)> mirrored, Func<int, int> nativeSize)
+    internal static void CheckLayouts(IEnumerable<(StructId Id, Type Type, int Size)> mirrored,
+                                      Func<int, int> nativeSize)
     {
-        foreach ((StructId id, Type type) in mirrored)
+        foreach ((StructId id, Type _, int managed) in mirrored)
         {
-            int managed = Marshal.SizeOf(type);
             int native = nativeSize((int)id);
             if (managed != native)
             {
@@ -158,33 +158,41 @@ public static unsafe class Library
         }
     }
 
-    /// <summary>The structs this binding mirrors, with the id the DLL knows each by.</summary>
-    internal static readonly (StructId Id, Type Type)[] Mirrored =
+    /// <summary>A mirrored struct: its id, its type and the size it marshals to. The size is measured by the generic
+    /// <c>Marshal.SizeOf&lt;T&gt;()</c>, which the release's Native AOT compiles ahead of time; the
+    /// <c>SizeOf(Type)</c> overload needs marshalling data generated at run time, which a Native AOT build has not,
+    /// and the release failed at its first use of the core with it.</summary>
+    private static (StructId Id, Type Type, int Size) Mirror<T>(StructId id) where T : struct =>
+        (id, typeof(T), Marshal.SizeOf<T>());
+
+    /// <summary>The structs this binding mirrors, with the id the DLL knows each by and the size each marshals
+    /// to.</summary>
+    internal static readonly (StructId Id, Type Type, int Size)[] Mirrored =
     {
-        (StructId.ChannelInfo, typeof(ChannelInfoNative)),
-        (StructId.CalPoint, typeof(CalPointNative)),
-        (StructId.CalProfile, typeof(CalProfileNative)),
-        (StructId.StreamConfig, typeof(StreamConfigNative)),
-        (StructId.RunRequest, typeof(RunRequestNative)),
-        (StructId.Callbacks, typeof(CallbacksNative)),
-        (StructId.StreamInfo, typeof(StreamInfoNative)),
-        (StructId.ChannelSeries, typeof(ChannelSeriesNative)),
-        (StructId.CalibrationRequest, typeof(CalibrationRequestNative)),
-        (StructId.CalibrationInfo, typeof(CalibrationInfoNative)),
-        (StructId.CalibrationChannel, typeof(CalibrationChannelNative)),
-        (StructId.FrameSyncFileInfo, typeof(FrameSyncFileInfoNative)),
-        (StructId.MatchInfo, typeof(MatchInfoNative)),
-        (StructId.CsvInfo, typeof(CsvInfoNative)),
-        (StructId.CsvSeriesInfo, typeof(CsvSeriesInfoNative)),
-        (StructId.CsvColumn, typeof(CsvColumnNative)),
-        (StructId.SeriesSetInfo, typeof(SeriesSetInfoNative)),
-        (StructId.SeriesSpec, typeof(SeriesSpecNative)),
-        (StructId.StreamKey, typeof(StreamKeyNative)),
-        (StructId.TimeBaseInfo, typeof(TimeBaseInfoNative)),
-        (StructId.ImportedSeries, typeof(ImportedSeriesNative)),
-        (StructId.ReceiverParams, typeof(ReceiverParamsNative)),
-        (StructId.ChartView, typeof(ChartViewNative)),
-        (StructId.GeometryInfo, typeof(GeometryInfoNative)),
+        Mirror<ChannelInfoNative>(StructId.ChannelInfo),
+        Mirror<CalPointNative>(StructId.CalPoint),
+        Mirror<CalProfileNative>(StructId.CalProfile),
+        Mirror<StreamConfigNative>(StructId.StreamConfig),
+        Mirror<RunRequestNative>(StructId.RunRequest),
+        Mirror<CallbacksNative>(StructId.Callbacks),
+        Mirror<StreamInfoNative>(StructId.StreamInfo),
+        Mirror<ChannelSeriesNative>(StructId.ChannelSeries),
+        Mirror<CalibrationRequestNative>(StructId.CalibrationRequest),
+        Mirror<CalibrationInfoNative>(StructId.CalibrationInfo),
+        Mirror<CalibrationChannelNative>(StructId.CalibrationChannel),
+        Mirror<FrameSyncFileInfoNative>(StructId.FrameSyncFileInfo),
+        Mirror<MatchInfoNative>(StructId.MatchInfo),
+        Mirror<CsvInfoNative>(StructId.CsvInfo),
+        Mirror<CsvSeriesInfoNative>(StructId.CsvSeriesInfo),
+        Mirror<CsvColumnNative>(StructId.CsvColumn),
+        Mirror<SeriesSetInfoNative>(StructId.SeriesSetInfo),
+        Mirror<SeriesSpecNative>(StructId.SeriesSpec),
+        Mirror<StreamKeyNative>(StructId.StreamKey),
+        Mirror<TimeBaseInfoNative>(StructId.TimeBaseInfo),
+        Mirror<ImportedSeriesNative>(StructId.ImportedSeries),
+        Mirror<ReceiverParamsNative>(StructId.ReceiverParams),
+        Mirror<ChartViewNative>(StructId.ChartView),
+        Mirror<GeometryInfoNative>(StructId.GeometryInfo),
     };
 
     internal static void RequireLoaded()

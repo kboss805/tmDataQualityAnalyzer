@@ -84,6 +84,18 @@ public sealed class ManifestTests
     }
 
     [Fact]
+    public void ANativeAotPublishCompilesTheManifestIntoTheAssemblyItsExeTakesItsResourcesFrom()
+    {
+        // The release is a Native AOT publish, which creates none of the hosts above: its exe is linked from the
+        // compiled code and takes the managed assembly's resources. The first AOT build had the default manifest (no
+        // UTF-8 code page). The packaging script reads the manifest back out of the published exe; this holds the
+        // project to the property that puts it there.
+        string csproj = File.ReadAllText(Repo.File(Path.Combine("src", "TmDq.App", "TmDq.App.csproj")));
+        Assert.Matches("<ApplicationManifest Condition=\"'\\$\\(PublishAot\\)' == 'true'\">app\\.manifest" +
+                       "</ApplicationManifest>", csproj);
+    }
+
+    [Fact]
     public void TheMergedManifestIsTheProjectsOwn()
     {
         // The exe carries app.manifest itself, not some other manifest that happens to set the code page.

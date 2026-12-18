@@ -13,7 +13,9 @@
       ApplicationManifest property embeds a manifest in the managed assembly, NOT in the apphost exe that is
       the process (found while the port was being tried out), so mt.exe (the Windows SDK, found by
       eng\WindowsSdkTools.targets with no developer prompt needed) merges it into every host the SDK creates, which
-      reaches both the build output and a single-file publish (the targets below). Run the exe, not `dotnet run`,
+      reaches both the build output and a single-file publish (the targets below). The release is a Native AOT
+      publish, which creates no host: its exe is linked from the compiled code and takes the managed assembly's own
+      resources, so there the manifest goes in through ApplicationManifest (below). Run the exe, not `dotnet run`,
       whose process is dotnet.exe with its own manifest.
   -->
 
@@ -29,6 +31,11 @@
          title bars take the same file as an Avalonia resource (below, and App.axaml). v3.0.0 shipped without
          either. -->
     <ApplicationIcon>$(MSBuildThisFileDirectory)..\..\assets\icon.ico</ApplicationIcon>
+    <!-- A Native AOT publish (the release: deploy\build_package.ps1) links the exe itself and copies the managed
+         assembly's resources into it, icon and manifest alike; none of the hosts the targets below patch exists. So
+         for it the manifest is compiled into the assembly. Without this the first AOT build carried the default
+         manifest: no UTF-8 code page, so a recording in a folder with a non-ASCII name would not open. -->
+    <ApplicationManifest Condition="'$(PublishAot)' == 'true'">app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
