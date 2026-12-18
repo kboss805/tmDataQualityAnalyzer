@@ -12,6 +12,27 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The published releases are watched, and new ones cannot be changed.** Nothing noticed a change to a release page:
+  GitHub shows each file's digest, but of whatever is there now, and whoever got into the account could replace a
+  file, move a tag or publish a release of their own. Two things now stand against that.
+  - `eng/release-hashes.txt` lists all 32 releases (v2.6.0 to v3.8.1): the commit each tag names and the SHA-256 of
+    each of the 74 files. `eng\check_release_hashes.ps1` compares GitHub with it and fails on a replaced, added or
+    removed file, a moved or deleted tag, and a deleted or unrecorded release; `-Download` hashes every file itself.
+    `.github/workflows/release-hashes.yml` runs it with `-Download` every Monday and on a change to the list, the
+    script or itself, with a read-only token. `-Record <tag> -LocalDir deploy` adds a release after it is published,
+    refusing unless each download is byte for byte the file the package script left (cut-release's Step 10 says so).
+  - GitHub's **immutable releases** setting is on for the repository (2026-12-17): the files and the tag of a release
+    published from now on cannot be changed. The earlier 32 stay mutable, which is what the weekly check is for.
+    cut-release's Step 10 now says how to publish under it (all files in one `gh release create`; a staged release
+    is a draft until its last file is up; a published tag is never moved).
+
+  **Checked:** the list was made by downloading every file (each matched GitHub's digest), and the 35 copies in
+  `G:\My Drive\Software Releases` (v2.14.2's setup and everything from v3.3.0) hash to the list's values, so for
+  those the list rests on a second source. The script against GitHub: PASS, 32 releases and 74 files; with one digit
+  of the list changed: FAIL, naming the file. `ReleaseHashesTests` (15 cases) gives the script each tampering through
+  `-State`; seven hand mutants of the script's comparisons (a digest, an unrecorded release, an empty list, a tag's
+  commit, a deleted release, an added file, a missing digest), each CAUGHT by its own case. **Baseline:** managed 452 -> 467 passed (466 / 2 skipped without a Debug core).
+
 - **Avalonia 12.2.1** (from 12.2.0; the upgrade the cleanup sweep of 2026-12-13 found, in a PR of its own). Only
   Avalonia's own packages move: SkiaSharp 3.119.4 and HarfBuzzSharp 8.3.1.3 stay. Avalonia.Headless.XUnit 12.2.1 is
   still built for xunit 3.2.2, so xunit stays on 3.x (`Directory.Packages.props` says so).
