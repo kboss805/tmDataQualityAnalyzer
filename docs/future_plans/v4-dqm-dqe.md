@@ -34,7 +34,8 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
 - **No DQE lock % series** (2026-12-18). The count of missed blocks goes in the stream's log line.
 - **Detect for the payload size is in 4.0** (2026-12-18).
 - **A window with no bits counts as BEP 0.5** (2026-12-18), as Frame Sync records 0% lock there.
-- **Header stripping comes after 4.0** (2026-12-18), first. In 4.0 a DQE channel is analyzed as DQM/DQE only.
+- **Stripping the headers inside the analysis is in 4.0, as its last phase** (2026-12-18), so that Frame Sync and
+  SNR lock on a DQE channel. The user first put it after 4.0, then kept it in: 4.0 is in no rush to release.
 - **4.0 writes a recording without the DQE headers** (2026-12-18): a command under the File menu, "Strip DQM/DQE
   Header" or the like, that takes a recording and writes a new Chapter 10 file holding the raw stream. The lab
   records with DQE; its customers often have no use for the headers. It is planned after the analysis work above.
@@ -200,16 +201,19 @@ removed: the stream as it was before the receiver wrapped it, for a customer who
   - which channels are stripped and what the others do (copied as they are);
   - where the command asks for the output file, and what it reports when it is done.
 
-### After 4.0 (decided): the payload under the headers
+### The payload under the headers (decided: in 4.0, the last phase)
 
 Stripping the 48-bit headers gives back the original bitstream. With that stage (after the DQE scan, before the
 frame scan, and built through `applyAcquisition` so the calibration extractor mirrors it), Frame Sync and SNR work on
-a DQE channel, and one channel can give BEP and lock together. It is the first work after 4.0: it touches the
-calibration extractor, which has to mirror the main run exactly, and DQM/DQE alone is the goal of 4.0.
+a DQE channel, and one channel can give BEP and lock together.
 
-Until then **a DQE channel is analyzed as DQM/DQE only**: Frame Sync or SNR chosen for one shows little or no lock,
-because every header shifts the frame under it. SNR is the one that may be missed, where a receiver puts DQE on the
-output that carries its AGC words. The 4.0 scan is built with this stage in mind.
+- It is 4.0's last phase, after the DQM/DQE analysis and the File menu command: it touches the calibration
+  extractor, which has to mirror the main run exactly, so it goes in when everything it leans on is settled.
+- Until that phase lands **a DQE channel is analyzed as DQM/DQE only**: Frame Sync or SNR chosen for one shows
+  little or no lock, because every header shifts the frame under it.
+- The Frame Sync and SNR dialogs then need a way to say a channel carries DQE, and its payload size (Detect again).
+  That is settled with the dialogs.
+- The 4.0 scan is built with this stage in mind from the start.
 
 ## Phases
 
@@ -235,7 +239,8 @@ Each is one PR or a small bundle, in this order.
    mutation lists, the guide's test catalog.
 7. **Strip DQM/DQE Header (decided, in 4.0).** The File menu command that writes a recording without the headers,
    on the packet writer phase 1 made.
-8. **After 4.0 (decided):** header stripping in memory, for Frame Sync and SNR on a DQE channel.
+8. **Stripping inside the analysis (decided, in 4.0, last).** The headers removed in memory, so Frame Sync and SNR
+   lock on a DQE channel.
 
 The manual moves with each phase that changes what it shows, as every change does.
 
