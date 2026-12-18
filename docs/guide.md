@@ -967,6 +967,14 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   report's frames, or a crash dump, of that version into source lines. A symbol file matches its binary by an id the build wrote
   into both, so signing afterwards does not unmatch it; keep the ones of the build that shipped, since a rebuild is another
   binary with another id.
+- **The SBOM**: `tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json`, the release's software bill of materials in CycloneDX 1.6,
+  written by `eng\gen_sbom.ps1` after signing and **attached to the GitHub release** beside the packages (not shipped in
+  them), so a user's scanner can match an advisory against what this release is made of. It lists every package and the
+  .NET runtime pack from the publish's deps file (the list `THIRD-PARTY-NOTICES.txt` is made from: `Get-ShippedPackage` in
+  `eng\common.ps1`), each with its package URL, NuGet's SHA-512 and its declared license; the Native AOT runtime the link
+  puts into the exe (from the publish's lock file); irig106 at the version its `config.h` names; the VC++ runtime DLLs
+  beside the core; and every file of the staged application with its SHA-256, the bytes the ZIP and the MSI carry (the
+  ZIP adds its README, the full manual and the `portable` marker, which are not listed).
 - **A recording that finds no sync**: `py eng\ch10_triage.py <file.ch10>` walks the packets with no build and no
   irig106, checks the reader's TMATS gates, tries the sixteen combinations of the four bit transforms, and finds the
   sync word and frame length that actually recur. Its transforms mirror `FrameProcessor`'s; keep them in step.
@@ -1037,7 +1045,7 @@ that worktrees also need.
   439 ms instead of 742, the process holds 111 MB instead of 158, the exe is 24 MB instead of 129 and the ZIP 21 MB instead of
   63; the linker is found through vswhere, whose folder the script puts on PATH), staging (settings, the VC++ runtime the core imports, the
   license, `THIRD-PARTY-NOTICES.txt`), signing our two binaries only, a smoke run on the PRN sample (with the crash
-  reporter's AOT form, above), the ZIP, the symbols ZIP (read back through the smoke run's frame) and the MSI.
+  reporter's AOT form, above), the ZIP, the symbols ZIP (read back through the smoke run's frame), the SBOM and the MSI.
 - **Native AOT and the tests**: the suites run from IL, under the JIT, so code the AOT exe cannot run passes them. Three
   such were found by the first AOT build and fixed: the C# binding's struct sizes (`Library.Mirror<T>`, the generic
   `Marshal.SizeOf<T>()`; the `SizeOf(Type)` overload threw at the first use of the core), the preferences
@@ -1460,7 +1468,7 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   the class tests), the progress bar is drawn at 70 %, and the chevrons are at rest (`AtRest`).
 - **The build and the release:** `VersionTests`, `VersionBuildTests`, `ManifestTests` (the exe's manifest, this
   test host on the UTF-8 code page too, and the project compiling it in for a Native AOT publish), `ThirdPartyNoticesTests`,
-  `PackageLicenseTests`, `LicenseBuildTests`, `IconTests` (the icon's sizes, its images in the built exe, and every
+  `SbomTests` (each component and file the SBOM must list, and every reference in it resolved), `PackageLicenseTests`, `LicenseBuildTests`, `IconTests` (the icon's sizes, its images in the built exe, and every
   window showing it).
 - **The soak:** `SoakTests`, explicit, run by `eng\run_soak.ps1` (above).
 

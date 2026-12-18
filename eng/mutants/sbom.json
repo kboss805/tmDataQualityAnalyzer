@@ -1,0 +1,78 @@
+{
+  "suite": "app",
+  "args": ["-class", "TmDq.App.Tests.SbomTests"],
+  "mutants": [
+    {
+      "id": "B1",
+      "file": "eng/gen_sbom.ps1",
+      "old": "    $purl = \"pkg:nuget/$($p.Id)@$($p.Version)\"",
+      "new": "    if ($p.Type -eq 'runtimepack') { continue }\n    $purl = \"pkg:nuget/$($p.Id)@$($p.Version)\"",
+      "expect": "caught",
+      "note": "the .NET runtime pack left out: the runtime compiled into the exe would be in no advisory match"
+    },
+    {
+      "id": "B2",
+      "file": "eng/gen_sbom.ps1",
+      "old": "content = (ConvertTo-Hex ([Convert]::FromBase64String($Matches[1]))) })",
+      "new": "content = $Matches[1] })",
+      "expect": "caught",
+      "note": "NuGet's base64 SHA-512 written as it is: CycloneDX's hash content is hexadecimal"
+    },
+    {
+      "id": "B3",
+      "file": "eng/gen_sbom.ps1",
+      "old": "$f.FullName.Substring($base.Length).Replace('\\', '/')",
+      "new": "$f.FullName.Substring($base.Length)",
+      "expect": "caught",
+      "note": "a file in a subfolder named with a backslash"
+    },
+    {
+      "id": "B4",
+      "file": "eng/gen_sbom.ps1",
+      "old": "    if (-not $found) { throw \"$lock has no runtime.win-x64.Microsoft.DotNet.ILCompiler: was it a Native AOT publish?\" }",
+      "new": "    if (-not $found) { return }",
+      "expect": "caught",
+      "note": "a lock without the Native AOT runtime passed over: the SBOM would leave out code the exe holds"
+    },
+    {
+      "id": "B5",
+      "file": "eng/gen_sbom.ps1",
+      "old": "    dependencies = @([ordered]@{ ref = 'tmDataQualityAnalyzer'; dependsOn = $libraries })",
+      "new": "    dependencies = @([ordered]@{ ref = 'tmDataQualityAnalyzer'; dependsOn = @() })",
+      "expect": "caught",
+      "note": "the application's dependency on its libraries dropped"
+    },
+    {
+      "id": "B6",
+      "file": "eng/gen_sbom.ps1",
+      "old": "'^(MSVCP|VCRUNTIME|CONCRT|VCCORLIB)\\d+[_A-Za-z0-9]*\\.dll$'",
+      "new": "'^(MSVCP|CONCRT|VCCORLIB)\\d+[_A-Za-z0-9]*\\.dll$'",
+      "expect": "caught",
+      "note": "VCRUNTIME140.dll beside the core not listed as a component"
+    },
+    {
+      "id": "B7",
+      "file": "eng/gen_sbom.ps1",
+      "old": "if ($Version -notmatch '^\\d+\\.\\d+\\.\\d+$') { throw \"-Version must be X.Y.Z, not '$Version'\" }",
+      "new": "",
+      "expect": "caught",
+      "note": "a version that is not X.Y.Z accepted"
+    },
+    {
+      "id": "B8",
+      "file": "eng/common.ps1",
+      "old": "        if ($info.type -notin 'package', 'runtimepack') { continue }   # the app's own projects",
+      "new": "",
+      "expect": "caught",
+      "note": "the application's own project listed as a third-party component"
+    },
+    {
+      "id": "B9",
+      "file": "eng/gen_sbom.ps1",
+      "old": "    $m = [regex]::Match([IO.File]::ReadAllText($config), '#define\\s+VERSION\\s+\"([^\"]+)\"')",
+      "new": "    $m = [regex]::Match('#define VERSION \"1.0.0\"', '#define\\s+VERSION\\s+\"([^\"]+)\"')",
+      "expect": "caught",
+      "note": "irig106 listed at a version that is not the one its header names"
+    }
+  ]
+}
