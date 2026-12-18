@@ -10,13 +10,13 @@
     The steps, in CI's order (the list at the bottom; RepoFilesTests fails when it and ci.yml drift apart):
         1. the release consistency check (version literals)
         2. the PowerShell script analyzer
-        3. the native core, Debug and Release (zero warnings, imports on the allow-list)
-        4. the native tests (doctest), Release
+        3. the native tests (doctest), Release
+        4. the native core, Debug and Release (zero warnings, imports on the allow-list)
         5. the managed tests, Release
         6. the application's tests (Avalonia, headless), Release
         7. the Native AOT analysis (the code the release's ahead-of-time compilation cannot run)
-        8. the native tests, Debug (the workflow's second job, which runs beside the first; here it runs after it)
-        9. the native tests under AddressSanitizer, Release (the third job, native-asan; here it runs after them)
+        8. the native tests, Debug (the job native-debug; here it runs after them)
+        9. the native tests under AddressSanitizer, Release (the job native-asan; here it runs after them)
        10. the readers fuzzed, 30 s each (native-asan's second step; here it runs last)
 
     It stops at the first step that fails, as CI does; -KeepGoing runs the rest anyway and lists every failure. The
@@ -89,9 +89,9 @@ function Invoke-CiStep([string]$Name, [string]$Script, [string]$Arguments = '') 
 # CI's steps, in CI's order and with CI's arguments (.github\workflows\ci.yml).
 Invoke-CiStep 'Release consistency (version literals)' 'eng\check_release_consistency.ps1'
 Invoke-CiStep 'PowerShell scripts (PSScriptAnalyzer)' 'eng\check_scripts.ps1'
+Invoke-CiStep 'Native tests (doctest)' 'eng\test_native.ps1' '-Configuration Release'
 Invoke-CiStep 'Build native core, Debug' 'eng\build_core_dll.ps1' '-Configuration Debug'
 Invoke-CiStep 'Build native core, Release' 'eng\build_core_dll.ps1' '-Configuration Release'
-Invoke-CiStep 'Native tests (doctest)' 'eng\test_native.ps1' '-Configuration Release'
 Invoke-CiStep 'Managed tests (TmDq.Core against the native DLL)' 'eng\test_dotnet.ps1' '-Configuration Release'
 Invoke-CiStep 'App tests (Avalonia, headless)' 'eng\test_app.ps1' '-Configuration Release'
 Invoke-CiStep 'Native AOT analysis' 'eng\check_aot.ps1'

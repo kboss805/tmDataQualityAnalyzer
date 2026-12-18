@@ -12,6 +12,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
+  after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the
+  native tests 157 s, the app tests 126 s, the core's two builds 75 s, the managed tests 63 s), with 3 s of queue, so
+  the wait for it was most of a merge. It is now three jobs on a runner each: `native-release` (the version
+  literals, the script analyzer, the native suite), `managed` (the core in Debug and Release, the managed suite) and
+  `app` (the Release core again, about 40 s that waiting for `managed` would more than cost, then the app suite and
+  the AOT analysis). Branch protection still requires the one check `ci`: it is now a small job that needs the three
+  and fails unless each ended in success, with `if: always()` so that a failed or canceled job cannot leave it
+  skipped, which GitHub counts as passed. Nothing a check guards changed: the same scripts, arguments and baselines.
+  `eng\ci_local.ps1` runs the native tests before the core builds, the order the workflow now lists them in, and
+  `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` counts the Release core build the workflow repeats once.
+  **Checked:** a new test, `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`), which
+  fails by hand when `if: always()` is removed and when a job is dropped from `needs`. Managed baseline 477 -> 478 passed.
+
 - **The version 4.0 plan takes three more of the user's decisions** (`docs/future_plans/v4-dqm-dqe.md`). A missed
   DQE header counts as zero: the block is thrown away and counted as DQM 0 (BEP 0.5) for its span, so the payload
   size is a setting of the stream, which a header that is not there cannot give. That replaces the plan's line that

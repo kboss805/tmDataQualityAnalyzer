@@ -1213,7 +1213,7 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
   (`-BuildOnly` builds the app and its tests without running them: `eng\run_soak.ps1` builds with it).
 - **All of CI, here** (`eng\ci_local.ps1`): the release consistency check, the script analyzer, the core in Debug and Release,
-  the three suites and the Native AOT analysis in `.github/workflows/ci.yml`'s order, each step's time at the end; it stops at the first failure
+  the three suites and the Native AOT analysis in the order `.github/workflows/ci.yml` lists them, each step's time at the end; it stops at the first failure
   (`-KeepGoing` runs them all, `-SkipDebugCore` leaves out the Debug core build and `-SkipDebugTests` the native tests in Debug, `-SkipSanitize` those under AddressSanitizer and the fuzzing). Run it before a push: on this
   machine's cores it finds what the hosted run would, sooner. It is **not** the required check (`main` requires the
   Actions run's `ci`, which nothing local can post, and a self-hosted runner is out while the repository is public:
@@ -1262,13 +1262,18 @@ stays in folders of its own.
 
 ### Continuous Integration
 
-`.github/workflows/ci.yml` has three jobs, all on GitHub-hosted `windows-2022` (Visual Studio 2022, as releases are
-built), on every push to `main` and every PR. The job `ci` (the required check) runs the release consistency check, the
-script analyzer (`eng\check_scripts.ps1`, PSScriptAnalyzer pinned to one version), the core built in Debug and Release (the
-Debug one to see that it compiles warning-free, and for `ReleaseCoreGuardTests`' Debug case), then the native, managed and app
-suites in Release and the Native AOT analysis (`eng\check_aot.ps1`, above). The job `native-debug` runs beside it on a runner of its own and runs the native suite in Debug (a Debug-only
-failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369), so the run takes as
-long as before. The job `native-asan`, on a third runner, runs the native suite in Release under AddressSanitizer
+`.github/workflows/ci.yml` runs on every push to `main` and every PR, its building jobs on GitHub-hosted `windows-2022`
+(Visual Studio 2022, as releases are built). What `main` requires is in three jobs that run side by side, each on a
+runner of its own: `native-release` (the release consistency check, the script analyzer, `eng\check_scripts.ps1` with
+PSScriptAnalyzer pinned to one version, and the native suite in Release), `managed` (the core built in Debug and Release,
+the Debug one to see that it compiles warning-free and for `ReleaseCoreGuardTests`' Debug case, then the managed suite)
+and `app` (the Release core again, the app suite and the Native AOT analysis, `eng\check_aot.ps1`, above). The job `ci`
+(the required check, a few seconds on `ubuntu-24.04`) waits for the three and passes only when each succeeded; it runs
+`if: always()`, because a job skipped after a failure would count as a passed check, and
+`TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`) holds it to that. They were one job
+until 2026-12-18: its steps ran one after another for a median 8.1 minutes, and the wait was the longest part of a
+merge. The job `native-debug` runs beside them and runs the native suite in Debug (a Debug-only
+failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369). The job `native-asan` runs the native suite in Release under AddressSanitizer
 (`test_native.ps1 -Sanitize`, above), then fuzzes the readers for 30 s each (`eng\fuzz.ps1`), uploading any input that
 broke one with its logs. Neither is a required check yet. Only GitHub's own actions are used, each pinned to a commit with its version in a comment beside it
 (`uses: actions/checkout@<40 hex> # v7.0.1`): a tag such as `v7` can be moved to other code, a commit cannot, and
@@ -1276,7 +1281,8 @@ broke one with its logs. Neither is a required check yet. Only GitHub's own acti
 when an action has a release at least a week old; read what changed in the action before merging it. MSVC is set up by the scripts themselves (`eng\env.ps1`), which
 refuse a Visual Studio outside the pin (`Initialize-MsvcEnvironment` in `eng\common.ps1`), as on a developer's machine. A push to
 a PR cancels that PR's older run; a push to `main` never cancels one, and the checkout keeps no token for the later steps. A failed
-job uploads the MSBuild logs in `out/` as an artifact (`build-logs`, `build-logs-debug`, `build-logs-asan`; seven days). It runs with a read-only token (`permissions: contents:
+job uploads the MSBuild logs in `out/` as an artifact (`build-logs-native`, `build-logs-managed`, `build-logs-app`,
+`build-logs-debug`, `build-logs-asan`; seven days). It runs with a read-only token (`permissions: contents:
 read`) and stops after 45 minutes. The workflow's own constraints (ASCII-only, Windows PowerShell 5.1) are in its
 header comment, and `RepoFilesTests` holds the scripts, the installer script and the workflow to ASCII. The self-hosted runner CI used until plan
 step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_runner.md) records how, and why it must not come back.

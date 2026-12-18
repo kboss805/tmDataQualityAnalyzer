@@ -350,6 +350,33 @@ public class RepoFilesTests
     }
 
     /// <summary>
+    /// Branch protection requires the one check <c>ci</c>. Since the suites run in jobs of their own, <c>ci</c> is the
+    /// job that waits for them, and it is a gate only while it runs whatever they did: left to the default, a failed
+    /// or canceled job skips it, and GitHub counts a skipped required check as passed.
+    /// </summary>
+    [Fact]
+    public void TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed()
+    {
+        string workflow = File.ReadAllText(RepoPaths.File(Path.Combine(".github", "workflows", "ci.yml")))
+                              .Replace("\r\n", "\n");
+        Match gate = Regex.Match(workflow, @"(?m)^  ci:\n    needs: \[([a-z, -]+)\]\n    if: always\(\)\n");
+        Assert.True(gate.Success, "the job `ci` no longer waits for its jobs and runs always");
+        string[] needed = gate.Groups[1].Value.Split(", ");
+        Assert.Equal(new[] { "native-release", "managed", "app" }, needed);
+        foreach (string job in needed) Assert.Contains("\n  " + job + ":\n", workflow);
+        // Each result is compared with "success": a job that was skipped or canceled fails the check too.
+        Assert.Contains("RESULTS: ${{ join(needs.*.result, ' ') }}", workflow);
+        Assert.Contains("if [ \"$result\" != \"success\" ]; then", workflow);
+        // And every suite the check stood for is in one of those jobs.
+        string required = workflow[..workflow.IndexOf("\n  ci:\n", StringComparison.Ordinal)];
+        foreach (string script in new[] { "check_release_consistency", "check_scripts", "build_core_dll", "test_native",
+                                          "test_dotnet", "test_app", "check_aot" })
+        {
+            Assert.Contains(@"-File eng\" + script + ".ps1", required);
+        }
+    }
+
+    /// <summary>
     /// <c>eng\ci_local.ps1</c> runs here what the workflow runs, so a push can be checked on this machine before the
     /// hosted run. It is only as good as its list: a step added to ci.yml and not to the script would pass here and
     /// fail there. The two lists, script by script and configuration by configuration, in order, are the same.
@@ -378,6 +405,10 @@ public class RepoFilesTests
             else inWorkflow.Add((configuration.Length == 0 ? step : step + " -Configuration " + configuration)
                                 + sanitize);
         }
+
+        // The workflow's jobs each have a runner, so the `app` job builds the Release core the `managed` job also
+        // builds; here one build serves both, and a step the workflow repeats is one step.
+        inWorkflow = inWorkflow.Distinct().ToList();
 
         const string localStep =
             @"(?m)^Invoke-CiStep '[^']+' 'eng\\(\w+)\.ps1'(?: '-Configuration (\w+)( -Sanitize)?')?";
