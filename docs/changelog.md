@@ -25,6 +25,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   (stripping in memory was put after 4.0, then in it, then dropped for this). Time needs no aligning: every packet
   keeps its tag. The three dialogs' contents are decided. Still to decide: the rule that gives the PRN-AGC twin's
   blocks their DQM, and the points listed for the new command. A document only: no code, no baseline moved.
+
 - **The release carries a software bill of materials** (`tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json`, CycloneDX 1.6),
   attached to the GitHub release beside the packages, so a user's scanner can match an advisory against what a
   release is made of without asking. `eng\gen_sbom.ps1` writes it in `deploy\build_package.ps1` after signing: every
