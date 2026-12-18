@@ -916,6 +916,54 @@ public sealed class ManualFiguresTests : IDisposable
                  chart);
         context.Close();
         sub.Close();
+
+        // Remove Files, as the plot's menu opens it over these three: its own question and the files' names, the one
+        // shown starting checked, and a second checked so its button says how many go.
+        var asked = new ChecklistPrompts();
+        using (var removing = new PlotCommands(vm.Plot, asked))
+            await removing.RemoveFileAsync();
+        Assert.Equal(new[] { "prn_testfile 1", "prn_testfile 2", "prn_testfile 3" }, asked.Choices);
+        ChecklistWindow remove = Shown(new ChecklistWindow("Remove Files", asked.Label, asked.Choices,
+                                                           asked.Checked, asked.Verb));
+        remove.Boxes[2].IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new bool?[] { true, false, true }, remove.Boxes.Select(b => b.IsChecked));
+        Assert.Equal("Remove 2 Files", remove.OkButton.Content);
+        Save("remove-files-dialog.png", remove);
+        remove.Close();
         w.Close();
+    }
+
+    /// <summary>The plot's questions with only Remove Files' answered: what it asks, kept for the figure, and
+    /// "cancel".</summary>
+    private sealed class ChecklistPrompts : IPlotPrompts
+    {
+        public string Label = "", Verb = "";
+        public IReadOnlyList<string> Choices = Array.Empty<string>();
+        public IReadOnlyCollection<int> Checked = Array.Empty<int>();
+
+        public Task<IReadOnlyList<int>?> ChooseManyAsync(string title, string label, IReadOnlyList<string> choices,
+                                                         IReadOnlyCollection<int> checkedAtStart, string verb)
+        {
+            (Label, Choices, Checked, Verb) = (label, choices, checkedAtStart, verb);
+            return Task.FromResult<IReadOnlyList<int>?>(null);
+        }
+
+        public Task<string?> AskTextAsync(string title, string label, string initial) =>
+            Task.FromResult<string?>(null);
+
+        public Task<double?> AskNumberAsync(string title, string label, double value, double min, double max,
+                                            int decimals) =>
+            Task.FromResult<double?>(null);
+
+        public Task<(string Start, string Stop)?> AskTimeWindowAsync(string start, string stop) =>
+            Task.FromResult<(string Start, string Stop)?>(null);
+
+        public Task<int?> ChooseAsync(string title, string label, IReadOnlyList<string> choices, int selected) =>
+            Task.FromResult<int?>(null);
+
+        public Task<Color?> PickColorAsync(Color initial) => Task.FromResult<Color?>(null);
+
+        public Task<bool> CustomizeAsync(CustomizeViewModel customize) => Task.FromResult(false);
     }
 }
