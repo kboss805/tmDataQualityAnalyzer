@@ -1229,6 +1229,20 @@ read`) and stops after 45 minutes. The workflow's own constraints (ASCII-only, W
 header comment, and `RepoFilesTests` holds the scripts, the installer script and the workflow to ASCII. The self-hosted runner CI used until plan
 step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_runner.md) records how, and why it must not come back.
 
+**The published releases are watched.** `eng/release-hashes.txt` lists every release: the commit its tag names and the
+SHA-256 of each file on its release page. `.github/workflows/release-hashes.yml` runs `eng\check_release_hashes.ps1
+-Download` every Monday (and on a change to the list, the script or the workflow): it downloads and hashes every file
+and fails when one was replaced, added or removed, a tag names another commit, or a release was deleted or published
+without being recorded. GitHub mails a failed scheduled run. The list is on `main`, which is protected, so a release
+page cannot be rewritten without either a failed run or a pull request that changes an entry: refuse such a change
+unless you know why. After a release is published, `-Record vX.Y.Z -LocalDir deploy` adds it (each downloaded file
+must be byte for byte the one the package script left in `deploy\`), in a pull request of its own; until it merges the
+check fails, by design, since an unrecorded release is what an intruder's would be. The repository also has GitHub's
+**immutable releases** on (2026-12-17): a release published since cannot have its files or its tag changed at all, so
+a release is created with its files in one `gh release create` (which publishes only after the uploads), never
+published first and added to. The 32 releases before that date are not immutable; the weekly check is what holds
+them. `ReleaseHashesTests` runs the script on each tampering.
+
 ### Test Suites
 
 **The native core** (`tests/core`, one `test_<suite>.cpp` each):
@@ -1330,7 +1344,9 @@ the committed recordings against numbers v2.14.2 produced, every setting reachin
 and lifetimes (`RunTests`); calibration against the core's extractor (`CalibrationTests`, an extraction disposed from its own callback included); the file formats byte for
 byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
 suite's one skip); `eng\check_release_core.ps1`, the package script's refusal of a Debug core, run on real import lists and on the
-built cores (`ReleaseCoreGuardTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
+built cores (`ReleaseCoreGuardTests`); `eng\check_release_hashes.ps1`, the weekly check of the published releases, given a
+replaced, added and removed file, a moved and a deleted tag, a deleted and an unrecorded release, a file without a digest,
+nothing to compare and a list that does not parse, with the committed list and the workflow read (`ReleaseHashesTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
 had (a re-indent re-anchored, a deleted line, added lines moved with the re-indent, rewritten and repeated text left, a list's
 quotes, byte order mark and every other byte kept), and on the repository's own lists (`MutantReanchorTests`); `ChartGeometryTests`, `ReceiverParamsTests`, `SeriesTests`, `ArenaTests`, `HandleTests` (a handle released once, when it is disposed and the last call or lease using it has
 returned; a Dispose while another thread waits on a run, and a run disposed from its own callback, which still reports its end and is

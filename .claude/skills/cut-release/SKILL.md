@@ -350,6 +350,26 @@ to users, but the only thing that turns a crash report's frames, or a dump, of t
 attach it every time), and its body is the top section of `RELEASENOTES.txt`. Publishing it is outward-facing:
 confirm with the user first. The release artifacts are build outputs and are not tracked.
 
+**Releases are immutable once published** (the repository setting, on since 2026-12-17): the files and the tag
+cannot be changed afterwards. So create the release with all three files in ONE command, which publishes only after
+the uploads: `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes> <setup.msi> <portable.zip>
+<symbols.zip>`. A staged release (the ZIPs now, the MSI later) is `--draft` first and `gh release edit vX.Y.Z
+--draft=false` when the last file is up; never publish and then upload. A tag that a published release used cannot
+be moved or reused: a late fix after publishing is the next patch version.
+
+**Then record the release's hashes** (the weekly `Release hashes` workflow fails until this merges, by design: an
+unrecorded release is what an intruder's would be). From a branch off `origin/main`, with the signed files still in
+`deploy\`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File eng\check_release_hashes.ps1 -Record vX.Y.Z -LocalDir deploy
+```
+
+It downloads the release's files and refuses unless each is byte for byte the file of the same name in `deploy\`,
+then writes the release at the top of `eng\release-hashes.txt`. Commit that one file (`chore: record vX.Y.Z's
+hashes`), open the PR (its own run of the workflow checks the entry against GitHub) and merge it on green. Do this
+before copying to Drive and before removing the release worktree.
+
 ## Guardrails
 
 - One version source (`constants.h`). Never type a version into a `.csproj`, the WiX source or a manual:
