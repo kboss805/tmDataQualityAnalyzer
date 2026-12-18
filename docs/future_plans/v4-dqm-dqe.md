@@ -1,6 +1,6 @@
 # Version 4.0: data quality from DQM/DQE
 
-**Status:** planning (started 2026-12-17). Nothing is built. Not committed to a schedule.
+**Status:** planning (started 2026-12-17). Nothing is built. It is the next release: no 3.9.0 comes first.
 
 ## Why
 
@@ -10,7 +10,7 @@ receiver can wrap its output in **Data Quality Encapsulation (DQE)** frames, eac
 (DQM)**, the receiver's own estimate of the bit error probability (BEP) of the bits in that frame. Version 4.0 adds
 DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
 
-## Decided (the user, 2026-12-17)
+## Decided (the user, 2026-12-17 and 2026-12-18)
 
 - The per-stream Mode drop-down in Configure Streams has **three entries: Frame Sync, DQM/DQE, SNR.** DQM/DQE is one
   entry and one analysis.
@@ -19,6 +19,13 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
 - **The presentation is BEP, not the raw DQM number**, plotted over time the way Frame Sync Lock stands in for bit
   error rate today.
 - No recording with DQE exists yet. The user will make one in the lab; until then the work runs on synthesized data.
+- **A missed DQE header counts as zero.** When the link is unlocked the header is lost like any other bits, so the
+  DQE sync word is searched for as a frame sync is. A block whose header was missed is thrown away and counted as
+  DQM 0, the worst value (BEP 0.5), for that block's span (4096 bits of payload, say). The payload size therefore
+  has to be known from the stream's settings: a header that is not there cannot give it.
+- **Test data is of two kinds** (Phases, step 1): a small synthetic recording, and a DQE twin of the full PRN-AGC
+  recording whose BEP has to line up with Frame Sync Lock on the original.
+- **Version 4.0 is the next release.** No 3.9.0 maintenance release comes before it.
 
 ## What the standard defines
 
@@ -99,15 +106,23 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 - **Format 1 input:** the existing scan with the DQE pattern and frame length. Derandomize is off for the search (the
   header is never randomized). Invert stays available: at least one receiver inverts the header with the data, giving
   `0x053B`.
-- **Format 2 input:** frames are cut by position, the payload size read from the channel-specific word. The 32-bit
-  alignment mode's padding is skipped.
+- **Format 2 input:** frames are cut by position, and the sync word is checked at each one. The 32-bit alignment
+  mode's padding is skipped.
+- **A missed header (decided):** a block whose sync word is not where the frame length puts it is thrown away and
+  counted as DQM 0 (BEP 0.5) for its span. The scan already works this way for a minor frame: running past the frame
+  length counts a missed frame and drops lock, and every further frame length out of lock counts another. Each of
+  those is one block at DQM 0. Bits read out of lock are never taken as a DQM.
+- **Payload size (decided):** a setting of the stream, since a missed header cannot give it. On Format 2 the
+  packet's channel-specific word supplies the setting's value.
 - **Per frame:** DQM to BEP by the inverse above. Frames with a nonzero RSV or an unknown VER are counted for the log.
 - **Per window: the mean of the frames' BEP, not of their DQM.** A mean of DQM is a geometric mean of BEP and hides
   the bad frames; the mean of BEP is the window's expected error rate. This is the opposite of the SNR rule (raw
   counts averaged first, calibrated once) and the guide's domain invariants should say so.
-- A window with no frames records no BEP value (a gap), not a zero: zero would read as a perfect link.
-- **Payload size on Format 1:** entered, with a Detect that measures the sync spacing. Limits as the standard's:
-  1024 to 16,384 in steps of 32.
+  A missed block enters the mean as BEP 0.5, so a window of missed blocks reads 0.5, the worst the axis shows.
+- A window the recording has **no bits** for (a gap between packets) is a different case and is still to decide:
+  Frame Sync records 0% lock there.
+- **Payload size on Format 1:** entered, with a Detect that measures the sync spacing as a help in entering it.
+  Limits as the standard's: 1024 to 16,384 in steps of 32.
 
 ### Results
 
@@ -142,9 +157,16 @@ first.
 
 Each is one PR or a small bundle, in this order.
 
-1. **Test data.** A generator that wraps a committed recording's PCM in DQE, in both forms, with a known DQM
-   sequence, payload sizes at the limits, inverted polarity and a stretch with no frames. Fixtures small enough to
-   commit.
+1. **Test data (decided: two kinds).** A generator that wraps a recording's PCM in DQE, in both forms.
+   - **A small synthetic recording**, committed: a known DQM in every block, chosen headers corrupted or dropped,
+     payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand.
+   - **A DQE twin of `tests\data\prn_agc_testfile, full.ch10`** (4.6 GB, local, not committed): the real PCM bits
+     as 4096-bit payloads, each header's DQM set from the BEP our Frame Sync analysis measured for that span, and
+     the headers damaged where the real stream was unlocked. Its bit rate is about 1.2% higher, so the time stamps
+     stay aligned. Frame Sync Lock on the original and BEP on the twin, plotted together, must line up block for
+     block.
+   - The twin proves the pipeline (the generator, the header search, missed counted as zero, DQM to BEP, the
+     averaging, the plot). It does not prove the physics: the lab recording does that.
 2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.
 3. **Format 2 reader.** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of file content: it
    gets a fuzz target.
@@ -175,7 +197,7 @@ Not yet read:
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
 To decide, one at a time: the BEP axis as proposed; the accumulated-errors view; DQE lock % as a series; Detect for
-the payload size; whether header stripping is in 4.0 or after.
+the payload size; what a window with no bits records; whether header stripping is in 4.0 or after.
 
 ## The lab recording: what to capture
 
