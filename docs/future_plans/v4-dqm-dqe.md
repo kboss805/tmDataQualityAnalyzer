@@ -39,8 +39,9 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
 - **One drop-down, the Mode** (2026-12-18): Frame Sync, DQM/DQE, SNR. A second column for how the stream is packaged
   was considered and not wanted.
 - **A window with no bits counts as BEP 0.5** (2026-12-18), as Frame Sync records 0% lock there.
-- **Stripping the headers inside the analysis is in 4.0, as its last phase** (2026-12-18), so that Frame Sync and
-  SNR lock on a DQE channel. The user first put it after 4.0, then kept it in: 4.0 is in no rush to release.
+- **No stripping inside the analysis** (2026-12-18). The only strip is the File menu command's standalone file:
+  Frame Sync and SNR on DQE data are run on that stripped recording, as on any other. (Stripping in memory was put
+  after 4.0, then in 4.0 as its last phase, then dropped the same day for this.)
 - **4.0 writes a recording without the DQE headers** (2026-12-18): a command under the File menu, "Strip DQM/DQE
   Header" or the like, that takes a recording and writes a new Chapter 10 file holding the raw stream. The lab
   records with DQE; its customers often have no use for the headers. It is planned after the analysis work above.
@@ -182,8 +183,10 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 
 ### Dialogs (decided: three entries, a dialog each)
 
-- **Frame Sync:** pattern, mask, bits per frame, Load/Save, data rate, average period, Derandomize, Invert.
-- **SNR:** the same frame-sync fields (SNR words are read only in lock) and the receiver group.
+- **Frame Sync (decided: as today):** pattern, mask, bits per frame, Load/Save, data rate, average period,
+  Derandomize, Invert. Nothing about DQE.
+- **SNR (decided: as today):** the same frame-sync fields (SNR words are read only in lock) and the receiver group.
+  Nothing about DQE.
 - **DQM/DQE (decided, 2026-12-18):**
 
   | Control | Behavior |
@@ -200,41 +203,46 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 - Templates gain the mode; Apply to all, readiness and the problem list follow the mode.
 - A channel TMATS marks `PDTF` = 2 defaults to DQM/DQE.
 
-### A recording without the headers (decided, in 4.0)
+### A recording without the headers (decided, in 4.0, the last phase)
 
 A File menu command takes a recording made with DQE and writes a new Chapter 10 file with the 48-bit headers
-removed: the stream as it was before the receiver wrapped it, for a customer who has no use for the DQM.
+removed: the stream as it was before the receiver wrapped it. It has two uses:
 
-- It writes a file and analyzes nothing. It is not the in-memory stripping below, though both cut the same bits.
+- **For a customer** who has no use for the DQM: the lab records with DQE and hands over the raw stream.
+- **For Frame Sync and SNR on DQE data (decided):** the work is done in two steps. The recording is processed as
+  DQM/DQE, which gives BEP for the whole file. Then it is stripped to a new file, and Frame Sync or SNR is run on
+  that file as on any recording. Nothing is stripped inside an analysis, so those two modes and their dialogs never
+  hear of DQE, and the calibration extractor is not touched. The two files plot together on one chart, as several
+  files do today.
+
+How it works:
+
+- It writes a file and analyzes nothing.
 - It is the inverse of phase 1's generator, which wraps a stream in DQE. The two share one Chapter 10 packet writer
   (headers, lengths, checksums), so that writer belongs in the core, not in the test tools.
 - The headers are found as the analysis finds them: by position on Format 2, by the sync search on Format 1 with
-  the payload size as entered.
+  the sync word and payload size as entered. A stretch with no headers at the start (a recorder running before the
+  telemetry comes up) is no different from one in the middle: no pass over the file comes first.
+- **The time tags are kept as recorded.** Every packet keeps its own tag and loses only the header bits it held, so
+  a stripped packet is a little shorter and nothing is recomputed. Only the bit rate stated in the file changes, by
+  N / (N + 48), so that a bit's time inside a packet is still right.
+- It removes headers and nothing else: a payload that is still randomized stays so, and Frame Sync's Derandomize
+  handles it on the stripped file. The header is outside the randomization (the receiver adds it after the
+  transmitter's randomizing, and Appendix 2-G keeps bit manipulation out of the 48 header bits).
 - To settle when its phase is scoped:
   - what the output's packets are: a Format 2 channel becomes PCM Format 1, with TMATS (`PDTF`, the bit rate)
     changed to match;
   - what happens to a block whose header was missed, where the cut cannot be placed;
-  - the time stamps, since the stream's rate falls by N / (N + 48);
   - which channels are stripped and what the others do (copied as they are);
-  - where the command asks for the output file, and what it reports when it is done.
+  - where the command asks for the sync word, the payload size and the output file, and what it reports when done.
 
-### The payload under the headers (decided: in 4.0, the last phase)
+### Time (decided: nothing to align)
 
-Stripping the 48-bit headers gives back the original bitstream. With that stage (after the DQE scan, before the
-frame scan, and built through `applyAcquisition` so the calibration extractor mirrors it), Frame Sync and SNR work on
-a DQE channel, and one channel can give BEP and lock together.
-
-- It is 4.0's last phase, after the DQM/DQE analysis and the File menu command: it touches the calibration
-  extractor, which has to mirror the main run exactly, so it goes in when everything it leans on is settled.
-- Until that phase lands **a DQE channel is analyzed as DQM/DQE only**: Frame Sync or SNR chosen for one shows
-  little or no lock, because every header shifts the frame under it.
-- Frame Sync and SNR then have to be told a channel carries DQE, and its payload size. How is still to decide:
-  the user wants those dialogs kept as they are, with one Mode drop-down and no detection.
-- **The order when a payload is still randomized:** the headers are stripped first, then the payload alone is
-  derandomized. The header is outside the randomization (the receiver adds it after the transmitter's randomizing,
-  and Appendix 2-G keeps bit manipulation out of the 48 header bits); a derandomizer run across the headers would
-  spoil the bits after each one.
-- The 4.0 scan is built with this stage in mind from the start.
+Every packet is time-tagged, so a DQE block's BEP falls at its time as a frame's lock does: the DQM/DQE analysis
+handles time exactly as Frame Sync does. The one place the rate shows is inside a packet, where a bit's time is the
+packet's tag plus its position times the bit period. A DQE stream runs (N + 48) / N faster than its payload, so a
+stated rate that is the payload's puts a bit off by about 1.2% of one packet's length: a fraction of a millisecond
+that starts again at every packet. The Data Rate field corrects it, as today.
 
 ## Phases
 
@@ -245,9 +253,9 @@ Each is one PR or a small bundle, in this order.
      payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand.
    - **A DQE twin of `tests\data\prn_agc_testfile, full.ch10`** (4.6 GB, local, not committed): the real PCM bits
      as 4096-bit payloads, each header's DQM set from the BEP our Frame Sync analysis measured for that span, and
-     the headers damaged where the real stream was unlocked. Its bit rate is about 1.2% higher, so the time stamps
-     stay aligned. Frame Sync Lock on the original and BEP on the twin, plotted together, must line up block for
-     block.
+     the headers damaged where the real stream was unlocked. Every packet keeps its time tag and gains the header
+     bits, and the stated bit rate rises to match (about 1.2%). Frame Sync Lock on the original and BEP on the
+     twin, plotted together, must line up block for block.
    - The twin proves the pipeline (the generator, the header search, missed counted as zero, DQM to BEP, the
      averaging, the plot). It does not prove the physics: the lab recording does that.
 2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.
@@ -258,10 +266,9 @@ Each is one PR or a small bundle, in this order.
 5. **Dialogs.** The three-entry Mode, the three dialogs, templates.
 6. **Documents and guards.** User stories (the user owns the text), both manuals and their figures, soak runs,
    mutation lists, the guide's test catalog.
-7. **Strip DQM/DQE Header (decided, in 4.0).** The File menu command that writes a recording without the headers,
-   on the packet writer phase 1 made.
-8. **Stripping inside the analysis (decided, in 4.0, last).** The headers removed in memory, so Frame Sync and SNR
-   lock on a DQE channel.
+7. **Strip DQM/DQE Header (decided, in 4.0, last).** The File menu command that writes a recording without the
+   headers, on the packet writer phase 1 made. Stripping the twin and running Frame Sync on the result has to give
+   back the original's lock, value for value: the command's own end-to-end check.
 
 The manual moves with each phase that changes what it shows, as every change does.
 
@@ -283,10 +290,8 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide, one at a time: the contents of the Frame Sync and SNR dialogs, and how they are told a channel carries
-DQE; the rule that gives each block of the PRN-AGC
-twin its DQM; the points listed under A recording without the headers. Everything else this list held was decided
-on 2026-12-18 (see Decided).
+To decide, one at a time: the rule that gives each block of the PRN-AGC twin its DQM; the points listed under A
+recording without the headers. Everything else this list held was decided on 2026-12-18 (see Decided).
 
 ## The lab recording: what to capture
 
