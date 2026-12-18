@@ -193,6 +193,13 @@ after('<h2 id="plot">3. Working with the plot</h2>',
           'carries between files.',
           'The color picker dialog for choosing a plot series color'))
 
+after('are not touched: process them again to bring them back.',
+      fig('remove-files-dialog.png',
+          'Remove Files over a batch of three recordings. The file you were viewing starts checked; check any others '
+          'to drop with it, and the button says how many go. A list longer than about ten files scrolls.',
+          'The Remove Files dialog listing three recordings with checkboxes, two of them checked, a Select All box '
+          'reading 2 of 3, and a Remove 2 Files button'))
+
 after('<h3>Navigating</h3>',
       fig('walk-app-03-time-window.png',
           'Set Time Window takes a start and stop as DDD:HH:MM:SS. Values outside the recording '

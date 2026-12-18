@@ -12,6 +12,14 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The manual shows the Remove Files dialog.** Its entry in the plot's menu described the checklist (#482) with no
+  picture of it. `ManualFiguresTests` renders `remove-files-dialog.png` from the real dialog: the batch walkthrough's
+  three recordings, Remove Files asked through `PlotCommands.RemoveFileAsync` (so the question and the names are the
+  application's), the one shown starting checked and a second checked by the scene; the test asserts the names, the
+  two boxes checked and "Remove 2 Files" before it saves. The base manual places it in the Remove Files entry, so the
+  full manual has it too. The other figures render unchanged. **Checked:** the figure looked at; figure coverage 31/31.
+  **Baseline:** unchanged.
+
 - **Remove Files removes several files at once.** The plot's right-click **Remove File...** asked for one recording,
   batch file or imported CSV in a drop-down, so clearing out five of twelve took five trips through the menu. It is
   now **Remove Files...**, a checklist (`ChecklistWindow`, asked through the new `IPlotPrompts.ChooseManyAsync`): a
