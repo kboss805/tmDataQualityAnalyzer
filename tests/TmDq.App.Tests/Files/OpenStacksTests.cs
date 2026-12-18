@@ -13,7 +13,7 @@ namespace TmDq.App.Tests;
 
 /// <summary>
 /// Open stacks: a recording opened with something on the plot is processed and added beside it (the recordings
-/// processed before and what was imported), each recording its own entry in Plot File and Remove File, and nothing on
+/// processed before and what was imported), each recording its own entry in Plot File and Remove Files, and nothing on
 /// the plot is replaced. An empty plot is where a recording starts.
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
@@ -181,7 +181,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
         Assert.Equal(3, vm.Sources.Count);
         Assert.Equal(3, vm.Sources.Select(s => s.SourceId).Distinct().Count());
 
-        // Removing the middle one with Remove File leaves the other two.
+        // Removing the middle one with Remove Files leaves the other two.
         vm.Plot.RemoveSource(vm.Sources[1].SourceId);
         Assert.Equal(new[] { name, name + " (3)" }, vm.Plot.SourceList().Select(x => x.Label));
     }

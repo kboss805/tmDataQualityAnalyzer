@@ -232,7 +232,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// plot cleared or replaced meanwhile does not change the file. The snapshot shares the series' arrays: their
     /// values are never written once a series exists, and their times are moved in place only by a run or an import (a
     /// recording that starts earlier, <see cref="AddStream"/> and <see cref="ShowCsv"/>), which the main window, busy
-    /// while it writes an export, does not start meanwhile; Remove File, which the plot's menu offers during an
+    /// while it writes an export, does not start meanwhile; Remove Files, which the plot's menu offers during an
     /// export, gives the series it moves new arrays (<see cref="AdvanceTimeBase"/>) and leaves these as they were.
     /// </summary>
     public Task<bool> ExportCsvAsync(string path, int sourceId = -1)
@@ -365,7 +365,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             PlotCsv.Series(data, _lockAxisView, ref _nextId, kind, sourceId, startAt, sourceMap);
         ShowOnlyTheCombinedChannels(imported);   // as a run's are: the rest are a click away in Customize View
         _series.AddRange(imported);
-        // A file that replaces the plot is named for its file in Plot File and Remove File as one that is added beside
+        // A file that replaces the plot is named for its file in Plot File and Remove Files as one that is added beside
         // it is (above): a file of one recording by its name, one that holds several (a batch's export) by its name and
         // each recording's own number.
         if (!added && sourceLabel is not null)
@@ -385,7 +385,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
                 $"Skipped {data.SkippedRows} malformed row(s) while loading the CSV."));
     }
 
-    /// <summary>What Plot File and Remove File call a recording of an imported file: the file's name when it holds one
+    /// <summary>What Plot File and Remove Files call a recording of an imported file: the file's name when it holds one
     /// recording, and when it holds several (a batch's export) the name and the recording's own number in the file,
     /// "batch, Source 3".</summary>
     private static string FileSourceLabel(string fileLabel, int recordingsInFile, int numberInFile) =>

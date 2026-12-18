@@ -21,6 +21,10 @@ public sealed class NoPlotPrompts : IPlotPrompts
     public Task<int?> ChooseAsync(string title, string label, IReadOnlyList<string> choices, int selected) =>
         Task.FromResult<int?>(null);
 
+    public Task<IReadOnlyList<int>?> ChooseManyAsync(string title, string label, IReadOnlyList<string> choices,
+                                                     IReadOnlyCollection<int> checkedAtStart, string verb) =>
+        Task.FromResult<IReadOnlyList<int>?>(null);
+
     public Task<Color?> PickColorAsync(Color initial) => Task.FromResult<Color?>(null);
 
     public Task<bool> CustomizeAsync(CustomizeViewModel customize) => Task.FromResult(false);

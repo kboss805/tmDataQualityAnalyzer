@@ -13,7 +13,7 @@ namespace TmDq.App.ViewModels.Plot;
 /// <summary>
 /// What the controls around the chart bind to (plan step 4.4, US4.0): the right-click menu, the chips and the keys.
 /// Each command does nothing without data, as in v2.x, and says so (its CanExecute), which disables its menu item
-/// and lets its key go on unhandled. The items that ask the user (Set Plot Title, Remove File, Clear Plot, Set Time
+/// and lets its key go on unhandled. The items that ask the user (Set Plot Title, Remove Files, Clear Plot, Set Time
 /// Window, the four axis limits, Customize View and Reset Colors) ask through <see cref="IPlotPrompts"/>. It follows
 /// the plot's notices until <see cref="Dispose"/>.
 /// </summary>
@@ -156,8 +156,8 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// <summary>Plot File's entries: a recording's id, or -1 for every one.</summary>
     public IRelayCommand<int> ShowSourceCommand { get; }
 
-    /// <summary>Remove File...: asks which recording, batch file or imported CSV to remove from the plot, and removes
-    /// every series of it (<see cref="PlotViewModel.RemoveSource"/>).</summary>
+    /// <summary>Remove Files...: asks which recordings, batch files and imported CSVs to remove from the plot, and
+    /// removes every series of them (<see cref="PlotViewModel.RemoveSources"/>).</summary>
     public IAsyncRelayCommand RemoveFileCommand { get; }
 
     /// <summary>Clear Plot...: asks, and on a deliberate yes removes everything from the plot: every recording, batch
@@ -175,29 +175,32 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     /// <summary>Readout's entries: a series' id, or null for the nearest.</summary>
     public IRelayCommand<int?> PinReadoutCommand { get; }
 
-    /// <summary>Remove File...: the recordings, batch files and imported CSVs the plot holds, asked as a list (the
-    /// first starts chosen), and on OK every series of the one chosen goes from the plot and from what the next export
-    /// writes. Nothing on disk changes; processing the recording again brings it back. Cancel changes
-    /// nothing.</summary>
+    /// <summary>Remove Files...: the recordings, batch files and imported CSVs the plot holds, asked as a checklist
+    /// (one starts checked), and on OK every series of each one checked goes from the plot and from what the next
+    /// export writes, in one redraw. Nothing on disk changes; processing the recordings again brings them back. Cancel
+    /// changes nothing.</summary>
     public async Task RemoveFileAsync()
     {
         IReadOnlyList<(int Id, string Label)> sources = _plot.SourceList();
         if (sources.Count == 0) return;
         string label = sources.Count == 1
             ? "Remove everything of this file from the plot? Process it again to bring it back."
-            : "Remove every series of this file from the plot, and keep the others? Process it again to bring it back.";
-        // The one shown alone starts chosen; with several overlaid (or only one there), the first does, so the list
-        // never opens blank (the user's choice: OK still asks before anything goes).
+            : "Remove every series of the checked files from the plot, and keep the others? " +
+              "Process them again to bring them back.";
+        // The one shown alone starts checked; with several overlaid (or only one there), the first does, so the list
+        // never opens with nothing checked (the user's choice: OK still asks before anything goes).
         int shown = sources.ToList().FindIndex(s => s.Id == _plot.VisibleSource);
         int selected = Math.Max(shown, 0);
-        int? chosen = await _prompts.ChooseAsync("Remove File", label, sources.Select(s => s.Label).ToList(), selected);
-        if (chosen is int index && index >= 0 && index < sources.Count) _plot.RemoveSource(sources[index].Id);
+        IReadOnlyList<int>? chosen = await _prompts.ChooseManyAsync(
+            "Remove Files", label, sources.Select(s => s.Label).ToList(), new[] { selected }, "Remove");
+        if (chosen is null) return;
+        _plot.RemoveSources(chosen.Where(i => i >= 0 && i < sources.Count).Select(i => sources[i].Id));
     }
 
     private static readonly string[] ClearPlotChoices = { "Everything on the plot" };
 
     /// <summary>Clear Plot...: the way to start again now that nothing replaces the plot (Open and imports stack). It
-    /// asks as Remove File does, with nothing chosen for the operator to press Enter on, since it removes every
+    /// asks as Remove Files does, with nothing chosen for the operator to press Enter on, since it removes every
     /// series: the one entry, "Everything on the plot", has to be picked before OK is offered. On OK every recording,
     /// batch file and imported CSV goes from the plot and from what the next export writes, and the title, the view
     /// and the zoom history with them. Nothing on disk changes; process or import the files again to bring them back.
@@ -218,7 +221,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
 
     private static readonly string[] ResetColorsChoices = { "Every series on the plot" };
 
-    /// <summary>Reset Colors...: asks as Remove File does, its one entry chosen (a color is set again in a moment, so
+    /// <summary>Reset Colors...: asks as Remove Files does, its one entry chosen (a color is set again in a moment, so
     /// Enter may confirm), since it replaces colors the user, Customize View, a template or Auto Color set; on OK every
     /// series, shown or not, takes the color it was first given (<see cref="PlotViewModel.ResetColors"/>). Cancel
     /// changes nothing.</summary>

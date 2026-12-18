@@ -3,9 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using TmDq.App.Models.Processing;
 using TmDq.App.ViewModels;
 using TmDq.App.ViewModels.Plot;
+using TmDq.App.Views.Dialogs;
 using TmDq.Core;
 using TmDq.Core.Tests;
 using Xunit;
@@ -14,10 +19,10 @@ using static TmDq.App.Tests.AroundTheChartSupport;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// Remove File: every series of one recording, batch file or imported CSV leaves the plot, Customize View, the
-/// readout and the next CSV export, and the other recordings' stay. It is the plot's own
-/// (<see cref="PlotViewModel.RemoveSource"/>) and the right-click menu's Remove File...
-/// (<see cref="PlotCommands.RemoveFileAsync"/>), which asks which one.
+/// Remove Files: every series of the recordings, batch files and imported CSVs removed leaves the plot, Customize
+/// View, the readout and the next CSV export, and the other recordings' stay. It is the plot's own
+/// (<see cref="PlotViewModel.RemoveSources"/>) and the right-click menu's Remove Files...
+/// (<see cref="PlotCommands.RemoveFileAsync"/>), which asks which ones in a checklist (<c>ChecklistWindow</c>).
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class RemoveFileTests : IDisposable
@@ -182,19 +187,37 @@ public sealed class RemoveFileTests : IDisposable
     // ---- the menu item -----------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task RemoveFileAsksWhichRecordingAndRemovesTheOneChosen()
+    public async Task RemoveFilesAsksWhichRecordingsAndRemovesTheOneChecked()
     {
         PlotViewModel plot = ThreeRecordings();
         var prompts = new FakePrompts();
-        prompts.Answers.Enqueue(1);   // "flight 2"
+        prompts.Answers.Enqueue(new[] { 1 });   // "flight 2"
         using var commands = new PlotCommands(plot, prompts);
 
         await commands.RemoveFileCommand.ExecuteAsync(null);
 
-        Assert.Equal("Remove File", prompts.LastChoice.Title);
-        Assert.Equal(new[] { "flight 1", "flight 2", "imported" }, prompts.LastChoice.Choices);
-        Assert.Contains("keep the others", prompts.LastChoice.Label, StringComparison.Ordinal);
+        Assert.Equal("Remove Files", prompts.LastChecklist.Title);
+        Assert.Equal(new[] { "flight 1", "flight 2", "imported" }, prompts.LastChecklist.Choices);
+        Assert.Equal("Remove", prompts.LastChecklist.Verb);
+        Assert.Contains("keep the others", prompts.LastChecklist.Label, StringComparison.Ordinal);
         Assert.Equal(new[] { (0, "flight 1"), (2, "imported") }, plot.SourceList());
+    }
+
+    [Fact]
+    public async Task EveryRecordingCheckedGoesInOneRedrawAndTheOthersStay()
+    {
+        PlotViewModel plot = ThreeRecordings();
+        int redrawn = 0;
+        plot.SeriesChanged += (_, _) => redrawn++;
+        var prompts = new FakePrompts();
+        prompts.Answers.Enqueue(new[] { 0, 2, 7 });   // "flight 1", "imported", and one past the list, passed over
+        using var commands = new PlotCommands(plot, prompts);
+
+        await commands.RemoveFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { (1, "flight 2") }, plot.SourceList());
+        Assert.Equal(new[] { 1 }, plot.Series.Select(s => s.SourceId));
+        Assert.Equal(1, redrawn);
     }
 
     [Fact]
@@ -215,10 +238,10 @@ public sealed class RemoveFileTests : IDisposable
             PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, new[] { 0.0, 2.0 }, new[] { 10.0, 20.0 })
         });
         var singlePrompts = new FakePrompts();
-        singlePrompts.Answers.Enqueue(0);
+        singlePrompts.Answers.Enqueue(new[] { 0 });
         using var singleCommands = new PlotCommands(single, singlePrompts);
         await singleCommands.RemoveFileCommand.ExecuteAsync(null);
-        Assert.Contains("everything of this file", singlePrompts.LastChoice.Label, StringComparison.Ordinal);
+        Assert.Contains("everything of this file", singlePrompts.LastChecklist.Label, StringComparison.Ordinal);
         Assert.False(single.HasData);
     }
 
@@ -290,7 +313,7 @@ public sealed class RemoveFileTests : IDisposable
         Assert.Empty(prompts.Asked);
     }
 
-    // ---- what keeps a record of the recordings, the title, and what Remove File starts on -----------------------
+    // ---- what keeps a record of the recordings, the title, and what Remove Files starts on ----------------------
 
     [Fact]
     public void SeveralRecordingsRemovedAtOnceAreRedrawnOnceAndEachIsTold()
@@ -407,7 +430,7 @@ public sealed class RemoveFileTests : IDisposable
     }
 
     [Fact]
-    public async Task RemoveFileStartsOnTheFirstWithSeveralOverlaidOnTheOneShownAndOnTheOnlyOne()
+    public async Task RemoveFilesStartsOnTheFirstWithSeveralOverlaidOnTheOneShownAndOnTheOnlyOne()
     {
         PlotViewModel plot = ThreeRecordings();
         var prompts = new FakePrompts();
@@ -418,12 +441,12 @@ public sealed class RemoveFileTests : IDisposable
 
         await commands.RemoveFileCommand.ExecuteAsync(null);
         Assert.Equal(-1, plot.VisibleSource);                   // every one overlaid
-        // the list does not open blank: the first file is chosen
-        Assert.Equal(0, prompts.LastChoice.Selected);
+        // the list does not open with nothing checked: the first file is
+        Assert.Equal(new[] { 0 }, prompts.LastChecklist.Checked);
 
         plot.SetVisibleSource(1);
         await commands.RemoveFileCommand.ExecuteAsync(null);
-        Assert.Equal(1, prompts.LastChoice.Selected);           // the one being looked at
+        Assert.Equal(new[] { 1 }, prompts.LastChecklist.Checked);   // the one being looked at
 
         var single = new PlotViewModel();
         single.SetSeries(new[]
@@ -434,7 +457,144 @@ public sealed class RemoveFileTests : IDisposable
         singlePrompts.Answers.Enqueue(null);
         using var singleCommands = new PlotCommands(single, singlePrompts);
         await singleCommands.RemoveFileCommand.ExecuteAsync(null);
-        Assert.Equal(0, singlePrompts.LastChoice.Selected);     // the only choice there is
+        Assert.Equal(new[] { 0 }, singlePrompts.LastChecklist.Checked);   // the only one there is
+    }
+
+    // ---- the checklist window ----------------------------------------------------------------------------------
+
+    /// <summary>A checklist of <paramref name="files"/> files, the second with a name far too long for the
+    /// window.</summary>
+    private static ChecklistWindow Checklist(int files, params int[] checkedAtStart) =>
+        new("Remove Files", "Which?",
+            Enumerable.Range(1, files)
+                      .Select(i => i == 2 ? "flight 2 " + string.Concat(Enumerable.Repeat("receiver long name ", 8))
+                                          : $"flight {i}")
+                      .ToList(),
+            checkedAtStart, "Remove");
+
+    /// <summary>A click on the box as the pointer gives it: the box toggles itself, then its Click runs.</summary>
+    private static void ClickBox(CheckBox box)
+    {
+        box.IsChecked = box.IsChecked != true;
+        box.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public void TheChecklistStartsWithTheOnesGivenAndOkNamesHowManyGoOrIsHeld()
+    {
+        ChecklistWindow w = Checklist(3, 1, 9);   // 9 is not in the list: passed over
+
+        Assert.Equal(new bool?[] { false, true, false }, w.Boxes.Select(b => b.IsChecked));
+        Assert.Equal("Remove 1 File", w.OkButton.Content);
+        Assert.True(w.OkButton.IsEnabled);
+        Assert.Equal("1 of 3", w.Count.Text);
+        Assert.Null(w.SelectAll.IsChecked);   // some: partly filled
+        // A name cut short is whole in its tooltip, and each box is named for its file.
+        string longName = (string)w.Boxes[1].GetValue(ToolTip.TipProperty)!;
+        Assert.StartsWith("flight 2 receiver long name", longName, StringComparison.Ordinal);
+        Assert.Equal(longName, Avalonia.Automation.AutomationProperties.GetName(w.Boxes[1]));
+
+        w.Boxes[2].IsChecked = true;
+        Assert.Equal("Remove 2 Files", w.OkButton.Content);
+        Assert.Equal("2 of 3", w.Count.Text);
+
+        w.Boxes[1].IsChecked = false;
+        w.Boxes[2].IsChecked = false;
+        Assert.False(w.OkButton.IsEnabled);   // nothing to remove: OK is held
+        Assert.Equal("Remove", w.OkButton.Content);
+        Assert.False(w.SelectAll.IsChecked);
+        Assert.Equal("0 of 3", w.Count.Text);
+    }
+
+    [AvaloniaFact]
+    public void SelectAllChecksEveryFileFromSomeOrNoneAndClearsThemFromAll()
+    {
+        ChecklistWindow w = Checklist(4, 0);
+
+        ClickBox(w.SelectAll);   // from some
+        Assert.All(w.Boxes, b => Assert.True(b.IsChecked));
+        Assert.True(w.SelectAll.IsChecked);
+        Assert.Equal("Remove 4 Files", w.OkButton.Content);
+
+        ClickBox(w.SelectAll);   // from all
+        Assert.All(w.Boxes, b => Assert.False(b.IsChecked));
+        Assert.False(w.SelectAll.IsChecked);
+        Assert.False(w.OkButton.IsEnabled);
+
+        ClickBox(w.SelectAll);   // from none
+        Assert.All(w.Boxes, b => Assert.True(b.IsChecked));
+
+        w.Boxes[3].IsChecked = false;   // one cleared by hand: partly filled again
+        Assert.Null(w.SelectAll.IsChecked);
+    }
+
+    [AvaloniaFact]
+    public async Task OkGivesTheFilesCheckedInTheListsOrderAndCancelGivesNothing()
+    {
+        Window owner = Owner();
+        var prompts = new TmDq.App.Platform.WindowPlotPrompts(owner);
+        Task<IReadOnlyList<int>?> asked =
+            prompts.ChooseManyAsync("Remove Files", "Which?", new[] { "a", "b", "c", "d" }, new[] { 3 }, "Remove");
+        Dispatcher.UIThread.RunJobs();
+        var w = Assert.IsType<ChecklistWindow>(Assert.Single(owner.OwnedWindows));
+        Assert.Equal("Remove Files", w.Title);
+        w.Boxes[1].IsChecked = true;
+        Press(w.OkButton);
+        Assert.Equal(new[] { 1, 3 }, await Closed(asked, "Remove Files"));
+
+        asked = prompts.ChooseManyAsync("Remove Files", "Which?", new[] { "a", "b" }, new[] { 0 }, "Remove");
+        Dispatcher.UIThread.RunJobs();
+        Press(((ChecklistWindow)owner.OwnedWindows.Single()).CancelButton);
+        Assert.Null(await Closed(asked, "Remove Files"));
+        owner.Close();
+    }
+
+    [AvaloniaFact]
+    public void ALongListScrollsInsideAWindowThatKeepsItsSizeAndAShortOneDoesNot()
+    {
+        Window owner = Owner();
+        ChecklistWindow small = Checklist(3, 0), large = Checklist(40, 0);
+        _ = small.ShowDialog<IReadOnlyList<int>?>(owner);
+        _ = large.ShowDialog<IReadOnlyList<int>?>(owner);
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            // Three files take only the room they need, and do not scroll.
+            Assert.True(small.List.Bounds.Height < ChecklistWindow.ListMaxHeight / 2,
+                        "three files: " + small.List.Bounds.Height);
+            Assert.True(small.List.Extent.Height <= small.List.Viewport.Height + 0.5);
+
+            // Forty stop at the list's height and scroll; the window grows by no more than that.
+            Assert.Equal(ChecklistWindow.ListMaxHeight, large.List.Bounds.Height, 1);
+            Assert.True(large.List.Extent.Height > 3 * large.List.Viewport.Height,
+                        $"forty files: {large.List.Extent.Height} in {large.List.Viewport.Height}");
+            Assert.True(large.Bounds.Height - small.Bounds.Height <= ChecklistWindow.ListMaxHeight,
+                        $"the window: {small.Bounds.Height} to {large.Bounds.Height}");
+
+            // A long name is cut short on one line (the box's template would wrap it), and ends before the scroll
+            // bar's gutter, so the bar never covers it.
+            foreach (ChecklistWindow w in new[] { small, large })
+            {
+                Assert.Equal(w.Boxes[0].Bounds.Height, w.Boxes[1].Bounds.Height, 1);
+                Assert.True(Frames.InWindow((Control)w.Boxes[1].Content!, w).Right
+                            <= Frames.InWindow(w.List, w).Right - ChecklistWindow.ScrollGutter + 0.5,
+                            "the long name runs under the scroll bar");
+            }
+
+            // The last file can be scrolled to and checked.
+            large.List.ScrollToEnd();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(large.List.Offset.Y > 0);
+            large.Boxes[^1].IsChecked = true;
+            Assert.Equal("Remove 2 Files", large.OkButton.Content);
+        }
+        finally
+        {
+            small.Close();
+            large.Close();
+            owner.Close();
+        }
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]

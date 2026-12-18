@@ -103,7 +103,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         // A time window entered outside the recording is clamped, and says so in the log, in goldenrod; so are the rows
         // an imported CSV skipped.
         Plot.Warning += (_, message) => Log.Warning(message);
-        // A recording taken out of the plot by Remove File is no longer one Save Template can capture.
+        // A recording taken out of the plot by Remove Files is no longer one Save Template can capture.
         Plot.SourceRemoved += (_, id) =>
         {
             if (_sources.RemoveAll(s => s.SourceId == id) > 0) SaveTemplateCommand.NotifyCanExecuteChanged();
@@ -574,7 +574,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     /// failed, logging each step as v2.x did. The progress dialog is up for the run, and its Cancel
     /// stops every stream. Canceling Configure Streams leaves the last result on screen. Ignored while busy. Nothing
     /// on the plot is removed: with something on it the recording is added beside it (the recordings processed before
-    /// and what was imported), named in Plot File and Remove File, the plot's title unchanged; an empty plot is where
+    /// and what was imported), named in Plot File and Remove Files, the plot's title unchanged; an empty plot is where
     /// a recording starts, and is titled with its name.</summary>
     public async Task LoadAsync(string path)
     {
@@ -614,7 +614,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
                 return;
             }
             // Read again: the plot's menu stays live while the recording opens and Configure Streams is up, so Clear
-            // Plot or Remove File may have emptied it, and the run is then a recording's first, titled with its name.
+            // Plot or Remove Files may have emptied it, and the run is then a recording's first, titled with its name.
             keep = Plot.HasData;
             ClearUnlessAdding();
             // The run is numbered after what the plot keeps, so that a CSV imported before it never shares its source
@@ -731,14 +731,14 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         SetSources(Array.Empty<ProcessedSource>());
     }
 
-    /// <summary>A recording's name for Plot File and Remove File, made different from every one the plot already
+    /// <summary>A recording's name for Plot File and Remove Files, made different from every one the plot already
     /// holds, for a recording added a second time (or two of one name from different folders): "name (2)", "name (3)".
     /// Names are compared as Windows compares file names, ignoring case ("Flight" and "flight" are one name), as a
     /// batch's are (<see cref="BatchRunner"/>).</summary>
     private string UniqueSourceLabel(string label) =>
         UniqueName(label, Plot.SourceList().Select(s => s.Label).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
-    /// <summary>A file's name in Plot File and Remove File: its name up to its first dot, and, when the file joins
+    /// <summary>A file's name in Plot File and Remove Files: its name up to its first dot, and, when the file joins
     /// what the plot holds (<paramref name="joins"/>), made different from the recordings already there.</summary>
     private string SourceLabelFor(string fileName, bool joins) =>
         joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);

@@ -5,7 +5,7 @@ using System.Linq;
 namespace TmDq.App.ViewModels.Plot;
 
 /// <summary>
-/// The recordings a plot holds (a processed recording, a batch file, an imported CSV), as Plot File and Remove File
+/// The recordings a plot holds (a processed recording, a batch file, an imported CSV), as Plot File and Remove Files
 /// know them: each one's name, the one Plot File shows alone, and what follows from the plot's series about them (the
 /// list, the id a new one takes, whether a series is of the one shown, and the title once some are removed). It reads
 /// the plot's own series list and never changes it; the plot decides what is removed, redrawn and told.
@@ -50,7 +50,7 @@ public sealed class PlotSources(IReadOnlyList<PlotSeries> series)
             ? label
             : string.Create(CultureInfo.InvariantCulture, $"Source {sourceId}");
 
-    /// <summary>Names a recording for Plot File and Remove File.</summary>
+    /// <summary>Names a recording for Plot File and Remove Files.</summary>
     public void Name(int sourceId, string label) => _labels[sourceId] = label;
 
     /// <summary>The names given to <paramref name="sourceIds"/>; one never named has none here.</summary>

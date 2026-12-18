@@ -30,6 +30,10 @@ public sealed class WindowPlotPrompts(Control host) : IPlotPrompts
     public Task<int?> ChooseAsync(string title, string label, IReadOnlyList<string> choices, int selected) =>
         Ask<int?>(new ChoiceWindow(title, label, choices, selected));
 
+    public Task<IReadOnlyList<int>?> ChooseManyAsync(string title, string label, IReadOnlyList<string> choices,
+                                                     IReadOnlyCollection<int> checkedAtStart, string verb) =>
+        Ask<IReadOnlyList<int>?>(new ChecklistWindow(title, label, choices, checkedAtStart, verb));
+
     public Task<Color?> PickColorAsync(Color initial) => Ask<Color?>(new ColorPromptWindow(initial));
 
     public async Task<bool> CustomizeAsync(CustomizeViewModel customize)

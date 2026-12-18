@@ -12,6 +12,24 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Remove Files removes several files at once.** The plot's right-click **Remove File...** asked for one recording,
+  batch file or imported CSV in a drop-down, so clearing out five of twelve took five trips through the menu. It is
+  now **Remove Files...**, a checklist (`ChecklistWindow`, asked through the new `IPlotPrompts.ChooseManyAsync`): a
+  box for each file, the one shown alone (or else the first) checked to start, as it was chosen before; **Select
+  All** with a count ("3 of 12"), partly filled while some are checked, checking them all from some or none and
+  clearing them from all; OK reads what it does ("Remove 3 Files") and is held while nothing is checked. A list of
+  more than about ten files scrolls inside a window that keeps its size (`ListMaxHeight`, 300 px), each name on one
+  line, cut short with an ellipsis (the whole name in its tooltip), and clear of the scroll bar's 16 px gutter; a
+  render found the check box's template wrapping a long name onto two lines and the bar covering its end, both now
+  asserted. The files checked go in one redraw (`PlotViewModel.RemoveSources`, which Clear Plot already used).
+  Clear Plot stays: it also resets the title and the view. The command keeps its name (`RemoveFileCommand`). The
+  manual, the walkthroughs, the README and the guide say Remove Files, and the plot menu's figure is rendered again.
+  **Checked:** the mutation check (`plot-sources.json`, its R9 re-anchored and R12 moved to the new header, with new
+  mutants for the checklist and the command): caught 91 of 91, the 15 new or moved ones each by a test of this change;
+  `app-dialog-scaffolding` 12 of 13 (its C1 survives as its list expects) and `docs-and-scripts-guards` 5 of 5; the
+  other lists the change reaches see only comments that say Remove Files. A render of the dialog in both themes with 3
+  and 14 files, looked at. **Baseline:** app 968 -> 973 passed (Total 1005, 32 not run).
+
 - **The release is compiled with Native AOT.** `deploy\build_package.ps1` published single-file and ReadyToRun: the
   managed code precompiled, but the .NET runtime still there to load it, with a JIT for what was not. It now publishes
   with `PublishAot`: every managed assembly, the runtime's included, compiled to machine code in the one exe, which the
