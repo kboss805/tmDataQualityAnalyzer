@@ -19,6 +19,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   two boxes checked and "Remove 2 Files" before it saves. The base manual places it in the Remove Files entry, so the
   full manual has it too. The other figures render unchanged. **Checked:** the figure looked at; figure coverage 31/31.
   **Baseline:** unchanged.
+
 - **A plan for version 4.0: data quality from DQM/DQE** (`docs/future_plans/v4-dqm-dqe.md`, listed in the index's
   Open items). Frame Sync Lock needs a stream's sync pattern and frame length, which are not always known; IRIG 106
   Chapter 2, Appendix 2-G gives a measure that needs neither, the bit error probability a receiver reports in each
