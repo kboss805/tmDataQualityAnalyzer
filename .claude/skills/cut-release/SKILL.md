@@ -235,6 +235,8 @@ The script prints the final paths. Expect, in `deploy/`:
 - `tmDataQualityAnalyzer-vX.Y.Z_symbols.zip` (`tmDataQualityAnalyzer.pdb`, `tmdq_core.pdb` and a README):
   never shipped to users; attach it to the GitHub release so a crash report of that version can be read
   (`eng\symbolize_frames.ps1`).
+- `tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json` (the software bill of materials, CycloneDX: every component and every
+  shipped file's SHA-256, written after signing): attach it to the GitHub release too.
 
 **Verify by hand — do NOT trust the script's summary.** It once printed "Build and packaging
 complete!" and listed an installer path that was never written, exiting 0, while signing had failed
@@ -346,15 +348,15 @@ while one is running, for that reason.
 Don't commit, tag, or push unless the user asks. When they do: commit the `constants.h` + notes
 changes together with a `feat: release vX.Y.Z` style message, and tag `vX.Y.Z` (annotated) to match the
 existing tag convention. The GitHub release is titled `vX.Y.Z`, carries the setup.msi, the portable
-ZIP and the symbols ZIP (`tmDataQualityAnalyzer-vX.Y.Z_symbols.zip`, which `build_package.ps1` makes: not shipped
+ZIP, the SBOM (`tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json`) and the symbols ZIP (`tmDataQualityAnalyzer-vX.Y.Z_symbols.zip`, which `build_package.ps1` makes: not shipped
 to users, but the only thing that turns a crash report's frames, or a dump, of that version into source lines, so
 attach it every time), and its body is the top section of `RELEASENOTES.txt`. Publishing it is outward-facing:
 confirm with the user first. The release artifacts are build outputs and are not tracked.
 
 **Releases are immutable once published** (the repository setting, on since 2026-12-17): the files and the tag
-cannot be changed afterwards. So create the release with all three files in ONE command, which publishes only after
+cannot be changed afterwards. So create the release with all four files in ONE command, which publishes only after
 the uploads: `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes> <setup.msi> <portable.zip>
-<symbols.zip>`. A staged release (the ZIPs now, the MSI later) is `--draft` first and `gh release edit vX.Y.Z
+<sbom.cdx.json> <symbols.zip>`. A staged release (the ZIPs now, the MSI later) is `--draft` first and `gh release edit vX.Y.Z
 --draft=false` when the last file is up; never publish and then upload. A tag that a published release used cannot
 be moved or reused: a late fix after publishing is the next patch version.
 

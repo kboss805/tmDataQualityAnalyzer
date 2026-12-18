@@ -10,6 +10,8 @@
 #   tmDataQualityAnalyzer-vX.Y.Z_symbols.zip  (the debug symbols of the application's binaries. NOT shipped to
 #                                              users: kept with the release, so a crash dump or stack trace of that
 #                                              version can be read)
+#   tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json (the software bill of materials, CycloneDX: every third-party
+#                                              component and every shipped file's SHA-256; eng\gen_sbom.ps1)
 #
 # THE LAYOUT IS A NATIVE AOT PUBLISH: every managed assembly (ours, Avalonia's and the
 # .NET runtime's) is compiled ahead of time into OUR exe, and that is what keeps signing
@@ -62,6 +64,7 @@ $Exe      = Join-Path $AppDir 'tmDataQualityAnalyzer.exe'
 $ZipPath  = Join-Path $Here "tmDataQualityAnalyzer-v${version}_portable.zip"
 $MsiPath  = Join-Path $Here "tmDataQualityAnalyzer-v${version}_setup.msi"
 $SymbolsZip = Join-Path $Here "tmDataQualityAnalyzer-v${version}_symbols.zip"
+$SbomPath = Join-Path $Here "tmDataQualityAnalyzer-v${version}_sbom.cdx.json"
 
 Write-Host '============================================'
 Write-Host " tmDataQualityAnalyzer v$version"
@@ -398,6 +401,13 @@ if ($line -match '(?m)^crash-report frame: tmDataQualityAnalyzer\.exe\+(0x[0-9a-
 if (Test-Path $SymbolsZip) { Remove-Item $SymbolsZip -Force }
 Compress-Archive -Path (Join-Path $Symbols '*') -DestinationPath $SymbolsZip -Force
 
+# The software bill of materials, from the staged application folder as signed: what the release is made of, for a
+# user to match against advisories. Attached to the GitHub release beside the packages.
+if (Test-Path $SbomPath) { Remove-Item $SbomPath -Force }
+& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\gen_sbom.ps1') -DepsFile $deps -AppDir $AppDir `
+    -Version $version -PublishLockDir $PublishLock -Out $SbomPath
+if ($LASTEXITCODE -ne 0) { $Failures.Add('the SBOM was not written (gen_sbom.ps1)') }
+
 # The Windows Installer package, from the same staged folders. The signing arguments are added only when there is a
 # certificate: Windows PowerShell 5.1 drops an empty string passed to a native command, which would let -SignCertSha1
 # swallow the next parameter's name.
@@ -409,7 +419,8 @@ if ($LASTEXITCODE -ne 0) { $Failures.Add('the MSI build or its signing failed (b
 # --- Verify what this run actually produced. ---
 foreach ($a in @(@{ Path = $ZipPath; Label = 'portable ZIP'; Signed = $false },
                  @{ Path = $MsiPath; Label = 'MSI'; Signed = [bool]$SignCertSha1 },
-                 @{ Path = $SymbolsZip; Label = 'symbols ZIP'; Signed = $false })) {
+                 @{ Path = $SymbolsZip; Label = 'symbols ZIP'; Signed = $false },
+                 @{ Path = $SbomPath; Label = 'SBOM'; Signed = $false })) {
     if (-not (Test-Path $a.Path)) { $Failures.Add("$($a.Label) was not produced"); continue }
     if ((Get-Item $a.Path).LastWriteTime -lt $RunStart) {
         $Failures.Add("$($a.Label) is left over from an earlier run"); continue
@@ -426,7 +437,7 @@ Write-Host '============================================'
 Write-Host " Version:   $version"
 Write-Host " Signing:   $(if (-not $SignCertSha1) { 'UNSIGNED (requested)' }
     elseif ($Failures.Count) { 'see problems' } else { 'every PE file verified' })"
-foreach ($a in $ZipPath, $MsiPath, $SymbolsZip) {
+foreach ($a in $ZipPath, $MsiPath, $SymbolsZip, $SbomPath) {
     if (Test-Path $a) { Write-Host (' {0}  ({1:N1} MB)' -f $a, ((Get-Item $a).Length / 1MB)) }
 }
 if ($Failures.Count) {
