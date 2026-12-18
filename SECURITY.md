@@ -27,4 +27,5 @@ them, when you choose to install for all users.
 
 Only the latest release, on the [releases page](https://github.com/kboss805/tmDataQualityAnalyzer/releases), is supported.
 Fixes are not back-ported. The installer and the portable ZIP are code-signed: check the signature before you run one,
-and take the files only from that page.
+and take the files only from that page. The SHA-256 of every release file is in
+[`eng/release-hashes.txt`](eng/release-hashes.txt), and a weekly check compares the release page with it.

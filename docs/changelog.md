@@ -12,6 +12,61 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Every GitHub Action is pinned to a commit.** The workflows said `uses: actions/checkout@v7`, and a tag is a name
+  its owner (or whoever gets into the owner's account) can move to other code, which would then run with the
+  repository checked out. All eight uses in `ci.yml` and `release-hashes.yml` now name the commit their tag named on
+  2026-12-18, the version in a comment: checkout v7.0.1, setup-dotnet v6.1.0, upload-artifact v7.0.2. The same code
+  runs as before. `.github/dependabot.yml` (new) has Dependabot propose the newer commit weekly, once a release is
+  a week old (`cooldown`); it watches the actions only, NuGet upgrades stay by hand. `RepoFilesTests` refuses a
+  workflow whose action is not one of GitHub's own pinned to a full commit id with its version beside it.
+  **Checked:** each commit read from the action's repository through the API, and it is the one its exact version
+  tag names too; the new test with one pin put back to `@v7`: fails, naming the line. **Baseline:** managed
+  475 -> 476 passed (475 / 2 skipped without a Debug core).
+
+- **Every NuGet package is pinned by the hash of its contents.** `Directory.Packages.props` pinned the versions of the
+  packages it names; a transitive package could still move, and a package republished under the same version would
+  have been taken as it came.
+  - Each project has a committed `packages.lock.json` (`RestorePackagesWithLockFile` in `Directory.Build.props`):
+    every package it restores, transitive ones and the win-x64 native assets included (`RuntimeIdentifiers`), with
+    its version and SHA-512. A restore whose package does not hash to that value fails on any machine (NU1403).
+  - CI restores in locked mode (`CI=true`, which GitHub's runners set), which also refuses any change to the graph
+    (NU1004). After a version change, `dotnet restore tmdq.sln` rewrites the lock files and they are committed with
+    it.
+  - The release publish cannot restore in locked mode: the SDK adds `Microsoft.NET.ILLink.Tasks` to a single-file
+    publish at its own version, which would break the lock file with every SDK update. The package script has the
+    publish write its lock files aside (`-p:TmDqPublishLockDir`) and the new `eng\check_publish_lock.ps1` requires
+    every package it restored to be in the committed lock file, version and hash, that one SDK package excepted.
+  - Not covered, and the guide says so: the SDK, the runtime pack and the ReadyToRun compiler (fetched outside any
+    lock file) and the WiX tool (its version only).
+
+  **Checked:** one character of a hash changed in a lock file: the restore fails, NU1403; a version changed in
+  `Directory.Packages.props` with `CI=true`: NU1004, the lock file untouched. The package script's own publish
+  command, then the check: PASS, 35 packages, the committed lock files unchanged. `PackageLockTests` (8 cases), and
+  nine hand mutants of the check's comparisons, each CAUGHT (one only after its case was made to name the message).
+  **Baseline:** managed 467 -> 475 passed (474 / 2 skipped without a Debug core); app 967, unchanged.
+
+- **The published releases are watched, and new ones cannot be changed.** Nothing noticed a change to a release page:
+  GitHub shows each file's digest, but of whatever is there now, and whoever got into the account could replace a
+  file, move a tag or publish a release of their own. Two things now stand against that.
+  - `eng/release-hashes.txt` lists all 32 releases (v2.6.0 to v3.8.1): the commit each tag names and the SHA-256 of
+    each of the 74 files. `eng\check_release_hashes.ps1` compares GitHub with it and fails on a replaced, added or
+    removed file, a moved or deleted tag, and a deleted or unrecorded release; `-Download` hashes every file itself.
+    `.github/workflows/release-hashes.yml` runs it with `-Download` every Monday and on a change to the list, the
+    script or itself, with a read-only token. `-Record <tag> -LocalDir deploy` adds a release after it is published,
+    refusing unless each download is byte for byte the file the package script left (cut-release's Step 10 says so).
+  - GitHub's **immutable releases** setting is on for the repository (2026-12-17): the files and the tag of a release
+    published from now on cannot be changed. The earlier 32 stay mutable, which is what the weekly check is for.
+    cut-release's Step 10 now says how to publish under it (all files in one `gh release create`; a staged release
+    is a draft until its last file is up; a published tag is never moved).
+
+  **Checked:** the list was made by downloading every file (each matched GitHub's digest), and the 35 copies in
+  `G:\My Drive\Software Releases` (v2.14.2's setup and everything from v3.3.0) hash to the list's values, so for
+  those the list rests on a second source. The script against GitHub: PASS, 32 releases and 74 files; with one digit
+  of the list changed: FAIL, naming the file. `ReleaseHashesTests` (15 cases) gives the script each tampering through
+  `-State`; seven hand mutants of the script's comparisons (a digest, an unrecorded release, an empty list, a tag's
+  commit, a deleted release, an added file, a missing digest), each CAUGHT by its own case. **Baseline:** managed
+  452 -> 467 passed (466 / 2 skipped without a Debug core).
+
 - **Avalonia 12.2.1** (from 12.2.0; the upgrade the cleanup sweep of 2026-12-13 found, in a PR of its own). Only
   Avalonia's own packages move: SkiaSharp 3.119.4 and HarfBuzzSharp 8.3.1.3 stay. Avalonia.Headless.XUnit 12.2.1 is
   still built for xunit 3.2.2, so xunit stays on 3.x (`Directory.Packages.props` says so).
@@ -81,9 +136,10 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   access, with coverage still growing at the end. A heap overflow planted in the harness failed the script within
   20 s, which named the input and the command that replays it; restored, CI's 30 s pass is clean. Hand mutants on
   `TheFuzzerCompilesItsTargetsAndTheDllsOwnSourcesInstrumented`, each CAUGHT: the project's `TmdqSanitize` taken out,
-  and a target file it does not list. Under ASan the native suite is unchanged (577 passed, 2 skipped); managed 454
+  and a target file it does not list. Under ASan the native suite is unchanged (577 passed, 2 skipped); managed 478
   (2 skipped), 0 warnings; PSScriptAnalyzer found nothing.
-  **Baseline:** managed 454 (453 passed and 1 skipped with a Debug core built; 452 and 2 without).
+  **Baseline:** managed one test more (with main as this merged: 478, 477 passed and 1 skipped with a Debug core built;
+  476 and 2 without).
 
 ### v3.8.1 — One wording, and the code and tests shorter
 

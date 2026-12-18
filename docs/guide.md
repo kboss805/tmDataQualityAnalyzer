@@ -924,7 +924,19 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   `eng/AppVersion.props` (the version, read from `AppVersion`) and `eng/PackageLicenses.targets` (the
   license allow-list) into every .NET project, so none imports them itself. `Directory.Packages.props` holds every
   package version once (central package management; Avalonia's share `AvaloniaVersion`), and `global.json` names the
-  SDK (10.0.100 or a newer one, no prerelease). The root `.editorconfig` holds the editor settings (charset, final
+  SDK (10.0.100 or a newer one, no prerelease). **Every package is also pinned by the hash of its contents**: each
+  project has a committed `packages.lock.json` (`RestorePackagesWithLockFile`, in `Directory.Build.props`) naming
+  every package it restores, transitive ones and the win-x64 native assets included, with its version and SHA-512.
+  A restore whose package does not hash to that value fails (NU1403) on any machine; CI restores in **locked mode**
+  (`CI=true`, which GitHub's runners set), which also refuses any change to the graph (NU1004). After a version
+  change in `Directory.Packages.props`, `dotnet restore tmdq.sln` rewrites the lock files: commit them with the
+  change, and read the diff, which shows every transitive package that moved. The release publish cannot restore in
+  locked mode (the SDK adds `Microsoft.NET.ILLink.Tasks` at its own version to a single-file publish), so the package
+  script has it write its lock files into `deploy\staging\publish-lock` (`-p:TmDqPublishLockDir`) and
+  `eng\check_publish_lock.ps1` then requires every package the publish restored to be in the committed lock file,
+  version and hash, that one SDK package excepted (`PackageLockTests`). Not covered: the SDK itself, the runtime pack
+  and the ReadyToRun compiler, which NuGet fetches for a publish outside any lock file (Microsoft-signed), and the
+  WiX tool (`dotnet-tools.json` pins its version only). The root `.editorconfig` holds the editor settings (charset, final
   newline, indentation; line ends are `.gitattributes`') and the analyzers: `AnalysisLevel` is `latest-recommended`
   (`Directory.Build.props`), plus the rules the file names (CA2000, CA1031, CA1307, CA5392) and minus the ones it
   switches off with a reason; with warnings as errors, every one of them breaks the build. An unused `using` (IDE0005)
@@ -1236,13 +1248,30 @@ suites in Release. The job `native-debug` runs beside it on a runner of its own 
 failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369), so the run takes as
 long as before. The job `native-asan`, on a third runner, runs the native suite in Release under AddressSanitizer
 (`test_native.ps1 -Sanitize`, above), then fuzzes the readers for 30 s each (`eng\fuzz.ps1`), uploading any input that
-broke one with its logs. Neither is a required check yet. Only GitHub's own actions are used: MSVC is set up by the scripts themselves (`eng\env.ps1`), which
+broke one with its logs. Neither is a required check yet. Only GitHub's own actions are used, each pinned to a commit with its version in a comment beside it
+(`uses: actions/checkout@<40 hex> # v7.0.1`): a tag such as `v7` can be moved to other code, a commit cannot, and
+`RepoFilesTests` refuses a workflow that names a tag. `.github/dependabot.yml` has Dependabot open a pull request, weekly,
+when an action has a release at least a week old; read what changed in the action before merging it. MSVC is set up by the scripts themselves (`eng\env.ps1`), which
 refuse a Visual Studio outside the pin (`Initialize-MsvcEnvironment` in `eng\common.ps1`), as on a developer's machine. A push to
 a PR cancels that PR's older run; a push to `main` never cancels one, and the checkout keeps no token for the later steps. A failed
 job uploads the MSBuild logs in `out/` as an artifact (`build-logs`, `build-logs-debug`, `build-logs-asan`; seven days). It runs with a read-only token (`permissions: contents:
 read`) and stops after 45 minutes. The workflow's own constraints (ASCII-only, Windows PowerShell 5.1) are in its
 header comment, and `RepoFilesTests` holds the scripts, the installer script and the workflow to ASCII. The self-hosted runner CI used until plan
 step 6.4 was removed from the machine; [`docs/records/ci_runner.md`](records/ci_runner.md) records how, and why it must not come back.
+
+**The published releases are watched.** `eng/release-hashes.txt` lists every release: the commit its tag names and the
+SHA-256 of each file on its release page. `.github/workflows/release-hashes.yml` runs `eng\check_release_hashes.ps1
+-Download` every Monday (and on a change to the list, the script or the workflow): it downloads and hashes every file
+and fails when one was replaced, added or removed, a tag names another commit, or a release was deleted or published
+without being recorded. GitHub mails a failed scheduled run. The list is on `main`, which is protected, so a release
+page cannot be rewritten without either a failed run or a pull request that changes an entry: refuse such a change
+unless you know why. After a release is published, `-Record vX.Y.Z -LocalDir deploy` adds it (each downloaded file
+must be byte for byte the one the package script left in `deploy\`), in a pull request of its own; until it merges the
+check fails, by design, since an unrecorded release is what an intruder's would be. The repository also has GitHub's
+**immutable releases** on (2026-12-17): a release published since cannot have its files or its tag changed at all, so
+a release is created with its files in one `gh release create` (which publishes only after the uploads), never
+published first and added to. The 32 releases before that date are not immutable; the weekly check is what holds
+them. `ReleaseHashesTests` runs the script on each tampering.
 
 ### Test Suites
 
@@ -1345,7 +1374,12 @@ the committed recordings against numbers v2.14.2 produced, every setting reachin
 and lifetimes (`RunTests`); calibration against the core's extractor (`CalibrationTests`, an extraction disposed from its own callback included); the file formats byte for
 byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
 suite's one skip); `eng\check_release_core.ps1`, the package script's refusal of a Debug core, run on real import lists and on the
-built cores (`ReleaseCoreGuardTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
+built cores (`ReleaseCoreGuardTests`); `eng\check_publish_lock.ps1`, the package script's refusal of a publish that restored a
+package the committed lock files do not name (changed contents, another version, an unnamed package, the wrong section,
+nothing to compare), with the lock files, `Directory.Build.props` and the package script read (`PackageLockTests`);
+`eng\check_release_hashes.ps1`, the weekly check of the published releases, given a
+replaced, added and removed file, a moved and a deleted tag, a deleted and an unrecorded release, a file without a digest,
+nothing to compare and a list that does not parse, with the committed list and the workflow read (`ReleaseHashesTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
 had (a re-indent re-anchored, a deleted line, added lines moved with the re-indent, rewritten and repeated text left, a list's
 quotes, byte order mark and every other byte kept), and on the repository's own lists (`MutantReanchorTests`); `ChartGeometryTests`, `ReceiverParamsTests`, `SeriesTests`, `ArenaTests`, `HandleTests` (a handle released once, when it is disposed and the last call or lease using it has
 returned; a Dispose while another thread waits on a run, and a run disposed from its own callback, which still reports its end and is

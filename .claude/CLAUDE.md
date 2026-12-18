@@ -58,9 +58,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **453 passed / 0
+  prompt. Green baseline **477 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 452 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 476 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the
@@ -90,7 +90,10 @@ themselves). Use the **PowerShell** tool.
   the root `.editorconfig` (CA2000, CA1031, CA1307, CA5392 and IDE0005, an unused `using`); a rule is switched off, or a
   finding suppressed, with its reason beside it (tests have a shorter list: the `[tests/**.cs]` section).
   **Never type a version in a .csproj** (nor a package's: `Directory.Packages.props` holds those, Avalonia's as one
-  `AvaloniaVersion`): `Directory.Build.props` at the root imports
+  `AvaloniaVersion`; **after changing one, `dotnet restore tmdq.sln` and commit the `packages.lock.json` files it
+  rewrites**: they pin every package by content hash, CI restores in locked mode and fails on a stale one, and the
+  package script checks the publish against them with `eng\check_publish_lock.ps1`): `Directory.Build.props` at the
+  root imports
   `eng/AppVersion.props`, which reads `AppVersion`, into every .NET project, and **`Directory.Build.targets`**
   **imports `eng/PackageLicenses.targets`** (no licensed tooling; the project stays GPL-3.0): a package (transitive ones too) outside the open-source allow-list
   in `eng/check_package_licenses.ps1` fails the build, and a license *file* passes only when its SHA-256 is in that

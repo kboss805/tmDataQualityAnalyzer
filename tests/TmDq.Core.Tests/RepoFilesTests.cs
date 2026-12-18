@@ -312,6 +312,35 @@ public class RepoFilesTests
         Assert.True(File.Exists(RepoPaths.File(Path.Combine("assets", "utf8codepage.manifest"))));
     }
 
+    /// <summary>
+    /// A tag such as <c>v7</c> is a name its owner can move to other code, and a workflow that says
+    /// <c>uses: actions/checkout@v7</c> runs whatever it names that day, with the repository checked out. A commit
+    /// cannot be moved. Every action in every workflow is one of GitHub's own, pinned to a full commit id, with the
+    /// version it is in a comment (Dependabot reads and rewrites it); and Dependabot is told to keep them current.
+    /// </summary>
+    [Fact]
+    public void EveryActionIsGitHubsOwnPinnedToACommitAndDependabotKeepsThePinsCurrent()
+    {
+        var pinned = new Regex(@"^uses: actions/[a-z-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$");
+        int actions = 0;
+        string[] workflows = Files(Path.Combine(".github", "workflows"), "*.yml", "*.yaml").ToArray();
+        Assert.True(workflows.Length >= 2, $"only {workflows.Length} workflows were read");
+        foreach (string workflow in workflows)
+        {
+            foreach (string line in File.ReadAllLines(workflow).Select(l => l.Trim().TrimStart('-').TrimStart()))
+            {
+                if (!line.StartsWith("uses:")) continue;
+                actions++;
+                Assert.True(pinned.IsMatch(line), Path.GetFileName(workflow) + ": not pinned to a commit: " + line);
+            }
+        }
+        Assert.True(actions >= 8, $"only {actions} actions were read: has the workflows' shape changed?");
+
+        string dependabot = File.ReadAllText(RepoPaths.File(Path.Combine(".github", "dependabot.yml")));
+        Assert.Matches(@"(?m)^  - package-ecosystem: github-actions\r?\n    directory: /\r?\n", dependabot);
+        Assert.Matches(@"(?m)^    cooldown:\r?\n      default-days: [7-9]\r?$", dependabot);
+    }
+
     [Fact]
     public void TheWorkflowLimitsItsRunTimeAndItsToken()
     {

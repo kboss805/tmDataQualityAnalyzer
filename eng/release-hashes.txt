@@ -1,0 +1,142 @@
+# The published releases: for each, the commit its tag names and the SHA-256 of each file on its release page.
+# eng\check_release_hashes.ps1 compares GitHub with this list (weekly, .github\workflows\release-hashes.yml) and
+# fails on any difference. Newest first. Never edit an entry by hand: after a release is published, add it with
+#     powershell -ExecutionPolicy Bypass -File eng\check_release_hashes.ps1 -Record vX.Y.Z -LocalDir deploy
+# A change to an existing entry in a pull request is a release being rewritten: refuse it unless you know why.
+v3.8.1 da80d704ae235afe7caeae0d693df82daf9c6285
+  c5c8b24765ba6a9446a2ad645167b8f924884cb54fa7d3a9e531d8cc0e63fdb9  tmDataQualityAnalyzer-v3.8.1_portable.zip
+  758e598b24e2c7bf67e69374e3e0e933f23c49d28d8cb3b0fad7dc7bbf704e78  tmDataQualityAnalyzer-v3.8.1_setup.msi
+  282c8fd673673b7e5d0bac98da447d19549de1720ece2b9d834fef5476b7ca03  tmDataQualityAnalyzer-v3.8.1_symbols.zip
+
+v3.8.0 031f53b0b348d5ac3523c9ade0a5be926765f9cc
+  1d8f3e217c56eb6c4b6d98ea821aa618865b013eb87f30bdef57d0c06bd6c64e  tmDataQualityAnalyzer-v3.8.0_portable.zip
+  733910354ed72eda1216baba2ca51ce98d0e21949ae656a1dbe86b9ca1b77e9d  tmDataQualityAnalyzer-v3.8.0_setup.msi
+  240f05c15084c1c5116028b0acbdd5d7c750349a3dc00dbcc5a0a03ce4597c1f  tmDataQualityAnalyzer-v3.8.0_symbols.zip
+
+v3.7.2 2a9e865a814af662820e66b8a05439a4960f1ccc
+  104741410287f63cbbbfe4ec751b9537c9625668b933b58eec3288cd8c45dde0  tmDataQualityAnalyzer-v3.7.2_portable.zip
+  aaec779b7cf909e7436f8ffe529178ebb00ab589fc9be8f8b697e08fd11fe2d3  tmDataQualityAnalyzer-v3.7.2_setup.msi
+  ce68d2081232518f4f41b099d4a25d1325bf4e8921fbea2a7b92a5b8353a286f  tmDataQualityAnalyzer-v3.7.2_symbols.zip
+
+v3.7.1 13a017982533ea75d8ebf19d110d68a06b6a17df
+  30174a4cc955ff2649cbd51b3abbb9bcfda0772fa758c51578d0fe052cc08c44  tmDataQualityAnalyzer-v3.7.1_portable.zip
+  56910a6d8195e94a3a5f9308f675112b9e0fd0a142a1ba1c3ea03f29ea9308b2  tmDataQualityAnalyzer-v3.7.1_setup.msi
+  10f1fbfcecb96d9485383028731f67f21b31ca006cc640cb76858278430696f0  tmDataQualityAnalyzer-v3.7.1_symbols.zip
+
+v3.7.0 51e0d88deb60f5823a12a1458f99b4875cf0a91a
+  70e792ce1c4d06d598a9d9e3179d97a1926448e599f8dae42d27a253bdff4eda  tmDataQualityAnalyzer-v3.7.0_portable.zip
+  71dd51d1e61b096dba4d112c6dc80ba1ebab378968a09e790da35d0a22aba4f7  tmDataQualityAnalyzer-v3.7.0_setup.msi
+  ddc66e29bfd5207545d213e62e929ba1cceeb18e59191b2026a0e2cfca029141  tmDataQualityAnalyzer-v3.7.0_symbols.zip
+
+v3.6.1 be0c6ebb00f8b64bc6861cea2106af6337d215a7
+  d6132bd76857d74e662eae6cadd3be43f372f065a867c407a99e7e07f0edd91e  tmDataQualityAnalyzer-v3.6.1_portable.zip
+  5062c950612ef49cdca9277d219654878a823c67300abcdae484722a060ab4ba  tmDataQualityAnalyzer-v3.6.1_setup.msi
+  dec284b7298701341b088ba5be3e6b16e87be0f1f4b457d000277a40f407334c  tmDataQualityAnalyzer-v3.6.1_symbols.zip
+
+v3.6.0 6dd7505169a28707a23f9d5b2d152078f419d8a8
+  d0a40c78a78d1cab55529cd59d2c375f78bf0f4ce2090ac9398d8823f1bcfe69  tmDataQualityAnalyzer-v3.6.0_portable.zip
+  7b1ed50f0c1f74db4cfeaa3883a5e9df0f535bf6784062d22338ea1dbdcfa5ee  tmDataQualityAnalyzer-v3.6.0_setup.msi
+  7b2ca27aa4425a68b71af9ee80b27d1f73c62502cc24b545d32ce61f2d9d81a0  tmDataQualityAnalyzer-v3.6.0_symbols.zip
+
+v3.5.1 936dad91f75976a8f48795c087d0079e8a5b60a8
+  02ddf68c032d94b36e5ee1179332b87332d9c07ef770200e2a28c534ab5db864  tmDataQualityAnalyzer-v3.5.1_portable.zip
+  a0ab2afc99f0bf4608eaa5df1a292a8b8e0b1338c275566b8a5f6c9e0831561e  tmDataQualityAnalyzer-v3.5.1_setup.msi
+  1b6b45c16f0f3f655405a8d18affc432d2f638a5dbca6fca002f8fc55b71ed44  tmDataQualityAnalyzer-v3.5.1_symbols.zip
+
+v3.5.0 3b64d073318c51e93a57d40fc35ed3027f1754a2
+  233ae40445632cda8342739a326e611bcb78965b2c5b0b55c7dfe7ae81510e0a  tmDataQualityAnalyzer-v3.5.0_portable.zip
+  054632b2f4465294e1abf2488916d164082007f02c66e9dad68c021e244cdcb1  tmDataQualityAnalyzer-v3.5.0_setup.msi
+  745763467abd55bf34c3c6b564f6c1156d5f201da7210826b4f0172166f586ff  tmDataQualityAnalyzer-v3.5.0_symbols.zip
+
+v3.4.0 b9f18b822127c811e74324162f6354c5250b3a6b
+  5296f09cc268e55681952dfd69e75356fe818425115379bb0c9616fa54b48e3c  tmDataQualityAnalyzer-v3.4.0_portable.zip
+  64d57f17464baa7b796618f488bce7b9359d6d087d4cf33990a18ea7b58a3882  tmDataQualityAnalyzer-v3.4.0_setup.exe
+  803a4b2bd13284885691845d1874a7ef1279b2008848395f4674db44c6fd229c  tmDataQualityAnalyzer-v3.4.0_symbols.zip
+
+v3.3.1 649232e198f7e6d5e637de886eac3cfc09eb6810
+  80c5c84398afd01baca8bcfe4fec6cc25f750abee2163634ab80a743eacd5454  tmDataQualityAnalyzer-v3.3.1_portable.zip
+  af0b8b991954adb7873586535f85779339dc506f61c8053c00074632823e9e13  tmDataQualityAnalyzer-v3.3.1_setup.exe
+
+v3.3.0 a57fd2c2cf813af366a36e59840c88c1a2a62fdc
+  765431c404b4661239fe44cff8b65e0231691fe5fb53d1f30510cce35bbb68bf  tmDataQualityAnalyzer-v3.3.0_portable.zip
+  f6ee42aeb83a223328504a5a0ce7e7c6946c04aa9bdd897b814ae80cf554864b  tmDataQualityAnalyzer-v3.3.0_setup.exe
+
+v3.2.0 255e91504dc9602432f2453fca4236c74facc71a
+  ee1e6ef9969c5c3c54cd049af09032ca9e1564eb61dab223daf3716a52dcf6a1  tmDataQualityAnalyzer-v3.2.0_portable.zip
+  958e9e235b3242191634b4bcb4adae7572d85d8602c09ed0fbbc0123a21021da  tmDataQualityAnalyzer-v3.2.0_setup.exe
+
+v3.1.0 637115b61f9eb8ed079356cb99c055d60034d540
+  40818d513f918722ded5455656eb42607b6fd840ce8e75dba9d77ddd7c73bdad  tmDataQualityAnalyzer-v3.1.0_portable.zip
+  20f7444598bfaac09e47be8d4747ae796a8a2d67d9da60088a31db4cd6206b77  tmDataQualityAnalyzer-v3.1.0_setup.exe
+
+v3.0.0 f04293814b71c0fd889f9f54aa24759eb57e639d
+  4f7625c3fd8faa181affb7c9a101a57a0045880a60ded76556304bf14ca03352  tmDataQualityAnalyzer-v3.0.0_portable.zip
+  7093ef82805f9bbf3fd96a92b9e95151bd917ca33a104b74f442feb712be51c9  tmDataQualityAnalyzer-v3.0.0_setup.exe
+
+v2.14.2 5b733242f04fa8a56d047a231324c17531ac7fa4
+  59b00765f6b907ff97b341e8837ecd3a7a4a92aff0b3cdb1f93c7673f21377a9  tmDataQualityAnalyzer-v2.14.2_portable.zip
+  762237f4a70a36f64825b41268bcddd39f38df6ee90d3841e9d4f592e5a09ede  tmDataQualityAnalyzer-v2.14.2_setup.exe
+
+v2.14.1 50f2efd0b43533928270db239f00c08982680362
+  d18651f7a3aa8df882dd7bcf2d258e052eaffd9700a66e8e1d2469dfd4f5afb0  tmDataQualityAnalyzer-v2.14.1_portable.zip
+  d780da88d442549a22fd85d91c15a458de0a6efc8f5cfaeaabc569d03c248f95  tmDataQualityAnalyzer-v2.14.1_setup.exe
+
+v2.14.0 15b1602598b4c89e272343ee8506f8aa85a336a6
+  b564cfa72d826bb8bbe9c5cac6c5be163a590068e3c67a515351cf1a956159f1  tmDataQualityAnalyzer-v2.14.0_portable.zip
+  6144e1930fd3cc6e068d8ca4be231fc495b31d6f1321c4a928f8a0660c8964f6  tmDataQualityAnalyzer-v2.14.0_setup.exe
+
+v2.13.1 087e3ed3337d7ca905607bbc90ee12e21a53d936
+  68ad55dc3a658be8ca8d45e6b752c14b18969e84890804d040bfcf58952a5b39  tmDataQualityAnalyzer-v2.13.1_portable.zip
+  74c4257a1d87e952f22129713290a279020bf4ce9b6d901c85ff4faadd466eb7  tmDataQualityAnalyzer-v2.13.1_setup.exe
+
+v2.13.0 8efb92154cd7ab34fa035f5b5ce264fe727f25b1
+  7fee4bbff42386895926fbfe55a1fe946008662e3a428fa3bb041762ee76ca52  tmDataQualityAnalyzer-v2.13.0_portable.zip
+  ef9234c067609a4a7d56b390062bfa474935a722e6430ae15bc4625eab03fca4  tmDataQualityAnalyzer-v2.13.0_setup.exe
+
+v2.12.1 cbd549e606e94a76e8d37e96b4c780faeec35f5d
+  8b1890d4f456a010cd3c52dac3bf2eb34273ba08901574fd5884c7cf7361bccf  tmDataQualityAnalyzer-v2.12.1_portable.zip
+  89fb26e2354b9d116e49ec65745e63fd80b5dfdebe015d43a1bc045407f58e13  tmDataQualityAnalyzer-v2.12.1_setup.exe
+
+v2.12.0 f678aec2fd8213bd6204cac6a482e9ca3db2159e
+  273e858378ffe56bd8df57630b7ea046043c34781f2f46ca8b89c01cb8a14ece  tmDataQualityAnalyzer-v2.12.0_portable.zip
+  82c9dc7621d0a1ebbe9da08ad7f6fe458ef994b7768d790f85e5c74471543b64  tmDataQualityAnalyzer-v2.12.0_setup.exe
+
+v2.11.1 b39dcc8cd297c6b8e2815798748e100ae10df3e6
+  da60b0f528b6a936e8bf25bd1528ec87c4b9c788f4c491c4e13177ef242d3700  tmDataQualityAnalyzer-v2.11.1_portable.zip
+  dbf3b3a56885f2625311071c1316567efb7b38b9d2a54492259912399c5995ff  tmDataQualityAnalyzer-v2.11.1_setup.exe
+
+v2.11.0 753c2544d4425f1484ac9a89a20a39a4a3784c39
+  3506084ae513ef8ff4f853d67064c4a6a9a830aceab00eb9b0b6e65debd2f524  tmDataQualityAnalyzer-v2.11.0_portable.zip
+  04da75f1d3a7d9e3aa6f425c137b01f8894c8a3e381033f0c9890e2040fd47d9  tmDataQualityAnalyzer-v2.11.0_setup.exe
+
+v2.10.0 aa91f205ee93a72f092317cb1cbaa0dd1e96bf08
+  85ce95a19f3ce24fb5d57d3058dc2c94d1146c456aa14ef9772cac0f03c33c7c  tmDataQualityAnalyzer-v2.10.0_portable.zip
+  379bc97b574faa385cc21b4dd3d2a72086d2604b3185233269f7085f0271aa2c  tmDataQualityAnalyzer-v2.10.0_setup.exe
+
+v2.9.3 237e2c66a3f614c57974bd6a75dbe106e87c274e
+  80f87a1ad339112bcd07c03f0a478dca959c04242f574a0149eb39c9a68766de  tmDataQualityAnalyzer-v2.9.3_portable.zip
+  05a9a815184ebf665bd517713ad4203b3741c95051fcf497e33704dc4d692467  tmDataQualityAnalyzer-v2.9.3_setup.exe
+
+v2.9.2 224a04a88cb4272e6fe642d489ad6d44a1247a66
+  0531086e096f76efb895a4c4a1232d9dd1a6f1adc7b2ce1e31bd4b0168e983e4  tmDataQualityAnalyzer-v2.9.2_portable.zip
+  1c9f4a56d2a101df007487d95ed64f35032d6513a9c2b275b28ee5590b35f637  tmDataQualityAnalyzer-v2.9.2_setup.exe
+
+v2.9.1 d3b8e6e3142424d185dccad6b16175f1c37af19c
+  0cee9547fc65e5865b493b886e186a328b62aaa2029ee7ab3cd35c6d3efef3bf  tmDataQualityAnalyzer-v2.9.1_portable.zip
+  bc624ba24d59017baf6018c5029ada05bb8b4871c138ce83733909776b8e5d9a  tmDataQualityAnalyzer-v2.9.1_setup.exe
+
+v2.9.0 501b91f35b6362cb8f78d64eedd91a189319268f
+  2912ea974acd31cc995beb68466ae43aa69f81592106f821fd60f38517ba5fd0  tmDataQualityAnalyzer-v2.9.0_portable.zip
+  2a5a4336ebb9cb95a0da5044c6089b0470eeb299c9be16f6d352a77af14397f8  tmDataQualityAnalyzer-v2.9.0_setup.exe
+
+v2.8.0 d422a27730b4b42e56824fb7ba53fc45812b0756
+  3e0b24cb1306eb512ac8e6efbe672ba23544262729f67f47d0fc7811b00f2c3f  tmDataQualityAnalyzer-v2.8.0_portable.zip
+  6fd698c30c6833fe0258a7db242b61d10b33cc47dbd0bda4e7d7254fdca23070  tmDataQualityAnalyzer-v2.8.0_setup.exe
+
+v2.7.0 a266e971c2da338715e474eb2018b0defc1b08e6
+  519975ae9a4130f132a4e00bce1a580ff694874e62e3636b011bd6bb60270a32  tmDataQualityAnalyzer-v2.7.0_portable.zip
+  06bc4f22d386c552e7627aefeaaa57626751a68fdef700a54f5c2e1cd2375556  tmDataQualityAnalyzer-v2.7.0_setup.exe
+
+v2.6.0 fd0e8f9ba818a7fd0c4b2d0110cbf7d199196716
+  69179ba0d1ea97ed9f1eb77e2122b3cb32d99e72c2fd2ed4dd3058290ea1cbc6  tmDataQualityAnalyzer-v2.6.0_portable.zip
+  eacd7707c516c29256276b960aa21c1991380d6ad7a055090b00fa39815f9c9e  tmDataQualityAnalyzer-v2.6.0_setup.exe
