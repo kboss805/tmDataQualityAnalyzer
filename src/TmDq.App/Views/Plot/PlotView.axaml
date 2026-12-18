@@ -47,7 +47,7 @@
       <KeyBinding Gesture="OemMinus" Command="{Binding ZoomOutCommand}" />
     </Grid.KeyBindings>
     <pv:PlotChart x:Name="Chart" x:FieldModifier="public">
-      <!-- The right-click menu, as v2.x had it: Set Plot Title first; Plot File; Remove File; Clear Plot; View Mode,
+      <!-- The right-click menu, as v2.x had it: Set Plot Title first; Plot File; Remove Files; Clear Plot; View Mode,
            its key in its title (a submenu can show no key of its own); Customize View (Manual Override, Auto Color,
            Reset Colors); Show Legend; Readout; X Axis; Y Axes; Reset View. Everything that acts on data is disabled
            until there is some. Export is not here: it is a file operation, in the main menu (plan step 4.5). A key
@@ -60,8 +60,8 @@
                second Open, an import; plan step 4.7, US1.1). -->
           <MenuItem Header="Plot File" IsEnabled="{Binding CanChoosePlotFile}"
                     ItemsSource="{Binding PlotFiles}" ItemContainerTheme="{StaticResource RadioChoice}" />
-          <!-- Drops every series of one recording, batch file or imported CSV, keeping the others. -->
-          <MenuItem Header="Remove File..." Command="{Binding RemoveFileCommand}" />
+          <!-- Drops every series of the recordings, batch files and imported CSVs checked, keeping the others. -->
+          <MenuItem Header="Remove Files..." Command="{Binding RemoveFileCommand}" />
           <!-- Starts again: with Open and imports stacking, nothing replaces the plot, so this is how it is
                emptied. -->
           <MenuItem Header="Clear Plot..." Command="{Binding ClearPlotCommand}" />

@@ -79,10 +79,114 @@
     {
       "id": "R9",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
-      "old": "_plot.RemoveSource(sources[index].Id);",
-      "new": "_plot.RemoveSource(sources[0].Id);",
+      "old": ".Select(i => sources[i].Id));",
+      "new": ".Select(i => sources[0].Id));",
       "expect": "caught",
-      "note": "the first recording goes whichever was chosen"
+      "note": "the first recording goes whichever were checked"
+    },
+    {
+      "id": "R13",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "_plot.RemoveSources(chosen.Where(",
+      "new": "_plot.RemoveSources(chosen.Take(1).Where(",
+      "expect": "caught",
+      "note": "only the first file checked goes"
+    },
+    {
+      "id": "R14",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "chosen.Where(i => i >= 0 && i < sources.Count)",
+      "new": "chosen.Where(i => i >= 0)",
+      "expect": "caught",
+      "note": "an index past the list throws instead of being passed over"
+    },
+    {
+      "id": "R15",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "sources.Select(s => s.Label).ToList(), new[] { selected }, \"Remove\");",
+      "new": "sources.Select(s => s.Label).ToList(), Array.Empty<int>(), \"Remove\");",
+      "expect": "caught",
+      "note": "the checklist opens with nothing checked"
+    },
+    {
+      "id": "C1",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "IsChecked = checkedAtStart.Contains(i),",
+      "new": "IsChecked = false,",
+      "expect": "caught",
+      "note": "the files asked to start checked do not"
+    },
+    {
+      "id": "C2",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "        OkButton.IsEnabled = n > 0;",
+      "new": "        OkButton.IsEnabled = true;",
+      "expect": "caught",
+      "note": "OK is offered with nothing checked"
+    },
+    {
+      "id": "C3",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "foreach (CheckBox b in Boxes) b.IsChecked = !all;",
+      "new": "foreach (CheckBox b in Boxes) b.IsChecked = true;",
+      "expect": "caught",
+      "note": "Select All never clears them"
+    },
+    {
+      "id": "C4",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "n == Boxes.Count ? true : null;",
+      "new": "n == Boxes.Count ? true : false;",
+      "expect": "caught",
+      "note": "Select All shows none while some are checked"
+    },
+    {
+      "id": "C5",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "Content = list, MaxHeight = ListMaxHeight, MinWidth = 320,",
+      "new": "Content = list, MinWidth = 320,",
+      "expect": "caught",
+      "note": "a long list grows the window instead of scrolling"
+    },
+    {
+      "id": "C6",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "(n == 1 ? \"File\" : \"Files\")",
+      "new": "(\"Files\")",
+      "expect": "caught",
+      "note": "OK reads \"Remove 1 Files\""
+    },
+    {
+      "id": "C7",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "Where(i => Boxes[i].IsChecked == true).ToList();",
+      "new": "Where(i => true).ToList();",
+      "expect": "caught",
+      "note": "OK gives every file, checked or not"
+    },
+    {
+      "id": "C8",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "Text = choice, TextWrapping = TextWrapping.NoWrap,",
+      "new": "Text = choice,",
+      "expect": "caught",
+      "note": "a long name wraps onto two lines"
+    },
+    {
+      "id": "C9",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "Margin = new Thickness(0, 0, ScrollGutter, 0)",
+      "new": "Margin = new Thickness(0)",
+      "expect": "caught",
+      "note": "the scroll bar covers the end of a long name"
+    },
+    {
+      "id": "C10",
+      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
+      "old": "            ToolTip.SetTip(box, choice);",
+      "new": "",
+      "expect": "caught",
+      "note": "a name cut short cannot be read whole"
     },
     {
       "id": "R10",
@@ -103,8 +207,8 @@
     {
       "id": "R12",
       "file": "src/TmDq.App/Views/Plot/PlotView.axaml",
-      "old": "<MenuItem Header=\"Remove File...\" Command=\"{Binding RemoveFileCommand}\" />",
-      "new": "<MenuItem Header=\"Remove File...\" Command=\"{Binding SetTitleCommand}\" />",
+      "old": "<MenuItem Header=\"Remove Files...\" Command=\"{Binding RemoveFileCommand}\" />",
+      "new": "<MenuItem Header=\"Remove Files...\" Command=\"{Binding SetTitleCommand}\" />",
       "expect": "caught",
       "note": "the menu item sets the plot's title"
     },

@@ -94,6 +94,17 @@ internal static class AroundTheChartSupport
             return Task.FromResult((int?)Next());
         }
 
+        public (string Title, string Label, IReadOnlyList<string> Choices, IReadOnlyCollection<int> Checked,
+                string Verb) LastChecklist;
+
+        public Task<IReadOnlyList<int>?> ChooseManyAsync(string title, string label, IReadOnlyList<string> choices,
+                                                         IReadOnlyCollection<int> checkedAtStart, string verb)
+        {
+            Asked.Add(title);
+            LastChecklist = (title, label, choices, checkedAtStart, verb);
+            return Task.FromResult((IReadOnlyList<int>?)Next());
+        }
+
         public Task<Color?> PickColorAsync(Color initial)
         {
             Asked.Add("color");

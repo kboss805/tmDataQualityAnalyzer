@@ -709,7 +709,7 @@ public sealed class ChartViewTests
         ContextMenu menu = Menus.Open(s.View);
         Assert.Equal(new[]
         {
-            "Set Plot Title...", "-", "Plot File", "Remove File...", "Clear Plot...", "View Mode  (V)", "-",
+            "Set Plot Title...", "-", "Plot File", "Remove Files...", "Clear Plot...", "View Mode  (V)", "-",
             "Customize View", "Show Legend", "Readout", "-", "X Axis", "Y Axes", "Reset View",
         }, Headers(menu));
         // The series' look, three ways, under Customize View: the dialog first, then the two that need no dialog.
@@ -728,8 +728,8 @@ public sealed class ChartViewTests
         Assert.DoesNotContain(Headers(menu), h => h.Contains("Export"));
         // Plot File waits for batch runs (plan step 4.7): one recording has nothing to switch between.
         Assert.False(Item(menu, "Plot File").IsEnabled);
-        Assert.True(Item(menu, "Remove File...").IsEnabled);   // with a plot there is always something to remove
-        Assert.Same(s.View.Commands!.RemoveFileCommand, Item(menu, "Remove File...").Command);
+        Assert.True(Item(menu, "Remove Files...").IsEnabled);   // with a plot there is always something to remove
+        Assert.Same(s.View.Commands!.RemoveFileCommand, Item(menu, "Remove Files...").Command);
         Assert.True(Item(menu, "Clear Plot...").IsEnabled);
         Assert.Same(s.View.Commands!.ClearPlotCommand, Item(menu, "Clear Plot...").Command);
         s.Window.Close();

@@ -27,6 +27,12 @@ public interface IPlotPrompts
     /// null when the user cancels.</summary>
     Task<int?> ChooseAsync(string title, string label, IReadOnlyList<string> choices, int selected);
 
+    /// <summary>Several of <paramref name="choices"/>, checked in a list (<paramref name="checkedAtStart"/> start
+    /// checked; OK, which reads <paramref name="verb"/> and the count, is held while none is), asked as
+    /// <paramref name="label"/>: the indexes checked, in the list's order, or null when the user cancels.</summary>
+    Task<IReadOnlyList<int>?> ChooseManyAsync(string title, string label, IReadOnlyList<string> choices,
+                                              IReadOnlyCollection<int> checkedAtStart, string verb);
+
     /// <summary>A color, starting as <paramref name="initial"/>.</summary>
     Task<Color?> PickColorAsync(Color initial);
 

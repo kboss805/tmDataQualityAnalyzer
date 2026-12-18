@@ -109,7 +109,7 @@ public sealed class PlotSeries
     private double[] _x = Array.Empty<double>();
 
     /// <summary>Seconds from the shared base; one array per stream, shared by its series, moved in place when a run or
-    /// an import moves the base earlier, and replaced (<see cref="MoveTimes"/>) when Remove File moves it
+    /// an import moves the base earlier, and replaced (<see cref="MoveTimes"/>) when Remove Files moves it
     /// later.</summary>
     public required double[] X { get => _x; init => _x = value; }
 

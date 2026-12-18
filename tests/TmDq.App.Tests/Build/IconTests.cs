@@ -125,6 +125,8 @@ public sealed class IconTests
     private static readonly Dictionary<Type, Func<Window>> NeedArguments = new()
     {
         [typeof(ChoiceWindow)] = () => new ChoiceWindow("Choose", "One of", new[] { "a", "b" }),
+        [typeof(ChecklistWindow)] = () => new ChecklistWindow("Choose", "Some of", new[] { "a", "b" }, new[] { 0 },
+                                                              "Remove"),
         [typeof(ReportWindow)] = () => new ReportWindow("Report", "text"),
         [typeof(TextPromptWindow)] = () => new TextPromptWindow("Title", "Label", "text"),
         [typeof(NumberPromptWindow)] = () => new NumberPromptWindow("Title", "Label", 1, 0, 10, 0),

@@ -115,7 +115,7 @@ after('<p>Right-click anywhere on the chart. Entries stay disabled until somethi
       fig('context-menu.png',
           'The plot’s right-click menu — every plot control lives here. Entries that need more than '
           'one loaded file, such as Plot File, stay disabled until they apply.',
-          'The plot right-click menu open over a chart, showing Set Plot Title, Plot File, Remove File, Clear Plot, '
+          'The plot right-click menu open over a chart, showing Set Plot Title, Plot File, Remove Files, Clear Plot, '
           'View Mode (V), Customize View, Show Legend, Readout, X Axis, Y Axes and Reset View')
     + fig('customize-view-submenu.png',
           'Customize View, opened: three ways to change how the series look. <strong>Manual Override…</strong> is the '
