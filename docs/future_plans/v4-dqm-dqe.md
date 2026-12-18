@@ -178,8 +178,20 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 
 - **Frame Sync:** pattern, mask, bits per frame, Load/Save, data rate, average period, Derandomize, Invert.
 - **SNR:** the same frame-sync fields (SNR words are read only in lock) and the receiver group.
-- **DQM/DQE:** payload size with Detect (Format 1 only; shown read-only from the packet on Format 2), data rate,
-  average period, Invert. The sync word is fixed and shown, not edited.
+- **DQM/DQE (decided, 2026-12-18):**
+
+  | Control | Behavior |
+  | --- | --- |
+  | Sync word | Shown as `FAC4`, read-only: the standard fixes it |
+  | Payload Size (bits) | Entered, default 4096, 1024 to 16,384 in steps of 32; from the packet on Format 2 |
+  | Detect | Fills Payload Size from the sync spacing |
+  | Data Rate (Mbps) | As today: blank uses the recording's own rate |
+  | Average Period | As today: 10 ms, 100 ms or 1 s |
+  | Invert | As today, for a receiver that inverts the header with the data |
+  | Apply to all | As today, to the other DQM/DQE streams |
+
+  Left out: Derandomize (the header is never randomized), the Frame Sync pattern, mask and bits per frame, and
+  Load and Save to a TOML file (the payload size is the one real setting, and templates carry a stream's settings).
 - Templates gain the mode; Apply to all, readiness and the problem list follow the mode.
 - A channel TMATS marks `PDTF` = 2 defaults to DQM/DQE.
 
@@ -262,7 +274,7 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide, one at a time: the contents of each of the three dialogs; the rule that gives each block of the PRN-AGC
+To decide, one at a time: the contents of the Frame Sync and SNR dialogs; the rule that gives each block of the PRN-AGC
 twin its DQM; the points listed under A recording without the headers. Everything else this list held was decided
 on 2026-12-18 (see Decided).
 
