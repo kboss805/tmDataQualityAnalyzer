@@ -12,6 +12,22 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
+  after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the
+  native tests 157 s, the app tests 126 s, the core's two builds 75 s, the managed tests 63 s), with 3 s of queue, so
+  the wait for it was most of a merge. It is now three jobs on a runner each: `native-release` (the version
+  literals, the script analyzer, the native suite), `managed` (the core in Debug and Release, the managed suite) and
+  `app` (the Release core again, a minute that waiting for `managed` would more than cost, then the app suite and
+  the AOT analysis). Branch protection still requires the one check `ci`: it is now a small job that needs the three
+  and fails unless each ended in success, with `if: always()` so that a failed or canceled job cannot leave it
+  skipped, which GitHub counts as passed. Nothing a check guards changed: the same scripts, arguments and baselines.
+  `eng\ci_local.ps1` runs the native tests before the core builds, the order the workflow now lists them in, and
+  `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` counts the Release core build the workflow repeats once.
+  **Checked:** a new test, `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`), which
+  fails by hand when `if: always()` is removed and when a job is dropped from `needs`. Managed baseline 477 -> 478 passed.
+  **Measured:** the pull request's first hosted run had `ci` green 256 s after the push (`app` 247 s, the longest
+  of the three), against the median 487 s; `native-asan`, 308 s and not required, is now the longest job.
+
 - **The manual shows the Remove Files dialog.** Its entry in the plot's menu described the checklist (#482) with no
   picture of it. `ManualFiguresTests` renders `remove-files-dialog.png` from the real dialog: the batch walkthrough's
   three recordings, Remove Files asked through `PlotCommands.RemoveFileAsync` (so the question and the names are the

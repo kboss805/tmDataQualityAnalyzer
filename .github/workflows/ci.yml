@@ -2,9 +2,12 @@ name: CI
 
 # Build the native core and run its doctest suite, the managed library's tests and the
 # Avalonia application's tests on every push to main and every PR, on GitHub-hosted
-# Windows runners (plan step 6.4), in three jobs that run side by side:
-#   ci            the required check: the version literals, the script analyzer, the core in Debug and Release, and
-#                 the native, managed and app suites in Release.
+# runners (plan step 6.4), in five jobs that run side by side and a sixth that waits for three of them:
+#   native-release  the version literals, the script analyzer and the native suite in Release.
+#   managed         the core in Debug and Release, and the managed suite against the Release one.
+#   app             the Release core again, the app suite and the Native AOT analysis.
+#   ci              the required check: passes only when the three above succeeded. They were one job until the wait
+#                   for it (eight minutes, each step after the last) became the longest part of a merge.
 #   native-debug  the native suite in Debug. Not required yet.
 #   native-asan   the native suite in Release under AddressSanitizer, then the readers fuzzed for 30 s each. Not
 #                 required yet.
@@ -48,12 +51,13 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  # The native suite in Release, with the two checks that need no toolchain, so a stale version literal or a script
+  # finding fails within a minute.
+  native-release:
     # windows-2022, not windows-latest: the build is pinned to Visual Studio 2022 (MSVC 14.44, v143; eng\env.ps1
     # asks vswhere for [17.0,18.0)), which is what releases are built with. windows-latest carries Visual Studio 2026
     # (MSVC 14.51), so a job there never builds with the release compiler.
     runs-on: windows-2022
-    # A run takes about eleven minutes; a hung headless test must not hold a runner for the default six hours.
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -81,6 +85,36 @@ jobs:
           # none.
           powershell -ExecutionPolicy Bypass -File eng\check_scripts.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Native tests (doctest)
+        shell: powershell
+        run: |
+          # The core's own tests: doctest, built by MSBuild. The script requires zero compiler
+          # warnings and only allowed imports, then runs them.
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release
+          if ($LASTEXITCODE -ne 0) { throw "the native tests failed" }
+
+      - name: Build logs (on failure)
+        # The MSBuild logs of the native steps, which hold what the console shows only in part. Kept for a week.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs-native
+          path: out/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The core in Debug and Release, then the C# library's suite against the Release one.
+  managed:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
+          persist-credentials: false
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -113,11 +147,12 @@ jobs:
         shell: powershell
         run: |
           # The core, built by MSBuild (tmdq.sln), then checked: zero warnings, and the DLL's
-          # imports on an allow-list. The suites run against the Release core; the Debug one is built to see
+          # imports on an allow-list. The suite runs against the Release core; the Debug one is built to see
           # that Debug compiles warning-free, and the managed suite's ReleaseCoreGuardTests reads it (its
           # Debug case, that eng\check_release_core.ps1 refuses a real Debug core, skips without it).
           # The script loads Visual Studio 2022's tools itself (eng\env.ps1, through Initialize-MsvcEnvironment
-          # in eng\common.ps1) and refuses a VisualStudioVersion outside the pin, as the step above does.
+          # in eng\common.ps1) and refuses a VisualStudioVersion outside the pin, as the step above does. Keep the
+          # loop's shape: RepoFilesTests reads the configurations from it.
           # PS 5.1 turns native-tool stderr into a terminating NativeCommandError, so failures
           # are gated by explicit $LASTEXITCODE checks.
           $ErrorActionPreference = 'Continue'
@@ -125,15 +160,6 @@ jobs:
             powershell -ExecutionPolicy Bypass -File eng\build_core_dll.ps1 -Configuration $cfg
             if ($LASTEXITCODE -ne 0) { throw "tmdq_core.dll ($cfg) failed the build or its import check" }
           }
-
-      - name: Native tests (doctest)
-        shell: powershell
-        run: |
-          # The core's own tests: doctest, built by MSBuild. The script requires zero compiler
-          # warnings and only allowed imports, then runs them.
-          $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release
-          if ($LASTEXITCODE -ne 0) { throw "the native tests failed" }
 
       - name: Managed tests (TmDq.Core against the native DLL)
         shell: powershell
@@ -144,6 +170,42 @@ jobs:
           $ErrorActionPreference = 'Continue'
           powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1 -Configuration Release
           if ($LASTEXITCODE -ne 0) { throw "the managed tests failed" }
+
+      - name: Build logs (on failure)
+        # The MSBuild logs of the native steps, which hold what the console shows only in part. Kept for a week.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs-managed
+          path: out/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The application's suite and the Native AOT analysis, against a Release core built here.
+  app:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build native core (tmdq_core.dll), Release
+        shell: powershell
+        run: |
+          # The application's tests run against the Release core, and this job has a runner of its own, so it builds
+          # one: about 40 s, where waiting for the `managed` job's would cost more. The same script and checks (zero
+          # warnings, the import allow-list) as there.
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\build_core_dll.ps1 -Configuration Release
+          if ($LASTEXITCODE -ne 0) { throw "tmdq_core.dll (Release) failed the build or its import check" }
 
       - name: App tests (Avalonia, headless)
         shell: powershell
@@ -169,15 +231,37 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: build-logs
+          name: build-logs-app
           path: out/*.log
           if-no-files-found: ignore
           retention-days: 7
 
-  # The native tests in Debug, on a runner of their own so the run takes as long as before. The `ci` job builds the
-  # core in Debug and tests only Release; a Debug-only failure (an evaluation order the compiler chose differently, an
-  # assert) was found by hand once (PR #369) and would otherwise wait for the next developer to build Debug. Not a
-  # required check yet.
+  # The required check. Branch protection on main requires the one context `ci`, so this job keeps that name and
+  # passes only when every job it needs succeeded. `if: always()` is what makes it a gate: without it a failed or
+  # canceled job would leave this one SKIPPED, and GitHub counts a skipped required check as passed.
+  ci:
+    needs: [native-release, managed, app]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job it needs succeeded
+        shell: bash
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "native-release, managed, app: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::a job the required check needs ended as '$result'"
+              exit 1
+            fi
+          done
+
+  # The native tests in Debug, on a runner of their own. The `managed` job builds the core in Debug and the required
+  # jobs test only Release; a Debug-only failure (an evaluation order the compiler chose differently, an assert)
+  # was found by hand once (PR #369) and would otherwise wait for the next developer to build Debug. Not a required
+  # check yet.
   native-debug:
     runs-on: windows-2022
     timeout-minutes: 45
