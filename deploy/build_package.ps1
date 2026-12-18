@@ -123,9 +123,16 @@ if ($LASTEXITCODE -ne 0) { throw 'the core just built is not a Release build (se
 # NuGet fetches into the package cache.
 Write-Host '[2/8] Publishing the application (self-contained, single-file, ReadyToRun)...'
 if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
+# The publish writes the lock files of what it restored into $PublishLock, not over the committed ones, and the check
+# after it requires each package there to be in the committed lock file with the same version and hash
+# (Directory.Build.props says why the publish cannot simply restore in locked mode).
+$PublishLock = Join-Path $Stage 'publish-lock'
 & dotnet publish (Join-Path $Root 'src\TmDq.App') -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=portable -o $Publish -nologo -v minimal
+    -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=portable "-p:TmDqPublishLockDir=$PublishLock" `
+    -o $Publish -nologo -v minimal
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\check_publish_lock.ps1') -PublishLockDir $PublishLock
+if ($LASTEXITCODE -ne 0) { throw 'the publish restored a package the committed lock files do not name (see above)' }
 
 # --- 3. The manifest and the icon must have reached the bundled host (the manifest once did not; TmDq.App.csproj
 # says why). ---

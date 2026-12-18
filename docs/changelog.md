@@ -12,6 +12,28 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Every NuGet package is pinned by the hash of its contents.** `Directory.Packages.props` pinned the versions of the
+  packages it names; a transitive package could still move, and a package republished under the same version would
+  have been taken as it came.
+  - Each project has a committed `packages.lock.json` (`RestorePackagesWithLockFile` in `Directory.Build.props`):
+    every package it restores, transitive ones and the win-x64 native assets included (`RuntimeIdentifiers`), with
+    its version and SHA-512. A restore whose package does not hash to that value fails on any machine (NU1403).
+  - CI restores in locked mode (`CI=true`, which GitHub's runners set), which also refuses any change to the graph
+    (NU1004). After a version change, `dotnet restore tmdq.sln` rewrites the lock files and they are committed with
+    it.
+  - The release publish cannot restore in locked mode: the SDK adds `Microsoft.NET.ILLink.Tasks` to a single-file
+    publish at its own version, which would break the lock file with every SDK update. The package script has the
+    publish write its lock files aside (`-p:TmDqPublishLockDir`) and the new `eng\check_publish_lock.ps1` requires
+    every package it restored to be in the committed lock file, version and hash, that one SDK package excepted.
+  - Not covered, and the guide says so: the SDK, the runtime pack and the ReadyToRun compiler (fetched outside any
+    lock file) and the WiX tool (its version only).
+
+  **Checked:** one character of a hash changed in a lock file: the restore fails, NU1403; a version changed in
+  `Directory.Packages.props` with `CI=true`: NU1004, the lock file untouched. The package script's own publish
+  command, then the check: PASS, 35 packages, the committed lock files unchanged. `PackageLockTests` (8 cases), and
+  nine hand mutants of the check's comparisons, each CAUGHT (one only after its case was made to name the message).
+  **Baseline:** managed 467 -> 475 passed (474 / 2 skipped without a Debug core); app 967, unchanged.
+
 - **The published releases are watched, and new ones cannot be changed.** Nothing noticed a change to a release page:
   GitHub shows each file's digest, but of whatever is there now, and whoever got into the account could replace a
   file, move a tag or publish a release of their own. Two things now stand against that.
