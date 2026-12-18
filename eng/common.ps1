@@ -166,3 +166,61 @@ function Get-AppVersionFromHeader([string]$ConstantsText) {
     }
     return $parts -join '.'
 }
+
+# --- The third-party packages a publish ships (gen_third_party_notices.ps1 and gen_sbom.ps1 read the same list). ---
+
+# The folders the packages are in: the one named, or those the app's restore used (its obj\project.assets.json:
+# the global packages folder, then any fallback folders), so a NuGet.config or NUGET_PACKAGES that moved it is followed.
+function Get-PackageFolder([string]$Root, [string]$PackagesFolder) {
+    if ($PackagesFolder) {
+        $packageFolders = @($PackagesFolder)
+    } else {
+        $assetsFile = Join-Path $Root 'src\TmDq.App\obj\project.assets.json'
+        if (-not (Test-Path -LiteralPath $assetsFile)) {
+            throw "no assets file at $assetsFile (restore the app first, or pass -PackagesFolder)"
+        }
+        $assets = Get-Content -LiteralPath $assetsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $packageFolders = @($assets.packageFolders.PSObject.Properties | ForEach-Object { $_.Name })
+        if ($packageFolders.Count -eq 0) { throw "$assetsFile names no packages folder" }
+    }
+    return $packageFolders
+}
+
+# Every package or runtime pack with runtime or native files in the deps file's runtime target: what the publish's
+# exe was compiled from or ships beside it. The app's own projects are not listed. Each: Id, Version, Type ('package'
+# or 'runtimepack'), Files (how many), Sha512 (NuGet's "sha512-<base64>" of the package, empty for a runtime pack).
+function Get-ShippedPackage([string]$DepsFile) {
+    if (-not (Test-Path -LiteralPath $DepsFile)) { throw "no deps file at $DepsFile (publish the app first)" }
+    $deps = Get-Content -LiteralPath $DepsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $target = $deps.targets.($deps.runtimeTarget.name)
+    if (-not $target) { throw "$DepsFile has no runtime target '$($deps.runtimeTarget.name)'" }
+    $shipped = New-Object System.Collections.Generic.List[object]
+    foreach ($lib in $target.PSObject.Properties) {
+        $files = @()
+        foreach ($section in 'runtime', 'native') {
+            if ($lib.Value.$section) { $files += @($lib.Value.$section.PSObject.Properties.Name) }
+        }
+        $files = @($files | Where-Object { $_ -match '\.(dll|exe)$' })
+        if ($files.Count -eq 0) { continue }
+        $info = $deps.libraries.($lib.Name)
+        if ($info.type -notin 'package', 'runtimepack') { continue }   # the app's own projects
+        $id, $version = $lib.Name -split '/', 2
+        $id = $id -replace '^runtimepack\.', ''
+        $shipped.Add([pscustomobject]@{
+            Id = $id; Version = $version; Type = $info.type; Files = $files.Count; Sha512 = "$($info.sha512)"
+        })
+    }
+    if ($shipped.Count -eq 0) { throw "$DepsFile lists no third-party files: is it the publish deps file?" }
+    return ,$shipped.ToArray()
+}
+
+# The folder a package was restored into, the first of the folders that has it; throws naming it when none has.
+function Find-PackageDirectory([object]$Package, [string[]]$Folders) {
+    $relative = Join-Path $Package.Id.ToLowerInvariant() $Package.Version.ToLowerInvariant()
+    $dir = $Folders | ForEach-Object { Join-Path $_ $relative } |
+           Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $dir) {
+        throw "$($Package.Id) $($Package.Version): not found under $($Folders -join '; ') (restore first)"
+    }
+    return $dir
+}

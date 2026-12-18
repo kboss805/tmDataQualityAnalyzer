@@ -4,7 +4,7 @@
   "mutants": [
     {
       "id": "N1",
-      "file": "eng/gen_third_party_notices.ps1",
+      "file": "eng/common.ps1",
       "old": "    $packageFolders = @($PackagesFolder)",
       "new": "    $packageFolders = @()",
       "expect": "caught",
@@ -12,7 +12,7 @@
     },
     {
       "id": "N2",
-      "file": "eng/gen_third_party_notices.ps1",
+      "file": "eng/common.ps1",
       "old": "ForEach-Object { Join-Path $_ $relative } |\n           Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1",
       "new": "ForEach-Object { Join-Path $_ $relative } |\n           Select-Object -First 1",
       "expect": "caught",

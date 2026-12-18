@@ -25,6 +25,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   (stripping in memory was put after 4.0, then in it, then dropped for this). Time needs no aligning: every packet
   keeps its tag. The three dialogs' contents are decided. Still to decide: the rule that gives the PRN-AGC twin's
   blocks their DQM, and the points listed for the new command. A document only: no code, no baseline moved.
+- **The release carries a software bill of materials** (`tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json`, CycloneDX 1.6),
+  attached to the GitHub release beside the packages, so a user's scanner can match an advisory against what a
+  release is made of without asking. `eng\gen_sbom.ps1` writes it in `deploy\build_package.ps1` after signing: every
+  package and the .NET runtime pack the publish's deps file lists, each with its package URL, NuGet's SHA-512 and its
+  declared license; the Native AOT runtime the link puts into the exe, from the publish's lock file (a lock without it
+  fails: the SBOM would leave out code the exe holds); irig106 at the version its `config.h` names; the VC++ runtime
+  beside the core; and every file of the staged application with its SHA-256. The deps-file reading
+  `gen_third_party_notices.ps1` had moved to `eng\common.ps1` (`Get-ShippedPackage`, `Get-PackageFolder`,
+  `Find-PackageDirectory`), so the notices and the SBOM list the same packages; the notices' mutants N1 and N2 were
+  re-anchored there and are still CAUGHT. The cut-release skill attaches the SBOM (four files in the one
+  `gh release create`). **Checked:** `SbomTests` (9 cases) against the real script; the new list
+  `eng\mutants\sbom.json`, 9 of 9 CAUGHT; an unsigned package build, its SBOM read back. App baseline 973 to 982
+  passed (Total 1014).
 
 - **The version 4.0 plan takes three more of the user's decisions** (`docs/future_plans/v4-dqm-dqe.md`). A missed
   DQE header counts as zero: the block is thrown away and counted as DQM 0 (BEP 0.5) for its span, so the payload
