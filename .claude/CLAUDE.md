@@ -75,7 +75,7 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **967 passed / 0 failed / 0 skipped**, and **32 not run**: the soak's explicit cases (xunit's `Total: 999` counts them, so
+  app suite. Green baseline **968 passed / 0 failed / 0 skipped**, and **32 not run**: the soak's explicit cases (xunit's `Total: 1000` counts them, so
   passed is the total less 32).
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
@@ -100,9 +100,13 @@ themselves). Use the **PowerShell** tool.
   script's `$Reviewed` table, so read it before adding it. That script runs under Windows PowerShell 5.1 inside builds
   started from PowerShell 7, which inherits 7's `PSModulePath`: avoid cmdlets from script modules (`Get-FileHash` fails).
 - **The release package:** `powershell -ExecutionPolicy Bypass -File
-  deploy\build_package.ps1 [-SignCertSha1 '']` publishes **single-file** and **ReadyToRun** (every managed assembly
-  inside our exe, precompiled: half the start-up time, so the certificate signs only our own code: the exe and `tmdq_core.dll`; it refuses to sign any other
-  unsigned file), adds the VC++ runtime DLLs `tmdq_core.dll` imports, generates `THIRD-PARTY-NOTICES.txt`
+  deploy\build_package.ps1 [-SignCertSha1 '']` publishes with **Native AOT** (every managed assembly, the .NET runtime's
+  included, compiled to machine code in our exe: no JIT, the window up in about 440 ms, a ZIP of 21 MB; so the certificate
+  signs only our own code: the exe and `tmdq_core.dll`; it refuses to sign any other unsigned file). **The tests run from IL,
+  so code the AOT exe cannot run passes them**: reflection-based JSON (use a `JsonSerializerContext`; its generated reader gives an init-only property with a default `default(T)` when the key is missing, so `Preferences` is settable), `Marshal.SizeOf(Type)`
+  (`SizeOf<T>()`), `StackFrame.GetMethod()`. **`eng\check_aot.ps1`** (a CI step) builds with the AOT analyzers and fails
+  on one (IL2026, IL3050); the publish fails on any AOT warning, and its smoke run checks the crash reporter's AOT form. A
+  crash report's frames are offsets in the exe: `eng\symbolize_frames.ps1` reads them with the release's symbols ZIP. It adds the VC++ runtime DLLs `tmdq_core.dll` imports, generates `THIRD-PARTY-NOTICES.txt`
   (`eng\gen_third_party_notices.ps1`, from the publish's deps file), and builds the portable ZIP and the **MSI**
   (`deploy\tmDataQualityAnalyzer.wxs`, built by `deploy\build_msi.ps1` with WiX 6.0.2, a repo-local dotnet tool
   pinned in `dotnet-tools.json`: **per-user or per-machine** (elevated, e.g. a deployment tool: per-machine; a user without admin
@@ -119,7 +123,8 @@ themselves). Use the **PowerShell** tool.
   `-Payload` overrides the list, separated by semicolons because recording names contain commas) (an unsigned build must
   be BLOCKED, or the pass means nothing). After closing the Sandbox window wait for `WindowsSandboxServer` to exit before
   running it again. The UTF-8 manifest is merged into every SDK host (`apphost`,
-  `singlefilehost`, `apphost_publish`): patching `bin\` misses a single-file publish.
+  `singlefilehost`, `apphost_publish`): patching `bin\` misses a published exe; a Native AOT publish creates no host and
+  takes the assembly's resources, so for it `ApplicationManifest` compiles the manifest in.
 - **Mutation check (every behavior change):** `powershell -ExecutionPolicy Bypass -File eng\mutate.ps1 -List <mutants.json>
   [-Only <id>,...] [-Parts 2 -Part <k>] [-Out <file>]`. For each exact-text mutant in a JSON list it applies the
   change, builds, runs one suite (`native`, `managed` or `app`, with the test exe's arguments) and restores the file

@@ -14,9 +14,10 @@
         4. the native tests (doctest), Release
         5. the managed tests, Release
         6. the application's tests (Avalonia, headless), Release
-        7. the native tests, Debug (the workflow's second job, which runs beside the first; here it runs after it)
-        8. the native tests under AddressSanitizer, Release (the third job, native-asan; here it runs after them)
-        9. the readers fuzzed, 30 s each (native-asan's second step; here it runs last)
+        7. the Native AOT analysis (the code the release's ahead-of-time compilation cannot run)
+        8. the native tests, Debug (the workflow's second job, which runs beside the first; here it runs after it)
+        9. the native tests under AddressSanitizer, Release (the third job, native-asan; here it runs after them)
+       10. the readers fuzzed, 30 s each (native-asan's second step; here it runs last)
 
     It stops at the first step that fails, as CI does; -KeepGoing runs the rest anyway and lists every failure. The
     hosted job also installs .NET 10: here it is whatever is installed. MSVC is loaded the same way in both places: the
@@ -93,6 +94,7 @@ Invoke-CiStep 'Build native core, Release' 'eng\build_core_dll.ps1' '-Configurat
 Invoke-CiStep 'Native tests (doctest)' 'eng\test_native.ps1' '-Configuration Release'
 Invoke-CiStep 'Managed tests (TmDq.Core against the native DLL)' 'eng\test_dotnet.ps1' '-Configuration Release'
 Invoke-CiStep 'App tests (Avalonia, headless)' 'eng\test_app.ps1' '-Configuration Release'
+Invoke-CiStep 'Native AOT analysis' 'eng\check_aot.ps1'
 Invoke-CiStep 'Native tests (doctest), Debug' 'eng\test_native.ps1' '-Configuration Debug'
 Invoke-CiStep 'Native tests (doctest), AddressSanitizer' 'eng\test_native.ps1' '-Configuration Release -Sanitize'
 Invoke-CiStep 'Fuzz the readers (libFuzzer, 30 s each)' 'eng\fuzz.ps1' '-Seconds 30'

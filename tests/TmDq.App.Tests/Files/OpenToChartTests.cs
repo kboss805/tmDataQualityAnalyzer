@@ -408,8 +408,12 @@ public sealed class OpenToChartTests
         using var temp = new TempScope(file);
         var vm = new MainWindowViewModel();
         Assert.Equal(0, await Startup.RunSmokeAsync(vm, Repo.Prn, file));
-        Assert.Equal(Startup.SmokeReport(vm) + Environment.NewLine, File.ReadAllText(file));
+        Assert.Equal(Startup.SmokeReport(vm) + Environment.NewLine + Startup.SmokeFrame() + Environment.NewLine,
+                     File.ReadAllText(file));
         Assert.StartsWith("ok samples=116 ", File.ReadAllText(file));
+        // The second line: where a crash report would place this frame. The tests run from IL, so an IL offset; the
+        // release (Native AOT) gives an offset in the exe, which deploy\build_package.ps1 requires of it.
+        Assert.Matches(@"\ncrash-report frame: IL_[0-9a-f]{4}\r?\n$", File.ReadAllText(file));
     }
 
     [AvaloniaFact]
@@ -445,6 +449,6 @@ public sealed class OpenToChartTests
         string file = TempFiles.NewPath("smoke", ".txt");
         using var temp = new TempScope(file);
         Startup.WriteSmokeReport(file, vm);
-        Assert.Equal(report + Environment.NewLine, File.ReadAllText(file));
+        Assert.Equal(report + Environment.NewLine + Startup.SmokeFrame() + Environment.NewLine, File.ReadAllText(file));
     }
 }

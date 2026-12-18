@@ -102,30 +102,36 @@ public sealed record FileDialogFolders
 /// </summary>
 public sealed record Preferences
 {
+    // Settable, not init-only, for the JSON a key is missing from (a file written before that preference existed):
+    // the source-generated serializer (PreferencesJson; the release is Native AOT and has no other) assigns an
+    // init-only property in the object's initializer, the missing ones too, so the default below became false or
+    // null, and a file without "LegendVisible" hid the legend. A settable one it assigns only when the file has it.
+    // Change a preference with `with`, as everywhere: nothing sets one in place.
+
     public const string DarkTheme = "dark";
     public const string LightTheme = "light";
 
     /// <summary>"dark" or "light"; dark at first, as in v2.x.</summary>
-    public string Theme { get; init; } = DarkTheme;
+    public string Theme { get; set; } = DarkTheme;
 
-    public bool SidebarVisible { get; init; } = true;
+    public bool SidebarVisible { get; set; } = true;
 
-    public bool LegendVisible { get; init; } = true;
+    public bool LegendVisible { get; set; } = true;
 
     /// <summary>Recordings and CSVs, the newest first, at most <see cref="RecentFiles.Limit"/>.</summary>
-    public IReadOnlyList<string> RecentFiles { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> RecentFiles { get; set; } = Array.Empty<string>();
 
     /// <summary>The one folder the main window's file dialogs shared before each kept its own (<see cref="Folders"/>):
     /// no longer written, it is where one of them not used since starts, so that nobody loses their place.</summary>
-    public string? LastFolder { get; init; }
+    public string? LastFolder { get; set; }
 
     /// <summary>The folder each file dialog was last used in.</summary>
-    public FileDialogFolders Folders { get; init; } = new();
+    public FileDialogFolders Folders { get; set; } = new();
 
     /// <summary>Where Extract Calibration's last calibration recording came from, before it was one of
     /// <see cref="Folders"/> (<see cref="FileDialog.CalibrationRecording"/>): no longer written, it is where that
     /// dialog starts until it is used.</summary>
-    public string? LastCalibrationFolder { get; init; }
+    public string? LastCalibrationFolder { get; set; }
 
     /// <summary>Anything but "light" is the dark theme, as v2.x read its setting.</summary>
     [JsonIgnore]

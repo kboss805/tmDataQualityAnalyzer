@@ -605,11 +605,18 @@ profile, so a batch processes with the linear calibration.
   `crash-reports\` beside the preferences (`%APPDATA%\tmDataQualityAnalyzer\`, beside the exe for a portable copy) and the
   user is told once, in the operating system's own message box, where it is: the process is ending and Avalonia may be what
   failed. The report holds the version, the time, where it was raised, Windows and .NET, the exception with its inner ones, each
-  frame's IL offset (the release has no symbols, so the trace has no line numbers: the release's symbols ZIP turns a method
-  and an offset into one) and the last 200 lines of the session's log (`App.Compose` hands it over). The newest ten are
+  frame's place in the code (the release has no symbols, so the trace has no line numbers: the release's symbols ZIP turns
+  the place into one) and the last 200 lines of the session's log (`App.Compose` hands it over). The newest ten are
   kept; the same exception reaching both hooks is one report; writing never throws. The message says the report holds the
   full paths of the files and folders used (which can name the user) and to read it before sending it; what is collected is
-  not cut. The installer's smoke run installs it
+  not cut. The place is `CrashReporter.Where`: run from IL (a build, the tests) an IL offset, `IL_002a`; in the release,
+  which is compiled with Native AOT and has no IL, an offset in the exe, `tmDataQualityAnalyzer.exe+0x53c661`, which
+  `eng\symbolize_frames.ps1 -Exe <exe> -Symbols <folder> -Report <report>` turns into a function and a source line with the
+  release's symbols (through Windows' own `dbghelp.dll`: no debugger needed). The method's name comes from
+  `DiagnosticMethodInfo`, which Native AOT keeps, not `StackFrame.GetMethod()`, which it cannot. The package script holds the
+  release to that form: its smoke run reports where a crash report would place its own frame (the report's second line,
+  `Startup.SmokeFrame`), which must be an offset in the exe, and the symbols ZIP must read it back to `Startup.cs`. The
+  installer's smoke run installs it
   with no message box (it has no one to dismiss one). An exception no task observes does not end the process in .NET, so it is
   not a crash and is not reported.
 - **Windows:** every window with a view model is XAML (`MainWindow`, `ConfigureStreamsWindow`, `StreamSetupWindow`,
@@ -658,7 +665,9 @@ profile, so a batch processes with the linear calibration.
   beside the plot `PlotTemplates` (`ViewModels/Plot`: building a template from a recording's series, putting its looks
   back); the batch confirmation (`BatchApplyViewModel` and its window).
 - **Preferences** (`Models/Settings`: `Preferences`, `PreferencesStore`): `preferences.json` in
-  `%APPDATA%\tmDataQualityAnalyzer` (beside the exe for a portable copy), the defaults on a first run. v3.0.x imported
+  `%APPDATA%\tmDataQualityAnalyzer` (beside the exe for a portable copy), the defaults on a first run, and each default for
+  a key the file lacks (written and read by `PreferencesJson`, a source-generated `JsonSerializerContext`: the release is
+  Native AOT). v3.0.x imported
   v2.x's INI file there on its first run; the import went in v3.1.0, and an INI file left there is not read. **Each file
   dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save Template, and
   Process Multiple Files' template, recordings and output folder; Configure Streams' frame-sync files and receiver-parameter
@@ -931,11 +940,12 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   (`CI=true`, which GitHub's runners set), which also refuses any change to the graph (NU1004). After a version
   change in `Directory.Packages.props`, `dotnet restore tmdq.sln` rewrites the lock files: commit them with the
   change, and read the diff, which shows every transitive package that moved. The release publish cannot restore in
-  locked mode (the SDK adds `Microsoft.NET.ILLink.Tasks` at its own version to a single-file publish), so the package
-  script has it write its lock files into `deploy\staging\publish-lock` (`-p:TmDqPublishLockDir`) and
-  `eng\check_publish_lock.ps1` then requires every package the publish restored to be in the committed lock file,
-  version and hash, that one SDK package excepted (`PackageLockTests`). Not covered: the SDK itself, the runtime pack
-  and the ReadyToRun compiler, which NuGet fetches for a publish outside any lock file (Microsoft-signed), and the
+  locked mode (a Native AOT publish makes the SDK add the AOT compiler, `Microsoft.DotNet.ILCompiler` and its win-x64
+  package, and the analyzers, `Microsoft.NET.ILLink.Tasks`, at its own version), so the package script has it write its
+  lock files into `deploy\staging\publish-lock` (`-p:TmDqPublishLockDir`) and `eng\check_publish_lock.ps1` then requires
+  every package the publish restored to be in the committed lock file, version and hash, those SDK packages excepted
+  (`PackageLockTests`); `eng\check_aot.ps1` restores the same way. Not covered: the SDK itself, the runtime pack and those
+  SDK packages, which NuGet fetches for a publish outside any lock file (Microsoft-signed), and the
   WiX tool (`dotnet-tools.json` pins its version only). The root `.editorconfig` holds the editor settings (charset, final
   newline, indentation; line ends are `.gitattributes`') and the analyzers: `AnalysisLevel` is `latest-recommended`
   (`Directory.Build.props`), plus the rules the file names (CA2000, CA1031, CA1307, CA5392) and minus the ones it
@@ -949,9 +959,10 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   `AppVersion`: a version bump needs a full render, never `-NoCapture`. A change to what a manual says or shows updates its
   prose and re-renders its figures in the same PR; `cut-release`'s Step 0 then reads every figure beside its caption and
   traces each user-visible change into the manual before a release, because a caption cannot say everything a picture shows.
-- **The release**: `deploy\build_package.ps1` (single-file publish, signing, the portable ZIP, the
+- **The release**: `deploy\build_package.ps1` (Native AOT publish, signing, the portable ZIP, the
   MSI and the symbols ZIP); `.claude/skills/cut-release` is the procedure. The symbols ZIP
-  (`tmDataQualityAnalyzer-vX.Y.Z_symbols.zip`: `tmDataQualityAnalyzer.pdb`, `TmDq.Core.pdb`, `tmdq_core.pdb`) is not shipped to
+  (`tmDataQualityAnalyzer-vX.Y.Z_symbols.zip`: `tmDataQualityAnalyzer.pdb`, the exe's, for all of its code, and `tmdq_core.pdb`;
+  `eng\symbolize_frames.ps1` reads a crash report's frames with them) is not shipped to
   users; it is kept with the release and **attached to its GitHub release**, because it is the only thing that turns a crash
   report's frames, or a crash dump, of that version into source lines. A symbol file matches its binary by an id the build wrote
   into both, so signing afterwards does not unmatch it; keep the ones of the build that shipped, since a rebuild is another
@@ -1021,10 +1032,21 @@ that worktrees also need.
 ### Deployment & Packaging
 
 - **Build automation**: `deploy/build_package.ps1` — the consistency check, a signing pre-flight,
-  the core in Release, a self-contained, single-file, ReadyToRun publish (the code ships compiled: the window is up in about
-  half the time, for an exe 45 MB bigger), staging (settings, the VC++ runtime the core imports, the
-  license, `THIRD-PARTY-NOTICES.txt`), signing our two binaries only, a smoke run on the PRN sample, the ZIP, the
-  symbols ZIP and the MSI.
+  the core in Release, a Native AOT publish (every managed assembly, the .NET runtime's included, compiled to machine code
+  in the exe, failing on any AOT warning: measured against the single-file ReadyToRun publish before it, the window is up in
+  439 ms instead of 742, the process holds 111 MB instead of 158, the exe is 24 MB instead of 129 and the ZIP 21 MB instead of
+  63; the linker is found through vswhere, whose folder the script puts on PATH), staging (settings, the VC++ runtime the core imports, the
+  license, `THIRD-PARTY-NOTICES.txt`), signing our two binaries only, a smoke run on the PRN sample (with the crash
+  reporter's AOT form, above), the ZIP, the symbols ZIP (read back through the smoke run's frame) and the MSI.
+- **Native AOT and the tests**: the suites run from IL, under the JIT, so code the AOT exe cannot run passes them. Three
+  such were found by the first AOT build and fixed: the C# binding's struct sizes (`Library.Mirror<T>`, the generic
+  `Marshal.SizeOf<T>()`; the `SizeOf(Type)` overload threw at the first use of the core), the preferences
+  (`PreferencesJson`, a source-generated `JsonSerializerContext`; the reflection-based serializer threw on the first save)
+  and the crash reporter's frames (above). **`eng\check_aot.ps1`**, a CI step after the app's tests, builds the app and
+  the library with the AOT analyzers (`IsAotCompatible`, into `out\aot`) and fails on a finding (IL2026, IL3050). Two
+  traps it cannot see: the generated JSON reader gives an init-only property `default(T)` when its key is missing, not
+  its initializer (so `Preferences`' properties are settable: an older file without `LegendVisible` hid the legend), and
+  `ApplicationManifest` (the AOT exe takes the assembly's resources, `TmDq.App.csproj`), which the package script reads back.
 - **MSI**: `deploy/tmDataQualityAnalyzer.wxs`, built by `deploy/build_msi.ps1` with WiX 6.0.2, a repo-local dotnet tool
   (`dotnet-tools.json`; its UI extension is fetched into the gitignored `.wix\` cache on first use). It replaced the Inno
   Setup installer, which every release before it used. **Per-user or per-machine** (a dual-purpose package, `ALLUSERS=2`):
@@ -1191,7 +1213,7 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
   (`-BuildOnly` builds the app and its tests without running them: `eng\run_soak.ps1` builds with it).
 - **All of CI, here** (`eng\ci_local.ps1`): the release consistency check, the script analyzer, the core in Debug and Release,
-  and the three suites in `.github/workflows/ci.yml`'s order, each step's time at the end; it stops at the first failure
+  the three suites and the Native AOT analysis in `.github/workflows/ci.yml`'s order, each step's time at the end; it stops at the first failure
   (`-KeepGoing` runs them all, `-SkipDebugCore` leaves out the Debug core build and `-SkipDebugTests` the native tests in Debug, `-SkipSanitize` those under AddressSanitizer and the fuzzing). Run it before a push: on this
   machine's cores it finds what the hosted run would, sooner. It is **not** the required check (`main` requires the
   Actions run's `ci`, which nothing local can post, and a self-hosted runner is out while the repository is public:
@@ -1244,7 +1266,7 @@ stays in folders of its own.
 built), on every push to `main` and every PR. The job `ci` (the required check) runs the release consistency check, the
 script analyzer (`eng\check_scripts.ps1`, PSScriptAnalyzer pinned to one version), the core built in Debug and Release (the
 Debug one to see that it compiles warning-free, and for `ReleaseCoreGuardTests`' Debug case), then the native, managed and app
-suites in Release. The job `native-debug` runs beside it on a runner of its own and runs the native suite in Debug (a Debug-only
+suites in Release and the Native AOT analysis (`eng\check_aot.ps1`, above). The job `native-debug` runs beside it on a runner of its own and runs the native suite in Debug (a Debug-only
 failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369), so the run takes as
 long as before. The job `native-asan`, on a third runner, runs the native suite in Release under AddressSanitizer
 (`test_native.ps1 -Sanitize`, above), then fuzzes the readers for 30 s each (`eng\fuzz.ps1`), uploading any input that
@@ -1436,8 +1458,8 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   byte in the pixels, but for one level of color in three pixels at a checkbox's edge in the receiver tree's figure: the run log's
   racing lines and its percentages and seconds are set in one order and wording before each capture (`Steady`, which
   the class tests), the progress bar is drawn at 70 %, and the chevrons are at rest (`AtRest`).
-- **The build and the release:** `VersionTests`, `VersionBuildTests`, `ManifestTests` (the exe's manifest, and this
-  test host on the UTF-8 code page too), `ThirdPartyNoticesTests`,
+- **The build and the release:** `VersionTests`, `VersionBuildTests`, `ManifestTests` (the exe's manifest, this
+  test host on the UTF-8 code page too, and the project compiling it in for a Native AOT publish), `ThirdPartyNoticesTests`,
   `PackageLicenseTests`, `LicenseBuildTests`, `IconTests` (the icon's sizes, its images in the built exe, and every
   window showing it).
 - **The soak:** `SoakTests`, explicit, run by `eng\run_soak.ps1` (above).

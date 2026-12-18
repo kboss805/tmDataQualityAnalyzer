@@ -81,6 +81,15 @@
       "new": "        Log.Error(error);",
       "expect": "caught",
       "note": "a failure written to the log and not said in the status bar"
+    },
+    {
+      "id": "E-AOT1",
+      "file": "src/TmDq.App/Startup.cs",
+      "old": "SmokeReport(vm) + Environment.NewLine + SmokeFrame() + Environment.NewLine,",
+      "new": "SmokeReport(vm) + Environment.NewLine,",
+      "args": ["-class", "TmDq.App.Tests.OpenToChartTests"],
+      "expect": "caught",
+      "note": "the smoke report loses its crash-report frame, the line the package script holds the AOT release to"
     }
   ]
 }

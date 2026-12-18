@@ -1,8 +1,10 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TmDq.App.Models.Logging;
 using TmDq.App.ViewModels;
 using TmDq.App.ViewModels.Plot;
 using TmDq.Core;
@@ -49,8 +51,15 @@ public static class Startup
                                                 ? 0 : s.Y.Average()):F3} channel={s.StreamOrder} | {vm.Status}")
         : "failed | " + vm.Status;
 
+    /// <summary>The report's second line: where a crash report would say this frame is
+    /// (<see cref="CrashReporter.Where"/>). Run from IL that is an IL offset; the release is compiled with Native AOT,
+    /// where it must be an offset in the exe, and the package script holds the release to that, since nothing else
+    /// runs the crash reporter's AOT form before a user's crash does.</summary>
+    public static string SmokeFrame() => "crash-report frame: " + CrashReporter.Where(new StackFrame(0, false));
+
     public static void WriteSmokeReport(string path, MainWindowViewModel vm) =>
-        File.WriteAllText(path, SmokeReport(vm) + Environment.NewLine, new UTF8Encoding(false));
+        File.WriteAllText(path, SmokeReport(vm) + Environment.NewLine + SmokeFrame() + Environment.NewLine,
+                          new UTF8Encoding(false));
 
     /// <summary>The smoke run: opens <paramref name="recording"/> in <paramref name="vm"/>, writes the report to
     /// <paramref name="reportPath"/> and says how the process should exit: <see cref="ExitProcessed"/> when a Frame

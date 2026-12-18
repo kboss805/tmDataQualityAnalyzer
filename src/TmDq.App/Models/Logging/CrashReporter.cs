@@ -133,9 +133,9 @@ public sealed class CrashReporter
         }
     }
 
-    /// <summary>Each frame of the exception and of its inner ones with the IL offset it was at. The release has no
+    /// <summary>Each frame of the exception and of its inner ones with where in the code it was. The release has no
     /// symbols (they are kept in the release's symbols ZIP, not shipped), so the stack trace above has method names
-    /// and no line numbers; a method and an offset are what that ZIP's <c>.pdb</c> turns into a source line. Empty
+    /// and no line numbers; what each frame here gives is what that ZIP's <c>.pdb</c> turns into a source line. Empty
     /// when the object is not an exception.</summary>
     private static string Offsets(object error)
     {
@@ -144,17 +144,41 @@ public sealed class CrashReporter
         {
             foreach (StackFrame frame in new StackTrace(e, false).GetFrames())
             {
-                if (frame.GetMethod() is not { } method) continue;
-                int offset = frame.GetILOffset();
-                frames.Append("  ").Append(method.DeclaringType?.FullName).Append('.').Append(method.Name)
-                      .Append(" IL_")
-                      .Append(offset < 0 ? "????" : offset.ToString("x4", CultureInfo.InvariantCulture)).Append('\n');
+                // DiagnosticMethodInfo, not GetMethod(): the release is compiled with Native AOT, which keeps a
+                // frame's method name for diagnostics but not the reflection data GetMethod() needs.
+                if (DiagnosticMethodInfo.Create(frame) is not { } method) continue;
+                frames.Append("  ").Append(method.DeclaringTypeName).Append('.').Append(method.Name).Append(' ')
+                      .Append(Where(frame)).Append('\n');
             }
         }
         return frames.Length == 0
             ? ""
-            : "Frames with IL offsets (to read with the release's symbols ZIP):\n" + frames + "\n";
+            : "Frames (to read with the release's symbols ZIP):\n" + frames + "\n";
     }
+
+    /// <summary>Where a frame was, in the form its symbols read. Code run from IL (a build, the tests) has an IL
+    /// offset: <c>IL_002a</c>, which the assembly's <c>.pdb</c> maps to a line. The release is compiled ahead of time
+    /// (Native AOT), so its frames have no IL offset; they have an address in the exe, given as its offset from the
+    /// exe's base, <c>tmDataQualityAnalyzer.exe+0x1a2b3c</c>, which the exe's own <c>.pdb</c> maps to a line (WinDbg's
+    /// <c>ln</c>). Neither: <c>IL_????</c>.</summary>
+    public static string Where(StackFrame frame)
+    {
+        int il = frame.GetILOffset();
+        if (il != StackFrame.OFFSET_UNKNOWN) return "IL_" + il.ToString("x4", CultureInfo.InvariantCulture);
+        if (frame.HasNativeImage())
+        {
+            long offset = (long)frame.GetNativeIP() - (long)frame.GetNativeImageBase();
+            if (offset >= 0)
+            {
+                return ExeName + "+0x" + offset.ToString("x", CultureInfo.InvariantCulture);
+            }
+        }
+        return "IL_????";
+    }
+
+    /// <summary>The name of the image a Native AOT frame's address is in: the application's exe, which holds all of
+    /// its managed code.</summary>
+    private static string ExeName => Path.GetFileName(Environment.ProcessPath) ?? "tmDataQualityAnalyzer.exe";
 
     /// <summary>The end of the session's log. The log is a collection the UI thread owns, and this can run on
     /// another one, so reading it can throw; the report is written anyway, saying so.</summary>

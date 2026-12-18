@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using Xunit;
 
 namespace TmDq.Core.Tests;
@@ -102,9 +101,8 @@ public class LibraryTests
         Assert.All(Library.Mirrored, m => Assert.Equal(m.Id.ToString() + "Native", m.Type.Name));
 
         // ...and a DLL that disagrees about any one of them is refused, naming it and both sizes.
-        foreach ((StructId id, Type type) in Library.Mirrored)
+        foreach ((StructId id, Type _, int managed) in Library.Mirrored)
         {
-            int managed = Marshal.SizeOf(type);
             foreach (int wrong in new[] { managed - 8, managed + 8 })
             {
                 InvalidOperationException e = Assert.Throws<InvalidOperationException>(
