@@ -2,10 +2,11 @@ name: CI
 
 # Build the native core and run its doctest suite, the managed library's tests and the
 # Avalonia application's tests on every push to main and every PR, on GitHub-hosted
-# Windows runners (plan step 6.4), in two jobs that run side by side:
+# Windows runners (plan step 6.4), in three jobs that run side by side:
 #   ci            the required check: the version literals, the script analyzer, the core in Debug and Release, and
 #                 the native, managed and app suites in Release.
 #   native-debug  the native suite in Debug. Not required yet.
+#   native-asan   the native suite in Release under AddressSanitizer. Not required yet.
 #
 # Only GitHub's own actions are used (checkout, setup-dotnet, upload-artifact). MSVC is set up by the scripts
 # themselves, as on a developer's machine: eng\env.ps1 imports vcvars64.bat of the Visual Studio 2022 that vswhere
@@ -187,6 +188,37 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: build-logs-debug
+          path: out/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The native tests under AddressSanitizer (eng\test_native.ps1 -Sanitize), on a runner of their own. The core reads
+  # recordings whose bytes nobody here controls, hands buffers between threads, and compiles in irig106, whose memory
+  # it must give back in the right order; an out-of-bounds read or a use after free there passes a plain run, or
+  # crashes far from its cause. Instrumented, it stops the run with a report naming the line. Release, for speed: the
+  # suite takes about 1.7 times as long. Not a required check yet.
+  native-asan:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
+          persist-credentials: false
+
+      - name: Native tests (doctest), AddressSanitizer
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize
+          if ($LASTEXITCODE -ne 0) { throw "the native tests failed (AddressSanitizer)" }
+
+      - name: Build logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs-asan
           path: out/*.log
           if-no-files-found: ignore
           retention-days: 7

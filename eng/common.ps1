@@ -90,11 +90,13 @@ function Initialize-MsvcEnvironment([string]$EngDir) {
 # Builds a native project with MSBuild for x64, teeing the output to a log, and throws unless it built, produced
 # $Product, and had no compiler warning (the project's zero-warning rule).
 function Invoke-MsbuildChecked([string]$Project, [string]$Configuration, [switch]$Rebuild, [string]$Log,
-                               [string]$Product) {
+                               [string]$Product, [string[]]$Property = @()) {
     $target = if ($Rebuild) { '/t:Rebuild' } else { '/t:Build' }
+    # Each 'Name=Value'; an empty list can arrive as $null, one empty element, which must add nothing.
+    $extra = @($Property | Where-Object { $_ } | ForEach-Object { "/p:$_" })
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
-    & msbuild $Project $target /m /nologo /v:minimal "/p:Configuration=$Configuration" /p:Platform=x64 2>&1 |
+    & msbuild $Project $target /m /nologo /v:minimal "/p:Configuration=$Configuration" /p:Platform=x64 @extra 2>&1 |
         Tee-Object -FilePath $Log | Out-Host
     $code = $LASTEXITCODE
     $ErrorActionPreference = $previous
@@ -125,10 +127,11 @@ function Get-PeImport([string]$File) {
 }
 
 # The DLLs a built PE file imports (Get-PeImport), and a throw if any is outside $ImportAllowList. Returns the list.
-function Assert-ImportsAllowed([string]$File) {
+#   -Also: a pattern for the further imports one build may have (the sanitized native tests' AddressSanitizer runtime).
+function Assert-ImportsAllowed([string]$File, [string]$Also = '') {
     $deps = @(Get-PeImport $File)
     if ($deps.Count -eq 0) { throw "dumpbin listed no imports; cannot verify $File" }
-    $unexpected = @($deps | Where-Object { $_ -notmatch $ImportAllowList })
+    $unexpected = @($deps | Where-Object { $_ -notmatch $ImportAllowList -and ($Also -eq '' -or $_ -notmatch $Also) })
     Write-Host '  imports:'
     $deps | ForEach-Object { Write-Host "    $_" }
     if ($unexpected.Count -gt 0) {

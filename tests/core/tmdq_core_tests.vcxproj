@@ -46,7 +46,10 @@
 
   <PropertyGroup>
     <!-- The objects, in a folder of their own beside the DLL's. -->
-    <IntDir>$(MSBuildThisFileDirectory)..\..\out\obj\$(PlatformToolset)\$(Configuration)\tests\</IntDir>
+    <!-- An AddressSanitizer build (tmdq_native.props) keeps its objects apart from the plain build's. -->
+    <TmdqObjFolder>$(Configuration)</TmdqObjFolder>
+    <TmdqObjFolder Condition="'$(TmdqSanitize)' == 'address'">$(Configuration)-asan</TmdqObjFolder>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\out\obj\$(PlatformToolset)\$(TmdqObjFolder)\tests\</IntDir>
     <TargetName>tmdq_core_tests</TargetName>
   </PropertyGroup>
 

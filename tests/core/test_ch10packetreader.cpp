@@ -848,12 +848,21 @@ std::size_t growthOver(int rounds, Once&& once)
     return after > before ? after - before : 0;
 }
 
+/// Under AddressSanitizer (eng\test_native.ps1 -Sanitize) freed memory waits in its quarantine, 256 MB, rather than
+/// going back to the heap, so private memory grows by tens of MB with nothing leaked: the measure below means nothing
+/// there. The plain Debug and Release runs keep the check.
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool kAddressSanitizer = true;
+#else
+constexpr bool kAddressSanitizer = false;
+#endif
+
 } // namespace
 
 // irig106 allocates the decoded TMATS (one tree of records and the lines they were read from) and gives it back only
 // when asked. A reader that is destroyed, and a reader that decodes again, must each ask: every file opened, every run
 // and every extraction makes a reader, so a tree kept for each would grow a long session without limit.
-TEST_CASE("Ch10PacketReader: a reader gives its decoded TMATS back")
+TEST_CASE("Ch10PacketReader: a reader gives its decoded TMATS back" * doctest::skip(kAddressSanitizer))
 {
     const StepCalFixture fx = loadStepCalFixture();
     constexpr int         kRounds = 400;

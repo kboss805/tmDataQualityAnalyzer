@@ -68,6 +68,22 @@
     </Link>
   </ItemDefinitionGroup>
 
+  <!-- AddressSanitizer, for the native tests only (eng\test_native.ps1 -Sanitize passes /p:TmdqSanitize=address; the
+       DLL is never built so). Every source is instrumented, irig106 included: an out-of-bounds read, a use after free
+       or a double free stops the run at the line that did it, where without it the test passes or crashes elsewhere.
+       Its own output folders, so an instrumented build never mixes with or replaces the plain one; /RTC (Debug's
+       default) cannot be combined with it, and an incremental link drops its instrumentation. -->
+  <PropertyGroup Condition="'$(TmdqSanitize)' == 'address'">
+    <OutDir>$(MSBuildThisFileDirectory)..\..\out\$(Configuration)-asan\</OutDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(TmdqSanitize)' == 'address'">
+    <ClCompile>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <AdditionalOptions>/fsanitize=address %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
   <!-- The C ABI, src\core\abi\*.cpp: the DLL's exports, compiled into the tests too, so the test_abi_*.cpp files call
        tmdq_* as a host would, without loading the DLL. -->
   <ItemGroup>
