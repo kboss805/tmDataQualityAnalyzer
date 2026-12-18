@@ -19,6 +19,16 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   two boxes checked and "Remove 2 Files" before it saves. The base manual places it in the Remove Files entry, so the
   full manual has it too. The other figures render unchanged. **Checked:** the figure looked at; figure coverage 31/31.
   **Baseline:** unchanged.
+- **A plan for version 4.0: data quality from DQM/DQE** (`docs/future_plans/v4-dqm-dqe.md`, listed in the index's
+  Open items). Frame Sync Lock needs a stream's sync pattern and frame length, which are not always known; IRIG 106
+  Chapter 2, Appendix 2-G gives a measure that needs neither, the bit error probability a receiver reports in each
+  Data Quality Encapsulation frame. The plan records what the standard defines (the 48-bit header with its `0xFAC4`
+  sync word, the payload of 1024 to 16,384 bits, the DQM's formula, and Chapter 11's PCM Format 2 packet), what the
+  code has today (the frame scan locks on a DQE stream as it is; the reader takes only PCM Format 1), the user's
+  decisions (a third Mode entry, DQM/DQE, beside Frame Sync and SNR, a dialog each, BEP as the presentation), seven
+  phases, and what a lab recording has to settle (Format 2's byte order first). **Checked:** the standard's quotes
+  and numbers against the text of 106-23, and the claims about the code against the sources. A document only: no
+  code, no baseline moved.
 
 - **Remove Files removes several files at once.** The plot's right-click **Remove File...** asked for one recording,
   batch file or imported CSV in a drop-down, so clearing out five of twelve took five trips through the menu. It is
