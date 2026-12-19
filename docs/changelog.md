@@ -29,7 +29,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   two-state rule: a block wholly in lock on the original carries DQM 43690 (BEP 1e-8), any other has its header
   damaged, and a side file lists each block for the check. The stripped file's DQE channels are written as ordinary
   PCM Format 1, a DQE-packet channel included, with the TMATS updated to match and every other channel copied as it
-  is. Still to decide: the rest of the points listed for the new command. A document only: no code, no baseline moved.
+  is. A block whose header was missed is still cut where the fixed block length puts it, and bits are copied
+  through unchanged while the search is unlocked, so nothing is dropped. Still to decide: which channels are stripped,
+  and the command's prompt and report. A document only: no code, no baseline moved.
 
 - **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
   after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the

@@ -248,8 +248,18 @@ How it works:
   - The TMATS is updated to match: the DQE marker (`R-x\PDTF-n`) is removed and the stated bit rate falls by
     N / (N + 48), so the file describes what it holds.
   - Every other channel, time included, is copied as it is.
+- **A missed header (decided, 2026-12-18): cut by spacing.** DQE blocks are a fixed length, so one damaged header
+  does not move the next.
+  - On Format 2 every header is cut where the packet layout puts it, damaged or not.
+  - On Format 1, once the sync search has locked, a block whose sync word is not where the payload size puts it is
+    still cut there: 48 bits come out at the expected place.
+  - Once lock is lost (several misses in a row, as in dead air), the bits are copied through unchanged until the
+    sync word is found again. How many misses in a row end it is set when the phase is scoped; the analysis drops
+    lock at the first, but the strip has a reason to wait: with the block length fixed, the expected place is
+    almost always the right one. Nothing is dropped, so the stripped file covers the same time as the original.
+  - The report gives the headers cut, how many of those were cut by spacing alone, and the bits copied through
+    while unlocked.
 - To settle when its phase is scoped:
-  - what happens to a block whose header was missed, where the cut cannot be placed;
   - which channels are stripped;
   - where the command asks for the sync word, the payload size and the output file, and what it reports when done.
 
