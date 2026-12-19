@@ -285,10 +285,13 @@ Each is one PR or a small bundle, in this order.
 
 1. **Test data (decided: two kinds).** A generator that wraps a recording's PCM in DQE, in both forms.
    - **A small synthetic recording**, committed: a known DQM in every block, chosen headers corrupted or dropped,
-     payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand.
+     payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand. It
+     holds both forms (a Format 1 channel and a Format 2 channel), so phase 3's reader is tested from the start.
    - **A DQE twin of `tests\data\prn_agc_testfile, full.ch10`** (4.6 GB, local, not committed): the real PCM bits
      as 4096-bit payloads, and every packet keeps its time tag and gains the header bits, the stated bit rate rising
-     to match (about 1.2%).
+     to match (about 1.2%). **Format 1 only (decided, 2026-12-18):** phase 2 runs on Format 1, which is fully
+     defined, while Format 2's byte order waits on the lab recording, and one twin is about 4.7 GB rather than two.
+     The generator takes `--format 2`, so a Format 2 twin is one run once the lab file settles the order.
    - **Each block's DQM, the two-state rule (decided, 2026-12-18).** The generator runs the Frame Sync scan on the
      original (PRN15, 32,767-bit frames) and reads, block by block, whether every bit of the block was in lock:
      - all of the block's bits in lock: a good header with **DQM 43690 (BEP 1e-8)**, one fixed value;
@@ -349,8 +352,8 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide before phase 1 starts: which forms the twin is written in. Everything else this list held was decided on
-2026-12-18 (see Decided, A recording without the headers and Phases).
+Nothing is left to decide before phase 1 starts. Everything this list held was decided on 2026-12-18 (see Decided,
+A recording without the headers and Phases); what remains above waits on the lab recording or on reading.
 
 ## The lab recording: what to capture
 
