@@ -24,8 +24,11 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
   DQM 0, the worst value (BEP 0.5), for that block's span (4096 bits of payload, say). The payload size therefore
   has to be known from the stream's settings: a header that is not there cannot give it.
 - **Test data is of two kinds** (Phases, step 1): a small synthetic recording, and a DQE twin of the full PRN-AGC
-  recording whose BEP has to line up with Frame Sync Lock on the original.
+  recording whose BEP is checked against Frame Sync Lock on the original.
 - **Version 4.0 is the next release.** No 3.9.0 maintenance release comes before it.
+- **A window's value is the average of its blocks' BEP, not of their DQM** (2026-12-18): the true error rate of the
+  window. A partial dropout therefore reads far deeper than the same lock %: half the blocks missed reads BEP 0.25,
+  near the bottom, where lock % reads 50.
 - **BEP shares the left axis with lock %, aligned end to end** (2026-12-18): 0% is BEP 0.5 and 100% is BEP 1e-12.
   With both kinds plotted the tick labels read lock % with BEP in parentheses, "50 (1e-6)"; with one kind, that kind's
   numbers alone. BEP appears only when a DQM/DQE stream has been processed.
@@ -134,9 +137,18 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 - **Payload size (decided):** a setting of the stream, since a missed header cannot give it. On Format 2 the
   packet's channel-specific word supplies the setting's value.
 - **Per frame:** DQM to BEP by the inverse above. Frames with a nonzero RSV or an unknown VER are counted for the log.
-- **Per window: the mean of the frames' BEP, not of their DQM.** A mean of DQM is a geometric mean of BEP and hides
-  the bad frames; the mean of BEP is the window's expected error rate. This is the opposite of the SNR rule (raw
-  counts averaged first, calibrated once) and the guide's domain invariants should say so.
+- **Per window (decided): the mean of the frames' BEP, not of their DQM.** A mean of DQM is a geometric mean of BEP
+  and hides the bad frames; the mean of BEP is the window's expected error rate, and the running total of errors
+  agrees with it. This is the opposite of the SNR rule (raw counts averaged first, calibrated once) and the guide's
+  domain invariants have to say so.
+
+  | A window's blocks | Mean of BEP (decided) | Mean of DQM (not used) |
+  | --- | --- | --- |
+  | Half perfect, half missed | 0.25 (about 4% of the axis) | 1e-6 (50%) |
+  | 99% perfect, 1% missed | 0.005 (about 19%) | about 1.3e-12 (99%) |
+
+  So BEP and lock % share the axis's ends and direction, but a partial dropout reads much deeper as BEP than as
+  lock %. The manual says so beside the axis.
   A missed block enters the mean as BEP 0.5, so a window of missed blocks reads 0.5, the worst the axis shows.
 - **A window with no bits (decided):** a gap between packets records BEP 0.5 for the window, where Frame Sync
   records 0% lock, so the two agree across the same dropout. The running total adds half the bits the window should
@@ -254,8 +266,11 @@ Each is one PR or a small bundle, in this order.
    - **A DQE twin of `tests\data\prn_agc_testfile, full.ch10`** (4.6 GB, local, not committed): the real PCM bits
      as 4096-bit payloads, each header's DQM set from the BEP our Frame Sync analysis measured for that span, and
      the headers damaged where the real stream was unlocked. Every packet keeps its time tag and gains the header
-     bits, and the stated bit rate rises to match (about 1.2%). Frame Sync Lock on the original and BEP on the
-     twin, plotted together, must line up block for block.
+     bits, and the stated bit rate rises to match (about 1.2%).
+   - **How the twin is checked (follows from the mean of BEP):** not by overlaying the two curves, which differ in
+     depth by design. Each window's BEP is computed independently from the DQM values the generator wrote and
+     compared with the app's, and every dip in Frame Sync Lock on the original falls in the same windows as a dip
+     in BEP on the twin.
    - The twin proves the pipeline (the generator, the header search, missed counted as zero, DQM to BEP, the
      averaging, the plot). It does not prove the physics: the lab recording does that.
 2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.

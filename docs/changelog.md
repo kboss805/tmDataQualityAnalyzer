@@ -18,13 +18,40 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   plotted. A DQM/DQE stream has two views as Frame Sync has: BEP over time and a running total of estimated bit
   errors. There is no DQE lock % series. The operator enters the payload size and the DQE sync word, from the IRIG
   defaults (4096 bits, `FAC4`), and nothing is detected (a Detect button was decided and then withdrawn the same day).
-  A window with no bits counts as BEP 0.5, as Frame Sync records 0% there. One thing is added to 4.0, as its last
-  phase: a File menu command that writes a recording without the DQE headers, on the Chapter 10 packet writer the test
-  data generator needs anyway. It serves customers who have no use for the headers, and it is how Frame Sync and SNR
-  are run on DQE data: on the stripped file, their dialogs as they are today. Nothing is stripped inside an analysis
-  (stripping in memory was put after 4.0, then in it, then dropped for this). Time needs no aligning: every packet
-  keeps its tag. The three dialogs' contents are decided. Still to decide: the rule that gives the PRN-AGC twin's
-  blocks their DQM, and the points listed for the new command. A document only: no code, no baseline moved.
+  A window with no bits counts as BEP 0.5, as Frame Sync records 0% there. A window's value is the average of its
+  blocks' BEP, not of their DQM: the true error rate, so a partial dropout reads far deeper than the same lock %
+  would, and the twin is checked by values and by where its dips fall, not by overlaying the curves. One thing is
+  added to 4.0, as its last phase: a File menu command that writes a recording without the DQE headers, on the Chapter
+  10 packet writer the test data generator needs anyway. It serves customers who have no use for the headers, and it
+  is how Frame Sync and SNR are run on DQE data: on the stripped file, their dialogs as they are today. Nothing is
+  stripped inside an analysis (stripping in memory was put after 4.0, then in it, then dropped for this). Time needs
+  no aligning: every packet keeps its tag. The three dialogs' contents are decided. Still to decide: the rule that
+  gives the PRN-AGC twin's blocks their DQM, and the points listed for the new command. A document only: no code, no
+  baseline moved.
+
+- **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
+  after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the
+  native tests 157 s, the app tests 126 s, the core's two builds 75 s, the managed tests 63 s), with 3 s of queue, so
+  the wait for it was most of a merge. It is now three jobs on a runner each: `native-release` (the version
+  literals, the script analyzer, the native suite), `managed` (the core in Debug and Release, the managed suite) and
+  `app` (the Release core again, a minute that waiting for `managed` would more than cost, then the app suite and
+  the AOT analysis). Branch protection still requires the one check `ci`: it is now a small job that needs the three
+  and fails unless each ended in success, with `if: always()` so that a failed or canceled job cannot leave it
+  skipped, which GitHub counts as passed. Nothing a check guards changed: the same scripts, arguments and baselines.
+  `eng\ci_local.ps1` runs the native tests before the core builds, the order the workflow now lists them in, and
+  `TheLocalCiRunsTheStepsTheWorkflowRunsInTheSameOrder` counts the Release core build the workflow repeats once.
+  **Checked:** a new test, `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`), which
+  fails by hand when `if: always()` is removed and when a job is dropped from `needs`. Managed baseline 477 -> 478 passed.
+  **Measured:** the pull request's first hosted run had `ci` green 256 s after the push (`app` 247 s, the longest
+  of the three), against the median 487 s; `native-asan`, 308 s and not required, is now the longest job.
+
+- **The manual shows the Remove Files dialog.** Its entry in the plot's menu described the checklist (#482) with no
+  picture of it. `ManualFiguresTests` renders `remove-files-dialog.png` from the real dialog: the batch walkthrough's
+  three recordings, Remove Files asked through `PlotCommands.RemoveFileAsync` (so the question and the names are the
+  application's), the one shown starting checked and a second checked by the scene; the test asserts the names, the
+  two boxes checked and "Remove 2 Files" before it saves. The base manual places it in the Remove Files entry, so the
+  full manual has it too. The other figures render unchanged. **Checked:** the figure looked at; figure coverage 31/31.
+  **Baseline:** unchanged.
 
 - **The release carries a software bill of materials** (`tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json`, CycloneDX 1.6),
   attached to the GitHub release beside the packages, so a user's scanner can match an advisory against what a
