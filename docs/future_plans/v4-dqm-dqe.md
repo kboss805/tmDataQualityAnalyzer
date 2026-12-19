@@ -314,7 +314,8 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide, one at a time: the points listed under A recording without the headers. Everything else this list held was decided on 2026-12-18 (see Decided).
+To decide, one at a time: the points listed under A recording without the headers. Everything else this list held
+was decided on 2026-12-18 (see Decided).
 
 ## The lab recording: what to capture
 
