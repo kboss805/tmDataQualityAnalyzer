@@ -352,29 +352,81 @@ public class RepoFilesTests
     /// <summary>
     /// Branch protection requires the one check <c>ci</c>. Since the suites run in jobs of their own, <c>ci</c> is the
     /// job that waits for them, and it is a gate only while it runs whatever they did: left to the default, a failed
-    /// or canceled job skips it, and GitHub counts a skipped required check as passed.
+    /// or canceled job skips it, and GitHub counts a skipped required check as passed. A pull request that changes
+    /// documentation only runs the <c>docs</c> job in their place, and the gate accepts it for that answer alone.
     /// </summary>
     [Fact]
     public void TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed()
     {
-        string workflow = File.ReadAllText(RepoPaths.File(Path.Combine(".github", "workflows", "ci.yml")))
-                              .Replace("\r\n", "\n");
+        string workflow = Workflow();
         Match gate = Regex.Match(workflow, @"(?m)^  ci:\n    needs: \[([a-z, -]+)\]\n    if: always\(\)\n");
         Assert.True(gate.Success, "the job `ci` no longer waits for its jobs and runs always");
         string[] needed = gate.Groups[1].Value.Split(", ");
-        Assert.Equal(new[] { "native-release", "managed", "app" }, needed);
+        Assert.Equal(new[] { "changes", "native-release", "managed", "app", "docs" }, needed);
         foreach (string job in needed) Assert.Contains("\n  " + job + ":\n", workflow);
-        // Each result is compared with "success": a job that was skipped or canceled fails the check too.
-        Assert.Contains("RESULTS: ${{ join(needs.*.result, ' ') }}", workflow);
+        // The answer has to come from a job that succeeded, and each result is compared with "success": a job that
+        // was skipped or canceled fails the check too. The builds are what it expects unless the answer is "false".
+        Assert.Contains("          if [ \"$CHANGES\" != \"success\" ]; then\n", workflow);
+        Assert.Contains("BUILDS: ${{ needs.native-release.result }} ${{ needs.managed.result }} " +
+                        "${{ needs.app.result }}\n", workflow);
+        Assert.Contains("          if [ \"$CODE\" = \"false\" ]; then\n            expected=\"$DOCS\"\n" +
+                        "          else\n            expected=\"$BUILDS\"\n          fi\n", workflow);
         Assert.Contains("if [ \"$result\" != \"success\" ]; then", workflow);
-        // And every suite the check stood for is in one of those jobs.
-        string required = workflow[..workflow.IndexOf("\n  ci:\n", StringComparison.Ordinal)];
+        // Every job but `changes` and the gate runs on one answer, so a missing condition runs a job for both.
+        foreach (string job in new[] { "native-release", "managed", "app", "native-debug", "native-asan" })
+        {
+            Assert.Contains("\n  " + job + ":\n    needs: changes\n    if: needs.changes.outputs.code == 'true'\n",
+                            workflow);
+        }
+        Assert.Contains("\n  docs:\n    needs: changes\n    if: needs.changes.outputs.code == 'false'\n", workflow);
+        // And every suite the check stood for is in one of those jobs; the docs job runs the checks that read docs.
+        string required = workflow[..workflow.IndexOf("\n  docs:\n", StringComparison.Ordinal)];
         foreach (string script in new[] { "check_release_consistency", "check_scripts", "build_core_dll", "test_native",
                                           "test_dotnet", "test_app", "check_aot" })
         {
             Assert.Contains(@"-File eng\" + script + ".ps1", required);
         }
+        string docs = workflow[workflow.IndexOf("\n  docs:\n", StringComparison.Ordinal)..
+                               workflow.IndexOf("\n  ci:\n", StringComparison.Ordinal)];
+        Assert.Contains(@"-File eng\check_release_consistency.ps1", docs);
+        Assert.Contains(@"-File eng\test_dotnet.ps1 -Configuration Release -RepoFilesOnly", docs);
+        Assert.Contains("'-class', 'TmDq.Core.Tests." + nameof(RepoFilesTests) + "'",
+                        File.ReadAllText(RepoPaths.File(Path.Combine("eng", "test_dotnet.ps1"))));
     }
+
+    /// <summary>
+    /// The pattern the <c>changes</c> job calls documentation, read from the workflow and run here: a pull request
+    /// whose every file matches it skips the builds and the suites, so it must match only files nothing builds from,
+    /// ships or reads but the checks the <c>docs</c> job runs. The manual (HTML, compiled into the app) and its figures
+    /// are not documentation here, nor a Markdown file anywhere else.
+    /// </summary>
+    [Theory]
+    [InlineData("docs/guide.md", true)]
+    [InlineData("docs/changelog.md", true)]
+    [InlineData("docs/future_plans/v4-dqm-dqe.md", true)]
+    [InlineData(".claude/CLAUDE.md", true)]
+    [InlineData(".claude/skills/cut-release/SKILL.md", true)]
+    [InlineData("README.md", true)]
+    [InlineData("SECURITY.md", true)]
+    [InlineData("assets/usermanual.html", false)]
+    [InlineData("docs/manual/walkthroughs.html", false)]
+    [InlineData("docs/manual_images/remove-files-dialog.png", false)]
+    [InlineData("docs/manual_images/rendered-version.txt", false)]
+    [InlineData("third_party/doctest/README.md", false)]
+    [InlineData("tests/fuzz/seeds/toml/notes.md", false)]
+    [InlineData(".github/workflows/ci.yml", false)]
+    [InlineData("eng/test_dotnet.ps1", false)]
+    [InlineData("docs/guide.md.bak", false)]
+    [InlineData("README.mdx", false)]
+    public void OnlyMarkdownAtTheRootOrUnderDocsOrClaudeIsDocumentationToTheWorkflow(string path, bool documentation)
+    {
+        Match pattern = Regex.Match(Workflow(), @"grep -v -E '([^']+)' \| grep -c \. \|\| true\)\n");
+        Assert.True(pattern.Success, "the `changes` job no longer reads its pattern the way this test does");
+        Assert.Equal(documentation, Regex.IsMatch(path, pattern.Groups[1].Value));
+    }
+
+    private static string Workflow() =>
+        File.ReadAllText(RepoPaths.File(Path.Combine(".github", "workflows", "ci.yml"))).Replace("\r\n", "\n");
 
     /// <summary>
     /// <c>eng\ci_local.ps1</c> runs here what the workflow runs, so a push can be checked on this machine before the

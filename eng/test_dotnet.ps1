@@ -10,15 +10,20 @@
        project finds itself (eng\WindowsSdkTools.targets): no developer prompt is needed.
     3. Runs the test exe directly (an xunit v3 test project is an executable) and fails on a non-zero exit.
 
+    -RepoFilesOnly runs RepoFilesTests alone, which reads the repository's files and never loads the core, so no core
+    is needed: CI's `docs` job runs it for a pull request that changes documentation only.
+
     Works under Windows PowerShell 5.1 and PowerShell 7.
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1 [-Configuration Debug|Release] [-NoBuild]
+                                                                  [-RepoFilesOnly]
 #>
 param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$RepoFilesOnly
 )
 $ErrorActionPreference = 'Stop'
 
@@ -29,7 +34,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw 'dotnet not
 # prefers Release, then Debug, so a Debug run with only a Release DLL built (or with both) would pass against the
 # other configuration's core: refuse, as test_app.ps1 does, and hand the test exe the DLL it was asked for.
 $setDllVariable = $false
-if (-not $env:TMDQ_CORE_DLL) {
+if (-not $env:TMDQ_CORE_DLL -and -not $RepoFilesOnly) {
     $dll = Join-Path $root "out\$Configuration\tmdq_core.dll"
     if (-not (Test-Path $dll)) {
         throw "tmdq_core.dll has not been built for $Configuration`: " +
@@ -52,7 +57,8 @@ if (-not $NoBuild) {
 if (-not (Test-Path $exe)) { throw "the test executable was not produced: $exe" }
 
 Write-Host "Running $exe ..."
-try { & $exe; $code = $LASTEXITCODE }
+$testArguments = if ($RepoFilesOnly) { @('-class', 'TmDq.Core.Tests.RepoFilesTests') } else { @() }
+try { & $exe @testArguments; $code = $LASTEXITCODE }
 finally {
     if ($setDllVariable) { Remove-Item Env:TMDQ_CORE_DLL -ErrorAction SilentlyContinue }   # not the caller's session
 }
