@@ -19,7 +19,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   (`build-logs-fuzz`, which keeps any input that broke a reader); `native-asan` keeps the sanitized suite. Neither is
   a required check, so the merge itself waits no less; what is shorter is the wait for every check of a run.
   **Checked:** `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` now holds `fuzz` to the build jobs'
-  condition, and a hand mutant (the `fuzz` job without it) is CAUGHT. MEASURED
+  condition, and a hand mutant (the `fuzz` job without it) is CAUGHT. On the hosted runner
+  (PR #491): `native-asan` 247 s (403-420 s on the last two runs of `main`), `fuzz` 191 s, the longest job now `app`
+  at 268 s; every check of the run done 287 s after it started, where #489's waited for `native-asan` until 353 s.
 
 - **A pull request that changes documentation only skips the builds** (`.github/workflows/ci.yml`). Three of the five
   pull requests of 2026-12-18 changed Markdown and nothing else, and each waited the full run for it. A new first
