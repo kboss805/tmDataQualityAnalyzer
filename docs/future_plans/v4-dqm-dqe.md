@@ -263,8 +263,13 @@ How it works:
   checkbox each, as Configure Streams does. A channel whose packets are marked DQE (Format 2) starts checked; the
   rest start unchecked, since a DQE stream recorded as Format 1 often carries no marker. One run strips every checked
   channel into one output file; an unchecked channel is copied as it is.
-- To settle when its phase is scoped:
-  - where the command asks for the sync word, the payload size and the output file, and what it reports when done.
+- **What it asks and reports (decided, 2026-12-18).**
+  - File > Strip DQM/DQE Header... picks the recording, then opens one dialog: the channel checkbox list, each row
+    with its Sync word (default `FAC4`) and Payload Size (default 4096; on Format 2 filled from the packet); the
+    output file, by default the recording's name with `_stripped` added, beside it, with Browse; Strip and Cancel.
+  - While it runs: a progress bar with Cancel. A canceled run deletes its partial file.
+  - When done: a log line per channel (headers cut, how many by spacing alone, bits copied through while unlocked)
+    and the output file's path, with an offer to open the stripped file for analysis.
 
 ### Time (decided: nothing to align)
 
@@ -332,8 +337,9 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide, one at a time: the points listed under A recording without the headers. Everything else this list held
-was decided on 2026-12-18 (see Decided).
+To decide before phase 1 starts, one at a time: where the generator lives and how it is run, and which forms the
+twin is written in. Everything else this list held was decided on 2026-12-18 (see Decided and A recording without
+the headers).
 
 ## The lab recording: what to capture
 
