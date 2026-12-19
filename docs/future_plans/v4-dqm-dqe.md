@@ -259,8 +259,11 @@ How it works:
     almost always the right one. Nothing is dropped, so the stripped file covers the same time as the original.
   - The report gives the headers cut, how many of those were cut by spacing alone, and the bits copied through
     while unlocked.
+- **Which channels (decided, 2026-12-18): a checkbox list.** The command lists the recording's PCM channels with a
+  checkbox each, as Configure Streams does. A channel whose packets are marked DQE (Format 2) starts checked; the
+  rest start unchecked, since a DQE stream recorded as Format 1 often carries no marker. One run strips every checked
+  channel into one output file; an unchecked channel is copied as it is.
 - To settle when its phase is scoped:
-  - which channels are stripped;
   - where the command asks for the sync word, the payload size and the output file, and what it reports when done.
 
 ### Time (decided: nothing to align)
