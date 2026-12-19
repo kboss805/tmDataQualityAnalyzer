@@ -5,13 +5,82 @@
 
 #include "streamjobbuilder.h"
 
+#include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 
 #include "constants.h"
+#include "dqe.h"
 #include "framesetup.h"
 #include "framesync.h"
 #include "receiverparamsfile.h"
+
+namespace {
+
+/// The sample period an index names (0 = 1 s, 1 = 100 ms, 2 = 10 ms; tmdq_abi.h), or false for any other index: it
+/// used to mean 100 ms in silence, which no host could have meant (the application clamps what it reads).
+bool samplePeriodOf(int index, double& seconds)
+{
+    switch (index)
+    {
+        case 0: seconds = TimeConstants::kSamplePeriod1s;    return true;
+        case 1: seconds = TimeConstants::kSamplePeriod100ms; return true;
+        case 2: seconds = TimeConstants::kSamplePeriod10ms;  return true;
+        default: return false;
+    }
+}
+
+/// A DQM/DQE stream's job: the frame is the DQE block, its sync the DQE sync word (16 bits, every bit), its length the
+/// payload and the 48-bit header. Never derandomized: the header is outside any randomizing (Appendix 2-G), and the
+/// payload is not read. Inverted as asked, for a receiver that inverts the header with the data.
+bool buildDqeJob(const StreamJobConfig& cfg, const ProcessingParams& base, const StreamJobContext& context,
+                 const std::string& stream_desc, StreamJob& out_job, StreamJobReport& report)
+{
+    std::string& error = report.error;
+    const std::string sync_hex = cfg.dqeSyncWord.empty() ? std::format("{:04X}", dqe::kSyncWord) : cfg.dqeSyncWord;
+    Acquisition acquisition;
+    if (sync_hex.size() != dqe::kSyncBits / 4 ||
+        resolveFrameSync(sync_hex, std::string(), acquisition.sync) != FrameSyncError::None)
+    {
+        error = stream_desc + ": the DQE sync word must be four hex digits (16 bits), not '" + sync_hex + "'.";
+        return false;
+    }
+
+    const int payload_bits = cfg.dqePayloadBits == 0 ? static_cast<int>(dqe::kDefaultPayloadBits)
+                                                     : cfg.dqePayloadBits;
+    if (payload_bits < 0 || !dqe::isValidPayloadBits(static_cast<std::uint32_t>(payload_bits)))
+    {
+        error = stream_desc + std::format(": the DQE payload size must be {} to {} bits in steps of {}, not {}.",
+                                          dqe::kMinPayloadBits, dqe::kMaxPayloadBits, dqe::kPayloadStepBits,
+                                          payload_bits);
+        return false;
+    }
+
+    acquisition.bitsInMinorFrame = payload_bits + static_cast<int>(dqe::kHeaderBits);
+    acquisition.randomized       = false;
+    acquisition.inverted         = cfg.inverted;
+    acquisition.dataRateMbps     = cfg.dataRateMbps;
+    acquisition.swapBytes        = context.swapBytes;
+
+    out_job.params = base;
+    out_job.params.pcmChannelId = cfg.pcmChannelId;
+    applyAcquisition(out_job.params, acquisition);
+    out_job.params.mode           = StreamMode::DqmDqe;
+    out_job.params.dqePayloadBits = static_cast<std::uint32_t>(payload_bits);
+    out_job.params.streamLabel    = stream_desc;
+    if (!samplePeriodOf(cfg.samplePeriodIndex, out_job.params.samplePeriodSec))
+    {
+        error = stream_desc + ": Sample period index is invalid.";
+        return false;
+    }
+    out_job.frameSetup = std::make_shared<FrameSetup>();
+    report.log.push_back("  " + stream_desc + std::format(": DQM/DQE, sync word {}, {}-bit payload.",
+                                                          sync_hex, payload_bits));
+    return true;
+}
+
+} // namespace
 
 bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, const StreamJobContext& context,
                     StreamJob& out_job, StreamJobReport& report)
@@ -23,6 +92,10 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     // The decode and the assignment below are shared with the calibration extraction, which
     // must read the same bitstream (framesync.h).
     Acquisition acquisition;
+    if (cfg.mode == StreamMode::DqmDqe)
+    {
+        return buildDqeJob(cfg, base, context, stream_desc, out_job, report);
+    }
     switch (resolveFrameSync(cfg.syncPattern, cfg.syncMask, acquisition.sync))
     {
         case FrameSyncError::None:
@@ -60,16 +133,11 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     out_job.params.mode         = cfg.mode;
     out_job.params.streamLabel  = stream_desc;
 
-    // Set per-stream sample period: 0 = 1 s, 1 = 100 ms, 2 = 10 ms (tmdq_abi.h). Any other index is refused: it used to
-    // mean 100 ms in silence, which no host could have meant (the application clamps what it reads).
-    switch (cfg.samplePeriodIndex)
+    // Set per-stream sample period (samplePeriodOf).
+    if (!samplePeriodOf(cfg.samplePeriodIndex, out_job.params.samplePeriodSec))
     {
-        case 0: out_job.params.samplePeriodSec = TimeConstants::kSamplePeriod1s;    break;
-        case 1: out_job.params.samplePeriodSec = TimeConstants::kSamplePeriod100ms; break;
-        case 2: out_job.params.samplePeriodSec = TimeConstants::kSamplePeriod10ms;  break;
-        default:
-            error = stream_desc + ": Sample period index is invalid.";
-            return false;
+        error = stream_desc + ": Sample period index is invalid.";
+        return false;
     }
 
     // ---- Frame parameter table (word map + calibration) ----

@@ -104,6 +104,7 @@
     <ClCompile Include="test_constants.cpp" />
     <ClCompile Include="test_csvseries.cpp" />
     <ClCompile Include="test_dqe.cpp" />
+    <ClCompile Include="test_dqeanalysis.cpp" />
     <ClCompile Include="test_dqegen.cpp" />
     <ClCompile Include="test_eventreporter.cpp" />
     <ClCompile Include="test_exceptionboundary.cpp" />

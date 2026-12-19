@@ -691,7 +691,8 @@ profile, so a batch processes with the linear calibration.
 The binding of every ABI function: `Ch10File` (a recording's channels), `ProcessingRun` and `StreamResult` (a run and
 what it produced, with progress, log and cancel), `CalibrationRun` and `StepFile`, the file formats (`FrameSyncFile`,
 `ReceiverParamsFile`, `CsvFile`, `TemplateMatcher`, `ClockTime`), series construction (`SeriesSet`, `TimeBase`,
-`ImportedStreams`) and `ChartGeometry` with `SeriesIndex` (a series' envelope index, revision 3; `CsvFile.ParsePhasedArrayLog`, revision 4). The public types are in
+`ImportedStreams`) and `ChartGeometry` with `SeriesIndex` (a series' envelope index, revision 3; `CsvFile.ParsePhasedArrayLog`, revision 4;
+`StreamMode.DqmDqe` with `StreamResult.Bep` and `BitErrors`, revision 5). The public types are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
 call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list, or an array pinned for the library to read in place, `Pin`, which the CSV export's samples are; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
@@ -728,13 +729,21 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 3. **PacketQueue** (`packetqueue.h`) - the bounded, thread-safe hand-off from the reader to one worker.
 4. **FrameProcessor** (`frameprocessor`) - the per-stream worker: drains its queue, runs the bit-serial frame-sync
    scanner (acquire and lock, off-phase rejection, bit-span lock %), and accumulates lock %, missed frames and (Receiver
-   SNR) calibrated channel values into a `ProcessedStreamData`; derandomizes (a byte at a time) and inverts as told,
+   SNR) calibrated channel values, or (DQM/DQE) each window's BEP and the running total of estimated bit errors, into a
+   `ProcessedStreamData`; derandomizes (a byte at a time) and inverts as told,
    stores a frame's words only when a parameter reads them, and applies the linear
    slope and offset or a non-linear `CalibrationProfile` per channel. It reads its word map through a `const FrameSetup*`
    and never changes it: the window's running sums of raw counts are the scan's own (`ScanState::channel_sums`).
    A packet is scanned in runs of bits that cannot close a window (`firstBitPastWindow` finds each run's end once per window);
    `scanBits` keeps the state machine's registers in locals for a run and writes them back at its end, and in lock takes a
    frame's bits between boundaries in one step (`countSyncMatches` still counts every sync match in them).
+   **DQM/DQE** (version 4.0; `docs/future_plans/v4-dqm-dqe.md`, phase 2): the job builder makes the DQE block a frame
+   (sync word, default `FAC4`, mask `FFFF`, payload + 48 bits, Derandomize off); in lock the scan reads the header
+   where its DQM ends (frame position 32) and gives each later bit of the frame the block's BEP, weighted
+   N / (N + 16), and each bit out of lock BEP 0.5, weighted N / (N + 48) (`closeDqeWindow`), so a window of whole
+   blocks reads their mean of BEP. Only in this mode a header found by search waits for the next before it locks
+   (`kDqeMinSyncs`), and the block grid is held through a missed header or a false sync (`dqe_grid_offset`), so a
+   missed header costs its own block alone.
 5. **PipelineRunner** (`pipelinerunner`) - owns a run's lifecycle: the queues, the reader and one worker thread per
    stream, joined before it reports the end. Its input is a `StreamJob` per stream: the validated `ProcessingParams` and
    the shared `FrameSetup`. No exception leaves one of its threads (it would end the host): each body runs inside
@@ -1129,7 +1138,8 @@ that worktrees also need.
 
 - Central processing function: `FrameProcessor::process()`, driven per stream from its `ProcessingParams` + `FrameSetup`
 - Drains the stream's `PacketQueue` (fed by the single `Ch10PacketReader`) rather than opening the file itself
-- Accumulates results into an in-memory `ProcessedStreamData` (lock %, accumulated missed frames, and SNR channel series) — there is no CSV-on-disk intermediate
+- Accumulates results into an in-memory `ProcessedStreamData` (lock %, accumulated missed frames, and SNR channel series; for a DQM/DQE stream its BEP and estimated bit errors instead) — there is no CSV-on-disk intermediate
+- **DQM/DQE averages BEP, not DQM**: a window's value is the mean of its blocks' bit error probability (a missed block 0.5), the window's true error rate. This is the opposite of SNR's rule (raw counts averaged first, calibrated once): a mean of DQM would be a geometric mean of BEP and hide the bad blocks
 - One `FrameProcessor` per stream runs on its own `std::thread` (no event loop); `PipelineRunner` owns the lifecycle - the queues, the reader and the threads - and joins them all before it reports the end
 - Reports log, error, and completion through `ProcessingEvents`; the ABI's run relays them to the host's observer, and the app posts them to the UI thread, in order (`SessionLog`)
 
@@ -1366,6 +1376,11 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   the TMATS rate, the damaged header; a twin of `step_cal` taken apart again (every other packet unchanged, the
   headers where and as the side file lists them, the stream unchanged beneath them, the blocks' times); and the full
   PRN-AGC twin's first 2,000 blocks against its side file, skipped while it is absent.
+- **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
+  the blocks missed reading 0.25, a missed header costing its own block, a wrong payload size, Invert, odd header
+  fields, a window with no bits); the job builder's defaults and refusals; the synthetic recording's channels, each
+  window against the value its side file gives; and the full PRN-AGC twin, 1e-8 in every window no missed block
+  touches and a dip where one begins, skipped while it is absent.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
   items through a small queue under a watchdog.
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per
@@ -1430,7 +1445,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   series construction, the receiver-parameters file, the chart's geometry and a series' index), the callbacks' order
   and threads, cancel and free in flight, a wait or a free from the run's own `finished` callback (refused with a last
   error; another run's callback, or a callback that has returned, refuses nothing) and an over-large tick count (an
-  error, never an exception), bad arguments and the last error.
+  error, never an exception), bad arguments and the last error; a DQM/DQE stream (its BEP and bit errors, its settings
+  reaching the job) and a host built before revision 5.
 
 **The C# library** (`tests/TmDq.Core.Tests`): the struct layout against the native side (`LayoutTests`); the native
 projects' source lists against the files on disk (`NativeProjectTests`); the repository's own files

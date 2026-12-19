@@ -138,6 +138,18 @@ inline StepCal loadPrnSample()
     return prn;
 }
 
+/// The committed DQE synthetic recording (tests/tools/dqegen), as a recording to run: its time channel and channel 2
+/// (Format 1, a 4096-bit payload).
+inline StepCal loadDqeSynthetic()
+{
+    StepCal dqe;
+    dqe.path   = recording("dqe_synthetic.ch10");
+    dqe.timeId = 1;
+    dqe.pcmId  = 2;
+    dqe.ok     = true;
+    return dqe;
+}
+
 constexpr int kTimeoutMs = 180000;
 
 // ---------------------------------------------------------------------------
@@ -164,6 +176,8 @@ struct Case
     int         receiverChannels = PCMConstants::kDefaultReceiverChannels;
     std::string receiverParams;
     std::unordered_map<int, std::vector<tmdq_cal_point>> calibration;   ///< by word; every profile is valid
+    std::string dqeSyncWord;                                            ///< DQM/DQE; empty = FAC4
+    int         dqePayloadBits = 0;                                     ///< DQM/DQE; 0 = 4096
 
     // Backing store for the wire form.
     mutable std::vector<tmdq_cal_profile> wireProfiles;
@@ -200,6 +214,8 @@ struct Case
         c.num_receivers             = numReceivers;
         c.receiver_channels         = receiverChannels;
         c.calibration_count         = static_cast<int32_t>(wireProfiles.size());
+        c.dqe_payload_bits          = dqePayloadBits;
+        c.dqe_sync_word_utf8        = dqeSyncWord.c_str();
         return c;
     }
 
@@ -208,8 +224,9 @@ struct Case
         StreamJobConfig c;
         c.pcmChannelId      = pcmId;
         c.label             = label;
-        c.mode              = mode == TMDQ_MODE_FRAME_SYNC_LOCK ? StreamMode::FrameSyncLockStats
-                                                                : StreamMode::ReceiverChannelInfo;
+        c.mode              = static_cast<StreamMode>(mode);   // the values are the same (abi_run.cpp asserts it)
+        c.dqeSyncWord       = dqeSyncWord;
+        c.dqePayloadBits    = dqePayloadBits;
         c.syncPattern       = pattern;
         c.syncMask          = mask;
         c.bitsInMinorFrame  = bits;
@@ -764,7 +781,8 @@ inline bool runToTheEnd(Request& request, Seen& seen)
 inline bool sameStream(const ProcessedStreamData& a, const ProcessedStreamData& b)
 {
     if (a.timesSec != b.timesSec || a.lockPercent != b.lockPercent ||
-        a.accumulatedMissedFrames != b.accumulatedMissedFrames || a.channels.size() != b.channels.size())
+        a.accumulatedMissedFrames != b.accumulatedMissedFrames || a.bep != b.bep ||
+        a.estimatedBitErrors != b.estimatedBitErrors || a.channels.size() != b.channels.size())
         return false;
     for (std::size_t i = 0; i < a.channels.size(); ++i)
         if (a.channels[i].name != b.channels[i].name || a.channels[i].word != b.channels[i].word ||
@@ -789,12 +807,15 @@ inline std::string differences(tmdq_stream_result* r, const ProcessedStreamData&
     if (std::string(info.label_utf8) != want.streamLabel) diff << "label";
     if (info.job_index != want.jobIndex) diff << "job index";
     if (info.source_id != want.sourceId) diff << "source id";
-    if ((info.mode == TMDQ_MODE_FRAME_SYNC_LOCK) != (want.mode == StreamMode::FrameSyncLockStats)) diff << "mode";
+    if (info.mode != static_cast<int32_t>(want.mode)) diff << "mode";
     const std::size_t n = static_cast<std::size_t>(info.sample_count);
     if (!sameDoubles(info.times_sec, n, want.timesSec)) diff << "times";
     if (!sameDoubles(info.lock_percent, want.lockPercent.empty() ? 0 : n, want.lockPercent)) diff << "lock";
     if (!sameDoubles(info.missed_frames, want.accumulatedMissedFrames.empty() ? 0 : n, want.accumulatedMissedFrames))
         diff << "missed";
+    if (!sameDoubles(info.bep, want.bep.empty() ? 0 : n, want.bep)) diff << "bep";
+    if (!sameDoubles(info.bit_errors, want.estimatedBitErrors.empty() ? 0 : n, want.estimatedBitErrors))
+        diff << "bit errors";
     if (static_cast<std::size_t>(info.channel_count) != want.channels.size())
     {
         diff << "channel count";

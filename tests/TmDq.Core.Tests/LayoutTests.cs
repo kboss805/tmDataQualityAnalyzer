@@ -25,8 +25,8 @@ public class LayoutTests
         Assert.Equal(2, Library.ExpectedVersion);
         Assert.Equal(2, Library.AbiVersion);
         // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array
-        // log
-        Assert.Equal(4, Library.AbiRevision);
+        // log; 5: the DQM/DQE mode
+        Assert.Equal(5, Library.AbiRevision);
         Assert.True(Library.AbiRevision >= Library.MinimumRevision);
         Assert.Equal(Path.GetFullPath(Env.DllPath()), Library.LoadedPath, ignoreCase: true);
     }
@@ -50,10 +50,10 @@ public class LayoutTests
         new object[] { typeof(ChannelInfoNative), 24 },
         new object[] { typeof(CalPointNative), 16 },
         new object[] { typeof(CalProfileNative), 24 },
-        new object[] { typeof(StreamConfigNative), 104 },
+        new object[] { typeof(StreamConfigNative), 120 },
         new object[] { typeof(RunRequestNative), 48 },
         new object[] { typeof(CallbacksNative), 56 },
-        new object[] { typeof(StreamInfoNative), 64 },
+        new object[] { typeof(StreamInfoNative), 80 },
         new object[] { typeof(ChannelSeriesNative), 24 },
         new object[] { typeof(CalibrationRequestNative), 112 },
         new object[] { typeof(CalibrationInfoNative), 48 },
@@ -106,6 +106,8 @@ public class LayoutTests
             Row(typeof(StreamConfigNative), "SlopeIndex", 88), Row(typeof(StreamConfigNative), "NumReceivers", 92),
             Row(typeof(StreamConfigNative), "ReceiverChannels", 96),
             Row(typeof(StreamConfigNative), "CalibrationCount", 100),
+            Row(typeof(StreamConfigNative), "DqePayloadBits", 104), Row(typeof(StreamConfigNative), "ReservedDqe", 108),
+            Row(typeof(StreamConfigNative), "DqeSyncWordUtf8", 112),
 
             Row(typeof(RunRequestNative), "TimeChannelId", 4), Row(typeof(RunRequestNative), "FileNameUtf8", 8),
             Row(typeof(RunRequestNative), "AppRootUtf8", 16), Row(typeof(RunRequestNative), "Streams", 24),
@@ -121,6 +123,7 @@ public class LayoutTests
             Row(typeof(StreamInfoNative), "MissedFrames", 32), Row(typeof(StreamInfoNative), "JobIndex", 40),
             Row(typeof(StreamInfoNative), "SourceId", 44), Row(typeof(StreamInfoNative), "Mode", 48),
             Row(typeof(StreamInfoNative), "SampleCount", 52), Row(typeof(StreamInfoNative), "ChannelCount", 56),
+            Row(typeof(StreamInfoNative), "Bep", 64), Row(typeof(StreamInfoNative), "BitErrors", 72),
 
             Row(typeof(ChannelSeriesNative), "WordIndex", 4), Row(typeof(ChannelSeriesNative), "NameUtf8", 8),
             Row(typeof(ChannelSeriesNative), "Values", 16),
