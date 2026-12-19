@@ -14,8 +14,8 @@ name: CI
 #                   `docs` did. The three were one job until the wait for it (eight minutes, each step after the
 #                   last) became the longest part of a merge.
 #   native-debug    the native suite in Debug. Not required yet.
-#   native-asan     the native suite in Release under AddressSanitizer, then the readers fuzzed for 30 s each. Not
-#                   required yet.
+#   native-asan     the native suite in Release under AddressSanitizer. Not required yet.
+#   fuzz            the readers fuzzed for 30 s each. Not required yet.
 # All but `changes` and `docs` run side by side after `changes`, and only when it answers no; `ci` waits for the rest.
 #
 # Only GitHub's own actions are used (checkout, setup-dotnet, upload-artifact), each PINNED TO A COMMIT, its version in
@@ -390,8 +390,7 @@ jobs:
   # recordings whose bytes nobody here controls, hands buffers between threads, and compiles in irig106, whose memory
   # it must give back in the right order; an out-of-bounds read or a use after free there passes a plain run, or
   # crashes far from its cause. Instrumented, it stops the run with a report naming the line. Release, for speed: the
-  # suite takes about 1.7 times as long. Then the readers are fuzzed (eng\fuzz.ps1), 30 s each; an input that broke one
-  # is uploaded with the logs. Not a required check yet.
+  # suite takes about 1.7 times as long. Not a required check yet.
   native-asan:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -411,11 +410,35 @@ jobs:
           powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed (AddressSanitizer)" }
 
+      - name: Build logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs-asan
+          path: out/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The core's readers of user files fuzzed (eng\fuzz.ps1, libFuzzer under AddressSanitizer), on a runner of their own:
+  # they were native-asan's second step, and the two in turn made it the longest job. An input that broke a reader is
+  # uploaded with the logs. Not a required check yet.
+  fuzz:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
+          persist-credentials: false
+
       - name: Fuzz the readers (libFuzzer, 30 s each)
         shell: powershell
         run: |
-          # The core's readers of user files, each fed libFuzzer's inputs from its committed seeds (eng\fuzz.ps1). Long
-          # enough to hold the build and the seeds, not to search: a search runs for minutes on a developer's machine.
+          # Each reader fed libFuzzer's inputs from its committed seeds. Long enough to hold the build and the seeds,
+          # not to search: a search runs for minutes on a developer's machine.
           $ErrorActionPreference = 'Continue'
           powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 30
           if ($LASTEXITCODE -ne 0) { throw "the fuzzer found a defect" }
@@ -424,7 +447,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: build-logs-asan
+          name: build-logs-fuzz
           path: |
             out/*.log
             out/fuzz/crashes/
