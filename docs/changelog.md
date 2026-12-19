@@ -33,8 +33,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   through unchanged while the search is unlocked, so nothing is dropped. The command lists the PCM channels with a
   checkbox each, the DQE-marked ones checked to start, each row with its sync word and
   payload size, and an output file beside the recording; when done it logs each channel's counts and offers to open
-  the result. Still to decide before phase 1: where the generator lives and which forms the twin is written in. A
-  document only: no code, no baseline moved.
+  the result. The test-data generator is a native tool, `tests/tools/dqegen`, on the
+  core's Frame Sync scan and a new core packet writer. Still to decide before phase 1: which forms the twin is written
+  in. A document only: no code, no baseline moved.
 
 - **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
   after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the

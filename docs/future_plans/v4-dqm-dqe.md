@@ -303,6 +303,18 @@ Each is one PR or a small bundle, in this order.
      depth by design. Each window's BEP is computed independently from the DQM values the generator wrote and
      compared with the app's, and every dip in Frame Sync Lock on the original falls in the same windows as a dip
      in BEP on the twin.
+   - **Where the generator lives (decided, 2026-12-18): a native tool, `tests/tools/dqegen`**, built from the core's
+     own sources (listed through `tmdq_native.props` as the native tests are) and in `tmdq.sln`.
+     - The two-state rule comes from the real Frame Sync scan, so "in lock" means what the app says it means.
+     - The Chapter 10 packet writer it uses is new core code, the one phase 7's strip command writes with, so
+       phase 1 tests it early. It gets native tests of its own (headers, lengths, checksums read back by the
+       existing readers).
+     - The small synthetic recording is made by the tool once and committed under `tests\data`. A native test
+       makes it again and compares it byte for byte, so the tool cannot drift unnoticed.
+     - The twin is made on demand by `eng\make_dqe_twin.ps1` into `tests\data` and never committed, like the full
+       PRN recording; a test that reads it skips when it is missing.
+     - A Python script in `eng\` was considered and not taken: it would need its own Frame Sync scan and Chapter 10
+       writer, two copies of hard code to keep in step.
    - The twin proves the pipeline (the generator, the header search, missed counted as zero, DQM to BEP, the
      averaging, the plot). It does not prove the physics: the lab recording does that.
 2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.
@@ -337,9 +349,8 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide before phase 1 starts, one at a time: where the generator lives and how it is run, and which forms the
-twin is written in. Everything else this list held was decided on 2026-12-18 (see Decided and A recording without
-the headers).
+To decide before phase 1 starts: which forms the twin is written in. Everything else this list held was decided on
+2026-12-18 (see Decided, A recording without the headers and Phases).
 
 ## The lab recording: what to capture
 
