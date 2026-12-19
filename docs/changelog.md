@@ -25,9 +25,10 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   10 packet writer the test data generator needs anyway. It serves customers who have no use for the headers, and it
   is how Frame Sync and SNR are run on DQE data: on the stripped file, their dialogs as they are today. Nothing is
   stripped inside an analysis (stripping in memory was put after 4.0, then in it, then dropped for this). Time needs
-  no aligning: every packet keeps its tag. The three dialogs' contents are decided. Still to decide: the rule that
-  gives the PRN-AGC twin's blocks their DQM, and the points listed for the new command. A document only: no code, no
-  baseline moved.
+  no aligning: every packet keeps its tag. The three dialogs' contents are decided. The PRN-AGC twin's blocks follow a
+  two-state rule: a block wholly in lock on the original carries DQM 43690 (BEP 1e-8), any other has its header
+  damaged, and a side file lists each block for the check. Still to decide: the points listed for the new command. A
+  document only: no code, no baseline moved.
 
 - **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
   after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the

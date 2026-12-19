@@ -264,9 +264,18 @@ Each is one PR or a small bundle, in this order.
    - **A small synthetic recording**, committed: a known DQM in every block, chosen headers corrupted or dropped,
      payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand.
    - **A DQE twin of `tests\data\prn_agc_testfile, full.ch10`** (4.6 GB, local, not committed): the real PCM bits
-     as 4096-bit payloads, each header's DQM set from the BEP our Frame Sync analysis measured for that span, and
-     the headers damaged where the real stream was unlocked. Every packet keeps its time tag and gains the header
-     bits, and the stated bit rate rises to match (about 1.2%).
+     as 4096-bit payloads, and every packet keeps its time tag and gains the header bits, the stated bit rate rising
+     to match (about 1.2%).
+   - **Each block's DQM, the two-state rule (decided, 2026-12-18).** The generator runs the Frame Sync scan on the
+     original (PRN15, 32,767-bit frames) and reads, block by block, whether every bit of the block was in lock:
+     - all of the block's bits in lock: a good header with **DQM 43690 (BEP 1e-8)**, one fixed value;
+     - any of its bits out of lock: the header is **damaged**, so the analysis finds none there and counts the
+       block as missed (BEP 0.5).
+
+     Alongside the twin it writes a side file listing each block's time and DQM (or "missed"), from which the check
+     computes the expected window values on its own. A good value varied with the recording's AGC was considered
+     and not taken: it proves nothing more about the pipeline and would tie the twin to the SNR calibration. The
+     small synthetic recording covers a spread of DQM values instead.
    - **How the twin is checked (follows from the mean of BEP):** not by overlaying the two curves, which differ in
      depth by design. Each window's BEP is computed independently from the DQM values the generator wrote and
      compared with the app's, and every dip in Frame Sync Lock on the original falls in the same windows as a dip
@@ -305,8 +314,7 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-To decide, one at a time: the rule that gives each block of the PRN-AGC twin its DQM; the points listed under A
-recording without the headers. Everything else this list held was decided on 2026-12-18 (see Decided).
+To decide, one at a time: the points listed under A recording without the headers. Everything else this list held was decided on 2026-12-18 (see Decided).
 
 ## The lab recording: what to capture
 
