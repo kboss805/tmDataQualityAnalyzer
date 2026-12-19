@@ -1217,7 +1217,8 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   fails, naming it and the command that replays it. `NativeProjectTests` holds the project to its targets, the DLL's
   sources and the instrumentation. CI runs it for 30 s a target (`native-asan`), which holds the build and the seeds
   but searches little; after a change to a reader, run it here for minutes.
-- **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1`.
+- **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1` (`-RepoFilesOnly` runs `RepoFilesTests`
+  alone, with no core: CI's `docs` job).
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
   (`-BuildOnly` builds the app and its tests without running them: `eng\run_soak.ps1` builds with it).
 - **All of CI, here** (`eng\ci_local.ps1`): the release consistency check, the script analyzer, the core in Debug and Release,
@@ -1280,7 +1281,15 @@ and `app` (the Release core again, the app suite and the Native AOT analysis, `e
 `if: always()`, because a job skipped after a failure would count as a passed check, and
 `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`) holds it to that. They were one job
 until 2026-12-18: its steps ran one after another for a median 8.1 minutes, and the wait was the longest part of a
-merge. The job `native-debug` runs beside them and runs the native suite in Debug (a Debug-only
+merge. **A pull request that changes documentation only skips them.** The job `changes` (`ubuntu-24.04`, no checkout)
+lists the pull request's files from the API, and when every one is a Markdown file at the root or under `docs` or
+`.claude`, every building job is skipped and the job `docs` runs in their place: the release consistency check and
+`RepoFilesTests` alone (`eng\test_dotnet.ps1 -RepoFilesOnly`, which needs no core), about a minute and a half. `ci`
+then requires `docs` instead of the three. The manual is not documentation here (`assets/usermanual.html` is compiled
+into the app; its figures and `docs/manual/` are rendered by `ManualFiguresTests`), nor is Markdown anywhere else, and
+a push to `main` or a run by hand always gets the full run, so every merged commit is still built and tested.
+`OnlyMarkdownAtTheRootOrUnderDocsOrClaudeIsDocumentationToTheWorkflow` runs the workflow's pattern against paths on
+both sides. The job `native-debug` runs beside them and runs the native suite in Debug (a Debug-only
 failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369). The job `native-asan` runs the native suite in Release under AddressSanitizer
 (`test_native.ps1 -Sanitize`, above), then fuzzes the readers for 30 s each (`eng\fuzz.ps1`), uploading any input that
 broke one with its logs. Neither is a required check yet. Only GitHub's own actions are used, each pinned to a commit with its version in a comment beside it
