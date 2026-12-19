@@ -29,10 +29,10 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **613 test cases** (3 skipped: the
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **623 test cases** (3 skipped: the
   benchmark below, and the DQE twin's two cases while `eng\make_dqe_twin.ps1` has not made the twin). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **609 passed, 4 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  **619 passed, 4 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
@@ -46,10 +46,11 @@ themselves). Use the **PowerShell** tool.
   native suite and reports the benchmark SKIPPED: the pipeline's speed is then not guarded, and the release notes
   say so. **Every recording a test reads is directly in `tests\data`** (the `test files` folder under it is gone).
 - **Fuzzing the readers (libFuzzer + ASan):** `powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target
-  toml,csv,phasedarray,ch10] [-Seconds 300]` builds `tests/fuzz` (one exe, the target named by `TMDQ_FUZZ_TARGET`)
+  toml,csv,phasedarray,ch10,dqe] [-Seconds 300]` (two or more targets from `-Command`: `-File` passes them as one
+  string) builds `tests/fuzz` (one exe, the target named by `TMDQ_FUZZ_TARGET`)
   and feeds each reader of a user's file inputs grown from `tests/fuzz/seeds/<target>`; a crash or hang fails it and
   keeps the input in `out\fuzz\crashes`. **Run it for minutes after changing a reader** (TOML, CSV import, antenna log,
-  Chapter 10 open); CI runs 30 s a target in its `fuzz` job. A new reader of user files gets a target there.
+  Chapter 10 open, a DQE packet); CI runs 30 s a target in its `fuzz` job. A new reader of user files gets a target there.
 - **Managed library and its tests (.NET 10):** `powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1
   [-Configuration Debug|Release] [-NoBuild] [-RepoFilesOnly]` builds `src/TmDq.Core` (the C# binding of the DLL's C ABI) and
   `tests/TmDq.Core.Tests` (xunit v3, warnings are errors) and runs the test exe against
@@ -58,9 +59,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **505 passed / 0
+  prompt. Green baseline **510 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 504 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 509 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the
@@ -189,7 +190,9 @@ MSVC 14.51 and left two compilers' objects in one tree. Override with `TMDQ_VS_R
   merged into the app (`src/TmDq.App/app.manifest`) and into all three test hosts (the shared `assets/utf8codepage.manifest`) makes UTF-8.
 - **DQM/DQE:** a window's value is the mean of its blocks' BEP (a missed block 0.5), never of their DQM: the
   opposite of SNR's rule. Only this mode waits for a second header before it locks and holds the block grid through
-  a missed one; Frame Sync's locking is unchanged (`docs/future_plans/v4-dqm-dqe.md`, phase 2).
+  a missed one; Frame Sync's locking is unchanged (`docs/future_plans/v4-dqm-dqe.md`, phase 2). DQE packets
+  (PCM Format 2) are cut where the packets put them, never searched (`startDqeFrame` at each one, phase 3), at the
+  first packet's payload size; only a DQM/DQE stream reads them.
 - **SNR:** average raw counts first, calibrate once per window. Out-of-range interpolation **clamps**,
   never extrapolates. The calibration extractor must mirror the main run's word map + raw-affecting
   flags exactly: both build them through `applyAcquisition` (`src/core/include/framesync.h`), so a new

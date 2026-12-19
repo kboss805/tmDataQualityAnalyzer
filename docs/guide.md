@@ -692,7 +692,8 @@ The binding of every ABI function: `Ch10File` (a recording's channels), `Process
 what it produced, with progress, log and cancel), `CalibrationRun` and `StepFile`, the file formats (`FrameSyncFile`,
 `ReceiverParamsFile`, `CsvFile`, `TemplateMatcher`, `ClockTime`), series construction (`SeriesSet`, `TimeBase`,
 `ImportedStreams`) and `ChartGeometry` with `SeriesIndex` (a series' envelope index, revision 3; `CsvFile.ParsePhasedArrayLog`, revision 4;
-`StreamMode.DqmDqe` with `StreamResult.Bep` and `BitErrors`, revision 5). The public types are in
+`StreamMode.DqmDqe` with `StreamResult.Bep` and `BitErrors`, revision 5; `ChannelInfo.DataTypeFormat` and
+`HoldsDqePackets`, a channel's TMATS data type format, revision 6). The public types are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
 call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list, or an array pinned for the library to read in place, `Pin`, which the CSV export's samples are; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
@@ -711,8 +712,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 #### The native core (`src/core/include/`, `src/core/src/`)
 
 1. **Chapter10Reader** (`chapter10reader`) - reads a recording's **metadata** up front: scans TMATS to catalog its
-   time and PCM channels (`ChannelData` values in a map by id, names and data rates), with a failed load's reason in
-   `lastError()`. Wraps the irig106utils C library.
+   time and PCM channels (`ChannelData` values in a map by id, names, data rates and the TMATS data type format,
+   R-x\PDTF-n: 2 for DQE packets, `getTmatsDataTypeFormat`), with a failed load's reason in `lastError()`. Wraps the
+   irig106utils C library.
    Both readers start a recording through **`ch10setup`** (open - a file irig106 only warns about opens -, time sync,
    first packet required to be TMATS, read within a 100 MB cap, decoded; and the read of one packet's data, which refuses
    a header whose data length is past the bytes that follow it or under its type's channel-specific word, since the
@@ -722,6 +724,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 2. **Ch10PacketReader** (`ch10packetreader`) - the single-pass reader: `prepare()` opens the file, parses TMATS,
    resolves each stream's PCM attributes and routes channel ids to `PacketQueue`s; `run()`, on its own thread, reads
    the file once, tracks IRIG time, dispatches each PCM packet's payload to its queues, and ends each with a sentinel.
+   A DQE packet (PCM Format 2, data type `0x0A`; version 4.0, phase 3) goes to them too, taken apart first
+   (`dqe::unpackFormat2`): its frames laid end to end with the 32-bit alignment mode's padding out, marked
+   `dqeFrames` with its channel-specific word's payload size.
    `prepare()` refuses a stream whose bit period it cannot form (no P-x\D2 bit rate in the TMATS, or no P record at all,
    and no Data Rate from the operator), naming the channel; the word length is the 16 bits it hands irig106, never read
    back (a source with no P record leaves the library's at 0).
@@ -743,7 +748,11 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    N / (N + 16), and each bit out of lock BEP 0.5, weighted N / (N + 48) (`closeDqeWindow`), so a window of whole
    blocks reads their mean of BEP. Only in this mode a header found by search waits for the next before it locks
    (`kDqeMinSyncs`), and the block grid is held through a missed header or a false sync (`dqe_grid_offset`), so a
-   missed header costs its own block alone.
+   missed header costs its own block alone. A DQE packet (Format 2, phase 3) is cut by position: `startDqeFrame` sets
+   the scan to a frame's start at the packet's first bit, so its sync word is checked where the packet puts it and no
+   search runs; the first packet's payload size is the stream's whatever was set (`takeDqePacket`, said in the log),
+   and a later packet of another size, or of one the standard does not allow, is left out and counted. A stream of
+   another mode leaves DQE packets out and says so.
 5. **PipelineRunner** (`pipelinerunner`) - owns a run's lifecycle: the queues, the reader and one worker thread per
    stream, joined before it reports the end. Its input is a `StreamJob` per stream: the validated `ProcessingParams` and
    the shared `FrameSetup`. No exception leaves one of its threads (it would end the host): each body runs inside
@@ -802,10 +811,11 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 17. **DQE and the packet writer** (`dqe`, `ch10packetwriter`; version 4.0, `docs/future_plans/v4-dqm-dqe.md`) - the
     IRIG 106 Data Quality Encapsulation header (Chapter 2, Appendix 2-G: the sync word `FAC4`, the reserved and version
     fields, the DQM) encoded and decoded, the DQM's conversion to and from a bit error probability, the payload sizes
-    the standard allows and PCM Format 2's data type (`0x0A`, which irig106 lacks); and Chapter 10 packets written
+    the standard allows and PCM Format 2's data type (`0x0A`, which irig106 lacks), its channel-specific word and its
+    frames laid end to end (`unpackFormat2`); and Chapter 10 packets written
     byte for byte (the header and its checksum, zero filler, the data checksum the flags name; no secondary header),
-    with `parseHeader` to read one back. Nothing in the application uses them yet: the DQE test-data generator
-    (`tests/tools/dqegen`) writes with them, and the DQM/DQE analysis and the Strip DQM/DQE Header command will.
+    with `parseHeader` to read one back. The DQE test-data generator (`tests/tools/dqegen`) writes with them, the
+    DQM/DQE analysis reads with `dqe`, and the Strip DQM/DQE Header command will write with both.
 
 ### Data Flow
 
@@ -1237,13 +1247,16 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 - **The readers, fuzzed** (libFuzzer, `tests/fuzz`): `eng\fuzz.ps1 [-Target ...] [-Seconds 300]`. `fuzz_targets.cpp`
   holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every
   settings reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
-  `phasedarray` (the phased-array log import) and `ch10` (`Chapter10Reader::loadChannels`: irig106's packet reading and
-  TMATS decoding, and the channel walk). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  `phasedarray` (the phased-array log import), `ch10` (`Chapter10Reader::loadChannels`: irig106's packet reading and
+  TMATS decoding, and the channel walk) and `dqe` (a DQE packet, PCM Format 2: its channel-specific word and frames
+  taken apart by `dqe::unpackFormat2` and read twice by a DQM/DQE worker, so the scan is set to a packet's start in
+  and out of lock). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
   is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
   access. Each target starts from its committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the CSV
-  fixtures, the head of the antenna log, the first 32 KiB of three recordings) and the corpus earlier runs grew
+  fixtures, the head of the antenna log, the first 32 KiB of three recordings, three DQE packets of the synthetic
+  recording's channel 6: as written, in the 32-bit alignment mode and cut short) and the corpus earlier runs grew
   (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in `out\fuzz\crashes\<target>` and the script
   fails, naming it and the command that replays it. `NativeProjectTests` holds the project to its targets, the DLL's
   sources and the instrumentation. CI runs it for 30 s a target (the job `fuzz`), which holds the build and the seeds
@@ -1368,7 +1381,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   packet whose data length does not fit it, and a TMATS with no bit rate or no P record (refused unless the Data Rate
   is given).
 - **DQE, the packet writer and the DQE generator** (`test_dqe`, `test_ch10packetwriter`, `test_dqegen`) - the DQM's
-  anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits.
+  anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits;
+  PCM Format 2's channel-specific word field by field, its frames laid end to end with the 32-bit mode's padding out
+  (of a part frame too), and a payload size outside the standard's giving none.
   Packets for every checksum type and data size against irig106's own checksums and sizes, headers refused, and every
   packet of `step_cal` parsed and built again byte for byte. The synthetic recording built again and compared with the
   committed one, its packets and channel list, and Frame Sync (`FAC4`, the frame's length) locking where its side file
@@ -1378,8 +1393,11 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   PRN-AGC twin's first 2,000 blocks against its side file, skipped while it is absent.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
   the blocks missed reading 0.25, a missed header costing its own block, a wrong payload size, Invert, odd header
-  fields, a window with no bits); the job builder's defaults and refusals; the synthetic recording's channels, each
-  window against the value its side file gives; and the full PRN-AGC twin, 1e-8 in every window no missed block
+  fields, a window with no bits); DQE packets (Format 2) in memory (a part packet moving nothing where the same bits
+  as Format 1 lose a block, a damaged header at a packet's start costing its own block, the packets' payload size
+  over the setting and a later or non-standard one left out, a Frame Sync stream leaving them out); the job builder's
+  defaults and refusals; the synthetic recording's channels, each window against the value its side file gives (the
+  DQE packets of channel 6 too, at the packets' size whatever was set, and its TMATS PDTF); and the full PRN-AGC twin, 1e-8 in every window no missed block
   touches and a dip where one begins, skipped while it is absent.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
   items through a small queue under a watchdog.
@@ -1446,7 +1464,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   and threads, cancel and free in flight, a wait or a free from the run's own `finished` callback (refused with a last
   error; another run's callback, or a callback that has returned, refuses nothing) and an over-large tick count (an
   error, never an exception), bad arguments and the last error; a DQM/DQE stream (its BEP and bit errors, its settings
-  reaching the job) and a host built before revision 5.
+  reaching the job) and a host built before revision 5; a channel's TMATS data type format and a host built before
+  revision 6.
 
 **The C# library** (`tests/TmDq.Core.Tests`): the struct layout against the native side (`LayoutTests`); the native
 projects' source lists against the files on disk (`NativeProjectTests`); the repository's own files

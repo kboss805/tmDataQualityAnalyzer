@@ -5,7 +5,9 @@
 
 #include "dqe.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace dqe {
 
@@ -65,6 +67,51 @@ Header decodeHeader(std::span<const std::uint8_t, kHeaderBytes> bytes)
     header.version  = static_cast<std::uint8_t>(bytes[3] & 0x0Fu);
     header.dqm      = static_cast<std::uint16_t>((bytes[4] << 8) | bytes[5]);
     return header;
+}
+
+Format2Spec decodeFormat2Spec(std::uint32_t word)
+{
+    Format2Spec spec;
+    spec.payloadBits = word & 0xFFFFu;
+    spec.ldpcRate    = static_cast<std::uint8_t>((word >> 16) & 0x0Fu);
+    spec.ldpcBlock   = static_cast<std::uint8_t>((word >> 20) & 0x0Fu);
+    spec.stc         = ((word >> 24) & 1u) != 0;
+    spec.align32     = ((word >> 25) & 1u) != 0;
+    return spec;
+}
+
+Format2Frames unpackFormat2(const Format2Spec& spec, std::span<const std::uint8_t> data, std::vector<std::uint8_t>& out)
+{
+    Format2Frames result;
+    if (!isValidPayloadBits(spec.payloadBits))
+    {
+        return result;
+    }
+    result.ok = true;
+    const std::size_t pad = spec.align32 ? kFormat2PadBytes : 0;
+    const std::size_t frame = (kHeaderBits + spec.payloadBits) / 8 + pad;
+    result.wholeFrames = data.size() % frame == 0;
+    if (pad == 0)
+    {
+        out.insert(out.end(), data.begin(), data.end());
+        return result;
+    }
+    constexpr std::size_t kSyncBytes = kSyncBits / 8;
+    out.reserve(out.size() + data.size());
+    for (std::size_t at = 0; at < data.size(); at += frame)
+    {
+        const std::size_t end = std::min(data.size(), at + frame);
+        const std::size_t padStart = at + kSyncBytes;
+        const std::size_t padEnd = padStart + pad;
+        out.insert(out.end(), data.begin() + static_cast<std::ptrdiff_t>(at),
+                   data.begin() + static_cast<std::ptrdiff_t>(std::min(end, padStart)));
+        if (padEnd < end)
+        {
+            out.insert(out.end(), data.begin() + static_cast<std::ptrdiff_t>(padEnd),
+                       data.begin() + static_cast<std::ptrdiff_t>(end));
+        }
+    }
+    return result;
 }
 
 } // namespace dqe

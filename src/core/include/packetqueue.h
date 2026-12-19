@@ -49,6 +49,11 @@ struct PacketItem
     double     baseAbsSeconds = 0.0;    ///< Absolute IRIG seconds of this packet's base time.
     uint64_t   packetBits     = 0;      ///< Number of valid PCM bits in @c payload.
     bool       endOfStream    = false;  ///< Sentinel: no more packets for this stream.
+    /// PCM Format 2 (DQE packets): @c payload is the packet's DQE frames laid end to end (dqe::unpackFormat2), the
+    /// first starting at its first bit; empty when the channel-specific word's payload size is not the standard's.
+    bool       dqeFrames      = false;
+    uint32_t   dqePayloadBits = 0;      ///< Format 2: the payload size the channel-specific word gives.
+    bool       dqeWholeFrames = true;   ///< Format 2: the packet held a whole number of frames.
 };
 
 /**

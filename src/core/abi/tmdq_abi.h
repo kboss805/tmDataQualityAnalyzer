@@ -69,7 +69,9 @@ extern "C" {
 ///      ticks for a value axis (tmdq_chart_round_ticks).
 ///   5  the DQM/DQE mode (version 4.0): TMDQ_MODE_DQM_DQE, a stream's DQE sync word and payload size
 ///      (tmdq_stream_config), and a finished stream's BEP and estimated bit errors (tmdq_stream_info).
-#define TMDQ_ABI_REVISION 5
+///   6  DQE packets (PCM Format 2) read by a DQM/DQE stream, and a PCM channel's TMATS data type format
+///      (tmdq_channel_info).
+#define TMDQ_ABI_REVISION 6
 
 typedef enum tmdq_status
 {
@@ -163,6 +165,10 @@ typedef struct tmdq_channel_info
     /// PCM channels: the rate TMATS declares, 0 if it declares none. 0 for time channels.
     double      tmats_data_rate_bps;
     const char* name_utf8;            ///< The TMATS name, without the channel number. Owned by the file.
+    /// Revision 6. PCM channels: the TMATS data type format (R-x\PDTF-n), 2 for DQE packets (PCM Format 2), 1 for
+    /// Format 1, 0 if TMATS gives none. 0 for time channels.
+    int32_t     data_type_format;
+    int32_t     reserved_format;      ///< Zero.
 } tmdq_channel_info;
 
 /// One measured calibration point: a raw count average and the true dB it stands for.
