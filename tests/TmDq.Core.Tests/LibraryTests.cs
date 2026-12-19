@@ -57,7 +57,7 @@ public class LibraryTests
         // Revision 1 has no tmdq_chart_* (revision 2, plan step 4.3a): the chart would fail at its first draw.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 1));
-        Assert.Contains("revision 4", e.Message);
+        Assert.Contains("revision 5", e.Message);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class LibraryTests
         // its first draw of a long series.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 2));
-        Assert.Contains("revision 4", e.Message);
-        Library.CheckVersion("new.dll", 2, 4);
+        Assert.Contains("revision 5", e.Message);
+        Library.CheckVersion("new.dll", 2, 5);
     }
 
     [Fact]
@@ -78,8 +78,19 @@ public class LibraryTests
         // first use.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 3));
-        Assert.Contains("revision 4", e.Message);
-        Library.CheckVersion("new.dll", 2, 4);
+        Assert.Contains("revision 5", e.Message);
+        Library.CheckVersion("new.dll", 2, 5);
+    }
+
+    [Fact]
+    public void ADllWithoutDqmDqeIsRefused()
+    {
+        // Revision 4 has no DQM/DQE mode, and its stream info ends before bep (revision 5, version 4.0): a DQM/DQE
+        // stream would be refused, and the binding would read past the end of what the DLL filled in.
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("old.dll", 2, 4));
+        Assert.Contains("revision 5", e.Message);
+        Library.CheckVersion("new.dll", 2, 5);
     }
 
     [Fact]

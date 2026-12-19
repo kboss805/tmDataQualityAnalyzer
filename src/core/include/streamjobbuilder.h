@@ -38,6 +38,10 @@ struct StreamJobConfig
     double      dataRateMbps = 0.0;    ///< 0 = use the TMATS-declared rate.
     int         samplePeriodIndex = TimeConstants::kDefaultSamplePeriodIndex;
 
+    // DQM/DQE only. The frame-sync fields above are not read: the DQE header is the frame's.
+    std::string dqeSyncWord;           ///< Four hex digits; empty = the standard's, FAC4.
+    int         dqePayloadBits = 0;    ///< 1024 to 16,384 in steps of 32; 0 = the standard's default, 4096.
+
     // Receiver SNR only.
     int         polarityIndex = ReceiverConstants::kDefaultPolarityIndex;
     int         slopeIndex = ReceiverConstants::kDefaultSlopeIndex;
@@ -70,9 +74,9 @@ struct StreamJobReport
  * @brief Builds @p out_job from @p cfg on top of the per-file parameters in @p base.
  *
  * Checks, in this order, and stops at the first that fails: the sync pattern and mask, the frame
- * length, then for a Receiver SNR stream the receiver-parameters file (named, else the default file,
- * else a default word map), the scale and the slope index. Each message leads with the stream's label,
- * or "Ch <id>" when it has none.
+ * length (for a DQM/DQE stream instead: the DQE sync word and the payload size), then for a Receiver SNR stream the
+ * receiver-parameters file (named, else the default file, else a default word map), the scale and the slope index.
+ * Each message leads with the stream's label, or "Ch <id>" when it has none.
  *
  * @return false with the reason in @p report.error; @p out_job is then unspecified.
  */

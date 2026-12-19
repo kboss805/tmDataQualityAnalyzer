@@ -327,7 +327,22 @@ Each is one PR or a small bundle, in this order.
      1024, 16,384 and an inverted 4096, channel 6 Format 2 with its byte order provisional, 2 s each, a time channel)
      with `dqe_synthetic.blocks.csv`; the twin of the PRN-AGC recording is 4.86 GB, channel 11's 693,834 blocks,
      690,832 of them wholly in lock and 3,002 damaged, its rate 700,000 to 708,203 bps.
-2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.
+2. **Core mode on Format 1. Done (2026-12-19).** The scan, the DQM word, BEP per window, the ABI and the binding.
+   - **As built:** `StreamMode::DqmDqe` (ABI `TMDQ_MODE_DQM_DQE`, revision 5, appended: the stream config's
+     `dqe_payload_bits` and `dqe_sync_word_utf8`, the stream info's `bep` and `bit_errors`; a host built before
+     revision 5 is still read and written). The job builder makes the DQE block a Frame Sync frame: the sync word
+     (four hex digits, default `FAC4`) with mask `FFFF`, N + 48 bits, Derandomize forced off, Invert kept. The scan
+     reads the header where its DQM ends (frame position 32, since a frame runs from the bit after a sync word to
+     the next one's last bit) and gives every later bit of the frame, N + 16 of them, the block's BEP, each standing
+     for N / (N + 16) of a payload bit; a bit out of lock is BEP 0.5 and stands for N / (N + 48). A window's BEP is
+     its errors over that weight, so a window of whole blocks reads exactly their mean of BEP.
+   - **Locking, DQM/DQE only:** a header found by search waits for the next a block on before it is taken (two
+     syncs, where Frame Sync's default is one), so a wrong payload size locks on nothing and the run fails with
+     "DQE sync word found but no header read in lock ... Is the payload size right?". The block grid is held through
+     a missed header and through a search that stops on a false sync in a payload: a header where that grid puts it
+     locks at once, so a missed header costs its own block and no more. (After a run of missed blocks in which the
+     recording's grid itself moved, the next header is found and confirmed, and its block counts 0.5.)
+   - No series, CSV column or dialog yet: the app processes a DQM/DQE stream only through the binding.
 3. **Format 2 reader.** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of file content: it
    gets a fuzz target.
 4. **Results.** Metric types, series, CSV export and import, BEP on the lock % axis with its labels, the running

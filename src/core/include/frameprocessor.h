@@ -113,6 +113,21 @@ private:
                        : 0.0;
         }
         uint64_t accumulated_missed_frames = 0; ///< Monotonic across the run.
+        // DQM/DQE (StreamMode::DqmDqe). A block's DQM is read from the header the scan holds in lock, where the DQM
+        // ends (dqe::kAfterSyncBits after the sync word does); its BEP is that of the block's bits from there to the
+        // end of the next sync word. Bits out of lock count as BEP 0.5 (closeDqeWindow).
+        bool     dqe = false;
+        uint32_t dqe_payload_bits = 0;
+        double   dqe_block_bep = 0.5;   ///< The BEP of the block being scanned, from its DQM.
+        double   dqe_bep_sum = 0.0;     ///< This window: the sum of the BEP of its in-lock bits past a DQM.
+        uint64_t dqe_bep_bits = 0;      ///< This window: how many bits that is.
+        double   dqe_bit_errors = 0.0;  ///< Monotonic across the run: the payload's estimated bit errors.
+        uint64_t dqe_headers = 0, dqe_reserved_set = 0, dqe_unknown_version = 0;
+        /// The block grid last held in lock, kept through a search: a block boundary of it is where
+        /// (minor_frame_bit_count + dqe_grid_offset) is a whole number of frames. A search that stops on a false sync
+        /// in the payload moves the scan's frame; a header found on this grid still locks at once.
+        uint32_t dqe_grid_offset = 0;
+        bool     dqe_grid_valid  = false;
         // Run totals / diagnostics.
         uint64_t total_syncs_found = 0, total_frames_extracted = 0, rows_written = 0;
         uint64_t boundary_syncs = 0;
@@ -140,6 +155,16 @@ private:
     void scanBits(ScanState& s, const uint8_t* data, uint64_t from, uint64_t to,
                   const std::vector<const ParameterInfo*>& enabled_params);
 
+    /// DQM/DQE: reads the header whose last bit (the DQM's) has just entered @p sync_register, counts what the log
+    /// reports of it, and @return its BEP.
+    static double readDqeHeader(ScanState& s, uint64_t sync_register);
+
+    /// DQM/DQE: this window's BEP, the mean of its blocks' (its bits weighted as their share of a block's payload, so
+    /// a window of whole blocks reads exactly their mean): a bit in lock past a DQM counts as its block's BEP, a bit
+    /// out of lock as 0.5, and a window with no such bits as 0.5. Adds the window's estimated errors to the run's
+    /// total.
+    static double closeDqeWindow(ScanState& s);
+
     /// Caches the enabled parameters for the hot loop and builds the index-aligned
     /// in-memory channel series in m_result. @return the enabled-parameter pointers.
     std::vector<const ParameterInfo*> buildEnabledParams(const FrameSetup* frame_setup, bool receiver_mode);
@@ -156,6 +181,10 @@ private:
     /// scan @p d and reports processingFinished(). @return true on a successful run.
     bool reportCompletion(const ProcessingParams& params, const ScanState& d, uint64_t total_bytes_processed,
                           double elapsed_sec);
+    /// reportCompletion for a DQM/DQE stream: the headers read against the blocks the bits hold, the blocks missed,
+    /// and a failure when no sync word or no header in lock was found.
+    bool reportDqeCompletion(const std::string& tag, const ScanState& d, uint64_t total_bytes_processed,
+                             double elapsed_sec);
 
     /// @name PCM bit-level helpers
     /// @{
@@ -181,6 +210,8 @@ private:
                           int n_samples,
                           double lock_percentage,
                           double accumulated_missed_frames,
+                          double bep,
+                          double estimated_bit_errors,
                           const std::vector<const ParameterInfo*>& enabled_params,
                           std::vector<double>& channel_sums);
 

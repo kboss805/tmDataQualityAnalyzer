@@ -1,0 +1,250 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=DQE analysis*"
+  ],
+  "mutants": [
+    {
+      "id": "D1",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "constexpr uint32_t kDqeMinSyncs = 2;",
+      "new": "constexpr uint32_t kDqeMinSyncs = 1;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a header found by search taken at once: a wrong payload size locks on every header"
+    },
+    {
+      "id": "D2",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "sync_count = (dqe && sync_count == UINT64_MAX) ? min_syncs : sync_count + 1;",
+      "new": "sync_count = sync_count + 1;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a header where the grid puts it after a missed one waits a block to lock"
+    },
+    {
+      "id": "D3",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "                    grid_valid  = true;",
+      "new": "                    grid_valid  = false;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the block grid never held through a search: a false sync in a payload costs blocks"
+    },
+    {
+      "id": "D4",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "static_cast<uint32_t>((uint64_t{minor_frame_bit_count} + grid_offset) % bits_in_frame);",
+      "new": "static_cast<uint32_t>(uint64_t{minor_frame_bit_count} % bits_in_frame);",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the held grid forgotten at a second off-phase sync"
+    },
+    {
+      "id": "D5",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "const double in_lock_share = payload / (payload + dqe::kSyncBits);",
+      "new": "const double in_lock_share = payload / (payload + dqe::kHeaderBits);",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a bit in lock weighted as one out of lock"
+    },
+    {
+      "id": "D6",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "const double errors = s.dqe_bep_sum * in_lock_share + 0.5 * unlocked_payload;",
+      "new": "const double errors = s.dqe_bep_sum * in_lock_share + 0.25 * unlocked_payload;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a bit out of lock counted at BEP 0.25"
+    },
+    {
+      "id": "D7",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "            if (minor_frame_bit_count == kDqmEnd)",
+      "new": "            if (minor_frame_bit_count == kDqmEnd - 1)",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the DQM read a bit early, bit by bit"
+    },
+    {
+      "id": "D8",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "block_bep = readDqeHeader(s, bitsBefore(data, pos + (kDqmEnd - minor_frame_bit_count)));",
+      "new": "block_bep = readDqeHeader(s, bitsBefore(data, pos + (kDqmEnd - minor_frame_bit_count) - 1));",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the DQM read a bit early on the skip path"
+    },
+    {
+      "id": "D9",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "const uint64_t weighted_from = std::max<uint64_t>(first, kDqmEnd + 1);",
+      "new": "const uint64_t weighted_from = std::max<uint64_t>(first, kDqmEnd);",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the DQM's last bit weighted with the block's BEP on the skip path"
+    },
+    {
+      "id": "D10",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "s.dqe_bit_errors += 0.5 * expected_bits * s.dqe_payload_bits /",
+      "new": "s.dqe_bit_errors += 0.25 * expected_bits * s.dqe_payload_bits /",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a window with no bits adds a quarter of its payload, not half"
+    },
+    {
+      "id": "D11",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "static_cast<double>(s.accumulated_missed_frames), 0.5,",
+      "new": "static_cast<double>(s.accumulated_missed_frames), 0.0,",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a window with no bits reads BEP 0, the best"
+    },
+    {
+      "id": "D12",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "if (state.n_samples > 0 || (state.dqe && state.total_bits_in_window > 0))",
+      "new": "if (state.n_samples > 0)",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a DQM/DQE stream's last window dropped"
+    },
+    {
+      "id": "D13",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "    if (header.reserved != 0)",
+      "new": "    if (header.reserved == 0)",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "headers with reserved bits clear counted as set"
+    },
+    {
+      "id": "D14",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "    if (header.version > dqe::kVersion106_22)",
+      "new": "    if (header.version >= dqe::kVersion106_22)",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "106-22's version counted as unknown"
+    },
+    {
+      "id": "D15",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "    if (m_result.mode == StreamMode::DqmDqe)\n    {\n        m_result.bep.push_back(bep);",
+      "new": "    if (m_result.mode != StreamMode::ReceiverChannelInfo)\n    {\n        m_result.bep.push_back(bep);",
+      "args": [
+        "-tc=Abi*"
+      ],
+      "expect": "caught",
+      "note": "a Frame Sync stream given a BEP series"
+    },
+    {
+      "id": "D16",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    acquisition.randomized       = false;",
+      "new": "    acquisition.randomized       = cfg.randomized;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a DQE stream derandomized when the frame-sync field says so"
+    },
+    {
+      "id": "D17",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    if (sync_hex.size() != dqe::kSyncBits / 4 ||",
+      "new": "    if (sync_hex.size() > dqe::kSyncBits / 4 ||",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a sync word of fewer than four digits accepted"
+    },
+    {
+      "id": "D18",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "static_cast<int>(dqe::kDefaultPayloadBits)",
+      "new": "static_cast<int>(dqe::kMinPayloadBits)",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the default payload size not the standard's"
+    },
+    {
+      "id": "D19",
+      "file": "src/core/abi/abi_run.cpp",
+      "old": "        case TMDQ_MODE_DQM_DQE:               mode = StreamMode::DqmDqe; return true;",
+      "new": "        case TMDQ_MODE_DQM_DQE:               mode = StreamMode::FrameSyncLockStats; return true;",
+      "args": [
+        "-tc=Abi*"
+      ],
+      "expect": "caught",
+      "note": "the ABI's DQM/DQE mode read as Frame Sync"
+    },
+    {
+      "id": "D20",
+      "file": "src/core/abi/abi_run.cpp",
+      "old": "    info.bep            = d.bep.empty() ? nullptr : d.bep.data();",
+      "new": "    info.bep            = nullptr;",
+      "args": [
+        "-tc=Abi*"
+      ],
+      "expect": "caught",
+      "note": "a stream's BEP not handed out"
+    },
+    {
+      "id": "D21",
+      "file": "src/core/abi/abi_run.cpp",
+      "old": "    out.dqePayloadBits    = c.dqe_payload_bits;",
+      "new": "    out.dqePayloadBits    = 0;",
+      "args": [
+        "-tc=Abi*"
+      ],
+      "expect": "caught",
+      "note": "the host's payload size dropped"
+    },
+    {
+      "id": "D22",
+      "file": "src/core/abi/abi_run.cpp",
+      "old": "constexpr std::size_t kStreamInfoMinimum   = offsetof(tmdq_stream_info, bep);",
+      "new": "constexpr std::size_t kStreamInfoMinimum   = sizeof(tmdq_stream_info);",
+      "args": [
+        "-tc=Abi*"
+      ],
+      "expect": "caught",
+      "note": "a host built before revision 5 refused its stream info"
+    }
+  ]
+}

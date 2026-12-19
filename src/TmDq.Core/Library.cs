@@ -23,8 +23,8 @@ public static unsafe class Library
 
     /// <summary>The lowest revision of that version this binding needs (TMDQ_ABI_REVISION).</summary>
     // 1: the receiver-parameters file (plan step 4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased
-    // array log (US10.0) and tmdq_chart_round_ticks
-    public const int MinimumRevision = 4;
+    // array log (US10.0) and tmdq_chart_round_ticks; 5: the DQM/DQE mode (version 4.0)
+    public const int MinimumRevision = 5;
 
     private static readonly object s_lock = new();
     private static string? s_path;

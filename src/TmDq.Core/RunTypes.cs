@@ -11,6 +11,11 @@ public enum StreamMode
 
     /// <summary>Frame-sync lock percentage only.</summary>
     FrameSyncLock = 1,
+
+    /// <summary>
+    /// Each window's bit error probability, from the DQM of the stream's DQE headers (ABI revision 5).
+    /// </summary>
+    DqmDqe = 2,
 }
 
 /// <summary>The sample periods the application offers, as the index the core takes.</summary>
@@ -73,6 +78,15 @@ public sealed record StreamConfig
 
     /// <summary>Non-linear calibration profiles. If two name the same word, the first is used.</summary>
     public IReadOnlyList<CalibrationProfile> Calibration { get; init; } = Array.Empty<CalibrationProfile>();
+
+    /// <summary>DQM/DQE only: the DQE sync word, four hex digits; null or empty means the standard's, FAC4.</summary>
+    public string? DqeSyncWord { get; init; }
+
+    /// <summary>The DQE payload size the standard gives as its default.</summary>
+    public const int DefaultDqePayloadBits = 4096;
+
+    /// <summary>DQM/DQE only: the payload bits of a block, 1024 to 16,384 in steps of 32.</summary>
+    public int DqePayloadBits { get; init; } = DefaultDqePayloadBits;
 }
 
 /// <summary>One run: a recording and the streams to process over it, concurrently, with one read of the file.</summary>

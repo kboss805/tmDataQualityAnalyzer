@@ -54,6 +54,12 @@ struct ProcessedStreamData
     /// Cumulative missed frames count per output sample (monotonic, parallel to timesSec).
     std::vector<double> accumulatedMissedFrames;
     std::vector<ProcessedChannelSeries> channels; ///< SNR channel series (empty in lock-only mode).
+    /// DQM/DQE only: each window's bit error probability, the mean of its blocks' (0.5 for a window of missed blocks
+    /// or of no bits). Parallel to timesSec; empty in the other modes.
+    std::vector<double> bep;
+    /// DQM/DQE only: the running total of estimated bit errors in the payload, each block's BEP times its payload
+    /// bits (monotonic, parallel to timesSec); empty in the other modes.
+    std::vector<double> estimatedBitErrors;
 
     /// @return true if at least one output sample was recorded.
     bool hasSamples() const { return !timesSec.empty(); }

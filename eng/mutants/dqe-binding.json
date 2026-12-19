@@ -1,0 +1,57 @@
+{
+  "suite": "managed",
+  "args": [
+    "-class",
+    "TmDq.Core.Tests.RunTests"
+  ],
+  "mutants": [
+    {
+      "id": "E1",
+      "file": "src/TmDq.Core/ProcessingRun.cs",
+      "old": "DqePayloadBits = s.DqePayloadBits,",
+      "new": "DqePayloadBits = 0,",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.RunTests"
+      ],
+      "expect": "caught",
+      "note": "the payload size not passed to the core"
+    },
+    {
+      "id": "E2",
+      "file": "src/TmDq.Core/StreamResult.cs",
+      "old": "            Bep = Bep.ToArray(),",
+      "new": "            Bep = [],",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.RunTests"
+      ],
+      "expect": "caught",
+      "note": "a kept stream's BEP dropped"
+    },
+    {
+      "id": "E3",
+      "file": "src/TmDq.Core/Library.cs",
+      "old": "public const int MinimumRevision = 5;",
+      "new": "public const int MinimumRevision = 4;",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.LibraryTests"
+      ],
+      "expect": "caught",
+      "note": "a DLL without DQM/DQE accepted"
+    },
+    {
+      "id": "E4",
+      "file": "src/TmDq.Core/ProcessingRun.cs",
+      "old": "DqeSyncWordUtf8 = arena.Utf8(s.DqeSyncWord),",
+      "new": "DqeSyncWordUtf8 = arena.Utf8(null),",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.RunTests"
+      ],
+      "expect": "caught",
+      "note": "the sync word not passed to the core"
+    }
+  ]
+}

@@ -23,8 +23,13 @@ namespace dqe {
 
 /// The header's sync word, the standard's: the same in every edition.
 inline constexpr std::uint16_t kSyncWord = 0xFAC4;
+/// The sync word's length.
+inline constexpr std::uint32_t kSyncBits = 16;
 /// The header's length: sync word, reserved bits, version and DQM.
 inline constexpr std::uint32_t kHeaderBits = 48;
+/// The header's bits after the sync word: reserved and version (16), then the DQM (16), which ends this many bits
+/// after the sync word does.
+inline constexpr std::uint32_t kAfterSyncBits = kHeaderBits - kSyncBits;
 /// The header's length in bytes (48 bits is a whole number of them).
 inline constexpr std::uint32_t kHeaderBytes = kHeaderBits / 8;
 /// The payload's limits and step, the standard's.

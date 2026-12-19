@@ -877,3 +877,107 @@ TEST_CASE("Abi: reading a host struct never strays beyond the known one")
     REQUIRE(!tmdq::readStruct(&source.info, sizeof(tmdq_channel_info), dest.info));
     REQUIRE(!tmdq::readStruct(static_cast<const tmdq_channel_info*>(nullptr), sizeof(tmdq_channel_info), dest.info));
 }
+
+TEST_CASE("Abi: a DQM/DQE stream runs as the core runs it, with its BEP and estimated bit errors")
+{
+    const StepCal f = loadDqeSynthetic();
+    Case dqe;
+    dqe.pcmId = f.pcmId;
+    dqe.label = "dqe stream";
+    dqe.mode  = TMDQ_MODE_DQM_DQE;
+    bool coreOk = false;
+    const auto want = runCore(f, 3, { dqe }, rootUtf8(), coreOk);
+    REQUIRE(coreOk);
+    REQUIRE(want.size() == std::size_t{1});
+    REQUIRE(!want.at(0).bep.empty());
+
+    Request request(f, { dqe }, 3);
+    Seen seen;
+    REQUIRE(runToTheEnd(request, seen));
+    const auto got = seen.byJob();
+    REQUIRE(got.size() == std::size_t{1});
+    const std::string diff = differences(got.at(0), want.at(0));
+    REQUIRE_MESSAGE(diff.empty(), ("differs in: " + diff));
+
+    auto info = sized<tmdq_stream_info>();
+    REQUIRE(tmdq_stream_result_info(got.at(0), &info) == int(TMDQ_OK));
+    CHECK(info.mode == int(TMDQ_MODE_DQM_DQE));
+    CHECK(info.lock_percent == nullptr);   // no DQE lock % series
+    CHECK(info.missed_frames == nullptr);
+    REQUIRE(info.bep != nullptr);
+    REQUIRE(info.bit_errors != nullptr);
+
+    // The other modes have neither.
+    const StepCal step = loadStepCal();
+    Request lock(step, { lockCase(step) });
+    Seen lockSeen;
+    REQUIRE(runToTheEnd(lock, lockSeen));
+    REQUIRE(tmdq_stream_result_info(lockSeen.byJob().at(0), &info) == int(TMDQ_OK));
+    CHECK(info.bep == nullptr);
+    CHECK(info.bit_errors == nullptr);
+}
+
+TEST_CASE("Abi: a DQM/DQE stream's sync word, payload size and Invert reach the job")
+{
+    // As "every setting of a stream reaches the job", over the synthetic recording: each change must change the
+    // core's result, and the ABI's must equal the core's.
+    const StepCal f = loadDqeSynthetic();
+    Case base;
+    base.pcmId = 3;
+    base.mode  = TMDQ_MODE_DQM_DQE;
+    base.dqePayloadBits = 1024;
+    Case inverted = base;
+    inverted.pcmId = 5;
+    inverted.dqePayloadBits = 0;   // the default, 4096
+    inverted.inverted = true;
+
+    struct Row { const char* name; Case base; Case variant; };
+    std::vector<Row> rows;
+    Case v = base; v.dqePayloadBits = 2048;      rows.push_back({"payload size", base, v});
+    v = base;      v.dqeSyncWord = "053B";       rows.push_back({"sync word", base, v});
+    v = inverted;  v.inverted = false;           rows.push_back({"invert", inverted, v});
+    for (const Row& row : rows)
+    {
+        const std::string name = row.name;
+        bool okBase = false, okVariant = false;
+        const auto want = runCore(f, 0, { row.base }, rootUtf8(), okBase);
+        const auto variant = runCore(f, 0, { row.variant }, rootUtf8(), okVariant);
+        REQUIRE_MESSAGE((okBase && want.size() == 1), (name + ": the unchanged stream must run"));
+        REQUIRE_MESSAGE(variant.empty(), (name + ": the changed stream finds no header in lock"));
+
+        Request good(f, { row.base });
+        Seen goodSeen;
+        REQUIRE_MESSAGE(runToTheEnd(good, goodSeen), name);
+        REQUIRE_MESSAGE(differences(goodSeen.byJob().at(0), want.at(0)).empty(), name);
+        Request changed(f, { row.variant });
+        Seen changedSeen;
+        REQUIRE_MESSAGE((!runToTheEnd(changed, changedSeen) && changedSeen.results.empty()), name);
+    }
+}
+
+TEST_CASE("Abi: a host built before revision 5 is read and written as before")
+{
+    // Its stream config ends at calibration_count: accepted, its stream is not DQM/DQE, nothing past it is read.
+    const StepCal f = loadStepCal();
+    Request request(f, { lockCase(f) });
+    request.configs[0].struct_size = static_cast<uint32_t>(offsetof(tmdq_stream_config, dqe_payload_bits));
+    Seen seen;
+    REQUIRE(runToTheEnd(request, seen));
+    REQUIRE(seen.byJob().size() == std::size_t{1});
+
+    // Its stream info ends at reserved: filled, and the bytes after it left as they were.
+    struct Old { tmdq_stream_info info; };
+    Old old;
+    std::memset(&old, 0xCD, sizeof(old));
+    old.info.struct_size = static_cast<uint32_t>(offsetof(tmdq_stream_info, bep));
+    REQUIRE(tmdq_stream_result_info(seen.byJob().at(0), &old.info) == int(TMDQ_OK));
+    CHECK(old.info.sample_count > 0);
+    const auto* after = reinterpret_cast<const unsigned char*>(&old.info) + offsetof(tmdq_stream_info, bep);
+    for (std::size_t i = 0; i < sizeof(tmdq_stream_info) - offsetof(tmdq_stream_info, bep); ++i)
+        CHECK(int(after[i]) == 0xCD);
+
+    // One shorter still is refused, as before.
+    auto shorter = sized<tmdq_stream_info>();
+    shorter.struct_size = static_cast<uint32_t>(offsetof(tmdq_stream_info, bep)) - 1;
+    CHECK(tmdq_stream_result_info(seen.byJob().at(0), &shorter) == int(TMDQ_ERR_BADARG));
+}

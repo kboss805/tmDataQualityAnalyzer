@@ -25,7 +25,7 @@ TEST_CASE("Abi: the struct layouts are pinned")
     REQUIRE(int(offsetof(tmdq_cal_profile, point_count)) == 12);
     CHECK(int(offsetof(tmdq_cal_profile, valid)) == 16);
 
-    CHECK(int(sizeof(tmdq_stream_config)) == 104);
+    CHECK(int(sizeof(tmdq_stream_config)) == 120);
     CHECK(int(offsetof(tmdq_stream_config, pcm_channel_id)) == 4);
     CHECK(int(offsetof(tmdq_stream_config, label_utf8)) == 8);
     CHECK(int(offsetof(tmdq_stream_config, sync_pattern_utf8)) == 16);
@@ -44,6 +44,9 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(offsetof(tmdq_stream_config, num_receivers)) == 92);
     CHECK(int(offsetof(tmdq_stream_config, receiver_channels)) == 96);
     REQUIRE(int(offsetof(tmdq_stream_config, calibration_count)) == 100);
+    CHECK(int(offsetof(tmdq_stream_config, dqe_payload_bits)) == 104);   // revision 5
+    CHECK(int(offsetof(tmdq_stream_config, reserved_dqe)) == 108);
+    CHECK(int(offsetof(tmdq_stream_config, dqe_sync_word_utf8)) == 112);
 
     CHECK(int(sizeof(tmdq_run_request)) == 48);
     CHECK(int(offsetof(tmdq_run_request, time_channel_id)) == 4);
@@ -62,7 +65,7 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(offsetof(tmdq_callbacks, stream_done)) == 40);
     CHECK(int(offsetof(tmdq_callbacks, finished)) == 48);
 
-    CHECK(int(sizeof(tmdq_stream_info)) == 64);
+    CHECK(int(sizeof(tmdq_stream_info)) == 80);
     CHECK(int(offsetof(tmdq_stream_info, pcm_channel_id)) == 4);
     CHECK(int(offsetof(tmdq_stream_info, label_utf8)) == 8);
     CHECK(int(offsetof(tmdq_stream_info, times_sec)) == 16);
@@ -73,6 +76,8 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(offsetof(tmdq_stream_info, mode)) == 48);
     REQUIRE(int(offsetof(tmdq_stream_info, sample_count)) == 52);
     REQUIRE(int(offsetof(tmdq_stream_info, channel_count)) == 56);
+    CHECK(int(offsetof(tmdq_stream_info, bep)) == 64);   // revision 5
+    CHECK(int(offsetof(tmdq_stream_info, bit_errors)) == 72);
 
     CHECK(int(sizeof(tmdq_channel_series)) == 24);
     CHECK(int(offsetof(tmdq_channel_series, word_index)) == 4);
@@ -281,10 +286,10 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CHANNEL_INFO) == 24);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CAL_POINT) == 16);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CAL_PROFILE) == 24);
-    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_CONFIG) == 104);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_CONFIG) == 120);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_RUN_REQUEST) == 48);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CALLBACKS) == 56);
-    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_INFO) == 64);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_INFO) == 80);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CHANNEL_SERIES) == 24);
     CHECK(tmdq_sizeof(0) == 0);
     CHECK(tmdq_sizeof(99) == 0);
@@ -311,8 +316,9 @@ TEST_CASE("Abi: the struct layouts are pinned")
 TEST_CASE("Abi: the version and revision are reported")
 {
     CHECK(tmdq_abi_version() == 2);
-    // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array log
-    CHECK(tmdq_abi_revision() == 4);
+    // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index;
+    // 4: a phased array log; 5: DQM/DQE
+    CHECK(tmdq_abi_revision() == 5);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);
@@ -365,8 +371,10 @@ TEST_CASE("Abi: a struct from a newer host is accepted and one from an older hos
     REQUIRE(none == nullptr);
     REQUIRE(std::string(tmdq_last_error()).find("struct_size") != std::string::npos);
 
+    // A stream config is read from a host as old as revision 4 (it ends before dqe_payload_bits), so the one refused
+    // is shorter than that.
     tmdq_stream_config shortStream = stream.c;
-    shortStream.struct_size = sizeof(tmdq_stream_config) - 1;
+    shortStream.struct_size = offsetof(tmdq_stream_config, dqe_payload_bits) - 1;
     const tmdq_stream_config* shortStreams[] = { &shortStream };
     tmdq_run_request withShortStream = request.r;
     withShortStream.struct_size = sizeof(tmdq_run_request);
