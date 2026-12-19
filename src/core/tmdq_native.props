@@ -113,6 +113,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\calibrationextractor.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\calibrationreport.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\calibrationrequest.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\ch10packetwriter.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\chartgeometry.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\ch10packetreader.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\ch10setup.cpp" />
@@ -120,6 +121,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\clocktime.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\csvseriesparser.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\csvserieswriter.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\dqe.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\frameprocessor.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\framesetup.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\framesyncfile.cpp" />

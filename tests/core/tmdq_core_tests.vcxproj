@@ -65,7 +65,7 @@
            without it never did (measured: five edit-and-build cycles, twice, with and without). The linker still
            writes tmdq_core_tests.pdb for the executable. -->
       <DebugInformationFormat>OldStyle</DebugInformationFormat>
-      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\..\third_party\doctest;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\..\third_party\doctest;$(MSBuildThisFileDirectory)..\tools\dqegen;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <!-- DOCTEST_CONFIG_USE_STD_HEADERS: doctest's documented switch to include <tuple> and friends instead of
            forward-declaring them in namespace std. MSVC 14.51 (Visual Studio 2026, which windows-latest carries; CI
            pins windows-2022) rejects the forward declaration with C5285 ("specializing this standard library
@@ -98,10 +98,13 @@
     <ClCompile Include="test_calibrationrequest.cpp" />
     <ClCompile Include="test_chartgeometry.cpp" />
     <ClCompile Include="test_ch10packetreader.cpp" />
+    <ClCompile Include="test_ch10packetwriter.cpp" />
     <ClCompile Include="test_ch10setup.cpp" />
     <ClCompile Include="test_chapter10reader.cpp" />
     <ClCompile Include="test_constants.cpp" />
     <ClCompile Include="test_csvseries.cpp" />
+    <ClCompile Include="test_dqe.cpp" />
+    <ClCompile Include="test_dqegen.cpp" />
     <ClCompile Include="test_eventreporter.cpp" />
     <ClCompile Include="test_exceptionboundary.cpp" />
     <ClCompile Include="test_frameprocessor.cpp" />
@@ -125,6 +128,14 @@
     <ClCompile Include="test_textformat.cpp" />
     <ClCompile Include="test_tomldocument.cpp" />
     <ClCompile Include="test_tmatswalk.cpp" />
+  </ItemGroup>
+
+  <!-- The DQE test-data generator's sources (tests\tools\dqegen), so that a test can build the committed synthetic
+       recording again and compare it byte for byte, and test the twin's pieces. Its main.cpp is the tool's alone. -->
+  <ItemGroup>
+    <ClCompile Include="..\tools\dqegen\dqegen.cpp" />
+    <ClCompile Include="..\tools\dqegen\dqesynth.cpp" />
+    <ClCompile Include="..\tools\dqegen\dqetwin.cpp" />
   </ItemGroup>
 
   <!-- The precompiled header (test_pch.h): test_pch.cpp creates it; every test_*.cpp uses it, with the header forced

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  dqegen.exe - the DQE test-data generator (dqegen.h; version 4.0's plan, docs/future_plans/v4-dqm-dqe.md, phase 1).
+  The core, the C ABI and irig106 come from src\core\tmdq_native.props with the DLL's compiler switches, so the twin's
+  Frame Sync scan is the app's own. Its sources other than main.cpp are compiled into the native tests too
+  (tests\core\tmdq_core_tests.vcxproj). eng\make_dqe_twin.ps1 builds and runs it.
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{1733B444-FA92-4271-BA90-B3A3AAEB50A3}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>dqegen</RootNamespace>
+    <ProjectName>dqegen</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)' == 'Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)' != 'Debug'">false</UseDebugLibraries>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="..\..\..\src\core\tmdq_native.props" />
+
+  <PropertyGroup>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\..\out\obj\$(PlatformToolset)\$(Configuration)\dqegen\</IntDir>
+    <TargetName>dqegen</TargetName>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- Debug information in each object (/Z7), as the native tests have it: parallel compiles sharing a .pdb fail
+           intermittently (tests\core\tmdq_core_tests.vcxproj says how). -->
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <!-- The C ABI is compiled in rather than imported from the DLL (TMDQ_API empty). -->
+      <PreprocessorDefinitions>TMDQ_ABI_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+    </Link>
+    <!-- The UTF-8 active code page, as the application and the tests have: irig106's narrow open() reads it. -->
+    <Manifest>
+      <AdditionalManifestFiles>$(MSBuildThisFileDirectory)..\..\..\assets\utf8codepage.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <ClCompile Include="dqegen.cpp" />
+    <ClCompile Include="dqesynth.cpp" />
+    <ClCompile Include="dqetwin.cpp" />
+    <ClCompile Include="main.cpp" />
+  </ItemGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

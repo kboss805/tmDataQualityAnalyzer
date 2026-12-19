@@ -1,0 +1,134 @@
+{
+  "suite": "native",
+  "args": ["-tc=dqe*,ch10packetwriter*"],
+  "mutants": [
+    {
+      "id": "Q1",
+      "file": "src/core/src/dqe.cpp",
+      "old": "    return lr / (1.0 + lr);",
+      "new": "    return lr;",
+      "expect": "caught",
+      "note": "the likelihood ratio taken for the BEP: DQM 0 would read 1, not 0.5"
+    },
+    {
+      "id": "Q2",
+      "file": "src/core/src/dqe.cpp",
+      "old": "        return 0; // 0.5 or worse, or not a number",
+      "new": "        return kMaxDqm; // 0.5 or worse, or not a number",
+      "expect": "caught",
+      "note": "a BEP worse than 0.5 written as the best DQM"
+    },
+    {
+      "id": "Q3",
+      "file": "src/core/src/dqe.cpp",
+      "old": "std::floor(-std::log10(bep / (1.0 - bep)) * kCountsPerDecade)",
+      "new": "std::round(-std::log10(bep / (1.0 - bep)) * kCountsPerDecade)",
+      "expect": "caught",
+      "note": "rounded rather than floored, as the editions before 106-22 had it: 1e-8 would be 43691"
+    },
+    {
+      "id": "Q4",
+      "file": "src/core/src/dqe.cpp",
+      "old": "bits % kPayloadStepBits == 0",
+      "new": "bits % 16 == 0",
+      "expect": "caught",
+      "note": "a payload in steps of 16 accepted"
+    },
+    {
+      "id": "Q5",
+      "file": "src/core/src/dqe.cpp",
+      "old": "static_cast<std::uint8_t>(((reserved & 0x0Fu) << 4) | version)",
+      "new": "static_cast<std::uint8_t>((reserved & 0x0Fu) | version)",
+      "expect": "caught",
+      "note": "the reserved field's low bits written over the version"
+    },
+    {
+      "id": "Q6",
+      "file": "src/core/src/dqe.cpp",
+      "old": "    header.version  = static_cast<std::uint8_t>(bytes[3] & 0x0Fu);",
+      "new": "    header.version  = static_cast<std::uint8_t>(bytes[3]);",
+      "expect": "caught",
+      "note": "the version read with the reserved field's low bits on top"
+    },
+    {
+      "id": "Q7",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "(data.size() + trailer + 3) / 4 * 4 - trailer",
+      "new": "(data.size() + 3) / 4 * 4",
+      "expect": "caught",
+      "note": "the data padded to four bytes before the checksum rather than with it: a packet not a multiple of four"
+    },
+    {
+      "id": "Q8",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "        sum += lo | (hi << 8);",
+      "new": "        sum += lo | hi;",
+      "expect": "caught",
+      "note": "the header checksum summed by bytes, not 16-bit words"
+    },
+    {
+      "id": "Q9",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "        sum += getLe(data.data() + i, take);",
+      "new": "        sum += getLe(data.data() + i, take > 1 ? 1 : take);",
+      "expect": "caught",
+      "note": "the data checksum summing one byte of each unit"
+    },
+    {
+      "id": "Q10",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "    if (parsed.packetLength < kHeaderBytes ||\n        parsed.dataLength > parsed.packetLength - kHeaderBytes)",
+      "new": "    if (parsed.packetLength < kHeaderBytes)",
+      "expect": "caught",
+      "note": "a data length past the packet accepted"
+    },
+    {
+      "id": "Q11",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "    if ((header.flags & kFlagSecondaryHeader) != 0)\n    {\n        throw",
+      "new": "    if (false)\n    {\n        throw",
+      "expect": "caught",
+      "note": "a secondary header flagged but not written"
+    },
+    {
+      "id": "Q12",
+      "file": "tests/tools/dqegen/dqegen.cpp",
+      "old": "        if ((m_bytesSeen + i) % m_payloadBytes == 0)",
+      "new": "        if (i % m_payloadBytes == 0)",
+      "expect": "caught",
+      "note": "the wrapper counting blocks from each packet's start rather than the stream's"
+    },
+    {
+      "id": "Q13",
+      "file": "tests/tools/dqegen/dqegen.cpp",
+      "old": "(payloadBits + dqe::kHeaderBits) / payloadBits",
+      "new": "(payloadBits + dqe::kHeaderBits / 2) / payloadBits",
+      "expect": "caught",
+      "note": "the TMATS rate raised by the wrong share"
+    },
+    {
+      "id": "Q14",
+      "file": "tests/tools/dqegen/dqetwin.cpp",
+      "old": "            if (DqeGenScanAccess::validBits(state) - before != b - a)",
+      "new": "            if (DqeGenScanAccess::validBits(state) - before > b - a)",
+      "expect": "caught",
+      "note": "every block taken as in lock: the two-state rule never damages a header"
+    },
+    {
+      "id": "Q15",
+      "file": "tests/tools/dqegen/dqetwin.cpp",
+      "old": "static_cast<double>(a + dqe::kHeaderBits * headersHere) * twinBitPeriod",
+      "new": "static_cast<double>(a) * twinBitPeriod",
+      "expect": "caught",
+      "note": "a block's time on the twin left out the headers before it in its packet"
+    },
+    {
+      "id": "Q16",
+      "file": "tests/tools/dqegen/dqesynth.cpp",
+      "old": "    if (block.hasHeader && b % ch.corruptEvery == ch.corruptAt)",
+      "new": "    if (block.hasHeader && b % ch.corruptEvery == ch.corruptAt + 1)",
+      "expect": "caught",
+      "note": "the synthetic recording changed without the committed one: the byte-for-byte test"
+    }
+  ]
+}

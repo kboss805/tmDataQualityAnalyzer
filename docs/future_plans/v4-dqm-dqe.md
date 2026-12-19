@@ -283,7 +283,8 @@ that starts again at every packet. The Data Rate field corrects it, as today.
 
 Each is one PR or a small bundle, in this order.
 
-1. **Test data (decided: two kinds).** A generator that wraps a recording's PCM in DQE, in both forms.
+1. **Test data (decided: two kinds). Done (2026-12-18).** A generator that wraps a recording's PCM in DQE, in both
+   forms.
    - **A small synthetic recording**, committed: a known DQM in every block, chosen headers corrupted or dropped,
      payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand. It
      holds both forms (a Format 1 channel and a Format 2 channel), so phase 3's reader is tested from the start.
@@ -291,7 +292,8 @@ Each is one PR or a small bundle, in this order.
      as 4096-bit payloads, and every packet keeps its time tag and gains the header bits, the stated bit rate rising
      to match (about 1.2%). **Format 1 only (decided, 2026-12-18):** phase 2 runs on Format 1, which is fully
      defined, while Format 2's byte order waits on the lab recording, and one twin is about 4.7 GB rather than two.
-     The generator takes `--format 2`, so a Format 2 twin is one run once the lab file settles the order.
+     The generator refuses `--format 2` until the lab file settles the order; a Format 2 twin is then a small
+     change and one run.
    - **Each block's DQM, the two-state rule (decided, 2026-12-18).** The generator runs the Frame Sync scan on the
      original (PRN15, 32,767-bit frames) and reads, block by block, whether every bit of the block was in lock:
      - all of the block's bits in lock: a good header with **DQM 43690 (BEP 1e-8)**, one fixed value;
@@ -307,7 +309,7 @@ Each is one PR or a small bundle, in this order.
      compared with the app's, and every dip in Frame Sync Lock on the original falls in the same windows as a dip
      in BEP on the twin.
    - **Where the generator lives (decided, 2026-12-18): a native tool, `tests/tools/dqegen`**, built from the core's
-     own sources (listed through `tmdq_native.props` as the native tests are) and in `tmdq.sln`.
+     own sources (listed through `tmdq_native.props` as the native tests are), outside `tmdq.sln` as the fuzzer is.
      - The two-state rule comes from the real Frame Sync scan, so "in lock" means what the app says it means.
      - The Chapter 10 packet writer it uses is new core code, the one phase 7's strip command writes with, so
        phase 1 tests it early. It gets native tests of its own (headers, lengths, checksums read back by the
@@ -320,6 +322,11 @@ Each is one PR or a small bundle, in this order.
        writer, two copies of hard code to keep in step.
    - The twin proves the pipeline (the generator, the header search, missed counted as zero, DQM to BEP, the
      averaging, the plot). It does not prove the physics: the lab recording does that.
+   - **As built:** the core gained `dqe` (the header and the DQM's conversion) and `ch10packetwriter`; the synthetic
+     recording is `tests\data\dqe_synthetic.ch10` (634 KB: channels 2 to 5 Format 1 at 500 kbps with payloads 4096,
+     1024, 16,384 and an inverted 4096, channel 6 Format 2 with its byte order provisional, 2 s each, a time channel)
+     with `dqe_synthetic.blocks.csv`; the twin of the PRN-AGC recording is 4.86 GB, channel 11's 693,834 blocks,
+     690,832 of them wholly in lock and 3,002 damaged, its rate 700,000 to 708,203 bps.
 2. **Core mode on Format 1.** The scan, the DQM word, BEP per window, the ABI and the binding.
 3. **Format 2 reader.** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of file content: it
    gets a fuzz target.
