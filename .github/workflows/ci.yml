@@ -2,15 +2,21 @@ name: CI
 
 # Build the native core and run its doctest suite, the managed library's tests and the
 # Avalonia application's tests on every push to main and every PR, on GitHub-hosted
-# runners (plan step 6.4), in five jobs that run side by side and a sixth that waits for three of them:
+# runners (plan step 6.4):
+#   changes         a few seconds first: is every file the pull request changes documentation? A push to main and a
+#                   run by hand always answer no.
 #   native-release  the version literals, the script analyzer and the native suite in Release.
 #   managed         the core in Debug and Release, and the managed suite against the Release one.
 #   app             the Release core again, the app suite and the Native AOT analysis.
-#   ci              the required check: passes only when the three above succeeded. They were one job until the wait
-#                   for it (eight minutes, each step after the last) became the longest part of a merge.
-#   native-debug  the native suite in Debug. Not required yet.
-#   native-asan   the native suite in Release under AddressSanitizer, then the readers fuzzed for 30 s each. Not
-#                 required yet.
+#   docs            in their place, when every changed file is documentation: the version literals and the managed
+#                   suite's RepoFilesTests, the checks that read the docs.
+#   ci              the required check: passes only when `changes` succeeded and then either the three above or
+#                   `docs` did. The three were one job until the wait for it (eight minutes, each step after the
+#                   last) became the longest part of a merge.
+#   native-debug    the native suite in Debug. Not required yet.
+#   native-asan     the native suite in Release under AddressSanitizer. Not required yet.
+#   fuzz            the readers fuzzed for 30 s each. Not required yet.
+# All but `changes` and `docs` run side by side after `changes`, and only when it answers no; `ci` waits for the rest.
 #
 # Only GitHub's own actions are used (checkout, setup-dotnet, upload-artifact), each PINNED TO A COMMIT, its version in
 # the comment after it: a tag such as v7 can be moved to other code, a commit cannot. Never write `uses: x@v7`
@@ -51,9 +57,46 @@ permissions:
   contents: read
 
 jobs:
+  # Which files the pull request changes, from the API (no checkout). Documentation is a Markdown file at the root or
+  # under docs or .claude: nothing builds from one, ships one or reads one but the release consistency check and
+  # RepoFilesTests, which the `docs` job runs. The manual is HTML and its figures are pictures, so a change to them
+  # (assets\usermanual.html is compiled into the app) gets the full run, as does any file outside the pattern;
+  # RepoFilesTests holds the pattern to what it matches.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - name: Is every changed file documentation?
+        id: files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          code=true
+          if [ "$EVENT" = "pull_request" ]; then
+            files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+            count=$(printf '%s\n' "$files" | grep -c . || true)
+            other=$(printf '%s\n' "$files" | grep -v -E '^((docs|\.claude)/.+|[^/]+)\.md$' | grep -c . || true)
+            echo "$count changed files, $other of them not documentation"
+            # The API lists at most 3000 files: a pull request that size gets the full run.
+            if [ "$count" -gt 0 ] && [ "$count" -lt 3000 ] && [ "$other" -eq 0 ]; then code=false; fi
+          fi
+          echo "code=$code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   # The native suite in Release, with the two checks that need no toolchain, so a stale version literal or a script
   # finding fails within a minute.
   native-release:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # windows-2022, not windows-latest: the build is pinned to Visual Studio 2022 (MSVC 14.44, v143; eng\env.ps1
     # asks vswhere for [17.0,18.0)), which is what releases are built with. windows-latest carries Visual Studio 2026
     # (MSVC 14.51), so a job there never builds with the release compiler.
@@ -107,6 +150,8 @@ jobs:
 
   # The core in Debug and Release, then the C# library's suite against the Release one.
   managed:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
@@ -183,6 +228,8 @@ jobs:
 
   # The application's suite and the Native AOT analysis, against a Release core built here.
   app:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
@@ -236,11 +283,46 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The required check. Branch protection on main requires the one context `ci`, so this job keeps that name and
-  # passes only when every job it needs succeeded. `if: always()` is what makes it a gate: without it a failed or
-  # canceled job would leave this one SKIPPED, and GitHub counts a skipped required check as passed.
+  # When every changed file is documentation: the checks that read it, in place of the three jobs above.
+  docs:
+    needs: changes
+    if: needs.changes.outputs.code == 'false'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
+          persist-credentials: false
+
+      - name: Release consistency (version literals)
+        shell: powershell
+        run: |
+          # The version as prose in .claude\CLAUDE.md and docs\guide.md, and the changelog's sections.
+          powershell -ExecutionPolicy Bypass -File eng\check_release_consistency.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Repository files (RepoFilesTests)
+        shell: powershell
+        run: |
+          # The documentation's links, fences and headings, and the rest of RepoFilesTests, which reads files and not
+          # the core: no core is built.
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1 -Configuration Release -RepoFilesOnly
+          if ($LASTEXITCODE -ne 0) { throw "RepoFilesTests failed" }
+
+  # The required check. Branch protection on main requires the one context `ci`, so this job keeps that name. It
+  # passes when `changes` succeeded and then, for a change to code, the three jobs above all succeeded, or, for a
+  # change to documentation alone, `docs` did. `if: always()` is what makes it a gate: without it a failed or canceled
+  # job would leave this one SKIPPED, and GitHub counts a skipped required check as passed.
   ci:
-    needs: [native-release, managed, app]
+    needs: [changes, native-release, managed, app, docs]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -248,10 +330,22 @@ jobs:
       - name: Every job it needs succeeded
         shell: bash
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          BUILDS: ${{ needs.native-release.result }} ${{ needs.managed.result }} ${{ needs.app.result }}
+          DOCS: ${{ needs.docs.result }}
         run: |
-          echo "native-release, managed, app: $RESULTS"
-          for result in $RESULTS; do
+          echo "changes: $CHANGES (code: $CODE); native-release, managed, app: $BUILDS; docs: $DOCS"
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::the job that reads the changed files ended as '$CHANGES'"
+            exit 1
+          fi
+          if [ "$CODE" = "false" ]; then
+            expected="$DOCS"
+          else
+            expected="$BUILDS"
+          fi
+          for result in $expected; do
             if [ "$result" != "success" ]; then
               echo "::error::a job the required check needs ended as '$result'"
               exit 1
@@ -263,6 +357,8 @@ jobs:
   # was found by hand once (PR #369) and would otherwise wait for the next developer to build Debug. Not a required
   # check yet.
   native-debug:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
@@ -294,9 +390,10 @@ jobs:
   # recordings whose bytes nobody here controls, hands buffers between threads, and compiles in irig106, whose memory
   # it must give back in the right order; an out-of-bounds read or a use after free there passes a plain run, or
   # crashes far from its cause. Instrumented, it stops the run with a report naming the line. Release, for speed: the
-  # suite takes about 1.7 times as long. Then the readers are fuzzed (eng\fuzz.ps1), 30 s each; an input that broke one
-  # is uploaded with the logs. Not a required check yet.
+  # suite takes about 1.7 times as long. Not a required check yet.
   native-asan:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
@@ -313,11 +410,35 @@ jobs:
           powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed (AddressSanitizer)" }
 
+      - name: Build logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs-asan
+          path: out/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The core's readers of user files fuzzed (eng\fuzz.ps1, libFuzzer under AddressSanitizer), on a runner of their own:
+  # they were native-asan's second step, and the two in turn made it the longest job. An input that broke a reader is
+  # uploaded with the logs. Not a required check yet.
+  fuzz:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
+          persist-credentials: false
+
       - name: Fuzz the readers (libFuzzer, 30 s each)
         shell: powershell
         run: |
-          # The core's readers of user files, each fed libFuzzer's inputs from its committed seeds (eng\fuzz.ps1). Long
-          # enough to hold the build and the seeds, not to search: a search runs for minutes on a developer's machine.
+          # Each reader fed libFuzzer's inputs from its committed seeds. Long enough to hold the build and the seeds,
+          # not to search: a search runs for minutes on a developer's machine.
           $ErrorActionPreference = 'Continue'
           powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 30
           if ($LASTEXITCODE -ne 0) { throw "the fuzzer found a defect" }
@@ -326,7 +447,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: build-logs-asan
+          name: build-logs-fuzz
           path: |
             out/*.log
             out/fuzz/crashes/

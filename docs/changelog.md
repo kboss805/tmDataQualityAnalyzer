@@ -38,6 +38,35 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   synthetic recording holds both forms. Nothing is left to decide before phase 1. A document only: no code, no
   baseline moved.
 
+- **The readers are fuzzed in a job of their own** (`.github/workflows/ci.yml`). `native-asan` ran the native suite
+  under AddressSanitizer and then fuzzed the readers, about 220 s and 170 s in turn, and at about 410 s it was the
+  longest job of a run by two to three minutes. The fuzzing (`eng\fuzz.ps1 -Seconds 30`, unchanged) moved to a new job
+  `fuzz` on its own runner, with the same condition as the other build jobs and its own failure artifact
+  (`build-logs-fuzz`, which keeps any input that broke a reader); `native-asan` keeps the sanitized suite. Neither is
+  a required check, so the merge itself waits no less; what is shorter is the wait for every check of a run.
+  **Checked:** `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` now holds `fuzz` to the build jobs'
+  condition, and a hand mutant (the `fuzz` job without it) is CAUGHT. On the hosted runner
+  (PR #491): `native-asan` 247 s (403-420 s on the last two runs of `main`), `fuzz` 191 s, the longest job now `app`
+  at 268 s; every check of the run done 287 s after it started, where #489's waited for `native-asan` until 353 s.
+
+- **A pull request that changes documentation only skips the builds** (`.github/workflows/ci.yml`). Three of the five
+  pull requests of 2026-12-18 changed Markdown and nothing else, and each waited the full run for it. A new first
+  job, `changes` (`ubuntu-24.04`, no checkout), lists the pull request's files from the API; when every one is a
+  Markdown file at the root or under `docs` or `.claude`, `native-release`, `managed`, `app`, `native-debug` and
+  `native-asan` are skipped and a job `docs` runs the checks that read documentation: the release consistency check
+  and `RepoFilesTests` (links, fences, headings, the `CLAUDE.md` name), through a new `eng\test_dotnet.ps1
+  -RepoFilesOnly` that needs no core. The required `ci` now needs `changes`, which must succeed, and then the three
+  builds or, for that answer alone, `docs`. Not documentation here: the manual (`assets/usermanual.html` is compiled
+  into the app, and its figures and `docs/manual/` are rendered by `ManualFiguresTests`), Markdown anywhere else
+  (`third_party`, test seeds), and a pull request of 3000 files or more, which the API cannot list whole. A push to
+  `main` and a run by hand always get the full run, so every merged commit is still built and tested.
+  **Checked:** `OnlyMarkdownAtTheRootOrUnderDocsOrClaudeIsDocumentationToTheWorkflow` (17 paths) runs the workflow's
+  own pattern; `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` now holds the gate's two answers and
+  each job's condition. Seven hand mutants, each CAUGHT: the gate without `if: always()`, the pattern widened to any
+  Markdown, its end anchor dropped, the `changes` result unchecked, the docs answer requiring the builds,
+  `native-asan` without its condition, `-RepoFilesOnly` naming another class. Managed baseline 478 -> 495 passed
+  (Total 496).
+
 - **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
   after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the
   native tests 157 s, the app tests 126 s, the core's two builds 75 s, the managed tests 63 s), with 3 s of queue, so

@@ -17,7 +17,7 @@
     3. An input that broke a target is written to out\fuzz\crashes\<target>\ and named in the failure, with the
        command that replays it.
 
-    CI runs it for 30 s a target (the native-asan job): enough to hold the build and the seeds, not to search. Run it
+    CI runs it for 30 s a target (the fuzz job): enough to hold the build and the seeds, not to search. Run it
     longer here after a change to a reader: -Seconds 600 is ten minutes a target.
 
     Works under Windows PowerShell 5.1 and PowerShell 7. If msbuild is not already on PATH, eng\env.ps1 is dot-sourced
