@@ -373,7 +373,7 @@ public class RepoFilesTests
                         "          else\n            expected=\"$BUILDS\"\n          fi\n", workflow);
         Assert.Contains("if [ \"$result\" != \"success\" ]; then", workflow);
         // Every job but `changes` and the gate runs on one answer, so a missing condition runs a job for both.
-        foreach (string job in new[] { "native-release", "managed", "app", "native-debug", "native-asan" })
+        foreach (string job in new[] { "native-release", "managed", "app", "native-debug", "native-asan", "fuzz" })
         {
             Assert.Contains("\n  " + job + ":\n    needs: changes\n    if: needs.changes.outputs.code == 'true'\n",
                             workflow);
