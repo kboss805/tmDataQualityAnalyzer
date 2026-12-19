@@ -27,8 +27,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   stripped inside an analysis (stripping in memory was put after 4.0, then in it, then dropped for this). Time needs
   no aligning: every packet keeps its tag. The three dialogs' contents are decided. The PRN-AGC twin's blocks follow a
   two-state rule: a block wholly in lock on the original carries DQM 43690 (BEP 1e-8), any other has its header
-  damaged, and a side file lists each block for the check. Still to decide: the points listed for the new command. A
-  document only: no code, no baseline moved.
+  damaged, and a side file lists each block for the check. The stripped file's DQE channels are written as ordinary
+  PCM Format 1, a DQE-packet channel included, with the TMATS updated to match and every other channel copied as it
+  is. Still to decide: the rest of the points listed for the new command. A document only: no code, no baseline moved.
 
 - **The required check runs its suites side by side** (`.github/workflows/ci.yml`). The job `ci` ran every step one
   after another: a median 484 s over the 15 runs since the fuzzing and the AOT analysis landed (338 to 541 s; the

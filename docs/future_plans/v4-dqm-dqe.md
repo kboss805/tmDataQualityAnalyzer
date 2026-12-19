@@ -241,11 +241,16 @@ How it works:
 - It removes headers and nothing else: a payload that is still randomized stays so, and Frame Sync's Derandomize
   handles it on the stripped file. The header is outside the randomization (the receiver adds it after the
   transmitter's randomizing, and Appendix 2-G keeps bit manipulation out of the 48 header bits).
+- **The output's packets (decided, 2026-12-18): ordinary PCM, Format 1, throughput.** Every Chapter 10 reader
+  handles it, the app's Frame Sync and SNR included.
+  - A channel recorded as DQE packets (Format 2) becomes Format 1: its packets change type as well as losing the
+    headers. Format 2 is defined as holding DQE frames, so a stripped one cannot stay Format 2.
+  - The TMATS is updated to match: the DQE marker (`R-x\PDTF-n`) is removed and the stated bit rate falls by
+    N / (N + 48), so the file describes what it holds.
+  - Every other channel, time included, is copied as it is.
 - To settle when its phase is scoped:
-  - what the output's packets are: a Format 2 channel becomes PCM Format 1, with TMATS (`PDTF`, the bit rate)
-    changed to match;
   - what happens to a block whose header was missed, where the cut cannot be placed;
-  - which channels are stripped and what the others do (copied as they are);
+  - which channels are stripped;
   - where the command asks for the sync word, the payload size and the output file, and what it reports when done.
 
 ### Time (decided: nothing to align)
