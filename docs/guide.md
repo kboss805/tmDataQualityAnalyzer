@@ -790,6 +790,13 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 15. **TemplateMatcher** (`templatematcher`) - a file's PCM channel ids against a template's, exact-set.
 16. **IRIG 106 Library** (`third_party/irig106/`) - the third-party C library for the Chapter 10 format (see Protected Files).
     Its setup is serialized (`irig106lock.h`).
+17. **DQE and the packet writer** (`dqe`, `ch10packetwriter`; version 4.0, `docs/future_plans/v4-dqm-dqe.md`) - the
+    IRIG 106 Data Quality Encapsulation header (Chapter 2, Appendix 2-G: the sync word `FAC4`, the reserved and version
+    fields, the DQM) encoded and decoded, the DQM's conversion to and from a bit error probability, the payload sizes
+    the standard allows and PCM Format 2's data type (`0x0A`, which irig106 lacks); and Chapter 10 packets written
+    byte for byte (the header and its checksum, zero filler, the data checksum the flags name; no secondary header),
+    with `parseHeader` to read one back. Nothing in the application uses them yet: the DQE test-data generator
+    (`tests/tools/dqegen`) writes with them, and the DQM/DQE analysis and the Strip DQM/DQE Header command will.
 
 ### Data Flow
 
@@ -1203,6 +1210,20 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   allow-list. The suite takes about 1.7 times as long. One case skips under it (`__SANITIZE_ADDRESS__`): "a reader gives
   its decoded TMATS back" measures private memory, which ASan's quarantine of freed blocks grows with nothing leaked.
   Its first run found a test reading freed memory (a range-for over a temporary's member, in `test_chartgeometry.cpp`).
+- **The DQE test data** (version 4.0, phase 1): `tests/tools/dqegen` (`dqegen.vcxproj`, outside `tmdq.sln` like the fuzzer, built from the
+  DLL's own sources; its sources but `main.cpp` are compiled into the native tests too) makes two recordings for the
+  DQM/DQE analysis before any recording made with DQE exists. `dqegen synth` writes the committed
+  `tests/data/dqe_synthetic.ch10` (634 KB) and its side file `dqe_synthetic.blocks.csv` (a row a block: channel, time,
+  payload size, state, header fields): five DQE channels, payloads 1024, 4096 and 16,384, one inverted and one of DQE
+  packets (PCM Format 2, its byte order provisional), with a spread of DQM values, corrupted and dropped headers, a
+  stretch with no headers and a window with no packets; the native tests build it again and compare it byte for byte,
+  so a change to the generator commits the recording it makes. `eng\make_dqe_twin.ps1 [-DataDir <dir>]` builds the
+  tool and writes the twin of the local `prn_agc_testfile, full.ch10` beside it (`prn_agc_testfile, dqe twin.ch10`,
+  about 4.7 GB, never committed, with `... dqe twin.blocks.csv`): channel 11 wrapped in 4096-bit DQE blocks, each
+  header DQM 43690 (BEP 1e-8) where the app's own Frame Sync scan saw every bit of the block in lock on the original
+  (`FrameProcessor::scanBits`, reached through the friend `DqeGenScanAccess`) and damaged where it did not, the TMATS
+  rate raised by 4144 / 4096, every other packet copied and every time tag kept. It reads the recording twice (a few
+  minutes). The native test that checks it against its side file skips while it is absent.
 - **The readers, fuzzed** (libFuzzer, `tests/fuzz`): `eng\fuzz.ps1 [-Target ...] [-Seconds 300]`. `fuzz_targets.cpp`
   holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every
   settings reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
@@ -1336,6 +1357,15 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   for the lock, readers (destroyed, or set up again) whose decoded TMATS does not grow the process, a PCM or TMATS
   packet whose data length does not fit it, and a TMATS with no bit rate or no P record (refused unless the Data Rate
   is given).
+- **DQE, the packet writer and the DQE generator** (`test_dqe`, `test_ch10packetwriter`, `test_dqegen`) - the DQM's
+  anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits.
+  Packets for every checksum type and data size against irig106's own checksums and sizes, headers refused, and every
+  packet of `step_cal` parsed and built again byte for byte. The synthetic recording built again and compared with the
+  committed one, its packets and channel list, and Frame Sync (`FAC4`, the frame's length) locking where its side file
+  says (a corrupted or dropped header, the stretch with no headers, the window with no packets, Invert); the wrapper,
+  the TMATS rate, the damaged header; a twin of `step_cal` taken apart again (every other packet unchanged, the
+  headers where and as the side file lists them, the stream unchanged beneath them, the blocks' times); and the full
+  PRN-AGC twin's first 2,000 blocks against its side file, skipped while it is absent.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
   items through a small queue under a watchdog.
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per

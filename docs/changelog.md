@@ -12,6 +12,28 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Version 4.0, phase 1: test data for the DQM/DQE analysis** (`docs/future_plans/v4-dqm-dqe.md`). No recording made
+  with IRIG 106 Data Quality Encapsulation exists here yet, so a generator makes two. The core gains `dqe` (the DQE
+  header encoded and decoded, the DQM to and from a bit error probability: DQM = floor(-log10(BEP / (1 - BEP)) x
+  65536 / 12), capped at 65535; the payload sizes the standard allows; PCM Format 2's data type) and
+  `ch10packetwriter` (a Chapter 10 packet written byte for byte, header checksum, filler and data checksum, and a
+  header read back), which the application does not use yet. `tests/tools/dqegen`, a native tool built from the
+  core's sources, writes the committed `tests\data\dqe_synthetic.ch10` (634 KB, five DQE channels: payloads 1024,
+  4096 and 16,384, one inverted, one of PCM Format 2 packets whose byte order is provisional; a spread of DQM values,
+  corrupted and dropped headers, a stretch with none, a window with no packets) and its side file, which the native
+  tests build again and compare byte for byte; and, through `eng\make_dqe_twin.ps1`, the twin of the local
+  `prn_agc_testfile, full.ch10` (4.86 GB, never committed): channel 11 in 4096-bit blocks whose headers carry DQM
+  43690 where the app's own Frame Sync scan saw the whole block in lock on the original and are damaged where it did
+  not (690,832 good, 3,002 damaged), the TMATS rate raised by 4144 / 4096, every time tag kept. Format 2 twins are
+  refused until the lab recording settles that format's byte order. `FrameProcessor` gains one friend
+  (`DqeGenScanAccess`) so the tool can drive the scan; nothing the application does changed. **Checked:** new native
+  cases for the DQM (every value back from its own BEP), the packet writer (against irig106's own checksums, and every
+  packet of `step_cal` rebuilt byte for byte), the synthetic recording (byte for byte, its channels, Frame Sync
+  locking where its side file says) and the twin (a `step_cal` twin taken apart again; the full twin's first 2,000
+  blocks against its side file, skipped while it is absent); `NativeProjectTests` holds the tool's source list.
+  `eng\mutants\dqe-test-data.json`, 16 of 16 CAUGHT. **Baselines:** native 578 -> 596 test cases (2 skipped: the
+  throughput bench and the full twin's case where the twin is absent); managed 495 -> 496 passed.
+
 - **The version 4.0 plan's open decisions are made** (`docs/future_plans/v4-dqm-dqe.md`; the user, 2026-12-18). BEP is
   drawn on the lock % axis, aligned end to end (0% is BEP 0.5, 100% is 1e-12, which is the DQM's own scale, so grid
   lines at steps of 25 are round for both), the tick labels reading lock % with BEP in parentheses when both kinds are

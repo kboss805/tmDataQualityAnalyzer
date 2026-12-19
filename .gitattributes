@@ -21,3 +21,7 @@ tests/fuzz/seeds/** -text
 # Templates v2.x wrote, compared byte for byte (CR LF included): stored exactly as written
 tests/TmDq.App.Tests/Templates/*.json -text
 
+
+# The DQE synthetic recording and its side file (tests/tools/dqegen): the native tests make them again and compare
+# them byte for byte, so git must never touch their line endings
+tests/data/dqe_synthetic.* -text

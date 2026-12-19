@@ -23,6 +23,10 @@ public class NativeProjectTests
 
     private static string TestsFolder => Path.Combine(Env.RepoRoot, "tests", "core");
 
+    /// <summary>The DQE test-data generator (version 4.0, phase 1): a tool of its own whose sources but main.cpp the
+    /// native tests compile too.</summary>
+    private static string DqeGenFolder => Path.Combine(Env.RepoRoot, "tests", "tools", "dqegen");
+
     /// <summary>The full paths a project compiles, from its <c>ClCompile</c> items and those of the files it imports
     /// from this repository (tmdq_native.props: Visual Studio's own, <c>$(VCTargetsPath)</c>, are not followed). An
     /// import's relative path is its file's folder's; an item's is the project's, wherever the item is written, and
@@ -99,10 +103,25 @@ public class NativeProjectTests
     {
         string tests = TestsFolder;
         Assert.Equal(OnDisk(tests, "*.cpp"), Under(tests, Tests));
-        // The tests build the core and the ABI in, so they test the very sources the DLL is made of, and nothing else.
+        // The tests build the core and the ABI in, so they test the very sources the DLL is made of; and the DQE
+        // generator's, so they can build the committed synthetic recording again. Nothing else.
         Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase),
-                     Tests.Where(p => !p.StartsWith(tests, StringComparison.OrdinalIgnoreCase))
+                     Tests.Where(p => !p.StartsWith(tests, StringComparison.OrdinalIgnoreCase)
+                                      && !p.StartsWith(DqeGenFolder, StringComparison.OrdinalIgnoreCase))
                           .Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(OnDisk(DqeGenFolder, "*.cpp").Where(f => f != "main.cpp"), Under(DqeGenFolder, Tests));
+    }
+
+    [Fact]
+    public void TheDqeGeneratorCompilesItsSourcesAndTheDllsOwn()
+    {
+        // tests/tools/dqegen/dqegen.vcxproj (eng\make_dqe_twin.ps1): every source of its folder, and the sources the
+        // DLL is made of, so the twin's Frame Sync scan is the app's own.
+        string[] compiled = Compiled(Path.Combine(DqeGenFolder, "dqegen.vcxproj"));
+        Assert.Equal(OnDisk(DqeGenFolder, "*.cpp"), Under(DqeGenFolder, compiled));
+        Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase),
+                     compiled.Where(p => !p.StartsWith(DqeGenFolder, StringComparison.OrdinalIgnoreCase))
+                             .Order(StringComparer.OrdinalIgnoreCase));
     }
 
     [Fact]
