@@ -12,6 +12,32 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The version 4.0 plan's open decisions are made** (`docs/future_plans/v4-dqm-dqe.md`; the user, 2026-12-18). BEP is
+  drawn on the lock % axis, aligned end to end (0% is BEP 0.5, 100% is 1e-12, which is the DQM's own scale, so grid
+  lines at steps of 25 are round for both), the tick labels reading lock % with BEP in parentheses when both kinds are
+  plotted. A DQM/DQE stream has two views as Frame Sync has: BEP over time and a running total of estimated bit
+  errors. There is no DQE lock % series. The operator enters the payload size and the DQE sync word, from the IRIG
+  defaults (4096 bits, `FAC4`), and nothing is detected (a Detect button was decided and then withdrawn the same day).
+  A window with no bits counts as BEP 0.5, as Frame Sync records 0% there. A window's value is the average of its
+  blocks' BEP, not of their DQM: the true error rate, so a partial dropout reads far deeper than the same lock %
+  would, and the twin is checked by values and by where its dips fall, not by overlaying the curves. One thing is
+  added to 4.0, as its last phase: a File menu command that writes a recording without the DQE headers, on the Chapter
+  10 packet writer the test data generator needs anyway. It serves customers who have no use for the headers, and it
+  is how Frame Sync and SNR are run on DQE data: on the stripped file, their dialogs as they are today. Nothing is
+  stripped inside an analysis (stripping in memory was put after 4.0, then in it, then dropped for this). Time needs
+  no aligning: every packet keeps its tag. The three dialogs' contents are decided. The PRN-AGC twin's blocks follow a
+  two-state rule: a block wholly in lock on the original carries DQM 43690 (BEP 1e-8), any other has its header
+  damaged, and a side file lists each block for the check. The stripped file's DQE channels are written as ordinary
+  PCM Format 1, a DQE-packet channel included, with the TMATS updated to match and every other channel copied as it
+  is. A block whose header was missed is still cut where the fixed block length puts it, and bits are copied
+  through unchanged while the search is unlocked, so nothing is dropped. The command lists the PCM channels with a
+  checkbox each, the DQE-marked ones checked to start, each row with its sync word and
+  payload size, and an output file beside the recording; when done it logs each channel's counts and offers to open
+  the result. The test-data generator is a native tool, `tests/tools/dqegen`, on the
+  core's Frame Sync scan and a new core packet writer. The 4.6 GB twin is written in Format 1 only; the committed
+  synthetic recording holds both forms. Nothing is left to decide before phase 1. A document only: no code, no
+  baseline moved.
+
 - **The readers are fuzzed in a job of their own** (`.github/workflows/ci.yml`). `native-asan` ran the native suite
   under AddressSanitizer and then fuzzed the readers, about 220 s and 170 s in turn, and at about 410 s it was the
   longest job of a run by two to three minutes. The fuzzing (`eng\fuzz.ps1 -Seconds 30`, unchanged) moved to a new job
