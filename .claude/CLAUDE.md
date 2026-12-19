@@ -29,10 +29,10 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **596 test cases** (2 skipped: the
-  benchmark below, and the DQE twin's case while `eng\make_dqe_twin.ps1` has not made the twin). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **613 test cases** (3 skipped: the
+  benchmark below, and the DQE twin's two cases while `eng\make_dqe_twin.ps1` has not made the twin). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **595 passed, 3 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  **609 passed, 4 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
@@ -58,9 +58,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **496 passed / 0
+  prompt. Green baseline **505 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 495 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 504 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the
@@ -187,6 +187,9 @@ MSVC 14.51 and left two compilers' objects in one tree. Override with `TMDQ_VS_R
 - **Ch10 paths:** both readers pass irig106 the path in the process code page (`path.string()`),
   never as UTF-8 bytes - its narrow `open()` reads that code page, which the UTF-8 code-page manifest
   merged into the app (`src/TmDq.App/app.manifest`) and into all three test hosts (the shared `assets/utf8codepage.manifest`) makes UTF-8.
+- **DQM/DQE:** a window's value is the mean of its blocks' BEP (a missed block 0.5), never of their DQM: the
+  opposite of SNR's rule. Only this mode waits for a second header before it locks and holds the block grid through
+  a missed one; Frame Sync's locking is unchanged (`docs/future_plans/v4-dqm-dqe.md`, phase 2).
 - **SNR:** average raw counts first, calibrate once per window. Out-of-range interpolation **clamps**,
   never extrapolates. The calibration extractor must mirror the main run's word map + raw-affecting
   flags exactly: both build them through `applyAcquisition` (`src/core/include/framesync.h`), so a new

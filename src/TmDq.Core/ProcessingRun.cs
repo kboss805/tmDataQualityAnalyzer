@@ -147,6 +147,8 @@ public sealed unsafe class ProcessingRun : IDisposable
             NumReceivers = s.NumReceivers,
             ReceiverChannels = s.ReceiverChannels,
             CalibrationCount = profileCount,
+            DqePayloadBits = s.DqePayloadBits,
+            DqeSyncWordUtf8 = arena.Utf8(s.DqeSyncWord),
         };
     }
 }

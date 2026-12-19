@@ -16,7 +16,14 @@ public sealed record ProcessedStream(
     double[] TimesSec,
     double[] LockPercent,
     double[] MissedFrames,
-    IReadOnlyList<ChannelData> Channels);
+    IReadOnlyList<ChannelData> Channels)
+{
+    /// <summary>DQM/DQE: each sample's bit error probability; empty for the other modes.</summary>
+    public double[] Bep { get; init; } = [];
+
+    /// <summary>DQM/DQE: cumulative estimated bit errors per sample; empty for the other modes.</summary>
+    public double[] BitErrors { get; init; } = [];
+}
 
 /// <summary>
 /// One stream's finished result, held in native memory. The spans (<see cref="TimesSec"/>, <see cref="LockPercent"/>,
@@ -103,6 +110,26 @@ public sealed unsafe class StreamResult : IDisposable
         }
     }
 
+    /// <summary>DQM/DQE: each sample's bit error probability; empty for the other modes.</summary>
+    public ReadOnlySpan<double> Bep
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return _info.Bep is null ? default : new ReadOnlySpan<double>(_info.Bep, _info.SampleCount);
+        }
+    }
+
+    /// <summary>DQM/DQE: cumulative estimated bit errors per sample, monotonic; empty for the other modes.</summary>
+    public ReadOnlySpan<double> BitErrors
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return _info.BitErrors is null ? default : new ReadOnlySpan<double>(_info.BitErrors, _info.SampleCount);
+        }
+    }
+
     /// <summary>The name of the <paramref name="index"/>'th receiver series, e.g. "L_RCVR1".</summary>
     public string ChannelName(int index)
     {
@@ -130,7 +157,11 @@ public sealed unsafe class StreamResult : IDisposable
             channels[i] = new ChannelData(ChannelName(i), ChannelWord(i), ChannelValues(i).ToArray());
         }
         return new ProcessedStream(PcmChannelId, Label, JobIndex, SourceId, Mode,
-            TimesSec.ToArray(), LockPercent.ToArray(), MissedFrames.ToArray(), channels);
+            TimesSec.ToArray(), LockPercent.ToArray(), MissedFrames.ToArray(), channels)
+        {
+            Bep = Bep.ToArray(),
+            BitErrors = BitErrors.ToArray(),
+        };
     }
 
     /// <summary>

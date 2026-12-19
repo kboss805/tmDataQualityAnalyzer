@@ -108,6 +108,59 @@ public class RunTests
         Assert.Equal(n, s.MissedFrames.Length);
     }
 
+    // --- DQM/DQE (version 4.0)
+
+    private static StreamConfig Dqe(int channel, int payload = StreamConfig.DefaultDqePayloadBits,
+                                    string? syncWord = null) => new()
+    {
+        PcmChannelId = channel, Label = "dqe " + channel, Mode = StreamMode.DqmDqe, SyncPattern = string.Empty,
+        DqePayloadBits = payload, DqeSyncWord = syncWord, SamplePeriod = SamplePeriod.HundredMilliseconds,
+    };
+
+    [Fact]
+    public void ADqmDqeStreamGivesEachWindowsBepAndTheRunningTotalOfEstimatedBitErrors()
+    {
+        Collector c = RunToTheEnd(Request(Env.Recording("dqe_synthetic.ch10"), Dqe(2)));
+        Assert.True(c.Success);
+        ProcessedStream s = Assert.Single(c.Results);
+        Assert.Equal(StreamMode.DqmDqe, s.Mode);
+        Assert.Empty(s.LockPercent);   // no DQE lock % series
+        Assert.Empty(s.MissedFrames);
+        Assert.Equal(s.TimesSec.Length, s.Bep.Length);
+        Assert.Equal(s.TimesSec.Length, s.BitErrors.Length);
+        Assert.True(s.TimesSec.Length >= 20);
+        Assert.All(s.Bep, b => Assert.InRange(b, 0.0, 0.5));
+        Assert.Equal(0.5, s.Bep[16]);   // no packets from 1.504 s to 1.712 s
+        for (int i = 1; i < s.BitErrors.Length; i++)
+        {
+            Assert.True(s.BitErrors[i] >= s.BitErrors[i - 1]);
+        }
+    }
+
+    [Fact]
+    public void TheOtherModesHaveNoBep()
+    {
+        ProcessedStream s = Assert.Single(RunToTheEnd(Request(Env.StepCal, StepCal())).Results);
+        Assert.Empty(s.Bep);
+        Assert.Empty(s.BitErrors);
+    }
+
+    [Fact]
+    public void ADqmDqeStreamsPayloadSizeAndSyncWordReachTheCore()
+    {
+        // Channel 3's blocks hold 1024 bits: read with that, and with the default 4096 no header is read in lock.
+        string file = Env.Recording("dqe_synthetic.ch10");
+        Assert.True(RunToTheEnd(Request(file, Dqe(3, 1024))).Success);
+        Collector wrongSize = RunToTheEnd(Request(file, Dqe(3)));
+        Assert.False(wrongSize.Success);
+        Assert.Contains(wrongSize.Events, e => e.Contains("no header read in lock", StringComparison.Ordinal));
+        Collector wrongSync = RunToTheEnd(Request(file, Dqe(3, 1024, "053B")));
+        Assert.False(wrongSync.Success);
+        // 053B turns up in the payload now and then, so which of the two errors it is does not matter: the word
+        // it names does.
+        Assert.Contains(wrongSync.Events, e => e.Contains("sync word 0x053B", StringComparison.Ordinal));
+    }
+
     // --- the recorded numbers
 
     [Fact]
@@ -764,6 +817,9 @@ public class RunTests
         Assert.False(d.Inverted);
         Assert.Equal(0.0, d.DataRateMbps);
         Assert.Empty(d.Calibration);
+        // DQM/DQE: the standard's payload size, and no sync word (the core's default, FAC4).
+        Assert.Equal(4096, d.DqePayloadBits);
+        Assert.Null(d.DqeSyncWord);
 
         var r = new RunRequest("f", 1, Array.Empty<StreamConfig>());
         Assert.True(r.SwapBytes);

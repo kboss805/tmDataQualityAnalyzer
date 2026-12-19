@@ -67,7 +67,9 @@ extern "C" {
 ///   3  a series' index, and a series' geometry built with it (tmdq_series_index_*, tmdq_chart_geometry_indexed).
 ///   4  a phased array antenna's SNR log, read into the same series a CSV is (tmdq_phased_array_parse), and round
 ///      ticks for a value axis (tmdq_chart_round_ticks).
-#define TMDQ_ABI_REVISION 4
+///   5  the DQM/DQE mode (version 4.0): TMDQ_MODE_DQM_DQE, a stream's DQE sync word and payload size
+///      (tmdq_stream_config), and a finished stream's BEP and estimated bit errors (tmdq_stream_info).
+#define TMDQ_ABI_REVISION 5
 
 typedef enum tmdq_status
 {
@@ -86,7 +88,8 @@ typedef enum tmdq_status
 typedef enum tmdq_stream_mode
 {
     TMDQ_MODE_RECEIVER_CHANNEL_INFO = 0,   ///< Calibrated receiver-channel (SNR) values.
-    TMDQ_MODE_FRAME_SYNC_LOCK       = 1    ///< Frame-sync lock percentage only.
+    TMDQ_MODE_FRAME_SYNC_LOCK       = 1,   ///< Frame-sync lock percentage only.
+    TMDQ_MODE_DQM_DQE               = 2    ///< Revision 5: each window's BEP from the DQE headers' DQM.
 } tmdq_stream_mode;
 
 /// Last error on the calling thread, UTF-8, owned by the library. Empty if none.
@@ -203,6 +206,13 @@ typedef struct tmdq_stream_config
     int32_t     num_receivers;              ///< Receiver SNR, used only when no word-map file is found.
     int32_t     receiver_channels;          ///< Receiver SNR, used only when no word-map file is found.
     int32_t     calibration_count;
+    // Revision 5. A host built before it gives a struct_size that ends here: the stream is then not DQM/DQE.
+    /// DQM/DQE: the payload bits of a block, 1024 to 16,384 in steps of 32; 0 = the standard's default, 4096.
+    int32_t     dqe_payload_bits;
+    int32_t     reserved_dqe;
+    /// DQM/DQE: the DQE sync word, four hex digits; NULL or empty = the standard's, FAC4. The frame-sync fields above
+    /// (pattern, mask, bits in a minor frame, randomized) are not read for a DQM/DQE stream.
+    const char* dqe_sync_word_utf8;
 } tmdq_stream_config;
 
 /// One run: a recording, and the streams to process over it, concurrently, with one read of the file.
@@ -261,6 +271,9 @@ typedef struct tmdq_stream_info
     int32_t        sample_count;
     int32_t        channel_count;       ///< Receiver series; 0 for a lock-only stream.
     int32_t        reserved;
+    // Revision 5, written only into a struct_size that reaches them.
+    const double*  bep;                 ///< DQM/DQE: each sample's bit error probability; NULL for the other modes.
+    const double*  bit_errors;          ///< DQM/DQE: cumulative estimated bit errors; NULL for the other modes.
 } tmdq_stream_info;
 
 /// One receiver-channel series of a finished stream.

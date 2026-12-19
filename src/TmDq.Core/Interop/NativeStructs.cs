@@ -84,6 +84,9 @@ internal unsafe struct StreamConfigNative
     public int NumReceivers;
     public int ReceiverChannels;
     public int CalibrationCount;
+    public int DqePayloadBits;
+    public int ReservedDqe;
+    public byte* DqeSyncWordUtf8;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
@@ -127,6 +130,8 @@ internal unsafe struct StreamInfoNative
     public int SampleCount;
     public int ChannelCount;
     public int Reserved;
+    public double* Bep;
+    public double* BitErrors;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]

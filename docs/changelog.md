@@ -12,6 +12,32 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Version 4.0, phase 2: the DQM/DQE analysis in the core, the ABI and the binding**
+  (`docs/future_plans/v4-dqm-dqe.md`). A third stream mode, DQM/DQE (`StreamMode::DqmDqe`; ABI revision 5, appended:
+  `TMDQ_MODE_DQM_DQE`, the stream
+  config's `dqe_payload_bits` and `dqe_sync_word_utf8`, the stream info's `bep` and `bit_errors`; the binding's
+  `StreamMode.DqmDqe`, `StreamConfig.DqePayloadBits` and `DqeSyncWord`, `ProcessedStream.Bep` and `BitErrors`, and
+  `Library.MinimumRevision` 5). On PCM Format 1 the job builder makes the DQE block a Frame Sync frame (the sync word,
+  default `FAC4`, four hex digits or refused; mask `FFFF`; the payload size, default 4096, 1024 to 16,384 in steps of
+  32 or refused, plus 48 bits; Derandomize off; Invert kept), and the scan reads each header in lock where its DQM
+  ends and gives the block's BEP to every later bit of its frame, a bit out of lock BEP 0.5, each weighted by the
+  payload it stands for: a window's BEP is the mean of its blocks' BEP, a window with no bits 0.5 with half the
+  payload it should have held added to the running total of estimated bit errors. Only in this mode a header found by
+  search waits for the next a block on before it locks (so a wrong payload size locks on nothing, and the run fails
+  saying so), and the block grid is held through a missed header and a false sync in a payload, so a missed header
+  costs its own block alone; Frame Sync's locking is unchanged. The stream's log line counts headers read against
+  the blocks the bits hold, the missed ones, and headers with reserved bits set or an unknown version. Nothing in the
+  app shows it yet (phases 4 and 5). **Checked:** `test_dqeanalysis` (in-memory streams with known answers, the job
+  builder, the synthetic recording's channels window by window against its side file, the full PRN-AGC twin where it
+  is here: 1e-8 in every window no missed block reaches, a dip where one begins); ABI cases for a DQM/DQE run, its
+  settings and a pre-revision-5 host; managed runs of the synthetic recording. `eng\mutants\dqe-analysis.json`
+  (native) 22 of 22 CAUGHT (D4, the held grid forgotten at a second false sync, survived until a case with two false
+  syncs in missed payloads was added) and
+  `eng\mutants\dqe-binding.json` (managed) 4 of 4; `phased-array-binding.json` B2 and `plot-index-binding.json` M4
+  re-anchored on `MinimumRevision = 5`. **Baselines:** native 596 -> 613 test cases (3 skipped where the twin is
+  absent: the throughput bench and the twin's two cases); ASan 595 -> 609 passed, 4 skipped; managed 496 -> 505
+  passed; app unchanged (982).
+
 - **Version 4.0, phase 1: test data for the DQM/DQE analysis** (`docs/future_plans/v4-dqm-dqe.md`). No recording made
   with IRIG 106 Data Quality Encapsulation exists here yet, so a generator makes two. The core gains `dqe` (the DQE
   header encoded and decoded, the DQM to and from a bit error probability: DQM = floor(-log10(BEP / (1 - BEP)) x
