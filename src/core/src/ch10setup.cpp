@@ -10,6 +10,7 @@
 #include <new>
 #include <string>
 
+#include "i106_decode_time.h"
 #include "i106_time.h"
 
 #include "constants.h"
@@ -84,6 +85,80 @@ PacketRead readPacketData(int handle, const SuI106Ch10Header& header, std::uint3
     return status == I106_OK ? PacketRead::Ok : PacketRead::ReadError;
 }
 
+bool timeF1Decodable(std::span<const std::uint8_t> data)
+{
+    if (data.size() < kTimeF1DayBytes)
+    {
+        return false;
+    }
+    // The channel-specific word, little-endian: time source (bits 0-3), time format (4-7), leap year (8), date format
+    // (9). The day format's third message word: units of day (bits 0-3), tens (4-7), hundreds (8-9).
+    const bool leap_year = (data[1] & 0x01) != 0;
+    const bool day_format = (data[1] & 0x02) == 0;
+    if (!day_format)
+    {
+        return true;
+    }
+    const unsigned units = data[8] & 0x0Fu;
+    const unsigned tens = data[8] >> 4;
+    const unsigned hundreds = data[9] & 0x03u;
+    if (units > 9 || tens > 9)
+    {
+        return false;
+    }
+    const unsigned day = hundreds * 100 + tens * 10 + units;
+    return day <= (leap_year ? 366u : 365u);
+}
+
+namespace {
+
+/// irig106's enI106_SyncTime(handle, bFALSE, 0) - the first time packet after the file position sets the handle's time
+/// reference, and the position is put back - with each time packet vetted before the decoder sees it (see
+/// openRecording()).
+EnI106Status syncTime(int handle)
+{
+    std::int64_t start = 0;
+    EnI106Status status = enI106Ch10GetPos(handle, &start);
+    if (status != I106_OK)
+    {
+        return status;
+    }
+    SuI106Ch10Header header{};
+    std::vector<std::uint8_t> buffer;
+    EnI106Status result = I106_TIME_NOT_FOUND;
+    while (true)
+    {
+        status = enI106Ch10ReadNextHeaderFile(handle, &header);
+        if (status != I106_OK)
+        {
+            result = status == I106_EOF ? I106_TIME_NOT_FOUND : status;
+            break;
+        }
+        if (header.ubyDataType != I106CH10_DTYPE_IRIG_TIME)
+        {
+            continue;
+        }
+        const PacketRead read = readPacketData(handle, header, 0, buffer, status);
+        if (read == PacketRead::BadLength || (read == PacketRead::Ok && !timeF1Decodable(buffer)))
+        {
+            continue;   // a corrupt time packet: the next one sets the time
+        }
+        if (read != PacketRead::Ok)
+        {
+            break;      // too large to hold, or the read failed: as irig106's own sync, no time
+        }
+        SuIrig106Time time{};
+        enI106_Decode_TimeF1(&header, buffer.data(), &time);
+        enI106_SetRelTime(handle, &time, header.aubyRefTime);
+        result = I106_OK;
+        break;
+    }
+    status = enI106Ch10SetPos(handle, start);
+    return status == I106_OK ? result : status;
+}
+
+} // namespace
+
 Failure openRecording(const Irig106SetupLock& setup_lock, const std::filesystem::path& path, int& handle,
                       EnI106Status& status)
 {
@@ -101,7 +176,7 @@ Failure openRecording(const Irig106SetupLock& setup_lock, const std::filesystem:
     }
 
     // Establishes the time reference that enI106_Rel2IrigTime() converts relative header timestamps with.
-    status = enI106_SyncTime(handle, bFALSE, 0);
+    status = syncTime(handle);
     return status == I106_OK ? Failure::None : Failure::TimeSync;
 }
 

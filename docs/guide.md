@@ -716,11 +716,16 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    R-x\PDTF-n: 2 for DQE packets, `getTmatsDataTypeFormat`), with a failed load's reason in `lastError()`. Wraps the
    irig106utils C library.
    Both readers start a recording through **`ch10setup`** (open - a file irig106 only warns about opens -, time sync,
+   done by the core rather than by `enI106_SyncTime`, so that each time packet is vetted before irig106 decodes it -,
    first packet required to be TMATS, read within a 100 MB cap, decoded; and the read of one packet's data, which refuses
    a header whose data length is past the bytes that follow it or under its type's channel-specific word, since the
    decoders and the PCM copy trust that length) and walk
    a decoded TMATS tree through **`tmatswalk.h`** (the R records' data sources, and the one rule for the channel a data
-   source names), so the two cannot differ about a file again.
+   source names), so the two cannot differ about a file again. **No Time Format 1 packet reaches irig106's decoder
+   unvetted:** the decoder looks a day-format message's day of year up in a 366-entry table (367 in a leap year) with
+   no check, so `ch10setup::timeF1Decodable()` is asked first, and refuses a tens or units digit over 9 or a day past
+   the year's last. The time sync skips such a packet and takes the next (none usable is `TimeSync`); the run skips it, keeps the
+   last good reference, and logs how many it skipped. Anything new that decodes a time packet asks it too.
 2. **Ch10PacketReader** (`ch10packetreader`) - the single-pass reader: `prepare()` opens the file, parses TMATS,
    resolves each stream's PCM attributes and routes channel ids to `PacketQueue`s; `run()`, on its own thread, reads
    the file once, tracks IRIG time, dispatches each PCM packet's payload to its queues, and ends each with a sentinel.
@@ -1255,7 +1260,8 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
   access. Each target starts from its committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the CSV
-  fixtures, the head of the antenna log, the first 32 KiB of three recordings, three DQE packets of the synthetic
+  fixtures, the head of the antenna log, the first 32 KiB of three recordings, `timef1_day_439.ch10`, the input
+  that found irig106's unchecked day-of-year lookup on 2026-12-19, and three DQE packets of the synthetic
   recording's channel 6: as written, in the 32-bit alignment mode and cut short) and the corpus earlier runs grew
   (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in `out\fuzz\crashes\<target>` and the script
   fails, naming it and the command that replays it. `NativeProjectTests` holds the project to its targets, the DLL's
@@ -1373,13 +1379,16 @@ them. `ReleaseHashesTests` runs the script on each tampering.
 - **ch10setup and tmatswalk** (`test_ch10setup`, `test_tmatswalk`) - each setup step given a file that fails it (a file
   that will not open, one cut inside its first header, one without its TMATS first, a packet past the cap, a packet
   read twice, a data length past its packet or under its floor, a TMATS packet whose data length was rewritten with its
-  header checksum), and the walk and the track-number rule on trees built by hand.
+  header checksum), the Time Format 1 day digits the decoder's tables cannot hold (each refused, each accepted one
+  decoded inside them), a time sync that skips a first time packet with day 399 and fails with every day out of range,
+  and the fuzz target's own input (`timef1_day_439.ch10`), and the walk and the track-number rule on trees built by
+  hand.
 - **Ch10PacketReader** (`test_ch10packetreader`) - the single pass over `step_cal`: every packet once with one end
   marker, progress, abort, files cut or damaged at each kind of place, data sources whose TMATS lacks a CHE-n or CDT-n,
   routing and shared payloads, the attributes `prepare()` resolves, serialized setup across threads, a close that waits
   for the lock, readers (destroyed, or set up again) whose decoded TMATS does not grow the process, a PCM or TMATS
-  packet whose data length does not fit it, and a TMATS with no bit rate or no P record (refused unless the Data Rate
-  is given).
+  packet whose data length does not fit it, a time packet with day 999 skipped and counted, and a TMATS with no bit rate
+  or no P record (refused unless the Data Rate is given).
 - **DQE, the packet writer and the DQE generator** (`test_dqe`, `test_ch10packetwriter`, `test_dqegen`) - the DQM's
   anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits;
   PCM Format 2's channel-specific word field by field, its frames laid end to end with the 32-bit mode's padding out

@@ -1,8 +1,10 @@
 // Ch10PacketReader: the single-pass reader, tested directly on the committed step_cal recording (ported in plan step
 // 2.4; the data-driven cases are loops).
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <memory>
@@ -1193,6 +1195,50 @@ TEST_CASE("Ch10PacketReader: a PCM packet whose data length does not fit it stop
         REQUIRE(!e.progress.empty());
         CHECK(e.progress.back() == 100);
     }
+}
+
+TEST_CASE("Ch10PacketReader: a time packet whose day irig106 cannot look up is skipped and counted")
+{
+    // irig106's Time Format 1 decoder looks the day of year up in a table without checking it; the run asks
+    // ch10setup::timeF1Decodable first. One time packet made day format with day 999: every PCM packet still reaches
+    // the queue, nothing is an error, and the log says one time packet was skipped.
+    const StepCalFixture fx = loadStepCalFixture();
+    std::string bytes = readBytes(fx.path);
+    std::vector<std::int64_t> times;
+    for (const PacketAt& pk : walkPackets(bytes))
+    {
+        if (pk.dataType == kDataTypeIrigTime && pk.channel == fx.time_id)
+        {
+            times.push_back(pk.offset);
+        }
+    }
+    REQUIRE(times.size() > 3);
+    const auto data = static_cast<std::size_t>(times[2] + kHeaderBytes);
+    bytes[data + 1] = static_cast<char>(static_cast<std::uint8_t>(bytes[data + 1]) & ~0x02);   // day format
+    bytes[data + 8] = static_cast<char>(0x99);
+    bytes[data + 9] = static_cast<char>(0x03);
+    TempDir dir;
+    const fs::path corrupt = dir.file("day-999.ch10");
+    writeBytes(corrupt, bytes);
+
+    PacketQueue q;
+    ProcessingParams p = paramsFor(fx, &q);
+    std::vector<ProcessingParams*> list{&p};
+    Ch10PacketReader r;
+    Events e;
+    listen(r, e);
+    std::string error;
+    REQUIRE_MESSAGE(r.prepare(corrupt, fx.time_id, list, error), error);
+
+    Drain drain(q);
+    r.run();
+    drain.join();
+    REQUIRE_MESSAGE(!drain.m_timed_out, "the reader never posted its end marker");
+    CHECK(e.errors.empty());
+    CHECK(drain.m_packets.load() == kFixturePackets);
+    CHECK(drain.m_end_markers.load() == 1);
+    CHECK(std::count(e.logs.begin(), e.logs.end(),
+                     "WARNING: 1 time packet(s) whose day of year is not a day were skipped.") == 1);
 }
 
 TEST_CASE("Ch10PacketReader: a TMATS packet whose data length does not fit it is refused by both readers")

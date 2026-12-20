@@ -387,6 +387,7 @@ void Ch10PacketReader::run()
     IntervalGate progress_gate{std::chrono::milliseconds(PCMConstants::kProgressReportIntervalMs)};
     double prev_time_seconds = -1.0;
     int  time_gaps_detected = 0;
+    int  time_packets_skipped = 0;
 
     while (true)
     {
@@ -436,6 +437,13 @@ void Ch10PacketReader::run()
             if (!readPacket(0))
             {
                 break;
+            }
+            // A day of year the decoder cannot look up (ch10setup::timeF1Decodable): skipped, and the time reference
+            // stays the last good packet's until the next one.
+            if (!ch10setup::timeF1Decodable(m_buffer))
+            {
+                ++time_packets_skipped;
+                continue;
             }
             enI106_Decode_TimeF1(&m_header, m_buffer.data(), &m_irig_time);
             enI106_SetRelTime(m_file_handle, &m_irig_time, m_header.aubyRefTime);
@@ -502,6 +510,11 @@ void Ch10PacketReader::run()
     if (time_gaps_detected > 0)
     {
         m_report.log(std::format("WARNING: {} time gap(s) detected in recording.", time_gaps_detected));
+    }
+    if (time_packets_skipped > 0)
+    {
+        m_report.log(std::format("WARNING: {} time packet(s) whose day of year is not a day were skipped.",
+                                 time_packets_skipped));
     }
 
     closeFile();

@@ -37,13 +37,35 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   side file, at the packets' size whatever was set, as Frame Sync, and its TMATS PDTF); the ABI's channel info layout,
   the field for every channel and a pre-revision-6 host; managed: the channel list's data type format, a revision-5
   DLL refused, a run of channel 6. Fuzzed: `dqe` 5 minutes, 66,856 runs, nothing found; `ch10` in the same run found a
-  read past a table in irig106's own Time Format 1 decoder (a day of year past 366, reached from the time sync before
-  any TMATS is read), which this change does not touch: left for its own fix, `third_party/irig106` not being ours to
-  edit. `eng\mutants\dqe-analysis.json` (native) D23 to D40: 18 of 18 CAUGHT (D34, STC read as the alignment mode,
+  read past a table in irig106's own Time Format 1 decoder (a day of year past 366), fixed apart: the Time Format 1
+  day guard below. `eng\mutants\dqe-analysis.json` (native) D23 to D40: 18 of 18 CAUGHT (D34, STC read as the alignment mode,
   survived until the word's two bits were checked apart; D35 rewritten to compile); `eng\mutants\dqe-binding.json`
   (managed) E5 and E6: 2 of 2 CAUGHT; the lists' `MinimumRevision` mutants (E3, `phased-array-binding.json` B2,
-  `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 613 -> 623 test cases;
-  ASan 609 -> 619 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
+  `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 617 -> 627 test cases (with the Time Format 1 guard's);
+  ASan 613 -> 623 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
+- **A recording whose Time Format 1 packet carries a day of year past the year's last no longer reads past
+  irig106's tables.** The `ch10` fuzz target (`eng\fuzz.ps1`, found while phase 3's `dqe` target ran beside it)
+  stopped in `enI106_Decode_TimeF1_Buff` (`third_party/irig106/src/i106_decode_time.c`): in the day format it builds
+  the day of year from three BCD digits (up to 3, 15, 15: day 465) and looks it up in a table of 366 days, 367 in a
+  leap year, unchecked - a global-buffer-overflow read on the first time packet, before any TMATS is read, reached
+  from `ch10setup::openRecording` through `enI106_SyncTime`. The library stays untouched (deny-listed); the core now
+  asks `ch10setup::timeF1Decodable()` before any time packet reaches the decoder: a tens or units digit over 9, or a
+  day past 365 (366 with the leap-year bit), is refused; day 000 is accepted as irig106 accepts it, and the
+  day-month-year format whatever its digits (they go to `mkgmtime()`, which carries them over and indexes nothing).
+  `enI106_SyncTime` reads its packets itself and hands each to the decoder, so the core cannot vet them in between:
+  `openRecording` now does the sync itself, as that function does it (the first time packet after the file position,
+  the position put back) but skipping a refused packet, or one whose lengths contradict each other, for the next. A
+  skip rather than a refusal because a recording carries a time packet about every second and the run re-syncs on
+  each; none usable is `TimeSync`, as a recording without time packets always was. The run
+  (`Ch10PacketReader::run`) skips a refused packet too, keeps the last good reference, and logs `WARNING: n time
+  packet(s) whose day of year is not a day were skipped.` The crash input is a seed now
+  (`tests/fuzz/seeds/ch10/timef1_day_439.ch10`, 32 KiB). **Checked:** `test_ch10setup` (each day value refused and
+  accepted, each accepted one decoded under ASan; a first time packet with day 399 skipped for the second; every day
+  out of range `TimeSync`; the crash input refused), `test_ch10packetreader` (a time packet with day 999 skipped and
+  counted, every PCM packet still delivered); `eng\fuzz.ps1 -Target ch10 -Seconds 600` clean;
+  `eng\mutants\reader-setup.json` S20 to S28 9 of 9 CAUGHT. **Baselines:** native 613 -> 617 test cases (3 skipped,
+  as before); ASan 609 -> 613 passed (4 skipped, as before); managed and app unchanged.
+
 - **Version 4.0, phase 2: the DQM/DQE analysis in the core, the ABI and the binding**
   (`docs/future_plans/v4-dqm-dqe.md`). A third stream mode, DQM/DQE (`StreamMode::DqmDqe`; ABI revision 5, appended:
   `TMDQ_MODE_DQM_DQE`, the stream
