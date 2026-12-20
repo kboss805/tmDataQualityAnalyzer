@@ -20,8 +20,10 @@
     3. An input that broke a target is written to out\fuzz\crashes\<target>\ and named in the failure, with the
        command that replays it.
 
-    CI runs it for 30 s a target (the fuzz job): enough to hold the build and the seeds, not to search. Run it
-    longer here after a change to a reader: -Seconds 600 is ten minutes a target.
+    -Replay runs each target once over its committed seeds and nothing more (libFuzzer's -runs=0: no mutation, no
+    corpus), in seconds: CI's fuzz job does that, so every input that once broke a reader, kept as a seed, is checked
+    on every pull request, the same way each time. The search itself is for here: run it for -Seconds 600, ten minutes
+    a target, after a change to a reader and before every release (the cut-release skill's step).
 
     Works under Windows PowerShell 5.1 and PowerShell 7. If msbuild is not already on PATH, eng\env.ps1 is dot-sourced
     to import the Visual Studio 2022 tools.
@@ -29,9 +31,11 @@
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
             [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe,csvexport]
-                                                              [-Seconds 300] [-Configuration Debug|Release] [-NoBuild]
+                                                              [-Seconds 300 | -Replay] [-Configuration Debug|Release]
+                                                              [-NoBuild]
         ... -Target    the targets to run, every one by default
         ... -Seconds   how long each runs (300 by default)
+        ... -Replay    run each target over its committed seeds once, with no search (CI)
         ... -Timeout   the seconds one input may take before it counts as a hang (10 by default)
         ... -NoBuild   run the executable that is there
 #>
@@ -46,7 +50,8 @@ param(
     [int]$Timeout = 10,
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$Replay
 )
 $ErrorActionPreference = 'Stop'
 
@@ -77,12 +82,15 @@ foreach ($t in $Target) {
     $before = @(Get-ChildItem $crashes -File).Count
 
     Write-Host ''
-    Write-Host "=== $t, $Seconds s" -ForegroundColor Cyan
+    $what = if ($Replay) { 'the seeds' } else { "$Seconds s" }
+    Write-Host "=== $t, $what" -ForegroundColor Cyan
     $env:TMDQ_FUZZ_TARGET = $t
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr, where libFuzzer reports, into a terminating error
     # The corpus first: libFuzzer writes the inputs it keeps to the first folder, and reads the seeds from the second.
-    & $exe $corpus $seeds "-max_total_time=$Seconds" "-timeout=$Timeout" "-max_len=$maxLen" `
+    # A replay reads the seeds alone and stops once each has run (-runs=0).
+    $inputs = if ($Replay) { @($seeds, '-runs=0') } else { @($corpus, $seeds, "-max_total_time=$Seconds") }
+    & $exe @inputs "-timeout=$Timeout" "-max_len=$maxLen" `
         "-artifact_prefix=$crashes\" -print_final_stats=1 2>&1 | ForEach-Object { "$_" } |
         Where-Object { $_ -notmatch '^#\d+\s+(NEW|REDUCE|pulse)' } | Out-Host
     $code = $LASTEXITCODE
@@ -104,4 +112,8 @@ if ($failures.Count -gt 0) {
     Write-Host "    `$env:TMDQ_FUZZ_TARGET = '<target>'; & '$exe' <input>"
     throw "$($failures.Count) target(s) found a defect"
 }
-Write-Host "Fuzzing found nothing: $($Target -join ', '), $Seconds s each."
+if ($Replay) {
+    Write-Host "Every seed ran clean: $($Target -join ', ')."
+} else {
+    Write-Host "Fuzzing found nothing: $($Target -join ', '), $Seconds s each."
+}

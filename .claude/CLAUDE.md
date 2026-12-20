@@ -51,8 +51,8 @@ themselves). Use the **PowerShell** tool.
   `TMDQ_FUZZ_TARGET`) and feeds each reader of a user's file inputs grown from `tests/fuzz/seeds/<target>`; a crash or
   hang fails it and keeps the input in `out\fuzz\crashes`. **Run it for minutes after changing a reader** (TOML, CSV
   import, antenna log, Chapter 10 open and run, calibration extraction, step detection, the DQE header, TMATS, a DQE
-  packet, the CSV export's round trip); CI runs 30 s a target in its `fuzz` job. A new reader of user files gets a
-  target there.
+  packet, the CSV export's round trip); CI's `fuzz` job only replays the seeds (`-Replay`, seconds), and `cut-release`
+  runs every target for 600 s. A new reader of user files gets a target there.
 - **Managed library and its tests (.NET 10):** `powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1
   [-Configuration Debug|Release] [-NoBuild] [-RepoFilesOnly]` builds `src/TmDq.Core` (the C# binding of the DLL's C ABI) and
   `tests/TmDq.Core.Tests` (xunit v3, warnings are errors) and runs the test exe against

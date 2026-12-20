@@ -1466,8 +1466,10 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates with a column of any doubles) and the corpus
   earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in
   `out\fuzz\crashes\<target>` and the script fails, naming it and the command that replays it. `NativeProjectTests`
-  holds the project to its targets, the DLL's sources and the instrumentation. CI runs it for 30 s a target (the job
-  `fuzz`), which holds the build and the seeds but searches little; after a change to a reader, run it here for minutes.
+  holds the project to its targets, the DLL's sources and the instrumentation. CI runs every target over its committed
+  seeds once (`-Replay`: `-runs=0`, no search, seconds; the job `fuzz`), so each input that once broke a reader, kept as
+  a seed, is checked on every pull request; the search runs here, `-Seconds 600` a target, after a change to a reader
+  and before every release (cut-release's Step 5).
 - **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1` (`-RepoFilesOnly` runs `RepoFilesTests`
   alone, with no core: CI's `docs` job).
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
@@ -1543,7 +1545,7 @@ a push to `main` or a run by hand always gets the full run, so every merged comm
 both sides. The job `native-debug` runs beside them and runs the native suite in Debug (a Debug-only
 failure, such as an evaluation order the compiler chose differently, was found by hand once, in PR #369). The job `native-asan` runs the native suite in Release under AddressSanitizer
 (`test_native.ps1 -Sanitize`, above), and the job `fuzz`, on its own runner since the two in turn made the longest job,
-fuzzes the readers for 30 s each (`eng\fuzz.ps1`), uploading any input that broke one with its logs. None of the three
+replays every fuzz target's seeds (`eng\fuzz.ps1 -Replay`), uploading any input that broke one with its logs. None of the three
 is a required check yet. Only GitHub's own actions are used, each pinned to a commit with its version in a comment beside it
 (`uses: actions/checkout@<40 hex> # v7.0.1`): a tag such as `v7` can be moved to other code, a commit cannot, and
 `RepoFilesTests` refuses a workflow that names a tag. `.github/dependabot.yml` has Dependabot open a pull request, weekly,

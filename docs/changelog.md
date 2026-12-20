@@ -12,6 +12,17 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **CI replays the fuzz seeds; the search moves to the release.** CI's `fuzz` job ran each of the ten targets for
+  30 s (about five minutes, the longest job), a random search too short to find much and long enough that what it
+  found failed whichever pull request it happened on (#503's run kept a slow TMATS input the change did not touch).
+  `eng\fuzz.ps1 -Replay` runs each target once over its committed seeds (libFuzzer's `-runs=0`: no mutation, no
+  corpus), in about a second for all ten, under the same AddressSanitizer build and timeout; every input that once
+  broke a reader is a seed, so each is checked on every pull request, the same way each time. The job runs that. The
+  search is now a step of `cut-release` (Step 5: every target for 600 s, an input it keeps blocking the release until
+  it is understood) and, as before, a developer's run after a change to a reader. **Checked:** `-Replay` ran clean
+  over every target's seeds, and with the slow TMATS input put among the `tmats` seeds for the check (`-Timeout 5`)
+  it failed and kept the input. The guide, CLAUDE.md and the build-and-test skill say what the job does now.
+
 - **The CSV export quotes a name with a comma, and the import reads it back.** A stream or channel name comes from TMATS
   or the user and may hold anything, but the writer wrote each header as it was and the importer split the header line
   at every comma: a stream named `AGC, L` became two columns on import, and a name that started or ended with a space
