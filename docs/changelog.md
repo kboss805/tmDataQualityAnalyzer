@@ -12,6 +12,29 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A recording whose Time Format 1 packet carries a day of year past the year's last no longer reads past
+  irig106's tables.** The `ch10` fuzz target (`eng\fuzz.ps1`, found while phase 3's `dqe` target ran beside it)
+  stopped in `enI106_Decode_TimeF1_Buff` (`third_party/irig106/src/i106_decode_time.c`): in the day format it builds
+  the day of year from three BCD digits (up to 3, 15, 15: day 465) and looks it up in a table of 366 days, 367 in a
+  leap year, unchecked - a global-buffer-overflow read on the first time packet, before any TMATS is read, reached
+  from `ch10setup::openRecording` through `enI106_SyncTime`. The library stays untouched (deny-listed); the core now
+  asks `ch10setup::timeF1Decodable()` before any time packet reaches the decoder: a tens or units digit over 9, or a
+  day past 365 (366 with the leap-year bit), is refused; day 000 is accepted as irig106 accepts it, and the
+  day-month-year format whatever its digits (they go to `mkgmtime()`, which carries them over and indexes nothing).
+  `enI106_SyncTime` reads its packets itself and hands each to the decoder, so the core cannot vet them in between:
+  `openRecording` now does the sync itself, as that function does it (the first time packet after the file position,
+  the position put back) but skipping a refused packet, or one whose lengths contradict each other, for the next. A
+  skip rather than a refusal because a recording carries a time packet about every second and the run re-syncs on
+  each; none usable is `TimeSync`, as a recording without time packets always was. The run
+  (`Ch10PacketReader::run`) skips a refused packet too, keeps the last good reference, and logs `WARNING: n time
+  packet(s) whose day of year is not a day were skipped.` The crash input is a seed now
+  (`tests/fuzz/seeds/ch10/timef1_day_439.ch10`, 32 KiB). **Checked:** `test_ch10setup` (each day value refused and
+  accepted, each accepted one decoded under ASan; a first time packet with day 399 skipped for the second; every day
+  out of range `TimeSync`; the crash input refused), `test_ch10packetreader` (a time packet with day 999 skipped and
+  counted, every PCM packet still delivered); `eng\fuzz.ps1 -Target ch10 -Seconds 600` clean;
+  `eng\mutants\reader-setup.json` S20 to S28 9 of 9 CAUGHT. **Baselines:** native 613 -> 617 test cases (3 skipped,
+  as before); ASan 609 -> 613 passed (4 skipped, as before); managed and app unchanged.
+
 - **Version 4.0, phase 2: the DQM/DQE analysis in the core, the ABI and the binding**
   (`docs/future_plans/v4-dqm-dqe.md`). A third stream mode, DQM/DQE (`StreamMode::DqmDqe`; ABI revision 5, appended:
   `TMDQ_MODE_DQM_DQE`, the stream

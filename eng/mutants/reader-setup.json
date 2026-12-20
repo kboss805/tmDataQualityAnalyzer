@@ -155,6 +155,78 @@
       "new": "    return m_time_channels.back();",
       "expect": "caught",
       "note": "the default time channel is the last time channel, not the first"
+    },
+    {
+      "id": "S20",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    return day <= (leap_year ? 366u : 365u);\n",
+      "new": "    return day <= (leap_year ? 366u : 366u);\n",
+      "expect": "caught",
+      "note": "day 366 accepted in a year that is not leap: the normal-year table has 366 entries (0 to 365), so it reads one past it"
+    },
+    {
+      "id": "S21",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    if (units > 9 || tens > 9)\n",
+      "new": "    if (units > 9)\n",
+      "expect": "caught",
+      "note": "a tens digit of 10 to 15 accepted: day 139 from digits 0, 13, 9 is in range but is not the day the packet says"
+    },
+    {
+      "id": "S22",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    if (data.size() < kTimeF1DayBytes)\n",
+      "new": "    if (data.size() < 1)\n",
+      "expect": "caught",
+      "note": "data too short to hold the day word accepted: the check reads past it"
+    },
+    {
+      "id": "S23",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    const bool leap_year = (data[1] & 0x01) != 0;\n",
+      "new": "    const bool leap_year = false;\n",
+      "expect": "caught",
+      "note": "the leap-year bit ignored: day 366 of a leap year refused"
+    },
+    {
+      "id": "S24",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    const bool day_format = (data[1] & 0x02) == 0;\n",
+      "new": "    const bool day_format = true;\n",
+      "expect": "caught",
+      "note": "a day-month-year message read as day format: its digits, which index nothing, refused"
+    },
+    {
+      "id": "S25",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "            continue;   // a corrupt time packet: the next one sets the time\n",
+      "new": "            break;      // a corrupt time packet: the next one sets the time\n",
+      "expect": "caught",
+      "note": "the time sync gives up at the first corrupt time packet instead of taking the next"
+    },
+    {
+      "id": "S26",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    status = syncTime(handle);\n",
+      "new": "    status = enI106_SyncTime(handle, bFALSE, 0);\n",
+      "expect": "caught",
+      "note": "irig106's own time sync, which hands every time packet to the decoder unchecked (the fuzz target's crash)"
+    },
+    {
+      "id": "S27",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "            if (!ch10setup::timeF1Decodable(m_buffer))\n",
+      "new": "            if (m_buffer.empty())\n",
+      "expect": "caught",
+      "note": "the run decodes a time packet whose day irig106's table does not hold"
+    },
+    {
+      "id": "S28",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "                ++time_packets_skipped;\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a skipped time packet not counted: the log does not say the recording's time channel is damaged"
     }
   ]
 }
