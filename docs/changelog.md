@@ -12,6 +12,39 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Version 4.0, phase 3: DQE packets (PCM Format 2) read** (`docs/future_plans/v4-dqm-dqe.md`). The reader takes data
+  type `0x0A` as well as PCM Format 1: `Ch10PacketReader` reads the packet's channel-specific word
+  (`dqe::decodeFormat2Spec`: the payload size, the LDPC rate and block, STC, the 32-bit alignment mode) and hands its
+  frames on laid end to end (`dqe::unpackFormat2`, the 32-bit mode's padding after each sync word taken out, a part
+  frame kept), marked `dqeFrames` with the word's payload size. A DQM/DQE stream cuts them where the packets put them:
+  at each packet `startDqeFrame` sets the scan to a frame's start, so the sync word is checked there and never
+  searched for, and the header locks at once (only the first packet's sync word is out of lock; a damaged header costs
+  its own block, and a part packet nothing more). The first packet's payload size is the stream's whatever was set
+  (said in the log); a later packet of another size, or of one the standard does not allow, is left out and counted. A
+  Frame Sync or SNR stream leaves DQE packets out and says so (Frame Sync and SNR on DQE data run on a stripped file,
+  phase 7). `Chapter10Reader` reads TMATS's PCM data type format, R-x\PDTF-n (irig106 already decodes it), 2 for DQE
+  packets: `getTmatsDataTypeFormat`, and the ABI's channel info at revision 6 (`data_type_format`, appended; a host
+  built before revision 6 is given the struct up to the name) with the binding's `ChannelInfo.DataTypeFormat` and
+  `HoldsDqePackets` and `Library.MinimumRevision` 6, for phase 5's Mode default. The committed recordings' own PCM
+  channels say 1. The byte order of a Format 2 packet stays provisional (the generator's) until the lab recording. A
+  new fuzz target, `dqe` (`eng\fuzz.ps1`, CI's `fuzz` job): a Format 2 packet's word and frames taken apart and read
+  twice by a DQM/DQE worker, from three seeds of the synthetic recording's channel 6 (as written, in the 32-bit mode,
+  cut short). **Checked:** `test_dqe` (the word field by field, the frames end to end with and without padding, a part
+  frame, a payload size outside the standard's); `test_dqeanalysis` (DQE packets in memory: a part packet moving
+  nothing where the same bits as Format 1 lose a block, a damaged header at a packet's start and in the middle, a
+  search begun in a missed block's payload with three syncs asked, the packets' size over the setting and a later or
+  non-standard one left out, a Frame Sync stream; the synthetic recording's channel 6 window by window against its
+  side file, at the packets' size whatever was set, as Frame Sync, and its TMATS PDTF); the ABI's channel info layout,
+  the field for every channel and a pre-revision-6 host; managed: the channel list's data type format, a revision-5
+  DLL refused, a run of channel 6. Fuzzed: `dqe` 5 minutes, 66,856 runs, nothing found; `ch10` in the same run found a
+  read past a table in irig106's own Time Format 1 decoder (a day of year past 366), fixed apart: the Time Format 1
+  day guard below (and the `ch10` target, since made to read a recording through, a second).
+  `eng\mutants\dqe-analysis.json` (native) D23 to D40: 18 of 18 CAUGHT (D34, STC read as the alignment mode, survived
+  until the word's two bits were checked apart; D35 rewritten to compile); `eng\mutants\dqe-binding.json` (managed) E5
+  and E6: 2 of 2 CAUGHT; the lists' `MinimumRevision` mutants (E3, `phased-array-binding.json` B2,
+  `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 618 -> 628 test cases;
+  ASan 614 -> 624 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
+
 - **The user stories are shorter, and DQM/DQE has its own** (`docs/guide.md`, User Stories). The stories and their
   criteria had grown into paragraphs. Each criterion is now one sentence; the facts it depends on are short
   sub-bullets under it. Overlapping criteria were merged within their stories (US2.1's frame-sync limits point at
@@ -21,6 +54,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `docs/records/parity.md` cite the numbers, and every test a criterion names is still named. New: **US11.0** (BEP
   from DQM/DQE streams) and **US11.1** (Strip DQM/DQE Header), their criteria open until phases 4 to 7 build them.
   **Checked:** `eng\test_dotnet.ps1 -RepoFilesOnly` passed. Docs only; no baseline moved.
+
 - **A fuzz target for the TMATS walk** (`eng\fuzz.ps1 -Target tmats`). The `ch10` target reaches the TMATS decoder
   and both walks of its tree (`tmatswalk.h`: the metadata reader's channel list, and the run's setup, which builds
   each PCM source's attributes and found #496's crash), but it mutates the whole recording, so most of its inputs

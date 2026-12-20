@@ -32,7 +32,7 @@
     {
       "id": "E3",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 5;",
+      "old": "public const int MinimumRevision = 6;",
       "new": "public const int MinimumRevision = 4;",
       "args": [
         "-class",
@@ -52,6 +52,30 @@
       ],
       "expect": "caught",
       "note": "the sync word not passed to the core"
+    },
+    {
+      "id": "E5",
+      "file": "src/TmDq.Core/Ch10File.cs",
+      "old": "                                          info.DataTypeFormat);",
+      "new": "                                          0);",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.FileTests"
+      ],
+      "expect": "caught",
+      "note": "a channel's TMATS data type format not read"
+    },
+    {
+      "id": "E6",
+      "file": "src/TmDq.Core/Library.cs",
+      "old": "public const int MinimumRevision = 6;",
+      "new": "public const int MinimumRevision = 5;",
+      "args": [
+        "-class",
+        "TmDq.Core.Tests.LibraryTests"
+      ],
+      "expect": "caught",
+      "note": "a DLL that reads no DQE packets accepted"
     }
   ]
 }

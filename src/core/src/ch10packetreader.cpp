@@ -14,6 +14,7 @@
 #include <memory>
 #include <new>
 #include <optional>
+#include <span>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -23,6 +24,7 @@
 
 #include "ch10setup.h"
 #include "constants.h"
+#include "dqe.h"
 #include "intervalgate.h"
 #include "irig106lock.h"
 #include "packetqueue.h"
@@ -346,6 +348,52 @@ void Ch10PacketReader::postSentinels()
     }
 }
 
+double Ch10PacketReader::packetBaseSeconds()
+{
+    // The packet's base time in absolute seconds, by the current (latest) time sync state.
+    int64_t pkt_base_rel = 0;
+    vTimeArray2LLInt(m_header.aubyRefTime, &pkt_base_rel);
+    enI106_RelInt2IrigTime(m_file_handle, pkt_base_rel, &m_irig_time);
+    return static_cast<double>(m_irig_time.ulSecs) +
+           (PCMConstants::k100NsToSeconds * static_cast<double>(m_irig_time.ulFrac));
+}
+
+bool Ch10PacketReader::routeFormat2Packet()
+{
+    const auto route_it = m_routing.find(m_header.uChID);
+    if (route_it == m_routing.end())
+    {
+        return true; // No stream is interested in this channel.
+    }
+    // The channel-specific word, then the frames: a data length shorter than the word is a corrupt header.
+    if (!readPacket(dqe::kFormat2SpecBytes))
+    {
+        return false;
+    }
+    const std::uint32_t word = static_cast<std::uint32_t>(m_buffer[0]) | (static_cast<std::uint32_t>(m_buffer[1]) << 8)
+                               | (static_cast<std::uint32_t>(m_buffer[2]) << 16)
+                               | (static_cast<std::uint32_t>(m_buffer[3]) << 24);
+    const dqe::Format2Spec spec = dqe::decodeFormat2Spec(word);
+    auto frames = std::make_shared<std::vector<uint8_t>>();
+    const std::span<const std::uint8_t> data(m_buffer.data() + dqe::kFormat2SpecBytes,
+                                             m_header.ulDataLen - dqe::kFormat2SpecBytes);
+    const dqe::Format2Frames unpacked = dqe::unpackFormat2(spec, data, *frames);
+
+    // A packet whose word gives no payload size the standard allows goes to the workers empty, to be counted there.
+    PacketItem item;
+    item.dqeFrames      = true;
+    item.dqePayloadBits = spec.payloadBits;
+    item.dqeWholeFrames = unpacked.wholeFrames;
+    item.packetBits     = static_cast<uint64_t>(frames->size()) * 8;
+    item.baseAbsSeconds = packetBaseSeconds();
+    item.payload        = std::move(frames);
+    for (PacketQueue* q : route_it->second)
+    {
+        q->enqueue(item);
+    }
+    return true;
+}
+
 void Ch10PacketReader::run()
 {
     m_report.log("Reading Chapter 10 file...");
@@ -452,23 +500,22 @@ void Ch10PacketReader::run()
             const uint8_t* raw_data = m_buffer.data() + data_offset;
             uint32_t raw_len = m_header.ulDataLen - data_offset;
 
-            // Convert this packet's base time to absolute seconds using the
-            // current (latest) time sync state.
-            int64_t pkt_base_rel = 0;
-            vTimeArray2LLInt(m_header.aubyRefTime, &pkt_base_rel);
-            enI106_RelInt2IrigTime(m_file_handle, pkt_base_rel, &m_irig_time);
-            double base_abs_seconds = static_cast<double>(m_irig_time.ulSecs) +
-                                      (PCMConstants::k100NsToSeconds * static_cast<double>(m_irig_time.ulFrac));
-
             PacketItem item;
             item.payload       = std::make_shared<const std::vector<uint8_t>>(raw_data, raw_data + raw_len);
-            item.baseAbsSeconds = base_abs_seconds;
+            item.baseAbsSeconds = packetBaseSeconds();
             item.packetBits    = static_cast<uint64_t>(raw_len) * 8;
 
             const std::vector<PacketQueue*>& queues = route_it->second;
             for (PacketQueue* q : queues)
             {
                 q->enqueue(item); // copies the shared_ptr, not the bytes; each worker copies before it mutates
+            }
+        }
+        else if (m_header.ubyDataType == dqe::kDataTypePcmFormat2)
+        {
+            if (!routeFormat2Packet())
+            {
+                break;
             }
         }
     }

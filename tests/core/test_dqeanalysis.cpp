@@ -189,6 +189,61 @@ MemoryRun run(const ProcessingParams& params, const dqegen::BitBuffer& bits, dou
     return r;
 }
 
+/// Runs @p items through a FrameProcessor as they are, then the end marker.
+MemoryRun runItems(const ProcessingParams& params, std::vector<PacketItem> items)
+{
+    PacketQueue queue;
+    ProcessingParams p = params;
+    p.packetQueue = &queue;
+    MemoryRun r;
+    std::thread feeder([&] {
+        for (PacketItem& item : items)
+        {
+            queue.enqueue(std::move(item));
+        }
+        PacketItem end;
+        end.endOfStream = true;
+        queue.enqueue(end);
+    });
+    FrameProcessor fp;
+    fp.setEvents(std::make_shared<HeardSink>(r.heard));
+    r.ok = fp.process(p, nullptr);
+    feeder.join();
+    r.result = fp.takeResult();
+    return r;
+}
+
+/// A DQE packet (PCM Format 2) as the reader hands it on: frames laid end to end, @p bits of them (a whole number of
+/// bytes) from bit @p at of @p bits, its channel-specific word's payload size @p payload, stamped at 1 Mbps from
+/// @p origin by its first bit's place in the stream.
+PacketItem format2Item(const dqegen::BitBuffer& bits, std::uint64_t at, std::uint64_t n, std::uint32_t payload,
+                       double origin = 1000.0)
+{
+    const auto& bytes = bits.bytes();
+    PacketItem item;
+    item.payload = std::make_shared<const std::vector<std::uint8_t>>(
+        bytes.begin() + static_cast<std::ptrdiff_t>(at / 8), bytes.begin() + static_cast<std::ptrdiff_t>((at + n) / 8));
+    item.packetBits     = n;
+    item.baseAbsSeconds = origin + static_cast<double>(at) * 1e-6;
+    item.dqeFrames      = true;
+    item.dqePayloadBits = payload;
+    item.dqeWholeFrames = n % (payload + dqe::kHeaderBits) == 0;
+    return item;
+}
+
+/// @p bits cut into DQE packets of @p framesPerPacket frames of payload @p payload.
+std::vector<PacketItem> format2Items(const dqegen::BitBuffer& bits, std::uint32_t payload,
+                                     std::uint64_t framesPerPacket)
+{
+    const std::uint64_t n = framesPerPacket * (payload + dqe::kHeaderBits);
+    std::vector<PacketItem> items;
+    for (std::uint64_t at = 0; at < bits.size(); at += n)
+    {
+        items.push_back(format2Item(bits, at, std::min(n, bits.size() - at), payload));
+    }
+    return items;
+}
+
 /// The share of a payload bit a bit stands for: N / (N + 16) in lock past a DQM, N / (N + 48) out of lock.
 double inLockShare(double n) { return n / (n + dqe::kSyncBits); }
 double unlockedShare(double n) { return n / (n + dqe::kHeaderBits); }
@@ -204,7 +259,8 @@ struct FileRun
     Heard               heard;
 };
 
-FileRun fileRun(const fs::path& path, int channel, int payload, bool inverted, int periodIndex = 1)
+FileRun fileRun(const fs::path& path, int channel, int payload, bool inverted, int periodIndex = 1,
+                StreamMode mode = StreamMode::DqmDqe)
 {
     Chapter10Reader meta;
     REQUIRE_MESSAGE(meta.loadChannels(path), meta.lastError());
@@ -214,7 +270,9 @@ FileRun fileRun(const fs::path& path, int channel, int payload, bool inverted, i
     base.timeChannelId = meta.getFirstTimeChannelID();
     StreamJobConfig cfg;
     cfg.pcmChannelId      = channel;
-    cfg.mode              = StreamMode::DqmDqe;
+    cfg.mode              = mode;
+    cfg.syncPattern       = "FAC4";   // read by a Frame Sync stream alone
+    cfg.bitsInMinorFrame  = payload + static_cast<int>(dqe::kHeaderBits);
     cfg.dqePayloadBits    = payload;
     cfg.inverted          = inverted;
     cfg.samplePeriodIndex = periodIndex;
@@ -244,6 +302,8 @@ FileRun fileRun(const fs::path& path, int channel, int payload, bool inverted, i
 /// N / (N + 16) of a payload bit); a block whose header was missed, and the first block (found, but not yet confirmed
 /// by the next), count 0.5 over theirs from the end of their sync word (or the first bit) to the end of the next
 /// block's (N + 48, each N / (N + 48) of a payload bit). @p blocks are in stream order with no time gaps between them.
+/// With @p atPosition (DQE packets, Format 2) the first block's header is read where its packet puts it, as any
+/// other's: only its sync word's 16 bits count 0.5.
 struct SideBlock
 {
     double time = 0.0;      ///< the header's first bit
@@ -252,7 +312,7 @@ struct SideBlock
 };
 
 std::vector<double> expectedWindows(const std::vector<SideBlock>& blocks, double payload, double bitPeriod,
-                                    double start, double period, int windows)
+                                    double start, double period, int windows, bool atPosition = false)
 {
     std::vector<double> errors(static_cast<std::size_t>(windows), 0.0);
     std::vector<double> weight(static_cast<std::size_t>(windows), 0.0);
@@ -274,9 +334,13 @@ std::vector<double> expectedWindows(const std::vector<SideBlock>& blocks, double
     {
         const double t = blocks[b].time;
         const double next_sync_end = t + block_time + dqe::kSyncBits * bitPeriod;
-        if (b == 0 || !blocks[b].good)
+        if (b == 0 && atPosition)
         {
-            add(b == 0 ? t : t + dqe::kSyncBits * bitPeriod, next_sync_end, 0.5, unlockedShare(payload));
+            add(t, t + dqe::kSyncBits * bitPeriod, 0.5, unlockedShare(payload));
+        }
+        if ((b == 0 && !atPosition) || !blocks[b].good)
+        {
+            add(b == 0 && !atPosition ? t : t + dqe::kSyncBits * bitPeriod, next_sync_end, 0.5, unlockedShare(payload));
         }
         else
         {
@@ -462,6 +526,129 @@ TEST_CASE("DQE analysis: a window with no bits reads 0.5 and adds half the paylo
 }
 
 // ---------------------------------------------------------------------------
+// DQE packets (PCM Format 2, phase 3): frames cut where the packets put them
+// ---------------------------------------------------------------------------
+
+TEST_CASE("DQE packets: each packet's first frame is read where it starts, so a part packet moves nothing")
+{
+    // Packets of two 1024-bit frames, the sixth with half a third frame after them (the rest of that frame never
+    // recorded): the next packet's frame is read where it starts. The same bits as PCM Format 1 lose that block's grid.
+    const std::uint32_t n = 1024;
+    const std::uint64_t frame = n + dqe::kHeaderBits;
+    const dqegen::BitBuffer bits = stream(std::vector<Block>(61, Block{43690}), n);
+    std::vector<PacketItem> items;
+    std::uint64_t at = 0;
+    for (int k = 0; k < 30; ++k)
+    {
+        const std::uint64_t len = k == 5 ? 2 * frame + frame / 2 : 2 * frame;
+        items.push_back(format2Item(bits, at, len, n));
+        at += k == 5 ? 3 * frame : len;   // the half frame not recorded is skipped in the stream, not in time
+    }
+    const MemoryRun r = runItems(memoryParams(n, 0.01), items);
+    REQUIRE(r.ok);
+    CHECK(anyContains(r.heard.logs, "0 blocks missed."));
+    CHECK(anyContains(r.heard.logs, "30 DQE packets (PCM Format 2) read, their frames where the packets put them; "
+                                    "1 not a whole number of frames, 0 left out"));
+    // Only the first packet's sync word is out of lock: every window after the first is the DQM's.
+    for (std::size_t k = 1; k < r.result.bep.size(); ++k)
+    {
+        CHECK_MESSAGE(r.result.bep[k] == doctest::Approx(dqe::bepFromDqm(43690)).epsilon(1e-9), "window " << k);
+    }
+    CHECK(r.result.bep[0] < 1e-3);   // no block waits to be confirmed
+    CHECK(r.result.estimatedBitErrors.back() ==
+          doctest::Approx(0.5 * 16 * unlockedShare(n) + 60.5 * n * dqe::bepFromDqm(43690)).epsilon(1e-6));
+
+    std::vector<PacketItem> format1;
+    for (const PacketItem& item : items)
+    {
+        PacketItem plain = item;
+        plain.dqeFrames = false;
+        format1.push_back(plain);
+    }
+    const MemoryRun asFormat1 = runItems(memoryParams(n, 0.01), format1);
+    REQUIRE(asFormat1.ok);
+    CHECK_FALSE(anyContains(asFormat1.heard.logs, "0 blocks missed."));
+}
+
+TEST_CASE("DQE packets: a damaged header costs its own block, the first packet's first included")
+{
+    // The first frame's header damaged, and the 31st's: each block reads 0.5 and nothing more is lost. Out of lock, the
+    // first packet's sync word and its whole block; the 31st's sync word is the 30th block's, in lock.
+    const std::uint32_t n = 1024;
+    std::vector<Block> blocks(60);
+    blocks[0].sync = false;
+    blocks[30].sync = false;
+    const MemoryRun r = runItems(memoryParams(n, 1e3), format2Items(stream(blocks, n), n, 2));
+    REQUIRE(r.ok);
+    REQUIRE(r.result.estimatedBitErrors.size() == 1);
+    CHECK(r.result.estimatedBitErrors[0] ==
+          doctest::Approx(0.5 * (16 + n + 48) * unlockedShare(n) + 0.5 * n).epsilon(1e-6));
+    CHECK(anyContains(r.heard.logs, "58 DQE headers read in lock of 60 blocks the bits hold, 2 blocks missed."));
+}
+
+TEST_CASE("DQE packets: a search begun in a missed block does not hold up the next packet's header")
+{
+    // A packet a frame, the TMATS asking three syncs for lock. The 21st header is damaged and its payload holds the
+    // sync word by chance, where the search stops (a sync counted, off the grid): the next packet's header is still
+    // read where its packet puts it, so the missed block costs its own bits and no more.
+    const std::uint32_t n = 1024;
+    std::vector<Block> blocks(40);
+    blocks[20].sync = false;
+    blocks[20].falseSyncWords = {50};
+    ProcessingParams p = memoryParams(n, 1e3);
+    p.resolvedAttrs.minSyncs = 3;
+    const MemoryRun r = runItems(p, format2Items(stream(blocks, n), n, 1));
+    REQUIRE(r.ok);
+    REQUIRE(r.result.estimatedBitErrors.size() == 1);
+    CHECK(r.result.estimatedBitErrors[0] ==
+          doctest::Approx(0.5 * 16 * unlockedShare(n) + 0.5 * n).epsilon(1e-6));
+    CHECK(anyContains(r.heard.logs, "39 DQE headers read in lock of 40 blocks the bits hold, 1 blocks missed."));
+}
+
+TEST_CASE("DQE packets: the packets' payload size is the stream's; a later packet of another size, or of one the "
+          "standard does not allow, is left out")
+{
+    const std::uint32_t n = 1024;
+    const dqegen::BitBuffer bits = stream(std::vector<Block>(40, Block{32767}), n);
+    std::vector<PacketItem> items = format2Items(bits, n, 2);
+    items[7].dqePayloadBits = 2048;
+    items[12].dqePayloadBits = 1000;
+    const MemoryRun r = runItems(memoryParams(4096, 1e3), items);   // set to 4096
+    REQUIRE(r.ok);
+    CHECK(anyContains(r.heard.logs, "the DQE packets give a 1024-bit payload; the stream was set to 4096 bits, and the "
+                                    "packets' size is used."));
+    CHECK(anyContains(r.heard.logs, "18 DQE packets (PCM Format 2) read, their frames where the packets put them; "
+                                    "0 not a whole number of frames, 2 left out for a payload size not the standard's "
+                                    "or not the first packet's."));
+    CHECK(anyContains(r.heard.logs, "1024-bit payload"));
+    // The two packets left out are 4 blocks not read: their windows' bits are simply not there.
+    CHECK(anyContains(r.heard.logs, "36 DQE headers read in lock"));
+    REQUIRE(r.result.bep.size() == 1);
+    // 36 blocks at 1e-6 (the last one's without a next sync word's 16 bits) and the 16 bits of the first sync word out
+    // of lock; the packet after each one left out starts in lock (its block's grid is its packet's).
+    const double errors = 0.5 * 16 * unlockedShare(n) + (36 * n - 16 * inLockShare(n)) * dqe::bepFromDqm(32767);
+    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(errors).epsilon(1e-6));
+
+    // The first packet's size not the standard's: left out, and the next one's is the stream's.
+    items = format2Items(bits, n, 2);
+    items[0].dqePayloadBits = 1000;
+    const MemoryRun first = runItems(memoryParams(4096, 1e3), items);
+    REQUIRE(first.ok);
+    CHECK(anyContains(first.heard.logs, "the DQE packets give a 1024-bit payload"));
+    CHECK(anyContains(first.heard.logs, "19 DQE packets (PCM Format 2) read"));
+}
+
+TEST_CASE("DQE packets: a Frame Sync stream leaves them out and says so")
+{
+    const std::uint32_t n = 1024;
+    ProcessingParams p = memoryParams(n, 0.01);
+    p.mode = StreamMode::FrameSyncLockStats;
+    const MemoryRun r = runItems(p, format2Items(stream(std::vector<Block>(20), n), n, 2));
+    CHECK_FALSE(r.ok);
+    CHECK(anyContains(r.heard.logs, "10 DQE packets (PCM Format 2) left out: only a DQM/DQE stream reads them."));
+    CHECK(anyContains(r.heard.errors, "no frame sync found"));
+}
+// ---------------------------------------------------------------------------
 // The job builder
 // ---------------------------------------------------------------------------
 
@@ -568,8 +755,49 @@ TEST_CASE("DQE analysis: the synthetic recording's windows are what its side fil
         checkWindows(r.result, expected, 0);
         CHECK_FALSE(fileRun(path, 5, 4096, false).ok);
     }
-    SUBCASE("channel 2 with the wrong payload size reads no header")
+    SUBCASE("channel 6, DQE packets (Format 2): each frame where its packet puts it")
     {
+        const FileRun r = fileRun(path, 6, 4096, false);
+        REQUIRE(r.ok);
+        CHECK(r.result.timesSec.front() == doctest::Approx(kSyntheticStart));
+        const auto expected = expectedWindows(syntheticBlocks(6, kSyntheticStart + 2.0), 4096, kSyntheticBitPeriod,
+                                              kSyntheticStart, 0.1, 19, true);
+        checkWindows(r.result, expected, 0);
+        CHECK(anyContains(r.heard.logs, "DQE packets (PCM Format 2) read, their frames where the packets put them; "
+                                        "0 not a whole number of frames, 0 left out"));
+    }
+    SUBCASE("channel 6 set to another payload size: the packets' is used")
+    {
+        const FileRun r = fileRun(path, 6, 1024, false);
+        REQUIRE(r.ok);
+        CHECK(anyContains(r.heard.logs, "the DQE packets give a 4096-bit payload; the stream was set to 1024 bits"));
+        const auto expected = expectedWindows(syntheticBlocks(6, kSyntheticStart + 2.0), 4096, kSyntheticBitPeriod,
+                                              kSyntheticStart, 0.1, 19, true);
+        checkWindows(r.result, expected, 0);
+    }
+    SUBCASE("channel 6 as Frame Sync: its DQE packets are left out")
+    {
+        const FileRun r = fileRun(path, 6, 4096, false, 1, StreamMode::FrameSyncLockStats);
+        CHECK_FALSE(r.ok);
+        CHECK(anyContains(r.heard.logs, "DQE packets (PCM Format 2) left out: only a DQM/DQE stream reads them."));
+    }
+    SUBCASE("TMATS names channel 6's packets DQE (R-x\\PDTF-n 2) and the others PCM Format 1")
+    {
+        Chapter10Reader reader;
+        REQUIRE(reader.loadChannels(path));
+        for (int ch = 2; ch <= 5; ++ch)
+        {
+            CHECK(reader.getTmatsDataTypeFormat(ch) == 1);
+        }
+        CHECK(reader.getTmatsDataTypeFormat(6) == dqe::kTmatsDataTypeFormatDqe);
+        CHECK(reader.getTmatsDataTypeFormat(1) == 0);    // the time channel
+        CHECK(reader.getTmatsDataTypeFormat(99) == 0);   // no such channel
+        // The recorders of the committed recordings write PDTF 1 for their PCM channels.
+        Chapter10Reader recorded;
+        REQUIRE(recorded.loadChannels(recordingFile("prn_testfile, sample.ch10")));
+        CHECK(recorded.getTmatsDataTypeFormat(recorded.getFirstPCMChannelID()) == 1);
+    }
+    SUBCASE("channel 2 with the wrong payload size reads no header")    {
         const FileRun r = fileRun(path, 2, 1024, false);
         CHECK_FALSE(r.ok);
         CHECK(anyContains(r.heard.errors, "no header read in lock"));

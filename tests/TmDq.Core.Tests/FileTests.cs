@@ -50,6 +50,21 @@ public class FileTests
     }
 
     [Fact]
+    public void AChannelOfDqePacketsIsMarkedSoByItsTmats()
+    {
+        // The synthetic DQE recording: channels 2 to 5 are PCM Format 1 (R-x\PDTF-n 1), channel 6 DQE packets (2).
+        Ch10File opened = Ch10File.Open(Env.Recording("dqe_synthetic.ch10"));
+        Assert.Equal(new[] { "2:1", "3:1", "4:1", "5:1", "6:2" },
+                     opened.PcmChannels.Select(c => $"{c.Id}:{c.DataTypeFormat}"));
+        Assert.Equal(new[] { 6 }, opened.PcmChannels.Where(c => c.HoldsDqePackets).Select(c => c.Id));
+        Assert.All(opened.TimeChannels, c => Assert.Equal(0, c.DataTypeFormat));
+
+        // A recorder's own PCM channels say PCM Format 1.
+        Assert.All(Ch10File.Open(Env.Recording("prn_testfile, sample.ch10")).PcmChannels,
+                   c => Assert.Equal(1, c.DataTypeFormat));
+    }
+
+    [Fact]
     public void ARecordingThatIsNotThereIsAPrepareError()
     {
         string missing = TempFiles.NewPath("no-such", ".ch10");

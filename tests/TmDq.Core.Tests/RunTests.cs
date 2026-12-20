@@ -161,6 +161,32 @@ public class RunTests
         Assert.Contains(wrongSync.Events, e => e.Contains("sync word 0x053B", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void ADqmDqeStreamReadsDqePacketsAtThePacketsPayloadSize()
+    {
+        // Channel 6 holds DQE packets (PCM Format 2) of 4096-bit payloads: read at that size whatever the stream is set
+        // to, each window the mean of its blocks' BEP, with one header in 50 damaged.
+        string file = Env.Recording("dqe_synthetic.ch10");
+        Collector c = RunToTheEnd(Request(file, Dqe(6, 1024)));
+        Assert.True(c.Success);
+        Assert.Contains(c.Events, e => e.Contains("the DQE packets give a 4096-bit payload", StringComparison.Ordinal));
+        Assert.Contains(c.Events, e => e.Contains("DQE packets (PCM Format 2) read", StringComparison.Ordinal));
+        ProcessedStream s = Assert.Single(c.Results);
+        Assert.True(s.TimesSec.Length >= 20);
+        Assert.All(s.Bep, b => Assert.InRange(b, 1e-12, 0.5));
+        Assert.True(s.Bep[0] < 0.1);   // no block waits to be confirmed: the first window is far from 0.5
+
+        // As Frame Sync, the packets are left out.
+        StreamConfig frameSync = Dqe(6) with
+        {
+            Mode = StreamMode.FrameSyncLock, SyncPattern = "FAC4", BitsInMinorFrame = 4096 + 48,
+        };
+        Collector skipped = RunToTheEnd(Request(file, frameSync));
+        Assert.False(skipped.Success);
+        Assert.Contains(skipped.Events,
+                        e => e.Contains("only a DQM/DQE stream reads them", StringComparison.Ordinal));
+    }
+
     // --- the recorded numbers
 
     [Fact]

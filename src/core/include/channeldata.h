@@ -38,6 +38,11 @@ public:
     void setChannelType(const std::string& channel_type) { m_channel_type = channel_type; }
     /// @param[in] channel_name Human-readable name from the TMATS data source.
     void setChannelName(const std::string& channel_name) { m_channel_name = channel_name; }
+    /// @return A PCM channel's TMATS data type format (R-x\PDTF-n): 1 for PCM Format 1, 2 for DQE packets
+    /// (dqe::kTmatsDataTypeFormatDqe); 0 when TMATS gives none, or one that is not a number.
+    int dataTypeFormat() const { return m_data_type_format; }
+    /// @param[in] format The TMATS data type format, 0 for none.
+    void setDataTypeFormat(int format) { m_data_type_format = format; }
     /// Counts one more packet of this channel read by Chapter10Reader::loadChannels. That scan
     /// stops at the first TMATS packet that parses, so the count is normally 1 for the TMATS
     /// channel and 0 for every channel TMATS lists - not the channel's packets in the recording.
@@ -48,6 +53,7 @@ private:
     std::string m_channel_type;  ///< TMATS channel type string.
     std::string m_channel_name;  ///< Human-readable channel name.
     int m_channel_count = 0;     ///< Packets read for this channel during channel discovery.
+    int m_data_type_format = 0;  ///< TMATS R-x\PDTF-n, 0 for none.
 };
 
 #endif // CHANNELDATA_H

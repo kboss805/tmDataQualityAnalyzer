@@ -8,7 +8,13 @@ namespace TmDq.Core;
 /// <param name="Name">The TMATS name, without the channel number.</param>
 /// <param name="TmatsDataRateBps">For a PCM channel, the bit rate TMATS declares (0 if it declares none); 0 for a time
 /// channel.</param>
-public sealed record ChannelInfo(int Id, string Name, double TmatsDataRateBps);
+/// <param name="DataTypeFormat">For a PCM channel, the TMATS data type format (R-x\PDTF-n, ABI revision 6): 2 for DQE
+/// packets (PCM Format 2), 1 for Format 1, 0 if TMATS gives none; 0 for a time channel.</param>
+public sealed record ChannelInfo(int Id, string Name, double TmatsDataRateBps, int DataTypeFormat = 0)
+{
+    /// <summary>TMATS marks the channel's packets DQE packets (PCM Format 2): a DQM/DQE stream reads them.</summary>
+    public bool HoldsDqePackets => DataTypeFormat == 2;
+}
 
 /// <summary>
 /// What a Chapter 10 recording offers: its time and PCM channels, in the order the application lists them.
@@ -64,7 +70,8 @@ public sealed unsafe class Ch10File
             Library.Check(isPcm
                 ? Native.tmdq_file_pcm_channel(handle, i, &info)
                 : Native.tmdq_file_time_channel(handle, i, &info));
-            channels[i] = new ChannelInfo(info.ChannelId, Text.Read(info.NameUtf8), info.TmatsDataRateBps);
+            channels[i] = new ChannelInfo(info.ChannelId, Text.Read(info.NameUtf8), info.TmatsDataRateBps,
+                                          info.DataTypeFormat);
         }
         return channels;
     }

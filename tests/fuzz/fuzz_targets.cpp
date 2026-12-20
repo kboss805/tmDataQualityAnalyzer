@@ -37,6 +37,7 @@
 #include "chapter10reader.h"
 #include "csvseriesparser.h"
 #include "dqe.h"
+#include "frameprocessor.h"
 #include "framesetup.h"
 #include "framesync.h"
 #include "framesyncfile.h"
@@ -116,6 +117,63 @@ void fuzzCh10(const std::filesystem::path& file)
     {
         reader.run();
     }
+}
+
+/// A DQE packet (PCM Format 2): the first four bytes its channel-specific word, the rest its frames. Taken apart as the
+/// reader takes one (dqe::unpackFormat2), then handed twice to a DQM/DQE stream as the worker reads one: the scan set
+/// to a frame's start at each packet, the headers read where the packets put them.
+void fuzzDqePacket(const std::filesystem::path& file)
+{
+    std::ifstream in(file, std::ios::binary);
+    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (bytes.size() < dqe::kFormat2SpecBytes)
+    {
+        return;
+    }
+    const std::uint32_t word = static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8)
+                               | (static_cast<std::uint32_t>(bytes[2]) << 16)
+                               | (static_cast<std::uint32_t>(bytes[3]) << 24);
+    const dqe::Format2Spec spec = dqe::decodeFormat2Spec(word);
+    auto frames = std::make_shared<std::vector<std::uint8_t>>();
+    const dqe::Format2Frames got =
+        dqe::unpackFormat2(spec, std::span(bytes).subspan(dqe::kFormat2SpecBytes), *frames);
+
+    ProcessingParams params;
+    params.mode            = StreamMode::DqmDqe;
+    params.dqePayloadBits  = dqe::kDefaultPayloadBits;
+    params.samplePeriodSec = 0.001;
+    ResolvedPcmAttrs& a = params.resolvedAttrs;
+    a.syncPat      = dqe::kSyncWord;
+    a.syncMask     = 0xFFFF;
+    a.syncPatLen   = dqe::kSyncBits;
+    a.bitsInFrame  = dqe::kDefaultPayloadBits + dqe::kHeaderBits;
+    a.wordsInFrame = a.bitsInFrame / 16;
+    a.wordLen      = 16;
+    a.wordMask     = 0xFFFF;
+    a.minSyncs     = 1;
+    a.delta100ns   = 10.0;
+    a.needsSwap    = (bytes[0] & 1u) != 0;   // either byte order, by a bit the payload size uses as well
+    a.resolved     = true;
+
+    PacketQueue queue;   // the two packets and the end marker fit: the worker runs on this thread
+    params.packetQueue = &queue;
+    const std::uint64_t packetBits = static_cast<std::uint64_t>(frames->size()) * 8;
+    for (int k = 0; k < 2; ++k)
+    {
+        PacketItem item;
+        item.payload        = frames;
+        item.packetBits     = packetBits;
+        item.baseAbsSeconds = 1000.0 + static_cast<double>(k * packetBits) * 1e-6;
+        item.dqeFrames      = true;
+        item.dqePayloadBits = spec.payloadBits;
+        item.dqeWholeFrames = got.wholeFrames;
+        queue.enqueue(std::move(item));
+    }
+    PacketItem end;
+    end.endOfStream = true;
+    queue.enqueue(std::move(end));
+    FrameProcessor processor;
+    (void)processor.process(params, nullptr);
 }
 
 /// A TMATS text, as a recording's first packet carries it: the text is the input, and the framing is made here - a
@@ -323,6 +381,7 @@ constexpr Target kTargets[] = {
     {"stepdetect", ".bin", fuzzStepDetect},
     {"dqeheader", ".bin", fuzzDqeHeader},
     {"tmats", ".ch10", fuzzTmats},
+    {"dqe", ".bin", fuzzDqePacket},
 };
 
 const Target*         g_target = nullptr;
@@ -349,8 +408,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     if (g_target == nullptr)
     {
         std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect, "
-                   "dqeheader or tmats\n",
-                   stderr);
+                   "dqeheader, tmats or dqe\n", stderr);
         std::exit(2);
     }
     g_file = std::filesystem::temp_directory_path()

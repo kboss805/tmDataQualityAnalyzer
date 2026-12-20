@@ -6,8 +6,9 @@
     The readers of the files a user hands the application - the settings TOMLs (toml), an exported CSV (csv), a
     phased-array SNR log (phasedarray), a Chapter 10 recording's channel list and run, irig106's packet reading and
     TMATS decoding included (ch10), a calibration recording's extraction (calibration), step detection over a series the
-    input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), and a recording's TMATS text, read
-    by both readers (tmats) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has reached
+    input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), a recording's TMATS text, read by
+    both readers (tmats), and a DQE packet (PCM Format 2: its channel-specific word and frames, taken apart and read by
+    a DQM/DQE stream, dqe) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has reached
     yet. Every source is instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a
     use after free, a double free, an exception that escapes, a hang (-Timeout) or a runaway allocation stops the target
     and fails the script.
@@ -26,8 +27,8 @@
     to import the Visual Studio 2022 tools.
 
     Usage:
-        powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,
-                                                              dqeheader,tmats]
+        powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
+            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe]
                                                               [-Seconds 300] [-Configuration Debug|Release] [-NoBuild]
         ... -Target    the targets to run, every one by default
         ... -Seconds   how long each runs (300 by default)
@@ -35,9 +36,9 @@
         ... -NoBuild   run the executable that is there
 #>
 param(
-    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats')]
-    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader',
-        'tmats'),
+    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats', 'dqe')]
+    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
+        'dqe'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]

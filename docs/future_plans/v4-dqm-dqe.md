@@ -1,6 +1,6 @@
 # Version 4.0: data quality from DQM/DQE
 
-**Status:** planning (started 2026-12-17). Nothing is built. It is the next release: no 3.9.0 comes first.
+**Status:** planning (started 2026-12-17). Phases 1 to 3 are built. It is the next release: no 3.9.0 comes first.
 
 ## Why
 
@@ -343,8 +343,20 @@ Each is one PR or a small bundle, in this order.
      locks at once, so a missed header costs its own block and no more. (After a run of missed blocks in which the
      recording's grid itself moved, the next header is found and confirmed, and its block counts 0.5.)
    - No series, CSV column or dialog yet: the app processes a DQM/DQE stream only through the binding.
-3. **Format 2 reader.** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of file content: it
-   gets a fuzz target.
+3. **Format 2 reader. Done (2026-12-19).** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of
+   file content: it gets a fuzz target.
+   - **As built:** the reader takes a Format 2 packet apart (`dqe::decodeFormat2Spec`, `dqe::unpackFormat2`: the
+     frames laid end to end, the 32-bit alignment mode's padding out) and hands the frames on marked as such, with the
+     word's payload size. A DQM/DQE stream sets its scan to a frame's start at each packet (`startDqeFrame`), so each
+     sync word is checked where the packet puts it and the header locks at once: cut by position, no search, a
+     damaged header costing its own block. The first packet's payload size is the stream's whatever was set (the
+     log says so when they differ: phase 5's dialog shows the packets'), and a later packet of another size, or of
+     one the standard does not allow, is left out and counted. Frame Sync and SNR streams leave DQE packets out.
+   - **TMATS `PDTF`** is read by `Chapter10Reader` (irig106 already decodes it) and crosses the ABI at revision 6 in
+     the channel info (`data_type_format`), for phase 5's Mode default. Every committed recording's PCM channels
+     say 1.
+   - **The fuzz target** is `dqe`: a packet's word and frames, taken apart and read by a DQM/DQE worker.
+   - The byte order stays the generator's, provisional, until the lab recording (Open questions).
 4. **Results.** Metric types, series, CSV export and import, BEP on the lock % axis with its labels, the running
    total's view.
 5. **Dialogs.** The three-entry Mode, the three dialogs, templates.
