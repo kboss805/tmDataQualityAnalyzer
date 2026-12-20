@@ -3,13 +3,16 @@
 // and AddressSanitizer stops the run at the first out-of-bounds access, use after free or double free. A crash, a hang
 // or an exception that escapes is a finding; a reader that refuses the bytes is the right answer.
 //
-// The calibration target reads a recording too, through the Extract Calibration run rather than the main one.
+// The calibration target reads a recording too, through the Extract Calibration run rather than the main one, and
+// stepdetect feeds that run's last stage, step detection, a series of its own: the one target that is not a file.
 //
 // The readers take a path, so each input is written to a file of this process's own first. The target is named by
 // TMDQ_FUZZ_TARGET, so one executable holds them all.
 
 #include <process.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -43,6 +46,7 @@
 #include "processingparams.h"
 #include "receiverparamsfile.h"
 #include "stepconfigfile.h"
+#include "stepdetector.h"
 #include "tomldocument.h"
 
 namespace {
@@ -214,6 +218,59 @@ void fuzzCalibration(const std::filesystem::path& file)
     extractor.wait();
 }
 
+/// Step detection (StepDetector::detect, US5.3) over a series the input describes: what the calibration extraction
+/// hands it for each channel, without the recording that seldom keeps frame sync once mutated. Byte 0 is the sample
+/// period (100 to 200 ms, the extraction window's range), byte 1 the number of steps (1 to 16, 6 dB apart), byte 2's
+/// low bit their direction (set: falling); the rest are raw counts, 16-bit little-endian. A valid profile is then held
+/// to what interpolateCalibration() relies on and promises: points sorted by raw average, and a value that clamps to
+/// the profile's range, never extrapolates. A breach aborts, so libFuzzer keeps the input.
+void fuzzStepDetect(const std::filesystem::path& file)
+{
+    std::ifstream in(file, std::ios::binary);
+    const std::vector<char> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    if (bytes.size() < 3)
+    {
+        return;
+    }
+    auto byte = [&](std::size_t i) { return static_cast<std::uint8_t>(bytes[i]); };
+    const double period = 0.1 + (byte(0) % 101) / 1000.0;
+    const int step_count = byte(1) % 16 + 1;
+    const bool falling = (byte(2) & 1) != 0;
+    std::vector<StepDefinition> steps;
+    for (int i = 0; i < step_count; ++i)
+    {
+        steps.push_back(StepDefinition{6.0 * (falling ? step_count - 1 - i : i)});
+    }
+    std::vector<double> raw;
+    for (std::size_t i = 3; i + 1 < bytes.size(); i += 2)
+    {
+        raw.push_back(static_cast<double>(byte(i) | (byte(i + 1) << 8)));
+    }
+
+    const StepDetector::Result result = StepDetector::detect(raw, period, steps);
+    if (!result.profile.valid)
+    {
+        return;
+    }
+    const std::vector<CalibrationPoint>& points = result.profile.points;
+    const auto by_raw = [](const CalibrationPoint& a, const CalibrationPoint& b) { return a.rawAvg < b.rawAvg; };
+    if (points.empty() || !std::is_sorted(points.begin(), points.end(), by_raw))
+    {
+        std::abort();
+    }
+    const auto [low, high] = std::minmax_element(points.begin(), points.end(),
+        [](const CalibrationPoint& a, const CalibrationPoint& b) { return a.trueDb < b.trueDb; });
+    for (const double at : {-1.0e9, points.front().rawAvg - 1.0, points.front().rawAvg, 0.0, 32768.0,
+                            points.back().rawAvg, points.back().rawAvg + 1.0, 1.0e9})
+    {
+        const double db = interpolateCalibration(at, result.profile);
+        if (!std::isfinite(db) || db < low->trueDb || db > high->trueDb)
+        {
+            std::abort();
+        }
+    }
+}
+
 struct Target
 {
     std::string_view name;
@@ -227,6 +284,7 @@ constexpr Target kTargets[] = {
     {"phasedarray", ".csv", fuzzPhasedArray},
     {"ch10", ".ch10", fuzzCh10},
     {"calibration", ".ch10", fuzzCalibration},
+    {"stepdetect", ".bin", fuzzStepDetect},
     {"dqe", ".bin", fuzzDqePacket},
 };
 
@@ -253,8 +311,8 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     }
     if (g_target == nullptr)
     {
-        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration or dqe\n",
-                   stderr);
+        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect or "
+                   "dqe\n", stderr);
         std::exit(2);
     }
     g_file = std::filesystem::temp_directory_path()

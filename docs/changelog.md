@@ -45,6 +45,18 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 618 -> 628 test cases;
   ASan 614 -> 624 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
 
+- **A fuzz target for step detection** (`eng\fuzz.ps1 -Target stepdetect`). The `calibration` target reaches
+  `StepDetector::detect` only through a recording, and nearly every mutated recording loses frame sync before a
+  series that moves gets there. The new target hands it a series the input describes: byte 0 the sample period (100
+  to 200 ms, the extraction window's range), byte 1 the number of steps (1 to 16, 6 dB apart), byte 2's low bit their
+  direction, then 16-bit little-endian raw counts. It also holds a valid profile to what `interpolateCalibration`
+  relies on and promises - points sorted by raw average, and a value clamped to the profile's range, never
+  extrapolated, at eight raw values in and around it - and aborts on a breach, so libFuzzer keeps the input. Four
+  seeds in `tests/fuzz/seeds/stepdetect`, each a valid profile (checked by a probe, taken out again): eleven rising
+  steps, eight falling, eleven after a lead-in level, and eight that rail at 65535 (saturated). `eng\fuzz.ps1` runs
+  it by default; CI's `fuzz` job gains its 30 s. **Checked:** `eng\fuzz.ps1 -Target stepdetect -Seconds 600`
+  found nothing (180 inputs a second). No baseline moves (the fuzzer is outside the suites).
+
 - **A fuzz target for the calibration extractor** (`eng\fuzz.ps1 -Target calibration`). Extract Calibration reads a
   recording the operator picks, through a run of its own (`CalibrationExtractor`: the reader and a Frame Sync worker
   on its threads, then step detection over each channel's raw series), and no target reached it: `ch10` stops at the
