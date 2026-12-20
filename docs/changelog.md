@@ -12,6 +12,15 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The user stories are shorter, and DQM/DQE has its own** (`docs/guide.md`, User Stories). The stories and their
+  criteria had grown into paragraphs. Each criterion is now one sentence; the facts it depends on are short
+  sub-bullets under it. Overlapping criteria were merged within their stories (US2.1's frame-sync limits point at
+  US2.0; the context menu's list and "no control rows" live in US4.1, the legend's show/hide and the wheel in
+  US4.0; US5.0 and US5.1 from five criteria each to two). US1.0 to US10.0 went from 10,795 words to about 5,870 and
+  from 195 criteria to 147. No story is renumbered or merged into another, since the code, the tests and
+  `docs/records/parity.md` cite the numbers, and every test a criterion names is still named. New: **US11.0** (BEP
+  from DQM/DQE streams) and **US11.1** (Strip DQM/DQE Header), their criteria open until phases 4 to 7 build them.
+  **Checked:** `eng\test_dotnet.ps1 -RepoFilesOnly` passed. Docs only; no baseline moved.
 - **A fuzz target for the TMATS walk** (`eng\fuzz.ps1 -Target tmats`). The `ch10` target reaches the TMATS decoder
   and both walks of its tree (`tmatswalk.h`: the metadata reader's channel list, and the run's setup, which builds
   each PCM source's attributes and found #496's crash), but it mutates the whole recording, so most of its inputs
