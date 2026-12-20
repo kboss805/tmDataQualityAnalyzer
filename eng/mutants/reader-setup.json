@@ -243,6 +243,38 @@
       "new": "                    (void)parity_order;\n",
       "expect": "survived",
       "note": "F4 not put back: the decoded tree never frees that string, a leak of a few bytes no test can see (the run reads no parity field)"
+    },
+    {
+      "id": "S31",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "                    ? std::exchange(p_record->szCommonWordLen, nullptr)\n",
+      "new": "                    ? p_record->szCommonWordLen\n",
+      "expect": "caught",
+      "note": "a word length irig106 loops on left in place: an F1 of -4 is four billion turns of Set_Attributes_PcmF1's mask loop in prepare()"
+    },
+    {
+      "id": "S32",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    return length >= 1 && length <= 64;\n",
+      "new": "    return length <= 64;\n",
+      "expect": "caught",
+      "note": "a negative word length accepted: the library reads it unsigned and loops for seconds"
+    },
+    {
+      "id": "S33",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    return length >= 1 && length <= 64;\n",
+      "new": "    return length >= 1 && length <= 65;\n",
+      "expect": "caught",
+      "note": "a word length past 64 bits accepted, wider than the mask the library builds"
+    },
+    {
+      "id": "S34",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "                    p_record->szCommonWordLen = word_length;\n",
+      "new": "                    (void)word_length;\n",
+      "expect": "survived",
+      "note": "F1 not put back: as S30, a string the run never reads again (prepare() supplies the word length)"
     }
   ]
 }

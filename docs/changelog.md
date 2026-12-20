@@ -12,6 +12,21 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A TMATS word length of -4 no longer holds setup for seconds.** irig106's `Set_Attributes_PcmF1` reads a P record's
+  common word length (`P-x\F1`) with `atol` into an unsigned count and builds the word mask one bit per bit of it: an F1
+  of -4 is four billion turns of that loop, and a large positive one as many. #503's CI fuzz run kept a TMATS text whose
+  `P-4\F1:-4-1:FW` held one `Ch10PacketReader::prepare()` for 8 s (12 s on CI's runner); a user's recording with such a
+  field would have frozen setup the same way, once per such P record. The library is not ours to change, so
+  `assembleAttributesFromTMATS` hides an F1 that `ch10setup::pcmWordLengthDecodable()` refuses (outside 1 to 64 bits as
+  `atol` reads it, the lengths IRIG 106 Chapter 9 allows) from that one call and puts it back afterwards, as it already
+  did for a parity transfer order with no parity type. Nothing is lost: `prepare()` hands `Set_Attributes_Ext_PcmF1` its
+  own word length right after, so the one this call read was never used. The input is now the `tmats` seed
+  `negative_word_length.txt`, so CI's replay holds the fix. **Checked:** two new native cases (the range, row by row;
+  step_cal with `P-1\F1:-4` sets up in under 500 ms and every packet reaches the queue); `reader-setup.json` gains S31
+  to S34, three caught and S34 (the field not put back) surviving as S30 does; the `tmats` and `ch10` seeds replay
+  clean, the once-slow one in under a second. **Baselines:** native 633 test cases (631), ASan 629 passed, 4 skipped
+  (627).
+
 - **CI replays the fuzz seeds; the search moves to the release.** CI's `fuzz` job ran each of the ten targets for
   30 s (about five minutes, the longest job), a random search too short to find much and long enough that what it
   found failed whichever pull request it happened on (#503's run kept a slow TMATS input the change did not touch).

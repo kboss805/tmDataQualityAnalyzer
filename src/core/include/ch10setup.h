@@ -107,6 +107,18 @@ inline constexpr std::size_t kTimeF1DayBytes = 10;
 [[nodiscard]] bool timeF1Decodable(std::span<const std::uint8_t> data);
 
 /**
+ * @brief Whether irig106's `Set_Attributes_PcmF1()` can be handed @p text as a P record's common word length (P-x\F1).
+ *
+ * The library reads the field with `atol()` into an unsigned count and builds the word mask one bit per bit of it:
+ * an F1 of -4 became four billion turns of that loop, 8 s of one setup (the `tmats` fuzz target found it, 2026-12-19),
+ * and a large positive one as many. Accepted: what `atol()` reads as 1 to 64, the word lengths IRIG 106 Chapter 9
+ * allows and the mask can hold. The library is not ours to change, so a field this refuses is hidden from that call.
+ *
+ * @param text  The field as the TMATS decoder left it: not null.
+ */
+[[nodiscard]] bool pcmWordLengthDecodable(const char* text);
+
+/**
  * @brief Opens @p path for reading and establishes time.
  *
  * An "open warning" is accepted: irig106 gives it for a file whose first packet it cannot read or that does not begin

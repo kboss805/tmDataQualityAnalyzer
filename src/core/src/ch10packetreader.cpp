@@ -151,14 +151,26 @@ EnI106Status Ch10PacketReader::assembleAttributesFromTMATS(SuTmatsInfo* tmats_in
                 // its invalid-parameter handler ended the process (the ch10 fuzz target's run found it). The order is
                 // hidden from that call and put back after it - the decoded tree owns the string and frees it - so
                 // the library never sees F4 alone. Nothing here reads the parity fields the call would have set.
+                //
+                // A common word length (P-x\F1) the library would loop on for seconds (ch10setup::
+                // pcmWordLengthDecodable) is hidden the same way: prepare() hands Set_Attributes_Ext_PcmF1 its own
+                // word length afterwards, so the one this call reads is never used.
                 SuPRecord* const p_record = data_source.psuPRecord;
                 char* const parity_order = p_record != nullptr && p_record->szParityType == nullptr
                     ? std::exchange(p_record->szParityTransferOrder, nullptr)
+                    : nullptr;
+                char* const word_length = p_record != nullptr && p_record->szCommonWordLen != nullptr &&
+                        !ch10setup::pcmWordLengthDecodable(p_record->szCommonWordLen)
+                    ? std::exchange(p_record->szCommonWordLen, nullptr)
                     : nullptr;
                 (void)Set_Attributes_PcmF1(&data_source, info.pcm.get());
                 if (parity_order != nullptr)
                 {
                     p_record->szParityTransferOrder = parity_order;
+                }
+                if (word_length != nullptr)
+                {
+                    p_record->szCommonWordLen = word_length;
                 }
             }
         }
