@@ -45,6 +45,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 618 -> 628 test cases;
   ASan 614 -> 624 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
 
+- **A fuzz target for the DQE header** (`eng\fuzz.ps1 -Target dqeheader`). The DQE header and the DQM it carries
+  (`dqe.h`, version 4.0's phase 2) had unit tests, which round-trip every one of the 65,536 DQMs, but nothing tried
+  the values that cannot be listed. The target reads its first six bytes as a header as it sits in the stream - every
+  48 bits are fields, so it must decode and encode back to the same bytes - and the rest as BEPs, eight bytes each (a
+  double of any bit pattern: NaN, infinities, negatives), for `dqmFromBep`: a lower BEP must never get a lower DQM,
+  and each DQM must bracket its BEP as `floor` promises, `bepFromDqm(d)` at or above it and `bepFromDqm(d + 1)` below
+  it, to a part in a billion (an exact boundary may round either way), unless it is held at 0 or 65535. A breach
+  aborts, so libFuzzer keeps the input. Three seeds: the standard's anchor BEPs under a well-formed header, the
+  special values under an all-ones header, and BEPs that are exactly `bepFromDqm(d)` at the anchors and both ends.
+  How DQE headers are read from a stream is not this target's: phase 3's `dqe` target (#494) runs packets through the
+  DQM/DQE worker. `eng\fuzz.ps1` runs it by default; CI's `fuzz` job gains its 30 s. **Checked:** with the bracket
+  made a thousandth tighter than its promise, every seed aborts; `eng\fuzz.ps1 -Target dqeheader -Seconds 600`
+  found nothing (258 inputs a second). No baseline moves (the fuzzer is outside the suites).
+
 - **A fuzz target for step detection** (`eng\fuzz.ps1 -Target stepdetect`). The `calibration` target reaches
   `StepDetector::detect` only through a recording, and nearly every mutated recording loses frame sync before a
   series that moves gets there. The new target hands it a series the input describes: byte 0 the sample period (100

@@ -4,7 +4,8 @@
 // or an exception that escapes is a finding; a reader that refuses the bytes is the right answer.
 //
 // The calibration target reads a recording too, through the Extract Calibration run rather than the main one, and
-// stepdetect feeds that run's last stage, step detection, a series of its own: the one target that is not a file.
+// stepdetect feeds that run's last stage, step detection, a series of its own; dqeheader holds the DQE header's
+// encoding and the DQM's conversions to their promises. Those two are the targets whose input is not a file.
 //
 // The readers take a path, so each input is written to a file of this process's own first. The target is named by
 // TMDQ_FUZZ_TARGET, so one executable holds them all.
@@ -17,10 +18,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
-#include <memory>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <span>
 #include <string>
@@ -35,8 +37,6 @@
 #include "csvseriesparser.h"
 #include "dqe.h"
 #include "frameprocessor.h"
-#include "packetqueue.h"
-#include "processingparams.h"
 #include "framesetup.h"
 #include "framesync.h"
 #include "framesyncfile.h"
@@ -271,6 +271,65 @@ void fuzzStepDetect(const std::filesystem::path& file)
     }
 }
 
+/// The DQE header (dqe.h, IRIG 106 Appendix 2-G) and the DQM it carries. The first six bytes are a header as it sits
+/// in the stream: every 48 bits are fields, so decoding and encoding again gives the same six bytes. The rest are BEPs,
+/// eight bytes each (a double, any bit pattern: NaN, infinities and negatives included), for dqmFromBep: a lower BEP
+/// never gets a lower DQM, and each DQM brackets its BEP as floor() promises - bepFromDqm(d) at or above it and
+/// bepFromDqm(d + 1) below it, to a part in a billion (exact boundaries round either way), unless the DQM is held at
+/// 0 or 65535. Every DQM's round trip is a unit test (test_dqe): these are the values that cannot be listed. A breach
+/// aborts, so libFuzzer keeps the input.
+void fuzzDqeHeader(const std::filesystem::path& file)
+{
+    std::ifstream in(file, std::ios::binary);
+    const std::vector<char> chars{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::vector<std::uint8_t> bytes(chars.size());
+    std::memcpy(bytes.data(), chars.data(), chars.size());
+    if (bytes.size() < dqe::kHeaderBytes)
+    {
+        return;
+    }
+    const std::span<const std::uint8_t, dqe::kHeaderBytes> header_bytes(bytes.data(), dqe::kHeaderBytes);
+    const dqe::Header header = dqe::decodeHeader(header_bytes);
+    const auto again = dqe::encodeHeader(header);
+    if (!std::equal(again.begin(), again.end(), header_bytes.begin()) || dqe::decodeHeader(again) != header)
+    {
+        std::abort();
+    }
+
+    constexpr double kTolerance = 1e-9;
+    double previous_bep = std::numeric_limits<double>::quiet_NaN();
+    std::uint16_t previous_dqm = 0;
+    for (std::size_t at = dqe::kHeaderBytes; at + sizeof(double) <= bytes.size(); at += sizeof(double))
+    {
+        double bep = 0.0;
+        std::memcpy(&bep, bytes.data() + at, sizeof(double));
+        const std::uint16_t dqm = dqe::dqmFromBep(bep);
+        if (std::isnan(bep))
+        {
+            continue;
+        }
+        if (!std::isnan(previous_bep) && ((bep < previous_bep && dqm < previous_dqm) ||
+                                          (bep > previous_bep && dqm > previous_dqm)))
+        {
+            std::abort();
+        }
+        previous_bep = bep;
+        previous_dqm = dqm;
+        if (bep <= 0.0 || bep >= 0.5)
+        {
+            continue;   // held at 65535 or 0, which the unit tests list
+        }
+        if (dqe::bepFromDqm(dqm) < bep * (1.0 - kTolerance))
+        {
+            std::abort();
+        }
+        if (dqm < dqe::kMaxDqm && dqe::bepFromDqm(static_cast<std::uint16_t>(dqm + 1)) > bep * (1.0 + kTolerance))
+        {
+            std::abort();
+        }
+    }
+}
+
 struct Target
 {
     std::string_view name;
@@ -285,6 +344,7 @@ constexpr Target kTargets[] = {
     {"ch10", ".ch10", fuzzCh10},
     {"calibration", ".ch10", fuzzCalibration},
     {"stepdetect", ".bin", fuzzStepDetect},
+    {"dqeheader", ".bin", fuzzDqeHeader},
     {"dqe", ".bin", fuzzDqePacket},
 };
 
@@ -311,8 +371,8 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     }
     if (g_target == nullptr)
     {
-        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect or "
-                   "dqe\n", stderr);
+        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect, "
+                   "dqeheader or dqe\n", stderr);
         std::exit(2);
     }
     g_file = std::filesystem::temp_directory_path()
