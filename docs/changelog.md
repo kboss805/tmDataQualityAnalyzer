@@ -38,11 +38,34 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   the field for every channel and a pre-revision-6 host; managed: the channel list's data type format, a revision-5
   DLL refused, a run of channel 6. Fuzzed: `dqe` 5 minutes, 66,856 runs, nothing found; `ch10` in the same run found a
   read past a table in irig106's own Time Format 1 decoder (a day of year past 366), fixed apart: the Time Format 1
-  day guard below. `eng\mutants\dqe-analysis.json` (native) D23 to D40: 18 of 18 CAUGHT (D34, STC read as the alignment mode,
-  survived until the word's two bits were checked apart; D35 rewritten to compile); `eng\mutants\dqe-binding.json`
-  (managed) E5 and E6: 2 of 2 CAUGHT; the lists' `MinimumRevision` mutants (E3, `phased-array-binding.json` B2,
-  `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 617 -> 627 test cases (with the Time Format 1 guard's);
-  ASan 613 -> 623 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
+  day guard below (and the `ch10` target, since made to read a recording through, a second).
+  `eng\mutants\dqe-analysis.json` (native) D23 to D40: 18 of 18 CAUGHT (D34, STC read as the alignment mode, survived
+  until the word's two bits were checked apart; D35 rewritten to compile); `eng\mutants\dqe-binding.json` (managed) E5
+  and E6: 2 of 2 CAUGHT; the lists' `MinimumRevision` mutants (E3, `phased-array-binding.json` B2,
+  `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 618 -> 628 test cases;
+  ASan 614 -> 624 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
+
+- **The `ch10` fuzz target reads a recording through, as a run does, and its first run found a crash in
+  `prepare()`.** The target stopped at `Chapter10Reader::loadChannels`, so the run (`Ch10PacketReader::prepare` and
+  `run`: the PCM attributes it builds from TMATS, the time packets it decodes, the PCM packets it copies to a stream)
+  was never fuzzed; the Time Format 1 guard just below holds the run's loop by a unit test alone. When the channels
+  load, the target now prepares a reader with one Frame Sync stream on the first PCM channel (step_cal's frame shape,
+  a Data Rate so a TMATS with no bit rate still runs) and the first time channel, and runs it; the stream's queue is
+  deep enough for any input (64 KiB at most) that no worker thread has to drain it, so a run is one thread and
+  repeatable. **What it found:** irig106's `Set_Attributes_PcmF1` reads a P record's parity type (`P-x\F3`) whenever
+  its parity transfer order (`P-x\F4`) is there, without asking whether the type is: with F4 and no F3 it hands the
+  CRT's `strncasecmp` a null, whose invalid-parameter handler ends the process (`0xC0000409`, no report). Any
+  recording whose TMATS has F4 without F3 ended the app when a run began. `assembleAttributesFromTMATS` now hides
+  F4 from that call when F3 is missing and puts it back after (the decoded tree owns the string and frees it);
+  nothing in the core reads the parity fields the call sets. Two seeds: `step_cal_time_day_999.ch10` (19 KiB:
+  step_cal's TMATS, a time packet, a PCM packet, then a time packet with day 999, which starts the fuzzer at the
+  run's time-packet check) and `tmats_parity_order_alone.ch10` (the input that found the crash). **Checked:** with
+  the run's time-packet check mutated out (`if (m_buffer.empty())`) the first seed stops under ASan in
+  `Ch10PacketReader::run`; a native case gives every step_cal P record F4 without F3 and runs it (every PCM packet
+  delivered); `eng\mutants\reader-setup.json` S29 CAUGHT (F4 left in place: the process ends), S30 SURVIVED as
+  expected (F4 not put back: a leak of a few bytes no test can see); `eng\fuzz.ps1 -Target ch10 -Seconds 600`
+  clean. **Baselines:** native 617 -> 618 test cases; ASan 613 -> 614 passed.
+
 - **A recording whose Time Format 1 packet carries a day of year past the year's last no longer reads past
   irig106's tables.** The `ch10` fuzz target (`eng\fuzz.ps1`, found while phase 3's `dqe` target ran beside it)
   stopped in `enI106_Decode_TimeF1_Buff` (`third_party/irig106/src/i106_decode_time.c`): in the day format it builds

@@ -736,6 +736,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    and no Data Rate from the operator), naming the channel; the word length is the 16 bits it hands irig106, never read
    back (a source with no P record leaves the library's at 0).
    It owns the per-channel `ChannelInfo` table (by track number; the decoder's PCM attributes are owned, and given back with their buffers).
+   irig106's `Set_Attributes_PcmF1` reads a P record's parity type (`P-x\F3`) whenever its parity transfer order
+   (`P-x\F4`) is there, unchecked, and a null type ends the process in the CRT: `assembleAttributesFromTMATS` hides F4
+   from that call when F3 is missing, and puts it back for the tree to free.
 3. **PacketQueue** (`packetqueue.h`) - the bounded, thread-safe hand-off from the reader to one worker.
 4. **FrameProcessor** (`frameprocessor`) - the per-stream worker: drains its queue, runs the bit-serial frame-sync
    scanner (acquire and lock, off-phase rejection, bit-span lock %), and accumulates lock %, missed frames and (Receiver
@@ -1253,16 +1256,22 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every
   settings reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
   `phasedarray` (the phased-array log import), `ch10` (`Chapter10Reader::loadChannels`: irig106's packet reading and
-  TMATS decoding, and the channel walk) and `dqe` (a DQE packet, PCM Format 2: its channel-specific word and frames
-  taken apart by `dqe::unpackFormat2` and read twice by a DQM/DQE worker, so the scan is set to a packet's start in
-  and out of lock). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  TMATS decoding, and the channel walk; then, when that loads, `Ch10PacketReader::prepare` and `run` with one Frame
+  Sync stream on the first PCM channel and the first time channel, as the app reads a recording once its streams are
+  configured: the time packets the run decodes and the PCM packets it hands the stream's queue, which is deep enough
+  that no worker has to drain it) and `dqe` (a DQE packet, PCM Format 2: its channel-specific word and frames taken
+  apart by `dqe::unpackFormat2` and read twice by a DQM/DQE worker, so the scan is set to a packet's start in and
+  out of lock). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
   is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
   access. Each target starts from its committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the CSV
   fixtures, the head of the antenna log, the first 32 KiB of three recordings, `timef1_day_439.ch10`, the input
-  that found irig106's unchecked day-of-year lookup on 2026-12-19, and three DQE packets of the synthetic
-  recording's channel 6: as written, in the 32-bit alignment mode and cut short) and the corpus earlier runs grew
+  that found irig106's unchecked day-of-year lookup on 2026-12-19, `step_cal_time_day_999.ch10`, step_cal's TMATS, a
+  time packet, a PCM packet and a second time packet with day 999, which reaches the run's own time-packet check,
+  `tmats_parity_order_alone.ch10`, whose P record with F4 and no F3 ended a run inside irig106, and three DQE packets
+  of the synthetic recording's channel 6: as written, in the 32-bit alignment mode and cut short) and the
+  corpus earlier runs grew
   (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in `out\fuzz\crashes\<target>` and the script
   fails, naming it and the command that replays it. `NativeProjectTests` holds the project to its targets, the DLL's
   sources and the instrumentation. CI runs it for 30 s a target (the job `fuzz`), which holds the build and the seeds
@@ -1387,8 +1396,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   marker, progress, abort, files cut or damaged at each kind of place, data sources whose TMATS lacks a CHE-n or CDT-n,
   routing and shared payloads, the attributes `prepare()` resolves, serialized setup across threads, a close that waits
   for the lock, readers (destroyed, or set up again) whose decoded TMATS does not grow the process, a PCM or TMATS
-  packet whose data length does not fit it, a time packet with day 999 skipped and counted, and a TMATS with no bit rate
-  or no P record (refused unless the Data Rate is given).
+  packet whose data length does not fit it, a time packet with day 999 skipped and counted, P records with a parity
+  transfer order and no parity type, and a TMATS with no bit rate or no P record (refused unless the Data Rate is
+  given).
 - **DQE, the packet writer and the DQE generator** (`test_dqe`, `test_ch10packetwriter`, `test_dqegen`) - the DQM's
   anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits;
   PCM Format 2's channel-specific word field by field, its frames laid end to end with the 32-bit mode's padding out
