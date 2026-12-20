@@ -28,14 +28,16 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     millisecond, which always reads the same. A model of the rule held the round trip over a million generated
     columns.
 
-  The test's plain reference of the rule (`referencePeriodMs`) follows, and a new case holds the fuzz input's shape.
-  Three seeds: Lock and Missed Frames columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates.
-  **Checked:** the soak's 32 runs export the same bytes as before; the generated-export case's tallies moved
-  (`coarser_grid` 165 to 152: 13 generated columns now keep the millisecond; `with_nonfinite` 123 to 124);
-  `csv-export-grid.json` re-anchored (G2, G3, G5, G6, G8, G9 on rewritten text) and extended (G17, the fixed-point rule;
-  G18, the millisecond before the slot; G19, the clock base in the reading): 34 caught, and M4 survived as the list
-  expects; `eng\fuzz.ps1 -Target csvexport -Seconds 600` found nothing, and the six inputs it had found pass.
-  **Baselines:** native 629 test cases (628), ASan 625 passed, 4 skipped (624).
+  The test's plain reference of the rule (`referencePeriodMs`) follows, and so does the binding's recorded export
+  `ties-either-side-of-base` (`FormatsDigest.cs`: its 100 ms grid read back as 200 ms, so it was itself not a fixed
+  point and now keeps its times to the millisecond), and a new case holds the fuzz input's shape. Three seeds: Lock and
+  Missed Frames columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates. **Checked:** the soak's 32
+  runs export the same bytes as before; the generated-export case's tallies moved (`coarser_grid` 165 to 152: 13
+  generated columns now keep the millisecond; `with_nonfinite` 123 to 124); `csv-export-grid.json` re-anchored (G2, G3,
+  G5, G6, G8, G9 on rewritten text) and extended (G17, the fixed-point rule; G18, the millisecond before the slot; G19,
+  the clock base in the reading): 34 caught, and M4 survived as the list expects; `eng\fuzz.ps1 -Target csvexport
+  -Seconds 600` found nothing, and the six inputs it had found pass. **Baselines:** native 629 test cases (628), ASan
+  625 passed, 4 skipped (624).
 
   The target also found that a signaling not-a-number was written `nan(snan)` (`std::to_chars` prints the payload),
   a cell the import cannot read: `textformat::appendFixed` now writes every not-a-number as `nan`, as v2.14 did (a
