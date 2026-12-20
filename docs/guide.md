@@ -725,6 +725,21 @@ profile, so a batch processes with the linear calibration.
   series, their names, colors and visibility, and the lock axis's view) and `LegendVisible`, the chart to `SeriesChanged`
   (it drops what it built for series no longer shown), `RangesChanged` (it paints its data layer again) and the title,
   so a pan step rebuilds no legend row and the legend's switch repaints no line.
+  Rules of the plot that US4.0 and US9.0 state only as what the user sees:
+  - **The draft** (US4.0, `PlotChart`): a gesture (the wheel, a drag, a held pan or zoom key) drafts only a plot whose
+    last full paint took over `DefaultDraftThresholdMs` (30 ms): bands as outlines and lines one device pixel wide,
+    until release or `DefaultRefineDelay` (150 ms) after the last wheel notch. The jump keys (`Home`, `Backspace`, `R`)
+    are never drafted, nor is an export. A draft still spans each pixel column's minimum to maximum, so a one-sample
+    dropout shows; the data, readout, CSV and image never change.
+  - **The axes' limits** (US4.0): an override's maximum yields to its minimum, never closer than
+    `PlotViewModel.MinAxisSpan` (1.0), so no entry inverts or collapses an axis.
+  - **Auto Color** (US4.0, `PlotColors.AutoColorHues`): a unit is a lock stream with both its metrics, or an SNR
+    receiver or antenna stream with its tints; two recordings' streams of one number are two units, and a unit with
+    nothing drawn keeps its colors. The hues are the 15 less the gold (`AutoColorExcluded`), each next one the
+    farthest in OKLab from those taken; every one is at least 2.0:1 against both themes' backgrounds.
+  - **The light theme's darkening** (US9.0, `ChartPalette.SeriesColor`): a series color under 2.0:1 contrast (WCAG,
+    `MinSeriesContrast`) against the light background is darkened by the least that reaches 2.0, in line, band and
+    swatch alike; the color saved and shown in Customize View stays the one given.
 - **Export and import** (`ExportViewModel`, `PlotImageExport`; `Models/Export`: `ImageFiles`, an image export's format
   from its file name, and `ExportKind`): the CSV through the core's writer (every series), the
   image through one Skia renderer for PNG, SVG and PDF (exactly what the chart shows), the log as text; Import CSV
@@ -1196,7 +1211,13 @@ that worktrees also need.
   `RepoFilesTests` and a mutant). Windows therefore asks once which application to use on a machine with no association; an
   administrator who wants this the default sets it with a default-associations file (`DISM /Import-DefaultAppAssociations`).
   `settings\` is generated into a
-  fragment, one component a file, never overwritten (`NeverOverwrite`) and never removed (`Permanent`). A major-upgrade rule
+  fragment, one component a file, never overwritten (`NeverOverwrite`) and never removed (`Permanent`). **No settings
+  file is ever merged or migrated** (US8.0): the `.wxs` is declarative with no custom action, no file carries a schema
+  version, and the Sandbox test confirms a first run writes nothing under `settings\`. So **the tolerant readers are
+  load-bearing**: `readReceiverParams` takes `[Receivers]` and the older `[Parameters]`, an absent `Randomized` leaves
+  the operator's choice alone, and `TemplateFile` keeps each missing key's default (`StreamFilesTests` holds it to
+  `ReceiverParamsFile.Defaults()`). A merge would become necessary only when a missing key and a deliberate choice
+  could not be told apart; a custom action was scoped for v2.14.2 and not taken. A major-upgrade rule
   replaces an older MSI and refuses a downgrade. **It does not upgrade an Inno Setup install**: a launch condition refuses
   to install beside one (its uninstall key `{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1`) and says to uninstall it first.
   Windows Installer reports a package that does not claim newer Windows as Windows 8.1, so the Windows-version condition

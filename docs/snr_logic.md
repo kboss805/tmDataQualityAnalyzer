@@ -159,7 +159,10 @@ run, over the calibration file, with two deliberate configuration choices:
 > `resolveReceiverWordMap` (`framesetup.h`), so neither can resolve it differently: until the cleanup audit's B10 an
 > unusable shipped `default.toml` sent the main run to the sequential map and failed the extraction.
 
-The extraction sample period is fixed at `kExtractSamplePeriodSec` (10 ms / 100 Hz).
+The extraction sample period starts at `kExtractSamplePeriodSec` (10 ms) and, once the reader has the recording's
+bit rate, adapts to the frame rate: `kFramesPerExtractWindow` (10) frames a sample, clamped to
+`kMinAdaptiveExtractPeriodSec` (100 ms) and `kMaxExtractSamplePeriodSec` (200 ms). Finer is worse: a shorter window
+resolves each dwell's settling ramp into sub-plateaus (see the constants' comments for the step_cal measurements).
 
 ### 4.3 Step-Config TOML
 
@@ -195,9 +198,13 @@ Operating on the per-channel raw-count series:
    Shorter runs are transients/partial jumps and are dropped.
 5. **Validity gate** — need at least as many confirmed plateaus as expected steps;
    otherwise the profile stays invalid → linear fallback.
-6. **Pairing** — the first N confirmed plateaus (time order) pair positionally with
-   the N steps. Extra plateaus (e.g. a technician running the sequence twice) are
-   discarded, not averaged in. Each point's `rawAvg` is the mean of the
+6. **Sweep selection and pairing** (`selectSweepStart`) — the sweep is the **first
+   maximal monotonic run** of plateaus at least N long, in either direction (so
+   polarity does not matter), and its **last N** plateaus pair in time order with
+   the N steps. Taking the run's last N drops a signal-generator turn-on transient
+   that leads into step 0; stopping at the run's end drops an operator's ramp back
+   down, and a later repeat of the sequence is never reached. A flat channel never
+   forms a run and falls back to linear. Each point's `rawAvg` is the mean of the
    `confirm_samples` at the **end** of the plateau (any post-jump settling has died
    out by then), paired with that step's `trueDb`.
 7. **Sort** ascending by `rawAvg` so `interpolateCalibration()` can binary-walk it.
@@ -210,6 +217,11 @@ Operating on the per-channel raw-count series:
    slope).
 
 Each channel is evaluated independently; success on one says nothing about another.
+
+**A receiver saturated mid-sweep** (its top dwells pinned within `kSaturatedRawFraction` of full scale) keeps a
+partial profile over the steps it measured in scale, numbered by their timing (`stepsaturated::calibrateSaturatedTop`),
+when they are at least `kMinPartialProfileSteps` and half the expected steps; interpolation clamps above the top
+measured step (§4.5).
 
 ### 4.5 Interpolation (`interpolateCalibration()`)
 
@@ -271,7 +283,7 @@ and the plotted dB will be offset.
   the data file requires re-running extraction. This is intentional — a profile is
   tied to the exact decommutation parameters of the run that built it.
 - **Positional pairing assumes a clean step sequence.** Detection tolerates extra
-  runs of the sequence (uses the first N) and rejects mis-aligned pairings via the
+  runs of the sequence (it takes the first sweep) and rejects mis-aligned pairings via the
   monotonicity guard, but it cannot recover a profile from a partial/garbled run — it
   falls back to linear rather than guessing.
 - **Extraction must mirror the main run exactly.** Any divergence in the word map or
