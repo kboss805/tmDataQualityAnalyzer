@@ -462,7 +462,7 @@ and one value per receive channel)
   layouts, and the plot is unchanged.
 - [x] A malformed or short row, or one of an unknown polarization, is skipped, and the user is told how many.
 
-### US11.0: View BEP from DQM/DQE-encapsulated PCM streams
+### US11.0: View BEP from DQM/DQE-encapsulated PCM streams — Complete
 
 **As a** telemetry engineer or data analyst
 **I want to** plot the bit error probability (BEP) a receiver reports in its DQE headers
@@ -476,21 +476,21 @@ and one value per receive channel)
 
 **Acceptance Criteria:**
 
-- [ ] Configure Streams' Mode offers Frame Sync, DQM/DQE and SNR.
-- [ ] A channel TMATS marks `PDTF` = 2 starts as DQM/DQE.
-- [ ] The DQM/DQE dialog starts from sync word `FAC4` and payload 4096 bits.
-- [ ] Payload Size accepts 1024 to 16,384 bits in steps of 32; anything else is a problem listed in the dialog.
-- [ ] On Format 2 the packet's payload size is used, and the log says so when it differs from the setting.
-- [ ] Each block's DQM becomes BEP = LR / (1 + LR), LR = 10^(−12 × DQM / 65536).
-- [ ] A window's BEP is the mean of its blocks' BEP, never of their DQM.
-- [ ] A missed header, or a window with no bits, counts as BEP 0.5.
-- [ ] A wrong payload size fails the stream with a log line asking whether the payload size is right.
-- [ ] The stream's log line gives headers found against blocks expected.
-- [ ] BEP is drawn on the lock % axis: 0% is BEP 0.5, 100% is 1e-12.
-- [ ] With lock % and BEP both plotted, ticks read "50 (1e-6)"; with one kind, that kind's numbers alone.
-- [ ] View Mode switches BEP to accumulated estimated bit errors, a running total of BEP × payload bits.
-- [ ] BEP series export to CSV and import back.
-- [ ] A template saves and restores a DQM/DQE stream's mode and settings.
+- [x] Configure Streams' Mode offers Frame Sync, DQM/DQE and SNR.
+- [x] A channel TMATS marks `PDTF` = 2 starts as DQM/DQE.
+- [x] The DQM/DQE dialog starts from sync word `FAC4` and payload 4096 bits.
+- [x] Payload Size accepts 1024 to 16,384 bits in steps of 32; anything else is a problem listed in the dialog.
+- [x] On Format 2 the packet's payload size is used, and the log says so when it differs from the setting.
+- [x] Each block's DQM becomes BEP = LR / (1 + LR), LR = 10^(−12 × DQM / 65536).
+- [x] A window's BEP is the mean of its blocks' BEP, never of their DQM.
+- [x] A missed header, or a window with no bits, counts as BEP 0.5.
+- [x] A wrong payload size fails the stream with a log line asking whether the payload size is right.
+- [x] The stream's log line gives headers found against blocks expected.
+- [x] BEP is drawn on the lock % axis: 0% is BEP 0.5, 100% is 1e-12.
+- [x] With lock % and BEP both plotted, ticks read "50 (1e-6)"; with one kind, that kind's numbers alone.
+- [x] View Mode switches BEP to accumulated estimated bit errors, a running total of BEP × payload bits.
+- [x] BEP series export to CSV and import back.
+- [x] A template saves and restores a DQM/DQE stream's mode and settings.
 
 ### US11.1: Write a recording without its DQE headers
 
@@ -577,7 +577,8 @@ DQM/DQE stream's BEP share the first, the BEP drawn at its place on the lock % a
 25 a power of ten of its likelihood ratio: the DQM over 655.36; the core's `dqe::axisFromBep`, the binding's
 `BepAxis`). While a DQM/DQE stream is plotted that view is ticked every 25 (`PlotViewModel.LeftTicks`) and labeled in
 BEP, `1e-6`, or beside lock % in both, `50 (1e-6)` (`LeftTickLabel`), and the chart's left gutter is measured for
-those labels. Missed frames and estimated bit errors each have a view and a scale of their own; V and the chip step
+those labels. In the plain views the gutter fits `-000.0`, or the longest label drawn where it is wider (a running total
+of estimated bit errors runs to millions): `PlotChart.WidestPlainLabel` measures each such shape once. Missed frames and estimated bit errors each have a view and a scale of their own; V and the chip step
 through the views that have series (`AvailableViews`, `NextView`): two for one kind of stream, three for both (the
 user's decision of 2026-12-20). The title, the left legend's title, the menu's first entry, the readout (the BEP itself)
 and a batch's image names (`ImageSuffix`) follow.
@@ -1436,9 +1437,17 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 The suites read the committed recordings under `tests/data` and the fixtures under `tests/fixtures`. Two
 more checks run by hand:
 
-- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 32 runs over every recording on the development
+- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 36 runs over every recording on the development
   machine, each CSV held byte for byte to the manifest's `qt` blocks (`Soak/soak.json`): v2.14.2's exported values,
-  with their times moved onto each column's sample grid since the export rounds to it (PR #380). Most recordings are not committed,
+  with their times moved onto each column's sample grid since the export rounds to it (PR #380). The four DQM/DQE runs
+  (version 4.0, a stream's `mode` `dqe`) have nothing of v2.14.2's to match: each has an `expected` block instead, this
+  application's export pinned once its values were checked another way (its `source` says how). The synthetic
+  recording's two runs rest on the native suite, which holds its windows to its side file; the two on the DQE twin of
+  the full PRN-AGC recording (`eng\make_dqe_twin.ps1`) name the run on the original they were made from (`twinOf`), and
+  `SoakTests` makes that run too on every run, holds it to its `qt` block, and then holds the twin to it window for
+  window: every other column equal, and channel 11's BEP worse than its good value exactly where its lock % is under
+  100 (a dip may spill into the next window; the twin's last window, where the original's stream has ended out of
+  lock, reads 0.5). Most recordings are not committed,
   so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
   recording under other names (v2.14.2 exported a CSV per file, named after it): the copies are not kept, and the
   run's `aliases` name the recording each stands for, which `SoakTests` hard-links under that name in a scratch
@@ -1715,7 +1724,9 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   included. It fails on a model that reaches a view model, a service, a view or `Platform`; on a view model or service
   that reaches a view or `Platform`; on a view that reaches `Platform`; on any model, view model or service that reaches
   an Avalonia type other than `Color`; and on a type in `Services` that is not an interface.
-- **The manual:** `ManualFiguresTests` renders every figure and checks each caption's claims. A re-render is the same, byte for
+- **The manual:** `ManualFiguresTests` renders every figure and checks each caption's claims. The BEP plot's two
+  figures are rendered from the local DQE twin (the user's decision of 2026-12-20: a real link, not the synthetic
+  recording's made-up values), so that test skips without it, CI included. A re-render is the same, byte for
   byte in the pixels, but for one level of color in three pixels at a checkbox's edge in the receiver tree's figure: the run log's
   racing lines and its percentages and seconds are set in one order and wording before each capture (`Steady`, which
   the class tests), the progress bar is drawn at 70 %, and the chevrons are at rest (`AtRest`).

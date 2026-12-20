@@ -149,6 +149,20 @@ after('stays flat at zero in the Missed Frames view.</p>',
           'flat line means no frames were missed.',
           'Accumulated missed frames plot showing step increases where lock was lost'))
 
+after('export writes BEP as the probability itself (<code>1.000000e-08</code>), and the import reads it back.</p>',
+      fig('bep-plot-legend.png',
+          'CH-01 read as DQM/DQE beside CH-02\'s Frame Sync Lock, one-second windows, from a test recording '
+          'whose DQE headers say 1e-8 wherever the link held. The axis reads both: lock&nbsp;% with the BEP in '
+          'parentheses. CH-01 sits at 1e-8, two thirds of the way up, and drops toward 0.5 where its headers '
+          'were lost, the same moments CH-02 loses lock.',
+          'Plot of one BEP stream near 1e-8 and one lock percentage stream, both dropping in the same two bursts, '
+          'on an axis labeled 0 (0.5) to 100 (1e-12)')
+    + fig('bit-errors-plot-legend.png',
+          'The same pass in <strong>Estimated Bit Errors</strong> view (press <kbd>V</kbd>; with both kinds '
+          'plotted it steps through three views): CH-01\'s running total of BEP times payload bits. Each steep '
+          'rise is a stretch of missed blocks, each counting half its payload.',
+          'Accumulated estimated bit errors plot rising in steps to about six million'))
+
 after('to the nearest calibrated step rather than extrapolating.</p>',
       fig('snr-plot-uncalibrated.png',
           'An AGC step sweep <strong>without</strong> a calibration profile: the steps are uneven '

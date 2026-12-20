@@ -81,6 +81,7 @@ public sealed class PlotChart : Control
     private bool _backingValid;
     private (FontFamily Family, double Scale, double TextHeight, double LabelWidth, double BepWidth,
              double BothWidth)? _metrics;
+    private readonly Dictionary<string, double> _labelWidths = new(StringComparer.Ordinal);
     private PlotViewModel? _watched;
 
     private bool _moving;          // a gesture is moving the plot, and the plot is heavy enough to draft
@@ -163,8 +164,9 @@ public sealed class PlotChart : Control
     private double TextHeight => Metrics.TextHeight;
 
     /// <summary>How many times the text the layout is measured with has been measured: once until the font, the theme
-    /// or the scaling changes, however often the layout is asked for (each mouse move asks several
-    /// times).</summary>
+    /// or the scaling changes, however often the layout is asked for (each mouse move asks several times), and once
+    /// more for each shape of a left label wider than <see cref="PlainLabel"/> (<see cref="WidestPlainLabel"/>).
+    /// </summary>
     public int TextMeasurements { get; private set; }
 
     /// <summary>The height of a line of the chart's text and the width of the widest axis label, which the gutters
@@ -181,22 +183,49 @@ public sealed class PlotChart : Control
             if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))
                 return (m.TextHeight, m.LabelWidth, m.BepWidth, m.BothWidth);
             double height = Math.Ceiling(Text("Xg", Palette.Foreground).Height);
-            double width = Math.Ceiling(Text("-000.0", Palette.Foreground).Width);
+            double width = Math.Ceiling(Text(PlainLabel, Palette.Foreground).Width);
             double bep = Math.Ceiling(Text("0.0e-00", Palette.Foreground).Width);
             double both = Math.Ceiling(Text("00.0 (0.0e-00)", Palette.Foreground).Width);
             _metrics = (family, scale, height, width, bep, both);
+            _labelWidths.Clear();
             TextMeasurements++;
             return (height, width, bep, both);
         }
     }
 
-    /// <summary>The left gutter's label width: the plain one, or while the axis reads BEP, the widest BEP label (after
-    /// a lock % when both kinds are plotted).</summary>
+    /// <summary>The plain label the left gutter is made for: a lock % or a count of missed frames.</summary>
+    private const string PlainLabel = "-000.0";
+
+    /// <summary>The left gutter's label width: the plain one, or the longest label drawn where it is wider (a running
+    /// total of estimated bit errors runs to millions, "6000000.0"), or while the axis reads BEP, the widest BEP label
+    /// (after a lock % when both kinds are plotted).</summary>
     private double LeftLabelWidth(PlotViewModel? vm)
     {
         (_, double plain, double bep, double both) = Metrics;
-        if (vm is not { LeftAxisShowsBep: true }) return plain;
+        if (vm is not { LeftAxisShowsBep: true }) return Math.Max(plain, WidestPlainLabel(vm));
         return Math.Max(plain, vm.HasLockSeries ? both : bep);
+    }
+
+    /// <summary>The width of the left axis's longest label where it is longer than <see cref="PlainLabel"/>, else 0:
+    /// measured by its shape (every digit a 0), once a shape until the font or the scaling changes.</summary>
+    private double WidestPlainLabel(PlotViewModel? vm)
+    {
+        if (vm is not { HasData: true, LeftAxisVisible: true }) return 0;
+        string longest = "";
+        foreach (double t in vm.LeftTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount)))
+        {
+            string label = vm.LeftTickLabel(t);
+            if (label.Length > longest.Length) longest = label;
+        }
+        if (longest.Length <= PlainLabel.Length) return 0;
+        string shape = new(Array.ConvertAll(longest.ToCharArray(), c => char.IsAsciiDigit(c) ? '0' : c));
+        if (!_labelWidths.TryGetValue(shape, out double width))
+        {
+            width = Math.Ceiling(Text(shape, Palette.Foreground).Width);
+            _labelWidths[shape] = width;
+            TextMeasurements++;
+        }
+        return width;
     }
 
     /// <summary>The rectangle the data is drawn in: the control less the axes' gutters (a hidden axis reserves none),

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -31,6 +32,12 @@ namespace TmDq.App.Tests;
 /// export puts each column on the clock rounded to its sample rate, so the block holds v2.14.2's cells with their
 /// times on that grid: all 34 runs were exported by the core before the change (each identical to v2.14.2's) and
 /// after it, every column compared value for value (40 files), and the hashes re-recorded from the new export.
+/// <para>
+/// A DQM/DQE run (version 4.0) has nothing of v2.14.2's to match: its <c>expected</c> block is this application's
+/// export, pinned once its values were checked another way, which the block's <c>source</c> names. A run on the DQE
+/// twin of a recording (<c>twinOf</c>) is checked on every run against the run it names, made on the original
+/// (<see cref="TwinAgreesWithItsOriginalAsync"/>).
+/// </para>
 /// <para>
 /// Explicit: most runs read recordings that are not committed (the full recordings, gigabytes, and the local ones
 /// under tests/data), so the tests are listed but not run unless asked for, and a missing recording fails rather than
@@ -126,19 +133,123 @@ public sealed class SoakTests
         File.WriteAllText(Path.Combine(dir, "result.json"),
                           result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
-        // What v2.14.2 wrote for this run, file by file.
-        JsonObject? qt = run["qt"]?["files"]?.AsObject();
-        Assert.True(qt is not null, $"{name}: the manifest holds no Qt result for this run");
-        Assert.Equal(qt!.Select(f => f.Key).OrderBy(k => k, StringComparer.Ordinal), files.Select(f => f.Key));
-        foreach ((string file, JsonNode? expected) in qt!)
+        // A DQM/DQE twin's run is checked against its original's, as processed here, before its bytes are.
+        if (run["twinOf"] is JsonObject twinOf)
+            await TwinAgreesWithItsOriginalAsync(name, dir, twinOf);
+
+        // What v2.14.2 wrote for this run, file by file; or, for a run v2.14.2 could not make (DQM/DQE, version 4.0),
+        // the export this application made once its values were checked another way (the block's source says how).
+        bool fromQt = run["qt"] is not null;
+        JsonObject? reference = (fromQt ? run["qt"] : run["expected"])?["files"]?.AsObject();
+        Assert.True(reference is not null, $"{name}: the manifest holds no result for this run");
+        Assert.True(reference!.Count > 0, $"{name}: the manifest's expected block holds no file; this run wrote " +
+                                          files.ToJsonString());
+        Assert.Equal(reference.Select(f => f.Key).OrderBy(k => k, StringComparer.Ordinal), files.Select(f => f.Key));
+        foreach ((string file, JsonNode? expected) in reference)
         {
             JsonArray mine = files[file]!.AsArray();
             Assert.True(((long)expected![0]!, (string)expected[1]!) == ((long)mine[0]!, (string)mine[1]!),
                         $"{name}/{file}: {(long)mine[0]!} bytes, SHA-256 {(string)mine[1]!}; " +
-                        $"the Qt application wrote {(long)expected[0]!} bytes, {(string)expected[1]!}");
+                        (fromQt ? "the Qt application wrote " : "the manifest expects ") +
+                        $"{(long)expected[0]!} bytes, {(string)expected[1]!}");
         }
         if (outRoot is not { Length: > 0 }) Directory.Delete(dir, recursive: true);
     }
+
+    /// <summary>A BEP above this is a dip: the twin's good blocks read 1e-8, and a window holding one missed block's
+    /// bits reads far above it (half its payload in errors).</summary>
+    private const double TwinDipBep = 1e-6;
+
+    /// <summary>
+    /// The DQE twin (<c>eng\make_dqe_twin.ps1</c>) against the recording it was made from: the run named by
+    /// <c>twinOf</c> is processed here too, and its export must be v2.14.2's (its <c>qt</c> block) before it is
+    /// compared. The twin copies every other packet as recorded, so every other column must be the original's, cell
+    /// for cell. Its one DQM/DQE stream wraps a stream of the original whose blocks are good exactly where their bits
+    /// were in frame sync lock, so window for window: lock % under 100 is a BEP dip; lock % at 100 is the one good
+    /// BEP, or a dip spilled from the window before (a missed block's bits reach to the next block); no lock % is no
+    /// BEP, but for the twin's last window after a dip: the recording ends out of lock, Frame Sync gives its last
+    /// partial window no value, and DQM/DQE counts the bits it holds as missed blocks (0.5).
+    /// </summary>
+    private static async Task TwinAgreesWithItsOriginalAsync(string name, string dir, JsonObject twinOf)
+    {
+        string originalName = (string)twinOf["run"]!;
+        JsonObject original = LoadRuns().Single(r => (string)r!["name"]! == originalName)!.AsObject();
+        string csv = Path.Combine(dir, originalName + ".original");
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            Configurator = new SoakConfigurator(original),
+            ImageExporter = new PlotViewImageExporter(new PlotView()),
+            AppRoot = Repo.Root,
+        });
+        await vm.LoadAsync(Data((string)original["recording"]!));
+        vm.Plot.ExportCsv(csv);
+        Dispatcher.UIThread.RunJobs();
+        byte[] bytes = File.ReadAllBytes(csv);
+        JsonArray qt = original["qt"]!["files"]![originalName + ".csv"]!.AsArray();
+        Assert.True(((long)qt[0]!, (string)qt[1]!) ==
+                    (bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()),
+                    $"{name}: {originalName}, the original's run, did not export what v2.14.2 exported");
+
+        string[][] orig = ReadCells(csv);
+        string[][] twin = ReadCells(Path.Combine(dir, name + ".csv"));
+        Assert.Equal(orig.Length, twin.Length);
+        int bep = Array.FindIndex(twin[0], h => h.EndsWith(" BEP", StringComparison.Ordinal));
+        Assert.True(bep > 0, $"{name}: no BEP column");
+        string label = twin[0][bep][..^" BEP".Length];
+        Assert.Equal(label + " Lock (%)", orig[0][bep]);
+        Assert.Equal((label + " Accumulated Estimated Bit Errors", label + " Accumulated Missed Frames"),
+                     (twin[0][bep + 1], orig[0][bep + 1]));
+        string good = twin.Skip(1).Select(r => r[bep]).Where(c => c.Length > 0 && Value(c) <= TwinDipBep)
+                          .GroupBy(c => c, StringComparer.Ordinal).OrderByDescending(g => g.Count()).First().Key;
+        int lastBep = Array.FindLastIndex(twin, r => r[bep].Length > 0);
+        int dips = 0, clean = 0;
+        double total = 0;
+        for (int r = 1; r < orig.Length; r++)
+        {
+            string at = $"{name}, row {r} ({orig[r][0]})";
+            Assert.Equal(orig[r].Length, twin[r].Length);
+            for (int c = 0; c < orig[r].Length; c++)
+            {
+                if (c != bep && c != bep + 1)
+                    Assert.True(orig[r][c] == twin[r][c], $"{at}, {orig[0][c]}: {twin[r][c]}, not {orig[r][c]}");
+            }
+            string lock_ = orig[r][bep], b = twin[r][bep];
+            if (lock_.Length == 0)
+            {
+                bool lastAfterDip = r == lastBep && orig[r - 1][bep].Length > 0 && Value(orig[r - 1][bep]) < 100.0;
+                Assert.True(b.Length == 0 || (lastAfterDip && Value(b) == 0.5),
+                            $"{at}: BEP {b} where the original has no lock %");
+            }
+            else if (Value(lock_) < 100.0)
+            {
+                dips++;
+                Assert.True(Value(b) > TwinDipBep, $"{at}: lock {lock_}% but BEP {b}");
+            }
+            else
+            {
+                bool spilled = r > 1 && orig[r - 1][bep].Length > 0 && Value(orig[r - 1][bep]) < 100.0;
+                if (b == good) clean++;
+                Assert.True(b == good || (spilled && Value(b) > TwinDipBep),
+                            $"{at}: lock 100% but BEP {b} (the good value is {good})");
+            }
+            if (twin[r][bep + 1].Length > 0)
+            {
+                Assert.True(Value(twin[r][bep + 1]) >= total, $"{at}: the estimated bit errors went down");
+                total = Value(twin[r][bep + 1]);
+            }
+        }
+        Assert.True(dips > 0 && clean > 0, $"{name}: {dips} dips and {clean} clean windows; a check needs both");
+    }
+
+    /// <summary>A CSV export's cells, row by row. No name in the twin runs needs quoting, and none is quoted.</summary>
+    private static string[][] ReadCells(string csv)
+    {
+        string[] lines = File.ReadAllLines(csv);
+        Assert.DoesNotContain(lines[0], "\"", StringComparison.Ordinal);
+        return lines.Select(l => l.Split(',')).ToArray();
+    }
+
+    private static double Value(string cell) => double.Parse(cell, CultureInfo.InvariantCulture);
 
     /// <summary>A recording under tests/data; a missing one fails, never skips.</summary>
     private static string Data(string relative)
@@ -202,6 +313,11 @@ public sealed class SoakTests
             {
                 JsonObject s = node!.AsObject();
                 StreamRowViewModel row = dialog.Rows.Single(r => r.Setup.PcmChannelId == (int)s["channel"]!);
+                if ((string)s["mode"]! == "dqe")
+                {
+                    row.Setup = DqeSetup(row.Setup, s);
+                    continue;
+                }
                 StreamMode mode = (string)s["mode"]! == "snr" ? StreamMode.ReceiverChannelInfo
                                                               : StreamMode.FrameSyncLock;
                 string receiverParams = (string)s["receiverParams"]!;
@@ -217,12 +333,7 @@ public sealed class SoakTests
                     Randomized = (bool)s["randomized"]!,
                     Inverted = (bool)s["inverted"]!,
                     DataRateMbps = (double)s["dataRateMbps"]!,
-                    SamplePeriod = (string)s["period"]! switch
-                    {
-                        "1s" => SamplePeriod.OneSecond,
-                        "100ms" => SamplePeriod.HundredMilliseconds,
-                        _ => SamplePeriod.TenMilliseconds,
-                    },
+                    SamplePeriod = Period((string)s["period"]!),
                     PolarityIndex = (int)s["polarity"]!,
                     SlopeIndex = (int)s["slope"]!,
                     ScaleDdBPerV = (double)s["scale"]!,
@@ -240,6 +351,29 @@ public sealed class SoakTests
             Clock = Stopwatch.StartNew();
             return new StreamsChoice(dialog.ToRunRequest(), dialog.Setups, dialog.TimeChannelIndex);
         }
+
+        /// <summary>A DQM/DQE stream (version 4.0) as its dialog's OK leaves it: the mode, the sync word, the payload
+        /// size, Invert Data, the data rate and the period; the row's frame sync, and the mode it belongs to, as the
+        /// recording gave them (<see cref="StreamRules.Accept"/>).</summary>
+        private static StreamSetup DqeSetup(StreamSetup row, JsonObject s) =>
+            row with
+            {
+                Process = true,
+                Mode = StreamMode.DqmDqe,
+                Configured = true,
+                DqeSyncWord = (string)s["syncWord"]!,
+                DqePayloadBits = (int)s["payloadBits"]!,
+                Inverted = (bool)s["inverted"]!,
+                DataRateMbps = (double)s["dataRateMbps"]!,
+                SamplePeriod = Period((string)s["period"]!),
+            };
+
+        private static SamplePeriod Period(string period) => period switch
+        {
+            "1s" => SamplePeriod.OneSecond,
+            "100ms" => SamplePeriod.HundredMilliseconds,
+            _ => SamplePeriod.TenMilliseconds,
+        };
 
         /// <summary>Apply Calibration: the Extract Calibration dialog over the setup as it stands, its clips set, the
         /// calibration recording chosen, and OK keeping what it extracted.</summary>
