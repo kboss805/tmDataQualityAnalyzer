@@ -45,6 +45,18 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   `plot-index-binding.json` M4) re-anchored on `MinimumRevision = 6`. **Baselines:** native 618 -> 628 test cases;
   ASan 614 -> 624 passed, 4 skipped; managed 505 -> 510 passed; app unchanged (982).
 
+- **A fuzz target for the TMATS walk** (`eng\fuzz.ps1 -Target tmats`). The `ch10` target reaches the TMATS decoder
+  and both walks of its tree (`tmatswalk.h`: the metadata reader's channel list, and the run's setup, which builds
+  each PCM source's attributes and found #496's crash), but it mutates the whole recording, so most of its inputs
+  break a packet header, a checksum or a length before the text matters. The new target's input is the text alone:
+  the harness frames it as a TMATS packet (`ch10packetwriter`, step_cal's channel-specific word) and adds one Time
+  Format 1 packet (step_cal's first, without its data checksum), then runs the `ch10` target's steps on the result -
+  `loadChannels`, then `prepare` and `run` with one stream on the first PCM channel. Its seeds are the TMATS texts of
+  four committed recordings (step_cal, the RASA and Safran recordings, the DQE synthetic one), each of which loads
+  and sets up (checked by a probe, taken out again); `eng\fuzz.ps1` runs it by default, with the 64 KiB input limit
+  of the recordings, and CI's `fuzz` job gains its 30 s. **Checked:** `eng\fuzz.ps1 -Target tmats -Seconds 600`
+  found nothing (38 inputs a second). No baseline moves (the fuzzer is outside the suites).
+
 - **A fuzz target for the DQE header** (`eng\fuzz.ps1 -Target dqeheader`). The DQE header and the DQM it carries
   (`dqe.h`, version 4.0's phase 2) had unit tests, which round-trip every one of the 65,536 DQMs, but nothing tried
   the values that cannot be listed. The target reads its first six bytes as a header as it sits in the stream - every
