@@ -227,6 +227,22 @@
       "new": "",
       "expect": "caught",
       "note": "a skipped time packet not counted: the log does not say the recording's time channel is damaged"
+    },
+    {
+      "id": "S29",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "                    ? std::exchange(p_record->szParityTransferOrder, nullptr)\n",
+      "new": "                    ? p_record->szParityTransferOrder\n",
+      "expect": "caught",
+      "note": "F4 left in place when F3 is missing: irig106 hands strncasecmp a null and the process ends in prepare()"
+    },
+    {
+      "id": "S30",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "                    p_record->szParityTransferOrder = parity_order;\n",
+      "new": "                    (void)parity_order;\n",
+      "expect": "survived",
+      "note": "F4 not put back: the decoded tree never frees that string, a leak of a few bytes no test can see (the run reads no parity field)"
     }
   ]
 }

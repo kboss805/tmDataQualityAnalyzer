@@ -15,6 +15,7 @@
 #include <new>
 #include <optional>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "i106_decode_pcmf1.h"
@@ -142,7 +143,21 @@ EnI106Status Ch10PacketReader::assembleAttributesFromTMATS(SuTmatsInfo* tmats_in
                 // leaves the attributes zeroed) and I106_UNSUPPORTED for an LSB-first word order or a sync type other
                 // than FPT (after the bit rate is read; the operator's settings replace the rest). prepare() checks
                 // what a worker would read instead: the bit period, and the word length it supplies itself.
+                //
+                // irig106 reads the parity type (P-x\F3) when the parity transfer order (P-x\F4) is there, without
+                // asking whether the type is: a P record with F4 and no F3 handed the CRT's strncasecmp a null, and
+                // its invalid-parameter handler ended the process (the ch10 fuzz target's run found it). The order is
+                // hidden from that call and put back after it - the decoded tree owns the string and frees it - so
+                // the library never sees F4 alone. Nothing here reads the parity fields the call would have set.
+                SuPRecord* const p_record = data_source.psuPRecord;
+                char* const parity_order = p_record != nullptr && p_record->szParityType == nullptr
+                    ? std::exchange(p_record->szParityTransferOrder, nullptr)
+                    : nullptr;
                 (void)Set_Attributes_PcmF1(&data_source, info.pcm.get());
+                if (parity_order != nullptr)
+                {
+                    p_record->szParityTransferOrder = parity_order;
+                }
             }
         }
         return tmatswalk::Walk::Continue;
