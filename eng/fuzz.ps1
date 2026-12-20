@@ -5,9 +5,9 @@
 .DESCRIPTION
     The readers of the files a user hands the application - the settings TOMLs (toml), an exported CSV (csv), a
     phased-array SNR log (phasedarray), a Chapter 10 recording's channel list and run, irig106's packet reading and
-    TMATS decoding included (ch10), and a calibration recording's extraction, step detection included (calibration) -
-    each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has
-    reached yet. Every source is instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds
+    TMATS decoding included (ch10), a calibration recording's extraction (calibration), and step detection over a series
+    the input describes (stepdetect) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input
+    has reached yet. Every source is instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds
     access, a use after free, a double free, an exception that escapes, a hang (-Timeout) or a runaway allocation stops
     the target and fails the script.
 
@@ -25,7 +25,7 @@
     to import the Visual Studio 2022 tools.
 
     Usage:
-        powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target toml,csv,phasedarray,ch10,calibration]
+        powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target toml,csv,phasedarray,ch10,calibration,stepdetect]
                                                               [-Seconds 300] [-Configuration Debug|Release] [-NoBuild]
         ... -Target    the targets to run, every one by default
         ... -Seconds   how long each runs (300 by default)
@@ -33,8 +33,8 @@
         ... -NoBuild   run the executable that is there
 #>
 param(
-    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration')]
-    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration'),
+    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect')]
+    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]
