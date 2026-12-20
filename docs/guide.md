@@ -1253,25 +1253,28 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   rate raised by 4144 / 4096, every other packet copied and every time tag kept. It reads the recording twice (a few
   minutes). The native test that checks it against its side file skips while it is absent.
 - **The readers, fuzzed** (libFuzzer, `tests/fuzz`): `eng\fuzz.ps1 [-Target ...] [-Seconds 300]`. `fuzz_targets.cpp`
-  holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every
-  settings reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
+  holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every settings
+  reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
   `phasedarray` (the phased-array log import), `ch10` (`Chapter10Reader::loadChannels`: irig106's packet reading and
-  TMATS decoding, and the channel walk; then, when that loads, `Ch10PacketReader::prepare` and `run` with one Frame
-  Sync stream on the first PCM channel and the first time channel, as the app reads a recording once its streams are
+  TMATS decoding, and the channel walk; then, when that loads, `Ch10PacketReader::prepare` and `run` with one Frame Sync
+  stream on the first PCM channel and the first time channel, as the app reads a recording once its streams are
   configured: the time packets the run decodes and the PCM packets it hands the stream's queue, which is deep enough
-  that no worker has to drain it) and `dqe` (a DQE packet, PCM Format 2: its channel-specific word and frames taken
-  apart by `dqe::unpackFormat2` and read twice by a DQM/DQE worker, so the scan is set to a packet's start in and
-  out of lock). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
-  is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
+  that no worker has to drain it), `calibration` (a calibration recording through `CalibrationExtractor`, as Extract
+  Calibration runs it: the reader and a worker on the extractor's threads, then step detection over the 48 channels' raw
+  series; the steps, the shipped default's eleven, and the sequential 16 x 3 word map are fixed, since the toml target
+  has the files they come from, and the acquisition is step_cal's) and `dqe` (a DQE packet, PCM Format 2: its
+  channel-specific word and frames taken apart by `dqe::unpackFormat2` and read twice by a DQM/DQE worker, so the scan
+  is set to a packet's start in and out of lock). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`;
+  each input is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
   access. Each target starts from its committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the CSV
-  fixtures, the head of the antenna log, the first 32 KiB of three recordings, `timef1_day_439.ch10`, the input
-  that found irig106's unchecked day-of-year lookup on 2026-12-19, `step_cal_time_day_999.ch10`, step_cal's TMATS, a
-  time packet, a PCM packet and a second time packet with day 999, which reaches the run's own time-packet check,
-  `tmats_parity_order_alone.ch10`, whose P record with F4 and no F3 ended a run inside irig106, and three DQE packets
-  of the synthetic recording's channel 6: as written, in the 32-bit alignment mode and cut short) and the
-  corpus earlier runs grew
+  fixtures, the head of the antenna log, the first 32 KiB of three recordings, `timef1_day_439.ch10`, the input that
+  found irig106's unchecked day-of-year lookup on 2026-12-19, `step_cal_time_day_999.ch10`, step_cal's TMATS, a time
+  packet, a PCM packet and a second time packet with day 999, which reaches the run's own time-packet check, and
+  `tmats_parity_order_alone.ch10`, whose P record with F4 and no F3 ended a run inside irig106; for `calibration`, the
+  first 64 KiB of step_cal, half a second that reaches step detection; for `dqe`, three DQE packets of the synthetic
+  recording's channel 6: as written, in the 32-bit alignment mode and cut short) and the corpus earlier runs grew
   (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in `out\fuzz\crashes\<target>` and the script
   fails, naming it and the command that replays it. `NativeProjectTests` holds the project to its targets, the DLL's
   sources and the instrumentation. CI runs it for 30 s a target (the job `fuzz`), which holds the build and the seeds

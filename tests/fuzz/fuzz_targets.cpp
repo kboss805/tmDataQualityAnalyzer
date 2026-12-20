@@ -3,6 +3,8 @@
 // and AddressSanitizer stops the run at the first out-of-bounds access, use after free or double free. A crash, a hang
 // or an exception that escapes is a finding; a reader that refuses the bytes is the right answer.
 //
+// The calibration target reads a recording too, through the Extract Calibration run rather than the main one.
+//
 // The readers take a path, so each input is written to a file of this process's own first. The target is named by
 // TMDQ_FUZZ_TARGET, so one executable holds them all.
 
@@ -13,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -22,6 +25,8 @@
 #include <system_error>
 #include <vector>
 
+#include "calibrationextractor.h"
+#include "calibrationprofile.h"
 #include "ch10packetreader.h"
 #include "chapter10reader.h"
 #include "csvseriesparser.h"
@@ -30,9 +35,11 @@
 #include "packetqueue.h"
 #include "processingparams.h"
 #include "framesetup.h"
+#include "framesync.h"
 #include "framesyncfile.h"
 #include "packetqueue.h"
 #include "phasedarraylogparser.h"
+#include "processingevents.h"
 #include "processingparams.h"
 #include "receiverparamsfile.h"
 #include "stepconfigfile.h"
@@ -164,6 +171,49 @@ void fuzzDqePacket(const std::filesystem::path& file)
     (void)processor.process(params, nullptr);
 }
 
+/// Hears nothing: the calibration target looks only for a crash, a hang or an escaped exception.
+class SilentEvents final : public ProcessingEvents
+{
+public:
+    void logMessage(const std::string& /*message*/) override {}
+    void errorOccurred(const std::string& /*message*/) override {}
+    void processingFinished(bool /*success*/) override {}
+};
+
+/// A calibration recording, extracted as the Extract Calibration dialog extracts one (US5.3): the metadata reader for
+/// its channels, then the extractor's own run of the reader and one Frame Sync worker on its threads, then step
+/// detection over each channel's raw series. The step file and the word map have the toml target; here they are fixed:
+/// the shipped default's eleven steps (0 to 60 dB by 6) and the sequential 16 x 3 grid, with step_cal's acquisition.
+void fuzzCalibration(const std::filesystem::path& file)
+{
+    Chapter10Reader meta;
+    if (!meta.loadChannels(file))
+    {
+        return;
+    }
+    CalibrationExtractor::Request request;
+    request.calFilename   = file;
+    request.timeChannelId = meta.getFirstTimeChannelID();
+    request.pcmChannelId  = meta.getFirstPCMChannelID();
+    if (resolveFrameSync("FE6B2840", std::string(), request.acquisition.sync) != FrameSyncError::None)
+    {
+        std::abort();   // the pattern is a constant: it decodes, or the harness is wrong
+    }
+    request.acquisition.bitsInMinorFrame = 800;
+    request.acquisition.dataRateMbps     = 0.8;
+    request.acquisition.swapBytes        = true;
+    request.numReceivers                 = 16;
+    request.receiverChannels             = 3;
+    for (int db = 0; db <= 60; db += 6)
+    {
+        request.steps.push_back(StepDefinition{static_cast<double>(db)});
+    }
+
+    CalibrationExtractor extractor;
+    extractor.start(request, std::make_shared<SilentEvents>());
+    extractor.wait();
+}
+
 struct Target
 {
     std::string_view name;
@@ -176,6 +226,7 @@ constexpr Target kTargets[] = {
     {"csv", ".csv", fuzzCsv},
     {"phasedarray", ".csv", fuzzPhasedArray},
     {"ch10", ".ch10", fuzzCh10},
+    {"calibration", ".ch10", fuzzCalibration},
     {"dqe", ".bin", fuzzDqePacket},
 };
 
@@ -202,7 +253,8 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     }
     if (g_target == nullptr)
     {
-        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10 or dqe\n", stderr);
+        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration or dqe\n",
+                   stderr);
         std::exit(2);
     }
     g_file = std::filesystem::temp_directory_path()

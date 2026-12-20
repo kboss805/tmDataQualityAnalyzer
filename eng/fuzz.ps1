@@ -4,9 +4,10 @@
 
 .DESCRIPTION
     The readers of the files a user hands the application - the settings TOMLs (toml), an exported CSV (csv), a
-    phased-array SNR log (phasedarray) and a Chapter 10 recording's channel list, irig106's packet reading and TMATS
-    decoding included (ch10), and a DQE packet (PCM Format 2: its channel-specific word and frames, taken apart and
-    read by a DQM/DQE stream, dqe) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has
+    phased-array SNR log (phasedarray), a Chapter 10 recording's channel list and run, irig106's packet reading and
+    TMATS decoding included (ch10), a calibration recording's extraction, step detection included (calibration),
+    and a DQE packet (PCM Format 2: its channel-specific word and frames, taken apart and read by a DQM/DQE
+    stream, dqe) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has
     reached yet. Every source is instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds
     access, a use after free, a double free, an exception that escapes, a hang (-Timeout) or a runaway allocation stops
     the target and fails the script.
@@ -25,16 +26,16 @@
     to import the Visual Studio 2022 tools.
 
     Usage:
-        powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target toml,csv,phasedarray,ch10,dqe] [-Seconds 300]
-                                                              [-Configuration Debug|Release] [-NoBuild]
+        powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target toml,csv,phasedarray,ch10,calibration,dqe]
+                                                              [-Seconds 300] [-Configuration Debug|Release] [-NoBuild]
         ... -Target    the targets to run, every one by default
         ... -Seconds   how long each runs (300 by default)
         ... -Timeout   the seconds one input may take before it counts as a hang (10 by default)
         ... -NoBuild   run the executable that is there
 #>
 param(
-    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'dqe')]
-    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'dqe'),
+    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'dqe')]
+    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'dqe'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]
@@ -66,8 +67,9 @@ foreach ($t in $Target) {
     $corpus = Join-Path $root "out\fuzz\corpus\$t"
     $crashes = Join-Path $root "out\fuzz\crashes\$t"
     New-Item -ItemType Directory -Force $corpus, $crashes | Out-Null
-    # A recording's packets are larger than a text file's lines: the ch10 seeds are the first 32 KiB of recordings.
-    $maxLen = if ($t -eq 'ch10') { 65536 } else { 8192 }
+    # A recording's packets are larger than a text file's lines: the ch10 and calibration seeds are the first 32 to 64
+    # KiB of recordings.
+    $maxLen = if ($t -in 'ch10', 'calibration') { 65536 } else { 8192 }
     $before = @(Get-ChildItem $crashes -File).Count
 
     Write-Host ''
