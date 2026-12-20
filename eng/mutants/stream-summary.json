@@ -56,8 +56,8 @@
     {
       "id": "S6",
       "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
-      "old": "(mode == StreamMode.FrameSyncLock",
-      "new": "(mode != StreamMode.FrameSyncLock",
+      "old": "(mode != StreamMode.ReceiverChannelInfo",
+      "new": "(mode == StreamMode.ReceiverChannelInfo",
       "expect": "caught",
       "note": "the channel count on the lock streams' lines and not on the Receiver SNR streams'"
     },

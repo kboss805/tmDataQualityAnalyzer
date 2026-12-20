@@ -1,0 +1,278 @@
+{
+  "suite": "app",
+  "args": [
+    "-stopOnFail",
+    "-class",
+    "TmDq.App.Tests.StreamRulesTests",
+    "-class",
+    "TmDq.App.Tests.DqeSetupTests",
+    "-class",
+    "TmDq.App.Tests.TemplateTests"
+  ],
+  "mutants": [
+    {
+      "id": "D1",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        if (s.Mode == StreamMode.DqmDqe) return Readiness.Ready;\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a DQM/DQE row with no frame sync pattern never ready"
+    },
+    {
+      "id": "D2",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        if (s.Mode == s.SettingsMode || s.Mode == StreamMode.DqmDqe) return s;",
+      "new": "        if (s.Mode == s.SettingsMode) return s;",
+      "expect": "caught",
+      "note": "the DQM/DQE dialog opened on another mode's frame-sync defaults"
+    },
+    {
+      "id": "D3",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "            SettingsMode = row.Mode == StreamMode.DqmDqe ? row.SettingsMode : row.Mode,",
+      "new": "            SettingsMode = row.Mode,",
+      "expect": "caught",
+      "note": "an accepted DQM/DQE dialog claims the frame sync it never showed"
+    },
+    {
+      "id": "D4",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        WithDqe(WithReceiverSettings(WithFrameSync(row, edited), edited), edited) with",
+      "new": "        WithReceiverSettings(WithFrameSync(row, edited), edited) with",
+      "expect": "caught",
+      "note": "OK drops the sync word and payload size"
+    },
+    {
+      "id": "D5",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        DqePayloadBits = from.DqePayloadBits,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the payload size neither accepted nor applied to all"
+    },
+    {
+      "id": "D6",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "            StreamSetup copied = from.Mode == StreamMode.DqmDqe",
+      "new": "            StreamSetup copied = from.Mode == StreamMode.ReceiverChannelInfo",
+      "expect": "caught",
+      "note": "Apply to all from DQM/DQE copies the frame sync instead"
+    },
+    {
+      "id": "D7",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "                    Inverted = from.Inverted,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "Apply to all from DQM/DQE leaves Invert Data behind"
+    },
+    {
+      "id": "D8",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        return t.Length == DqeDefaults.SyncHexDigits && t.All(Uri.IsHexDigit);",
+      "new": "        return t.Length <= DqeDefaults.SyncHexDigits && t.All(Uri.IsHexDigit);",
+      "expect": "caught",
+      "note": "a three-digit sync word accepted"
+    },
+    {
+      "id": "D9",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        bits % DqeDefaults.PayloadStepBits == 0;",
+      "new": "        bits % 4 == 0;",
+      "expect": "caught",
+      "note": "a payload of a part of a 32-bit word accepted"
+    },
+    {
+      "id": "D10",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        if (s.Mode == StreamMode.DqmDqe)\n        {\n            if (!IsDqeSyncWord",
+      "new": "        if (s.Mode == StreamMode.ReceiverChannelInfo)\n        {\n            if (!IsDqeSyncWord",
+      "expect": "caught",
+      "note": "a DQM/DQE row held to the frame sync it has no field for"
+    },
+    {
+      "id": "D11",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "            AddDataRateProblem(problems, s);\n            return problems;",
+      "new": "            return problems;",
+      "expect": "caught",
+      "note": "a DQM/DQE data rate out of range accepted"
+    },
+    {
+      "id": "D12",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        DqeSyncWord = HexForCore(s.DqeSyncWord),",
+      "new": "        DqeSyncWord = s.DqeSyncWord,",
+      "expect": "caught",
+      "note": "the sync word reaches the core as typed, lower case and spaces"
+    },
+    {
+      "id": "D13",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        DqePayloadBits = s.DqePayloadBits,\n    };",
+      "new": "    };",
+      "expect": "caught",
+      "note": "the payload size never reaches the core: 4096 always"
+    },
+    {
+      "id": "D14",
+      "file": "src/TmDq.App/Models/Streams/StreamDefaults.cs",
+      "old": "            Mode = channel.HoldsDqePackets ? StreamMode.DqmDqe : StreamMode.FrameSyncLock,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a channel of DQE packets starts in Frame Sync Lock"
+    },
+    {
+      "id": "D15",
+      "file": "src/TmDq.App/Models/Streams/StreamDefaults.cs",
+      "old": "            HoldsDqePackets = channel.HoldsDqePackets,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the dialog lets a Format 2 channel's payload size be typed"
+    },
+    {
+      "id": "D16",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "        if (row.Setup.Mode == StreamMode.DqmDqe)\n        {\n            var dqe",
+      "new": "        if (row.Setup.Mode == StreamMode.ReceiverChannelInfo)\n        {\n            var dqe",
+      "expect": "caught",
+      "note": "a DQM/DQE row's gear opens the Frame Sync dialog"
+    },
+    {
+      "id": "D17",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "        if (!applyToAll) return;",
+      "new": "        if (applyToAll) return;",
+      "expect": "caught",
+      "note": "Apply to all ignored, or done when not asked"
+    },
+    {
+      "id": "D18",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "        { StreamMode.FrameSyncLock, StreamMode.DqmDqe, StreamMode.ReceiverChannelInfo };",
+      "new": "        { StreamMode.FrameSyncLock, StreamMode.ReceiverChannelInfo, StreamMode.DqmDqe };",
+      "expect": "caught",
+      "note": "the Mode list in another order than the plan's"
+    },
+    {
+      "id": "D19",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "            if (value >= 0 && value < ModeOrder.Length) Setup",
+      "new": "            if (value < ModeOrder.Length) Setup",
+      "expect": "caught",
+      "note": "the combo box's -1 throws"
+    },
+    {
+      "id": "D20",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "        StreamMode.DqmDqe => \"DQM/DQE\",",
+      "new": "        StreamMode.DqmDqe => \"DQE\",",
+      "expect": "caught",
+      "note": "the mode misnamed"
+    },
+    {
+      "id": "D21",
+      "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
+      "old": "        DqePayloadBits = PayloadBits ?? _start.DqePayloadBits,",
+      "new": "        DqePayloadBits = _start.DqePayloadBits,",
+      "expect": "caught",
+      "note": "a typed payload size never kept"
+    },
+    {
+      "id": "D22",
+      "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
+      "old": "        Inverted = Inverted,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "Invert Data never kept"
+    },
+    {
+      "id": "D23",
+      "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
+      "old": "        StreamSetupViewModel.CheckInteger(problems, _payloadBitsText, \"Payload Size\");\n",
+      "new": "",
+      "expect": "caught",
+      "note": "an empty payload size silently the old one"
+    },
+    {
+      "id": "D24",
+      "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
+      "old": "    public bool CanEditPayloadSize => !PayloadSizeFromPackets;",
+      "new": "    public bool CanEditPayloadSize => _start.Process;",
+      "expect": "caught",
+      "note": "a Format 2 channel's payload size typeable"
+    },
+    {
+      "id": "D25",
+      "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
+      "old": "    public bool PayloadSizeFromPackets => _start.HoldsDqePackets;",
+      "new": "    public bool PayloadSizeFromPackets => !_start.Process;",
+      "expect": "caught",
+      "note": "the dialog never says the packets give the size"
+    },
+    {
+      "id": "D26",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            DqeMode => StreamMode.DqmDqe,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a template's DQM/DQE row read as Receiver SNR"
+    },
+    {
+      "id": "D27",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "                StreamMode.DqmDqe => DqeMode,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a DQM/DQE row written as Receiver SNR"
+    },
+    {
+      "id": "D28",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "        if (s.Mode == StreamMode.DqmDqe)\n            o[\"dqe\"]",
+      "new": "        if (s.Mode != StreamMode.ReceiverChannelInfo)\n            o[\"dqe\"]",
+      "expect": "caught",
+      "note": "a lock row written with DQE settings: v2.14.2's form broken"
+    },
+    {
+      "id": "D29",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            dqePayload = Int(dqe, \"payloadBits\", dqePayload);\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a template's payload size not read"
+    },
+    {
+      "id": "D30",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            SettingsMode = mode == StreamMode.DqmDqe ? StreamMode.FrameSyncLock : mode,",
+      "new": "            SettingsMode = mode,",
+      "expect": "caught",
+      "note": "a template's DQM/DQE row claims frame sync of its own mode"
+    },
+    {
+      "id": "D31",
+      "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
+      "old": "        (mode != StreamMode.ReceiverChannelInfo",
+      "new": "        (mode == StreamMode.FrameSyncLock",
+      "expect": "caught",
+      "note": "a DQM/DQE stream's log line counts 0 receiver channels"
+    },
+    {
+      "id": "D32",
+      "file": "src/TmDq.App/Platform/WindowStreamDialogs.cs",
+      "old": "        var window = new DqeSetupWindow();",
+      "new": "        Window window = new StreamSetupWindow();",
+      "expect": "caught",
+      "note": "the DQM/DQE dialog shown in the Frame Sync window"
+    },
+    {
+      "id": "D33",
+      "file": "src/TmDq.App/Views/Dialogs/DqeSetupWindow.axaml",
+      "old": "               Text=\"{Binding PayloadBitsText}\" IsEnabled=\"{Binding CanEditPayloadSize}\"",
+      "new": "               Text=\"{Binding PayloadBitsText}\"",
+      "expect": "caught",
+      "note": "the window lets a Format 2 channel's payload size be typed"
+    }
+  ]
+}

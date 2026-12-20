@@ -51,6 +51,8 @@ public sealed class StreamRulesTests
         StepTomlPath = @"C:\rec\steps.toml",
         ClipStartSec = 1.5,
         ClipEndSec = 9.5,
+        DqeSyncWord = "1ACF",
+        DqePayloadBits = 8192,
     };
 
     // --- readiness ---
@@ -202,7 +204,7 @@ public sealed class StreamRulesTests
         {
             nameof(StreamSetup.PcmChannelId), nameof(StreamSetup.Label), nameof(StreamSetup.TmatsDataRateMbps),
             nameof(StreamSetup.Process), nameof(StreamSetup.Mode), nameof(StreamSetup.Configured),
-            nameof(StreamSetup.SettingsMode), "EqualityContract",
+            nameof(StreamSetup.SettingsMode), nameof(StreamSetup.HoldsDqePackets), "EqualityContract",
         };
         StreamSetup source = SnrSource();
         StreamSetup plain = Row();
@@ -259,7 +261,74 @@ public sealed class StreamRulesTests
     {
         StreamSetup target = Row("Ch 02", 2) with { Process = true, Mode = StreamMode.ReceiverChannelInfo };
         IReadOnlyList<StreamSetup> after = StreamRules.ApplyToAll(new[] { target, SnrSource() }, 1);
-        Assert.Equal(SnrSource() with { PcmChannelId = 2, Label = "Ch 02" }, after[0]);
+        // Everything the Receiver SNR dialog holds; the DQE settings it does not show stay the row's.
+        Assert.Equal(SnrSource() with
+        {
+            PcmChannelId = 2, Label = "Ch 02", DqeSyncWord = target.DqeSyncWord, DqePayloadBits = target.DqePayloadBits,
+        }, after[0]);
+    }
+
+    // --- DQM/DQE (version 4.0) ---
+
+    private static StreamSetup DqeSource() => SnrSource() with { Mode = StreamMode.DqmDqe };
+
+    [Fact]
+    public void ApplyToAllFromDqmDqeCopiesWhatItsDialogHoldsAndLeavesEachRowsFrameSync()
+    {
+        StreamSetup target = Row("Ch 02", 2) with
+        {
+            Process = true, Mode = StreamMode.DqmDqe, SyncPattern = "11111111", Randomized = true,
+            SettingsMode = StreamMode.ReceiverChannelInfo,
+        };
+        IReadOnlyList<StreamSetup> after = StreamRules.ApplyToAll(new[] { DqeSource(), target }, 0);
+        Assert.Equal(target with
+        {
+            Configured = true,
+            DqeSyncWord = "1ACF",
+            DqePayloadBits = 8192,
+            Inverted = true,
+            DataRateMbps = 2.5,
+            SamplePeriod = SamplePeriod.TenMilliseconds,
+        }, after[1]);
+    }
+
+    [Fact]
+    public void ADqmDqeRowIsReadyOnceConfiguredWithNoFrameSyncPattern()
+    {
+        StreamSetup dqe = Row() with { Process = true, Mode = StreamMode.DqmDqe, SyncPattern = "" };
+        Assert.Equal(Readiness.NeedsConfiguration, StreamRules.ReadinessOf(dqe));
+        Assert.Equal(Readiness.Ready, StreamRules.ReadinessOf(dqe with { Configured = true }));
+        Assert.True(StreamRules.CanProcess(new[] { dqe with { Configured = true } }));
+    }
+
+    [Fact]
+    public void ADqmDqeRowsProblemsAreItsSyncWordPayloadSizeAndDataRateAlone()
+    {
+        StreamSetup ok = DqeSource() with { SyncPattern = "", BitsInMinorFrame = 3 };   // frame sync not asked
+        Assert.Empty(StreamRules.Problems(ok));
+        Assert.Empty(StreamRules.Problems(ok with { DqeSyncWord = " fac4 ", DqePayloadBits = 1024 }));
+        Assert.Empty(StreamRules.Problems(ok with { DqePayloadBits = 16384 }));
+        Assert.Equal(new[]
+        {
+            "The DQE sync word must be 4 hexadecimal digits (16 bits).",
+            "Payload Size must be from 1024 to 16384 bits, in steps of 32.",
+            "Data Rate must be from 0 (the TMATS rate) to 1000 Mbps.",
+        }, StreamRules.Problems(ok with { DqeSyncWord = "FAC", DqePayloadBits = 4100, DataRateMbps = -1 }));
+        foreach (string word in new[] { "", "FAC4F", "FAG4" })
+            Assert.Single(StreamRules.Problems(ok with { DqeSyncWord = word }));
+        foreach (int bits in new[] { 992, 16416, 4097, 0 })
+            Assert.Single(StreamRules.Problems(ok with { DqePayloadBits = bits }));
+    }
+
+    [Fact]
+    public void ADqmDqeDialogOpensOnTheRowAndLeavesItsFrameSyncTheModeItWas()
+    {
+        StreamSetup row = DqeSource() with { SettingsMode = StreamMode.ReceiverChannelInfo };
+        Assert.Same(row, StreamRules.ForEditing(row, appRoot: null));
+        StreamSetup edited = row with { DqeSyncWord = "EB90", DqePayloadBits = 2048, Inverted = false };
+        StreamSetup accepted = StreamRules.Accept(row with { Configured = false }, edited);
+        Assert.Equal(edited with { Configured = true }, accepted);
+        Assert.Equal(StreamMode.ReceiverChannelInfo, accepted.SettingsMode);
     }
 
     [Fact]
@@ -417,6 +486,8 @@ public sealed class StreamRulesTests
             ReceiverChannels = 5,
             ReceiverParamsToml = @"C:\params\rasa.toml",
             Calibration = SomeCalibration,
+            DqeSyncWord = "1ACF",
+            DqePayloadBits = 8192,
         }, c);
     }
 

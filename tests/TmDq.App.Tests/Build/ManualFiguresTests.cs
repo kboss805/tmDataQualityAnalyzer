@@ -712,7 +712,7 @@ public sealed class ManualFiguresTests : IDisposable
         var snr = new ConfigureStreamsViewModel(Repo.StepCal, step, new FakeStreamDialogs(), AppServices.Any, Repo.Root,
                                                 AppServices.Any);
         snr.Rows[0].Process = true;
-        snr.Rows[0].ModeIndex = 0;
+        snr.Rows[0].ModeIndex = 2;   // Receiver SNR
         snr.Rows[0].Setup = StreamRules.ForEditing(snr.Rows[0].Setup, Repo.Root) with { Configured = true };
         Assert.Equal(Readiness.Ready, StreamRules.ReadinessOf(snr.Rows[0].Setup));
         window = Shown(new ConfigureStreamsWindow { DataContext = snr });
@@ -741,6 +741,18 @@ public sealed class ManualFiguresTests : IDisposable
                                                    true, new FakeStreamDialogs(), AppServices.Any)
         });
         Save("walk-snr-02-receiver-setup.png", window);
+        window.Close();
+
+        // The DQM/DQE dialog on the synthetic DQE recording's first stream, switched to DQM/DQE: the standard's sync
+        // word and payload size, the size typed (its packets are PCM Format 1).
+        StreamSetup dqeRow = StreamRules.WithMode(StreamDefaults.NewStream(StreamsRun.Open(Repo.DqeSynthetic)
+                                                                               .PcmChannels[0]), StreamMode.DqmDqe)
+            with { Process = true };
+        var dqe = new DqeSetupViewModel(dqeRow);
+        Assert.Equal(("FAC4", "4096", true, true), (dqe.SyncWord, dqe.PayloadBitsText, dqe.CanEditPayloadSize,
+                                                     dqe.CanAccept));
+        window = Shown(new DqeSetupWindow { DataContext = dqe });
+        Save("dqe-setup-dialog.png", window);
         window.Close();
     }
 

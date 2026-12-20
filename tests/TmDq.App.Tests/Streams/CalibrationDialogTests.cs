@@ -665,7 +665,7 @@ public sealed class CalibrationDialogTests : IDisposable
         var vm = new ConfigureStreamsViewModel(copy, StreamsRun.Open(copy), dialogs, null, Repo.Root);
         StreamRowViewModel row = vm.Rows[0];
         row.Process = true;
-        row.ModeIndex = 0;   // Receiver SNR
+        row.ModeIndex = 2;   // Receiver SNR
         vm.TimeChannelIndex = 1;
         vm.LegacyChapter10 = true;
         await row.ConfigureCommand.ExecuteAsync(null);
@@ -713,7 +713,7 @@ public sealed class CalibrationDialogTests : IDisposable
                                                calFiles);
         StreamRowViewModel row = vm.Rows[0];
         row.Process = true;
-        row.ModeIndex = 0;
+        row.ModeIndex = 2;   // Receiver SNR
         await row.ConfigureCommand.ExecuteAsync(null);
         Assert.Equal(12, row.Setup.Calibration.Count);
         Assert.Equal(Repo.StepCal, row.Setup.CalCh10Path);
@@ -741,7 +741,7 @@ public sealed class CalibrationDialogTests : IDisposable
             {
                 StreamRowViewModel row = c.Rows[0];
                 row.Process = true;
-                row.ModeIndex = 0;
+                row.ModeIndex = 2;   // Receiver SNR
                 await row.ConfigureCommand.ExecuteAsync(null);
             },
             OnEdit = async setup =>

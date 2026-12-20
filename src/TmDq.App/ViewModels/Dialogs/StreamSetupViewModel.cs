@@ -15,9 +15,10 @@ namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
 /// One stream's setup dialog (US1.0, US2.0, US2.1, US2.2): the Frame Sync Lock dialog, or the Receiver SNR one, which
-/// adds the receiver settings. It edits a copy of the row (<see cref="StreamRules.ForEditing"/>); OK is available only
-/// when <see cref="StreamRules.Problems"/> finds nothing, and the problems are shown as they arise, so a value
-/// v2.x's validators would have refused, or a file would have slipped past them, is named instead.
+/// adds the receiver settings (a DQM/DQE stream has a dialog of its own, <see cref="DqeSetupViewModel"/>). It edits a
+/// copy of the row (<see cref="StreamRules.ForEditing"/>); OK is available only when
+/// <see cref="StreamRules.Problems"/> finds nothing, and the problems are shown as they arise, so a value v2.x's
+/// validators would have refused, or a file would have slipped past them, is named instead.
 /// </summary>
 public sealed class StreamSetupViewModel : DialogViewModel
 {
@@ -314,13 +315,16 @@ public sealed class StreamSetupViewModel : DialogViewModel
         ApplyCalCommand.NotifyCanExecuteChanged();
     }
 
-    private static void CheckInteger(List<string> problems, string text, string name)
+    /// <summary>A text field that must hold a whole number: why it does not, if it does not. The DQM/DQE dialog checks
+    /// its fields the same way.</summary>
+    internal static void CheckInteger(List<string> problems, string text, string name)
     {
         if (text.Trim().Length == 0) problems.Add(name + " is empty.");
         else if (NumberText.ParseInteger(text) is null) problems.Add(name + " must be a whole number.");
     }
 
-    private static void CheckNumber(List<string> problems, string text, string name)
+    /// <summary>A text field that must hold a number: why it does not, if it does not.</summary>
+    internal static void CheckNumber(List<string> problems, string text, string name)
     {
         if (text.Trim().Length == 0) problems.Add(name + " is empty.");
         else if (NumberText.ParseNumber(text) is null) problems.Add(name + " must be a number.");

@@ -9,8 +9,8 @@ namespace TmDq.App.Models.Streams;
 /// </summary>
 public static class StreamDefaults
 {
-    /// <summary>A recording's PCM channel as a new row: not processed, Frame Sync Lock, PRN15, the receiver
-    /// defaults, not yet configured.</summary>
+    /// <summary>A recording's PCM channel as a new row: not processed, Frame Sync Lock (DQM/DQE where TMATS marks its
+    /// packets DQE packets), PRN15, the DQE and receiver defaults, not yet configured.</summary>
     public static StreamSetup NewStream(ChannelInfo channel)
     {
         ReceiverParams receiver = ReceiverParamsFile.Defaults();
@@ -19,6 +19,8 @@ public static class StreamDefaults
             PcmChannelId = channel.Id,
             Label = channel.Name,
             TmatsDataRateMbps = channel.TmatsDataRateBps > 0 ? channel.TmatsDataRateBps / 1e6 : 0,
+            HoldsDqePackets = channel.HoldsDqePackets,
+            Mode = channel.HoldsDqePackets ? StreamMode.DqmDqe : StreamMode.FrameSyncLock,
             PolarityIndex = receiver.PolarityIndex,
             SlopeIndex = receiver.SlopeIndex,
             ScaleDdBPerV = receiver.ScaleDdBPerV,
@@ -28,7 +30,8 @@ public static class StreamDefaults
     }
 
     /// <summary>The frame-sync pattern, mask and frame length a row switched to <paramref name="mode"/> starts
-    /// with.</summary>
+    /// with: Frame Sync Lock's, or Receiver SNR's (DQM/DQE has none: <see cref="StreamRules.ForEditing"/> never asks
+    /// for them).</summary>
     /// <param name="appRoot">Where settings/ is; null or empty means nowhere, and the compiled defaults apply.</param>
     public static (string Pattern, string Mask, int BitsInMinorFrame) FrameSyncFor(StreamMode mode, string? appRoot)
     {

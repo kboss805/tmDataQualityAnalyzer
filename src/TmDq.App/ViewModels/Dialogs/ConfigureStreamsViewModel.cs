@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -98,24 +99,35 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     public RunRequest ToRunRequest() =>
         StreamRules.ToRunRequest(Recording, TimeChannelId, Setups, LegacyChapter10, _appRoot);
 
-    /// <summary>Opens <paramref name="row"/>'s setup dialog in its current mode, and keeps what OK gives it (and, with
-    /// Apply to all, copies it to every other checked row in the same mode).</summary>
+    /// <summary>Opens <paramref name="row"/>'s setup dialog in its current mode (DQM/DQE's own, or the Frame Sync Lock
+    /// and Receiver SNR one), and keeps what OK gives it (and, with Apply to all, copies it to every other checked row
+    /// in the same mode).</summary>
     public async Task ConfigureAsync(StreamRowViewModel row)
     {
         int index = Rows.IndexOf(row);
         if (index < 0 || !row.Setup.Process || _dialogs is null) return;
+        if (row.Setup.Mode == StreamMode.DqmDqe)
+        {
+            var dqe = new DqeSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot));
+            await _dialogs.EditDqeStreamAsync(dqe);
+            if (dqe.Accepted) Keep(row, index, dqe.ToSetup(), dqe.ApplyToAll);
+            return;
+        }
         // A calibration is extracted with the time channel selected here and the recording's byte order, as the run
         // will read the data it calibrates (v2.x used the recording's first time channel whatever was chosen).
         var setup = new StreamSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot), _files, _appRoot, _folders,
                                              TimeChannelId, !LegacyChapter10, _dialogs, _calibrationFiles);
         await _dialogs.EditStreamAsync(setup);
-        if (!setup.Accepted) return;
-        row.Setup = StreamRules.Accept(row.Setup, setup.ToSetup());
-        if (setup.ApplyToAll)
-        {
-            IReadOnlyList<StreamSetup> applied = StreamRules.ApplyToAll(Setups, index);
-            for (int i = 0; i < Rows.Count; i++) Rows[i].Setup = applied[i];
-        }
+        if (setup.Accepted) Keep(row, index, setup.ToSetup(), setup.ApplyToAll);
+    }
+
+    /// <summary>What an accepted setup dialog leaves: the row, and with Apply to all the others in its mode.</summary>
+    private void Keep(StreamRowViewModel row, int index, StreamSetup edited, bool applyToAll)
+    {
+        row.Setup = StreamRules.Accept(row.Setup, edited);
+        if (!applyToAll) return;
+        IReadOnlyList<StreamSetup> applied = StreamRules.ApplyToAll(Setups, index);
+        for (int i = 0; i < Rows.Count; i++) Rows[i].Setup = applied[i];
     }
 
     internal void RowChanged()
@@ -132,12 +144,20 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
 public sealed class StreamRowViewModel : ObservableObject
 {
     /// <summary>Each mode's name, in the Mode list and in the stream's own dialog.</summary>
-    public static string NameOf(StreamMode mode) =>
-        mode == StreamMode.FrameSyncLock ? "Frame Sync Lock" : "Receiver SNR";
+    public static string NameOf(StreamMode mode) => mode switch
+    {
+        StreamMode.FrameSyncLock => "Frame Sync Lock",
+        StreamMode.DqmDqe => "DQM/DQE",
+        _ => "Receiver SNR",
+    };
+
+    /// <summary>The modes, in the Mode list's order (version 4.0's: Frame Sync Lock, DQM/DQE, Receiver SNR; v2.x listed
+    /// Receiver SNR first).</summary>
+    private static readonly StreamMode[] ModeOrder =
+        { StreamMode.FrameSyncLock, StreamMode.DqmDqe, StreamMode.ReceiverChannelInfo };
 
     /// <summary>The Mode list, in <see cref="ModeIndex"/>'s order.</summary>
-    public static readonly IReadOnlyList<string> Modes =
-        new[] { NameOf(StreamMode.ReceiverChannelInfo), NameOf(StreamMode.FrameSyncLock) };
+    public static readonly IReadOnlyList<string> Modes = ModeOrder.Select(NameOf).ToList();
 
     private readonly ConfigureStreamsViewModel _owner;
     private StreamSetup _setup;
@@ -166,12 +186,15 @@ public sealed class StreamRowViewModel : ObservableObject
 
     public bool Process { get => Setup.Process; set => Setup = Setup with { Process = value }; }
 
-    /// <summary>The Mode list's index, in v2.x's order: 0 Receiver SNR, 1 Frame Sync Lock.</summary>
+    /// <summary>The Mode list's index: 0 Frame Sync Lock, 1 DQM/DQE, 2 Receiver SNR. An index outside the list (the
+    /// combo box's -1 while it is rebuilt) changes nothing.</summary>
     public int ModeIndex
     {
-        get => Setup.Mode == StreamMode.FrameSyncLock ? 1 : 0;
-        set => Setup = StreamRules.WithMode(
-            Setup, value == 1 ? StreamMode.FrameSyncLock : StreamMode.ReceiverChannelInfo);
+        get => Array.IndexOf(ModeOrder, Setup.Mode);
+        set
+        {
+            if (value >= 0 && value < ModeOrder.Length) Setup = StreamRules.WithMode(Setup, ModeOrder[value]);
+        }
     }
 
     /// <summary>The gear is available only on a checked row, as in v2.x.</summary>

@@ -142,6 +142,50 @@ public sealed class TemplateTests : IDisposable
         Assert.Contains("\"metricType\": \"AccumulatedBitErrors\"", text);
     }
 
+    [Fact]
+    public void ADqmDqeRowKeepsItsModeSyncWordAndPayloadSizeAndNoOtherRowGainsThem()
+    {
+        StreamSetup dqe = new()
+        {
+            PcmChannelId = 6, Label = "DQE", Process = true, Mode = StreamMode.DqmDqe, Configured = true,
+            DqeSyncWord = "EB90", DqePayloadBits = 2048, Inverted = true, DataRateMbps = 4.5,
+            SamplePeriod = SamplePeriod.HundredMilliseconds,
+        };
+        StreamSetup lockRow = new()
+        {
+            PcmChannelId = 7, Label = "PCM", Mode = StreamMode.FrameSyncLock, Configured = true,
+        };
+        string path = Path.Combine(_dir, "dqe-row.json");
+        TemplateFile.Write(path, new ProcessingTemplate("v", "n", 0, true, new[]
+        {
+            new TemplateEntry(dqe, Array.Empty<SeriesAppearance>()),
+            new TemplateEntry(lockRow, Array.Empty<SeriesAppearance>()),
+        }));
+
+        // Read back as it was: its frame sync Frame Sync Lock's, as a new row's is.
+        ProcessingTemplate t = Load(path);
+        Assert.Equal(dqe with { SettingsMode = StreamMode.FrameSyncLock }, t.Entries[0].Config);
+        Assert.Equal(lockRow, t.Entries[1].Config);
+        string text = File.ReadAllText(path);
+        Assert.Contains("\"mode\": \"DqmDqe\"", text);
+        Assert.Contains("\"syncWord\": \"EB90\"", text);
+        Assert.Contains("\"payloadBits\": 2048", text);
+        Assert.Single(text.Split("\"dqe\"").Skip(1));   // the DQM/DQE row's alone
+    }
+
+    [Fact]
+    public void ADqmDqeRowWithoutItsSettingsHasTheStandards()
+    {
+        ProcessingTemplate t = Parse("""
+            {"schemaVersion": 1, "entries": [
+              {"config": {"pcmChannelId": 6, "label": "DQE", "mode": "DqmDqe"}},
+              {"config": {"pcmChannelId": 7, "label": "DQE", "mode": "DqmDqe", "dqe": {"payloadBits": "x"}}}
+            ]}
+            """);
+        Assert.All(t.Entries, e => Assert.Equal((StreamMode.DqmDqe, "FAC4", 4096),
+                                                (e.Config.Mode, e.Config.DqeSyncWord, e.Config.DqePayloadBits)));
+    }
+
     [Theory]
     [InlineData("prn-sample.json")]
     [InlineData("calibrated.json")]

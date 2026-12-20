@@ -22,6 +22,11 @@ public sealed record StreamSetup
     /// 0.</summary>
     public double TmatsDataRateMbps { get; init; }
 
+    /// <summary>TMATS marks the channel's packets DQE packets (PCM Format 2, its data type format 2): the row starts in
+    /// DQM/DQE, and each packet gives the payload size, so the dialog's Payload Size is not used. A fact of the
+    /// recording, like the TMATS rate; a template does not carry it.</summary>
+    public bool HoldsDqePackets { get; init; }
+
     /// <summary>The row's Process box.</summary>
     public bool Process { get; init; }
 
@@ -31,11 +36,12 @@ public sealed record StreamSetup
     /// Unlike v2.x, a Mode change clears it: the row then holds the other mode's settings.</summary>
     public bool Configured { get; init; }
 
-    /// <summary>The mode the frame-sync settings below belong to. When the dialog opens in another mode, that mode's
+    /// <summary>The mode the frame-sync settings below belong to: Frame Sync Lock or Receiver SNR, never DQM/DQE, whose
+    /// dialog leaves them alone. When the Frame Sync Lock or Receiver SNR dialog opens in the other mode, that mode's
     /// defaults replace them first (<see cref="StreamRules.ForEditing"/>).</summary>
     public StreamMode SettingsMode { get; init; } = StreamMode.FrameSyncLock;
 
-    // --- frame sync (both modes) ---
+    // --- frame sync (Frame Sync Lock and Receiver SNR; DQM/DQE shares Invert Data, the data rate and the period) ---
 
     /// <summary>Hex, as typed; up to 16 characters (64 bits).</summary>
     public string SyncPattern { get; init; } = FrameSyncDefaults.Pattern;
@@ -56,6 +62,14 @@ public sealed record StreamSetup
 
     /// <summary>Average Period.</summary>
     public SamplePeriod SamplePeriod { get; init; } = FrameSyncDefaults.Period;
+
+    // --- DQM/DQE (version 4.0) ---
+
+    /// <summary>The DQE sync word, four hex digits as typed.</summary>
+    public string DqeSyncWord { get; init; } = DqeDefaults.SyncWord;
+
+    /// <summary>The bits of a DQE block's payload: 1024 to 16,384 in steps of 32.</summary>
+    public int DqePayloadBits { get; init; } = DqeDefaults.PayloadBits;
 
     // --- Receiver SNR ---
 

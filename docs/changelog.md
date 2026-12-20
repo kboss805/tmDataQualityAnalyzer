@@ -12,6 +12,36 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Version 4.0, phase 5: a DQM/DQE stream is set up in Configure Streams.** Phases 2 to 4 could run a DQM/DQE stream
+  and draw it, but only through the binding: the app had no way to ask for one. Now
+  (`docs/future_plans/v4-dqm-dqe.md`, phase 5):
+  - **The Mode list has three entries, Frame Sync Lock, DQM/DQE and Receiver SNR**, in the plan's order (v2.x listed
+    Receiver SNR first). A channel TMATS marks as DQE packets (`R-x\PDTF-n` 2, `ChannelInfo.HoldsDqePackets`) starts
+    in DQM/DQE; every other in Frame Sync Lock, as before.
+  - **DQM/DQE has a dialog of its own** (`DqeSetupViewModel`, `DqeSetupWindow`): Sync Word (four hex digits, `FAC4` to
+    start), Payload Size (1024 to 16384 bits in steps of 32, 4096 to start; grayed out on a channel of DQE packets,
+    whose packets give it), Data Rate, Average Period, Invert Data and Apply to all. No frame sync, Derandomize or
+    Load and Save, as decided. The Frame Sync Lock and Receiver SNR dialog is unchanged.
+  - **`StreamSetup` gains `DqeSyncWord`, `DqePayloadBits` and `HoldsDqePackets`** (the last a fact of the recording,
+    like the TMATS rate). `StreamRules`: a DQM/DQE row is ready once configured (it has no frame sync pattern); its
+    problems are its sync word, payload size and data rate alone; its dialog opens on the row as it is and leaves the
+    frame sync, and the mode that frame sync belongs to, as they were, so a row switched back keeps its own; Apply to
+    all from DQM/DQE copies what its dialog holds (`WithDqe` and Invert Data, data rate, period); the run carries both
+    settings to the core (`StreamConfig.DqeSyncWord`, upper-cased like a pattern, and `DqePayloadBits`).
+  - **Templates** read and write the mode as `DqmDqe` and a `dqe` block (`syncWord`, `payloadBits`) on a DQM/DQE row
+    only, so every other row is written as v2.14.2 wrote it; a row without the block has the standard's.
+  - A DQM/DQE stream's log line counts its samples and no receiver channels.
+  - **Checked:** app tests (`DqeSetupTests`, 14, including the whole path on the synthetic DQE recording: channel 6
+    starting in DQM/DQE, channel 3 switched to it with its 1024-bit payload, both run and plotted as BEP and estimated
+    bit errors, and the window's Apply to all clear of OK, which the first render showed running into it;
+    `StreamRulesTests` 5 more, `TemplateTests` 2 more), and the guard that holds Accept and Apply to all to every
+    setting now sets the two new ones. The tests that chose Receiver SNR by its old index moved to the new one. New
+    mutation list `eng\mutants\dqe-dialogs.json` (app): 33 caught of 33. Four kept mutants whose text this rewrote
+    were re-anchored (`stream-rules.json` SR1, SR4, SR11; `stream-summary.json` S6) and caught again; the lists over the lines this changed matched their kept verdicts (`stream-rules` 10 caught and SR10 its kept survivor, `stream-summary` 7/7, `stream-setup-text-entry` 25/25).
+  - The manual gains the DQM/DQE dialog's fields and a figure of it (`dqe-setup-dialog.png`); the walkthroughs name
+    the third dialog. **The soak** has no DQM/DQE run yet (phase 6).
+  - Baselines: app **1008 passed**, `Total: 1040` (was 991, 1023; 32 not run).
+
 - **Docs: the user stories say what the user sees, one line a criterion (a draft for review).** US1.0 to US10.0 in
   `docs/guide.md` are brought to the form of US11.0 and US11.1: no sub-bullets, no class, resource or test names, no
   pixel sizes, color codes or algorithms. A sub-bullet that held something the user sees became a criterion of its

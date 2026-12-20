@@ -41,7 +41,7 @@ public sealed class ConfigureStreamsTests
         Assert.All(vm.Rows, r =>
         {
             Assert.False(r.Process);
-            Assert.Equal(1, r.ModeIndex);   // Frame Sync Lock
+            Assert.Equal(0, r.ModeIndex);   // Frame Sync Lock
             Assert.False(r.CanConfigure);
             Assert.Equal(Readiness.Idle, r.Readiness);
             Assert.Equal("✗", r.ReadyGlyph);
@@ -124,7 +124,7 @@ public sealed class ConfigureStreamsTests
         await row.ConfigureCommand.ExecuteAsync(null);
         Assert.True(row.IsReady);
 
-        row.ModeIndex = 0;   // Receiver SNR
+        row.ModeIndex = 2;   // Receiver SNR
         Assert.Equal(Readiness.NeedsConfiguration, row.Readiness);
         await row.ConfigureCommand.ExecuteAsync(null);
         StreamSetupViewModel snr = dialogs.Edited[1];
@@ -146,7 +146,7 @@ public sealed class ConfigureStreamsTests
         vm.Rows[0].Process = true;
         vm.Rows[1].Process = true;
         vm.Rows[2].Process = true;
-        vm.Rows[2].ModeIndex = 0;   // Receiver SNR: another mode
+        vm.Rows[2].ModeIndex = 2;   // Receiver SNR: another mode
         await vm.Rows[0].ConfigureCommand.ExecuteAsync(null);
         Assert.Equal(new[] { "A345CA5C", "A345CA5C", "334AABBF", "334AABBF" },
                      vm.Rows.Select(r => r.Setup.SyncPattern));
@@ -274,7 +274,7 @@ public sealed class ConfigureStreamsTests
         dialogs.OnConfigure = async c =>
         {
             c.Rows[0].Process = true;
-            c.Rows[0].ModeIndex = 0;
+            c.Rows[0].ModeIndex = 2;   // Receiver SNR
             dialogs.OnEdit = FakeStreamDialogs.Ok();
             await c.Rows[0].ConfigureCommand.ExecuteAsync(null);
             c.ProcessCommand.Execute(null);
