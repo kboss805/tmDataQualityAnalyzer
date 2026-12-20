@@ -6,10 +6,11 @@
     The readers of the files a user hands the application - the settings TOMLs (toml), an exported CSV (csv), a
     phased-array SNR log (phasedarray), a Chapter 10 recording's channel list and run, irig106's packet reading and
     TMATS decoding included (ch10), a calibration recording's extraction (calibration), step detection over a series the
-    input describes (stepdetect), and the DQE header and its DQM conversions (dqeheader) - each get libFuzzer's inputs
-    for -Seconds, mutated toward the branches no input has reached yet. Every source is instrumented
-    (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a use after free, a double free, an
-    exception that escapes, a hang (-Timeout) or a runaway allocation stops the target and fails the script.
+    input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), and a recording's TMATS text, read
+    by both readers (tmats) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has reached
+    yet. Every source is instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a
+    use after free, a double free, an exception that escapes, a hang (-Timeout) or a runaway allocation stops the target
+    and fails the script.
 
     1. MSBuild builds out\<Configuration>-fuzz\tmdq_fuzz.exe with zero warnings, and the AddressSanitizer runtime is
        copied beside it (eng\common.ps1, Install-AsanRuntime).
@@ -26,7 +27,7 @@
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,
-                                                              dqeheader]
+                                                              dqeheader,tmats]
                                                               [-Seconds 300] [-Configuration Debug|Release] [-NoBuild]
         ... -Target    the targets to run, every one by default
         ... -Seconds   how long each runs (300 by default)
@@ -34,8 +35,9 @@
         ... -NoBuild   run the executable that is there
 #>
 param(
-    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader')]
-    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader'),
+    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats')]
+    [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader',
+        'tmats'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]
@@ -68,8 +70,8 @@ foreach ($t in $Target) {
     $crashes = Join-Path $root "out\fuzz\crashes\$t"
     New-Item -ItemType Directory -Force $corpus, $crashes | Out-Null
     # A recording's packets are larger than a text file's lines: the ch10 and calibration seeds are the first 32 to 64
-    # KiB of recordings.
-    $maxLen = if ($t -in 'ch10', 'calibration') { 65536 } else { 8192 }
+    # KiB of recordings, and the tmats seeds are whole TMATS texts of up to 16 KiB.
+    $maxLen = if ($t -in 'ch10', 'calibration', 'tmats') { 65536 } else { 8192 }
     $before = @(Get-ChildItem $crashes -File).Count
 
     Write-Host ''

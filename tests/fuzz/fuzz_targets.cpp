@@ -33,6 +33,7 @@
 #include "calibrationextractor.h"
 #include "calibrationprofile.h"
 #include "ch10packetreader.h"
+#include "ch10packetwriter.h"
 #include "chapter10reader.h"
 #include "csvseriesparser.h"
 #include "dqe.h"
@@ -115,6 +116,40 @@ void fuzzCh10(const std::filesystem::path& file)
     {
         reader.run();
     }
+}
+
+/// A TMATS text, as a recording's first packet carries it: the text is the input, and the framing is made here - a
+/// TMATS packet (step_cal's channel-specific word, then the text) and one Time Format 1 packet (step_cal's first, its
+/// data checksum left out) - so that no input is spent on a header, a checksum or a length, which the ch10 target
+/// mutates too. The recording then goes through the ch10 target's steps: the decoder and the metadata reader's channel
+/// walk (tmatswalk.h), then the run's setup, which walks the tree again and builds each PCM source's attributes.
+void fuzzTmats(const std::filesystem::path& file)
+{
+    std::vector<std::uint8_t> data{0x08, 0x00, 0x00, 0x00};
+    {
+        std::ifstream in(file, std::ios::binary);
+        data.insert(data.end(), std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    ch10write::PacketHeader tmats;
+    tmats.channelId       = 0;
+    tmats.dataTypeVersion = 0x04;
+    tmats.dataType        = 0x01;   // TMATS (computer-generated, format 1)
+    ch10write::PacketHeader time;
+    time.channelId       = 1;
+    time.dataTypeVersion = 0x02;
+    time.sequence        = 0x11;
+    time.dataType        = 0x11;    // Time Format 1
+    time.relativeTime    = 0x000205CFC3E2;
+    // Day-month-year format: 2026-09-09, 23:11:47.00.
+    constexpr std::uint8_t kTimeData[] = {0x01, 0x02, 0x00, 0x00, 0x00, 0x47, 0x11, 0x23, 0x09, 0x09, 0x26, 0x20};
+    std::vector<std::uint8_t> recording;
+    ch10write::appendPacket(recording, tmats, data);
+    ch10write::appendPacket(recording, time, kTimeData);
+    {
+        std::ofstream out(file, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char*>(recording.data()), static_cast<std::streamsize>(recording.size()));
+    }
+    fuzzCh10(file);
 }
 
 /// Hears nothing: the calibration target looks only for a crash, a hang or an escaped exception.
@@ -287,6 +322,7 @@ constexpr Target kTargets[] = {
     {"calibration", ".ch10", fuzzCalibration},
     {"stepdetect", ".bin", fuzzStepDetect},
     {"dqeheader", ".bin", fuzzDqeHeader},
+    {"tmats", ".ch10", fuzzTmats},
 };
 
 const Target*         g_target = nullptr;
@@ -312,8 +348,8 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     }
     if (g_target == nullptr)
     {
-        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect or "
-                   "dqeheader\n",
+        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect, "
+                   "dqeheader or tmats\n",
                    stderr);
         std::exit(2);
     }
