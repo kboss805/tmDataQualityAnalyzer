@@ -1,6 +1,6 @@
 # Version 4.0: data quality from DQM/DQE
 
-**Status:** planning (started 2026-12-17). Phases 1 to 3 are built. It is the next release: no 3.9.0 comes first.
+**Status:** planning (started 2026-12-17). Phases 1 to 5 are built. It is the next release: no 3.9.0 comes first.
 
 ## Why
 
@@ -380,7 +380,16 @@ Each is one PR or a small bundle, in this order.
    - **The smoke report** is unchanged: it reads the first Frame Sync series, and the deploy scripts read its text.
    - The app cannot yet run a DQM/DQE stream (phase 5's dialog); until then its series reach the plot from a CSV, and
      the tests build them by hand.
-5. **Dialogs.** The three-entry Mode, the three dialogs, templates.
+5. **Dialogs. Done (2026-12-20).** The three-entry Mode, the three dialogs, templates.
+   - **As built:** the Mode list reads Frame Sync Lock, DQM/DQE, Receiver SNR, in this order; a channel whose TMATS
+     says `PDTF` 2 starts in DQM/DQE. DQM/DQE's dialog is new (`DqeSetupViewModel`, `DqeSetupWindow`) with the controls
+     the table under Dialogs gives; on a channel of DQE packets its Payload Size is grayed out, the packets' size being
+     used (the dialog cannot know it without reading the recording). The Frame Sync Lock and Receiver SNR dialog is
+     the one of before, unchanged, so "three dialogs" are two windows of old and one new.
+   - The DQM/DQE dialog leaves a row's frame sync as it was, and the mode it belongs to: a row tried in DQM/DQE and
+     switched back keeps its frame sync settings.
+   - Templates name the mode `DqmDqe` and carry a `dqe` block (`syncWord`, `payloadBits`) on a DQM/DQE row only.
+   - The app now runs a DQM/DQE stream from Open to the plot (`DqeSetupTests`, on the synthetic recording).
 6. **Documents and guards.** User stories (the user owns the text), both manuals and their figures, soak runs,
    mutation lists, the guide's test catalog.
 7. **Strip DQM/DQE Header (decided, in 4.0, last).** The File menu command that writes a recording without the

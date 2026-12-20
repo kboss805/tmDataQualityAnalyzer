@@ -21,7 +21,7 @@
   generated, so a hardcoded one goes stale as soon as a section is added or moved.
 -->
 
-<h2 id="walk-setup">Before you process: the two setup dialogs</h2>
+<h2 id="walk-setup">Before you process: the setup dialogs</h2>
 
 <p>Every stream you process is configured through the <strong>gear</strong> button on its row
 in Configure Streams. Which dialog opens depends on the row's <strong>Mode</strong>. Getting
@@ -112,7 +112,14 @@ step calibration. Until you attach a profile it reads
 scale above and nothing else. The calibration walkthrough below covers what that costs
 and how to improve it.</p>
 
-<div class="note"><strong>Apply to all</strong> at the bottom of either dialog copies these
+<h3>Configure DQM/DQE</h3>
+
+<p>A DQM/DQE stream's dialog holds only the DQE sync word and payload size, beside the data
+rate, the averaging period and Invert Data: there is no frame sync to set, because the app
+reads the receiver's own data quality metric instead of locking on the frame. Its fields are
+described in <a href="#dqe">the DQM/DQE section</a>.</p>
+
+<div class="note"><strong>Apply to all</strong> at the bottom of each dialog copies these
 settings to every other selected stream of the same mode. On a file with sixteen identical
 receiver streams this turns sixteen configuration passes into one.</div>
 

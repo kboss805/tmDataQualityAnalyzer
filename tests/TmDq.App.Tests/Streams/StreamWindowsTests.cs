@@ -190,7 +190,7 @@ public sealed class StreamWindowsTests
         Assert.True(w.FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
         Assert.Equal("", w.FindControl<TextBlock>("WhyNot")!.Text);
 
-        InRow<ComboBox>(first, 3).SelectedIndex = 0;   // Receiver SNR
+        InRow<ComboBox>(first, 3).SelectedIndex = 2;   // Receiver SNR
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(StreamMode.ReceiverChannelInfo, vm.Rows[0].Setup.Mode);
         Assert.Equal(StatusLevel.Critical, StatusPaint.GetLevel(ready));
@@ -453,7 +453,7 @@ public sealed class StreamWindowsTests
 
     // A dialog that is not closed would leave its task pending, and awaiting it would hang the run;
     // once the dispatcher has run, the task must already be done.
-    private static async Task Closed(Task dialog, string what)
+    internal static async Task Closed(Task dialog, string what)
     {
         Assert.True(dialog.IsCompleted, what + " is still open.");
         await dialog;

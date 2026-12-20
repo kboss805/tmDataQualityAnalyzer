@@ -39,10 +39,13 @@ public static class StreamRules
 
     // --- the Ready column and the Process button ---
 
+    /// <summary>A row's Ready column. A DQM/DQE row needs no frame sync pattern: its dialog does not hold
+    /// one.</summary>
     public static Readiness ReadinessOf(StreamSetup s)
     {
         if (!s.Process) return Readiness.Idle;
         if (!s.Configured) return Readiness.NeedsConfiguration;
+        if (s.Mode == StreamMode.DqmDqe) return Readiness.Ready;
         return s.SyncPattern.Trim().Length == 0 ? Readiness.MissingPattern : Readiness.Ready;
     }
 
@@ -94,27 +97,29 @@ public static class StreamRules
 
     /// <summary>What the setup dialog opens with: the row as it is, or, when the row's settings belong to the other
     /// mode, that mode's frame-sync defaults first (and, opening in Frame Sync Lock, no receiver-parameters file).
-    /// Derandomize, Invert Data, the data rate, the period and the receiver settings are kept.</summary>
+    /// Derandomize, Invert Data, the data rate, the period and the receiver settings are kept. The DQM/DQE dialog
+    /// opens on the row as it is: it holds no frame sync, and its sync word and payload size are its own.</summary>
     public static StreamSetup ForEditing(StreamSetup s, string? appRoot)
     {
-        if (s.Mode == s.SettingsMode) return s;
+        if (s.Mode == s.SettingsMode || s.Mode == StreamMode.DqmDqe) return s;
         (string pattern, string mask, int bits) = StreamDefaults.FrameSyncFor(s.Mode, appRoot);
         StreamSetup edited = s with { SyncPattern = pattern, SyncMask = mask, BitsInMinorFrame = bits };
         return s.Mode == StreamMode.FrameSyncLock ? edited with { ReceiverParamsToml = string.Empty } : edited;
     }
 
     /// <summary>The row after its setup dialog is accepted with <paramref name="edited"/> (what
-    /// <see cref="ForEditing"/> gave the dialog, as the user left it): configured, its settings now this
-    /// mode's.</summary>
+    /// <see cref="ForEditing"/> gave the dialog, as the user left it): configured, its frame-sync settings now this
+    /// mode's (a DQM/DQE dialog leaves them the mode they were, as it leaves them as they were).</summary>
     public static StreamSetup Accept(StreamSetup row, StreamSetup edited) =>
-        WithReceiverSettings(WithFrameSync(row, edited), edited) with
+        WithDqe(WithReceiverSettings(WithFrameSync(row, edited), edited), edited) with
         {
             Configured = true,
-            SettingsMode = row.Mode,
+            SettingsMode = row.Mode == StreamMode.DqmDqe ? row.SettingsMode : row.Mode,
         };
 
-    // The two groups of a row's settings, each listed once: Accept copies both, Apply to all the frame sync in either
-    // mode and the receiver settings too from Receiver SNR. A new setting goes in one of them, or neither copies it
+    // The three groups of a row's settings, each listed once: Accept copies them all; Apply to all copies the frame
+    // sync in Frame Sync Lock and Receiver SNR, the receiver settings too from Receiver SNR, and from DQM/DQE its own
+    // group and the three frame-sync settings its dialog shows. A new setting goes in one of them, or neither copies it
     // (StreamRulesTests.TheSourceSetsEverySetting... and the whole-row tests it guards fail until it does).
 
     /// <summary><paramref name="to"/> with <paramref name="from"/>'s frame sync: pattern, mask, length, Derandomize,
@@ -147,12 +152,20 @@ public static class StreamRules
         ClipEndSec = from.ClipEndSec,
     };
 
+    /// <summary><paramref name="to"/> with <paramref name="from"/>'s DQE sync word and payload size.</summary>
+    private static StreamSetup WithDqe(StreamSetup to, StreamSetup from) => to with
+    {
+        DqeSyncWord = from.DqeSyncWord,
+        DqePayloadBits = from.DqePayloadBits,
+    };
+
     /// <summary>
     /// Apply to all (US2.2): <paramref name="source"/>'s settings copied to every other checked row in the same mode,
     /// each then configured. Frame Sync Lock copies the frame sync (pattern, mask, length, Derandomize, Invert Data,
     /// data rate, period); Receiver SNR copies that and the receiver settings, the receiver-parameters file and the
-    /// calibration. A row's own channel, label, Process box and mode are never copied; unchecked rows and rows in
-    /// the other mode are left alone.
+    /// calibration; DQM/DQE copies what its dialog holds (sync word, payload size, Invert Data, data rate, period) and
+    /// leaves each row's frame sync as it was. A row's own channel, label, Process box and mode are never copied;
+    /// unchecked rows and rows in another mode are left alone.
     /// </summary>
     public static IReadOnlyList<StreamSetup> ApplyToAll(IReadOnlyList<StreamSetup> rows, int source)
     {
@@ -166,7 +179,15 @@ public static class StreamRules
                 result.Add(to);
                 continue;
             }
-            StreamSetup copied = WithFrameSync(to, from) with { Configured = true, SettingsMode = from.Mode };
+            StreamSetup copied = from.Mode == StreamMode.DqmDqe
+                ? WithDqe(to, from) with
+                {
+                    Inverted = from.Inverted,
+                    DataRateMbps = from.DataRateMbps,
+                    SamplePeriod = from.SamplePeriod,
+                    Configured = true,
+                }
+                : WithFrameSync(to, from) with { Configured = true, SettingsMode = from.Mode };
             if (from.Mode == StreamMode.ReceiverChannelInfo) copied = WithReceiverSettings(copied, from);
             result.Add(copied);
         }
@@ -187,15 +208,41 @@ public static class StreamRules
         return t.Length <= MaxSyncHexDigits && t.All(Uri.IsHexDigit);
     }
 
+    /// <summary>A DQE sync word: exactly <see cref="DqeDefaults.SyncHexDigits"/> hex digits.</summary>
+    public static bool IsDqeSyncWord(string text)
+    {
+        string t = text.Trim();
+        return t.Length == DqeDefaults.SyncHexDigits && t.All(Uri.IsHexDigit);
+    }
+
+    /// <summary>A DQE payload size the standard allows: 1024 to 16,384 bits, a whole number of 32-bit words.</summary>
+    public static bool IsDqePayloadBits(int bits) =>
+        bits >= DqeDefaults.MinPayloadBits && bits <= DqeDefaults.MaxPayloadBits &&
+        bits % DqeDefaults.PayloadStepBits == 0;
+
     /// <summary>
     /// What is wrong with a setup the user is about to accept, in the order the dialog shows it; empty when it can be
-    /// accepted. The frame sync for both modes, the receiver settings for Receiver SNR. Each is a rule v2.x
-    /// kept with a validator, a spin box's range or the core's own check; here it is stated, so a value loaded from a
-    /// file cannot slip past it.
+    /// accepted. The frame sync for Frame Sync Lock and Receiver SNR, the receiver settings for Receiver SNR, and for
+    /// DQM/DQE its sync word, payload size and data rate. Each is a rule v2.x kept with a validator, a spin box's range
+    /// or the core's own check; here it is stated, so a value loaded from a file cannot slip past it.
     /// </summary>
     public static IReadOnlyList<string> Problems(StreamSetup s)
     {
         var problems = new List<string>();
+        if (s.Mode == StreamMode.DqmDqe)
+        {
+            if (!IsDqeSyncWord(s.DqeSyncWord))
+                problems.Add(FormattableString.Invariant(
+                    $"The DQE sync word must be {DqeDefaults.SyncHexDigits} hexadecimal digits (16 bits)."));
+            // A Format 2 channel's packets give the size, so the field is not used there; it still holds a valid one.
+            if (!IsDqePayloadBits(s.DqePayloadBits))
+                problems.Add(FormattableString.Invariant(
+                                 $"Payload Size must be from {DqeDefaults.MinPayloadBits} to ") +
+                             FormattableString.Invariant(
+                                 $"{DqeDefaults.MaxPayloadBits} bits, in steps of {DqeDefaults.PayloadStepBits}."));
+            AddDataRateProblem(problems, s);
+            return problems;
+        }
         if (s.SyncPattern.Trim().Length == 0)
             problems.Add(PatternRequired);
         else if (!IsHexSync(s.SyncPattern, allowEmpty: false))
@@ -208,9 +255,7 @@ public static class StreamRules
             problems.Add(FormattableString.Invariant(
                 $"Bits Per Frame must be from {MinBitsInMinorFrame} to {MaxBitsInMinorFrame}."));
         // A pattern cannot be longer than its frame: 16 digits are 64 bits, the shortest frame allowed.
-        if (s.DataRateMbps < MinDataRateMbps || s.DataRateMbps > MaxDataRateMbps || double.IsNaN(s.DataRateMbps))
-            problems.Add(FormattableString.Invariant(
-                $"Data Rate must be from {MinDataRateMbps} (the TMATS rate) to {MaxDataRateMbps} Mbps."));
+        AddDataRateProblem(problems, s);
         if (s.Mode == StreamMode.ReceiverChannelInfo)
         {
             if (s.PolarityIndex is < 0 or > 1)
@@ -227,6 +272,13 @@ public static class StreamRules
                     $"Num Channels must be from {MinReceiverChannels} to {MaxReceiverChannels}."));
         }
         return problems;
+    }
+
+    private static void AddDataRateProblem(List<string> problems, StreamSetup s)
+    {
+        if (s.DataRateMbps < MinDataRateMbps || s.DataRateMbps > MaxDataRateMbps || double.IsNaN(s.DataRateMbps))
+            problems.Add(FormattableString.Invariant(
+                $"Data Rate must be from {MinDataRateMbps} (the TMATS rate) to {MaxDataRateMbps} Mbps."));
     }
 
     // --- to the core ---
@@ -255,6 +307,8 @@ public static class StreamRules
         ReceiverChannels = s.ReceiverChannels,
         ReceiverParamsToml = s.ReceiverParamsToml.Length == 0 ? null : s.ReceiverParamsToml,
         Calibration = s.Calibration,
+        DqeSyncWord = HexForCore(s.DqeSyncWord),
+        DqePayloadBits = s.DqePayloadBits,
     };
 
     /// <summary>The run Process starts: the checked rows, in table order, over <paramref name="recording"/>.</summary>

@@ -43,6 +43,21 @@ public sealed class WindowStreamDialogs(Window owner) : IStreamDialogs
         }
     }
 
+    public async Task EditDqeStreamAsync(DqeSetupViewModel vm)
+    {
+        var window = new DqeSetupWindow();
+        Window owner = Top;
+        _setup = window;
+        try
+        {
+            await Modal.ShowAsync(window, vm, owner);
+        }
+        finally
+        {
+            _setup = null;
+        }
+    }
+
     public async Task ExtractCalibrationAsync(ExtractCalibrationViewModel vm)
     {
         var window = new ExtractCalibrationWindow();

@@ -178,11 +178,11 @@ public static class StreamsRun
     };
 
     /// <summary>The line logged for a stream that completed, in v2.14.2's words: its samples, and a Receiver SNR
-    /// stream's channels. A lock stream has no channels to count, and v2.14.2's "0 channel(s)" ended every one of its
-    /// lines as if something were missing.</summary>
+    /// stream's channels. A lock or DQM/DQE stream has no channels to count, and v2.14.2's "0 channel(s)" ended every
+    /// one of a lock stream's lines as if something were missing.</summary>
     private static string Completed(StreamSummary s, StreamMode mode) =>
         $"  {s.Label}: {s.SampleCount.ToString(CultureInfo.InvariantCulture)} samples" +
-        (mode == StreamMode.FrameSyncLock
+        (mode != StreamMode.ReceiverChannelInfo
              ? ""
              : $", {s.ChannelCount.ToString(CultureInfo.InvariantCulture)} channel(s)");
 

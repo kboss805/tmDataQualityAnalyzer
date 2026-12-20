@@ -19,7 +19,7 @@ A per-stream setting is chosen in a stream's setup dialog (Configure Streams' ge
 
 Decide two things first, because they gate which steps apply:
 
-- **Mode:** Frame Sync Lock streams, Receiver SNR streams, or both.
+- **Mode:** Frame Sync Lock streams, Receiver SNR streams, DQM/DQE streams, or some of them.
 - **Persistence:** is it part of what a pattern or receiver-parameters file describes, or a
   per-session operator input? The TOML boundary in `.claude/CLAUDE.md` decides (step 6).
 
@@ -31,9 +31,10 @@ Decide two things first, because they gate which steps apply:
    and writing it to `StreamSetup`, and any validation: a problem is shown as it arises, and OK waits),
    and the control in `Views/Dialogs/StreamSetupWindow.axaml`, with a tooltip like every other field.
 3. **The rules** — `Models/Streams/StreamRules.cs`: accepting the dialog and **Apply to all** (US2.2) copy
-   a row's settings through one of two lists, `WithFrameSync` (both modes) or `WithReceiverSettings`
-   (Receiver SNR only); a setting in neither is copied by neither, so one that should not fan out says so in a
-   comment. Then the conversion to the run's `StreamConfig`.
+   a row's settings through one of three lists, `WithFrameSync` (Frame Sync Lock and Receiver SNR),
+   `WithReceiverSettings` (Receiver SNR only) or `WithDqe` (DQM/DQE, whose own dialog is
+   `DqeSetupViewModel` and `DqeSetupWindow`); a setting in none is copied by none, so one that should not fan
+   out says so in a comment. Then the conversion to the run's `StreamConfig`.
 4. **Templates** — `Models/Templates/TemplateFile.cs`: a template carries every row's settings, in the JSON
    v2.x wrote; read with a default when the key is missing (older templates), write it in the same
    form. `TemplateTests` holds the format byte for byte.

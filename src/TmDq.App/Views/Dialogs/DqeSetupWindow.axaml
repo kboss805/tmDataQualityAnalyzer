@@ -1,0 +1,72 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TmDq.App.ViewModels.Dialogs"
+        xmlns:c="using:TmDq.App.Views.Controls"
+        xmlns:cv="using:TmDq.App.Views.Converters"
+        x:Class="TmDq.App.Views.Dialogs.DqeSetupWindow"
+        x:DataType="vm:DqeSetupViewModel"
+        Title="{Binding Title}"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- The stream setup dialog's: only the form's own fields (see StreamSetupWindow). -->
+    <Style Selector="Grid.form > TextBox, Grid.form > ComboBox">
+      <Setter Property="Width" Value="150" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Grid.form > :is(Control)">
+      <Setter Property="Margin" Value="0,0,12,4" />
+    </Style>
+    <Style Selector="Grid.form > TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource CaptionTextBlockFontSize}" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <c:DialogFooter DockPanel.Dock="Bottom">
+      <c:DialogFooter.Leading>
+        <CheckBox x:Name="ApplyToAll" Content="{x:Static vm:DqeSetupViewModel.ApplyToAllText}"
+                  IsChecked="{Binding ApplyToAll}" ToolTip.Tip="{x:Static vm:DqeSetupViewModel.ApplyToAllTip}" />
+      </c:DialogFooter.Leading>
+      <Button x:Name="OkButton" Content="OK" IsDefault="True" Command="{Binding OkCommand}" />
+      <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+    </c:DialogFooter>
+  <StackPanel Margin="{DynamicResource ContentDialogPadding}" Spacing="8" MinWidth="480">
+    <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto,12,Auto,Auto,Auto" Classes="form">
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="Sync Word" />
+      <TextBox x:Name="SyncWord" AutomationProperties.Name="DQE sync word" Grid.Row="1" Grid.Column="0"
+               Text="{Binding SyncWord}" PlaceholderText="e.g. FAC4"
+               ToolTip.Tip="Hex sync word of each DQE header, 16 bits. The IRIG 106 standard's is FAC4." />
+      <TextBlock Grid.Row="2" Grid.Column="0" Classes="hint" Text="4 hex digits" />
+      <TextBlock Grid.Row="0" Grid.Column="1" Text="Payload Size (bits)" />
+      <TextBox x:Name="PayloadSize" AutomationProperties.Name="Payload Size (bits)" Grid.Row="1" Grid.Column="1"
+               Text="{Binding PayloadBitsText}" IsEnabled="{Binding CanEditPayloadSize}"
+               ToolTip.Tip="Data bits between two DQE headers, as the receiver was set to send them. The IRIG 106 standard's default is 4096."
+               ToolTip.ShowOnDisabled="True" />
+      <TextBlock x:Name="PayloadSizeHint" Grid.Row="2" Grid.Column="1" Classes="hint"
+                 Text="{Binding PayloadSizeHint}" />
+
+      <TextBlock Grid.Row="4" Grid.Column="0" Text="Data Rate (Mbps)" />
+      <TextBox x:Name="DataRate" AutomationProperties.Name="Data Rate (Mbps)" Grid.Row="5" Grid.Column="0"
+               Text="{Binding DataRateText}"
+               ToolTip.Tip="Telemetry data rate in Mbps, DQE headers included. Set to 0 (TMATS) to derive the rate from the file metadata." />
+      <TextBlock x:Name="DataRateHint" Grid.Row="6" Grid.Column="0" Classes="hint" Text="{Binding DataRateHint}" />
+      <TextBlock Grid.Row="4" Grid.Column="1" Text="Average Period" />
+      <ComboBox x:Name="Period" AutomationProperties.Name="Average Period" Grid.Row="5" Grid.Column="1"
+                ItemsSource="{x:Static vm:DqeSetupViewModel.Periods}"
+                SelectedIndex="{Binding PeriodIndex}"
+                ToolTip.Tip="Integration window for statistics. Shorter periods give finer time resolution; longer periods smooth noise." />
+    </Grid>
+
+    <ToggleSwitch x:Name="InvertData" Content="Invert Data" IsChecked="{Binding Inverted}"
+                  ToolTip.Tip="Invert every bit of the raw data stream before processing (use when the receiver inverts the DQE headers with the data)." />
+
+    <TextBlock x:Name="Problems" Text="{Binding ProblemText}" TextWrapping="Wrap" MaxWidth="480"
+               HorizontalAlignment="Left" cv:StatusPaint.Level="Critical"
+               IsVisible="{Binding !CanAccept}" />
+  </StackPanel>
+  </DockPanel>
+</Window>

@@ -8,8 +8,8 @@
     {
       "id": "SR1",
       "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
-      "old": "        SamplePeriod = from.SamplePeriod,\n",
-      "new": "",
+      "old": "        DataRateMbps = from.DataRateMbps,\n        SamplePeriod = from.SamplePeriod,\n",
+      "new": "        DataRateMbps = from.DataRateMbps,\n",
       "args": [
         "-class",
         "TmDq.App.Tests.StreamRulesTests"
@@ -44,8 +44,8 @@
     {
       "id": "SR4",
       "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
-      "old": "        WithReceiverSettings(WithFrameSync(row, edited), edited) with",
-      "new": "        WithFrameSync(row, edited) with",
+      "old": "        WithDqe(WithReceiverSettings(WithFrameSync(row, edited), edited), edited) with",
+      "new": "        WithDqe(WithFrameSync(row, edited), edited) with",
       "args": [
         "-class",
         "TmDq.App.Tests.StreamRulesTests"
@@ -149,8 +149,8 @@
     {
       "id": "SR11",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
-      "old": "mode == StreamMode.FrameSyncLock ? \"Frame Sync Lock\" : \"Receiver SNR\";",
-      "new": "mode == StreamMode.FrameSyncLock ? \"Receiver SNR\" : \"Frame Sync Lock\";",
+      "old": "        StreamMode.FrameSyncLock => \"Frame Sync Lock\",\n        StreamMode.DqmDqe => \"DQM/DQE\",\n        _ => \"Receiver SNR\",",
+      "new": "        StreamMode.FrameSyncLock => \"Receiver SNR\",\n        StreamMode.DqmDqe => \"DQM/DQE\",\n        _ => \"Frame Sync Lock\",",
       "args": ["-class", "TmDq.App.Tests.ConfigureStreamsTests", "-class", "TmDq.App.Tests.StreamWindowsTests", "-class", "TmDq.App.Tests.StreamSetupViewModelTests"],
       "expect": "caught",
       "note": "the one place a mode is named, swapped: the Mode list and the stream's own dialog both read it"

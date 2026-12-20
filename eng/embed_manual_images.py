@@ -110,6 +110,12 @@ after('<p>Each PCM channel row in the Configure Streams dialog has:</p>',
           'stream is fully configured before you press Process.',
           'Configure Streams dialog listing four PCM channels with Process, Mode, Configure and Ready columns'))
 
+after('template keeps these settings). Nothing is detected: enter what the receiver was set to send.</p>',
+      fig('dqe-setup-dialog.png',
+          'A DQM/DQE stream’s dialog, on the standard’s sync word and payload size.',
+          'The DQM/DQE setup dialog with Sync Word FAC4, Payload Size 4096 bits, Data Rate, Average Period and Invert '
+          'Data'))
+
 after('<p>Right-click anywhere on the chart. Entries stay disabled until something is on the plot: '
       'a processed recording or an imported CSV.</p>',
       fig('context-menu.png',
