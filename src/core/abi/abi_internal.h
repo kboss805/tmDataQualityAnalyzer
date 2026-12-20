@@ -27,6 +27,8 @@ inline constexpr std::size_t kCallbacksMinimum = sizeof(tmdq_callbacks);
 static_assert(static_cast<int>(MetricType::SNR) == TMDQ_METRIC_SNR);
 static_assert(static_cast<int>(MetricType::FrameSyncLock) == TMDQ_METRIC_FRAME_SYNC_LOCK);
 static_assert(static_cast<int>(MetricType::AccumulatedMissedFrames) == TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES);
+static_assert(static_cast<int>(MetricType::Bep) == TMDQ_METRIC_BEP);
+static_assert(static_cast<int>(MetricType::AccumulatedBitErrors) == TMDQ_METRIC_ACCUMULATED_BIT_ERRORS);
 
 /// A wire metric as the core's, or false for a number that is none.
 inline bool toMetricType(int32_t value, MetricType& out)
@@ -36,6 +38,8 @@ inline bool toMetricType(int32_t value, MetricType& out)
         case TMDQ_METRIC_SNR:                       out = MetricType::SNR; return true;
         case TMDQ_METRIC_FRAME_SYNC_LOCK:           out = MetricType::FrameSyncLock; return true;
         case TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES: out = MetricType::AccumulatedMissedFrames; return true;
+        case TMDQ_METRIC_BEP:                       out = MetricType::Bep; return true;
+        case TMDQ_METRIC_ACCUMULATED_BIT_ERRORS:    out = MetricType::AccumulatedBitErrors; return true;
         default:                                    return false;
     }
 }

@@ -66,10 +66,15 @@
                emptied. -->
           <MenuItem Header="Clear Plot..." Command="{Binding ClearPlotCommand}" />
           <MenuItem Header="View Mode  (V)" IsEnabled="{Binding CanSwitchViewMode}">
-            <MenuItem Header="Lock %" ToggleType="Radio" IsChecked="{Binding IsLockPercentView, Mode=OneWay}"
-                      Command="{Binding ShowLockPercentCommand}" />
+            <!-- "Lock %", "BEP" or "Lock % / BEP": BEP is drawn on the lock % axis (US11.0). Each running total is a
+                 view of its own, offered when its kind of stream is plotted. -->
+            <MenuItem Header="{Binding LockPercentViewName}" ToggleType="Radio"
+                      IsChecked="{Binding IsLockPercentView, Mode=OneWay}" Command="{Binding ShowLockPercentCommand}" />
             <MenuItem Header="Missed Frames" ToggleType="Radio" IsChecked="{Binding IsMissedFramesView, Mode=OneWay}"
-                      Command="{Binding ShowMissedFramesCommand}" />
+                      IsVisible="{Binding HasMissedFramesView}" Command="{Binding ShowMissedFramesCommand}" />
+            <MenuItem Header="Estimated Bit Errors" ToggleType="Radio"
+                      IsChecked="{Binding IsBitErrorsView, Mode=OneWay}" IsVisible="{Binding HasBitErrorsView}"
+                      Command="{Binding ShowBitErrorsCommand}" />
           </MenuItem>
           <Separator />
           <!-- The series' look, three ways: Manual Override, the dialog (which series are shown, their names and
@@ -125,7 +130,8 @@
                 Command="{Binding ResetViewCommand}" />
       </StackPanel>
       <!-- Two legends, one for each metric, so that which entry is which is never a guess: Frame Sync Lock (and
-           missed frames) at the top left, Receiver SNR at the top right. -->
+           missed frames, and a DQM/DQE stream's BEP and estimated bit errors, the title naming which) at the top left,
+           Receiver SNR at the top right. -->
       <pv:PlotLegend x:Name="FrameSyncLegend" x:FieldModifier="public" Title="Framesync Series" Side="Left" />
       <pv:PlotLegend x:Name="SnrLegend" x:FieldModifier="public" Title="SNR Series" Side="Right" />
     </Canvas>

@@ -335,4 +335,15 @@ TEST_CASE("Abi: imported stream orders are assigned like the core")
     CHECK(tmdq_assign_imported_stream_orders(withBad, 2) == int(TMDQ_ERR_BADARG));
     CHECK(one.stream_order == before);   // a refused list is left alone
     REQUIRE(std::string(tmdq_last_error()).find("metric") != std::string::npos);
+
+    // Revision 7: a DQM/DQE stream's two metrics are known, and one stream's pair shares its order as lock's does.
+    tmdq_imported_series bep = one, errors = one, other = one;
+    bep.metric_type    = TMDQ_METRIC_BEP;
+    errors.metric_type = TMDQ_METRIC_ACCUMULATED_BIT_ERRORS;
+    other.metric_type  = TMDQ_METRIC_BEP;
+    other.stream_label_utf8 = "y";
+    tmdq_imported_series* dqe[] = { &bep, &errors, &other };
+    REQUIRE(tmdq_assign_imported_stream_orders(dqe, 3) == int(TMDQ_OK));
+    CHECK(bep.stream_order == errors.stream_order);
+    CHECK(other.stream_order != bep.stream_order);
 }

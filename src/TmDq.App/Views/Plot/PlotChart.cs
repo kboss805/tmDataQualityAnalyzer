@@ -79,7 +79,8 @@ public sealed class PlotChart : Control
     private readonly Dictionary<PlotSeries, SeriesIndex> _indexes = new();
     private RenderTargetBitmap? _backing;
     private bool _backingValid;
-    private (FontFamily Family, double Scale, double TextHeight, double LabelWidth)? _metrics;
+    private (FontFamily Family, double Scale, double TextHeight, double LabelWidth, double BepWidth,
+             double BothWidth)? _metrics;
     private PlotViewModel? _watched;
 
     private bool _moving;          // a gesture is moving the plot, and the plot is heavy enough to draft
@@ -168,33 +169,46 @@ public sealed class PlotChart : Control
 
     /// <summary>The height of a line of the chart's text and the width of the widest axis label, which the gutters
     /// are made of: measured once, and again only when the font family or the scaling changes, or the theme
-    /// (<see cref="PlotChart()"/>).</summary>
-    private (double TextHeight, double LabelWidth) Metrics
+    /// (<see cref="PlotChart()"/>). The left axis's labels in BEP are wider ("1e-12", "100 (1e-12)"), so their widest
+    /// forms are measured with them: a label of two figures and a two-digit exponent, alone and after a lock %
+    /// (<see cref="LeftLabelWidth"/>).</summary>
+    private (double TextHeight, double LabelWidth, double BepWidth, double BothWidth) Metrics
     {
         get
         {
             FontFamily family = TextElement.GetFontFamily(this);
             double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
             if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))
-                return (m.TextHeight, m.LabelWidth);
+                return (m.TextHeight, m.LabelWidth, m.BepWidth, m.BothWidth);
             double height = Math.Ceiling(Text("Xg", Palette.Foreground).Height);
             double width = Math.Ceiling(Text("-000.0", Palette.Foreground).Width);
-            _metrics = (family, scale, height, width);
+            double bep = Math.Ceiling(Text("0.0e-00", Palette.Foreground).Width);
+            double both = Math.Ceiling(Text("00.0 (0.0e-00)", Palette.Foreground).Width);
+            _metrics = (family, scale, height, width, bep, both);
             TextMeasurements++;
-            return (height, width);
+            return (height, width, bep, both);
         }
+    }
+
+    /// <summary>The left gutter's label width: the plain one, or while the axis reads BEP, the widest BEP label (after
+    /// a lock % when both kinds are plotted).</summary>
+    private double LeftLabelWidth(PlotViewModel? vm)
+    {
+        (_, double plain, double bep, double both) = Metrics;
+        if (vm is not { LeftAxisShowsBep: true }) return plain;
+        return Math.Max(plain, vm.HasLockSeries ? both : bep);
     }
 
     /// <summary>The rectangle the data is drawn in: the control less the axes' gutters (a hidden axis reserves none),
     /// the title and the headroom kept for the overlays at the top.</summary>
     public Rect PlotArea => AreaFor(Bounds.Size);
 
-    /// <summary>The values the left axis is ticked at (round ones: 0, 200, 400... for a range of 0 to 1155); none
-    /// without data or while the axis is hidden. The ticks need the core, which is loaded once there is
-    /// data.</summary>
+    /// <summary>The values the left axis is ticked at (round ones: 0, 200, 400... for a range of 0 to 1155; while it
+    /// reads BEP, every 25, a whole power of ten of BEP: <see cref="PlotViewModel.LeftTicks"/>); none without data or
+    /// while the axis is hidden. The ticks need the core, which is loaded once there is data.</summary>
     public double[] LeftTicks =>
         Plot is { HasData: true, LeftAxisVisible: true } vm
-            ? ChartGeometry.RoundTicks(vm.LeftMin, vm.LeftMax, YTickCount)
+            ? vm.LeftTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount))
             : Array.Empty<double>();
 
     /// <summary>The values the right axis is ticked at, as <see cref="LeftTicks"/>.</summary>
@@ -222,9 +236,9 @@ public sealed class PlotChart : Control
     {
         PlotViewModel? vm = Plot;
         bool leftVisible = vm?.LeftAxisVisible ?? true, rightVisible = vm?.RightAxisVisible ?? false;
-        (double textH, double labelW) = Metrics;
+        (double textH, double labelW, _, _) = Metrics;
         double left = OuterMargin;
-        if (leftVisible) left += labelW + TickLength + textH + AxisLabelGap;
+        if (leftVisible) left += LeftLabelWidth(vm) + TickLength + textH + AxisLabelGap;
         double right = OuterMargin;
         if (rightVisible) right += labelW + TickLength + textH + AxisLabelGap;
         double top = OuterMargin + TopInset + textH + AxisLabelGap;   // the title is always set
@@ -587,7 +601,7 @@ public sealed class PlotChart : Control
         {
             double py = ChartGeometry.YToPixel(left, t);
             dc.DrawLine(pen, new Point(area.Left - TickLength, py), new Point(area.Left, py));
-            FormattedText label = Text(t.ToString("F1", CultureInfo.InvariantCulture), Palette.Foreground);
+            FormattedText label = Text(vm!.LeftTickLabel(t), Palette.Foreground);
             dc.DrawText(label, new Point(area.Left - TickLength - 2 - label.Width, py - label.Height / 2));
         }
         foreach (double t in rightTicks)

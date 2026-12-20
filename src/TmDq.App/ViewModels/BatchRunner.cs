@@ -145,7 +145,9 @@ internal sealed class BatchRunner(
                                        string folder)
     {
         LockAxisView original = _plot.LockAxisView;
-        bool frameSync = _plot.HasLockSeries || _plot.HasMissedFramesSeries;
+        // One image a left-axis view (Frame Sync's two keep the names they always had; a DQM/DQE stream adds its
+        // own), or one image when there is none.
+        IReadOnlyList<LockAxisView> views = _plot.AvailableViews;
         foreach (ProcessedSource source in sources)
         {
             string baseName = names[source.SourceId];
@@ -153,18 +155,18 @@ internal sealed class BatchRunner(
             await _export.SourceCsvAsync(Path.Combine(folder, baseName + ".csv"), source.SourceId);
 
             if (!_export.CanWriteImages) continue;
-            if (frameSync)
-            {
-                _plot.SetLockAxisView(LockAxisView.LockPercent);
-                await _export.ImageAsync(Path.Combine(folder, baseName + "_framesync_lock.png"));
-                _plot.SetLockAxisView(LockAxisView.MissedFrames);
-                await _export.ImageAsync(Path.Combine(folder, baseName + "_missed_frames.png"));
-            }
-            else
+            if (views.Count == 0)
             {
                 await _export.ImageAsync(Path.Combine(folder, baseName + ".png"));
+                continue;
+            }
+            foreach (LockAxisView view in views)
+            {
+                _plot.SetLockAxisView(view);
+                await _export.ImageAsync(Path.Combine(folder, baseName + _plot.ImageSuffix(view) + ".png"));
             }
         }
         _plot.SetLockAxisView(original);
     }
+
 }

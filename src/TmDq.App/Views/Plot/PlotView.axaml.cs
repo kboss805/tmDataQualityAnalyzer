@@ -151,6 +151,7 @@ public sealed partial class PlotView : UserControl
         Size host = Overlay.Bounds.Size;
         IReadOnlyList<LegendEntry> all = hasData ? vm!.LegendEntries() : Array.Empty<LegendEntry>();
         bool wanted = vm?.LegendVisible ?? true;
+        FrameSyncLegend.Title = vm?.LeftLegendTitle ?? PlotViewModel.FrameSyncLegendTitle;
         FrameSyncLegend.Show(all.Where(e => !e.IsSnr).ToList(), wanted, host, Chart.LegendLeftEdge(host),
                              Chart.LegendTop(host));
         SnrLegend.Show(all.Where(e => e.IsSnr).ToList(), wanted, host, Chart.LegendRightEdge(host),

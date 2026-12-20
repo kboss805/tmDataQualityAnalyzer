@@ -5,8 +5,8 @@
     {
       "id": "Q1",
       "file": "src/core/src/dqe.cpp",
-      "old": "    return lr / (1.0 + lr);",
-      "new": "    return lr;",
+      "old": "kCountsPerDecade);\n    return lr / (1.0 + lr);",
+      "new": "kCountsPerDecade);\n    return lr;",
       "expect": "caught",
       "note": "the likelihood ratio taken for the BEP: DQM 0 would read 1, not 0.5"
     },

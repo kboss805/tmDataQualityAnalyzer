@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "constants.h"
+#include "dqe.h"
 #include "linesource.h"
 #include "seriescolumnschema.h"
 #include "seriesrange.h"
@@ -216,6 +217,10 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
             if (textparse::parseDouble(fields[static_cast<std::size_t>(i) + 1], value))
             {   // an empty cell (sparse series) parses as not-ok and is skipped
                 CsvSeries& s = series[static_cast<std::size_t>(i)];
+                if (s.metricType == MetricType::Bep)
+                {
+                    value = dqe::axisFromBep(value);   // the column holds the BEP; the series its axis position
+                }
                 s.xValues.push_back(elapsed);
                 s.yValues.push_back(value);
                 s.yMin = runningMin(s.yMin, value);

@@ -1,0 +1,163 @@
+{
+  "suite": "app",
+  "args": [
+    "-stopOnFail",
+    "-class",
+    "TmDq.App.Tests.BepAxisTests"
+  ],
+  "mutants": [
+    {
+      "id": "P1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        MetricType.FrameSyncLock or MetricType.Bep => view == LockAxisView.LockPercent,",
+      "new": "        MetricType.FrameSyncLock => view == LockAxisView.LockPercent,",
+      "expect": "caught",
+      "note": "BEP shown in every view, over the running totals' scales"
+    },
+    {
+      "id": "P2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        MetricType.AccumulatedBitErrors => view == LockAxisView.BitErrors,",
+      "new": "        MetricType.AccumulatedBitErrors => view == LockAxisView.MissedFrames,",
+      "expect": "caught",
+      "note": "estimated bit errors drawn with missed frames, on one scale"
+    },
+    {
+      "id": "P3",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "                                     or MetricType.Bep or MetricType.AccumulatedBitErrors;",
+      "new": "                                     or MetricType.AccumulatedBitErrors;",
+      "expect": "caught",
+      "note": "BEP drawn on the SNR axis"
+    },
+    {
+      "id": "P4",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            if (HasLockSeries || HasBepSeries) views.Add(LockAxisView.LockPercent);",
+      "new": "            if (HasLockSeries) views.Add(LockAxisView.LockPercent);",
+      "expect": "caught",
+      "note": "a DQM/DQE plot's BEP view never offered"
+    },
+    {
+      "id": "P5",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "    public bool CanSwitchViewMode => HasData && AvailableViews.Count >= 2;",
+      "new": "    public bool CanSwitchViewMode => HasData && AvailableViews.Count >= 1;",
+      "expect": "caught",
+      "note": "View Mode offered with nothing to switch to"
+    },
+    {
+      "id": "P6",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            return views[(at + 1) % views.Count];",
+      "new": "            return views[Math.Min(at + 1, views.Count - 1)];",
+      "expect": "caught",
+      "note": "V stuck on the last view instead of going round"
+    },
+    {
+      "id": "P7",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "                LockAxisView.BitErrors => TotalMax(MetricType.AccumulatedBitErrors) * (1.0 + AxisMarginFactor),",
+      "new": "                LockAxisView.BitErrors => TotalMax(MetricType.AccumulatedMissedFrames) * (1.0 + AxisMarginFactor),",
+      "expect": "caught",
+      "note": "estimated bit errors scaled to the missed frames: off the top"
+    },
+    {
+      "id": "P8",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            if (steps.Count >= 2) return steps.ToArray();",
+      "new": "            if (steps.Count >= 0) return steps.ToArray();",
+      "expect": "caught",
+      "note": "a narrowed BEP axis left with one tick, or none"
+    },
+    {
+      "id": "P9",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "    public const double BepTickStep = 25.0;",
+      "new": "    public const double BepTickStep = 20.0;",
+      "expect": "caught",
+      "note": "BEP ticked where its labels are not powers of ten"
+    },
+    {
+      "id": "P10",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (LeftAxisShowsBep)\n        {",
+      "new": "        if (LeftAxisShowsBep && LeftMin < 0)\n        {",
+      "expect": "caught",
+      "note": "BEP ticked at the round steps of 20"
+    },
+    {
+      "id": "P11",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        return HasLockSeries\n            ? string.Create(",
+      "new": "        return !HasLockSeries\n            ? string.Create(",
+      "expect": "caught",
+      "note": "lock % and BEP plotted with labels that read only one"
+    },
+    {
+      "id": "P13",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        HasBepSeries ? (HasLockSeries ? LockAndBepAxisLabel : BepAxisLabel) : LockAxisLabel;",
+      "new": "        HasBepSeries ? (HasLockSeries ? LockAndBepAxisLabel : LockAxisLabel) : LockAxisLabel;",
+      "expect": "caught",
+      "note": "a BEP axis titled Frame Sync Lock (%)"
+    },
+    {
+      "id": "P14",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "        return Math.Max(plain, vm.HasLockSeries ? both : bep);",
+      "new": "        return Math.Max(plain, bep);",
+      "expect": "caught",
+      "note": "\"100 (1e-12)\" drawn past the chart's left edge"
+    },
+    {
+      "id": "P15",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            FormattedText label = Text(vm!.LeftTickLabel(t), Palette.Foreground);",
+      "new": "            FormattedText label = Text(t.ToString(\"F1\", CultureInfo.InvariantCulture), Palette.Foreground);",
+      "expect": "survived",
+      "note": "the drawn labels: read by the view model's LeftTickLabel, not from a rendered frame (manual figures, phase 6)"
+    },
+    {
+      "id": "P16",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotReadout.cs",
+      "old": "            MetricType.Bep => \"BEP \" + BepAxis.BepFromAxis(bestY).ToString(",
+      "new": "            MetricType.Bep => \"BEP \" + bestY.ToString(",
+      "expect": "caught",
+      "note": "the readout gives the axis place as a BEP"
+    },
+    {
+      "id": "P17",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        _ => HasLockSeries ? \"_lock_bep\" : \"_bep\",",
+      "new": "        _ => \"_bep\",",
+      "expect": "caught",
+      "note": "a batch's lock and BEP image named for BEP alone"
+    },
+    {
+      "id": "P18",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        ? (HasLockSeries || HasMissedFramesSeries ? BothLegendTitle : DqeLegendTitle)",
+      "new": "        ? DqeLegendTitle",
+      "expect": "caught",
+      "note": "a legend of Frame Sync and DQM/DQE streams titled for DQM/DQE alone"
+    },
+    {
+      "id": "P19",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "    public string LockPercentViewName => _plot.HasBepSeries ? (_plot.HasLockSeries ? \"Lock % / BEP\" : \"BEP\") : \"Lock %\";",
+      "new": "    public string LockPercentViewName => _plot.HasBepSeries ? (_plot.HasLockSeries ? \"Lock % / BEP\" : \"Lock %\") : \"Lock %\";",
+      "expect": "caught",
+      "note": "the first view's menu item and chip say Lock % on a BEP plot"
+    },
+    {
+      "id": "P20",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            \"Bep\" => MetricType.Bep,",
+      "new": "",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateTests"],
+      "expect": "caught",
+      "note": "a template's BEP look read back as SNR"
+    }
+  ]
+}

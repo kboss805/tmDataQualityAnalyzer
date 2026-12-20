@@ -66,14 +66,16 @@ internal static class PlotReadout
         if (!pinned && Math.Abs(xToPixel(bestX) - cursorPixel) > ReachPixels) return null;
         PlotSeries found = series[best];
         if (found.Name.Length == 0) return null;
-        string unit = found.Metric switch
+        string value = found.Metric switch
         {
-            MetricType.FrameSyncLock => "%",
-            MetricType.AccumulatedMissedFrames => " frames",
-            _ => " dB",
+            MetricType.FrameSyncLock => bestY.ToString("F2", CultureInfo.InvariantCulture) + "%",
+            MetricType.AccumulatedMissedFrames => bestY.ToString("F2", CultureInfo.InvariantCulture) + " frames",
+            // A BEP series holds its place on the lock % axis: the readout gives the BEP itself.
+            MetricType.Bep => "BEP " + BepAxis.BepFromAxis(bestY).ToString("0.00e0", CultureInfo.InvariantCulture),
+            MetricType.AccumulatedBitErrors => bestY.ToString("F2", CultureInfo.InvariantCulture) + " bit errors",
+            _ => bestY.ToString("F2", CultureInfo.InvariantCulture) + " dB",
         };
-        return $"{PlotViewModel.ReadoutName(found)}{(pinned ? "  (pinned)" : "")}\n{formatTime(bestX)}\n" +
-               bestY.ToString("F2", CultureInfo.InvariantCulture) + unit;
+        return $"{PlotViewModel.ReadoutName(found)}{(pinned ? "  (pinned)" : "")}\n{formatTime(bestX)}\n" + value;
     }
 
     /// <summary>The first index whose time is not before <paramref name="value"/>. Only for times that are sorted

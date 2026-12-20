@@ -430,8 +430,8 @@
     {
       "id": "CH2",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))\n                return (m.TextHeight, m.LabelWidth);",
-      "new": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(-scale))\n                return (m.TextHeight, m.LabelWidth);",
+      "old": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))\n                return (m.TextHeight, m.LabelWidth, m.BepWidth, m.BothWidth);",
+      "new": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(-scale))\n                return (m.TextHeight, m.LabelWidth, m.BepWidth, m.BothWidth);",
       "args": [ "-method", "TmDq.App.Tests.ChartViewTests.TheTextTheLayoutIsMadeOfIsMeasuredOnceUntilTheThemeChanges" ],
       "expect": "caught",
       "note": "the layout's text measured again on every call, several to a mouse move"

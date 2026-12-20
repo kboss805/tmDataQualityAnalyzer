@@ -10,11 +10,13 @@ using TmDq.Core;
 
 namespace TmDq.App.ViewModels.Plot;
 
-/// <summary>Which metric the left axis shows: lock percentage or accumulated missed frames (US3.1).</summary>
+/// <summary>Which metrics the left axis shows: lock percentage and BEP (one axis, US11.0), accumulated missed frames
+/// (US3.1) or accumulated estimated bit errors (US11.0).</summary>
 public enum LockAxisView
 {
     LockPercent,
     MissedFrames,
+    BitErrors,
 }
 
 /// <summary>
@@ -33,6 +35,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public const string XAxisLabel = "Time (DDD:HH:MM:SS)";
     public const string LockAxisLabel = "Frame Sync Lock (%)";
     public const string MissedFramesAxisLabel = "Accumulated Missed Frames";
+    public const string BepAxisLabel = "BEP";
+    public const string LockAndBepAxisLabel = "Frame Sync Lock (%) / BEP";
+    public const string BitErrorsAxisLabel = "Accumulated Estimated Bit Errors";
+    public const string FrameSyncLegendTitle = "Framesync Series", DqeLegendTitle = "DQM/DQE Series",
+                        BothLegendTitle = "Framesync / DQM/DQE Series";
+    /// <summary>The step the left axis is ticked at while it shows BEP: every 25 % of the axis is a whole power of
+    /// ten of BEP's likelihood ratio (0.5, 1e-3, 1e-6, 1e-9, 1e-12).</summary>
+    public const double BepTickStep = 25.0;
     public const string SnrAxisLabel = "Receiver SNR (dB)";
     public const double LockAxisMin = 0.0, LockAxisMax = 100.0;
     public const double AxisMarginFactor = 0.05, MinAxisSpan = 1.0;
@@ -40,6 +50,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public const double MinZoomSpanSeconds = 1e-6;
     public const double KeyPanFraction = 0.10, KeyZoomFactor = 0.80, WheelZoomFactor = 0.85;
     public const double MissedFramesOverrideMax = 10000000.0, SnrOverrideLimit = 999.0;
+    /// <summary>The largest left maximum the estimated bit errors view takes: a pass of gigabytes counts
+    /// millions.</summary>
+    public const double BitErrorsOverrideMax = 1e15;
 
     /// <summary>What the log says, after the file that does not overlap the plot, of what happens to it (a recording's
     /// warning and an import's both end with it).</summary>
@@ -112,7 +125,52 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public LockAxisView LockAxisView => _lockAxisView;
 
-    public string LeftAxisLabel => _lockAxisView == LockAxisView.MissedFrames ? MissedFramesAxisLabel : LockAxisLabel;
+    /// <summary>The left axis's title: in the first view, lock %, BEP or both, by which kinds are plotted.</summary>
+    public string LeftAxisLabel => _lockAxisView switch
+    {
+        LockAxisView.MissedFrames => MissedFramesAxisLabel,
+        LockAxisView.BitErrors => BitErrorsAxisLabel,
+        _ => LockViewAxisLabel,
+    };
+
+    /// <summary>The first view's title: lock %, BEP, or both when Frame Sync and DQM/DQE streams are plotted.</summary>
+    public string LockViewAxisLabel =>
+        HasBepSeries ? (HasLockSeries ? LockAndBepAxisLabel : BepAxisLabel) : LockAxisLabel;
+
+    /// <summary>The left legend's title, by which kinds of stream are plotted: Frame Sync, DQM/DQE or both.</summary>
+    public string LeftLegendTitle => HasBepSeries || HasBitErrorsSeries
+        ? (HasLockSeries || HasMissedFramesSeries ? BothLegendTitle : DqeLegendTitle)
+        : FrameSyncLegendTitle;
+
+    /// <summary>Whether the left axis's labels read BEP: the first view, with a DQM/DQE stream plotted.</summary>
+    public bool LeftAxisShowsBep => _lockAxisView == LockAxisView.LockPercent && HasBepSeries;
+
+    /// <summary>The values the left axis is ticked at: while it shows BEP, the steps of 25 within its range (whole
+    /// powers of ten of BEP), unless fewer than two fit (a range the user narrowed); else <paramref name="round"/>'s
+    /// round values.</summary>
+    public double[] LeftTicks(Func<double, double, double[]> round)
+    {
+        if (LeftAxisShowsBep)
+        {
+            var steps = new List<double>();
+            for (double t = Math.Ceiling(LeftMin / BepTickStep - 1e-9) * BepTickStep; t <= LeftMax + 1e-9;
+                 t += BepTickStep)
+                steps.Add(t + 0.0);   // the first may be -0 (the ceiling of a hair below 0), which reads "-0"
+            if (steps.Count >= 2) return steps.ToArray();
+        }
+        return round(LeftMin, LeftMax);
+    }
+
+    /// <summary>A left tick's label: with lock % and BEP both plotted, "50 (1e-6)"; with BEP alone, "1e-6"; else the
+    /// value as it always was, "50.0".</summary>
+    public string LeftTickLabel(double value)
+    {
+        if (!LeftAxisShowsBep) return value.ToString("F1", CultureInfo.InvariantCulture);
+        string bep = BepAxis.Label(value);
+        return HasLockSeries
+            ? string.Create(CultureInfo.InvariantCulture, $"{value:0.#} ({bep})")
+            : bep;
+    }
 
     // ---- the series ---------------------------------------------------------------------------------------------
 
@@ -576,8 +634,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// is switched), and a Receiver SNR series, which is on the right axis, belongs to every view.</summary>
     internal static bool ShownInView(MetricType metric, LockAxisView view) => metric switch
     {
-        MetricType.FrameSyncLock => view == LockAxisView.LockPercent,
+        MetricType.FrameSyncLock or MetricType.Bep => view == LockAxisView.LockPercent,
         MetricType.AccumulatedMissedFrames => view == LockAxisView.MissedFrames,
+        MetricType.AccumulatedBitErrors => view == LockAxisView.BitErrors,
         _ => true,
     };
 
@@ -624,15 +683,19 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>The left axis's lower end: the override, else 0.</summary>
     public double LeftMin => _leftMinOverride ?? LockAxisMin;
 
-    /// <summary>The left axis's upper end: the override; else 100 for lock percentage, or the largest visible
-    /// missed-frames count with a 5 % margin; never closer to the lower end than <see cref="MinAxisSpan"/>.</summary>
+    /// <summary>The left axis's upper end: the override; else 100 for lock percentage and BEP, or the largest visible
+    /// running total (missed frames, or estimated bit errors) with a 5 % margin; never closer to the lower end than
+    /// <see cref="MinAxisSpan"/>.</summary>
     public double LeftMax
     {
         get
         {
-            double max = _leftMaxOverride ?? (_lockAxisView == LockAxisView.MissedFrames
-                ? MissedFramesMax() * (1.0 + AxisMarginFactor)
-                : LockAxisMax);
+            double max = _leftMaxOverride ?? (_lockAxisView switch
+            {
+                LockAxisView.MissedFrames => TotalMax(MetricType.AccumulatedMissedFrames) * (1.0 + AxisMarginFactor),
+                LockAxisView.BitErrors => TotalMax(MetricType.AccumulatedBitErrors) * (1.0 + AxisMarginFactor),
+                _ => LockAxisMax,
+            });
             return Math.Max(max, LeftMin + MinAxisSpan);
         }
     }
@@ -680,12 +743,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private double MissedFramesMax()
+    /// <summary>The largest visible value of a running total (<paramref name="metric"/>), or 10.</summary>
+    private double TotalMax(MetricType metric)
     {
         double max = 0.0;
         foreach (PlotSeries s in _series)
-            if (s.Metric == MetricType.AccumulatedMissedFrames && EffectiveVisible(s)) max = Math.Max(max, s.YMax);
-        // A stream with no missed frames still needs a scale.
+            if (s.Metric == metric && EffectiveVisible(s)) max = Math.Max(max, s.YMax);
+        // A stream with no missed frames (or no estimated errors) still needs a scale.
         return max <= 0.0 ? 10.0 : max;
     }
 
@@ -712,7 +776,8 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (_snrMax <= _snrMin) _snrMax = _snrMin + step;
     }
 
-    /// <summary>Switches the left axis between lock percentage and missed frames. The streams shown carry over: a
+    /// <summary>Switches the left axis's view (lock % and BEP, missed frames, estimated bit errors). The streams shown
+    /// carry over: a
     /// stream whose metric was hidden stays hidden in the other. A left maximum the user set is dropped, since it
     /// belonged to the other metric.</summary>
     public void SetLockAxisView(LockAxisView view)
@@ -731,6 +796,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         RangesChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(LockAxisView));
         OnPropertyChanged(nameof(LeftAxisLabel));
+        OnPropertyChanged(nameof(LeftAxisShowsBep));
     }
 
     // ---- the time window ----------------------------------------------------------------------------------------
@@ -804,9 +870,43 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public bool HasMissedFramesSeries => _series.Any(s => s.Metric == MetricType.AccumulatedMissedFrames);
 
-    /// <summary>Whether there is another left-axis metric to switch to: the View Mode menu, its chip and V need
-    /// both.</summary>
-    public bool CanSwitchViewMode => HasData && HasLockSeries && HasMissedFramesSeries;
+    public bool HasBepSeries => _series.Any(s => s.Metric == MetricType.Bep);
+
+    public bool HasBitErrorsSeries => _series.Any(s => s.Metric == MetricType.AccumulatedBitErrors);
+
+    /// <summary>The left axis's views that have a series, in the order V steps through them: lock % and BEP, missed
+    /// frames, estimated bit errors. Two when one kind of stream is plotted, three when Frame Sync and DQM/DQE are
+    /// (the user's decision of 2026-12-20: each running total on its own scale).</summary>
+    public IReadOnlyList<LockAxisView> AvailableViews
+    {
+        get
+        {
+            var views = new List<LockAxisView>(3);
+            if (HasLockSeries || HasBepSeries) views.Add(LockAxisView.LockPercent);
+            if (HasMissedFramesSeries) views.Add(LockAxisView.MissedFrames);
+            if (HasBitErrorsSeries) views.Add(LockAxisView.BitErrors);
+            return views;
+        }
+    }
+
+    /// <summary>Whether there is another left-axis view to switch to: the View Mode menu, its chip and V need at
+    /// least two.</summary>
+    public bool CanSwitchViewMode => HasData && AvailableViews.Count >= 2;
+
+    /// <summary>The view V switches to: the next of <see cref="AvailableViews"/> after this one, round to the first
+    /// (the chip is named for it); this one when there is no other.</summary>
+    public LockAxisView NextView
+    {
+        get
+        {
+            IReadOnlyList<LockAxisView> views = AvailableViews;
+            if (views.Count == 0) return _lockAxisView;
+            int at = -1;
+            for (int i = 0; i < views.Count; i++)
+                if (views[i] == _lockAxisView) at = i;
+            return views[(at + 1) % views.Count];
+        }
+    }
 
     /// <summary>Whether the legend is wanted. It is still drawn only when it has a row; a hidden legend stays out of
     /// exported images too. Remembered between sessions by the main window's view model, in the preferences.</summary>
@@ -830,13 +930,24 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         ResetYRange();
     }
 
-    /// <summary>Switches the left axis to the other metric; nothing unless both exist.</summary>
+    /// <summary>What a batch's image of the left axis's <paramref name="view"/> is named with, after its file's name:
+    /// Frame Sync's two keep the names they always had ("_framesync_lock", "_missed_frames"); the first view with a
+    /// DQM/DQE stream is "_bep", or "_lock_bep" beside a Frame Sync one, and the estimated bit errors' view
+    /// "_bit_errors".</summary>
+    public string ImageSuffix(LockAxisView view) => view switch
+    {
+        LockAxisView.MissedFrames => "_missed_frames",
+        LockAxisView.BitErrors => "_bit_errors",
+        _ when !HasBepSeries => "_framesync_lock",
+        _ => HasLockSeries ? "_lock_bep" : "_bep",
+    };
+
+    /// <summary>Switches the left axis to the next view (<see cref="NextView"/>); nothing unless there are
+    /// two.</summary>
     public void ToggleViewMode()
     {
-        if (!HasLockSeries || !HasMissedFramesSeries) return;
-        SetLockAxisView(_lockAxisView == LockAxisView.LockPercent
-                            ? LockAxisView.MissedFrames
-                            : LockAxisView.LockPercent);
+        if (!CanSwitchViewMode) return;
+        SetLockAxisView(NextView);
     }
 
     /// <summary>Slides the window by <paramref name="fraction"/> of its width (negative is earlier): the arrow keys.

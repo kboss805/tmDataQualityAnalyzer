@@ -33,6 +33,10 @@ namespace SeriesColumnSchema
     inline constexpr const char* kTimeHeader          = "Time (DOY:HH:MM:SS.mmm)";
     inline constexpr const char* kLockSuffix          = " Lock (%)";
     inline constexpr const char* kMissedFramesSuffix  = " Accumulated Missed Frames";
+    /// A DQM/DQE stream's BEP. The column holds the BEP itself (the series holds its axis position: the writer and
+    /// the parser convert, dqe::bepFromAxis and dqe::axisFromBep).
+    inline constexpr const char* kBepSuffix           = " BEP";
+    inline constexpr const char* kBitErrorsSuffix     = " Accumulated Estimated Bit Errors";
 
     /// Identity fields recovered from a data-column header. `channelIndex` is NOT
     /// here: it is a per-(stream, receiver) running count the parser assigns while

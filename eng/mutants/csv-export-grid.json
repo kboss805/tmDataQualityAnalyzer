@@ -306,8 +306,8 @@
     {
       "id": "K10",
       "file": "src/core/include/textformat.h",
-      "old": "    if (std::isnan(value))\n    {\n        out += \"nan\";\n        return;\n    }",
-      "new": "    if (false)\n    {\n        out += \"nan\";\n        return;\n    }",
+      "old": "comparison below.\n    if (std::isnan(value))\n    {\n        out += \"nan\";\n        return;\n    }",
+      "new": "comparison below.\n    if (false)\n    {\n        out += \"nan\";\n        return;\n    }",
       "args": [
         "-tc=textformat*"
       ],

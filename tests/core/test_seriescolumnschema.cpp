@@ -550,3 +550,22 @@ TEST_CASE("SeriesColumnSchema: a name that looks like a source qualifier does no
     CHECK(qualified.sourceId == 2);
     CHECK(qualified.name == "S1| A");
 }
+
+TEST_CASE("SeriesColumnSchema: a DQM/DQE stream's BEP and estimated bit errors have headers of their own, read back")
+{
+    CHECK(std::string(SeriesColumnSchema::kBepSuffix) == " BEP");
+    CHECK(std::string(SeriesColumnSchema::kBitErrorsSuffix) == " Accumulated Estimated Bit Errors");
+    CHECK(formatHeader(MetricType::Bep, "DQE 6", 0) == "DQE 6 BEP");
+    CHECK(formatHeader(MetricType::AccumulatedBitErrors, "DQE 6", 0) == "DQE 6 Accumulated Estimated Bit Errors");
+
+    const auto bep = parseHeader("DQE 6 BEP");
+    CHECK(bep.metricType == MetricType::Bep);
+    CHECK(bep.name == "DQE 6");
+    CHECK(bep.streamLabel == "DQE 6");   // re-links the stream's pair
+    const auto errors = parseHeader(formatHeader(MetricType::AccumulatedBitErrors, "DQE 6", 3));
+    CHECK(errors.metricType == MetricType::AccumulatedBitErrors);
+    CHECK(errors.name == "DQE 6");
+    CHECK(errors.sourceId == 3);
+    // An SNR name that happens to end so stays SNR.
+    CHECK(parseHeader("40 - RCVR L_BEP").metricType == MetricType::SNR);
+}

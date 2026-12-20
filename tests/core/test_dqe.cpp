@@ -205,3 +205,42 @@ TEST_CASE("dqe: a Format 2 word whose payload size is not the standard's gives n
         CHECK(out == std::vector<std::uint8_t>{1, 2});
     }
 }
+TEST_CASE("dqe: a BEP's place on the lock % axis is its DQM over 655.36, and back")
+{
+    // The standard's anchors land on the axis's round steps: 0% is BEP 0.5, 50% is 1e-6 and 100% is 1e-12.
+    CHECK(dqe::axisFromBep(0.5) == 0.0);
+    CHECK(dqe::bepFromAxis(0.0) == 0.5);
+    CHECK(dqe::axisFromBep(dqe::bepFromAxis(50.0)) == doctest::Approx(50.0).epsilon(1e-12));
+    CHECK(dqe::bepFromAxis(50.0) == doctest::Approx(1e-6 / (1.0 + 1e-6)).epsilon(1e-12));
+    CHECK(dqe::bepFromAxis(25.0) == doctest::Approx(1e-3 / (1.0 + 1e-3)).epsilon(1e-12));
+    CHECK(dqe::bepFromAxis(100.0) == doctest::Approx(1e-12 / (1.0 + 1e-12)).epsilon(1e-12));
+
+    // Every DQM's BEP sits at that DQM's share of the axis (without the DQM's floor: the same place, unrounded).
+    for (std::uint32_t d = 0; d <= dqe::kMaxDqm; d += 97)
+    {
+        const double bep = dqe::bepFromDqm(static_cast<std::uint16_t>(d));
+        CHECK(dqe::axisFromBep(bep) == doctest::Approx(d / 655.36).epsilon(1e-9));
+        CHECK(dqe::bepFromAxis(d / 655.36) == doctest::Approx(bep).epsilon(1e-9));
+    }
+
+    // Outside the axis it is held at its ends, and a lower BEP is never lower on the axis.
+    CHECK(dqe::axisFromBep(0.75) == 0.0);
+    CHECK(std::isnan(dqe::axisFromBep(std::numeric_limits<double>::quiet_NaN())));   // a CSV's gap stays a gap
+    CHECK(dqe::axisFromBep(std::numeric_limits<double>::infinity()) == 0.0);
+    CHECK(dqe::axisFromBep(-std::numeric_limits<double>::infinity()) == 100.0);
+    CHECK(dqe::axisFromBep(0.0) == 100.0);
+    CHECK(dqe::axisFromBep(-1.0) == 100.0);
+    CHECK(dqe::axisFromBep(1e-20) == 100.0);
+    CHECK(dqe::bepFromAxis(-5.0) == 0.5);
+    CHECK(std::isnan(dqe::bepFromAxis(std::numeric_limits<double>::quiet_NaN())));
+    CHECK(dqe::bepFromAxis(std::numeric_limits<double>::infinity()) == dqe::bepFromAxis(100.0));
+    CHECK(dqe::bepFromAxis(-std::numeric_limits<double>::infinity()) == 0.5);
+    CHECK(dqe::bepFromAxis(250.0) == dqe::bepFromAxis(100.0));
+    double before = -1.0;
+    for (double bep = 0.49; bep > 1e-13; bep /= 1.7)
+    {
+        const double at = dqe::axisFromBep(bep);
+        CHECK(at >= before);
+        before = at;
+    }
+}

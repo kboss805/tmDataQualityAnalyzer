@@ -1,0 +1,170 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=dqe*,seriesbuild*,SeriesColumnSchema*,csvseries*"
+  ],
+  "mutants": [
+    {
+      "id": "R1",
+      "file": "src/core/src/dqe.cpp",
+      "old": "        return 0.0; // 0.5 or worse",
+      "new": "        return 100.0; // 0.5 or worse",
+      "args": ["-tc=dqe*,seriesbuild*"],
+      "expect": "caught",
+      "note": "a missed block (BEP 0.5) drawn at the top of the axis, as the best BEP"
+    },
+    {
+      "id": "R2",
+      "file": "src/core/src/dqe.cpp",
+      "old": "    if (bep <= 0.0)\n    {\n        return 100.0;",
+      "new": "    if (bep <= 0.0)\n    {\n        return 0.0;",
+      "args": ["-tc=dqe*,seriesbuild*"],
+      "expect": "caught",
+      "note": "a BEP of 0 drawn at the bottom, as the worst"
+    },
+    {
+      "id": "R3",
+      "file": "src/core/src/dqe.cpp",
+      "old": "-std::log10(bep / (1.0 - bep)) / kAxisDecades * 100.0;",
+      "new": "-std::log10(bep) / kAxisDecades * 100.0;",
+      "args": ["-tc=dqe*"],
+      "expect": "caught",
+      "note": "the place made from the BEP, not its likelihood ratio: off DQM / 655.36"
+    },
+    {
+      "id": "R4",
+      "file": "src/core/src/dqe.cpp",
+      "old": "    return std::clamp(percent, 0.0, 100.0);",
+      "new": "    return percent;",
+      "args": ["-tc=dqe*"],
+      "expect": "caught",
+      "note": "a BEP below 1e-12 drawn above the axis"
+    },
+    {
+      "id": "R5",
+      "file": "src/core/src/dqe.cpp",
+      "old": "        return 0.5; // at or below the bottom",
+      "new": "        return 0.0; // at or below the bottom",
+      "args": ["-tc=dqe*,csvseries*"],
+      "expect": "caught",
+      "note": "the axis's bottom read as a perfect BEP"
+    },
+    {
+      "id": "R6",
+      "file": "src/core/src/dqe.cpp",
+      "old": "-std::min(percent, 100.0) / 100.0 * kAxisDecades);",
+      "new": "-percent / 100.0 * kAxisDecades);",
+      "args": ["-tc=dqe*"],
+      "expect": "caught",
+      "note": "a place above the axis read as a BEP below 1e-12"
+    },
+    {
+      "id": "R7",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "            built.bepAxis.push_back(dqe::axisFromBep(bep));",
+      "new": "            built.bepAxis.push_back(bep);",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "the BEP itself plotted on the lock % axis: every window near 0"
+    },
+    {
+      "id": "R8",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "common(bep, MetricType::Bep, built.bepAxis);",
+      "new": "common(bep, MetricType::FrameSyncLock, built.bepAxis);",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "a BEP series named a lock series: its CSV column and readout say lock %"
+    },
+    {
+      "id": "R9",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "common(errors, MetricType::AccumulatedBitErrors, data.estimatedBitErrors);",
+      "new": "common(errors, MetricType::AccumulatedMissedFrames, data.estimatedBitErrors);",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "estimated bit errors shown as missed frames"
+    },
+    {
+      "id": "R10",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "    if (!data.estimatedBitErrors.empty())",
+      "new": "    if (data.estimatedBitErrors.empty())",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "the running total left out of a DQM/DQE stream, and an empty one given to Frame Sync"
+    },
+    {
+      "id": "R11",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "        base = name + SeriesColumnSchema::kBepSuffix;",
+      "new": "        base = name + SeriesColumnSchema::kLockSuffix;",
+      "args": ["-tc=SeriesColumnSchema*,csvseries*"],
+      "expect": "caught",
+      "note": "a BEP column headed as lock %: imported back as lock"
+    },
+    {
+      "id": "R12",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "        {SeriesColumnSchema::kBepSuffix, MetricType::Bep},",
+      "new": "        {SeriesColumnSchema::kBepSuffix, MetricType::SNR},",
+      "args": ["-tc=SeriesColumnSchema*,csvseries*"],
+      "expect": "caught",
+      "note": "a BEP column read back as an SNR series"
+    },
+    {
+      "id": "R13",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "        {SeriesColumnSchema::kBitErrorsSuffix, MetricType::AccumulatedBitErrors},",
+      "new": "",
+      "args": ["-tc=SeriesColumnSchema*,csvseries*"],
+      "expect": "caught",
+      "note": "an estimated bit errors column read back as SNR"
+    },
+    {
+      "id": "R14",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "            textformat::appendScientific(out, dqe::bepFromAxis(value), 6);",
+      "new": "            textformat::appendScientific(out, value, 6);",
+      "args": ["-tc=csvseries*"],
+      "expect": "caught",
+      "note": "a BEP column holding the axis place, not the BEP"
+    },
+    {
+      "id": "R15",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "            textformat::appendScientific(out, dqe::bepFromAxis(value), 6);",
+      "new": "            textformat::appendFixed(out, dqe::bepFromAxis(value), 6);",
+      "args": ["-tc=csvseries*"],
+      "expect": "caught",
+      "note": "a BEP written to six places: 1e-8 as 0.000000"
+    },
+    {
+      "id": "R16",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "                    value = dqe::axisFromBep(value);",
+      "new": "",
+      "args": ["-tc=csvseries*"],
+      "expect": "caught",
+      "note": "an imported BEP plotted as the BEP itself, not its place"
+    },
+    {
+      "id": "R17",
+      "file": "src/core/abi/abi_internal.h",
+      "old": "        case TMDQ_METRIC_BEP:                       out = MetricType::Bep; return true;",
+      "new": "",
+      "args": ["-tc=Abi*"],
+      "expect": "caught",
+      "note": "a host's BEP column refused at the ABI"
+    },
+    {
+      "id": "R18",
+      "file": "src/core/src/dqe.cpp",
+      "old": "        return bep; // a gap stays a gap",
+      "new": "        return 0.0; // a gap stays a gap",
+      "args": ["-tc=dqe*,csvseries*"],
+      "expect": "caught",
+      "note": "a CSV's empty BEP cell read as the worst BEP, and written back as 0.5"
+    }
+  ]
+}

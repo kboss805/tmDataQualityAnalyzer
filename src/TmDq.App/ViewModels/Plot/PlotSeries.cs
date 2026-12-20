@@ -142,7 +142,10 @@ public sealed class PlotSeries
     /// <summary>Bumped when the samples move, so a drawing made from them is not reused.</summary>
     public int Version { get; internal set; }
 
-    public bool IsLeftAxis => Metric is MetricType.FrameSyncLock or MetricType.AccumulatedMissedFrames;
+    /// <summary>Whether the series is on the left axis: lock %, missed frames, BEP (drawn on the lock % axis) or
+    /// estimated bit errors; a stream's left-axis series are kept together (named, colored, shown) as one.</summary>
+    public bool IsLeftAxis => Metric is MetricType.FrameSyncLock or MetricType.AccumulatedMissedFrames
+                                     or MetricType.Bep or MetricType.AccumulatedBitErrors;
 }
 
 /// <summary>A recording's channel on the plot (<see cref="PlotSeries.StreamId"/>): its source id and its stream order.

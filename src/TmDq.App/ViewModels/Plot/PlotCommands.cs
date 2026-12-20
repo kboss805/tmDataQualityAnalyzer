@@ -42,7 +42,9 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         ShowLockPercentCommand = new RelayCommand(() => _plot.SetLockAxisView(LockAxisView.LockPercent),
                                                   () => _plot.CanSwitchViewMode);
         ShowMissedFramesCommand = new RelayCommand(() => _plot.SetLockAxisView(LockAxisView.MissedFrames),
-                                                   () => _plot.CanSwitchViewMode);
+                                                   () => _plot.CanSwitchViewMode && _plot.HasMissedFramesSeries);
+        ShowBitErrorsCommand = new RelayCommand(() => _plot.SetLockAxisView(LockAxisView.BitErrors),
+                                                () => _plot.CanSwitchViewMode && _plot.HasBitErrorsSeries);
         ZoomBackCommand = new RelayCommand(_plot.ZoomBack, () => _plot.HasData && _plot.CanZoomBack);
         ResetSpanCommand = new RelayCommand(_plot.ResetXRange, hasData);
         ResetYCommand = new RelayCommand(_plot.ResetYRange, hasData);
@@ -61,9 +63,9 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         {
             SetTitleCommand, CustomizeCommand, SetTimeWindowCommand, SetLeftMinCommand, SetLeftMaxCommand,
             SetRightMinCommand, SetRightMaxCommand, ToggleLegendCommand, ToggleViewModeCommand, ShowLockPercentCommand,
-            ShowMissedFramesCommand, ZoomBackCommand, ResetSpanCommand, ResetYCommand, ResetViewCommand,
-            PanEarlierCommand, PanLaterCommand, ZoomInCommand, ZoomOutCommand, RemoveFileCommand, ClearPlotCommand,
-            AutoColorCommand, ResetColorsCommand,
+            ShowMissedFramesCommand, ShowBitErrorsCommand, ZoomBackCommand, ResetSpanCommand, ResetYCommand,
+            ResetViewCommand, PanEarlierCommand, PanLaterCommand, ZoomInCommand, ZoomOutCommand, RemoveFileCommand,
+            ClearPlotCommand, AutoColorCommand, ResetColorsCommand,
         };
         SyncChoices();
         _plot.SeriesChanged += OnSeriesChanged;
@@ -91,12 +93,33 @@ public sealed class PlotCommands : ObservableObject, IDisposable
 
     public bool IsMissedFramesView => _plot.LockAxisView == LockAxisView.MissedFrames;
 
-    /// <summary>The View Mode chip is named for the metric it switches TO.</summary>
-    public string ViewModeChipText => IsLockPercentView ? "Show Missed Frames" : "Show Lock %";
+    public bool IsBitErrorsView => _plot.LockAxisView == LockAxisView.BitErrors;
 
-    public string ViewModeChipTip => IsLockPercentView
-        ? "Switch the left axis to Accumulated Missed Frames"
-        : "Switch the left axis to Frame Sync Lock (%)";
+    /// <summary>Whether the menu offers the estimated bit errors view: a DQM/DQE stream is plotted.</summary>
+    public bool HasBitErrorsView => _plot.HasBitErrorsSeries;
+
+    /// <summary>Whether the menu offers the missed frames view: a Frame Sync stream is plotted.</summary>
+    public bool HasMissedFramesView => _plot.HasMissedFramesSeries;
+
+    /// <summary>The first view's name in the menu and on the chip: "Lock %", "BEP" or "Lock % / BEP", by which kinds
+    /// are plotted.</summary>
+    public string LockPercentViewName => _plot.HasBepSeries ? (_plot.HasLockSeries ? "Lock % / BEP" : "BEP") : "Lock %";
+
+    /// <summary>The View Mode chip is named for the view it switches TO
+    /// (<see cref="PlotViewModel.NextView"/>).</summary>
+    public string ViewModeChipText => _plot.NextView switch
+    {
+        LockAxisView.MissedFrames => "Show Missed Frames",
+        LockAxisView.BitErrors => "Show Bit Errors",
+        _ => "Show " + LockPercentViewName,
+    };
+
+    public string ViewModeChipTip => _plot.NextView switch
+    {
+        LockAxisView.MissedFrames => "Switch the left axis to Accumulated Missed Frames",
+        LockAxisView.BitErrors => "Switch the left axis to Accumulated Estimated Bit Errors",
+        _ => "Switch the left axis to " + _plot.LockViewAxisLabel,
+    };
 
     /// <summary>Whether a CSV is being read for the plot (the "Loading..." overlay).</summary>
     public bool IsLoading => _plot.IsLoading;
@@ -132,6 +155,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
 
     public IRelayCommand ShowLockPercentCommand { get; }
     public IRelayCommand ShowMissedFramesCommand { get; }
+    public IRelayCommand ShowBitErrorsCommand { get; }
 
     /// <summary>One zoom back: X Axis &gt; Zoom Back, and Backspace.</summary>
     public IRelayCommand ZoomBackCommand { get; }
@@ -258,25 +282,36 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     public async Task SetLeftMinAsync()
     {
         if (!_plot.HasData) return;
-        bool lockView = _plot.LockAxisView == LockAxisView.LockPercent;
-        double? value = await _prompts.AskNumberAsync("Set Left Y-Axis Minimum",
-            lockView ? "Minimum lock %:" : "Minimum accumulated missed frames:",
+        double? value = await _prompts.AskNumberAsync("Set Left Y-Axis Minimum", "Minimum " + LeftAxisQuantity() + ":",
             _plot.LeftMin, 0.0, _plot.LeftMax - PlotViewModel.MinAxisSpan, 0);
         if (value is double v) _plot.SetLeftMinOverride(v);
     }
 
-    /// <summary>The left maximum: up to 100 for lock percentage, which is a percentage; far higher for missed
-    /// frames.</summary>
+    /// <summary>The left maximum: up to 100 for lock percentage (and BEP, drawn on its axis), which is a percentage;
+    /// far higher for missed frames, and higher still for estimated bit errors.</summary>
     public async Task SetLeftMaxAsync()
     {
         if (!_plot.HasData) return;
-        bool lockView = _plot.LockAxisView == LockAxisView.LockPercent;
-        double? value = await _prompts.AskNumberAsync("Set Left Y-Axis Maximum",
-            lockView ? "Maximum lock %:" : "Maximum accumulated missed frames:",
-            _plot.LeftMax, _plot.LeftMin + PlotViewModel.MinAxisSpan,
-            lockView ? PlotViewModel.LockAxisMax : PlotViewModel.MissedFramesOverrideMax, 0);
+        double limit = _plot.LockAxisView switch
+        {
+            LockAxisView.MissedFrames => PlotViewModel.MissedFramesOverrideMax,
+            LockAxisView.BitErrors => PlotViewModel.BitErrorsOverrideMax,
+            _ => PlotViewModel.LockAxisMax,
+        };
+        double? value = await _prompts.AskNumberAsync("Set Left Y-Axis Maximum", "Maximum " + LeftAxisQuantity() + ":",
+            _plot.LeftMax, _plot.LeftMin + PlotViewModel.MinAxisSpan, limit, 0);
         if (value is double v) _plot.SetLeftMaxOverride(v);
     }
+
+    /// <summary>What the left axis measures, as its prompts name it. With BEP shown the number is still the axis's
+    /// percentage (0 is BEP 0.5, 100 is 1e-12).</summary>
+    private string LeftAxisQuantity() => _plot.LockAxisView switch
+    {
+        LockAxisView.MissedFrames => "accumulated missed frames",
+        LockAxisView.BitErrors => "accumulated estimated bit errors",
+        _ when _plot.LeftAxisShowsBep => "% of the axis (0 is BEP 0.5, 100 is 1e-12)",
+        _ => "lock %",
+    };
 
     /// <summary>The right minimum: SNR is negative on a weak link, so it is not floored at zero.</summary>
     public async Task SetRightMinAsync()
@@ -345,8 +380,9 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         foreach (string name in new[]
         {
             nameof(HasData), nameof(CanSwitchViewMode), nameof(CanResetView), nameof(CanChoosePlotFile),
-            nameof(LegendVisible), nameof(IsLockPercentView), nameof(IsMissedFramesView), nameof(ViewModeChipText),
-            nameof(ViewModeChipTip), nameof(IsLoading),
+            nameof(LegendVisible), nameof(IsLockPercentView), nameof(IsMissedFramesView), nameof(IsBitErrorsView),
+            nameof(HasBitErrorsView), nameof(HasMissedFramesView), nameof(LockPercentViewName),
+            nameof(ViewModeChipText), nameof(ViewModeChipTip), nameof(IsLoading),
         })
             OnPropertyChanged(name);
         foreach (IRelayCommand command in _all) command.NotifyCanExecuteChanged();

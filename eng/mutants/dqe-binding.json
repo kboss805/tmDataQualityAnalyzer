@@ -32,7 +32,7 @@
     {
       "id": "E3",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 6;",
+      "old": "public const int MinimumRevision = 7;",
       "new": "public const int MinimumRevision = 4;",
       "args": [
         "-class",
@@ -68,7 +68,7 @@
     {
       "id": "E6",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 6;",
+      "old": "public const int MinimumRevision = 7;",
       "new": "public const int MinimumRevision = 5;",
       "args": [
         "-class",
@@ -76,6 +76,51 @@
       ],
       "expect": "caught",
       "note": "a DLL that reads no DQE packets accepted"
+    },
+    {
+      "id": "E7",
+      "file": "src/TmDq.Core/Library.cs",
+      "old": "public const int MinimumRevision = 7;",
+      "new": "public const int MinimumRevision = 6;",
+      "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
+      "expect": "caught",
+      "note": "a DLL that builds no DQM/DQE series accepted"
+    },
+    {
+      "id": "E8",
+      "file": "src/TmDq.Core/MetricType.cs",
+      "old": "    Bep = 3,",
+      "new": "    Bep = 5,",
+      "args": ["-method", "TmDq.Core.Tests.RunTests.ADqmDqeStreamsSeriesAreItsBepOnTheLockAxisAndItsEstimatedBitErrors"],
+      "expect": "caught",
+      "note": "the binding's BEP metric not the core's"
+    },
+    {
+      "id": "E9",
+      "file": "src/TmDq.Core/BepAxis.cs",
+      "old": "        if (percent <= 0.0) return 0.5;",
+      "new": "        if (percent <= 0.0) return 0.0;",
+      "args": ["-class", "TmDq.Core.Tests.BepAxisTests"],
+      "expect": "caught",
+      "note": "the axis's bottom read as a perfect BEP"
+    },
+    {
+      "id": "E10",
+      "file": "src/TmDq.Core/BepAxis.cs",
+      "old": "Math.Pow(10.0, -Math.Min(percent, 100.0) / 100.0 * Decades);",
+      "new": "Math.Pow(10.0, -percent / 100.0 * Decades);",
+      "args": ["-class", "TmDq.Core.Tests.BepAxisTests"],
+      "expect": "caught",
+      "note": "a place above the axis read as a BEP below 1e-12"
+    },
+    {
+      "id": "E11",
+      "file": "src/TmDq.Core/BepAxis.cs",
+      "old": "        return lr / (1.0 + lr);",
+      "new": "        return lr;",
+      "args": ["-class", "TmDq.Core.Tests.BepAxisTests"],
+      "expect": "caught",
+      "note": "the likelihood ratio read as the BEP: 1.0 at the bottom"
     }
   ]
 }
