@@ -41,50 +41,50 @@ constexpr std::int64_t kLongestPeriodMs = 100'000;
 /// real times (a millisecond is 0.01 of a 100 ms period).
 constexpr double kTieTolerance = 1e-4;
 
-/// A column's sample period in whole milliseconds: the median gap between its successive distinct times, snapped to
-/// the nearest of 1, 2, 5, 10, 20, 50 ... ms (nearest on a log scale, so 0.96 s and 1.04 s are both 1 s), at least
-/// 1 ms and at most `kLongestPeriodMs`. A column with no steady rate to read gets 1 ms, the grid that moves a time the
-/// least: one with fewer than three distinct times, or fewer than two thirds of whose gaps lie within half a median of
-/// the median, or whose median gap is longer than `kLongestPeriodMs`.
-std::int64_t samplePeriodMs(std::span<const double> xs)
+/// @p timeMs (milliseconds after midnight of the base day) moved to the nearest multiple of @p periodMs, halves away
+/// from zero, by adding or subtracting a half and truncating - as v2.14's export rounded to the millisecond, so with a
+/// period of 1 even the values where that differs from `std::round` agree: -62.5 ms is -63, not -62.
+std::int64_t onGrid(double timeMs, std::int64_t periodMs)
 {
-    std::vector<double> times;
-    times.reserve(xs.size());
-    for (const double x : xs)
-    {
-        if (std::isfinite(x))
-        {
-            times.push_back(x);
-        }
-    }
-    if (!std::is_sorted(times.begin(), times.end()))
-    {
-        std::sort(times.begin(), times.end());
-    }
-    std::vector<double> gaps;
-    gaps.reserve(times.size());
-    for (std::size_t i = 1; i < times.size(); ++i)
-    {
-        if (times[i] > times[i - 1])
-        {
-            gaps.push_back(times[i] - times[i - 1]);
-        }
-    }
-    if (gaps.size() < 2)
+    const double periods = timeMs / static_cast<double>(periodMs);
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings): half away from zero, as v2.14.2 wrote it
+    const std::int64_t whole = periods >= 0.0 ? static_cast<std::int64_t>(periods + 0.5 + kTieTolerance)
+                                              : static_cast<std::int64_t>(periods - 0.5 - kTieTolerance);
+    return whole * periodMs;
+}
+
+/// @p timeMs on the clock to the millisecond, then to the nearest multiple of @p periodMs: where a sample is written.
+/// The millisecond comes first because it is all the file keeps, so a column read back is placed again from the very
+/// times its period was chosen on (samplePeriodMs).
+std::int64_t slotMs(double timeMs, std::int64_t periodMs)
+{
+    return onGrid(static_cast<double>(onGrid(timeMs, 1)), periodMs);
+}
+
+/// The period the median gap between successive distinct times of @p ms (milliseconds, sorted in place and made
+/// distinct) reads as, snapped to the nearest of 1, 2, 5, 10, 20, 50 ... ms (nearest on a log scale, so 0.96 s and
+/// 1.04 s are both 1 s), at most `kLongestPeriodMs`; 1 ms when there is no steady rate to read: fewer than three
+/// distinct times, fewer than two thirds of the gaps within half a median of the median, or a median gap longer than
+/// `kLongestPeriodMs`. The gaps are whole milliseconds, so the reading is exact.
+std::int64_t periodOf(std::vector<std::int64_t>& ms)
+{
+    std::sort(ms.begin(), ms.end());
+    ms.erase(std::unique(ms.begin(), ms.end()), ms.end());
+    if (ms.size() < 3)
     {
         return 1;
+    }
+    std::vector<std::int64_t> gaps(ms.size() - 1);
+    for (std::size_t i = 1; i < ms.size(); ++i)
+    {
+        gaps[i - 1] = ms[i] - ms[i - 1];
     }
     const auto middle = gaps.begin() + static_cast<std::ptrdiff_t>(gaps.size() / 2);
     std::nth_element(gaps.begin(), middle, gaps.end());
-    const double median = *middle;
+    const std::int64_t median = *middle;
     const auto steady = std::count_if(gaps.begin(), gaps.end(),
-                                      [median](double g) { return g >= 0.5 * median && g <= 1.5 * median; });
-    if (static_cast<std::size_t>(steady) * 3 < gaps.size() * 2)
-    {
-        return 1;
-    }
-    const double medianMs = median * 1000.0;
-    if (medianMs > static_cast<double>(kLongestPeriodMs))
+                                      [median](std::int64_t g) { return 2 * g >= median && 2 * g <= 3 * median; });
+    if (static_cast<std::size_t>(steady) * 3 < gaps.size() * 2 || median > kLongestPeriodMs)
     {
         return 1;
     }
@@ -100,7 +100,8 @@ std::int64_t samplePeriodMs(std::span<const double> xs)
             {
                 continue;
             }
-            const double distance = std::fabs(std::log(medianMs / static_cast<double>(period)));
+            const double distance =
+                std::fabs(std::log(static_cast<double>(median) / static_cast<double>(period)));
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -111,17 +112,35 @@ std::int64_t samplePeriodMs(std::span<const double> xs)
     return best;
 }
 
-/// @p timeMs (milliseconds after midnight of the base day) moved to the nearest multiple of @p periodMs, halves away
-/// from zero, by adding or subtracting a half and truncating - as v2.14's export rounded to the millisecond, so with a
-/// period of 1 even the values where that differs from `std::round` agree: -62.5 ms is -63, not -62.
-std::int64_t onGrid(double timeMs, std::int64_t periodMs)
+/// A column's sample period in whole milliseconds: what its times, to the millisecond on the clock (@p baseOffset
+/// seconds after midnight, then @p xs), read as (periodOf), if the column put on that period's grid reads as the same
+/// period again; otherwise 1 ms. The second rule makes an export read back and exported again the same bytes: the
+/// times read back are the grid's, and they read as the period that put them there. A period that does not survive
+/// its own grid (a 3 ms median snaps to 2 ms, whose slots then sit 4 ms apart, which snaps to 5 ms) would move the
+/// column again on each export. 1 ms always survives: it is the grid the times were read on.
+std::int64_t samplePeriodMs(std::span<const double> xs, double baseOffset)
 {
-    const double periods = timeMs / static_cast<double>(periodMs);
-    // NOLINTNEXTLINE(bugprone-incorrect-roundings): half away from zero, as v2.14.2 wrote it
-    const std::int64_t whole = periods >= 0.0 ? static_cast<std::int64_t>(periods + 0.5 + kTieTolerance)
-                                              : static_cast<std::int64_t>(periods - 0.5 - kTieTolerance);
-    return whole * periodMs;
+    std::vector<std::int64_t> ms;
+    ms.reserve(xs.size());
+    for (const double x : xs)
+    {
+        if (std::isfinite(x))
+        {
+            ms.push_back(onGrid((baseOffset + x) * 1000.0, 1));
+        }
+    }
+    const std::int64_t period = periodOf(ms);
+    if (period == 1)
+    {
+        return 1;
+    }
+    for (std::int64_t& t : ms)
+    {
+        t = onGrid(static_cast<double>(t), period);
+    }
+    return periodOf(ms) == period ? period : 1;
 }
+
 
 } // namespace
 
@@ -166,7 +185,7 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
         std::int64_t ms;   ///< The slot of sample `at`, while there is one.
     };
     const auto slotOf = [&base](const Cursor& c, std::size_t j) {
-        return onGrid((base.baseTimeOffset + c.xs[j]) * 1000.0, c.period);
+        return slotMs((base.baseTimeOffset + c.xs[j]) * 1000.0, c.period);
     };
     std::vector<Cursor> cursors;
     cursors.reserve(columns.size());
@@ -175,7 +194,8 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
     for (const CsvColumn& c : columns)
     {
         const std::size_t n = std::min(c.xValues.size(), c.yValues.size());
-        Cursor cursor{c.xValues.first(n), c.yValues.first(n), samplePeriodMs(c.xValues.first(n)), 0, 0};
+        const std::int64_t period = samplePeriodMs(c.xValues.first(n), base.baseTimeOffset);
+        Cursor cursor{c.xValues.first(n), c.yValues.first(n), period, 0, 0};
         // A column whose slots never step back can be written as it is read. One time that is not a number, or one
         // step back, and the whole export is sorted instead (below).
         std::int64_t before = std::numeric_limits<std::int64_t>::min();

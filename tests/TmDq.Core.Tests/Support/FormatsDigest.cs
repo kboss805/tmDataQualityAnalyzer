@@ -11,6 +11,8 @@ namespace TmDq.Core.Tests;
 /// from v2.14.2's writer, which put every sample on its own millisecond; two of them (one-stream and
 /// ties-either-side-of-base, the only ones with a steady rate to put on a grid) were re-recorded from the core when
 /// the export moved each column onto the clock rounded to its sample rate, and the other twelve are unchanged.
+/// ties-either-side-of-base changed again when a period had to survive its own grid: its 100 ms grid read back as
+/// 200 ms, so it keeps its times to the millisecond.
 /// One K line was changed by hand in v3.5.1: rounding-up (0.9996 s) recorded "007:00:00:00.1000", v2.14.2's own
 /// fraction that rounded to 1000 ms without carrying; it carries now ("007:00:00:01.000"), and every other stamp is as
 /// recorded.
@@ -555,8 +557,8 @@ internal static class FormatsDigest
             "d0a3030313a30303a30303a30302e3030322c332e3030303030300d0a3030313a30303a30303a30312e3030302c342e303030303" +
             "0300d0a",
         "X|ties-either-side-of-base|1|54696d652028444f593a48483a4d4d3a53532e6d6d6d292c41204c6f636b202825290d0a303" +
-            "0303a32333a35393a35392e3930302c312e3030303030300d0a3030313a30303a30303a30302e3130302c322e3030303030300d0" +
-            "a3030313a30303a30303a30302e3230302c332e3030303030300d0a",
+        "0303a32333a35393a35392e3933372c312e3030303030300d0a3030313a30303a30303a30302e3036332c322e3030303030300d0" +
+        "a3030313a30303a30303a30302e3138382c332e3030303030300d0a",
         "X|nan-and-infinity|1|54696d652028444f593a48483a4d4d3a53532e6d6d6d292c41204c6f636b202825290d0a3030313a303" +
             "03a30303a30302e3030302c6e616e0d0a3030313a30303a30303a30312e3030302c696e660d0a3030313a30303a30303a30322e3" +
             "030302c2d696e660d0a",

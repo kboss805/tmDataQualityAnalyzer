@@ -1001,20 +1001,25 @@ std::vector<CsvColumn> columnsOf(const std::vector<GeneratedSeries>& all, int so
 
 namespace {
 
-/// A column's sample rate by the export's rule, written out the slow and plain way (everything sorted, a table of the
-/// steps): the median gap between its distinct times, nearest on a log scale of 1, 2, 5, 10 ... 100,000 ms; 1 ms for a
-/// column with under three distinct times or whose gaps are not steady (two thirds within half a median of the median).
-double referencePeriodMs(std::vector<double> times)
+/// @p v to the nearest multiple of @p period, halves away from zero (with the export's tie tolerance, 1e-4 of a
+/// period).
+double referenceRound(double v, double period)
 {
-    times.erase(std::remove_if(times.begin(), times.end(), [](double t) { return !std::isfinite(t); }), times.end());
-    std::sort(times.begin(), times.end());
+    const double slots = v / period;
+    return (slots >= 0.0 ? std::floor(slots + 0.5 + 1e-4) : -std::floor(-slots + 0.5 + 1e-4)) * period;
+}
+
+/// The period a list of whole-millisecond times reads as, written out the slow and plain way (everything sorted, a
+/// table of the steps): the median gap between distinct times, nearest on a log scale of 1, 2, 5, 10 ... 100,000 ms;
+/// 1 ms with under three distinct times or gaps that are not steady (two thirds within half a median of the median).
+double referenceReading(std::vector<double> ms)
+{
+    std::sort(ms.begin(), ms.end());
+    ms.erase(std::unique(ms.begin(), ms.end()), ms.end());
     std::vector<double> gaps;
-    for (std::size_t i = 1; i < times.size(); ++i)
+    for (std::size_t i = 1; i < ms.size(); ++i)
     {
-        if (times[i] > times[i - 1])
-        {
-            gaps.push_back(times[i] - times[i - 1]);
-        }
+        gaps.push_back(ms[i] - ms[i - 1]);
     }
     if (gaps.size() < 2)
     {
@@ -1027,11 +1032,7 @@ double referencePeriodMs(std::vector<double> times)
     {
         steady += g >= 0.5 * median && g <= 1.5 * median;
     }
-    if (steady * 3 < gaps.size() * 2)
-    {
-        return 1.0;
-    }
-    if (median * 1000.0 > 100000.0)
+    if (steady * 3 < gaps.size() * 2 || median > 100000.0)
     {
         return 1.0;
     }
@@ -1039,12 +1040,32 @@ double referencePeriodMs(std::vector<double> times)
     double best = steps[0];
     for (const double step : steps)
     {
-        if (std::fabs(std::log10(median * 1000.0 / step)) < std::fabs(std::log10(median * 1000.0 / best)))
+        if (std::fabs(std::log10(median / step)) < std::fabs(std::log10(median / best)))
         {
             best = step;
         }
     }
     return best;
+}
+
+/// A column's sample rate by the export's rule: what its times to the millisecond on the clock read as, if the column
+/// put on that grid reads as the same period again; 1 ms otherwise.
+double referencePeriodMs(const std::vector<double>& times, double base_offset)
+{
+    std::vector<double> ms;
+    for (const double t : times)
+    {
+        if (std::isfinite(t))
+        {
+            ms.push_back(referenceRound((base_offset + t) * 1000.0, 1.0));
+        }
+    }
+    const double period = referenceReading(ms);
+    for (double& t : ms)
+    {
+        t = referenceRound(t, period);
+    }
+    return referenceReading(ms) == period ? period : 1.0;
 }
 
 /// The whole export by the rule above: every sample to the nearest multiple of its column's period on the clock, one
@@ -1063,13 +1084,12 @@ std::string referenceExport(const std::vector<CsvColumn>& columns, const CsvTime
         const CsvColumn& c = columns[i];
         const std::size_t n = std::min(c.xValues.size(), c.yValues.size());
         const double period = referencePeriodMs(
-            std::vector<double>(c.xValues.begin(), c.xValues.begin() + static_cast<std::ptrdiff_t>(n)));
+            std::vector<double>(c.xValues.begin(), c.xValues.begin() + static_cast<std::ptrdiff_t>(n)),
+            base.baseTimeOffset);
         for (std::size_t j = 0; j < n; ++j)
         {
-            const double slots = (base.baseTimeOffset + c.xValues[j]) * 1000.0 / period;
-            // 1e-4: the tie tolerance
-            const double whole = slots >= 0.0 ? std::floor(slots + 0.5 + 1e-4) : -std::floor(-slots + 0.5 + 1e-4);
-            rows[static_cast<std::int64_t>(whole * period)][i] = c.yValues[j];
+            const double ms = referenceRound((base.baseTimeOffset + c.xValues[j]) * 1000.0, 1.0);
+            rows[static_cast<std::int64_t>(referenceRound(ms, period))][i] = c.yValues[j];
         }
     }
     for (const auto& [ms, cells] : rows)
@@ -1123,18 +1143,20 @@ TEST_CASE("csvseries: the core writes every generated series as the plain refere
         with_nonfinite += contains(bytes, "nan") || contains(bytes, "inf");
         with_empty_cells += contains(bytes, ",,") || contains(bytes, ",\r\n");
         big += bytes.size() > 400;
-        coarser_grid += std::any_of(columns.begin(), columns.end(), [](const CsvColumn& c) {
-            return referencePeriodMs(std::vector<double>(c.xValues.begin(), c.xValues.end())) > 1.0;
+        coarser_grid += std::any_of(columns.begin(), columns.end(), [&base](const CsvColumn& c) {
+            const std::vector<double> times(c.xValues.begin(), c.xValues.end());
+            return referencePeriodMs(times, base.baseTimeOffset) > 1.0;
         });
     }
     // What the 500 generated cases were, so the comparison above is known to have reached each kind.
     CHECK(written == 346);
     CHECK(declined == 154);
     CHECK(multi_source == 207);
-    CHECK(with_nonfinite == 123);
+    CHECK(with_nonfinite == 124);   // 123 before a period had to survive its own grid
     CHECK(with_empty_cells == 243);
     CHECK(big == 192);   // 193 before the tie tolerance: one case had a time near halfway, whose two rows now share one
-    CHECK(coarser_grid == 165);   // cases with a column the grid moved (the rest stay to the millisecond)
+    CHECK(coarser_grid == 152);   // cases with a column the grid moved (the rest stay to the millisecond); 165 before
+                                  // a period had to survive its own grid
 }
 
 TEST_CASE("csvseries: the clock stamp is what v2.14 wrote, for every generated time")
@@ -1461,8 +1483,10 @@ TEST_CASE("csvseries: a column whose samples sit exactly half a period off the g
 
 TEST_CASE("csvseries: a time a little off halfway rounds to the nearer slot, and only one at halfway goes up")
 {
-    // The tie tolerance (1e-4 of a period) must not widen into rounding that is wrong: on a 100 ms grid 49.9 ms is
-    // nearer the slot before and 50.1 ms the one after, and exactly 50 ms goes up, as halfway always did.
+    // The tie tolerance (1e-4 of a period) must not widen into rounding that is wrong: on a 100 ms grid 49.4 ms is
+    // nearer the slot before and 50.1 ms the one after, and exactly 50 ms goes up, as halfway always did. A time is
+    // kept to the millisecond before it goes to its period's slot (the file keeps no more, and a column read back must
+    // land where it was), so 49.9 ms is 50 ms, and halfway.
     TempDir dir;
     const auto rows = [&](double offset) {
         return escaped(exportOf(dir,
@@ -1471,7 +1495,7 @@ TEST_CASE("csvseries: a time a little off halfway rounds to the nearer slot, and
                                 -1)
                            .bytes);
     };
-    CHECK(rows(0.0499) ==
+    CHECK(rows(0.0494) ==
           "Time (DOY:HH:MM:SS.mmm),A Lock (%)\\r\\n"
           "004:07:08:09.000,1.000000\\r\\n"
           "004:07:08:09.100,2.000000\\r\\n"
@@ -1482,6 +1506,7 @@ TEST_CASE("csvseries: a time a little off halfway rounds to the nearer slot, and
           "004:07:08:09.200,2.000000\\r\\n"
           "004:07:08:09.300,3.000000\\r\\n");
     CHECK(rows(0.05) == rows(0.0501));
+    CHECK(rows(0.0499) == rows(0.0501));
 }
 
 TEST_CASE("csvseries: a 100 ms column and a 10 ms column are written on tenths and on hundredths of a second")
@@ -1604,6 +1629,35 @@ TEST_CASE("csvseries: an export read back and exported again is the same bytes, 
                             std::span<const double>(s.yValues) });
     }
     const fs::path path = dir.file("regridded.csv");
+    REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ r.baseDay, r.baseTimeOffset }));
+    CHECK(escaped(readBytes(path)) == escaped(first.bytes));
+}
+
+TEST_CASE("csvseries: a column whose period would not survive its own grid keeps its times to the millisecond")
+{
+    // The csvexport fuzz target's first find. These gaps (3 ms, apart from one of 7) read as 3 ms, which snaps to 2 ms;
+    // on that grid the times sit 4, 2, 4 and 6 ms apart, which read as 4 ms and snap to 5 ms, so a second export moved
+    // the column again. A period has to read as itself on its own grid, or the column stays to the millisecond, and an
+    // export read back and exported again is the same bytes.
+    TempDir dir;
+    const std::vector<double> x = { kBase + 1.000, kBase + 1.003, kBase + 1.006, kBase + 1.009, kBase + 1.016 };
+    const Export first = exportOf(dir, { lockStream("A", 1, x, { 1, 2, 3, 4, 5 }, {}) }, -1);
+    REQUIRE(first.wrote);
+    CHECK(escaped(first.bytes) == escaped(kTimeHeader + ",A Lock (%)\r\n"
+                                                        "004:07:08:10.000,1.000000\r\n"
+                                                        "004:07:08:10.003,2.000000\r\n"
+                                                        "004:07:08:10.006,3.000000\r\n"
+                                                        "004:07:08:10.009,4.000000\r\n"
+                                                        "004:07:08:10.016,5.000000\r\n"));
+    const CsvParseResult r = parseBytes(dir, first.bytes);
+    REQUIRE(r.success);
+    std::vector<CsvColumn> columns;
+    for (const CsvSeries& s : r.series)
+    {
+        columns.push_back({ s.metricType, s.name, s.sourceId, std::span<const double>(s.xValues),
+                            std::span<const double>(s.yValues) });
+    }
+    const fs::path path = dir.file("again.csv");
     REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ r.baseDay, r.baseTimeOffset }));
     CHECK(escaped(readBytes(path)) == escaped(first.bytes));
 }
