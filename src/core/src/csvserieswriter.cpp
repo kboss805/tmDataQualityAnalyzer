@@ -18,6 +18,7 @@
 #include "clocktime.h"
 #include "seriescolumnschema.h"
 #include "textformat.h"
+#include "textparse.h"
 
 namespace {
 
@@ -51,6 +52,33 @@ std::int64_t onGrid(double timeMs, std::int64_t periodMs)
     const std::int64_t whole = periods >= 0.0 ? static_cast<std::int64_t>(periods + 0.5 + kTieTolerance)
                                               : static_cast<std::int64_t>(periods - 0.5 - kTieTolerance);
     return whole * periodMs;
+}
+
+/// @p header added to @p out as one field of the header line: as it is, or in double quotes (each quote in it
+/// doubled, as RFC 4180 has it) when it holds a comma or a quote, which would split it or open a quote, or starts or
+/// ends with whitespace, which the importer trims from a field that is not quoted. A name a stream or channel takes
+/// from TMATS or the user may hold any of these. A line break cannot be quoted: the importer reads the file a line at
+/// a time.
+void appendHeaderField(std::string& out, const std::string& header)
+{
+    const bool quote = header.find_first_of(",\"") != std::string::npos ||
+                       (!header.empty() && (textparse::isAsciiSpace(header.front()) ||
+                                            textparse::isAsciiSpace(header.back())));
+    if (!quote)
+    {
+        out += header;
+        return;
+    }
+    out += '"';
+    for (const char ch : header)
+    {
+        if (ch == '"')
+        {
+            out += '"';
+        }
+        out += ch;
+    }
+    out += '"';
 }
 
 /// @p timeMs on the clock to the millisecond, then to the nearest multiple of @p periodMs: where a sample is written.
@@ -168,7 +196,7 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
     for (const CsvColumn& c : columns)
     {
         out += ',';
-        out += SeriesColumnSchema::columnHeader(c.metricType, c.name, c.sourceId);
+        appendHeaderField(out, SeriesColumnSchema::columnHeader(c.metricType, c.name, c.sourceId));
     }
     out += kLineEnd;
 

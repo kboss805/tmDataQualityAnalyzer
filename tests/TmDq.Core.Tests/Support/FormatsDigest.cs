@@ -13,6 +13,9 @@ namespace TmDq.Core.Tests;
 /// the export moved each column onto the clock rounded to its sample rate, and the other twelve are unchanged.
 /// ties-either-side-of-base changed again when a period had to survive its own grid: its 100 ms grid read back as
 /// 200 ms, so it keeps its times to the millisecond.
+/// When header names were quoted, empty-and-non-ascii-names' header " Lock (%)" took quotes (it starts with a
+/// space), and no-quoting, whose quoted header v2.14.2 split at its comma, became csv-quoting: one Lock column "A,B",
+/// its data row one cell to match. Both were written by hand from the rule, as K's was.
 /// One K line was changed by hand in v3.5.1: rounding-up (0.9996 s) recorded "007:00:00:00.1000", v2.14.2's own
 /// fraction that rounded to 1000 ms without carrying; it carries now ("007:00:00:01.000"), and every other stamp is as
 /// recorded.
@@ -170,7 +173,7 @@ internal static class FormatsDigest
             "VGltZSAoRE9ZOkhIOk1NOlNTLm1tbSksQSBMb2NrICglKQ0xOjAwOjAwOjAwLjAwMCw1MA0xOjAwOjAwOjAxLjAwMCw2MA0=",
         ["mixed-line-ends"] =
             "VGltZSAoRE9ZOkhIOk1NOlNTLm1tbSksQSBMb2NrICglKQ0KMTowMDowMDowMC4wMDAsNTAKMTowMDowMDowMS4wMDAsNjANCg==",
-        ["no-quoting"] = "VGltZSAoRE9ZOkhIOk1NOlNTLm1tbSksIkEsQiBMb2NrICglKSIKMTowMDowMDowMC4wMDAsIjUiLDYK",
+        ["csv-quoting"] = "VGltZSAoRE9ZOkhIOk1NOlNTLm1tbSksIkEsQiBMb2NrICglKSIKMTowMDowMDowMC4wMDAsNQo=",
         ["no-trailing-newline"] =
             "VGltZSAoRE9ZOkhIOk1NOlNTLm1tbSksQSBMb2NrICglKQoxOjAwOjAwOjAwLjAwMCw1MAoxOjAwOjAwOjAxLjAwMCw2MA==",
         ["non-ascii-names"] =
@@ -363,9 +366,8 @@ internal static class FormatsDigest
         "C|lone-cr|0|0|0|0|0|0",
         "C|mixed-line-ends|1|1|0|1|0|1",
         "s|0|1|41|41|0|0|0|0|50|60|0,1|50,60",
-        "C|no-quoting|1|1|0|0|0|2",
-        "s|0|0|2241|-|0|0|0|0|1.7976931348623157e+308|-1.7976931348623157e+308|-|-",
-        "s|1|0|42204c6f636b2028252922|-|0|1|0|0|6|6|0|6",
+        "C|csv-quoting|1|1|0|0|0|1",
+        "s|0|1|412c42|412c42|0|0|0|0|5|5|0|5",
         "C|no-trailing-newline|1|1|0|1|0|1",
         "s|0|1|41|41|0|0|0|0|50|60|0,1|50,60",
         "C|non-ascii-names|1|1|0|0|0|1",
@@ -574,9 +576,9 @@ internal static class FormatsDigest
             "6b202825292c53327c204120416363756d756c61746564204d6973736564204672616d65730d0a3030313a30303a30303a30302e" +
             "3030302c312e3030303030302c332e3030303030302c352e3030303030300d0a3030313a30303a30303a30312e3030302c322e30" +
             "30303030302c342e3030303030302c0d0a",
-        "X|empty-and-non-ascii-names|1|54696d652028444f593a48483a4d4d3a53532e6d6d6d292c204c6f636b202825292c52c3a9" +
-            "636570746f7220cea9204c6f636b202825290d0a3030313a30303a30303a30302e3030302c312e3030303030302c322e30303030" +
-            "30300d0a",
+        "X|empty-and-non-ascii-names|1|54696d652028444f593a48483a4d4d3a53532e6d6d6d292c22204c6f636b20282529222c52" +
+        "c3a9636570746f7220cea9204c6f636b202825290d0a3030313a30303a30303a30302e3030302c312e3030303030302c322e3030" +
+        "303030300d0a",
         "X|more-times-than-values|1|54696d652028444f593a48483a4d4d3a53532e6d6d6d292c41204c6f636b202825290d0a30303" +
             "13a30303a30303a30302e3030302c312e3030303030300d0a3030313a30303a30303a30312e3030302c322e3030303030300d0a",
         "X|an-empty-column|1|54696d652028444f593a48483a4d4d3a53532e6d6d6d292c41204c6f636b202825292c42204c6f636b20" +

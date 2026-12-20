@@ -313,6 +313,70 @@
       ],
       "expect": "caught",
       "note": "a signaling not-a-number written \"nan(snan)\", a cell the CSV import cannot read back"
+    },
+    {
+      "id": "Q1",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "header.find_first_of(\",\\\"\")",
+      "new": "header.find_first_of(\",\")",
+      "expect": "caught",
+      "note": "a name with a quote left unquoted: its quote opens a quoted field on import"
+    },
+    {
+      "id": "Q2",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "(!header.empty() && (textparse::isAsciiSpace(header.front()) ||",
+      "new": "(false && (textparse::isAsciiSpace(header.front()) ||",
+      "expect": "caught",
+      "note": "a name with spaces at its ends left unquoted: the importer trims them"
+    },
+    {
+      "id": "Q3",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "        if (ch == '\"')\n        {\n            out += '\"';\n        }\n        out += ch;",
+      "new": "        out += ch;",
+      "expect": "caught",
+      "note": "a quote in a quoted name not doubled: it closes the field early"
+    },
+    {
+      "id": "Q4",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "                        text += '\"';\n                        ++i;",
+      "new": "                        ++i;",
+      "expect": "caught",
+      "note": "a doubled quote in a quoted header read as nothing"
+    },
+    {
+      "id": "Q5",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "            text += line.substr(i, end - i);",
+      "new": "",
+      "expect": "caught",
+      "note": "text after a closing quote dropped"
+    },
+    {
+      "id": "Q6",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "            while (end > i && textparse::isAsciiSpace(line[end - 1]))",
+      "new": "            while (end > comma && textparse::isAsciiSpace(line[end - 1]))",
+      "expect": "caught",
+      "note": "the space that ends a quoted field's trailing text kept"
+    },
+    {
+      "id": "Q7",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "            fields.emplace_back(textparse::trimmedView(line.substr(at, comma - at)));",
+      "new": "            fields.emplace_back(line.substr(at, comma - at));",
+      "expect": "caught",
+      "note": "an unquoted header field not trimmed, as every field was before quoting"
+    },
+    {
+      "id": "Q8",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "        if (start < line.size() && line[start] == '\"')",
+      "new": "        if (false)",
+      "expect": "caught",
+      "note": "no field read as quoted: a comma in a quoted name splits it again"
     }
   ]
 }
