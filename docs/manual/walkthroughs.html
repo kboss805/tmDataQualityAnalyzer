@@ -625,9 +625,11 @@ mislabeled result you cannot.</div>
       default. Every file comes out with the same channel in the same color, and a receiver you
       named keeps its name, which is what makes the results comparable at a glance.</li>
   <li><strong>Also export a CSV + plot images per file</strong> &mdash; writes, for each
-      recording, a CSV plus two images named after the source file:
-      <code>&hellip;_framesync_lock.png</code> and <code>&hellip;_missed_frames.png</code>
-      (one image, <code>&hellip;.png</code>, for a recording with no frame sync streams).
+      recording, a CSV plus an image of each view of the left axis, named after the source file:
+      <code>&hellip;_framesync_lock.png</code> and <code>&hellip;_missed_frames.png</code>, and with
+      DQM/DQE streams <code>&hellip;_bep.png</code> (<code>&hellip;_lock_bep.png</code> beside Frame
+      Sync Lock) and <code>&hellip;_bit_errors.png</code> (one image, <code>&hellip;.png</code>, for a
+      recording with neither).
       This is the option that turns a batch run into a folder of results you can hand to
       someone else.</li>
 </ul>

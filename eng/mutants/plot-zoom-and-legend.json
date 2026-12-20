@@ -221,11 +221,11 @@
     },
     {
       "id": "G13",
-      "file": "src/TmDq.App/Views/Plot/PlotView.axaml",
-      "old": "Title=\"Framesync Series\"",
-      "new": "Title=\"Framesync\"",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "FrameSyncLegendTitle = \"Framesync Series\"",
+      "new": "FrameSyncLegendTitle = \"Framesync\"",
       "expect": "caught",
-      "note": "the Framesync legend is not titled \"Framesync Series\""
+      "note": "the Framesync legend is not titled \"Framesync Series\" (moved in v4.0 phase 6 from PlotView.axaml, whose title PlotView has set from the view model since phase 4)"
     },
     {
       "id": "Z6",

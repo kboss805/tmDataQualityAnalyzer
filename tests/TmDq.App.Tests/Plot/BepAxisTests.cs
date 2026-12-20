@@ -124,6 +124,37 @@ public sealed class BepAxisTests
     }
 
     [AvaloniaFact]
+    public void ARunningTotalInTheMillionsWidensTheGutterForItsLabelsMeasuringEachShapeOnce()
+    {
+        using Shown plain = Show(LockPlot());
+        var plot = new PlotViewModel();
+        plot.SetSeries(new[]
+        {
+            Bep(0, "DQE 11", 11, 0, 66.7, 66.7, 0.0), BitErrors(1, "DQE 11", 11, 0, 0.0, 3_000_000.0, 6_100_000.0),
+        });
+        using Shown s = Show(plot);
+        plot.SetLockAxisView(LockAxisView.BitErrors);
+        Dispatcher.UIThread.RunJobs();
+        string[] labels = s.View.Chart.LeftTicks.Select(plot.LeftTickLabel).ToArray();
+        Assert.Contains("6000000.0", labels);
+        // Three figures more than the plain gutter's "-000.0" (once drawn over the axis's title): the plot area
+        // starts further right by about their width.
+        double plainLeft = plain.View.Chart.PlotArea.Left, left = s.View.Chart.PlotArea.Left;
+        Assert.True(left > plainLeft + 15, $"{left} against {plainLeft}");
+
+        // The shape is measured once: the layout asked again, and the view switched away and back, measure nothing.
+        int measured = s.View.Chart.TextMeasurements;
+        for (int i = 0; i < 5; i++) _ = s.View.Chart.PlotArea;
+        plot.SetLockAxisView(LockAxisView.LockPercent);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(plot.LeftAxisShowsBep);
+        plot.SetLockAxisView(LockAxisView.BitErrors);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(left, s.View.Chart.PlotArea.Left);
+        Assert.Equal(measured, s.View.Chart.TextMeasurements);
+    }
+
+    [AvaloniaFact]
     public void WithBothKindsVStepsThroughThreeViewsEachTotalOnItsOwnScale()
     {
         PlotViewModel plot = BothPlot();

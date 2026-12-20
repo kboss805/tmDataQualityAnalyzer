@@ -12,6 +12,44 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Version 4.0, phase 6: DQM/DQE's documents and guards.** Phases 1 to 5 built DQM/DQE; this phase holds it the way
+  the rest of the application is held (`docs/future_plans/v4-dqm-dqe.md`, phase 6):
+  - **The soak runs DQM/DQE** (`Soak/soak.json`, `SoakTests`): four runs, a stream's `mode` `dqe` (sync word, payload
+    size, Invert Data, data rate, period, as the dialog's OK leaves it). v2.14.2 has no DQM/DQE to match, so a run may
+    carry an `expected` block in place of `qt`: this application's export, pinned once its values were checked another
+    way, which its `source` names. `dqe-synthetic-100ms` and `-10ms` take every DQE channel of the committed synthetic
+    recording (both PCM forms, the payload sizes at their limits, the inverted one); the native suite holds its
+    100 ms windows to its side file. `prn_agc-dqe-twin-1s` and `-100ms` are `prn_agc-full-1s` and `-100ms` on the DQE
+    twin, channel 11 read as DQM/DQE. Each names its original (`twinOf`), and `SoakTests` makes that run as well, holds
+    it to its v2.14.2 export, then holds the twin to it window for window: every other column equal cell for cell,
+    and channel 11's BEP worse than its one good value in exactly the windows where its lock % is under 100. The plan's
+    check of the twin ("every dip in Frame Sync Lock on the original falls in the same windows as a dip in BEP")
+    was not made until now. Measured at 100 ms: 235 windows dip in both, none in one alone, 5 BEP dips spill into the
+    window after a lock dip (a missed block's bits reach the next block), and the twin's last window reads 0.5 where
+    the original's stream has ended out of lock. `eng\run_soak.ps1` names both kinds of block.
+  - **Checked:** all four runs and their originals pass. A hand mutant in the core (bits out of lock counted at 1e-8,
+    not 0.5) is caught by the twin check itself, before the hash: "lock 97.779429% but BEP 1.000273e-08".
+  - **A bug the BEP figures showed, fixed:** in the Estimated Bit Errors view, the left axis's labels (a running total
+    in the millions, `6000000.0`) were drawn over its title, because the plain gutter was sized for `-000.0`. Missed
+    Frames past 9,999 would have done the same. The gutter now fits the longest label drawn where it is wider
+    (`PlotChart.WidestPlainLabel`), measured once a shape. `BepAxisTests` gains a test, and `eng\mutants\dqe-plot.json`
+    gains P21 to P24: 3 caught, and P24 (the cache kept across a font change) kept as a survivor, since no test
+    changes the chart's font between two layouts.
+  - **The manuals:** the DQM/DQE section gains two figures, a BEP plot beside Frame Sync Lock (the axis read in both)
+    and the Estimated Bit Errors view. They are rendered from the local DQE twin, a real pass, by the user's decision
+    of 2026-12-20, not from the synthetic recording's sawtooth of made-up values. So `ManualFiguresTests`' new test
+    skips without the twin, CI included. Both manuals' batch export now names the DQM/DQE images (`_bep` or
+    `_lock_bep`, and `_bit_errors`), which phase 4 added and the text did not say.
+  - **Mutation lists:** the ones nearest the change matched their kept verdicts (`dqe-plot` 21 caught, with P15 and
+    P24 as kept; `plot-draft` 18/18; `docs-and-scripts-guards` 5/5), except for `plot-zoom-and-legend`'s G13, which
+    has survived since phase 4. G13 mutated the Framesync legend's title in `PlotView.axaml`, a value `PlotView` has
+    overwritten from the view model since phase 4 (`LeftLegendTitle`). That dead attribute is removed, and G13 now
+    mutates `PlotViewModel.FrameSyncLegendTitle`: caught.
+  - **US11.0 is complete:** each of its fifteen criteria was traced to what phases 2 to 5 built, and every box is
+    checked. US11.1 (phase 7) is unchanged.
+  - Baselines: app **1010 passed**, `Total: 1046`, 36 not run (the four new soak runs); without the twin, 1009 and 1
+    skipped. Managed and native unchanged.
+
 - **Version 4.0, phase 5: a DQM/DQE stream is set up in Configure Streams.** Phases 2 to 4 could run a DQM/DQE stream
   and draw it, but only through the binding: the app had no way to ask for one. Now
   (`docs/future_plans/v4-dqm-dqe.md`, phase 5):

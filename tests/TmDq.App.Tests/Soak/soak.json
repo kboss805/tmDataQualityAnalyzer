@@ -1571,6 +1571,328 @@
           ]
         }
       }
+    },
+    {
+      "name": "dqe-synthetic-100ms",
+      "recording": "dqe_synthetic.ch10",
+      "swapBytes": true,
+      "committed": true,
+      "note": "every DQM/DQE channel of the synthetic recording: payloads 4096, 1024, 16,384, an inverted 4096, and channel 6's DQE packets (PCM Format 2)",
+      "streams": [
+        {
+          "channel": 2,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        },
+        {
+          "channel": 3,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 1024,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        },
+        {
+          "channel": 4,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 16384,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        },
+        {
+          "channel": 5,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": true,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        },
+        {
+          "channel": 6,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        }
+      ],
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
+        "files": {
+          "dqe-synthetic-100ms.csv": [
+            3358,
+            "2d14f63955b7c2227012efc9ece79a8e8e8973b52e6ba19cc63c79a3633969ec"
+          ]
+        }
+      }
+    },
+    {
+      "name": "dqe-synthetic-10ms",
+      "recording": "dqe_synthetic.ch10",
+      "swapBytes": true,
+      "committed": true,
+      "note": "every DQM/DQE channel of the synthetic recording: payloads 4096, 1024, 16,384, an inverted 4096, and channel 6's DQE packets (PCM Format 2)",
+      "streams": [
+        {
+          "channel": 2,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "10ms"
+        },
+        {
+          "channel": 3,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 1024,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "10ms"
+        },
+        {
+          "channel": 4,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 16384,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "10ms"
+        },
+        {
+          "channel": 5,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": true,
+          "dataRateMbps": 0.0,
+          "period": "10ms"
+        },
+        {
+          "channel": 6,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "10ms"
+        }
+      ],
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
+        "files": {
+          "dqe-synthetic-10ms.csv": [
+            29932,
+            "ef5c1ebfd68ed0ffc8e1ff13b986263184b3b5ca5b0d6ba19ff99452487812c6"
+          ]
+        }
+      }
+    },
+    {
+      "name": "prn_agc-dqe-twin-1s",
+      "recording": "prn_agc_testfile, dqe twin.ch10",
+      "swapBytes": true,
+      "committed": false,
+      "note": "prn_agc-full-1s on the DQE twin (eng\\make_dqe_twin.ps1), channel 11 read as DQM/DQE",
+      "streams": [
+        {
+          "channel": 11,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "1s"
+        },
+        {
+          "channel": 12,
+          "mode": "lock",
+          "pattern": "334AABBF",
+          "mask": "FFFFFFFF",
+          "bits": 32767,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "1s",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": ""
+        },
+        {
+          "channel": 13,
+          "mode": "lock",
+          "pattern": "334AABBF",
+          "mask": "FFFFFFFF",
+          "bits": 32767,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "1s",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": ""
+        },
+        {
+          "channel": 14,
+          "mode": "lock",
+          "pattern": "334AABBF",
+          "mask": "FFFFFFFF",
+          "bits": 32767,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "1s",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": ""
+        },
+        {
+          "channel": 26,
+          "mode": "snr",
+          "pattern": "FE6B2840",
+          "mask": "FFFFFFFF",
+          "bits": 800,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "1s",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": "receiver_params/default.toml"
+        }
+      ],
+      "twinOf": {
+        "run": "prn_agc-full-1s"
+      },
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and channel 11's BEP worse than the good value in exactly the windows where its lock % is under 100",
+        "files": {
+          "prn_agc-dqe-twin-1s.csv": [
+            2316397,
+            "e85770df93bfd07bac30d28bae049efa8e1eedd327ce7c147e589bb86b687c37"
+          ]
+        }
+      }
+    },
+    {
+      "name": "prn_agc-dqe-twin-100ms",
+      "recording": "prn_agc_testfile, dqe twin.ch10",
+      "swapBytes": true,
+      "committed": false,
+      "note": "prn_agc-full-100ms on the DQE twin (eng\\make_dqe_twin.ps1), channel 11 read as DQM/DQE",
+      "streams": [
+        {
+          "channel": 11,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        },
+        {
+          "channel": 12,
+          "mode": "lock",
+          "pattern": "334AABBF",
+          "mask": "FFFFFFFF",
+          "bits": 32767,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": ""
+        },
+        {
+          "channel": 13,
+          "mode": "lock",
+          "pattern": "334AABBF",
+          "mask": "FFFFFFFF",
+          "bits": 32767,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": ""
+        },
+        {
+          "channel": 14,
+          "mode": "lock",
+          "pattern": "334AABBF",
+          "mask": "FFFFFFFF",
+          "bits": 32767,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": ""
+        },
+        {
+          "channel": 26,
+          "mode": "snr",
+          "pattern": "FE6B2840",
+          "mask": "FFFFFFFF",
+          "bits": 800,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms",
+          "polarity": 0,
+          "slope": 3,
+          "scale": 20.0,
+          "receivers": 16,
+          "channels": 3,
+          "receiverParams": "receiver_params/default.toml"
+        }
+      ],
+      "twinOf": {
+        "run": "prn_agc-full-100ms"
+      },
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and channel 11's BEP worse than the good value in exactly the windows where its lock % is under 100",
+        "files": {
+          "prn_agc-dqe-twin-100ms.csv": [
+            23141040,
+            "bd89399cffbb3357b21a0fbf4674aafa5298f86d9201309f7fd9f5f62c886b0b"
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Version 4.0: data quality from DQM/DQE
 
-**Status:** planning (started 2026-12-17). Phases 1 to 5 are built. It is the next release: no 3.9.0 comes first.
+**Status:** planning (started 2026-12-17). Phases 1 to 6 are built. It is the next release: no 3.9.0 comes first.
 
 ## Why
 
@@ -390,8 +390,16 @@ Each is one PR or a small bundle, in this order.
      switched back keeps its frame sync settings.
    - Templates name the mode `DqmDqe` and carry a `dqe` block (`syncWord`, `payloadBits`) on a DQM/DQE row only.
    - The app now runs a DQM/DQE stream from Open to the plot (`DqeSetupTests`, on the synthetic recording).
-6. **Documents and guards.** User stories (the user owns the text), both manuals and their figures, soak runs,
-   mutation lists, the guide's test catalog.
+6. **Documents and guards. Done (2026-12-20).** User stories (the user owns the text), both manuals and their figures,
+   soak runs, mutation lists, the guide's test catalog.
+   - **As built:** US11.0's criteria were each traced to what was built and checked; its text is unchanged. The soak
+     has four DQM/DQE runs with an `expected` block (their own export, pinned): two on the synthetic recording, and
+     two on the PRN-AGC twin, each held window for window to Frame Sync Lock on the original (`twinOf`). That is the
+     twin check this plan asked for under Phases, step 1, now made through the application and its CSV export.
+   - The manual's BEP figures are rendered from the local twin (the user's decision, 2026-12-20). They showed the
+     Estimated Bit Errors view's labels drawn over the axis title; the plain gutter now fits the longest label.
+   - The mutation lists over DQM/DQE are phase 1's to 5's (`dqe-test-data`, `dqe-analysis`, `dqe-results`,
+     `dqe-binding`, `dqe-plot`, `dqe-dialogs`); `dqe-plot` gains the gutter's mutants.
 7. **Strip DQM/DQE Header (decided, in 4.0, last).** The File menu command that writes a recording without the
    headers, on the packet writer phase 1 made. Stripping the twin and running Frame Sync on the result has to give
    back the original's lock, value for value: the command's own end-to-end check.

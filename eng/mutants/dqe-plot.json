@@ -158,6 +158,38 @@
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateTests"],
       "expect": "caught",
       "note": "a template's BEP look read back as SNR"
+    },
+    {
+      "id": "P21",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "        if (vm is not { LeftAxisShowsBep: true }) return Math.Max(plain, WidestPlainLabel(vm));",
+      "new": "        if (vm is not { LeftAxisShowsBep: true }) return plain;",
+      "expect": "caught",
+      "note": "the plain gutter fixed at -000.0 again: a running total in the millions drawn over the axis title"
+    },
+    {
+      "id": "P22",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            if (label.Length > longest.Length) longest = label;",
+      "new": "            if (label.Length < longest.Length) longest = label;",
+      "expect": "caught",
+      "note": "the shortest label measured, not the longest"
+    },
+    {
+      "id": "P23",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            _labelWidths[shape] = width;\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a label shape measured again on every layout (each mouse move)"
+    },
+    {
+      "id": "P24",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            _labelWidths.Clear();\n",
+      "new": "",
+      "expect": "survived",
+      "note": "kept as a record: the cache is cleared when the font or the scaling changes, and the suite has no test that changes the font between two layouts of a wide label; a stale width there is a gutter a few pixels off until the next label shape"
     }
   ]
 }

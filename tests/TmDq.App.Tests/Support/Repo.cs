@@ -29,6 +29,11 @@ internal static class Repo
     /// channel 6 DQE packets (PCM Format 2).</summary>
     public static string DqeSynthetic => RepoPaths.Recording("dqe_synthetic.ch10");
 
+    /// <summary>The DQE twin of the full PRN-AGC recording (channel 11 in DQE frames, every other packet as
+    /// recorded): made by <c>eng\make_dqe_twin.ps1</c>, local, never committed; a test that reads it skips without
+    /// it.</summary>
+    public static string DqeTwin => Path.Combine(Root, "tests", "data", "prn_agc_testfile, dqe twin.ch10");
+
     /// <summary>A template file under tests/TmDq.App.Tests/Templates (a missing one fails, never skips).</summary>
     public static string Template(string name) => File(Path.Combine("tests", "TmDq.App.Tests", "Templates", name));
 
