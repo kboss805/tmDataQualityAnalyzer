@@ -441,7 +441,8 @@ exported, the folder you last opened a recording from (or, if you have only impo
   <li><strong>Data (CSV)</strong> — a <code>Time (DOY:HH:MM:SS.mmm)</code> column followed by
       one column per series. Column headers identify the stream and, for receiver data, the
       receiver and channel — <code>26 - CH-16 AGC STEP CALS 800K L_RCVR1</code>, the channel ID,
-      the stream's name, then the channel and receiver — so the file is self-describing.
+      the stream's name, then the channel and receiver — so the file is self-describing. A header
+      whose name holds a comma or a quotation mark is put in double quotes, as spreadsheets expect.
       Frame sync columns carry their metric, because a stream's lock&nbsp;% and missed-frames
       series share a name and would otherwise be indistinguishable. Each row is one moment, with
       every column that has a sample then filled in: a column's times are rounded to its own

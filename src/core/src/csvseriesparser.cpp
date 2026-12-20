@@ -8,7 +8,10 @@
 
 #include <algorithm>
 #include <map>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "constants.h"
 #include "linesource.h"
@@ -18,6 +21,69 @@
 
 using csvlines::LineSource;
 using csvlines::splitKeepEmpty;
+
+namespace {
+
+/// The header line's fields, as `CsvSeriesWriter` writes them: a field in double quotes is its text as it is, a doubled
+/// quote in it one quote (RFC 4180), and anything after its closing quote up to the comma is kept with it, less any
+/// whitespace that ends the field; any other
+/// field is its text trimmed of ASCII whitespace, as every field was before names were quoted. A quote that is never
+/// closed runs to the end of the line. Only the header is read this way: a data row holds numbers.
+std::vector<std::string> headerFields(std::string_view line)
+{
+    std::vector<std::string> fields;
+    std::size_t at = 0;
+    while (true)
+    {
+        std::size_t start = at;
+        while (start < line.size() && textparse::isAsciiSpace(line[start]))
+        {
+            ++start;
+        }
+        if (start < line.size() && line[start] == '"')
+        {
+            std::string text;
+            std::size_t i = start + 1;
+            for (; i < line.size(); ++i)
+            {
+                if (line[i] == '"')
+                {
+                    if (i + 1 < line.size() && line[i + 1] == '"')
+                    {
+                        text += '"';
+                        ++i;
+                        continue;
+                    }
+                    ++i;
+                    break;
+                }
+                text += line[i];
+            }
+            const std::size_t comma = std::min(line.find(',', i), line.size());
+            std::size_t end = comma;
+            while (end > i && textparse::isAsciiSpace(line[end - 1]))
+            {
+                --end;
+            }
+            text += line.substr(i, end - i);
+            fields.push_back(std::move(text));
+            at = comma;
+        }
+        else
+        {
+            const std::size_t comma = std::min(line.find(',', at), line.size());
+            fields.emplace_back(textparse::trimmedView(line.substr(at, comma - at)));
+            at = comma;
+        }
+        if (at >= line.size())
+        {
+            return fields;
+        }
+        ++at;   // past the comma: a line that ends in one has an empty last field
+    }
+}
+
+}  // namespace
 
 CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
 {
@@ -36,8 +102,7 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
         return result;
     }
 
-    std::vector<std::string_view> columns;
-    splitKeepEmpty(header_line, ',', columns);
+    const std::vector<std::string> columns = headerFields(header_line);
     // Need the time column plus at least one series column.
     if (columns.size() < 2)
     {
@@ -45,7 +110,7 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
     }
     // Reject anything that isn't this app's export format (e.g. the legacy "Day,Time,..." layout), so
     // an unrecognized file fails cleanly rather than being mis-parsed into garbage series.
-    if (textparse::trimmedView(columns[0]) != SeriesColumnSchema::kTimeHeader)
+    if (columns[0] != SeriesColumnSchema::kTimeHeader)
     {
         return result;
     }
@@ -67,8 +132,8 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
         CsvSeries& s = series[static_cast<std::size_t>(i)];
         // Column identity (metric type, name, stream label/order, source, receiver) comes from the
         // shared schema - the exact inverse of the column headers CsvSeriesWriter writes.
-        const SeriesColumnSchema::ParsedColumn col = SeriesColumnSchema::parseColumnHeader(
-            textparse::trimmed(std::string(columns[static_cast<std::size_t>(i) + 1])));
+        const SeriesColumnSchema::ParsedColumn col =
+            SeriesColumnSchema::parseColumnHeader(columns[static_cast<std::size_t>(i) + 1]);
         s.name          = col.name;
         s.streamLabel   = col.streamLabel;
         s.metricType    = col.metricType;

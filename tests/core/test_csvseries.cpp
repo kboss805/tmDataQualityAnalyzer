@@ -369,11 +369,11 @@ const std::vector<ImportCase>& importCases()
           kTimeHeader + ",R\xE9" "cepteur Lock (%)\n1:00:00:00.000,50\n",
           "ok skipped=0 base=1/0 xmax=0 n=1"
             " | [0] R<U+FFFD>cepteur label=R<U+FFFD>cepteur L order=1 rcv=0 ch=0 src=0 : 0,50" },
-        { "no-csv-quoting",
-          kTimeHeader + ",\"A,B Lock (%)\"\n1:00:00:00.000,\"5\",6\n",
-          "ok skipped=0 base=1/0 xmax=0 n=2"
-            " | [0] \"A label= S order=0 rcv=0 ch=0 src=0 :"
-            " | [1] B Lock (%)\" label= S order=0 rcv=0 ch=1 src=0 : 0,6" },
+        // Changed on purpose: v2.14.2 read no quotes, so this header was two SNR columns, '"A' and 'B Lock (%)"'. The
+        // export quotes a name with a comma, and a quoted header is one column.
+        { "csv-quoting",
+          kTimeHeader + ",\"A,B Lock (%)\"\n1:00:00:00.000,5\n",
+          "ok skipped=0 base=1/0 xmax=0 n=1 | [0] A,B label=A,B L order=1 rcv=0 ch=0 src=0 : 0,5" },
 
         // --- the series' identity
         { "all-three-kinds", kTimeHeader + ",A Lock (%),A Accumulated Missed Frames,40 - Ch A L_RCVR2\n"
@@ -712,7 +712,9 @@ const std::vector<ExportCase>& exportCases()
                   lockStream("R\xC3\xA9" "cepteur \xCE\xA9", 2, { kBase, kBase + 1 }, { 3, 4 }, { 0, 0 }));
           },
           -1,
-          "Time (DOY:HH:MM:SS.mmm), Lock (%), Accumulated Missed Frames,R\\xc3\\xa9cepteur \\xce\\xa9 Lock (%),"
+          // Changed on purpose: v2.14.2 wrote the empty name's headers as they are, " Lock (%)", and its importer
+          // trimmed them to an SNR series named "Lock (%)". A header that starts with a space is quoted now.
+          "Time (DOY:HH:MM:SS.mmm),\" Lock (%)\",\" Accumulated Missed Frames\",R\\xc3\\xa9cepteur \\xce\\xa9 Lock (%),"
           "R\\xc3\\xa9cepteur \\xce\\xa9 Accumulated Missed Frames\\r\\n"
             "004:07:08:09.000,1.000000,0.000000,3.000000,0.000000\\r\\n"
             "004:07:08:10.000,2.000000,0.000000,4.000000,0.000000\\r\\n"
@@ -1068,6 +1070,25 @@ double referencePeriodMs(const std::vector<double>& times, double base_offset)
     return referenceReading(ms) == period ? period : 1.0;
 }
 
+/// A header field by the quoting rule, written out plainly: in double quotes, each quote doubled, when it holds a comma
+/// or a quote or starts or ends with whitespace; as it is otherwise.
+std::string referenceField(const std::string& header)
+{
+    const auto space = [](char c) { return std::string(" \t\n\v\f\r").find(c) != std::string::npos; };
+    const bool quote = header.find(',') != std::string::npos || header.find('"') != std::string::npos ||
+                       (!header.empty() && (space(header.front()) || space(header.back())));
+    if (!quote)
+    {
+        return header;
+    }
+    std::string out = "\"";
+    for (const char c : header)
+    {
+        out += c == '"' ? std::string("\"\"") : std::string(1, c);
+    }
+    return out + "\"";
+}
+
 /// The whole export by the rule above: every sample to the nearest multiple of its column's period on the clock, one
 /// row per distinct time held in a map, the last sample of a column in a slot winning.
 std::string referenceExport(const std::vector<CsvColumn>& columns, const CsvTimeBase& base)
@@ -1075,7 +1096,7 @@ std::string referenceExport(const std::vector<CsvColumn>& columns, const CsvTime
     std::string out = kTimeHeader;
     for (const CsvColumn& c : columns)
     {
-        out += "," + SeriesColumnSchema::columnHeader(c.metricType, c.name, c.sourceId);
+        out += "," + referenceField(SeriesColumnSchema::columnHeader(c.metricType, c.name, c.sourceId));
     }
     out += "\r\n";
     std::map<std::int64_t, std::map<std::size_t, double>> rows;
@@ -1154,7 +1175,8 @@ TEST_CASE("csvseries: the core writes every generated series as the plain refere
     CHECK(multi_source == 207);
     CHECK(with_nonfinite == 124);   // 123 before a period had to survive its own grid
     CHECK(with_empty_cells == 243);
-    CHECK(big == 192);   // 193 before the tie tolerance: one case had a time near halfway, whose two rows now share one
+    CHECK(big == 193);   // 192 before names were quoted (their quotes take one case past 400 bytes), 193 before the
+                         // tie tolerance (one case had a time near halfway, whose two rows now share one)
     CHECK(coarser_grid == 152);   // cases with a column the grid moved (the rest stay to the millisecond); 165 before
                                   // a period had to survive its own grid
 }
@@ -1660,6 +1682,57 @@ TEST_CASE("csvseries: a column whose period would not survive its own grid keeps
     const fs::path path = dir.file("again.csv");
     REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ r.baseDay, r.baseTimeOffset }));
     CHECK(escaped(readBytes(path)) == escaped(first.bytes));
+}
+
+TEST_CASE("csvseries: a name with a comma, a quote or spaces at its ends is quoted, and reads back as it was")
+{
+    // A stream or channel name comes from TMATS or the user and may hold anything. Unquoted, a comma split the header
+    // into two columns and the importer trimmed the spaces; a header that needs it is now quoted (RFC 4180, a quote in
+    // it doubled), and one that does not is written as it always was.
+    TempDir dir;
+    const std::vector<double> x = { 0.0, 1.0 };
+    const std::vector<double> y = { 1.0, 2.0 };
+    const std::vector<std::string> names = { "AGC, L", "say \"hi\"", " padded ", "plain" };
+    std::vector<CsvColumn> columns;
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        columns.push_back({ i == 0 ? MetricType::FrameSyncLock : MetricType::SNR, names[i], i == 1 ? 2 : 0,
+                            std::span<const double>(x), std::span<const double>(y) });
+    }
+    const fs::path path = dir.file("quoted.csv");
+    REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ 3, 0.0 }));
+    const std::string bytes = readBytes(path);
+    CHECK(escaped(bytes.substr(0, bytes.find('\n') + 1)) ==
+          escaped(kTimeHeader + ",\"AGC, L Lock (%)\",\"S2| say \"\"hi\"\"\",\" padded \",plain\r\n"));
+
+    const CsvParseResult r = parseBytes(dir, bytes);
+    REQUIRE(r.success);
+    REQUIRE(r.series.size() == names.size());
+    CHECK(r.series[0].metricType == MetricType::FrameSyncLock);
+    CHECK(r.series[1].sourceId == 2);
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        CHECK(r.series[i].name == names[i]);
+        CHECK(r.series[i].yValues == y);
+    }
+}
+
+TEST_CASE("csvseries: a quoted header field keeps its text, and a quote never closed runs to the end of the line")
+{
+    TempDir dir;
+    const CsvParseResult r =
+        parseBytes(dir, kTimeHeader + ", \"a \"\"b\"\", c\" ,d,\"q\" r \r\n003:00:00:00.000,1,2,3\r\n");
+    REQUIRE(r.success);
+    REQUIRE(r.series.size() == 3);
+    CHECK(r.series[0].name == "a \"b\", c");   // spaces before the opening quote and after the closing one are not kept
+    CHECK(r.series[1].name == "d");
+    CHECK(r.series[1].yValues == std::vector<double>{ 2.0 });
+    CHECK(r.series[2].name == "q r");   // text after the closing quote stays with the field, less its trailing space
+
+    const CsvParseResult open = parseBytes(dir, kTimeHeader + ",\"x, y\r\n003:00:00:00.000,1\r\n");
+    REQUIRE(open.success);
+    REQUIRE(open.series.size() == 1);
+    CHECK(open.series[0].name == "x, y");
 }
 
 TEST_CASE("csvseries: the integer clock stamp reads as the floating-point one")

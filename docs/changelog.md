@@ -12,6 +12,26 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The CSV export quotes a name with a comma, and the import reads it back.** A stream or channel name comes from TMATS
+  or the user and may hold anything, but the writer wrote each header as it was and the importer split the header line
+  at every comma: a stream named `AGC, L` became two columns on import, and a name that started or ended with a space
+  lost it (an empty name's ` Lock (%)` came back as an SNR series named `Lock (%)`). A header field is now quoted (RFC
+  4180, a quote in it doubled) when its name holds a comma or a quote or starts or ends with whitespace
+  (`appendHeaderField`, `csvserieswriter.cpp`); every other header is written as it always was. The importer reads the
+  header line quote by quote (`headerFields`, `csvseriesparser.cpp`): a quoted field is its text as it is, anything
+  after the closing quote kept with it less the space that ends it, and a quote never closed runs to the end of the
+  line; an unquoted field is trimmed as every field was, so every file it read before reads the same. Data rows hold
+  numbers and keep the plain split. A line break in a name still cannot round-trip (the importer reads a line at a time
+  and drops carriage returns). Two of v2.14.2's recorded cases change on purpose: the empty name's export takes quotes,
+  and `no-quoting`, whose quoted header v2.14.2 split at the comma, is now `csv-quoting`, one Lock column `A,B` (native
+  `test_csvseries.cpp` and the binding's `FormatsDigest.cs`). The generated-export case's `big` tally is 193 (192):
+  quotes take one case past 400 bytes. The `csvexport` fuzz target now lets names hold commas, quotes and edge spaces
+  (only a line break is left out), and the `csv` target gains two seeds with quoted headers. The manual's CSV paragraph
+  says a name with a comma or a quotation mark is quoted. **Checked:** two new native cases (the names round-trip
+  exactly; a hand-written quoted header, a doubled quote, trailing text and an unclosed quote); `csv-export-grid.json`
+  gains Q1 to Q8, 8 of 8 caught; the soak's 32 runs export the same bytes; `eng\fuzz.ps1 -Target csv` and `-Target
+  csvexport`, 600 s each, found nothing. **Baselines:** native 631 test cases (629), ASan 627 passed, 4 skipped (625).
+
 - **The CSV export keeps a column's grid when it is exported again, and a fuzz target holds it to that**
   (`eng\fuzz.ps1 -Target csvexport`). The target reads its input as up to four columns (metric, source, a name of any
   bytes, times and values, any double included) and a clock base, writes them with `CsvSeriesWriter`, reads the file

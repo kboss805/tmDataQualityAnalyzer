@@ -403,7 +403,8 @@ criterion. Story numbers are never reused or moved: the code and the tests cite 
 - [x] One CSV holds every Frame Sync Lock, Accumulated Missed Frames and Receiver SNR series, shown or hidden.
   - **Scope:** the data, not the view: hiding, the metric shown or a zoom never change it; only the batch's per-file
     export narrows it, to one source.
-- [x] It has a time column and one column per series, each header naming its stream and receiver/channel.
+- [x] It has a time column and one column per series, each header naming its stream and receiver/channel (quoted when
+  the name holds a comma or a quote).
 - [x] A row is one clock time: each column's times are rounded to its own sample rate, so a recording's channels
   share rows with every column filled.
   - The rate is the median gap between samples as 1, 2, 5, 10, 20, 50 ... ms, up to 100 s; a column with no
@@ -961,17 +962,20 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     CSV reader that streams a file as well as for `decodeText`) - the TOML subset every settings file uses, sections in file
     order, arrays of tables (`[[Name]]`) read only; `FrameSyncFile` (`framesyncfile`) is the pattern file over it.
 13. **CsvSeriesParser / CsvSeriesWriter** (`csvseriesparser`, `csvserieswriter`, `clocktime`) - the two directions of
-    the application's CSV, matched inverses, with the `DDD:HH:MM:SS.mmm` stamp (the writer puts each column on the
-    clock rounded to its own sample rate, `samplePeriodMs`, read on the times to the millisecond and kept only if the
-    column on its grid reads as the same rate again, so a time is where a sample sits after its first export and a
-    second export of a file read back is byte for byte the same; `clocktime::appendMilliseconds` writes the stamp in
-    integers). The writer merges the columns as it reads them, one cursor a column, when every column's slots run in
-    order, and sorts the whole export's samples when any column's slots step back or a time is not a number; **SeriesColumnSchema**
-    (`seriescolumnschema`) is the single source of the column headers both use. **PhasedArrayLogParser**
-    (`phasedarraylogparser`, US10.0) reads a third party's phased array antenna SNR log (ISO 8601 UTC time, a unit name, HPol / VPol /
-    Comb, one column a stream) into the same `CsvParseResult`, each stream three series H, V and C; both parsers read a
-    file through `csvlines::LineSource` (`linesource`: UTF-8 or UTF-16 with a mark, any line end) and reach a host through one set of accessors
-    (`tmdq_csv_*`; `tmdq_phased_array_parse`, ABI revision 4).
+    the application's CSV, matched inverses, with the `DDD:HH:MM:SS.mmm` stamp (the writer puts each column on the clock
+    rounded to its own sample rate, `samplePeriodMs`, read on the times to the millisecond and kept only if the column
+    on its grid reads as the same rate again, so a time is where a sample sits after its first export and a second
+    export of a file read back is byte for byte the same; `clocktime::appendMilliseconds` writes the stamp in integers;
+    a header field is quoted, RFC 4180, when its name holds a comma or a quote or starts or ends with whitespace, and
+    the parser reads the header line quote by quote, an unquoted field trimmed as before, while data rows, all numbers,
+    keep the plain split). The writer merges the columns as it reads them, one cursor a column, when every column's
+    slots run in order, and sorts the whole export's samples when any column's slots step back or a time is not a
+    number; **SeriesColumnSchema** (`seriescolumnschema`) is the single source of the column headers both use.
+    **PhasedArrayLogParser** (`phasedarraylogparser`, US10.0) reads a third party's phased array antenna SNR log (ISO
+    8601 UTC time, a unit name, HPol / VPol / Comb, one column a stream) into the same `CsvParseResult`, each stream
+    three series H, V and C; both parsers read a file through `csvlines::LineSource` (`linesource`: UTF-8 or UTF-16 with
+    a mark, any line end) and reach a host through one set of accessors (`tmdq_csv_*`; `tmdq_phased_array_parse`, ABI
+    revision 4).
 14. **SeriesBuilder** (`seriesbuilder`, `seriesrange.h`) - a processed stream's plot series, the shared time base
     across sources, imported streams' order, and stream identity; **ChartGeometry** (`chartgeometry`) - the plot's
     envelope, culling, min-max band, transforms and time ticks; and `SeriesIndex`, a pyramid of each 32-sample block's
@@ -1442,28 +1446,28 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   word and frames taken apart by `dqe::unpackFormat2` and read twice by a DQM/DQE worker, so the scan is set to a
   packet's start in and out of lock) and `csvexport` (File > Export CSV: the input describes up to four columns, their
   metric, source, name, times and values, and the clock base; the export, read back through `CsvSeriesParser` and
-  exported again, must be the same bytes; names carry no comma, line break or whitespace at their ends and no value
-  rounds to a negative zero, the things the format does not round-trip). One executable holds them, the target named by
-  `TMDQ_FUZZ_TARGET`; each input is written to a file of the process's own, since the readers take a path.
-  `tmdq_fuzz.vcxproj` sets `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every
-  source, into `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the
-  first bad access. Each target starts from its committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the
-  CSV fixtures, the head of the antenna log, the first 32 KiB of three recordings, `timef1_day_439.ch10`, the input that
-  found irig106's unchecked day-of-year lookup on 2026-12-19, `step_cal_time_day_999.ch10`, step_cal's TMATS, a time
-  packet, a PCM packet and a second time packet with day 999, which reaches the run's own time-packet check, and
-  `tmats_parity_order_alone.ch10`, whose P record with F4 and no F3 ended a run inside irig106; for `calibration`, the
-  first 64 KiB of step_cal, half a second that reaches step detection; for `stepdetect`, four staircases - eleven rising
-  steps, eight falling, eleven after a lead-in level, and eight that rail at 65535 - each a valid profile, the railed
-  one saturated; for `dqeheader`, the standard's anchor BEPs, the special values (0, negatives, 0.5 and above,
-  infinities, NaN, the smallest double) and BEPs that are exactly `bepFromDqm(d)`; for `tmats`, the TMATS texts of
-  step_cal, the RASA and Safran recordings and the DQE synthetic recording, each of which loads and sets up; for `dqe`,
-  three DQE packets of the synthetic recording's channel 6: as written, in the 32-bit alignment mode and cut short; for
-  `csvexport`, Lock and Missed Frames columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates with a
-  column of any doubles) and the corpus earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke
-  one is kept in `out\fuzz\crashes\<target>` and the script fails, naming it and the command that replays it.
-  `NativeProjectTests` holds the project to its targets, the DLL's sources and the instrumentation. CI runs it for 30 s
-  a target (the job `fuzz`), which holds the build and the seeds but searches little; after a change to a reader, run it
-  here for minutes.
+  exported again, must be the same bytes; names carry no line break and no value rounds to a negative zero, the two
+  things the format does not round-trip). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
+  `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
+  `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
+  access. Each target starts from its committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the CSV fixtures
+  and two with quoted headers (names with commas, doubled quotes, padding, a quote never closed), the head of the
+  antenna log, the first 32 KiB of three recordings, `timef1_day_439.ch10`, the input that found irig106's unchecked
+  day-of-year lookup on 2026-12-19, `step_cal_time_day_999.ch10`, step_cal's TMATS, a time packet, a PCM packet and a
+  second time packet with day 999, which reaches the run's own time-packet check, and `tmats_parity_order_alone.ch10`,
+  whose P record with F4 and no F3 ended a run inside irig106; for `calibration`, the first 64 KiB of step_cal, half a
+  second that reaches step detection; for `stepdetect`, four staircases - eleven rising steps, eight falling, eleven
+  after a lead-in level, and eight that rail at 65535 - each a valid profile, the railed one saturated; for `dqeheader`,
+  the standard's anchor BEPs, the special values (0, negatives, 0.5 and above, infinities, NaN, the smallest double) and
+  BEPs that are exactly `bepFromDqm(d)`; for `tmats`, the TMATS texts of step_cal, the RASA and Safran recordings and
+  the DQE synthetic recording, each of which loads and sets up; for `dqe`, three DQE packets of the synthetic
+  recording's channel 6: as written, in the 32-bit alignment mode and cut short; for `csvexport`, Lock and Missed Frames
+  columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates with a column of any doubles) and the corpus
+  earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in
+  `out\fuzz\crashes\<target>` and the script fails, naming it and the command that replays it. `NativeProjectTests`
+  holds the project to its targets, the DLL's sources and the instrumentation. CI runs it for 30 s a target (the job
+  `fuzz`), which holds the build and the seeds but searches little; after a change to a reader, run it here for minutes.
 - **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1` (`-RepoFilesOnly` runs `RepoFilesTests`
   alone, with no core: CI's `docs` job).
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`

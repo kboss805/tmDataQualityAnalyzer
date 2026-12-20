@@ -51,7 +51,6 @@
 #include "receiverparamsfile.h"
 #include "stepconfigfile.h"
 #include "stepdetector.h"
-#include "textparse.h"
 #include "tomldocument.h"
 
 namespace {
@@ -105,8 +104,8 @@ private:
 /// (up to 47), whether its values are any double (NaN and infinities too) or thousandths of a 32-bit count, then each
 /// sample's gap after the last (whole milliseconds, 0 to 65.535 s) and value; last, the clock base (a day and an
 /// offset in milliseconds). An export that reads back but writes other bytes aborts, so libFuzzer keeps the input.
-/// What the format does not round-trip is left out (below): a comma or line break in a name, whitespace at its ends
-/// or no name at all, and a value that rounds to a negative zero.
+/// What the format does not round-trip is left out (below): a line break in a name, and a value that rounds to a
+/// negative zero.
 void fuzzCsvExport(const std::filesystem::path& file)
 {
     std::vector<std::uint8_t> input;
@@ -132,17 +131,10 @@ void fuzzCsvExport(const std::filesystem::path& file)
         const bool any_double = (kind & 0x80) != 0;
         for (int n = read.u8() % 20; n > 0; --n)
         {
-            // The CSV's separators are left out: the writer does not quote a name, so one with a comma or a line break
-            // reads back as other columns (a gap of the format, not of the grid this target holds).
+            // A line break is left out: the writer quotes a name with a comma, a quote or spaces at its ends, but the
+            // importer reads the file a line at a time and drops every carriage return.
             const char ch = static_cast<char>(read.u8());
-            c.name.push_back(ch == ',' || ch == '\r' || ch == '\n' ? '_' : ch);
-        }
-        // The importer trims a header's ends, so a name kept as it is has none to trim, and is not empty (an empty one
-        // behind a source's "S1| " would lose that space).
-        c.name = textparse::trimmed(c.name);
-        if (c.name.empty())
-        {
-            c.name = "_";
+            c.name.push_back(ch == '\r' || ch == '\n' ? '_' : ch);
         }
         double x = 0.0;
         for (int n = read.u8() % 48; n > 0; --n)
