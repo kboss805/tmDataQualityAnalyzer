@@ -57,9 +57,14 @@ inline bool isExactTie(double magnitude, int decimals)
 /// into @p out, with no string of its own: a CSV export writes one of these a cell.
 inline void appendFixed(std::string& out, double value, int decimals)
 {
-    // A not-a-number or an infinity needs no branch of its own: the magnitude has no sign bit left, so a
-    // not-a-number prints as "nan" whatever its sign (std::format would say "-nan"), and an infinity
+    // A not-a-number is "nan" whatever its sign (std::format would say "-nan") or payload: std::to_chars writes a
+    // signaling one as "nan(snan)", which the CSV import cannot read back. An infinity needs no branch of its own: it
     // gets its sign from the comparison below.
+    if (std::isnan(value))
+    {
+        out += "nan";
+        return;
+    }
     // Not the sign bit: negative zero prints as "0" but -0.4 rounded to nothing as "-0".
     const bool negative = value < 0.0;
     const double magnitude = std::fabs(value);

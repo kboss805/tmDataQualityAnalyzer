@@ -12,6 +12,40 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The CSV export keeps a column's grid when it is exported again, and a fuzz target holds it to that**
+  (`eng\fuzz.ps1 -Target csvexport`). The target reads its input as up to four columns (metric, source, a name of any
+  bytes, times and values, any double included) and a clock base, writes them with `CsvSeriesWriter`, reads the file
+  back with `CsvSeriesParser` and writes that again: the two files must be the same bytes, as the format's tests say.
+  In its first minute it found a column that moved on the second export. Its gaps read as 3 ms, which snaps to 2 ms; on
+  the 2 ms grid its samples sat 4, 2, 4 and 6 ms apart, which read as 4 ms and snap to 5 ms. The rule held only for a
+  column whose median survived its own rounding, which every real recording's steady 1 s or 100 ms windows do. Two
+  changes make it hold for every column (`samplePeriodMs` and `slotMs`, `csvserieswriter.cpp`):
+  - The rate is read on the times to the millisecond on the clock, and a sample goes to the millisecond before its
+    period's slot. The file keeps no more, so a column read back is measured and placed from the very times its period
+    was chosen on. A time within half a millisecond below halfway between two slots now goes up: on a 100 ms grid
+    49.9 ms is 50 ms, and halfway (the halfway test now says so, and checks 49.4 ms for the slot before).
+  - A period is kept only if the column on its grid reads as that period again; otherwise the column stays to the
+    millisecond, which always reads the same. A model of the rule held the round trip over a million generated
+    columns.
+
+  The test's plain reference of the rule (`referencePeriodMs`) follows, and a new case holds the fuzz input's shape.
+  Three seeds: Lock and Missed Frames columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates.
+  **Checked:** the soak's 32 runs export the same bytes as before; the generated-export case's tallies moved
+  (`coarser_grid` 165 to 152: 13 generated columns now keep the millisecond; `with_nonfinite` 123 to 124);
+  `csv-export-grid.json` re-anchored (G2, G3, G5, G6, G8, G9 on rewritten text) and extended (G17, the fixed-point rule;
+  G18, the millisecond before the slot; G19, the clock base in the reading): 34 caught, and M4 survived as the list
+  expects; `eng\fuzz.ps1 -Target csvexport -Seconds 600` found nothing, and the six inputs it had found pass.
+  **Baselines:** native 629 test cases (628), ASan 625 passed, 4 skipped (624).
+
+  The target also found that a signaling not-a-number was written `nan(snan)` (`std::to_chars` prints the payload),
+  a cell the import cannot read: `textformat::appendFixed` now writes every not-a-number as `nan`, as v2.14 did (a
+  case in `test_textformat.cpp`; mutant K10 caught). Real values are never signaling: arithmetic quiets them.
+
+  Three things the format does not round-trip, all older than this change, are left out of the target's inputs: a name
+  with a comma or a line break (the writer does not quote, so the file reads back as other columns) or with whitespace
+  at its ends (the importer trims a header), and a value just below zero, written `-0.000000` as v2.14 wrote it and read
+  back as a zero written `0.000000`.
+
 - **Version 4.0, phase 3: DQE packets (PCM Format 2) read** (`docs/future_plans/v4-dqm-dqe.md`). The reader takes data
   type `0x0A` as well as PCM Format 1: `Ch10PacketReader` reads the packet's channel-specific word
   (`dqe::decodeFormat2Spec`: the payload size, the LDPC rate and block, STC, the 32-bit alignment mode) and hands its

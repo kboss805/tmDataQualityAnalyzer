@@ -28,6 +28,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "calibrationextractor.h"
@@ -36,9 +37,11 @@
 #include "ch10packetwriter.h"
 #include "chapter10reader.h"
 #include "csvseriesparser.h"
+#include "csvserieswriter.h"
 #include "dqe.h"
 #include "frameprocessor.h"
 #include "framesetup.h"
+#include "metrictype.h"
 #include "framesync.h"
 #include "framesyncfile.h"
 #include "packetqueue.h"
@@ -48,6 +51,7 @@
 #include "receiverparamsfile.h"
 #include "stepconfigfile.h"
 #include "stepdetector.h"
+#include "textparse.h"
 #include "tomldocument.h"
 
 namespace {
@@ -71,6 +75,134 @@ void fuzzToml(const std::filesystem::path& file)
 void fuzzCsv(const std::filesystem::path& file)
 {
     (void)CsvSeriesParser::parse(file);
+}
+
+/// Reads the input as a stream of bytes; past its end, every byte is 0.
+class ByteReader
+{
+public:
+    explicit ByteReader(std::vector<std::uint8_t> bytes) : m_bytes(std::move(bytes)) {}
+    std::uint8_t u8() { return m_at < m_bytes.size() ? m_bytes[m_at++] : 0; }
+    std::uint16_t u16() { const std::uint16_t lo = u8(); return static_cast<std::uint16_t>(lo | (u8() << 8)); }
+    std::uint32_t u32() { const std::uint32_t lo = u16(); return lo | (static_cast<std::uint32_t>(u16()) << 16); }
+    double f64()
+    {
+        std::uint64_t bits = u32();
+        bits |= static_cast<std::uint64_t>(u32()) << 32;
+        double d = 0.0;
+        std::memcpy(&d, &bits, sizeof d);
+        return d;
+    }
+
+private:
+    std::vector<std::uint8_t> m_bytes;
+    std::size_t m_at = 0;
+};
+
+/// File > Export CSV (CsvSeriesWriter), held to the property the format's tests state: an export read back
+/// (CsvSeriesParser, File > Import) and exported again is the same bytes. The input describes the columns: their
+/// count (1 to 4), then for each its metric, source (0 to 2), a name of up to 19 bytes of any value, its sample count
+/// (up to 47), whether its values are any double (NaN and infinities too) or thousandths of a 32-bit count, then each
+/// sample's gap after the last (whole milliseconds, 0 to 65.535 s) and value; last, the clock base (a day and an
+/// offset in milliseconds). An export that reads back but writes other bytes aborts, so libFuzzer keeps the input.
+/// What the format does not round-trip is left out (below): a comma or line break in a name, whitespace at its ends
+/// or no name at all, and a value that rounds to a negative zero.
+void fuzzCsvExport(const std::filesystem::path& file)
+{
+    std::vector<std::uint8_t> input;
+    {
+        std::ifstream in(file, std::ios::binary);
+        input.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    ByteReader read(std::move(input));
+    struct Column
+    {
+        MetricType metric = MetricType::SNR;
+        int source = 0;
+        std::string name;
+        std::vector<double> x;
+        std::vector<double> y;
+    };
+    std::vector<Column> columns(read.u8() % 4 + 1);
+    for (Column& c : columns)
+    {
+        const std::uint8_t kind = read.u8();
+        c.metric = static_cast<MetricType>(kind % 3);
+        c.source = (kind / 3) % 3;
+        const bool any_double = (kind & 0x80) != 0;
+        for (int n = read.u8() % 20; n > 0; --n)
+        {
+            // The CSV's separators are left out: the writer does not quote a name, so one with a comma or a line break
+            // reads back as other columns (a gap of the format, not of the grid this target holds).
+            const char ch = static_cast<char>(read.u8());
+            c.name.push_back(ch == ',' || ch == '\r' || ch == '\n' ? '_' : ch);
+        }
+        // The importer trims a header's ends, so a name kept as it is has none to trim, and is not empty (an empty one
+        // behind a source's "S1| " would lose that space).
+        c.name = textparse::trimmed(c.name);
+        if (c.name.empty())
+        {
+            c.name = "_";
+        }
+        double x = 0.0;
+        for (int n = read.u8() % 48; n > 0; --n)
+        {
+            x += read.u16() / 1000.0;
+            c.x.push_back(x);
+            double y = any_double ? read.f64() : static_cast<std::int32_t>(read.u32()) / 1000.0;
+            // A value just below zero is written "-0.000000", as v2.14 wrote it, and reads back as a zero that is
+            // written "0.000000": the format's sign of zero, left out as the separators are.
+            if (y < 0.0 && y > -5e-7)
+            {
+                y = 0.0;
+            }
+            c.y.push_back(y);
+        }
+    }
+    CsvTimeBase base;
+    base.baseDay = read.u16() % 400;
+    base.baseTimeOffset = (read.u32() % 86400000u) / 1000.0;
+
+    std::vector<CsvColumn> first;
+    for (const Column& c : columns)
+    {
+        first.push_back({c.metric, c.name, c.source, std::span<const double>(c.x), std::span<const double>(c.y)});
+    }
+    const std::filesystem::path a = file.parent_path() / (file.stem().string() + "_a.csv");
+    const std::filesystem::path b = file.parent_path() / (file.stem().string() + "_b.csv");
+    const auto bytesOf = [](const std::filesystem::path& path) {
+        std::ifstream in(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    const auto finish = [&]() {
+        std::error_code ec;
+        std::filesystem::remove(a, ec);
+        std::filesystem::remove(b, ec);
+    };
+    if (!CsvSeriesWriter::write(a, first, base))
+    {
+        finish();
+        return;
+    }
+    const CsvParseResult back = CsvSeriesParser::parse(a);
+    if (!back.success)
+    {
+        finish();
+        return;
+    }
+    std::vector<CsvColumn> again;
+    for (const CsvSeries& s : back.series)
+    {
+        again.push_back({s.metricType, s.name, s.sourceId, std::span<const double>(s.xValues),
+                         std::span<const double>(s.yValues)});
+    }
+    const bool rewrote = CsvSeriesWriter::write(b, again, CsvTimeBase{back.baseDay, back.baseTimeOffset});
+    const bool same = rewrote && bytesOf(a) == bytesOf(b);
+    finish();
+    if (!same)
+    {
+        std::abort();
+    }
 }
 
 /// A phased-array SNR log, read by File > Import.
@@ -382,6 +514,7 @@ constexpr Target kTargets[] = {
     {"dqeheader", ".bin", fuzzDqeHeader},
     {"tmats", ".ch10", fuzzTmats},
     {"dqe", ".bin", fuzzDqePacket},
+    {"csvexport", ".bin", fuzzCsvExport},
 };
 
 const Target*         g_target = nullptr;
@@ -408,7 +541,8 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     if (g_target == nullptr)
     {
         std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect, "
-                   "dqeheader, tmats or dqe\n", stderr);
+                   "dqeheader, tmats, dqe or csvexport\n",
+                   stderr);
         std::exit(2);
     }
     g_file = std::filesystem::temp_directory_path()

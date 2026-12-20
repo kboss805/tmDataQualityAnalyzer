@@ -7,11 +7,11 @@
     phased-array SNR log (phasedarray), a Chapter 10 recording's channel list and run, irig106's packet reading and
     TMATS decoding included (ch10), a calibration recording's extraction (calibration), step detection over a series the
     input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), a recording's TMATS text, read by
-    both readers (tmats), and a DQE packet (PCM Format 2: its channel-specific word and frames, taken apart and read by
-    a DQM/DQE stream, dqe) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has reached
-    yet. Every source is instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a
-    use after free, a double free, an exception that escapes, a hang (-Timeout) or a runaway allocation stops the target
-    and fails the script.
+    both readers (tmats), a DQE packet (PCM Format 2: its channel-specific word and frames, taken apart and read by a
+    DQM/DQE stream, dqe), and the CSV export, read back and written again (csvexport) - each get libFuzzer's inputs for
+    -Seconds, mutated toward the branches no input has reached yet. Every source is instrumented
+    (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a use after free, a double free, an
+    exception that escapes, a hang (-Timeout) or a runaway allocation stops the target and fails the script.
 
     1. MSBuild builds out\<Configuration>-fuzz\tmdq_fuzz.exe with zero warnings, and the AddressSanitizer runtime is
        copied beside it (eng\common.ps1, Install-AsanRuntime).
@@ -28,7 +28,7 @@
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
-            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe]
+            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe,csvexport]
                                                               [-Seconds 300] [-Configuration Debug|Release] [-NoBuild]
         ... -Target    the targets to run, every one by default
         ... -Seconds   how long each runs (300 by default)
@@ -36,9 +36,10 @@
         ... -NoBuild   run the executable that is there
 #>
 param(
-    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats', 'dqe')]
+    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats', 'dqe',
+        'csvexport')]
     [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'dqe'),
+        'dqe', 'csvexport'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]

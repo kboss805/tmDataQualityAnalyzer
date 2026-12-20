@@ -29,10 +29,10 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **628 test cases** (3 skipped: the
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **629 test cases** (3 skipped: the
   benchmark below, and the DQE twin's two cases while `eng\make_dqe_twin.ps1` has not made the twin). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **624 passed, 4 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  **625 passed, 4 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
@@ -46,12 +46,13 @@ themselves). Use the **PowerShell** tool.
   native suite and reports the benchmark SKIPPED: the pipeline's speed is then not guarded, and the release notes
   say so. **Every recording a test reads is directly in `tests\data`** (the `test files` folder under it is gone).
 - **Fuzzing the readers (libFuzzer + ASan):** `powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target
-  toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe] [-Seconds 300]` (two or more targets from
-  `-Command`: `-File` passes them as one string) builds `tests/fuzz` (one exe, the target named by `TMDQ_FUZZ_TARGET`)
-  and feeds each reader of a user's file inputs grown from `tests/fuzz/seeds/<target>`; a crash or hang fails it and
-  keeps the input in `out\fuzz\crashes`. **Run it for minutes after changing a reader** (TOML, CSV import, antenna log,
-  Chapter 10 open and run, calibration extraction, step detection, the DQE header, TMATS, a DQE packet); CI runs 30 s a
-  target in its `fuzz` job. A new reader of user files gets a target there.
+  toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe,csvexport] [-Seconds 300]` (two or more targets
+  from `-Command`: `-File` passes them as one string) builds `tests/fuzz` (one exe, the target named by
+  `TMDQ_FUZZ_TARGET`) and feeds each reader of a user's file inputs grown from `tests/fuzz/seeds/<target>`; a crash or
+  hang fails it and keeps the input in `out\fuzz\crashes`. **Run it for minutes after changing a reader** (TOML, CSV
+  import, antenna log, Chapter 10 open and run, calibration extraction, step detection, the DQE header, TMATS, a DQE
+  packet, the CSV export's round trip); CI runs 30 s a target in its `fuzz` job. A new reader of user files gets a
+  target there.
 - **Managed library and its tests (.NET 10):** `powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1
   [-Configuration Debug|Release] [-NoBuild] [-RepoFilesOnly]` builds `src/TmDq.Core` (the C# binding of the DLL's C ABI) and
   `tests/TmDq.Core.Tests` (xunit v3, warnings are errors) and runs the test exe against

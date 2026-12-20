@@ -395,6 +395,8 @@ TEST_CASE("textformat: infinity and not-a-number print as words, with no sign on
         CHECK(ours(-inf, d) == "-inf");
         CHECK(ours(nan, d) == "nan");
         CHECK(ours(-nan, d) == "nan");   // no sign whatever the sign bit says (std::format: "-nan")
+        // nor a payload: std::to_chars writes a signaling one "nan(snan)", which the CSV import cannot read
+        CHECK(ours(std::numeric_limits<double>::signaling_NaN(), d) == "nan");
     }
 }
 
