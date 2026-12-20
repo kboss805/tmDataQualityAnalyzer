@@ -1252,26 +1252,32 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   that no worker has to drain it), `calibration` (a calibration recording through `CalibrationExtractor`, as Extract
   Calibration runs it: the reader and a worker on the extractor's threads, then step detection over the 48 channels' raw
   series; the steps, the shipped default's eleven, and the sequential 16 x 3 word map are fixed, since the toml target
-  has the files they come from, and the acquisition is step_cal's) and `stepdetect` (`StepDetector::detect` over a
-  series the input describes: byte 0 the sample period, 100 to 200 ms, byte 1 the step count, byte 2 their direction,
-  then 16-bit raw counts; the one target that is not a file, because nearly every mutated calibration recording loses
-  frame sync before a series that moves reaches detection; and it holds a valid profile to what `interpolateCalibration`
+  has the files they come from, and the acquisition is step_cal's), `stepdetect` (`StepDetector::detect` over a series
+  the input describes: byte 0 the sample period, 100 to 200 ms, byte 1 the step count, byte 2 their direction, then
+  16-bit raw counts; the one target that is not a file, because nearly every mutated calibration recording loses frame
+  sync before a series that moves reaches detection; and it holds a valid profile to what `interpolateCalibration`
   relies on and promises - points sorted by raw average, a value clamped to the profile's range, never extrapolated -
-  aborting on a breach). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input is written to a
-  file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets `TmdqSanitize=fuzzer`
-  (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into `out\<cfg>-fuzz`), so libFuzzer
-  steers its inputs toward branches none has reached and ASan stops at the first bad access. Each target starts from its
-  committed seeds (`tests/fuzz/seeds/<target>`: the settings files, the CSV fixtures, the head of the antenna log, the
-  first 32 KiB of three recordings, `timef1_day_439.ch10`, the input that found irig106's unchecked day-of-year lookup
-  on 2026-12-19, `step_cal_time_day_999.ch10`, step_cal's TMATS, a time packet, a PCM packet and a second time packet
-  with day 999, which reaches the run's own time-packet check, and `tmats_parity_order_alone.ch10`, whose P record with
-  F4 and no F3 ended a run inside irig106; for `calibration`, the first 64 KiB of step_cal, half a second that reaches
-  step detection; for `stepdetect`, four staircases - eleven rising steps, eight falling, eleven after a lead-in level,
-  and eight that rail at 65535 - each a valid profile, the railed one saturated) and the corpus earlier runs grew
-  (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in `out\fuzz\crashes\<target>` and the script
-  fails, naming it and the command that replays it. `NativeProjectTests` holds the project to its targets, the DLL's
-  sources and the instrumentation. CI runs it for 30 s a target (the job `fuzz`), which holds the build and the seeds
-  but searches little; after a change to a reader, run it here for minutes.
+  aborting on a breach) and `dqeheader` (the DQE header and its DQM, `dqe.h`: the first six bytes a header, which must
+  decode and encode back to themselves, the rest BEPs as doubles of any bit pattern for `dqmFromBep`, which must never
+  give a lower BEP a lower DQM and must bracket each BEP as `floor` promises, `bepFromDqm(d)` at or above it and
+  `bepFromDqm(d + 1)` below it, to a part in a billion; every DQM's own round trip is a unit test). One executable holds
+  them, the target named by `TMDQ_FUZZ_TARGET`; each input is written to a file of the process's own, since the readers
+  take a path. `tmdq_fuzz.vcxproj` sets `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address
+  /fsanitize=fuzzer`, every source, into `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has
+  reached and ASan stops at the first bad access. Each target starts from its committed seeds
+  (`tests/fuzz/seeds/<target>`: the settings files, the CSV fixtures, the head of the antenna log, the first 32 KiB of
+  three recordings, `timef1_day_439.ch10`, the input that found irig106's unchecked day-of-year lookup on 2026-12-19,
+  `step_cal_time_day_999.ch10`, step_cal's TMATS, a time packet, a PCM packet and a second time packet with day 999,
+  which reaches the run's own time-packet check, and `tmats_parity_order_alone.ch10`, whose P record with F4 and no F3
+  ended a run inside irig106; for `calibration`, the first 64 KiB of step_cal, half a second that reaches step
+  detection; for `stepdetect`, four staircases - eleven rising steps, eight falling, eleven after a lead-in level, and
+  eight that rail at 65535 - each a valid profile, the railed one saturated; for `dqeheader`, the standard's anchor
+  BEPs, the special values (0, negatives, 0.5 and above, infinities, NaN, the smallest double) and BEPs that are exactly
+  `bepFromDqm(d)`) and the corpus earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke one is
+  kept in `out\fuzz\crashes\<target>` and the script fails, naming it and the command that replays it.
+  `NativeProjectTests` holds the project to its targets, the DLL's sources and the instrumentation. CI runs it for 30 s
+  a target (the job `fuzz`), which holds the build and the seeds but searches little; after a change to a reader, run it
+  here for minutes.
 - **The C# library** (xunit v3, `tests/TmDq.Core.Tests`): `eng\test_dotnet.ps1` (`-RepoFilesOnly` runs `RepoFilesTests`
   alone, with no core: CI's `docs` job).
 - **The application** (xunit v3 on `Avalonia.Headless.XUnit`, `tests/TmDq.App.Tests`): `eng\test_app.ps1`
