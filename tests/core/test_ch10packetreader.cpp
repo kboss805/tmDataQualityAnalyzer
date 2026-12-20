@@ -1270,6 +1270,33 @@ TEST_CASE("Ch10PacketReader: a P record with a parity transfer order and no pari
     CHECK(drain.m_end_markers.load() == 1);
 }
 
+TEST_CASE("Ch10PacketReader: a P record whose word length is negative sets up at once and runs")
+{
+    // irig106's Set_Attributes_PcmF1 reads P-x\F1 with atol into an unsigned count and builds the word mask one bit per
+    // bit of it: an F1 of -4 is four billion turns, seconds of prepare() for each such record (the tmats fuzz target's
+    // input took 8 s, 2026-12-19). The field is hidden from that call; prepare() supplies the word length itself.
+    const StepCalFixture fx = loadStepCalFixture();
+    TempDir dir;
+    const fs::path path = writePatchedStepCal(dir, {{"P-1\\F1:32;", "P-1\\F1:-4;"}});
+
+    PacketQueue q;
+    ProcessingParams p = paramsFor(fx, &q);
+    std::vector<ProcessingParams*> list{&p};
+    Ch10PacketReader r;
+    std::string error;
+    const auto start = std::chrono::steady_clock::now();
+    REQUIRE_MESSAGE(r.prepare(path, fx.time_id, list, error), error);
+    const auto took = std::chrono::steady_clock::now() - start;
+    // A setup of step_cal takes milliseconds; the library's loop alone takes over a second unoptimized or not.
+    CHECK(took < std::chrono::milliseconds(500));
+    Drain drain(q);
+    r.run();
+    drain.join();
+    REQUIRE_MESSAGE(!drain.m_timed_out, "the reader never posted its end marker");
+    CHECK(drain.m_packets.load() == kFixturePackets);
+    CHECK(drain.m_end_markers.load() == 1);
+}
+
 TEST_CASE("Ch10PacketReader: a TMATS packet whose data length does not fit it is refused by both readers")
 {
     const StepCalFixture fx = loadStepCalFixture();

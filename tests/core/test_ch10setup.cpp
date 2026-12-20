@@ -388,6 +388,28 @@ TEST_CASE("Ch10Setup: a Time Format 1 day irig106's tables do not hold is refuse
     CHECK_FALSE(ch10setup::timeF1Decodable(std::span(data).first(ch10setup::kTimeF1DayBytes - 1)));
 }
 
+TEST_CASE("Ch10Setup: a PCM word length irig106 would loop on is refused; 1 to 64 bits, as atol reads them, are not")
+{
+    // Set_Attributes_PcmF1 reads P-x\F1 with atol into an unsigned count and turns once per bit: -4 is four billion
+    // turns. What is accepted is what atol makes of the text, the library's own reading of it.
+    struct Row
+    {
+        const char* text;
+        bool decodable;
+    };
+    const Row rows[] = {
+        {"32", true},      {"1", true},         {"64", true},       {" 16", true},  {"16 bits", true},
+        {"0", false},      {"65", false},       {"-4", false},      {"", false},    {"FW", false},
+        {"-4-1:FW", false},   // the tmats fuzz target's F1, 8 s of setup
+        {"99999999", false},
+    };
+    for (const Row& row : rows)
+    {
+        INFO("F1: \"" << row.text << '"');
+        CHECK(ch10setup::pcmWordLengthDecodable(row.text) == row.decodable);
+    }
+}
+
 TEST_CASE("Ch10Setup: time is set by the first time packet whose day can be decoded, and none is TimeSync")
 {
     const std::string original = readBytes(recordingFile("step_cal, example.ch10"));

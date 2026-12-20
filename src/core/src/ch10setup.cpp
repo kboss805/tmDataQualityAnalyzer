@@ -7,6 +7,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdlib>
 #include <new>
 #include <string>
 
@@ -108,6 +109,13 @@ bool timeF1Decodable(std::span<const std::uint8_t> data)
     }
     const unsigned day = hundreds * 100 + tens * 10 + units;
     return day <= (leap_year ? 366u : 365u);
+}
+
+bool pcmWordLengthDecodable(const char* text)
+{
+    assert(text != nullptr);
+    const long length = std::atol(text);   // as the library reads it, so the two can never disagree
+    return length >= 1 && length <= 64;
 }
 
 namespace {

@@ -902,7 +902,10 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    It owns the per-channel `ChannelInfo` table (by track number; the decoder's PCM attributes are owned, and given back with their buffers).
    irig106's `Set_Attributes_PcmF1` reads a P record's parity type (`P-x\F3`) whenever its parity transfer order
    (`P-x\F4`) is there, unchecked, and a null type ends the process in the CRT: `assembleAttributesFromTMATS` hides F4
-   from that call when F3 is missing, and puts it back for the tree to free.
+   from that call when F3 is missing, and puts it back for the tree to free. The same call reads the common word length
+   (`P-x\F1`) with `atol` into an unsigned count and builds a mask one bit per bit of it (an F1 of -4 is four billion
+   turns, seconds of setup): an F1 that `ch10setup::pcmWordLengthDecodable()` refuses (outside 1 to 64 bits as `atol`
+   reads it) is hidden the same way; `prepare()` supplies the word length afterwards in any case.
 3. **PacketQueue** (`packetqueue.h`) - the bounded, thread-safe hand-off from the reader to one worker.
 4. **FrameProcessor** (`frameprocessor`) - the per-stream worker: drains its queue, runs the bit-serial frame-sync
    scanner (acquire and lock, off-phase rejection, bit-span lock %), and accumulates lock %, missed frames and (Receiver
@@ -1461,7 +1464,8 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   after a lead-in level, and eight that rail at 65535 - each a valid profile, the railed one saturated; for `dqeheader`,
   the standard's anchor BEPs, the special values (0, negatives, 0.5 and above, infinities, NaN, the smallest double) and
   BEPs that are exactly `bepFromDqm(d)`; for `tmats`, the TMATS texts of step_cal, the RASA and Safran recordings and
-  the DQE synthetic recording, each of which loads and sets up; for `dqe`, three DQE packets of the synthetic
+  the DQE synthetic recording, each of which loads and sets up, and `negative_word_length.txt`, the input whose
+  `P-4\F1:-4` held one setup inside irig106's mask loop for 8 s; for `dqe`, three DQE packets of the synthetic
   recording's channel 6: as written, in the 32-bit alignment mode and cut short; for `csvexport`, Lock and Missed Frames
   columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates with a column of any doubles) and the corpus
   earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in
@@ -1583,7 +1587,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   that will not open, one cut inside its first header, one without its TMATS first, a packet past the cap, a packet
   read twice, a data length past its packet or under its floor, a TMATS packet whose data length was rewritten with its
   header checksum), the Time Format 1 day digits the decoder's tables cannot hold (each refused, each accepted one
-  decoded inside them), a time sync that skips a first time packet with day 399 and fails with every day out of range,
+  decoded inside them), the PCM word lengths irig106 would loop on (refused) and 1 to 64 bits (accepted), a time sync
+  that skips a first time packet with day 399 and fails with every day out of range,
   and the fuzz target's own input (`timef1_day_439.ch10`), and the walk and the track-number rule on trees built by
   hand.
 - **Ch10PacketReader** (`test_ch10packetreader`) - the single pass over `step_cal`: every packet once with one end
@@ -1591,7 +1596,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   routing and shared payloads, the attributes `prepare()` resolves, serialized setup across threads, a close that waits
   for the lock, readers (destroyed, or set up again) whose decoded TMATS does not grow the process, a PCM or TMATS
   packet whose data length does not fit it, a time packet with day 999 skipped and counted, P records with a parity
-  transfer order and no parity type, and a TMATS with no bit rate or no P record (refused unless the Data Rate is
+  transfer order and no parity type, a P record whose word length is negative (set up in under 500 ms), and a
+  TMATS with no bit rate or no P record (refused unless the Data Rate is
   given).
 - **DQE, the packet writer and the DQE generator** (`test_dqe`, `test_ch10packetwriter`, `test_dqegen`) - the DQM's
   anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits;
