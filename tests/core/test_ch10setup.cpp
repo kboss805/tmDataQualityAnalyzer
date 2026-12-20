@@ -4,14 +4,21 @@
 // how big a packet may be, and about a TMATS that would not read. Here each step is given a file that fails it, and the
 // reader tests hold the two readers to the same answer.
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
+#include "chapter10reader.h"
 #include "ch10setup.h"
 #include "constants.h"
 #include "doctest.h"
+#include "i106_decode_time.h"
+#include "i106_time.h"
 #include "irig106lock.h"
 #include "test_support.h"
 
@@ -269,4 +276,173 @@ TEST_CASE("Ch10Setup: a TMATS packet whose data length does not fit it is refuse
             CHECK(s.tmats.psuFirstRRecord == nullptr);   // nothing was decoded
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Time Format 1: a day of year irig106's decoder looks up in a table without checking it (the ch10 fuzz target's find)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// A Time Format 1 packet's first ten data bytes: the channel-specific word (leap-year bit 8, date-format bit 9) and a
+/// day-format message whose third word holds the day's BCD digits.
+std::array<std::uint8_t, ch10setup::kTimeF1DayBytes> timeF1Data(bool leap, bool dmy, unsigned hundreds, unsigned tens,
+                                                                 unsigned units)
+{
+    std::array<std::uint8_t, ch10setup::kTimeF1DayBytes> d{};
+    d[1] = static_cast<std::uint8_t>((leap ? 0x01 : 0) | (dmy ? 0x02 : 0));
+    d[8] = static_cast<std::uint8_t>((tens << 4) | units);
+    d[9] = static_cast<std::uint8_t>(hundreds);
+    return d;
+}
+
+/// The offsets of a recording's time packets (data type 0x11), walking its headers by their packet lengths.
+std::vector<std::size_t> timePacketOffsets(const std::string& bytes)
+{
+    std::vector<std::size_t> offsets;
+    std::size_t offset = 0;
+    while (offset + 24 <= bytes.size())
+    {
+        std::uint32_t length = 0;
+        std::memcpy(&length, bytes.data() + offset + 4, 4);
+        REQUIRE(length >= 24);
+        if (static_cast<std::uint8_t>(bytes[offset + 15]) == I106CH10_DTYPE_IRIG_TIME)
+        {
+            offsets.push_back(offset);
+        }
+        offset += length;
+    }
+    return offsets;
+}
+
+/// Makes the time packet at @p offset a day-format one whose day digits are @p hundreds, @p tens and @p units. The
+/// header is untouched, so its checksum still holds (step_cal's data checksum is not one irig106 reads).
+void setDayDigits(std::string& bytes, std::size_t offset, unsigned hundreds, unsigned tens, unsigned units)
+{
+    const std::size_t data = offset + 24;
+    bytes[data + 1] = static_cast<char>(static_cast<std::uint8_t>(bytes[data + 1]) & ~0x02);   // day format
+    bytes[data + 8] = static_cast<char>((tens << 4) | units);
+    bytes[data + 9] = static_cast<char>(hundreds);
+}
+
+/// What irig106 decodes the time packet at @p offset of @p bytes to.
+Irig106::SuIrig106Time decodeTimePacket(const std::string& bytes, std::size_t offset)
+{
+    std::vector<std::uint8_t> data(bytes.begin() + static_cast<std::ptrdiff_t>(offset + 24),
+                                   bytes.begin() + static_cast<std::ptrdiff_t>(offset + 24 + 12));
+    REQUIRE(ch10setup::timeF1Decodable(data));
+    Irig106::SuI106Ch10Header header{};
+    Irig106::SuIrig106Time time{};
+    Irig106::enI106_Decode_TimeF1(&header, data.data(), &time);
+    return time;
+}
+
+/// The time the open handle's reference gives the header at @p offset of @p bytes.
+Irig106::SuIrig106Time referenceTime(int handle, const std::string& bytes, std::size_t offset)
+{
+    std::array<std::uint8_t, 6> relative{};
+    std::memcpy(relative.data(), bytes.data() + offset + 16, relative.size());
+    Irig106::SuIrig106Time time{};
+    REQUIRE(Irig106::enI106_Rel2IrigTime(handle, relative.data(), &time) == Irig106::I106_OK);
+    return time;
+}
+
+} // namespace
+
+TEST_CASE("Ch10Setup: a Time Format 1 day irig106's tables do not hold is refused before the decoder sees it")
+{
+    // The decoder's table has 366 days (0 to 365), 367 in a leap year; the hundreds digit has two bits, the tens and
+    // units four, so 999 and digits of 10 to 15 can be written.
+    struct Row { const char* name; bool leap; bool dmy; unsigned h, t, u; bool decodable; };
+    const Row rows[] = {
+        {"day 000, which some vendors write",  false, false, 0, 0, 0,  true},
+        {"day 001",                            false, false, 0, 0, 1,  true},
+        {"day 365",                            false, false, 3, 6, 5,  true},
+        {"day 366 in a year that is not leap", false, false, 3, 6, 6,  false},
+        {"day 366 in a leap year",             true,  false, 3, 6, 6,  true},
+        {"day 367 in a leap year",             true,  false, 3, 6, 7,  false},
+        {"day 399",                            true,  false, 3, 9, 9,  false},
+        {"a units digit of 10 (day 010)",      false, false, 0, 0, 10, false},
+        {"a tens digit of 13 (day 139)",       true,  false, 0, 13, 9, false},
+        {"the crash input's day: 3, 13, 9",    false, false, 3, 13, 9, false},
+        {"a units digit of 15 (day 105)",      false, false, 0, 9, 15, false},
+        {"day-month-year, any digits",         false, true,  3, 15, 15, true},
+    };
+    for (const Row& row : rows)
+    {
+        INFO(row.name);
+        const auto data = timeF1Data(row.leap, row.dmy, row.h, row.t, row.u);
+        CHECK(ch10setup::timeF1Decodable(data) == row.decodable);
+        if (row.decodable)
+        {
+            // What is accepted decodes inside the tables (AddressSanitizer stops the run here if it does not).
+            std::vector<std::uint8_t> buffer(data.begin(), data.end());
+            buffer.resize(12);   // the day-month-year message's fourth word
+            Irig106::SuI106Ch10Header header{};
+            Irig106::SuIrig106Time time{};
+            CHECK(Irig106::enI106_Decode_TimeF1(&header, buffer.data(), &time) == Irig106::I106_OK);
+        }
+    }
+
+    const auto data = timeF1Data(false, false, 0, 0, 1);
+    CHECK_FALSE(ch10setup::timeF1Decodable(std::span(data).first(ch10setup::kTimeF1DayBytes - 1)));
+}
+
+TEST_CASE("Ch10Setup: time is set by the first time packet whose day can be decoded, and none is TimeSync")
+{
+    const std::string original = readBytes(recordingFile("step_cal, example.ch10"));
+    const std::vector<std::size_t> times = timePacketOffsets(original);
+    REQUIRE(times.size() > 3);
+    TempDir dir;
+
+    SUBCASE("the first time packet in day format, a day that is one: it sets the time")
+    {
+        std::string bytes = original;
+        setDayDigits(bytes, times[0], 0, 0, 1);
+        const fs::path path = dir.file("day-001.ch10");
+        writeBytes(path, bytes);
+        Setup s;
+        REQUIRE(s.openRecording(path) == Failure::None);
+        const auto expected = decodeTimePacket(bytes, times[0]);
+        const auto got = referenceTime(s.handle, bytes, times[0]);
+        CHECK(got.ulSecs == expected.ulSecs);
+        CHECK(got.ulFrac == expected.ulFrac);
+        CHECK(s.readTmats() == Failure::None);   // and the file is put back at its start
+    }
+    SUBCASE("the first time packet's day past the year: skipped, and the second sets the time")
+    {
+        std::string bytes = original;
+        setDayDigits(bytes, times[0], 3, 9, 9);
+        const fs::path path = dir.file("day-399.ch10");
+        writeBytes(path, bytes);
+        Setup s;
+        REQUIRE(s.openRecording(path) == Failure::None);
+        const auto expected = decodeTimePacket(bytes, times[1]);
+        const auto got = referenceTime(s.handle, bytes, times[1]);
+        CHECK(got.ulSecs == expected.ulSecs);
+        CHECK(got.ulFrac == expected.ulFrac);
+        CHECK(s.readTmats() == Failure::None);
+    }
+    SUBCASE("every time packet's day out of range: no time, as for a recording with no time packet")
+    {
+        std::string bytes = original;
+        for (const std::size_t at : times)
+        {
+            setDayDigits(bytes, at, 0, 0, 15);
+        }
+        const fs::path path = dir.file("no-good-day.ch10");
+        writeBytes(path, bytes);
+        Setup s;
+        CHECK(s.openRecording(path) == Failure::TimeSync);
+        CHECK(s.status == Irig106::I106_TIME_NOT_FOUND);
+    }
+}
+
+TEST_CASE("Ch10Setup: the ch10 fuzz target's time packet with day 439 is refused, not read past the table")
+{
+    // The input libFuzzer found (2026-12-19), kept as a seed: its one time packet's day is 3, 13, 9. irig106's own
+    // time sync read the 440th entry of a 366-entry table; the core's skips the packet and finds no other.
+    Chapter10Reader reader;
+    CHECK_FALSE(reader.loadChannels(repoFile("tests/fuzz/seeds/ch10/timef1_day_439.ch10")));
+    CHECK(reader.lastError() == ch10setup::describe(Failure::TimeSync));
 }

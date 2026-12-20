@@ -18,8 +18,10 @@
 #ifndef CH10SETUP_H
 #define CH10SETUP_H
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <span>
 #include <vector>
 
 #include "irig106ch10.h"
@@ -82,11 +84,39 @@ enum class PacketRead
                                         std::uint32_t min_data_length, std::vector<std::uint8_t>& buffer,
                                         Irig106::EnI106Status& status);
 
+/// The bytes of a Time Format 1 packet's data that irig106's decoder reads: the channel-specific word, then the three
+/// words of the day-format time message (whose third holds the day of year).
+inline constexpr std::size_t kTimeF1DayBytes = 10;
+
+/**
+ * @brief Whether irig106's Time Format 1 decoder (`enI106_Decode_TimeF1`) can be given this packet's data.
+ *
+ * In the day format the decoder builds a day of year from the message's three BCD digits (hundreds of two bits, tens
+ * and units of four) and looks it up in a table of 366 days, 367 in a leap year, with no check: a day past the year's
+ * last, or a digit of 10 to 15, read past that table (the `ch10` fuzz target found it, 2026-12-19). The library is not
+ * ours to change, so every time packet the core hands it is asked this first.
+ *
+ * Refused: a day-format message with a tens or units digit over 9, or a day of year past 365 (366 when the
+ * channel-specific word's leap-year bit is set), and data shorter than `kTimeF1DayBytes`. Day 000 is accepted, as
+ * irig106 accepts it (its tables carry an entry for the vendors that write it). The day-month-year format is
+ * accepted whatever its digits say: its fields go to irig106's `mkgmtime()`, which carries any value over into the
+ * next field and indexes nothing with them.
+ *
+ * @param data  The packet's data, from its channel-specific word on (what `readPacketData()` reads into the buffer).
+ */
+[[nodiscard]] bool timeF1Decodable(std::span<const std::uint8_t> data);
+
 /**
  * @brief Opens @p path for reading and establishes time.
  *
  * An "open warning" is accepted: irig106 gives it for a file whose first packet it cannot read or that does not begin
  * with a computer-generated packet, and opens the file all the same. The steps after this one say what is wrong.
+ *
+ * Time is established as irig106's `enI106_SyncTime(handle, bFALSE, 0)` does it - from the first time packet after the
+ * file position, which is then put back - but by the core, because that function hands each time packet it reads to
+ * the decoder unchecked. A packet that `timeF1Decodable()` refuses, or whose lengths contradict each other, is skipped
+ * and the next one is used: a recording carries a time packet every second or so, and the run re-syncs on each of
+ * them anyway. A recording with none that can be used is `TimeSync`, as one with no time packet at all always was.
  *
  * @param[out] handle  The irig106 handle. Open whenever the result is not `Failure::Open`, `TimeSync` included: close
  *                     it.
