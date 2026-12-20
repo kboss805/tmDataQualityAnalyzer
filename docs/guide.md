@@ -15,441 +15,604 @@ This file provides context and guidelines for AI assistants working on the tmDat
 
 ## User Stories
 
-The stories below follow the workflow a first-time user takes through the application: open a file and choose what to process (US1), define the per-stream parameters (US2), view the resulting data-quality metrics (US3), customize the plot (US4), manage configuration files and calibration (US5), export and re-import results (US6), and the cross-cutting concerns of input validation (US7), installation (US8), and theming (US9); US10 imports another application's CSV.
+The stories follow a first-time user's workflow: open a file and choose what to process (US1), define each stream's
+parameters (US2), view the metrics (US3), customize the plot (US4), manage configuration files and calibration (US5),
+export and re-import (US6), then input validation (US7), installation (US8) and theming (US9). US10 imports another
+application's CSV, and US11 reads DQM/DQE.
 
-**Status: US1.0 to US10.0 are Complete** — implemented, tested and shipped. Every acceptance criterion of those is delivered functionality (`[x]`), each held by a test or a recorded manual check (`docs/records/parity.md` maps those of v3.0.0; the criteria added since have no row in it), and each of those stories carries a **Complete** marker in its heading. New work is tracked as new stories appended after US10.0 (the third-party CSV import, completed after v3.2.0), its criteria open (`[ ]`) until it is built and tested.
+**Status:** US1.0 to US10.0 are **Complete**: every criterion is delivered (`[x]`) and held by a test or a recorded
+manual check (`docs/records/parity.md` maps those of v3.0.0; later criteria have no row there). New work is a new
+story after the last, its criteria open (`[ ]`) until built and tested. A test named in parentheses holds its
+criterion. Story numbers are never reused or moved: the code and the tests cite them.
 
 ### US1.0: Open a Ch10 file and configure which streams to process — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** select streams to process and configure their parameters in a single configuration/processing dialog window upon opening a Ch10 file
-**So that** I can apply the specific parameters defined in US2.0 and US2.1 to each individual telemetry stream before starting the decommutation process.
+**I want to** choose and configure the streams to process in one dialog when I open a Ch10 file
+**So that** each stream is decommutated with its own US2.0 / US2.1 parameters.
 
 **Acceptance Criteria:**
 
-- [x] A dialog window is presented when the user opens a new ch10 file.
-- [x] The dialog window lists all streams identified in the ch10 file.
-- [x] The dialog window allows the user to select the streams to process for SNR data and/or framesync lock statistics.
-- [x] Each stream row shows a Ready indicator (checkmark or X) reflecting whether that stream is configured and valid to process.
-- [x] An "All" toggle checks or unchecks every stream's Process flag in one action.
-- [x] The dialog window allows the user to specify the framesync pattern, frame length, framesync mask, and bitrate parameters for each telemetry stream.
-- [x] The dialog window allows the user to recall/restore previous frame parameters for each stream using configuration files.
-  - **Scope:** Frame-sync Load/Save round-trips the frame sync pattern, sync mask, words/frame (bits per frame), and the two stream-format flags — **Invert Data** and **Derandomize**. Those two describe how the recording's bits are encoded (US2.0 calls NRZ-L / RNRZ-L a PCM code format), so a saved pattern file is only usable if it carries them: loading PRN-15 into a randomized stream and having to check Derandomize by hand every time is the bug this fixes. **Data Rate** and **Sample Rate** stay out — the first is usually TMATS-derived and the second is an output resolution the operator chooses per session, so neither belongs to the pattern. Keep the core's `FrameSyncFile` read and write symmetric (the app's `StreamFiles.LoadFrameSync` / `SaveFrameSync` call them).
-  - **Compatibility:** a file with no `Randomized` key (every pattern file written before this, including the shipped PRN ones) leaves the operator's current choice alone rather than clearing it.
-- [x] The dialog window allows the user to specify the SNR signal data parameters to be used for SNR signal data streams.
-- [x] The dialog window allows the user to recall/restore previous SNR signal data parameters using configuration files.
-- [x] Load and Save of frame-sync files share one folder, and of receiver-parameter files another, each where that kind of file was last loaded or saved, in this session and the next; until one has been, Load starts in the shipped `settings` subfolder. Extract Calibration's step file and calibration recording each keep theirs too, the recording starting where the step file was until a recording has been read. A folder is remembered once its file was read or written, though the dialog is canceled after (`StreamSetupViewModelTests.LoadStartsInTheShippedFolderUntilEachKindHasItsOwnAndSaveInItsOwn`, `CalibrationDialogTests.BrowseStartsInTheShippedStepFilesThenWhereItLastReadOne`, `PreferencesTests.ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`).
-- [x] The dialog window closes when the user clicks the "Process" button.
-- [x] The dialog window closes when the user clicks the "Cancel" button.
-- [x] Once the user selects "Process", the dialog window closes and the main window is updated with the processed data.
-- [x] Opening a recording stacks: with something on the plot (an earlier recording, an import), the recording is processed and added beside it as a recording of its own, named for its file in the Plot File selector and in Remove Files (a second file of the same name, compared as Windows compares file names, ignoring case, is told apart: "name (2)"), with the plot's title and everything shown, colors included, left as they were; the first recording opened into an empty plot titles it. Nothing the user opens, imports or drops on the window replaces what the plot shows, and a recording that fails or is canceled changes nothing. To start again the user removes a file (**Remove Files...**) or clears the plot (**Clear Plot...**).
-- [x] Progress is shown in a modal dialog, separate from the main window, while streams are processing.
-- [x] Once processing has started, the user can cancel it via a Cancel action that stops every stream currently being decommutated.
+- [x] Opening a Ch10 file opens a dialog that lists every stream in it.
+- [x] Each stream can be selected for Frame Sync Lock and/or SNR processing.
+- [x] Each row shows a Ready mark (check or X): whether the stream is configured and valid.
+- [x] An "All" toggle checks or unchecks every stream's Process flag.
+- [x] Each stream takes its frame sync pattern, frame length, sync mask and bit rate.
+- [x] Each stream takes its SNR parameters.
+- [x] Frame-sync and SNR parameters can be loaded from and saved to configuration files.
+  - **Frame-sync files** round-trip the pattern, mask, words/frame and the two stream-format flags, **Invert Data**
+    and **Derandomize** (they describe the recording's encoding, as the pattern does). **Data Rate** and **Sample
+    Rate** stay out: they are per-session choices. The core's `FrameSyncFile` reads and writes symmetrically
+    (`StreamFiles.LoadFrameSync` / `SaveFrameSync`).
+  - **Compatibility:** a file with no `Randomized` key leaves the operator's choice alone.
+- [x] Each kind of file (frame-sync, receiver parameters, Extract Calibration's step file and recording) starts its
+  dialog where that kind was last read or written, in this session and the next, else in the shipped `settings`
+  folder (`StreamSetupViewModelTests.LoadStartsInTheShippedFolderUntilEachKindHasItsOwnAndSaveInItsOwn`,
+  `CalibrationDialogTests.BrowseStartsInTheShippedStepFilesThenWhereItLastReadOne`,
+  `PreferencesTests.ConfigureStreamsKeepsEachOfItsDialogsFoldersBetweenSessions`).
+  - The calibration recording starts where the step file was until a recording has been read. A folder is
+    remembered once its file was read or written, even if the dialog is then canceled.
+- [x] Process closes the dialog and the main window shows the processed data, and Cancel closes it.
+- [x] Opening a recording adds it beside what the plot shows, as a recording of its own, and replaces nothing.
+  - It is named for its file in Plot File and Remove Files; a second file of the same name (compared as Windows
+    compares names) is "name (2)".
+  - The title and colors stay; the first recording into an empty plot titles it. A failed or canceled run changes
+    nothing. **Remove Files...** and **Clear Plot...** start again.
+- [x] A modal dialog shows progress while streams are processing.
+- [x] Cancel during processing stops every stream being decommutated.
 
 ### US1.1: Batch-process multiple Ch10 files that share the same channel layout — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** select several Chapter 10 files that share the same PCM channel IDs, configure the per-stream processing once, and process them all in a single action
-**So that** I don't have to open and re-configure every file individually when running the same analysis across many recordings.
+**I want to** configure once and process several Ch10 files with the same PCM channel IDs in one action
+**So that** I don't re-configure every file for the same analysis.
 
 **Acceptance Criteria:**
 
-- [x] The user can batch-process multiple `.ch10` files in one action by applying a saved template (the hamburger menu's **File > Process Multiple Files...**): pick a template, then multi-select the files.
-- [x] The per-stream processing is configured **once** when the template is created (**File > Open** a file → configure in the Configure Streams dialog → **File > Save Template...**); that configuration is applied to every selected file.
-- [x] Files are matched to the template by PCM channel ID; a file whose channel-ID set differs is skipped and the user is told which channels are missing/extra.
-- [x] All processed files are retained in memory; the user can optionally also export a CSV + Frame Sync Lock and Missed Frames images per file to a chosen folder, auto-named from each source file (up to its first dot; a file whose name another file of the batch already has is named apart, "2024 (2)", so no file's export overwrites another's).
-- [x] Progress is shown while the batch runs, and a summary reports how many files were processed vs. skipped.
-- [x] Each of the main window's file dialogs starts where it was last used, in this session and the next, and using one never moves where another starts: Open, Import from CSV, Export, Save Template, and Process Multiple Files' template, recordings and output folder each keep their own. A dialog not used yet starts where the one it follows was (Save Template and the batch's template where the other was; the batch's recordings where its template was, its output folder where its recordings are; Export as US6.0 says), else in the one folder the dialogs shared before. A folder is remembered only once what was chosen was used: a recording whose channels were read, a CSV imported, a file written, a template read, a batch confirmed; a file that could not be opened or a batch canceled at its confirmation leaves it where it was. The batch's output folder must be given in full: Process is unavailable for a relative one (`PreferencesTests.EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother`, `PreferencesTests.ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`, `TemplateBatchTests.ApplyTemplateReadsTheTemplateChecksTheFilesAndRunsTheOnesThatMatchOnceConfirmed`).
-- [x] A saved template round-trips the same per-stream settings the Configure Streams dialog captures (frame-sync, SNR, calibration references), and — optionally — per-series names/colors.
-  - **Scope:** Matching is **exact channel-ID set** (a file must have the same PCM channel IDs as the template, no more/fewer). This story is orthogonal to US2.2 (apply-to-all *within* one file). Templates carry **no file paths** — settings only, applied to whatever files the user picks. The only batch entry point is **File > Process Multiple Files...** (the template batch; there is no direct multi-file open, and no Add/Remove Source); templates are the sole way to configure a batch.
-  - **Config application:** each file's run feeds the template's `StreamConfig`s through unchanged (`TemplateBatch.ToRunRequest`); the reader dispatches each stream by `pcmChannelId`, which is safe precisely because of the exact-set match. **Non-linear calibration:** a template stores only the calibration *input references* (not the extracted profile), so **all batch files process with the linear slope/offset fallback**. Non-linear step calibration is available for single-file processing only; re-extraction on template apply is a possible future add.
-  - **Custom names/colors:** captured only when **saving a template** from an already-processed, customized plot (`PlotTemplates.Build`), and reapplied per file after each run (`PlotTemplates.ApplyAppearance`, matched by channel id + metric/receiver/channel), a receiver's name with them (a look's `receiverName`, left out of the file where there is none, so a template without names is written as it always was); a later file's run colors only its own series, so every file keeps the template's colors. Every file's copy of a channel intentionally shares the same name/color (they are the same channel across recordings); use the **Plot File** selector to view one file at a time when per-file distinction matters.
-  - **Retain-all + file selector:** a batch always keeps every processed file in memory; the plot's right-click **Plot File** submenu chooses which file to view; a batch leaves the plot on the first file (`BatchRunner`), and "All files (overlaid)" is there for comparison; the right-click **Remove Files...** asks which recordings, batch files and imported CSVs to drop, in a checklist, and `PlotViewModel.RemoveSources` removes every series of them in one redraw (the plot, Customize View, the readout and the next CSV export no longer have them, its name goes from Plot File, elapsed zero moves up to the earliest sample left when it held the earliest, every sample keeping its clock time, and the view is fitted again only when what is drawn changed; the only recording left empties the plot as a new one starts), `PlotCommands.RemoveFileAsync` asking through `IPlotPrompts.ChooseManyAsync` (`ChecklistWindow`: a box for each file, Select All with a count, OK reading "Remove 3 Files" and held while none is checked, the list scrolling past about ten files in a window that keeps its size). The filter is a `PlotViewModel` source gate (`SetVisibleSource`) orthogonal to per-series visibility and the **View Mode** (lock %/accumulation) selector. Optional per-file export runs as a post-pass (`BatchRunner` shows each source alone, then writes its CSV, and a `_framesync_lock.png` and `_missed_frames.png`, through `SessionExport`), each named with the file's name in Plot File: its base name, made different from the batch's others (`MainWindowViewModel.UniqueName`, compared as Windows compares file names).
-  - **Status: implemented** (Save/Apply Template, one `BatchRunner` batch loop, retain-all + Plot File selector), every part tested in `TemplateTests` and `TemplateBatchTests`, the batch over copies of the committed PRN sample. See `docs/design/processing-template-design.md`.
+- [x] **File > Process Multiple Files...** applies a saved template to several files picked at once.
+- [x] A template is made once: open a file, configure its streams, then **File > Save Template...**.
+- [x] A file whose channel-ID set differs from the template's is skipped, naming the missing and extra channels.
+- [x] Every processed file stays in memory, and an optional export writes each one's CSV and lock and missed-frames
+  images to a folder, named from its source file.
+  - A name is the source's up to its first dot; a name another file of the batch already has is "2024 (2)".
+- [x] Progress is shown while the batch runs, and a summary reports how many files were processed and skipped.
+- [x] Each main-window file dialog keeps its own start folder, in this session and the next, and using one never
+  moves another's (`PreferencesTests.EachFileDialogStartsWhereItWasLastUsedAndUsingOneNeverMovesAnother`,
+  `PreferencesTests.ADialogNotUsedYetStartsWhereTheOneItFollowsWasElseInTheFolderItHadBefore`,
+  `TemplateBatchTests.ApplyTemplateReadsTheTemplateChecksTheFilesAndRunsTheOnesThatMatchOnceConfirmed`).
+  - The dialogs: Open, Import from CSV, Export, Save Template, and the batch's template, recordings and output folder.
+  - One not used yet starts where the one it follows was (Save Template and the batch's template follow each other;
+    the batch's recordings follow its template, its output folder its recordings; Export as US6.0 says), else in the
+    folder they all shared before.
+  - A folder is remembered only once what was chosen was used; a file that could not be opened, or a batch canceled
+    at its confirmation, leaves it as it was.
+  - The output folder must be a full path: Process is unavailable for a relative one.
+- [x] A template round-trips the Configure Streams settings (frame sync, SNR, calibration references) and,
+  optionally, per-series names and colors.
+  - **Scope:** matching is the exact channel-ID set. Templates carry settings, never file paths. The batch is the
+    only multi-file entry point (no multi-file Open). Orthogonal to US2.2.
+  - **Config:** each file's run takes the template's `StreamConfig`s unchanged (`TemplateBatch.ToRunRequest`).
+  - **Calibration:** a template stores only the calibration inputs, so **batch files use the linear slope/offset**;
+    non-linear step calibration is single-file only.
+  - **Names and colors:** captured when saving from a customized plot (`PlotTemplates.Build`) and reapplied to each
+    file (`PlotTemplates.ApplyAppearance`, matched by channel id, metric, receiver and channel), with a receiver's
+    name; every file's copy of a channel shares them.
+  - **Plot File and Remove Files:** a batch leaves the plot on its first file; the right-click **Plot File** chooses
+    a file or "All files (overlaid)" (`SetVisibleSource`, orthogonal to series visibility and View Mode). **Remove
+    Files...** (`ChecklistWindow`, through `IPlotPrompts.ChooseManyAsync`) drops the checked files' series in one
+    redraw (`PlotViewModel.RemoveSources`); elapsed zero moves to the earliest sample left.
+  - **Per-file export** is a post-pass (`BatchRunner`, through `SessionExport`): CSV, `_framesync_lock.png` and
+    `_missed_frames.png`, each named with the file's Plot File name (`MainWindowViewModel.UniqueName`).
+  - Tested in `TemplateTests` and `TemplateBatchTests`; design in `docs/design/processing-template-design.md`.
 
-### US2.0: Define the key parameters required to process the framesync lock statistics and frame sync error accumulation — Complete
+### US2.0: Define the frame sync lock and missed-frame parameters — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** define the rules and key parameters (frame sync pattern, frame length, framesync mask, PCM code format, etc.) required to properly decommutate and calculate frame lock statistics and frame sync error accumulation for telemetry streams
-**So that** these parameters can be applied per-stream in the processing dialog window (defined in US1.0) and saved/loaded from configuration files (defined in US5.0).
+**I want to** define the parameters that decommutate a stream for frame sync lock and missed frames
+**So that** each stream can be set in Configure Streams (US1.0) and kept in files (US5.0).
 
 **Acceptance Criteria:**
 
-- [x] The user can define the frame sync pattern and frame length for each telemetry stream of interest.
-- [x] The application accepts frame sync pattern sizes up to 64 bits in length.
-- [x] The application accepts frame sync masks up to 64 bits in length.
-- [x] The application accepts frame lengths up to 65,536 bits in length.
-- [x] The user can select from one of the following PCM code formats: NRZ-L, RNRZ-L.
-- [x] The user can calculate frame sync lock statistics for the telemetry streams present in the .ch10 file (one or more PCM channels; no fixed stream-count cap is enforced).
+- [x] Each stream takes a frame sync pattern and a frame length.
+- [x] The sync pattern and the sync mask are each up to 64 bits.
+- [x] The frame length is up to 65,536 bits.
+- [x] The PCM code format is NRZ-L or RNRZ-L.
+- [x] Frame sync lock is calculated for every PCM stream in the file, with no cap on their number.
 
-### US2.1: Define the key parameters required to process the receiver AGC sample data — Complete
+### US2.1: Define the receiver AGC parameters — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** define the rules and key parameters (frame sync pattern, frame length, framesync mask, PCM code format, etc.) required to decommutate and process telemetry streams containing receiver AGC sample data
-**So that** these parameters can be applied per-stream in the processing dialog window (defined in US1.0) and saved/loaded from configuration files (defined in US5.1).
+**I want to** define the parameters that decommutate a stream carrying receiver AGC samples
+**So that** each stream can be set in Configure Streams (US1.0) and kept in files (US5.1).
 
 **Acceptance Criteria:**
 
-- [x] The user can define the frame sync pattern and frame length for the telemetry stream of interest.
-- [x] The application accepts frame sync pattern sizes up to 64 bits in length.
-- [x] The application accepts frame sync masks up to 64 bits in length.
-- [x] The application accepts frame lengths up to 65,536 bits in length.
-- [x] The user can select from one of the following PCM code formats: NRZ-L, RNRZ-L.
-- [x] The user can define the number of receivers and the number of channels per receiver in the telemetry stream of interest.
-- [x] The user can define the scale of the receiver AGC sample data in dB/V.
-- [x] The user can define the voltage range of the receiver AGC sample from one of the following values: 0-5V, 0-10V, +/-5V, +/-10V.
-- [x] The user can define the polarity of the receiver AGC sample data: positive or negative.
+- [x] The frame sync pattern, mask, frame length and PCM code format take the values and limits of US2.0.
+- [x] The user sets the number of receivers and of channels per receiver.
+- [x] The user sets the AGC scale in dB/V.
+- [x] The user sets the voltage range: 0-5 V, 0-10 V, ±5 V or ±10 V.
+- [x] The user sets the AGC polarity: positive or negative.
 
 ### US2.2: Apply one stream's configuration to all matching streams — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** configure one telemetry stream in the per-stream setup dialog and apply those settings to every other selected stream of the same mode in a single action
-**So that** I don't have to re-enter identical parameters across many streams when a file contains several streams with the same format.
+**I want to** apply one stream's settings to every other selected stream of the same mode
+**So that** I don't re-enter identical parameters.
 
 **Acceptance Criteria:**
 
-- [x] The Frame Sync Lock and Receiver SNR setup dialogs each provide an "Apply to all `<mode>` streams" toggle next to the OK/Cancel buttons.
-- [x] When enabled and the user clicks OK, the entered settings are copied to every stream that is selected for processing and shares the same mode.
-- [x] Streams of a different mode are left unchanged.
-- [x] Each affected stream is marked configured/ready and its readiness indicator updates.
-  - **Scope:** Orthogonal to US3.1 (frame sync error accumulation); split out as its own story. Fan-out copies the same fields the setup dialog writes (`StreamRules.ApplyToAll`, called by `ConfigureStreamsViewModel`); it does not widen the Frame Sync Load/Save TOML boundary defined in US1.0.
+- [x] Each setup dialog has an "Apply to all `<mode>` streams" toggle beside OK and Cancel.
+- [x] With it on, OK copies the settings to every selected stream of the same mode, and leaves other modes alone.
+- [x] Each stream it reaches is marked ready.
+  - **Scope:** it copies what the setup dialog writes (`StreamRules.ApplyToAll`, from `ConfigureStreamsViewModel`)
+    and does not widen US1.0's Frame Sync file.
 
-### US3.0: View the framesync lock statistics for IRIG 106 formatted PCM telemetry streams contained in .ch10 files — Complete
+### US3.0: View frame sync lock statistics — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** view the framesync lock statistics (percentage of time the telemetry stream is in sync) for PCM data streams in IRIG 106 formatted .ch10 files
-**So that** I can view the framesync lock statistics for one or more telemetry streams versus time.
+**I want to** see the percentage of time each PCM stream of a .ch10 file is in sync
+**So that** I can follow lock over time for one or more streams.
 
 **Acceptance Criteria:**
 
-- [x] The user can view the framesync lock statistics (left hand y-axis) versus time (x-axis) in a plot window.
-- [x] The user can select which telemetry stream(s) framesync lock statistics to view in the plot window.
-- [x] The user can select the time window to view the framesync lock statistics in the plot window.
-- [x] The user can select framesync lock statistics for the following sample windows: 10ms, 100ms, and 1s.
-- [x] A progress bar updates as the application is processing the framesync lock statistics.
+- [x] Lock % (left axis) is plotted against time.
+- [x] The user chooses which streams to show and the time window.
+- [x] Lock % is computed over windows of 10 ms, 100 ms or 1 s.
+- [x] A progress bar updates while processing.
 
-### US3.1: View Accumulated Missed Frames Over Time — Complete
+### US3.1: View accumulated missed frames over time — Complete
 
 **As a** telemetry data analyst
-**I want to** quantify and plot the accumulated missed frames over time for my PCM streams
-**So that** I can quantitatively evaluate how frame sync errors are accumulating over time.
+**I want to** plot the accumulated missed frames of each PCM stream
+**So that** I can see how frame sync errors accumulate.
 
 **Acceptance Criteria:**
 
-- [x] The user can view the accumulated missed frames (left hand y-axis) versus time (x-axis) in a plot window.
-- [x] The user can switch the left-axis view between framesync lock (%) and accumulated missed frames modes (context menu > View Mode).
-- [x] The user can select which telemetry stream's accumulated missed frames to view in the plot window.
-- [x] Missed frames are accumulated per telemetry stream against that stream's own frame parameters.
-  - **Scope:** A "missed frame" is a discrete loss-of-lock event — while in lock, the stream ran past the expected minor-frame boundary (`bits_in_frame`) without a sync match. The metric is a cumulative count of these events per stream, counted over the whole recording, and only ever increases. It is NOT a bit-level (Hamming/BER) error count. The user-facing label is "Accumulated Missed Frames" (`PlotViewModel.MissedFramesAxisLabel`); this is the canonical term across the UI, release notes, and code.
+- [x] Accumulated missed frames (left axis) are plotted against time.
+- [x] **View Mode** switches the left axis between lock % and accumulated missed frames.
+- [x] The user chooses which streams to show.
+- [x] Each stream's missed frames are counted against its own frame parameters.
+  - **Scope:** a missed frame is a loss-of-lock event: in lock, the stream ran past the frame boundary
+    (`bits_in_frame`) without a sync match. The count is cumulative over the recording, never a bit-error count. The
+    label is "Accumulated Missed Frames" everywhere (`PlotViewModel.MissedFramesAxisLabel`).
 
-### US3.2: View SNR signal data from IRIG 106 formatted PCM telemetry streams contained in .ch10 files — Complete
+### US3.2: View SNR from receiver AGC samples — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** view SNR signal data (in dB) derived from telemetry receiver AGC samples (raw integer energy values from 0 to 65,535) included in PCM data streams within IRIG 106 formatted .ch10 files
-**So that** I can view the SNR signal data for one or more receiver channels versus time.
+**I want to** see SNR in dB derived from receiver AGC samples (raw 0 to 65,535) in PCM streams of a .ch10 file
+**So that** I can follow one or more receiver channels over time.
 
 **Acceptance Criteria:**
 
-- [x] The user can view the SNR signal data (right hand y-axis) versus time (x-axis) in a plot window.
-- [x] The user can select which receiver/channels SNR signal data to view in the plot window.
-- [x] The user can select the time window to view the SNR signal data in the plot window.
-- [x] The user can select one of the following time periods to average SNR signal data over: 1 s, 100 ms, 10 ms (the setup dialog's Average Period).
-- [x] Samples are converted from raw integer energy values to Volts (V) using the voltage range and polarity.
-- [x] Volts are then converted to decimal dB values using the scale (dB/V).
-- [x] A progress bar updates as the application is processing the SNR signal data.
+- [x] SNR (right axis) is plotted against time.
+- [x] The user chooses which receiver channels to show and the time window.
+- [x] SNR is averaged over 1 s, 100 ms or 10 ms (the setup dialog's Average Period).
+- [x] Raw counts become volts by the voltage range and polarity, then dB by the scale (dB/V).
+- [x] A progress bar updates while processing.
 
 ### US4.0: Configure plot window navigation and information — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** configure how the processed framesync lock statistics and SNR sample data is displayed in a plot window
-**So that** I can quickly analyze data in the plot window.
+**I want to** control how lock and SNR data are shown in the plot
+**So that** I can analyze them quickly.
 
 **Acceptance Criteria:**
 
-- [x] The plot fills the central area of the main application window (the log occupies a toggleable left sidebar).
-- [x] Before anything is plotted the chart shows its empty grid, as v2.x's did: the left axis's values (0.0 to 100.0) and the time axis's tick marks, with no time labels until there is a time.
-- [x] The main window opens at 1920 x 1080, centered, as v2.x's did (no larger than the screen's working area), with a status bar under the log and the chart (below).
-- [x] The chart occupies the entire plot area: there are no external control rows. Every plot control is reached from a **right-click context menu** on the chart, whose items are disabled until data is loaded.
-- [x] The context menu provides: **Set Plot Title...**, **Plot File** (which processed file to view), **Remove Files...** (drops every series of the recordings, batch files and imported CSVs checked, keeping the others; the file shown alone starts checked, or else the first; a long list scrolls), **Clear Plot...** (drops all of them, after asking, with the title and the view), **View Mode** (Lock % / Missed Frames), **Customize View** (Manual Override... / Auto Color / Reset Colors...), **Show Legend** (checkable), **Readout** (which series the crosshair reads), **X Axis** (Set Time Window... / Zoom Back / Reset Span), **Y Axes** (Set Left Min... / Set Left Max... / Set Right Min... / Set Right Max... / Reset), and **Reset View**. Export is deliberately not here — it writes a CSV, an image and the log, which is a file operation on the session rather than a plot control, so it lives only in the main menu beside Import CSV.
-- [x] The user can specify a custom title for the plot (context menu > Set Plot Title...).
-- [x] The left Y axis is labeled with its unit of measure, average framesync lock percent.
-- [x] The right Y axis is labeled with its unit of measure, SNR in decibels.
-- [x] The bottom X axis is labeled with elapsed file time (DDD:HH:MM:SS), not raw seconds.
-- [x] The Y axis automatically scales to the data's min/max values.
-- [x] The X axis automatically scales to the full time span of the loaded data.
-- [x] The user can set a time window to zoom and pan the X axis to just that range (context menu > X Axis > Set Time Window..., entered as DDD:HH:MM:SS; values outside the file range are clamped with a warning in the log). **X Axis > Reset Span** restores the full span.
-- [x] The user can manually override either end of either Y axis (context menu > Y Axes > Set Left/Right Min... and Set Left/Right Max...). A limit left alone still scales automatically; a minimum is taken as given and the maximum yields to it, never closer than `PlotViewModel.MinAxisSpan`, so no entry can invert or collapse an axis. **Y Axes > Reset** clears all four overrides.
-- [x] The mouse wheel zooms the X axis.
-- [x] A mouse click and hold pans the X axis.
-- [x] A large plot stays responsive while the wheel, a drag or a held pan or zoom key (the arrows, `+` and `-`) moves it: a dense series is drawn from each pixel column's minimum, maximum and mean, looked up in an index the core builds once per long series rather than walked sample by sample, and while a gesture moves a plot that takes longer than 30 ms to paint, each band is drawn as its outline and each line one pixel wide, the full picture coming back when the drag or the key is released or 150 ms after the last wheel notch. Keys that jump once (`Home`, `Backspace`, `R`) are not gestures and are never drafted. The draft is still each column's minimum to maximum, so a one-sample dropout shows in it; the series, the readout, the CSV and an exported image never change with it (`PlotDraftTests`, `test_chartgeometry`).
-- [x] The user can show or hide individual Frame Sync Lock and Receiver SNR series.
-- [x] Two movable legend overlays float inside the chart instead of sitting in a separate panel below it, each under its own title: **Framesync Series** shows a line-swatch and label for each visible Frame Sync Lock (or missed frames) series, and **SNR Series** the same for each visible Receiver SNR series, so which entry is which metric is never a guess. A legend with nothing to list is not drawn.
-- [x] The user can click-drag either legend anywhere inside the plot area to keep it clear of data of interest.
-- [x] The legends default to the top corners of the plot area, level with each other, and reset there each new session: **Framesync Series** at the top left and **SNR Series** at the top right. The SNR legend's right edge stops a margin short of the right axis's labels, and the Framesync legend starts a margin inside the left axis's, instead of covering them; both start below the View Mode and Reset View chips.
-- [x] The user can show or hide the legends, both together, from the context menu's **Show Legend** item (or `L`). The choice persists across sessions, and hidden legends are excluded from exported images.
-- [x] Each legend's background is translucent so plot data behind it stays visible.
-- [x] Each legend's height is capped with a vertical scrollbar for dense plots, such as a Receiver SNR file with 48+ channels; its title stays in place while the rows scroll.
-- [x] Receiver SNR legend rows show a short label (channel id, or the stream's name where a template carries another for it, plus receiver/channel code) instead of the full TMATS-derived stream title, though the full name remains available via tooltip and in CSV export headers.
-- [x] Each receiver of a Receiver SNR stream is named in Customize View, in the box beside its color (its L, R and C then read `Pod A L`, `Pod A R` and `Pod A C` in the legend, the readout and the Readout menu, as an antenna's stream reads `Pod A H`: `PlotViewModel.LegendLabel`, `ReadoutName`). This holds for every SNR file, a processed recording or an imported CSV, and a phased array antenna's streams (US10.0) are named in the same box by the same code: one group (`ReceiverGroup`), one rename (`PlotViewModel.RenameReceiver`), and one place the name is kept, `PlotSeries.ReceiverName`: the plot's and the dialog's only, every series keeping its own name (a receiver's are the CSV columns, what a file reads back by). Giving a group its own name takes the name away: a receiver's "RCVR n", an antenna stream's name in its log. An antenna's legend row keeps its unit's name first in a log of several units (`PlotSeries.AntennaLead`, which the import sets), and a named group's legend row, a receiver's or an antenna's, shows its series' own name when the pointer rests on it. The stream keeps its name: nothing in the application renames one (v3.6.0's Stream name box was removed, since a receiver's name does what it was used for). A stream name that a template carries is still put back and shown (the legend's lead, the stream list), and a column name without a channel id (an older export's `Ch 13 L_RCVR1`) is read as the core's import reads one (`CustomizeViewStateTests`, `ChartPromptWindowTests`, `PhasedArrayImportTests`, `ExportImportTests`).
-- [x] The legends are composited into exported PNG, SVG and PDF plot images at their placed positions.
-- [x] The user can rename or recolor a Frame Sync Lock stream from the Customize View dialog (its lock and missed-frames series together); the name is trimmed, and an empty one renames nothing (`CustomizeViewStateTests`). A stream is its recording, its channel and its label, the plot's one rule for it (`PlotSeries.Stream`): a stream run again replaces its own series, a rename or a color reaches the stream's other metric, and Auto Color, the switch between lock and missed frames and Customize View's rows each take it as one, so a channel one run processes twice under two labels is two streams and two rows (`CustomizeViewStateTests`, `AutoColorTests`, `PlotTests`).
-- [x] The user can recolor a Receiver SNR receiver from the Customize View dialog: its swatch sets the combined channel's (C) color, and its other channels take the lighter shades of it that a receiver is first drawn with (`PlotColors.ChannelColor`); a channel has no color of its own to set (`CustomizeViewStateTests`, `ChartPromptWindowTests`).
-- [x] Frame Sync Lock curves (and a stream's missed frames, in the same color) are drawn as solid lines, one of 15 hues per stream, assigned automatically in stream order; the 16th stream takes the first hue again.
-- [x] Receiver SNR curves are drawn as dotted lines in the same 15 hues, one per stream (a receiver of a processed recording, or a channel of a phased array antenna, US10.0), taken from the last hue back to the first, where Frame Sync Lock takes them from the first, so stream 1 of the two is two colors, and a lock curve and an SNR curve of the same hue are told apart by their line; the 16th stream takes the hue of the 1st again.
-- [x] Within a stream the combined channel (C) is the strongest: the stream's full hue and a little thicker; its other two channels (L and R, or H and V) are two lighter tints of that hue, so the three read as one stream. The legend's swatch is dotted and as thick as its line.
-- [x] When a plot opens, only the combined channel (C) of each Receiver SNR stream is shown, so a recording of many receivers stays readable; the other channels are one click away in Customize View. A receiver with no combined channel (set up with fewer than three) shows all of its channels. Frame Sync Lock curves are not affected.
-- [x] A Receiver SNR receiver's channels beyond its first three (L, R and C) are each one shade lighter again, so related series stay visually grouped; Frame Sync Lock streams are never shaded.
-- [x] The context menu's **Customize View > Auto Color** recolors the units of color that have a series drawn now (a recording's Frame Sync Lock stream with both its metrics, or a Receiver SNR receiver or antenna channel with its tints), in plot order, from the 15 hues less the gold, each next unit taking the hue farthest (in OKLab) from those already given, so a plot of few streams gets the most different hues; the 15th unit takes the first hue again. Every hue it gives is at least 2.0 to 1 against both themes' plot backgrounds; the gold is not on white, so it is left out. Solid and dotted lines, the tints and the combined channel's weight stay as they are; a unit with nothing drawn (hidden, or of a recording Plot File does not show) keeps its colors; two recordings' streams of one number are two units. It asks nothing, is available while a series is drawn, and refreshes once (`AutoColorTests`).
-- [x] The context menu's **Customize View > Reset Colors...** asks (one entry, chosen), and on OK gives every series, shown or not, the color a plot of those series is first given, replacing colors set in Customize View, by a template or by Auto Color; Cancel changes nothing (`AutoColorTests`).
+*Window and axes*
+
+- [x] The plot fills the main window's center, beside a log sidebar that can be hidden.
+- [x] Before anything is plotted the chart shows its empty grid: the left axis's 0.0 to 100.0 and the time ticks,
+  with no time labels.
+- [x] The main window opens at 1920 x 1080, centered, no larger than the screen's working area.
+- [x] **Set Plot Title...** sets the plot's title.
+- [x] The left axis is titled average frame sync lock percent, the right axis SNR in dB, and the time axis elapsed
+  file time (DDD:HH:MM:SS).
+- [x] The Y axes fit the data, and the X axis fits the whole time span.
+- [x] **X Axis > Set Time Window...** (DDD:HH:MM:SS) zooms to a range, clamped to the file with a warning in the
+  log, and **Reset Span** restores the whole span.
+- [x] **Y Axes > Set Left/Right Min/Max...** overrides an axis's end, and **Reset** clears all four.
+  - A limit left alone still fits the data; the maximum yields to a minimum, never closer than
+    `PlotViewModel.MinAxisSpan`, so no entry inverts or collapses an axis.
+- [x] The mouse wheel zooms the X axis, and click-and-hold pans it.
+- [x] A large plot stays responsive while a wheel, drag or held key moves it (`PlotDraftTests`, `test_chartgeometry`).
+  - A dense series is drawn from each pixel column's minimum, maximum and mean, looked up in an index the core
+    builds once per long series.
+  - While a gesture moves a plot that takes over 30 ms to paint, bands are drawn as outlines and lines one pixel
+    wide, until release or 150 ms after the last wheel notch. Jump keys (`Home`, `Backspace`, `R`) are never drafted.
+  - The draft still spans each column's minimum to maximum, so a one-sample dropout shows; the data, readout, CSV
+    and image never change.
+
+*Legends*
+
+- [x] The user can show or hide each Frame Sync Lock and Receiver SNR series.
+- [x] Two movable legends float inside the chart, **Framesync Series** and **SNR Series**, each listing the
+  visible series of its kind with a swatch; a legend with nothing to list is not drawn.
+- [x] Either legend can be dragged anywhere inside the plot area.
+- [x] Each session the legends start level at the top corners (Framesync left, SNR right), inside the axes' labels
+  and below the chips.
+- [x] **Show Legend** (or `L`) shows or hides both legends, the choice persists, and hidden legends are left out of
+  exported images.
+- [x] The legends' backgrounds are translucent.
+- [x] A legend's height is capped and its rows scroll under a fixed title (for 48+ SNR channels).
+- [x] An SNR legend row shows a short label (channel id, or a template's stream name, plus the receiver/channel
+  code), with the full name in its tooltip and the CSV header.
+
+*Names and colors*
+
+- [x] A Receiver SNR receiver, or a phased array antenna's stream (US10.0), is named in Customize View's box beside
+  its color, and its channels read `Pod A L` (or `Pod A H`) in the legend, readout and Readout menu
+  (`CustomizeViewStateTests`, `ChartPromptWindowTests`, `PhasedArrayImportTests`, `ExportImportTests`).
+  - One code names both: `ReceiverGroup`, `PlotViewModel.RenameReceiver`, kept in `PlotSeries.ReceiverName`
+    (`PlotViewModel.LegendLabel`, `ReadoutName`); for every SNR file, processed or imported.
+  - The name is the plot's and the dialog's only: each series keeps its own name (the CSV column), shown when the
+    pointer rests on a named row. Typing a group's own name ("RCVR n", the log's name) takes the given one away.
+  - An antenna's row keeps its unit's name first in a log of several units (`PlotSeries.AntennaLead`).
+  - Nothing renames a stream (v3.6.0's Stream name box was removed); a template's stream name is still shown, and an
+    older export's column without a channel id (`Ch 13 L_RCVR1`) is read as the core reads it.
+- [x] Customize View renames (trimmed; an empty name renames nothing) or recolors a Frame Sync Lock stream, its lock
+  and missed-frames series together (`CustomizeViewStateTests`, `AutoColorTests`, `PlotTests`).
+  - A stream is its recording, channel and label (`PlotSeries.Stream`): a rerun replaces its series, and Auto Color,
+    View Mode and Customize View each take it as one; one channel run twice under two labels is two streams.
+- [x] Customize View recolors a Receiver SNR receiver: its swatch sets the combined channel's (C) color, and its
+  other channels take lighter shades of it (`PlotColors.ChannelColor`, `CustomizeViewStateTests`,
+  `ChartPromptWindowTests`).
+- [x] Frame Sync Lock curves (and their missed frames) are solid, one of 15 hues per stream in stream order, the
+  16th taking the first again.
+- [x] Receiver SNR curves (a receiver, or an antenna's stream) are dotted in the same 15 hues taken from the last
+  back, so a lock curve and an SNR curve are told apart by hue and line.
+- [x] Within an SNR stream the combined channel (C) is the full hue and a little thicker, the other two (L and R, or
+  H and V) lighter tints, and the legend swatch is dotted at the line's thickness.
+- [x] A new plot shows only each SNR stream's combined channel (all channels for a receiver with fewer than three);
+  Frame Sync Lock curves all show.
+- [x] Each SNR channel beyond a receiver's first three is one shade lighter again; lock streams are never shaded.
+- [x] **Customize View > Auto Color** recolors every unit with a series drawn, each taking the hue farthest (in
+  OKLab) from those given, from the 15 hues less the gold (`AutoColorTests`).
+  - A unit is a lock stream with both metrics, or an SNR receiver or antenna stream with its tints; two recordings'
+    streams of one number are two units. A unit with nothing drawn keeps its colors.
+  - Every hue is at least 2.0:1 against both themes' backgrounds; line style, tints and weight stay. It asks nothing
+    and refreshes once.
+- [x] **Customize View > Reset Colors...** asks, then gives every series its first color, undoing Customize View, a
+  template and Auto Color; Cancel changes nothing (`AutoColorTests`).
 
 ### US4.1: Distraction-free plot window — controls on the plot, not around it — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** see nothing but the plot itself, with every control reached by right-clicking the plot or from a small overlay on it
-**So that** the maximum amount of screen space shows data, and the interface stays uncluttered while I analyze.
+**I want to** see only the plot, with every control on a right-click menu or a small overlay on it
+**So that** the screen shows data and stays uncluttered.
 
 **Acceptance Criteria:**
 
-- [x] The plot window has no external control rows: the chart fills the entire plot area.
-- [x] Every plot control is reached from a right-click context menu on the chart, or from a control overlaid on the chart itself.
-- [x] The context menu leads with **Set Plot Title...**, then **Plot File**, **Remove Files...**, **Clear Plot...**, **View Mode**, **Customize View** (a submenu: **Manual Override...**, the Customize View dialog; **Auto Color**; **Reset Colors...**), **Show Legend**, **Readout**, **X Axis**, **Y Axes** and **Reset View**; entries are disabled until data is loaded. Every entry is a plot control — the menu holds nothing that acts on files.
-- [x] The legends can be shown or hidden from the context menu (or `L`), and the choice persists across sessions.
-- [x] The persistent on-chart controls are gathered into a single chip bar at the chart's top-left (View Mode chip, Reset View chip) rather than scattered around the plot; each chip hides itself when it would be meaningless, and with neither showing the bar collapses to nothing - so it costs no chart space at rest.
-- [x] Frequent actions have chrome-free gestures: Ctrl+drag / middle-drag rubber-bands a time range to zoom, double-click restores the full span, and a crosshair follows the cursor for reading several series at one instant.
-- [x] Mouse-wheel zoom and click-drag pan of the X axis are retained as the primary navigation.
-- [x] Adding data (a recording opened, a CSV or an antenna's log imported beside what is shown) does not take a zoom away: a window narrower than the whole span stays on the clock times it showed, moving with them when what is added starts earlier than everything shown; only a plot showing its whole span grows to the new one (`OpenStacksTests`, `PhasedArrayImportTests`).
-- [x] The log/console occupies a left sidebar that the user can toggle on and off, and which is open by default. It sits flush beside the chart, divided from it by a one-pixel line that thickens and takes the accent under the pointer, and that can be grabbed a few pixels either side of it, to drag the sidebar wider or narrower (no narrower than 200 px); its text wraps to the width it is given.
-- [x] Each on-chart chip is labeled and carries a tooltip naming the action it performs, so no control on the chart is an unexplained glyph.
-- [x] The crosshair readout can be pinned to a chosen series (context menu > **Readout**) instead of always following whichever curve is nearest the cursor.
-- [x] The most-used view actions have single-key shortcuts while the chart has focus - the Left and Right arrows step the time window, `+`/`-` zoom, `Home` restores the full span, `Backspace` steps back through the zoom history, `R` resets both axes, `V` switches metric, `L` toggles the legend - and the context menu advertises the keys it has an item for (`V`, `L`, `R`, `Home`, `Backspace`) so they are discoverable rather than hidden; the arrows and `+`/`-` have no menu item.
-  - **The keys are the chart's, not the window's:** they are key bindings on `PlotView`'s root, around the chart. A
-    bare-letter window shortcut would be handled ahead of the focused control, so it would
-    swallow that character everywhere the user types (the plot-title prompt, the time-window
-    fields, any setup dialog). A click on the chart focuses it, which is what makes them
-    reachable (`TheKeysAreTheChartsAndNotTheWindows`, `AClickOnTheChartGivesItTheKeys`). A key acts only bare (`+`
-    with Shift too, which is how most keyboards type it), and only when its command can run: without data, or with no
-    zoom to step back from, it goes on to the window.
-  - **Any further plot control** goes to the context menu or an on-chart overlay, never to a
-    control around the chart: that is the standing rule this story sets, and
-    `ThePlotViewIsTheChartWithItsControlsOverItAndNothingAround` holds it.
-  - **The menu advertises the keys it has an item for** as the item's gesture, `V` on the View Mode items
-    (`TheMenuAdvertisesEveryKeyOfThePlot`).
-  - **Scope:** This story governs the *placement* of plot controls, not what they do — the underlying behaviors are specified by US4.0 (navigation/appearance), US3.1 (view mode), and US1.1 (Plot File selector). It is deliberately additive to those stories: US4.0's criteria were reworded for the new location, not replaced.
+- [x] The chart fills the plot area, with no control rows around it.
+- [x] Every plot control is on the chart's right-click menu or overlaid on the chart.
+- [x] The menu holds, in order: **Set Plot Title...**, **Plot File**, **Remove Files...**, **Clear Plot...**, **View
+  Mode**, **Customize View** (**Manual Override...**, **Auto Color**, **Reset Colors...**), **Show Legend**,
+  **Readout**, **X Axis**, **Y Axes** and **Reset View**, each disabled until data is loaded.
+  - **Remove Files...** drops the checked recordings, batch files and imports (the file shown alone starts checked,
+    else the first); **Clear Plot...** drops them all, with the title and view, after asking.
+  - Nothing that acts on files is here: Export lives in the main menu beside Import from CSV.
+- [x] The on-chart controls are one chip bar at the top left (View Mode, Reset View); a chip hides when meaningless,
+  and the empty bar takes no space.
+- [x] Each chip has a label and a tooltip naming its action.
+- [x] Ctrl+drag or middle-drag zooms to a time range, a double-click restores the whole span, and a crosshair reads
+  every series at the cursor's time.
+- [x] **Readout** pins the crosshair to a chosen series.
+- [x] Adding data keeps a zoom: a window narrower than the whole span stays on its clock times, and only a plot
+  showing its whole span grows to the new one (`OpenStacksTests`, `PhasedArrayImportTests`).
+- [x] The log sidebar, open by default, sits flush beside the chart behind a one-pixel divider that can be dragged
+  (no narrower than 200 px), and its text wraps.
+  - The divider thickens and takes the accent under the pointer, and can be grabbed a few pixels either side.
+- [x] With the chart focused, single keys act: arrows step the window, `+`/`-` zoom, `Home` the whole span,
+  `Backspace` back through zooms, `R` resets the axes, `V` switches metric and `L` the legend; the menu shows the
+  keys it has an item for.
+  - **The keys are the chart's** (bindings on `PlotView`'s root), so typing elsewhere never triggers them; a click
+    focuses the chart (`TheKeysAreTheChartsAndNotTheWindows`, `AClickOnTheChartGivesItTheKeys`).
+  - A key acts only bare (`+` with Shift too) and only when its command can run; otherwise it goes to the window.
+  - The menu shows each key as its item's gesture (`TheMenuAdvertisesEveryKeyOfThePlot`).
+  - **Standing rule:** a new plot control goes on the menu or an overlay, never around the chart
+    (`ThePlotViewIsTheChartWithItsControlsOverItAndNothingAround`).
+  - **Scope:** where controls are, not what they do; US4.0, US3.1 and US1.1 say that.
 
-### US5.0: Recall/store framesync pattern and frame length parameters from/to configuration files — Complete
+### US5.0: Recall/store frame sync parameters in configuration files — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** recall/store the parameters used to process framesync pattern and frame length in a configuration file
-**So that** I don't have to re-enter the parameters every time I open the application.
+**I want to** keep a stream's frame sync pattern and frame length in a configuration file
+**So that** I don't re-enter them every time.
 
 **Acceptance Criteria:**
 
-- [x] Configuration files include the framesync pattern and frame length.
-- [x] User is able to save the framesync pattern and frame length to a configuration file.
-- [x] User is able to recall the framesync pattern and frame length from a configuration file.
-- [x] The configuration file is stored in a user specified location.
-- [x] The configuration file is stored in TOML format.
+- [x] The user saves and loads the frame sync pattern and frame length to and from a file.
+- [x] The file is TOML, stored where the user chooses.
 
-### US5.1: Recall/store the default SNR signal data parameters from/to configuration files — Complete
+### US5.1: Recall/store SNR parameters in configuration files — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** recall/store the parameters used to process SNR data in a configuration file
-**So that** I don't have to re-enter the parameters every time I open the application.
+**I want to** keep the SNR parameters in a configuration file
+**So that** I don't re-enter them every time.
 
 **Acceptance Criteria:**
 
-- [x] Configuration files include the default parameters used to process SNR data.
-- [x] User is able to save default parameters to a configuration file.
-- [x] User is able to recall default parameters from a configuration file.
-- [x] The configuration file is stored in a user specified location.
-- [x] The configuration file is stored in TOML format.
+- [x] The user saves and loads the SNR parameters to and from a file.
+- [x] The file is TOML, stored where the user chooses.
 
-### US5.2: Edit default SNR signal data parameters in configuration files via a dialog window — Complete
+### US5.2: Edit SNR parameters in a dialog — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** edit the default key parameters used to process SNR signal data streams via a dialog window
-**So that** I can update the default key parameters to meet the requirements of different telemetry streams formats.
+**I want to** edit the SNR parameters in a dialog
+**So that** I can match different stream formats.
 
 **Acceptance Criteria:**
 
-- [x] The dialog window includes the following default parameters used to process SNR signal data streams:
-  - number of receivers
-  - number of channels per receiver
-  - scale
-  - slope (the dialog's Slope box, which holds the voltage ranges)
-  - polarity
-- [x] The dialog window includes a "Save" button to save the key parameters to the configuration file.
-- [x] The dialog window includes a "Cancel" button to cancel the operation.
+- [x] The dialog holds the number of receivers, channels per receiver, scale, slope (the Slope box, holding the
+  voltage ranges) and polarity.
+- [x] **Save** writes the parameters to the file, and **Cancel** cancels.
 
 ### US5.3: Non-Linear Receiver SNR Step Calibration — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** apply a non-linear step calibration to Receiver SNR streams using a Calibration CH10 file and a TOML step configuration
-**So that** I can accurately groom out receiver non-linearities and plot true SNR values instead of relying on a simple linear slope/offset.
+**I want to** calibrate Receiver SNR from a calibration CH10 file and a TOML list of its steps
+**So that** receiver non-linearities are removed instead of relying on a linear slope and offset.
 
 **Acceptance Criteria:**
 
-- [x] The user can enable non-linear step calibration for a specific Receiver SNR stream in the per-stream setup dialog (via the "Apply Calibration" button, which opens the Extract Calibration dialog).
-- [x] The user can load a TOML file defining the expected step values (in dB).
-- [x] The user can load a Calibration CH10 file containing the recorded step data.
-- [x] The user can choose which PCM and time channel of the calibration recording the step cals are read from; the dialog lists the recording's channels once it is chosen and starts on the stream's own where the recording has them.
-- [x] The Extract Calibration dialog (opened by Apply Calibration) provides optional Clip Start and Clip End controls to trim leading or trailing seconds from the calibration recording before step detection.
-- [x] The application automatically extracts "ideal" steps from the CAL file.
-- [x] The application evaluates step extraction success independently for each receiver channel (the default is 48: 16 receivers of 3 channels).
-- [x] Channels that successfully map the expected number of steps are assigned a non-linear calibration profile for the session.
-- [x] Channels that fail step extraction (e.g., due to noise or no data) fall back to the standard linear (slope/offset) calibration.
-- [x] A summary message box informs the user which channels succeeded and which fell back.
-- [x] The summary flags a result that looks successful but may not be: a receiver whose sweep held more levels than the step file lists, and a receiver with one channel swept and another flat (the signature of a word map that does not match the recording).
-- [x] Clip values that exceed the recording are reported rather than silently ignored.
-- [x] The step-config TOML is preloaded when the dialog opens — the file this stream last used, else the shipped default — and the status says it was loaded automatically.
-- [x] During main data processing, the application applies the non-linear calibration profile using piece-wise linear interpolation between steps.
-- [x] Raw values outside the calibrated range clamp to the nearest end-step dB instead of extrapolating, so a receiver driven past the calibrated range reads the ceiling or floor value.
-  - **A saturated receiver keeps its calibration:** a receiver driven past its converter's range mid-sweep is calibrated over the steps that stayed in scale, with readings clamped at the top measured step, rather than losing the whole channel to the linear fallback.
-  - **The summary names what happened:** the message box names the calibrated receivers ("Calibrated: receivers 1, 3, 5, 6.") and lists each receiver that fell back with its channels and the reason.
-  - **How the steps are found:** step selection is polarity-agnostic and robust to real recordings: it takes the first maximal monotonic plateau run and keeps its last `expected` plateaus, which excludes a signal-generator turn-on transient (leading) and the optional operator down-ramp (trailing) for both normal and inverted-polarity receivers. The extraction sample period is frame-rate-adaptive (100 ms floor) for fast frames, and the Extract Calibration dialog has optional **Clip Start / Clip End** controls so operators can trim leading/trailing seconds before detection. Out-of-range raw values clamp (not extrapolate) to the nearest end-step dB.
+- [x] **Apply Calibration** in an SNR stream's setup dialog opens Extract Calibration.
+- [x] The user loads a TOML file of the expected steps (dB), preloaded with the file this stream last used, else the
+  shipped default, and the status says so.
+- [x] The user loads the calibration CH10 file and picks its PCM and time channels, starting on the stream's own.
+- [x] Optional Clip Start and Clip End trim seconds from either end before step detection, and a clip past the
+  recording is reported.
+- [x] The steps are extracted automatically, for each receiver channel separately (48 by default: 16 receivers of 3).
+  - Selection is polarity-agnostic: the first maximal monotonic run of plateaus, keeping its last `expected` ones,
+    which drops a turn-on transient and an operator's down-ramp. The sample period adapts to the frame rate (100 ms
+    floor).
+- [x] A channel that finds the expected steps gets a non-linear profile for the session, and one that fails falls
+  back to the linear slope and offset.
+  - A receiver saturated mid-sweep keeps its calibration over the steps in scale, clamped at the top measured step.
+- [x] A summary names the calibrated receivers ("Calibrated: receivers 1, 3, 5, 6."), and each receiver that fell
+  back with its channels and reason.
+- [x] The summary flags a doubtful success: more levels swept than the file lists, or one channel swept and another
+  flat (a word map that does not match).
+- [x] Processing interpolates linearly between steps, and a raw value outside the range clamps to the end step's dB,
+  never extrapolated.
 
 ### US6.0: Export the plot as an image file — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** export the current plot to an image file (e.g. png, pdf, etc.)
-**So that** I can drop it into third-party applications such as PowerPoint to build reports and presentations without re-processing the source data.
+**I want to** export the plot as an image
+**So that** I can put it in reports and presentations without re-processing.
 
 **Acceptance Criteria:**
 
-- [x] The current plot is exported as a single image of exactly what the chart shows: the series shown, the left axis's metric in view, the time window and axis limits as they are set, and the legends where they sit (or none when hidden).
-  - **Scope:** the image is the view, not the data (the CSV is the data, US6.1), so a chart is made by setting up the screen. The interactive overlays are not part of the chart and are left out: the cursor's crosshair, a zoom band being dragged, the on-chart chips and "Loading...".
-- [x] The user selects the image format from one of the following: svg, png, pdf.
-- [x] The user specifies the image filename and location via the export dialog.
-- [x] The movable legends are rendered into the exported image at their on-plot positions.
-- [x] A single export dialog lets the user select any combination of image, data, and log exports and run them in one action.
-- [x] The export dialog proposes the folder Export last wrote a file to (the first file an export writes names it), in this session and the next; until an export has written one, the folder of the last recording opened, else of the last CSV imported, else the one folder the file dialogs shared before each kept its own (v3.7.1 and earlier); and failing that, the application's own folder (`ExportImportTests.ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext`).
+- [x] The image is exactly what the chart shows: its series, the left axis's metric, the time window, the axis
+  limits and the legends where they sit (or none when hidden).
+  - **Scope:** the view, not the data (US6.1). The crosshair, a zoom band, the chips and "Loading..." are left out.
+- [x] The format is SVG, PNG or PDF, and the user names the file and its folder.
+- [x] One export dialog runs any combination of image, data and log in one action.
+- [x] The dialog proposes the folder Export last wrote to, in this session and the next
+  (`ExportImportTests.ExportProposesTheFolderItLastWroteToInThisSessionAndTheNext`).
+  - Until it has written one: the last recording's folder, else the last import's, else the folder the dialogs
+    shared before v3.7.2, else the application's own.
 
 ### US6.1: Export the plotted data to a CSV file — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** export the plotted data (framesync lock statistics, accumulated missed frames, and SNR signal data) to a CSV file
-**So that** I can import the file into third-party applications such as Excel and MATLAB for further analysis.
+**I want to** export the plotted lock, missed-frames and SNR data to CSV
+**So that** I can analyze it in Excel or MATLAB.
 
 **Acceptance Criteria:**
 
-- [x] The current plot data is exported to a single CSV file covering every Frame Sync Lock, Accumulated Missed Frames, and Receiver SNR series, every time: shown or hidden, whichever metric the view is on.
-  - **Scope:** the CSV is the data, not the view. Hiding a series, switching the left axis's metric or zooming changes what is drawn, never what is exported; only the batch run's per-file export narrows it, to one source.
-- [x] The CSV file includes a timestamp column and one data column per series.
-- [x] A row is one time on the clock, not one sample: each column's times are rounded to the nearest multiple of its own sample rate (the median gap between its samples, as 1, 2, 5, 10, 20, 50 ... ms, up to 100 s), so channels of one recording whose windows end a few milliseconds apart share a row (one row a second for 1 Hz data, one a tenth for 100 ms data) with every column filled. A column with no steady rate keeps its times to the millisecond.
-- [x] Each column header identifies its stream and receiver/channel so the exported data is self-describing.
-- [x] The user specifies the CSV filename and location via the export dialog.
+- [x] One CSV holds every Frame Sync Lock, Accumulated Missed Frames and Receiver SNR series, shown or hidden.
+  - **Scope:** the data, not the view: hiding, the metric shown or a zoom never change it; only the batch's per-file
+    export narrows it, to one source.
+- [x] It has a time column and one column per series, each header naming its stream and receiver/channel.
+- [x] A row is one clock time: each column's times are rounded to its own sample rate, so a recording's channels
+  share rows with every column filled.
+  - The rate is the median gap between samples as 1, 2, 5, 10, 20, 50 ... ms, up to 100 s; a column with no
+    steady rate keeps its times to the millisecond.
+- [x] The user names the file and its folder in the export dialog.
 
 ### US6.2: Export the log window contents to a text file — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** export the contents of the log window to a text file
-**So that** I can keep a record of processing messages, warnings, and calibration results for later review.
+**I want to** export the log to a text file
+**So that** I keep a record of messages, warnings and calibration results.
 
 **Acceptance Criteria:**
 
-- [x] The current log window contents are exported to a plain-text file.
-- [x] The user specifies the log filename and location via the export dialog.
+- [x] The log is exported as plain text to a file and folder the user names in the export dialog.
 
-### US6.3: Import a previously exported CSV file to visualize historical data — Complete
+### US6.3: Import a previously exported CSV file — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** open a CSV file that this application exported in the past (US6.1) and load it directly into the plot window
-**So that** I can review and visualize old data sets without re-processing the original .ch10 file.
+**I want to** load a CSV this application exported (US6.1) into the plot
+**So that** I can review old data without re-processing the .ch10 file.
 
 **Acceptance Criteria:**
 
-- [x] The user can open a previously exported CSV file via the menu's **Import/Export > Import from CSV...** entry, drag-and-drop of a `.csv` file, or the Recent Files list.
-- [x] Import from CSV... opens a CSV-only file dialog and is disabled while processing.
-- [x] **Open...** remains Chapter-10-only; Import from CSV... is the dedicated CSV entry point.
-- [x] Importing a CSV bypasses the Configure Streams dialog and processing pipeline, parsing the file straight into the plot.
-- [x] Imports stack. Imported while the plot shows anything (a processed recording, an earlier import, or an antenna's log, US10.0), the file is added as a recording of its own, named for its file in the Plot File selector and in Remove Files (a second file of the same name, compared as Windows compares file names, ignoring case, is told apart: "name (2)"), and placed by its clock time against what is shown; the plot's title, its colors and the recordings already shown stay. A file that holds several recordings (an export of a batch) is added as several, none taking the number of one already there, each named for the file and its own number ("batch, Source 3"), whether it is added or is what the plot starts with. Imported into an empty plot, the file is what the plot then shows and titles it. A file that is refused takes nothing away: the plot is as it was.
-- [x] The importer accepts the application's own export format: a `Time (DOY:HH:MM:SS.mmm)` first column followed by one column per series.
-- [x] Frame Sync Lock (`Lock (%)` suffix), Accumulated Missed Frames (`Accumulated Missed Frames` suffix), and Receiver SNR (`_RCVR<N>`) series are recognized by their column headers and routed to the correct axis, metric type, and color.
-- [x] Imported series populate the plot, the on-plot legends, and the Customize View dialog the same way processed data does (axis auto-ranging, time window, visibility toggles all apply).
-- [x] Imported data can be re-exported (CSV/image) and the recent-files list records the imported CSV.
-- [x] A CSV that is not in the application's export format (e.g. the legacy `Day,Time,…` layout, a wrong/missing header, or a file with no parseable data rows) is rejected with a clear error in the log rather than producing garbage series.
-- [x] Malformed or short data rows are skipped, and the user is informed how many rows were skipped.
-  - **Scope:** The import is the core's CSV parser (`CsvSeriesParser`, through `PlotCsv.Parse`) behind `PlotViewModel.LoadCsv` / `LoadCsvAsync`, the matched partner of the export (`PlotViewModel.ExportCsv` / `ExportCsvAsync`, the core's `CsvSeriesWriter`; the app writes it off the UI thread, with the window busy and the columns taken before the first await); the app adds the entry points (the menu, drag and drop, Recent Files) and the error reporting. It does not add a CSV import dialog with column mapping, and it does not attempt to import arbitrary third-party CSVs — only files this application produced (US10.0 adds one third-party layout).
+- [x] A CSV is imported by **Import/Export > Import from CSV...** (a CSV-only dialog, disabled while processing),
+  drag and drop, or Recent Files; **Open...** stays Chapter 10 only.
+- [x] An import goes straight to the plot, without Configure Streams or processing.
+- [x] An import is added beside what is shown, as a recording of its own, placed by clock time, and replaces nothing.
+  - Named for its file in Plot File and Remove Files; a second of the same name is "name (2)".
+  - A batch's export adds each of its recordings, numbered apart from those shown ("batch, Source 3").
+  - Into an empty plot it titles the plot; a refused file changes nothing.
+- [x] The format read is the export's: a `Time (DOY:HH:MM:SS.mmm)` column, then one column per series.
+- [x] Columns are told apart by header (`Lock (%)`, `Accumulated Missed Frames`, `_RCVR<N>`) and given their axis,
+  metric and color.
+- [x] Imported series behave as processed ones in the plot, legends and Customize View, can be exported again, and
+  the file joins Recent Files.
+- [x] A CSV of another format (the legacy `Day,Time,…`, a wrong header, no readable rows) is refused with a clear
+  error in the log.
+- [x] Malformed or short rows are skipped, and the user is told how many.
+  - **Scope:** the core's parser (`CsvSeriesParser`, through `PlotCsv.Parse`) behind `PlotViewModel.LoadCsv` /
+    `LoadCsvAsync`, the partner of the export (`PlotViewModel.ExportCsv` / `ExportCsvAsync`, `CsvSeriesWriter`,
+    written off the UI thread with the columns taken before the first await). No column-mapping dialog; only this
+    application's files (US10.0 adds one other layout).
 
 ### US7.0: Error Checking — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** ensure the values I enter into the application are valid
-**So that** I can avoid errors and ensure the data I export is accurate.
+**I want to** have the values I enter checked
+**So that** I avoid errors and export accurate data.
 
 **Acceptance Criteria:**
 
-- [x] Ensure all input fields are validated.
-- [x] Error messages are displayed to the user when invalid values are entered.
-- [x] Application ensures frame sync pattern only contains hexadecimal values.
-- [x] Application ensures frame sync pattern is no larger than the user specified frame length.
+- [x] Every input field is validated, and an invalid value shows an error.
+- [x] The frame sync pattern holds hexadecimal digits only and is no longer than the frame.
 
 ### US8.0: Application Installer — Complete
 
 **As a** developer
-**I want to** create an application installer
-**So that** I can quickly deploy the software/updates to users with all the necessary folders and settings files.
+**I want to** an installer
+**So that** users get the software and updates with every folder and settings file they need.
 
 **Acceptance Criteria:**
 
-- [x] The installer produces a code-signed application executable, and the installer itself (an MSI) is signed.
-- [x] The installer is a Windows Installer package (MSI) that an administrator can deploy silently (Group Policy, SCCM, Intune); a silent install run elevated installs for all users.
-- [x] The installer asks whether to install **for all users**, into Program Files (needs administrator rights), or **only for me**, into a folder of the user's choosing (by default `%LocalAppData%\Programs\tmDataQualityAnalyzer`), which needs no administrator rights.
-- [x] The installer shows progress while installing.
-- [x] The installer refuses to install beside an install made by the old setup program (Inno Setup, v3.4.0 and earlier), and says to uninstall that first.
-- [x] The installer never overwrites an existing user TOML settings file, on upgrade or reinstall. A settings file is written only when it is absent (`NeverOverwrite`), and is left behind by uninstall (`Permanent`).
-- [x] A settings file written by any earlier version stays usable: every reader supplies its own default for a key the file does not carry, so an older file degrades to "missing keys fall back to defaults" rather than to a wrong result.
-- [x] New fields added to a shipped default therefore reach a **fresh install**, not an existing one. An upgraded install keeps the operator's file exactly as it stands.
-  - **There is no merge of a shipped default into an existing settings file.** The installer's source (`deploy/tmDataQualityAnalyzer.wxs`) is declarative, with no custom action, and there is no `new_x`, migration, schema-version or merge logic in the core, `deploy/` or `eng/`. Confirmed on a clean machine by `deploy/sandbox/` - a first run wrote nothing under `settings\` and no registry key.
-  - **The guarantee above is weaker but true, and the defensive readers are what make it safe** - `FrameSetup::readReceiverParams()` accepts both the current `[Receivers]` keys and the older `[Parameters]` spelling, an absent `Randomized` leaves the operator's choice alone rather than clearing it, and the template reader (`TemplateFile`) keeps each key's default for anything omitted (a new row's value, read from a default `StreamSetup`, which `StreamFilesTests` holds to the core's `ReceiverParamsFile.Defaults()`). A change that removed that tolerance would look harmless and would not be: it is load-bearing for this criterion, not incidental.
-  - **When a merge would become necessary:** a shipped default gaining a field whose absence an old file cannot express - where "missing" and a deliberate choice are indistinguishable. `Randomized` is exactly that shape and was only safe because the reader was written to notice. Building the merge as a custom action in the MSI was scoped and deliberately not taken: it would move the installer from no custom code to scripted code, which is what keeps it cheap to maintain, and no one has asked for it (the v2.14.2 entry "US8.0 now describes the installer that exists" in `docs/changelog.md`). Rebuild the sketch from this criterion if that day comes.
+- [x] The application executable and the MSI are code-signed.
+- [x] The MSI deploys silently (Group Policy, SCCM, Intune), and a silent elevated install is for all users.
+- [x] It installs **for all users** into Program Files (admin), or **only for me** into a folder of the user's choice
+  (default `%LocalAppData%\Programs\tmDataQualityAnalyzer`, no admin).
+- [x] It shows progress while installing.
+- [x] It refuses to install beside an Inno Setup install (v3.4.0 and earlier) and says to uninstall that first.
+- [x] It never overwrites a settings file, written only when absent (`NeverOverwrite`) and left at uninstall
+  (`Permanent`), so new shipped defaults reach fresh installs only.
+- [x] A settings file from any earlier version stays usable: a missing key falls back to its default.
+  - **No merge:** `deploy/tmDataQualityAnalyzer.wxs` is declarative, with no custom action, and no migration or
+    schema version exists anywhere; `deploy/sandbox/` confirms a first run writes nothing under `settings\`.
+  - **The tolerant readers are load-bearing:** `FrameSetup::readReceiverParams()` takes `[Receivers]` and the older
+    `[Parameters]`, an absent `Randomized` leaves the choice alone, and `TemplateFile` keeps each key's default
+    (`StreamFilesTests` holds it to `ReceiverParamsFile.Defaults()`).
+  - **A merge becomes necessary** only when a missing key and a deliberate choice cannot be told apart. A custom
+    action was scoped and not taken (changelog v2.14.2, "US8.0 now describes the installer that exists").
 
 ### US9.0: Switch between light and dark theme — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** switch the application's visual theme between light and dark
-**So that** I can use the application comfortably in different lighting conditions or to match my system preference.
+**I want to** switch between a light and a dark theme
+**So that** I work comfortably in any lighting.
 
 **Acceptance Criteria:**
 
-- [x] The user can toggle between light and dark theme via a menu action.
-- [x] The selected theme persists across application restarts.
-- [x] All windows, dialogs, and the plot update to match the selected theme immediately.
-- [x] The hamburger menu opens four submenus, as a conventional application's menu does: **File** (Open..., Recent Files, then Process Multiple Files... and Save Template...), **Import/Export** (Import from CSV..., Export...), **Settings** (the theme) and **Help** (User Manual, then About). There is no Exit: the window's close button is it.
-- [x] The theme is two entries of their own under Settings, **Light Theme** and **Dark Theme**, the one in use checked (a radio mark); choosing one switches every window at once and is remembered, and choosing the one in use changes nothing. Dark is the default.
-- [x] The main menu has no icons: its entries are text under section headings, as VS Code's are (the icons came from the toolbar the menu replaced, and four of nine entries had one). The title bar's own buttons are font glyphs that take the theme's colors.
-- [x] The menus (the main menu and the plot's) are drawn as VS Code's are: a row is 28 px high with 12 px of text padding at the sides and sits inset 4 px from the menu's edges; the row under the pointer, or reached by the keys, or whose submenu is open, is the accent (`AccentFillColorDefault`) with its text, its shortcut and its chevron white (`TextOnAccentFillColorPrimary`); the shortcut is the secondary text until then. They are the `MenuFlyoutItem*` brushes as aliases of the tokens, the paddings as resources, and a margin on every `MenuItem`.
-- [x] The application is themed as VS Code's Dark Modern and Light Modern: the main window's chrome (under its title bar, and the log sidebar) is #181818 / #F8F8F8, not black, and the content (the chart, and every dialog) a shade lighter than it, #1F1F1F / white; the title bar, the log and the chart are flush, with no gaps, borders or rounded corners, divided by one-pixel lines (#2B2B2B / #E5E5E5, one under the title bar and one between the log and the chart). Text is #CCCCCC / #3B3B3B, the accent #0078D4 / #005FB8, and the controls Fluent draws (inputs, dropdowns, secondary buttons, checkboxes, menus, tooltips) take VS Code's fills and borders.
-- [x] The theme is written in Fluent's vocabulary, so it can be extended the way Fluent is: the colors are Fluent's semantic tokens (`SolidBackgroundFillColorBase`, `LayerFillColorDefault`, `ControlFillColorDefault`, the strokes, the text and accent ones) as a Color and a Brush each, and every brush Fluent's controls are looked up under is an alias of the token for its job, never a color of its own. The font is Segoe UI Variable, the type scale Fluent's with VS Code's body size (caption 12, body 13: the size every control Fluent draws takes its text at, `ControlContentThemeFontSize`, and our own body text, held equal), and the corners Fluent's (4 px for a control, 8 for an overlay), each a resource that the application's own text and shapes use.
-- [x] Every dialog has Fluent's ContentDialog anatomy: its content in 24 px of padding (`ContentDialogPadding`) above one footer band (`DialogFooter`: the base color under a divider) with its buttons at the right, in equal widths of at least 96 px (`ContentDialogButtonMinWidth`), 8 px apart; the default button (Enter) is the accent and Escape cancels (the progress dialog alone has no cancel key, since a run must not be stopped by one). What belongs to the choice and not to the answer ("Apply to all", "All") is at the footer's left. The dialogs built in code (`ChoiceWindow`, the prompts, `ReportWindow`) use the same footer through `DialogFooter.Compose`, so no dialog lays its own buttons out.
-- [x] A setting that is on or off (Derandomize, Invert Data, Legacy Chapter 10) is Fluent's toggle switch; a choice among several (a stream to process, "Apply to all", "All", what to export) is a check box.
-- [x] A status bar sits under the log and the chart, in the chrome's color under a hairline, and says in one short sentence the last thing that happened, so there is an answer with the log hidden: what is under way ("Processing x.ch10..."), what finished ("Finished processing x.ch10: 3 streams.", "Imported x.csv.", "Saved template t.json.", "Exported data, plot image and log file.", "Batch complete: 2 processed, 1 skipped."), what was canceled, or what went wrong. A success, a warning (finished with something left out) or an error is marked (a check mark, a warning sign, a cross) in Fluent's status color; what is under way, and the first prompt, is not. The sentence is the bar's alone: every path, stream and reason is in the log, and where an action failed the bar says so and points there ("Could not read the template. See the log."). The version is the log's first line and in Help > About, not in the bar. A sentence longer than the bar is cut with an ellipsis and whole in its tooltip.
-- [x] A status is painted by what it means, in Fluent's status colors for the theme: success, caution (a warning), critical, or neutral (pending). The log's lines, Configure Streams' ready marks, the setup dialog's problems and calibration label, the batch confirmation's glyphs and Extract Calibration's two status lines all take them (`SystemFillColorSuccess`, `Caution`, `Critical`, `Neutral`), and follow a change of theme; none has a color of its own.
-- [x] A series that is too pale to read on the light theme's white is drawn darker there, and only there: a color whose contrast against the chart's background is below 2.0 (WCAG's ratio) is drawn with its channels scaled down by the least that reaches 2.0 (`ChartPalette.SeriesColor`), in the plot's line and band and in the legend's swatch, so the Receiver SNR gold (one of the 15 stream hues) and the lighter tints of a receiver's channels are legible and the other hues are unchanged. The dark theme draws every series in its own color. The color a series is given, saves in a template and shows in Customize View is always its own.
+- [x] **Settings > Light Theme / Dark Theme** (a radio mark on the one in use) switches every window, dialog and the
+  plot at once, and is remembered; dark is the default.
+- [x] The hamburger menu opens **File** (Open..., Recent Files, Process Multiple Files..., Save Template...),
+  **Import/Export** (Import from CSV..., Export...), **Settings** and **Help** (User Manual, About), with no Exit.
+- [x] The main menu has no icons, and the title bar's buttons are font glyphs in the theme's colors.
+- [x] Menu rows are drawn as VS Code's: 28 px high, 12 px text padding, inset 4 px, and the active row the accent
+  with white text, shortcut and chevron.
+  - `AccentFillColorDefault` and `TextOnAccentFillColorPrimary` through the `MenuFlyoutItem*` brushes; the shortcut
+    is secondary text otherwise.
+- [x] The theme is VS Code's Dark Modern / Light Modern: chrome #181818 / #F8F8F8, content #1F1F1F / white,
+  one-pixel dividers #2B2B2B / #E5E5E5, text #CCCCCC / #3B3B3B, accent #0078D4 / #005FB8, and Fluent's controls in
+  VS Code's fills and borders.
+  - The title bar, log and chart are flush, with no gaps, borders or rounded corners.
+- [x] The theme is written in Fluent's semantic tokens, a Color and a Brush each, and every Fluent brush is an alias
+  of one.
+  - Segoe UI Variable; Fluent's type scale with VS Code's body size (caption 12, body 13,
+    `ControlContentThemeFontSize`); Fluent's corners (4 px controls, 8 px overlays); each a resource.
+- [x] Every dialog has ContentDialog's anatomy: 24 px padding over one footer band with equal buttons at the right.
+  - `ContentDialogPadding`, `DialogFooter`, buttons at least 96 px (`ContentDialogButtonMinWidth`) and 8 px apart.
+  - Enter is the accent default and Escape cancels (not in the progress dialog); "Apply to all" and "All" sit at the
+    footer's left. Code-built dialogs use `DialogFooter.Compose`.
+- [x] An on/off setting (Derandomize, Invert Data, Legacy Chapter 10) is a toggle switch, and a choice among several
+  is a check box.
+- [x] A status bar under the log and chart says the last thing that happened in one short sentence, marked by kind.
+  - Under way, finished, canceled or failed ("Processing x.ch10...", "Imported x.csv.", "Batch complete: 2
+    processed, 1 skipped.", "Could not read the template. See the log.").
+  - A success, warning or error gets a check, warning sign or cross in Fluent's status color; details stay in the
+    log; the version is the log's first line and in Help > About. A long sentence is cut with an ellipsis and
+    whole in its tooltip.
+- [x] Every status is painted in Fluent's status colors for the theme (`SystemFillColorSuccess`, `Caution`,
+  `Critical`, `Neutral`): log lines, ready marks, setup problems, the calibration label, batch glyphs and Extract
+  Calibration's status lines.
+- [x] On the light theme only, a series color under 2.0:1 contrast (WCAG) is darkened by the least that reaches 2.0
+  (`ChartPalette.SeriesColor`), in line, band and swatch; the color saved and shown in Customize View stays its own.
 
 ### US10.0: Import a CSV file written by a third-party application — Complete
 
 **As a** telemetry engineer or data analyst
-**I want to** open a CSV log written by AV Inc. Phased Array Antenna Systems: one row per measurement, with an ISO 8601 time, the name of the system control unit (SCU) that logged it, a polarization (Horizontal, Vertical or Combined) and one value for each of the Phased Array Antenna's receive channels
-**So that** I can plot another system's data with the same tools as the data this application measures, and compare the two, without converting the file by hand.
+**I want to** open an AV Inc. Phased Array Antenna Systems CSV log (ISO 8601 time, the SCU's name, a polarization
+and one value per receive channel)
+**So that** I can plot and compare another system's data with mine, without converting it.
 
 **Acceptance Criteria:**
 
-- [x] The user opens the file through the entry points US6.3 has: **Import/Export > Import from CSV...**, drag-and-drop of a `.csv` file, and the Recent Files list. The application tells a log of this story's layout from a CSV it exported (US6.3) by the file itself, without asking: the two differ from their first line (`Time, Name, Polarity, …` against `Time (DOY:HH:MM:SS.mmm),…`). There is no column-mapping dialog, and an export is read exactly as US6.3 reads it.
-- [x] The header is `Time`, `Name`, `Polarity`, then one column per stream (what the array calls a receive channel), `Stream 1` to `Stream N` (the sample has 30). The header names each stream: a column named otherwise is read by its name, and one left unnamed is `Stream n` for its place. The spaces after the commas are part of the format and are accepted.
-- [x] The time is ISO 8601, UTC, to the millisecond (`2026-11-13T19:15:35.513Z`), and is placed on the plot's time axis the way the application's own `Time (DOY:HH:MM:SS.mmm)` column is, so an imported log and a processed recording line up by clock time.
-- [x] A sample is three rows with the same time, one for each polarization (`HPol`, `VPol` and `Comb` in the file: Horizontal, Vertical and Combined, shown as H, V and C in the application), in any order; each row holds one value for every stream. The order the three rows come in does not change what is plotted.
-- [x] Each column after the polarization is a stream of its own, as each receiver is in a processed recording (the file calls them `Stream 1` to `Stream 30`), and each polarization of it is one series: 30 streams of three give 90 series. The polarizations are shown as **H** (Horizontal), **V** (Vertical) and **C** (Combined), not the application's L, R and C names for a receiver's channels. Each series is named so that its stream and its polarization are plain in the legend and in Customize View; the SCU's name (`SCU1`) is part of the name when a file holds more than one.
-- [x] Each stream can be renamed in Customize View, in a name box beside its color on the Receiver SNR Streams tab: its three polarizations take the name, each keeping its letter (`Stream 1 H` becomes `Pod A H`), and in a file of several SCUs, each keeping its SCU's name; the SCU itself keeps its name. The name is trimmed, an empty one renames nothing, and as nothing of the log is exported, the name is the legend's and the dialog's only; a recording's receivers are named in the same box (`PhasedArrayImportTests`, `ChartPromptWindowTests`). Beside the box is the stream's own name, the log's, and that name typed in the box takes the given one away (`PlotViewModel.GroupOwnName`, as a receiver's `RCVR n` does).
-- [x] Imported series populate the plot, the on-plot SNR legend and Customize View as processed data does (axis auto-ranging, time window, visibility toggles, colors), and the file is recorded in the Recent Files list. The values are SNR in dB, drawn on the Receiver SNR axis with those of a processed recording.
-- [x] Only the combined (C) series of each stream shows at first (30 of the sample's 90); the rest are a click away in Customize View. The colors are US4.0's: one hue for each stream, every series dotted as all Receiver SNR is, and the combined series the strongest of a stream's three.
-- [x] A log joins the plot instead of replacing it. Imported while the plot shows anything, it is added as a recording of its own (named for its file in the Plot File selector) and placed by its clock time against what is shown, so a processed recording and the log can be compared; the plot's title and the recording stay. A log that does not overlap what is shown in time is said so in the log, and added anyway. Every import is added the same way (US6.3). Opening a recording adds it beside what is shown, as an import is (US1.0), so the comparison can be made with the log imported before the recording or after it.
-- [x] A phased array log is never exported as data: the third party's system writes it, so there is nothing for this application to hand back. Export Data (CSV) does not include its series, even with them on the plot beside series of a telemetry receiver, which US6.1 still exports in full, and on a plot of an antenna's log alone the Export dialog's **Export Data** box is disabled, with a line saying why. The plot image export (US6.0) applies to a plot of these series as to any other.
-- [x] A file that is neither layout, or one with this layout's header that cannot be read (a time that is not ISO 8601, no parseable data rows), is rejected with a clear error in the log that names the two layouts it was read as, not turned into garbage series, and the plot is left as it was.
-- [x] A malformed or short row, or one whose polarization is none of the three, is skipped, and the user is told how many were.
-  - **Scope:** like US6.3's import it is the core's CSV parser behind `PlotViewModel.LoadCsv` / `LoadCsvAsync`; it adds one recognized layout, not a general CSV importer. It replaces US6.3's rule that only files this application produced are imported, for this one layout, and leaves US6.3's flow as it was: nothing is asked, and a telemetry CSV is read exactly as before.
-  - **Where the file comes from:** an AV Inc. phased array antenna, which has many receive channels (the file's streams), each measured in H, V and combined. The application's own receivers are the other shape: one receiver for each channel, with its own L, R and C. So the 30 columns are the array's streams, and an imported log is not turned into receivers.
-  - **The sample** is `tests/data/av_snr_log.csv` (1.3 MB, CR LF): 7,437 data rows in 2,479 samples of three, from 19:15:35.513Z to 19:56:53.474Z on 2026-11-13 (about 41 minutes, a sample a second), one SCU (`SCU1`), 30 streams, values from -1.9 to 19.0 with one decimal, every cell filled, times never going backwards. It is the reference the tests read.
+- [x] The log opens through US6.3's entry points, and is told from an export by its first line, without asking.
+  - `Time, Name, Polarity, …` against `Time (DOY:HH:MM:SS.mmm),…`; an export is read exactly as US6.3 reads it.
+- [x] The header is `Time`, `Name`, `Polarity`, then one column per stream; a column is named by its header, or
+  `Stream n` when unnamed, and the spaces after commas are accepted.
+- [x] The time is ISO 8601 UTC to the millisecond, placed on the time axis as an export's time is.
+- [x] A sample is three rows of one time, `HPol`, `VPol` and `Comb` (H, V and C), in any order.
+- [x] Each stream's three polarizations are three series (30 streams give 90), named for stream and polarization,
+  with the SCU's name when the file has several.
+- [x] Customize View renames a stream in the box beside its color, its series keeping their letter
+  (`Stream 1 H` becomes `Pod A H`) (`PhasedArrayImportTests`, `ChartPromptWindowTests`).
+  - Trimmed, an empty name renames nothing, the SCU keeps its name, and typing the stream's own name takes the given
+    one away (`PlotViewModel.GroupOwnName`).
+- [x] The series behave as processed ones on the plot, SNR legend and Customize View, in dB on the SNR axis, and the
+  file joins Recent Files.
+- [x] Only the combined (C) series shows at first; colors follow US4.0 (one hue a stream, dotted, C strongest).
+- [x] A log is added beside what is shown, placed by clock time, and one that does not overlap is said so in the log
+  and added anyway.
+- [x] A log is never exported as data: Export Data leaves its series out, and is disabled with a reason for a plot of
+  logs alone; the image export works as for any plot.
+- [x] A file of neither layout, or this header with no readable time or rows, is refused with an error naming both
+  layouts, and the plot is unchanged.
+- [x] A malformed or short row, or one of an unknown polarization, is skipped, and the user is told how many.
+  - **Scope:** one more layout for US6.3's parser behind `PlotViewModel.LoadCsv` / `LoadCsvAsync`, not a general
+    importer; a telemetry CSV is read as before.
+  - **The source:** an antenna's receive channels (the file's streams), each measured in H, V and C; they are not
+    turned into receivers.
+  - **The sample** is `tests/data/av_snr_log.csv` (1.3 MB, CR LF): 7,437 rows in 2,479 samples, 19:15:35.513Z to
+    19:56:53.474Z on 2026-11-13, one SCU, 30 streams, values -1.9 to 19.0, every cell filled.
+
+### US11.0: View BEP from DQM/DQE-encapsulated PCM streams
+
+**As a** telemetry engineer or data analyst
+**I want to** plot the bit error probability (BEP) a receiver reports in its DQE headers
+**So that** I can judge link quality without knowing the frame's sync pattern or length.
+
+- A third Mode, DQM/DQE, beside Frame Sync and SNR.
+- Its own dialog: Sync Word, Payload Size, Data Rate, Average Period, Invert, Apply to all.
+- Reads both forms: PCM Format 1 (sync search) and Format 2 (DQE packets).
+- Two views: BEP over time, and accumulated estimated bit errors.
+- Design: `docs/future_plans/v4-dqm-dqe.md`.
+
+**Acceptance Criteria:**
+
+- [ ] Configure Streams' Mode offers Frame Sync, DQM/DQE and SNR.
+- [ ] A channel TMATS marks `PDTF` = 2 starts as DQM/DQE.
+- [ ] The DQM/DQE dialog starts from sync word `FAC4` and payload 4096 bits.
+- [ ] Payload Size accepts 1024 to 16,384 bits in steps of 32; anything else is a problem listed in the dialog.
+- [ ] On Format 2 the packet's payload size is used, and the log says so when it differs from the setting.
+- [ ] Each block's DQM becomes BEP = LR / (1 + LR), LR = 10^(−12 × DQM / 65536).
+- [ ] A window's BEP is the mean of its blocks' BEP, never of their DQM.
+- [ ] A missed header, or a window with no bits, counts as BEP 0.5.
+- [ ] A wrong payload size fails the stream with a log line asking whether the payload size is right.
+- [ ] The stream's log line gives headers found against blocks expected.
+- [ ] BEP is drawn on the lock % axis: 0% is BEP 0.5, 100% is 1e-12.
+- [ ] With lock % and BEP both plotted, ticks read "50 (1e-6)"; with one kind, that kind's numbers alone.
+- [ ] View Mode switches BEP to accumulated estimated bit errors, a running total of BEP × payload bits.
+- [ ] BEP series export to CSV and import back.
+- [ ] A template saves and restores a DQM/DQE stream's mode and settings.
+
+### US11.1: Write a recording without its DQE headers
+
+**As a** lab engineer
+**I want to** strip the 48-bit DQE headers from a recording into a new Chapter 10 file
+**So that** customers get the raw stream, and Frame Sync and SNR can run on it.
+
+- File > Strip DQM/DQE Header... writes a file and analyzes nothing.
+
+**Acceptance Criteria:**
+
+- [ ] The command lists the recording's PCM channels with a checkbox each; Format 2 channels start checked.
+- [ ] Each row takes a Sync Word and Payload Size (default `FAC4` and 4096; on Format 2, from the packet).
+- [ ] The output defaults to the recording's name with `_stripped` added, beside it.
+- [ ] Stripped channels are written as Format 1, with `PDTF` removed and the bit rate scaled by N / (N + 48).
+- [ ] Every other channel, and every time tag, is kept as recorded.
+- [ ] Frame Sync on the stripped twin gives back the original's lock, value for value.
+- [ ] A canceled run deletes its partial file.
+- [ ] The log gives, per channel, headers cut, how many by spacing alone, and bits copied while unlocked.
 
 ## Tech Stack
 
