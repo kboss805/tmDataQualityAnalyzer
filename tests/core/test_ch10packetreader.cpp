@@ -1241,6 +1241,35 @@ TEST_CASE("Ch10PacketReader: a time packet whose day irig106 cannot look up is s
                      "WARNING: 1 time packet(s) whose day of year is not a day were skipped.") == 1);
 }
 
+TEST_CASE("Ch10PacketReader: a P record with a parity transfer order and no parity type sets up and runs")
+{
+    // irig106's Set_Attributes_PcmF1 reads P-x\F3 whenever P-x\F4 is there, unchecked: with F4 alone it handed the
+    // CRT's strncasecmp a null, and the process ended in prepare() (the ch10 fuzz target's run, 2026-12-19). Every P
+    // record's F3 is renamed so the decoder does not take it; each still has its F4.
+    const StepCalFixture fx = loadStepCalFixture();
+    std::vector<std::pair<std::string, std::string>> edits;
+    for (int record = 1; record <= 16; ++record)
+    {
+        const std::string key = std::format("P-{}\\F", record);
+        edits.emplace_back(key + "3:NO;", key + "X:NO;");
+    }
+    TempDir dir;
+    const fs::path path = writePatchedStepCal(dir, edits);
+
+    PacketQueue q;
+    ProcessingParams p = paramsFor(fx, &q);
+    std::vector<ProcessingParams*> list{&p};
+    Ch10PacketReader r;
+    std::string error;
+    REQUIRE_MESSAGE(r.prepare(path, fx.time_id, list, error), error);
+    Drain drain(q);
+    r.run();
+    drain.join();
+    REQUIRE_MESSAGE(!drain.m_timed_out, "the reader never posted its end marker");
+    CHECK(drain.m_packets.load() == kFixturePackets);
+    CHECK(drain.m_end_markers.load() == 1);
+}
+
 TEST_CASE("Ch10PacketReader: a TMATS packet whose data length does not fit it is refused by both readers")
 {
     const StepCalFixture fx = loadStepCalFixture();

@@ -19,11 +19,14 @@
 #include <system_error>
 #include <vector>
 
+#include "ch10packetreader.h"
 #include "chapter10reader.h"
 #include "csvseriesparser.h"
 #include "framesetup.h"
 #include "framesyncfile.h"
+#include "packetqueue.h"
 #include "phasedarraylogparser.h"
+#include "processingparams.h"
 #include "receiverparamsfile.h"
 #include "stepconfigfile.h"
 #include "tomldocument.h"
@@ -57,11 +60,44 @@ void fuzzPhasedArray(const std::filesystem::path& file)
     (void)PhasedArrayLogParser::parse(file);
 }
 
-/// A Chapter 10 recording opened: irig106 reads its packets and decodes the TMATS, and the reader lists its channels.
+/// A Chapter 10 recording opened, then read through: irig106 reads its packets and decodes the TMATS, the metadata
+/// reader lists its channels, and the run (Ch10PacketReader) reads every packet after the TMATS - the time packets it
+/// decodes and each PCM packet it hands a stream - as the app does once the streams are configured.
 void fuzzCh10(const std::filesystem::path& file)
 {
-    Chapter10Reader reader;
-    (void)reader.loadChannels(file);
+    Chapter10Reader meta;
+    if (!meta.loadChannels(file))
+    {
+        return;
+    }
+
+    // One stream on the first PCM channel, if there is one: step_cal's frame shape, and a Data Rate so a TMATS with no
+    // bit rate still reaches the run. With no PCM channel the run still walks the packets and their time.
+    // The queue holds everything the run hands it: an input is at most 64 KiB, so the run never waits on a full queue
+    // and needs no worker thread to drain it.
+    PacketQueue queue(1 << 20);
+    ProcessingParams stream;
+    std::vector<ProcessingParams*> streams;
+    if (meta.getFirstPCMChannelID() >= 0)
+    {
+        stream.filename          = file;
+        stream.timeChannelId     = meta.getFirstTimeChannelID();
+        stream.pcmChannelId      = meta.getFirstPCMChannelID();
+        stream.frameSync         = 0xFE6B2840;
+        stream.syncPatternLength = 32;
+        stream.wordsInMinorFrame = 50;
+        stream.bitsInMinorFrame  = 800;
+        stream.dataRateBps       = 1.0e6;
+        stream.mode              = StreamMode::FrameSyncLockStats;
+        stream.packetQueue       = &queue;
+        streams.push_back(&stream);
+    }
+    Ch10PacketReader reader;
+    std::string error;
+    if (reader.prepare(file, meta.getFirstTimeChannelID(), streams, error))
+    {
+        reader.run();
+    }
 }
 
 struct Target
