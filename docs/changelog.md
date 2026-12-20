@@ -12,6 +12,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A fuzz target for the calibration extractor** (`eng\fuzz.ps1 -Target calibration`). Extract Calibration reads a
+  recording the operator picks, through a run of its own (`CalibrationExtractor`: the reader and a Frame Sync worker
+  on its threads, then step detection over each channel's raw series), and no target reached it: `ch10` stops at the
+  main run. The new target loads the input's channels, then extracts it as the dialog would, with step_cal's
+  acquisition (FE6B2840, 800 bits, 0.8 Mbps, byte swap), the shipped default's eleven steps (0 to 60 dB by 6) and the
+  sequential 16 x 3 word map - fixed, because the step file and the word map are the `toml` target's. Its seed is the
+  first 64 KiB of step_cal: half a second of recording, which reaches step detection on all 48 channels (checked by a
+  probe of the extractor's summary, "Calibrated 0 of 48 channel(s).", taken out again). `eng\fuzz.ps1` runs it by
+  default, with the 64 KiB input limit of `ch10`; CI's `fuzz` job gains its 30 s. **Checked:** `eng\fuzz.ps1 -Target
+  calibration -Seconds 600` found nothing. **What it reaches little:** of the inputs that load, nearly all lose frame
+  sync once mutated, so step detection is seldom fed a series that moves; it has unit tests, not a target of its own.
+  No baseline moves (the fuzzer is outside the suites).
+
 - **The `ch10` fuzz target reads a recording through, as a run does, and its first run found a crash in
   `prepare()`.** The target stopped at `Chapter10Reader::loadChannels`, so the run (`Ch10PacketReader::prepare` and
   `run`: the PCM attributes it builds from TMATS, the time packets it decodes, the PCM packets it copies to a stream)
