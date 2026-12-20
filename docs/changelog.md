@@ -42,6 +42,25 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     the third dialog. **The soak** has no DQM/DQE run yet (phase 6).
   - Baselines: app **1008 passed**, `Total: 1040` (was 991, 1023; 32 not run).
 
+- **Docs: the user stories say what the user sees, one line a criterion (a draft for review).** US1.0 to US10.0 in
+  `docs/guide.md` are brought to the form of US11.0 and US11.1: no sub-bullets, no class, resource or test names, no
+  pixel sizes, color codes or algorithms. A sub-bullet that held something the user sees became a criterion of its
+  own, so the count went from 147 to 172 while the words went from 5,521 to about 4,080; a story's scope note is a
+  line above its criteria, as in US11.0. No story is renumbered and every box stays checked. US11.0 and US11.1 are
+  untouched (version 4.0 is filling them in), and US10.0's criteria keep the user's words, less their sub-bullets.
+  - **Nothing is lost:** the stories as they stood, with every limit, edge case, scope note and test name, are kept
+    as written in `docs/records/user_stories_detailed.md`, and the guide's Status paragraph points there.
+  - **The rules a record would let go stale now live where the code is described** (the user's choice): the plot's
+    draft thresholds, the axes' least span, Auto Color's rule and the light theme's darkening under the guide's plot
+    component; US8.0's no-merge rule and the tolerant settings readers under Deployment & Packaging; and the
+    calibration's sweep selection, adaptive extraction period and saturated-top profile in `docs/snr_logic.md`,
+    whose §4.2 ("fixed at 10 ms") and §4.4 ("the first N plateaus") had described the code before those changes.
+  - **One criterion is gone, not reworded:** US9.0's "the theme is written in Fluent's semantic tokens" describes how
+    the theme is built, which no user sees. US9.0's menu-row and dialog measurements and its color codes fold into
+    "the look is VS Code's Dark Modern / Light Modern" and the dialog footer's line.
+  - **Checked:** the managed suite (`RepoFilesTests` holds the 120 columns, the links and the headings). No code,
+    test or script reads a criterion's text; the code cites story numbers only, and those did not move.
+
 - **Version 4.0, phase 4: a DQM/DQE stream's results on the plot and in the CSV.** Phase 2 gave a DQM/DQE stream its
   BEP and running total of estimated bit errors in the core and the binding; nothing drew them. Now
   (`docs/future_plans/v4-dqm-dqe.md`, phase 4):
