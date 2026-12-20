@@ -164,6 +164,16 @@ times — and the script says so up front instead of letting the benchmark fail 
 
 CI leaves the benchmark off (the case is skipped there).
 
+Then fuzz every target for ten minutes (about 100 minutes; run it in the background):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 600
+```
+
+CI only replays the seeds (`-Replay`): this is the release's search. An input it keeps (`out\fuzz\crashes\<target>`)
+blocks the release until it is understood: a crash or a broken promise is fixed (the input becomes a seed, the fix
+gets a test), a slow input is judged. Say in the release's changelog section that it ran and what it found.
+
 Do not package a release over a red or warning-laden build. Confirm `git status` is clean
 except for the intended version/notes changes.
 

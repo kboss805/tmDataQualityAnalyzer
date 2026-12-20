@@ -15,7 +15,7 @@ name: CI
 #                   last) became the longest part of a merge.
 #   native-debug    the native suite in Debug. Not required yet.
 #   native-asan     the native suite in Release under AddressSanitizer. Not required yet.
-#   fuzz            the readers fuzzed for 30 s each. Not required yet.
+#   fuzz            every fuzz target run over its committed seeds (no search). Not required yet.
 # All but `changes` and `docs` run side by side after `changes`, and only when it answers no; `ci` waits for the rest.
 #
 # Only GitHub's own actions are used (checkout, setup-dotnet, upload-artifact), each PINNED TO A COMMIT, its version in
@@ -434,13 +434,15 @@ jobs:
           # No later step uses git with the token, so it is not left in .git\config for the steps that follow.
           persist-credentials: false
 
-      - name: Fuzz the readers (libFuzzer, 30 s each)
+      - name: Replay the fuzz seeds (libFuzzer, no search)
         shell: powershell
         run: |
-          # Each reader fed libFuzzer's inputs from its committed seeds. Long enough to hold the build and the seeds,
-          # not to search: a search runs for minutes on a developer's machine.
+          # Each target run once over its committed seeds, every input that once broke a reader among them: the same
+          # inputs every time, in seconds. The search (ten minutes a target) runs before every release (cut-release)
+          # and after a change to a reader, on a developer's machine: a random 30 s search here found little, and
+          # what it found failed whichever pull request it happened on.
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 30
+          powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Replay
           if ($LASTEXITCODE -ne 0) { throw "the fuzzer found a defect" }
 
       - name: Build logs (on failure)
