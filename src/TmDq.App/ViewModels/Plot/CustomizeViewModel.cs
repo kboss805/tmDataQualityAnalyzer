@@ -20,6 +20,14 @@ public sealed class CustomizeViewModel : ObservableObject
     public const string Title = "Customize View";
     public const string LockDescription =
         "Select the streams to display Frame Sync Lock data for.\n(This toggles both Lock % and Missed Frames plots)";
+    public const string LockAndDqeDescription =
+        "Select the streams to display Frame Sync Lock and DQM/DQE data for.\n" +
+        "(This toggles each stream's Lock % or BEP plot and its running total)";
+
+    /// <summary>The Frame Sync Lock section's line: as it always read, or naming DQM/DQE when a DQM/DQE stream is
+    /// plotted.</summary>
+    public string LockSectionDescription =>
+        _plot.HasBepSeries || _plot.HasBitErrorsSeries ? LockAndDqeDescription : LockDescription;
 
     private readonly PlotViewModel _plot;
     private IPlotPrompts _prompts;

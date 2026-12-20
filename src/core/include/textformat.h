@@ -93,6 +93,26 @@ inline void appendFixed(std::string& out, double value, int decimals)
     out += std::format("{:.{}f}", rounded_input, decimals);
 }
 
+/// @p value in scientific notation with @p decimals places after the point ("1.000000e-08"), for a value whose size
+/// fixed notation would lose: a BEP. A not-a-number is "nan", as appendFixed writes it.
+inline void appendScientific(std::string& out, double value, int decimals)
+{
+    if (std::isnan(value))
+    {
+        out += "nan";
+        return;
+    }
+    char digits[64];
+    const std::to_chars_result end =
+        std::to_chars(digits, digits + sizeof digits, value, std::chars_format::scientific, decimals);
+    if (end.ec == std::errc{})
+    {
+        out.append(digits, end.ptr);
+        return;
+    }
+    out += std::format("{:.{}e}", value, decimals);
+}
+
 /// @p value in fixed notation with @p decimals places, as `appendFixed` writes it.
 inline std::string formatFixed(double value, int decimals)
 {

@@ -10,6 +10,7 @@
 #include <map>
 
 #include "constants.h"
+#include "dqe.h"
 #include "receivernames.h"
 #include "seriescolumnschema.h"
 #include "seriesrange.h"
@@ -68,6 +69,29 @@ StreamSeries buildStreamSeries(const ProcessedStreamData& data, double baseAbsSe
         SeriesSpec errors;
         errors.name = data.streamLabel;
         common(errors, MetricType::AccumulatedMissedFrames, data.accumulatedMissedFrames);
+        built.series.push_back(std::move(errors));
+    }
+
+    // A DQM/DQE stream's BEP, drawn on the lock % axis: its series holds each window's position there, not the BEP.
+    if (!data.bep.empty())
+    {
+        built.bepAxis.reserve(data.bep.size());
+        for (const double bep : data.bep)
+        {
+            built.bepAxis.push_back(dqe::axisFromBep(bep));
+        }
+        SeriesSpec bep;
+        bep.name = data.streamLabel;
+        common(bep, MetricType::Bep, built.bepAxis);
+        built.series.push_back(std::move(bep));
+    }
+
+    // Its running total of estimated bit errors - the BEP series' sibling in the left axis's third view.
+    if (!data.estimatedBitErrors.empty())
+    {
+        SeriesSpec errors;
+        errors.name = data.streamLabel;
+        common(errors, MetricType::AccumulatedBitErrors, data.estimatedBitErrors);
         built.series.push_back(std::move(errors));
     }
 

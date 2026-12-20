@@ -88,6 +88,12 @@ std::string SeriesColumnSchema::columnHeader(MetricType metricType, const std::s
     case MetricType::AccumulatedMissedFrames:
         base = name + SeriesColumnSchema::kMissedFramesSuffix;
         break;
+    case MetricType::Bep:
+        base = name + SeriesColumnSchema::kBepSuffix;
+        break;
+    case MetricType::AccumulatedBitErrors:
+        base = name + SeriesColumnSchema::kBitErrorsSuffix;
+        break;
     default: // SNR series names already carry the channel and are unique
         base = name;
         break;
@@ -112,26 +118,31 @@ SeriesColumnSchema::ParsedColumn SeriesColumnSchema::parseColumnHeader(const std
     const auto [source_id, header] = stripSourceQualifier(headerIn);
     out.sourceId = source_id;
 
-    const std::string_view lock_suffix   = SeriesColumnSchema::kLockSuffix;
-    const std::string_view missed_suffix = SeriesColumnSchema::kMissedFramesSuffix;
-    const bool             looks_like_snr = hasSnrIdPrefix(header);
+    const bool looks_like_snr = hasSnrIdPrefix(header);
 
-    if (!looks_like_snr && std::string_view(header).ends_with(lock_suffix))
+    // A left-axis metric's header is its stream's name and the metric's suffix. Strip the suffix to recover the bare
+    // series name the legend shows; keep it as streamLabel too so a stream's pair re-links (rename keeps paired
+    // siblings in sync by streamLabel).
+    struct Suffixed
     {
-        // Strip the metric suffix to recover the bare series name the legend shows;
-        // keep it as streamLabel too so the lock/missed-frames pair re-links (rename
-        // keeps paired siblings in sync by streamLabel).
-        out.metricType  = MetricType::FrameSyncLock;
-        out.name        = header.substr(0, header.size() - lock_suffix.size());
-        out.streamLabel = out.name;
-        return out;
-    }
-    if (!looks_like_snr && std::string_view(header).ends_with(missed_suffix))
+        std::string_view suffix;
+        MetricType       metric;
+    };
+    constexpr Suffixed kSuffixed[] = {
+        {SeriesColumnSchema::kLockSuffix, MetricType::FrameSyncLock},
+        {SeriesColumnSchema::kMissedFramesSuffix, MetricType::AccumulatedMissedFrames},
+        {SeriesColumnSchema::kBepSuffix, MetricType::Bep},
+        {SeriesColumnSchema::kBitErrorsSuffix, MetricType::AccumulatedBitErrors},
+    };
+    for (const Suffixed& s : kSuffixed)
     {
-        out.metricType  = MetricType::AccumulatedMissedFrames;
-        out.name        = header.substr(0, header.size() - missed_suffix.size());
-        out.streamLabel = out.name;
-        return out;
+        if (!looks_like_snr && std::string_view(header).ends_with(s.suffix))
+        {
+            out.metricType  = s.metric;
+            out.name        = header.substr(0, header.size() - s.suffix.size());
+            out.streamLabel = out.name;
+            return out;
+        }
     }
 
     // SNR: "<pcmChannelId> - <streamLabel> <channelName>". Recover the stream id and

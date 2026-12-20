@@ -26,7 +26,7 @@ public class LayoutTests
         Assert.Equal(2, Library.AbiVersion);
         // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array
         // log; 5: the DQM/DQE mode; 6: DQE packets and a channel's TMATS data type format
-        Assert.Equal(6, Library.AbiRevision);
+        Assert.Equal(7, Library.AbiRevision);
         Assert.True(Library.AbiRevision >= Library.MinimumRevision);
         Assert.Equal(Path.GetFullPath(Env.DllPath()), Library.LoadedPath, ignoreCase: true);
     }

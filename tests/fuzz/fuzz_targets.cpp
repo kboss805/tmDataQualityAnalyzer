@@ -48,6 +48,7 @@
 #include "phasedarraylogparser.h"
 #include "processingevents.h"
 #include "processingparams.h"
+#include "seriescolumnschema.h"
 #include "receiverparamsfile.h"
 #include "stepconfigfile.h"
 #include "stepdetector.h"
@@ -104,8 +105,9 @@ private:
 /// (up to 47), whether its values are any double (NaN and infinities too) or thousandths of a 32-bit count, then each
 /// sample's gap after the last (whole milliseconds, 0 to 65.535 s) and value; last, the clock base (a day and an
 /// offset in milliseconds). An export that reads back but writes other bytes aborts, so libFuzzer keeps the input.
-/// What the format does not round-trip is left out (below): a line break in a name, and a value that rounds to a
-/// negative zero.
+/// What the format does not round-trip is left out (below): a line break in a name, a value that rounds to a
+/// negative zero, and an SNR name that ends in a left-axis metric's suffix. The metrics are all five (a DQM/DQE
+/// stream's BEP column holds the BEP in scientific notation, its series the BEP's place on the lock % axis).
 void fuzzCsvExport(const std::filesystem::path& file)
 {
     std::vector<std::uint8_t> input;
@@ -126,8 +128,8 @@ void fuzzCsvExport(const std::filesystem::path& file)
     for (Column& c : columns)
     {
         const std::uint8_t kind = read.u8();
-        c.metric = static_cast<MetricType>(kind % 3);
-        c.source = (kind / 3) % 3;
+        c.metric = static_cast<MetricType>(kind % 5);
+        c.source = (kind / 5) % 3;
         const bool any_double = (kind & 0x80) != 0;
         for (int n = read.u8() % 20; n > 0; --n)
         {
@@ -135,6 +137,15 @@ void fuzzCsvExport(const std::filesystem::path& file)
             // importer reads the file a line at a time and drops every carriage return.
             const char ch = static_cast<char>(read.u8());
             c.name.push_back(ch == '\r' || ch == '\n' ? '_' : ch);
+        }
+        // A header names its metric by its shape: an SNR name as it is ("NN - ..."), a left-axis metric's name and
+        // suffix (" BEP", " Lock (%)"...). An SNR name that ends in a suffix without that lead, or a left-axis name
+        // that starts with one, imports as the other metric: the format's own ambiguity, which a user meets only by
+        // naming a series so. Left out as line breaks are, by the schema's own reading.
+        if (SeriesColumnSchema::parseColumnHeader(SeriesColumnSchema::columnHeader(c.metric, c.name, c.source))
+                .metricType != c.metric)
+        {
+            c.name = '_' + c.name + '_';
         }
         double x = 0.0;
         for (int n = read.u8() % 48; n > 0; --n)

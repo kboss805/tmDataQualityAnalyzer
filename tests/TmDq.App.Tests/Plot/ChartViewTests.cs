@@ -724,7 +724,10 @@ public sealed class ChartViewTests
                          "Set Left Min...", "Set Left Max...", "-", "Set Right Min...", "Set Right Max...", "-", "Reset"
                      },
                      Headers(Item(menu, "Y Axes")));
-        Assert.Equal(new[] { "Lock %", "Missed Frames" }, Headers(Item(menu, "View Mode  (V)")));
+        // A view for each running total; a Frame Sync plot offers its two, the DQM/DQE stream's is hidden.
+        MenuItem viewMode = Item(menu, "View Mode  (V)");
+        Assert.Equal(new[] { "Lock %", "Missed Frames", "Estimated Bit Errors" }, Headers(viewMode));
+        Assert.Equal(new[] { true, true, false }, viewMode.Items.OfType<MenuItem>().Select(i => i.IsVisible));
         Assert.DoesNotContain(Headers(menu), h => h.Contains("Export"));
         // Plot File waits for batch runs (plan step 4.7): one recording has nothing to switch between.
         Assert.False(Item(menu, "Plot File").IsEnabled);

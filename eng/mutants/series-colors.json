@@ -302,8 +302,8 @@
     {
       "id": "A17",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
-      "old": "ClearPlotCommand,\n            AutoColorCommand, ResetColorsCommand,",
-      "new": "ClearPlotCommand,\n            ResetColorsCommand,",
+      "old": "ClearPlotCommand, AutoColorCommand, ResetColorsCommand,",
+      "new": "ClearPlotCommand, ResetColorsCommand,",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",
       "note": "the menu's Auto Color is never told when it can run or no longer can"

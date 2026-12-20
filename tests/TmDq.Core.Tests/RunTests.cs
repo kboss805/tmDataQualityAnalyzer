@@ -138,6 +138,26 @@ public class RunTests
     }
 
     [Fact]
+    public void ADqmDqeStreamsSeriesAreItsBepOnTheLockAxisAndItsEstimatedBitErrors()
+    {
+        // Revision 7: the core builds a DQM/DQE stream's two series, the BEP as its place on the lock % axis (0 is BEP
+        // 0.5, 100 is 1e-12) and the running total as it is.
+        using StreamResult result = KeepOneOf(Dqe(2), Env.Recording("dqe_synthetic.ch10"));
+        using SeriesSet set = result.BuildSeries(0.0);
+        Assert.Equal(new[] { MetricType.Bep, MetricType.AccumulatedBitErrors }, set.Specs.Select(s => s.Metric));
+        Assert.All(set.Specs, s => Assert.Equal("dqe 2", s.Name));
+        ReadOnlySpan<double> axis = set.Values(0), bep = result.Bep;
+        Assert.Equal(bep.Length, axis.Length);
+        for (int i = 0; i < axis.Length; i++)
+        {
+            Assert.InRange(axis[i], 0.0, 100.0);
+            Assert.Equal(bep[i], BepAxis.BepFromAxis(axis[i]), 1e-9 * Math.Max(bep[i], 1e-300) + 1e-15);
+        }
+        Assert.Equal(0.0, axis[16]);   // no packets there: BEP 0.5
+        Assert.Equal(result.BitErrors.ToArray(), set.Values(1).ToArray());
+    }
+
+    [Fact]
     public void TheOtherModesHaveNoBep()
     {
         ProcessedStream s = Assert.Single(RunToTheEnd(Request(Env.StepCal, StepCal())).Results);
@@ -759,11 +779,11 @@ public class RunTests
         Assert.Equal(Status.BadArgument, e.Status);
     }
 
-    private static StreamResult KeepOneOf(StreamConfig config)
+    private static StreamResult KeepOneOf(StreamConfig config, string? recording = null)
     {
         StreamResult? one = null;
         var observer = new KeepFirst(r => one = r);
-        using ProcessingRun run = ProcessingRun.Start(Request(Env.StepCal, config), observer);
+        using ProcessingRun run = ProcessingRun.Start(Request(recording ?? Env.StepCal, config), observer);
         Assert.True(observer.Done.Wait(Timeout, TestContext.Current.CancellationToken));
         run.Wait();
         return one!;

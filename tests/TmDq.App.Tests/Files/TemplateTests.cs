@@ -121,6 +121,27 @@ public sealed class TemplateTests : IDisposable
         Assert.Equal(2, File.ReadAllText(path).Split("\"receiverName\"").Length);
     }
 
+    [Fact]
+    public void ADqmDqeStreamsLookIsKeptInATemplateUnderItsMetricsOwnNames()
+    {
+        var looks = new[]
+        {
+            new SeriesAppearance(MetricType.Bep, 0, 0, "Link A", Colors.Teal),
+            new SeriesAppearance(MetricType.AccumulatedBitErrors, 0, 0, "Link A", Colors.Teal),
+        };
+        string path = Path.Combine(_dir, "dqe.json");
+        TemplateFile.Write(path, new ProcessingTemplate("v", "n", 0, false, new[]
+        {
+            new TemplateEntry(new StreamSetup { PcmChannelId = 6, Label = "DQE", Mode = StreamMode.DqmDqe }, looks)
+        }));
+
+        // Read back as written, not as SNR (what a metric the reader does not know becomes).
+        Assert.Equal(looks, Load(path).Entries[0].Appearance);
+        string text = File.ReadAllText(path);
+        Assert.Contains("\"metricType\": \"Bep\"", text);
+        Assert.Contains("\"metricType\": \"AccumulatedBitErrors\"", text);
+    }
+
     [Theory]
     [InlineData("prn-sample.json")]
     [InlineData("calibrated.json")]

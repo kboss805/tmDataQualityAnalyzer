@@ -676,6 +676,16 @@ all share one elapsed-seconds X axis based at the earliest sample of any of them
 one processing run at a time: a batch is N runs into one accumulating plot. The plot's **Plot File** selector shows one
 recording or all (`PlotViewModel.SetVisibleSource`), orthogonal to per-series visibility and the View Mode.
 
+**The left axis's views** (`LockAxisView`; version 4.0, `docs/future_plans/v4-dqm-dqe.md`, phase 4): lock % and a
+DQM/DQE stream's BEP share the first, the BEP drawn at its place on the lock % axis (0 is BEP 0.5, 100 is 1e-12, each
+25 a power of ten of its likelihood ratio: the DQM over 655.36; the core's `dqe::axisFromBep`, the binding's
+`BepAxis`). While a DQM/DQE stream is plotted that view is ticked every 25 (`PlotViewModel.LeftTicks`) and labeled in
+BEP, `1e-6`, or beside lock % in both, `50 (1e-6)` (`LeftTickLabel`), and the chart's left gutter is measured for
+those labels. Missed frames and estimated bit errors each have a view and a scale of their own; V and the chip step
+through the views that have series (`AvailableViews`, `NextView`): two for one kind of stream, three for both (the
+user's decision of 2026-12-20). The title, the left legend's title, the menu's first entry, the readout (the BEP itself)
+and a batch's image names (`ImageSuffix`) follow.
+
 **Processing templates** (US1.1, `docs/design/processing-template-design.md`): **File > Save Template...** captures one processed
 recording's rows of Configure Streams, its time channel's place and byte order, and each series' name and color
 (`TemplateFile`, the same JSON v2.x wrote); **File > Process Multiple Files...** checks each chosen file's PCM channel ids
@@ -857,7 +867,8 @@ what it produced, with progress, log and cancel), `CalibrationRun` and `StepFile
 `ReceiverParamsFile`, `CsvFile`, `TemplateMatcher`, `ClockTime`), series construction (`SeriesSet`, `TimeBase`,
 `ImportedStreams`) and `ChartGeometry` with `SeriesIndex` (a series' envelope index, revision 3; `CsvFile.ParsePhasedArrayLog`, revision 4;
 `StreamMode.DqmDqe` with `StreamResult.Bep` and `BitErrors`, revision 5; `ChannelInfo.DataTypeFormat` and
-`HoldsDqePackets`, a channel's TMATS data type format, revision 6). The public types are in
+`HoldsDqePackets`, a channel's TMATS data type format, revision 6; `MetricType.Bep` and `AccumulatedBitErrors`, a
+DQM/DQE stream's series, with `BepAxis` to read a BEP series' axis place, revision 7). The public types are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
 call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list, or an array pinned for the library to read in place, `Pin`, which the CSV export's samples are; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
@@ -973,13 +984,18 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     the parser reads the header line quote by quote, an unquoted field trimmed as before, while data rows, all numbers,
     keep the plain split). The writer merges the columns as it reads them, one cursor a column, when every column's
     slots run in order, and sorts the whole export's samples when any column's slots step back or a time is not a
-    number; **SeriesColumnSchema** (`seriescolumnschema`) is the single source of the column headers both use.
+    number; **SeriesColumnSchema** (`seriescolumnschema`) is the single source of the column headers both use. A
+    DQM/DQE stream's ` BEP` column holds the BEP itself in scientific notation (`textformat::appendScientific`), while
+    its series holds its place on the lock % axis: the writer converts with `dqe::bepFromAxis` and the parser with
+    `dqe::axisFromBep` (ABI revision 7); ` Accumulated Estimated Bit Errors` is its running total's column.
     **PhasedArrayLogParser** (`phasedarraylogparser`, US10.0) reads a third party's phased array antenna SNR log (ISO
     8601 UTC time, a unit name, HPol / VPol / Comb, one column a stream) into the same `CsvParseResult`, each stream
     three series H, V and C; both parsers read a file through `csvlines::LineSource` (`linesource`: UTF-8 or UTF-16 with
     a mark, any line end) and reach a host through one set of accessors (`tmdq_csv_*`; `tmdq_phased_array_parse`, ABI
     revision 4).
-14. **SeriesBuilder** (`seriesbuilder`, `seriesrange.h`) - a processed stream's plot series, the shared time base
+14. **SeriesBuilder** (`seriesbuilder`, `seriesrange.h`) - a processed stream's plot series (lock %, missed frames, a
+    DQM/DQE stream's BEP as its place on the lock % axis, `StreamSeries::bepAxis`, and its estimated bit errors, then
+    each SNR channel; `MetricType::Bep` and `AccumulatedBitErrors`, revision 7), the shared time base
     across sources, imported streams' order, and stream identity; **ChartGeometry** (`chartgeometry`) - the plot's
     envelope, culling, min-max band, transforms and time ticks; and `SeriesIndex`, a pyramid of each 32-sample block's
     minimum, maximum and sum, so a zoomed-out envelope is looked up (the same columns and band as walked, the mean to
@@ -1448,9 +1464,11 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   walks the tree again and builds each PCM source's attributes, `dqe` (a DQE packet, PCM Format 2: its channel-specific
   word and frames taken apart by `dqe::unpackFormat2` and read twice by a DQM/DQE worker, so the scan is set to a
   packet's start in and out of lock) and `csvexport` (File > Export CSV: the input describes up to four columns, their
-  metric, source, name, times and values, and the clock base; the export, read back through `CsvSeriesParser` and
-  exported again, must be the same bytes; names carry no line break and no value rounds to a negative zero, the two
-  things the format does not round-trip). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  metric (all five, a DQM/DQE stream's BEP and estimated bit errors too), source, name, times and values, and the clock
+  base; the export, read back through `CsvSeriesParser` and exported again, must be the same bytes; names carry no
+  line break, no value rounds to a negative zero, and no name makes its header read back as another metric (an SNR
+  name ending in ` BEP` or another left-axis suffix without the `NN - ` lead, or a left-axis name starting with it,
+  as the schema's own `parseColumnHeader` reads it): the three things the format does not round-trip). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
   is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
@@ -1467,7 +1485,8 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   the DQE synthetic recording, each of which loads and sets up, and `negative_word_length.txt`, the input whose
   `P-4\F1:-4` held one setup inside irig106's mask loop for 8 s; for `dqe`, three DQE packets of the synthetic
   recording's channel 6: as written, in the 32-bit alignment mode and cut short; for `csvexport`, Lock and Missed Frames
-  columns at 1 s, SNR columns of two sources at 100 ms, and a mix of rates with a column of any doubles) and the corpus
+  columns at 1 s, SNR columns of two sources at 100 ms, a mix of rates with a column of any doubles, a BEP and an
+  estimated bit errors column, and the SNR name ending in ` BEP` its first search found) and the corpus
   earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in
   `out\fuzz\crashes\<target>` and the script fails, naming it and the command that replays it. `NativeProjectTests`
   holds the project to its targets, the DLL's sources and the instrumentation. CI runs every target over its committed
@@ -1602,7 +1621,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
 - **DQE, the packet writer and the DQE generator** (`test_dqe`, `test_ch10packetwriter`, `test_dqegen`) - the DQM's
   anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits;
   PCM Format 2's channel-specific word field by field, its frames laid end to end with the 32-bit mode's padding out
-  (of a part frame too), and a payload size outside the standard's giving none.
+  (of a part frame too), and a payload size outside the standard's giving none. A BEP's place on the lock % axis and
+  back: the anchors, every 97th DQM at DQM / 655.36, the ends held, NaN, and the order kept.
   Packets for every checksum type and data size against irig106's own checksums and sizes, headers refused, and every
   packet of `step_cal` parsed and built again byte for byte. The synthetic recording built again and compared with the
   committed one, its packets and channel list, and Frame Sync (`FAC4`, the frame's length) locking where its side file
@@ -1662,12 +1682,13 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   tables, comments, escapes, the number and boolean rules, the exact bytes written), the text encodings, and `byteOrderMark` (which marks it names, and how many bytes it needs).
 - **FrameSyncFile** (`test_framesyncfile`) - the pattern file both ways, Randomized only when the file has the key.
 - **CsvSeries and SeriesColumnSchema** (`test_csvseries`, `test_seriescolumnschema`) - the CSV both ways and its clock
-  stamp; every column header formatted and parsed back, source qualifiers, edge cases, and 40,000 generated headers.
+  stamp; every column header formatted and parsed back, source qualifiers, edge cases, and 40,000 generated headers; a
+  BEP column written as the BEP in scientific notation and read back to its axis place.
 - **PhasedArrayLog** (`test_phasedarraylog`) - an antenna's SNR log: the ISO 8601 UTC time (leap years, a month's and a day's ends,
   what is refused), three series a stream, skipped and empty rows, several units, midnight and a year's end, a mark, the two kinds of CSV
   told apart by their headers, and the committed 30-stream sample (`av_snr_log.csv`).
-- **SeriesBuild** (`test_seriesbuild`) - a stream's series, the shared time base across sources, imported streams'
-  order.
+- **SeriesBuild** (`test_seriesbuild`) - a stream's series (a DQM/DQE stream's BEP at its axis place and its estimated
+  bit errors), the shared time base across sources, imported streams' order.
 - **ChartGeometry** (`test_chartgeometry`) - the envelope, band, transforms and ticks, against the code they replaced
   over thousands of generated series and views, and worked by hand; a series' index, every run of a short series and
   random runs of long ones against a walk, and the envelope looked up in it against the one walked over 1,500 generated
@@ -1702,7 +1723,7 @@ Code would load it, the documentation's links resolving with its fences and head
 `eng\common.ps1` typing the target framework or the import allow-list); the recordings' channels (`FileTests`); runs of
 the committed recordings against numbers v2.14.2 produced, every setting reaching the job, failures, observers, cancel
 and lifetimes (`RunTests`); calibration against the core's extractor (`CalibrationTests`, an extraction disposed from its own callback included); the file formats byte for
-byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
+byte against the core (`FormatsTests`, `PhasedArrayLogTests` for an antenna's log); the BEP axis's reading (`BepAxisTests`); loading the DLL (`LibraryTests`, `IsolatedLoadTests` in a child process, the
 suite's one skip); `eng\check_release_core.ps1`, the package script's refusal of a Debug core, run on real import lists and on the
 built cores (`ReleaseCoreGuardTests`); `eng\check_publish_lock.ps1`, the package script's refusal of a publish that restored a
 package the committed lock files do not name (changed contents, another version, an unnamed package, the wrong section,
@@ -1745,7 +1766,9 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `CustomizeViewStateTests` (Customize View's rows and what a choice in it does, each recording's streams on their own), `AutoColorTests` (Auto Color's
   hues, their order and contrast on both themes, what it colors as one, and Reset Colors), `ChartViewTests` (the legends and what
   rebuilds them, the zoom rule, chips, menu, keys, read from the controls and from rendered frames) and
-  `ChartPromptWindowTests` (each prompt's window: OK answers, Cancel does not), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove Files: a recording's series, name and CSV columns go and the others stay, several checked go in one redraw, the checklist's Select All, count, OK label and scrolling long list, what is refitted, the notice that keeps Save Template honest, the title that follows, what the dialog starts on, and elapsed zero moving up to the first sample left even when an imported time is not a number).
+  `ChartPromptWindowTests` (each prompt's window: OK answers, Cancel does not), `BepAxisTests` (a DQM/DQE stream on the
+  plot: the BEP axis's ticks, labels, title and gutter, the three views and V through them, the readout, the legend's
+  title, a batch's image names and the CSV round trip), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove Files: a recording's series, name and CSV columns go and the others stay, several checked go in one redraw, the checklist's Select All, count, OK label and scrolling long list, what is refitted, the notice that keeps Save Template honest, the title that follows, what the dialog starts on, and elapsed zero moving up to the first sample left even when an imported time is not a number).
 - **Files:** `ExportImportTests` (seven runs' CSVs byte for byte against recorded exports, v2.14.2's cells on the sample grid, the image pixel by pixel, Import
   CSV, two exports stacked and a batch's several recordings added beside one already there), `PhasedArrayImportTests` (each layout recognized from the file with no question, a file of neither one error, an antenna's log as 90 series read H, V and C, and none of it exported),
   `TemplateTests` and `TemplateBatchTests` (v2.x's templates byte for byte, the batch and its exports, named apart and keeping each file's colors, Apply Template with the core missing),

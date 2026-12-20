@@ -79,7 +79,7 @@
     <TabControl x:Name="Tabs" Margin="{DynamicResource ContentDialogPadding}">
       <TabItem Header="Frame Sync Lock Streams">
         <DockPanel Margin="0,8,0,0">
-          <TextBlock DockPanel.Dock="Top" Text="{x:Static plot:CustomizeViewModel.LockDescription}"
+          <TextBlock DockPanel.Dock="Top" Text="{Binding LockSectionDescription}"
                      TextWrapping="Wrap" />
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,8">
             <Button Content="Select All" Command="{Binding SelectAllLockCommand}" />

@@ -1470,3 +1470,45 @@ TEST_CASE("seriesbuild: the time base reports how far the series must shift")
     CHECK(base.baseDay() == 0);
     CHECK(base.baseAbsSeconds() == 0.0);
 }
+
+TEST_CASE("seriesbuild: a DQM/DQE stream gives its BEP, on the lock % axis, and its running total of estimated errors")
+{
+    ProcessedStreamData d;
+    d.mode          = StreamMode::DqmDqe;
+    d.streamLabel   = "DQE";
+    d.pcmChannelId  = 6;
+    d.jobIndex      = 2;
+    d.timesSec      = { kT0, kT0 + 1, kT0 + 2 };
+    d.bep           = { 0.5, 1e-6 / (1.0 + 1e-6), 0.0 };
+    d.estimatedBitErrors = { 2048.0, 2048.004, 2048.004 };
+    const StreamSeries built = buildStreamSeries(d, kT0);
+    REQUIRE(built.series.size() == 2);
+
+    const SeriesSpec& bep = built.series[0];
+    CHECK(bep.metricType == MetricType::Bep);
+    CHECK(bep.name == "DQE");
+    CHECK(bep.streamLabel == "DQE");
+    CHECK(bep.streamOrder == 6);
+    CHECK(bep.streamSequence == 2);
+    REQUIRE(bep.yValues.size() == 3);
+    CHECK(bep.yValues[0] == 0.0);                                   // BEP 0.5: the bottom, where 0% lock is
+    CHECK(bep.yValues[1] == doctest::Approx(50.0).epsilon(1e-12));  // 1e-6: half way
+    CHECK(bep.yValues[2] == 100.0);                                 // nothing better than the top
+    CHECK(bep.yValues.data() == built.bepAxis.data());
+    CHECK(bep.yMin == 0.0);
+    CHECK(bep.yMax == 100.0);
+
+    const SeriesSpec& errors = built.series[1];
+    CHECK(errors.metricType == MetricType::AccumulatedBitErrors);
+    CHECK(errors.name == "DQE");
+    CHECK(errors.yValues.data() == d.estimatedBitErrors.data());
+    CHECK(errors.yMax == doctest::Approx(2048.004));
+
+    // A Frame Sync stream has neither.
+    const ProcessedStreamData lock = stream("Lock", 3, 0, 0, { kT0 }, { 90 }, { 0 }, {});
+    for (const SeriesSpec& s : buildStreamSeries(lock, kT0).series)
+    {
+        CHECK(s.metricType != MetricType::Bep);
+        CHECK(s.metricType != MetricType::AccumulatedBitErrors);
+    }
+}

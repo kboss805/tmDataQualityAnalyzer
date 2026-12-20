@@ -10,16 +10,20 @@
 #define METRICTYPE_H
 
 /**
- * @brief Distinguishes SNR series (right axis) from the left-axis frame-sync metrics.
+ * @brief Distinguishes SNR series (right axis) from the left-axis metrics.
  *
- * FrameSyncLock and AccumulatedMissedFrames share the left axis and are shown one at a time
- * per the active LockAxisView.
+ * The left axis has three views, shown one at a time (the app's LockAxisView): FrameSyncLock and Bep share the first
+ * (a BEP series holds its position on the lock % axis, DQM / 655.36, not the BEP itself: dqe::axisFromBep),
+ * AccumulatedMissedFrames is the second and AccumulatedBitErrors the third. The numbers are the ABI's
+ * (tmdq_metric_type): new values are appended.
  */
 enum class MetricType
 {
     SNR,
     FrameSyncLock,
     AccumulatedMissedFrames,
+    Bep,                    ///< A DQM/DQE stream's BEP, as its place on the lock % axis (0 is BEP 0.5, 100 is 1e-12).
+    AccumulatedBitErrors,   ///< A DQM/DQE stream's running total of estimated bit errors.
 };
 
 #endif // METRICTYPE_H

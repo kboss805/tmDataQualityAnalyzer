@@ -42,6 +42,38 @@ std::uint16_t dqmFromBep(double bep)
     return counts <= 0.0 ? std::uint16_t{0} : static_cast<std::uint16_t>(counts);
 }
 
+double axisFromBep(double bep)
+{
+    if (std::isnan(bep))
+    {
+        return bep; // a gap stays a gap
+    }
+    if (bep >= 0.5)
+    {
+        return 0.0; // 0.5 or worse
+    }
+    if (bep <= 0.0)
+    {
+        return 100.0;
+    }
+    const double percent = -std::log10(bep / (1.0 - bep)) / kAxisDecades * 100.0;
+    return std::clamp(percent, 0.0, 100.0);
+}
+
+double bepFromAxis(double percent)
+{
+    if (std::isnan(percent))
+    {
+        return percent;
+    }
+    if (percent <= 0.0)
+    {
+        return 0.5; // at or below the bottom
+    }
+    const double lr = std::pow(10.0, -std::min(percent, 100.0) / 100.0 * kAxisDecades);
+    return lr / (1.0 + lr);
+}
+
 bool isValidPayloadBits(std::uint32_t bits)
 {
     return bits >= kMinPayloadBits && bits <= kMaxPayloadBits && bits % kPayloadStepBits == 0;

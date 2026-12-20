@@ -34,6 +34,10 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
   numbers alone. BEP appears only when a DQM/DQE stream has been processed.
 - **A DQM/DQE stream has two views, as Frame Sync has** (2026-12-18): BEP over time, and a running total of estimated
   bit errors. The total was chosen over a running average of BEP.
+- **With both kinds plotted, three views** (2026-12-20): View Mode steps through Lock % / BEP, Accumulated Missed
+  Frames and Accumulated Estimated Bit Errors, each running total on its own scale; with one kind plotted, two views
+  as today. One view holding both totals on one scale was considered and not taken: a pass's estimated bit errors
+  run to thousands where its missed frames are a handful, and one would flatten the other.
 - **No DQE lock % series** (2026-12-18). The count of missed blocks goes in the stream's log line.
 - **The operator enters the payload size and the DQE sync word; nothing is detected** (2026-12-18). The dialog
   starts from the IRIG defaults, 4096 bits and `FAC4`. A Detect button was decided earlier the same day and then
@@ -357,8 +361,25 @@ Each is one PR or a small bundle, in this order.
      say 1.
    - **The fuzz target** is `dqe`: a packet's word and frames, taken apart and read by a DQM/DQE worker.
    - The byte order stays the generator's, provisional, until the lab recording (Open questions).
-4. **Results.** Metric types, series, CSV export and import, BEP on the lock % axis with its labels, the running
-   total's view.
+4. **Results. Done (2026-12-20).** Metric types, series, CSV export and import, BEP on the lock % axis with its
+   labels, the running total's view.
+   - **As built:** `MetricType::Bep` and `AccumulatedBitErrors` (ABI `TMDQ_METRIC_BEP` = 3 and
+     `TMDQ_METRIC_ACCUMULATED_BIT_ERRORS` = 4, revision 7; the binding needs 7). A BEP series holds its **place on the
+     axis**, 0 to 100 (`dqe::axisFromBep`; the binding reads it back with `BepAxis`), so zoom, the series index,
+     the envelope and the axis's range work on it unchanged; the CSV column ` BEP` holds the BEP itself in scientific
+     notation, `1.000000e-08` (six places would write it as 0), and the import turns it back into its place. The
+     running total's column is ` Accumulated Estimated Bit Errors`.
+   - The app: `LockAxisView.BitErrors` beside the other two; lock % and BEP share the first view, ticked every 25
+     while a DQM/DQE stream is plotted, labeled `1e-6` or `50 (1e-6)`, titled BEP or `Frame Sync Lock (%) / BEP`,
+     the left gutter widened for those labels; V and the chip step through the views that have series. The readout
+     gives the BEP itself; the left legend is titled `DQM/DQE Series` or `Framesync / DQM/DQE Series`; a template
+     keeps a look under `Bep` and `AccumulatedBitErrors`; a batch names a DQM/DQE file's images `_bep` (`_lock_bep`
+     beside Frame Sync) and `_bit_errors`.
+   - **Customize View:** a DQM/DQE stream is a row of the Frame Sync Lock tab (a stream's left-axis series are shown,
+     named and colored as one), whose line names DQM/DQE when one is plotted; no tab of its own.
+   - **The smoke report** is unchanged: it reads the first Frame Sync series, and the deploy scripts read its text.
+   - The app cannot yet run a DQM/DQE stream (phase 5's dialog); until then its series reach the plot from a CSV, and
+     the tests build them by hand.
 5. **Dialogs.** The three-entry Mode, the three dialogs, templates.
 6. **Documents and guards.** User stories (the user owns the text), both manuals and their figures, soak runs,
    mutation lists, the guide's test catalog.

@@ -320,7 +320,7 @@ TEST_CASE("Abi: the version and revision are reported")
     CHECK(tmdq_abi_version() == 2);
     // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index;
     // 4: a phased array log; 5: DQM/DQE; 6: DQE packets and a channel's TMATS data type format
-    CHECK(tmdq_abi_revision() == 6);
+    CHECK(tmdq_abi_revision() == 7);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);

@@ -12,6 +12,57 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Version 4.0, phase 4: a DQM/DQE stream's results on the plot and in the CSV.** Phase 2 gave a DQM/DQE stream its
+  BEP and running total of estimated bit errors in the core and the binding; nothing drew them. Now
+  (`docs/future_plans/v4-dqm-dqe.md`, phase 4):
+  - **Two metrics** (core `MetricType::Bep` and `AccumulatedBitErrors`, ABI `TMDQ_METRIC_BEP` = 3 and
+    `TMDQ_METRIC_ACCUMULATED_BIT_ERRORS` = 4, **revision 7**; the binding needs 7). `buildStreamSeries` gives a DQM/DQE
+    stream both, named with its label. A BEP series holds its **place on the lock % axis**, 0 to 100
+    (`dqe::axisFromBep`: -log10(BEP / (1 - BEP)) / 12, the DQM over 655.36; 0 is BEP 0.5, 100 is 1e-12; the binding's
+    `BepAxis` reads it back), so zoom, the series index, the envelope and the axis's range work on it unchanged.
+  - **The CSV:** a ` BEP` column holds the BEP itself in scientific notation (`1.000000e-08`; six fixed places would
+    write it as 0, `textformat::appendScientific`), converted by the writer and back by the import; the total's
+    column is ` Accumulated Estimated Bit Errors`.
+  - **The left axis** (`LockAxisView.BitErrors`): lock % and BEP share the first view; while a DQM/DQE stream is
+    plotted it is ticked every 25 and labeled in BEP (`1e-6`) or beside lock % in both (`50 (1e-6)`), titled BEP or
+    `Frame Sync Lock (%) / BEP`, and the chart's left gutter is measured for those labels. Missed frames and estimated
+    bit errors each have a view and a scale of their own: **with both kinds plotted V steps through three views**
+    (the user's decision of 2026-12-20), with one kind through two as before. The View Mode menu gains Estimated Bit
+    Errors (shown when there is a DQM/DQE stream; Missed Frames when there is a Frame Sync one), and its first entry and
+    the chip name the first view for what it holds.
+  - The readout gives the BEP itself (`BEP 1.00e-6`) and the total in bit errors; the left legend is titled `DQM/DQE
+    Series` or `Framesync / DQM/DQE Series`; Customize View's Frame Sync Lock line names DQM/DQE when one is plotted;
+    a template keeps a look under `Bep` and `AccumulatedBitErrors` (read as SNR before); a batch names a DQM/DQE
+    file's images `_bep` (`_lock_bep` beside Frame Sync) and `_bit_errors`. A plot of Frame Sync and SNR alone looks
+    and exports as it did, so no manual figure changes; the manual gains the views, the axis and a DQM/DQE section.
+  - A `nan` cell (a gap) in a BEP column stays a gap both ways: `axisFromBep` and `bepFromAxis` pass not-a-number
+    through rather than read it as BEP 0.5.
+  - **What the format cannot tell apart, found by the fuzzer:** a header names its metric by its shape, so an SNR
+    series renamed to end in ` BEP` (without the `NN - ` an SNR name starts with) imports as a BEP column, its dB read
+    as a BEP. Names ending in ` Lock (%)` always had this; there the values came back as written. Nothing in the app
+    names a series so unless the user does; the `csvexport` target leaves such names out, as it leaves out line
+    breaks, by asking the schema's own `parseColumnHeader`.
+  - The app cannot run a DQM/DQE stream until phase 5's dialog: until then these series come from a CSV, and the tests
+    build them by hand.
+  **Checked:** native `test_dqe` (the axis place and back: anchors, every 97th DQM, ends, NaN, order),
+  `test_seriesbuild`, `test_seriescolumnschema`, `test_csvseries` (the scientific column both ways) and
+  `test_abi_series` (metrics 3 and 4 across the ABI); managed `BepAxisTests`, a DQM/DQE run's series against its BEP
+  (`RunTests`) and a revision-6 DLL refused; app `BepAxisTests` (ticks, labels, titles, gutter, the three views, the
+  readout, the legend, image names, the CSV round trip) and a template's DQM/DQE look. The `csvexport` fuzz
+  target now writes all five metrics; its first 180 s search kept the SNR name above (now its seed
+  `snr_name_ending_in_bep.bin`, beside a new `dqe_bep_and_bit_errors.bin`), and after the change it ran 300 s and
+  `csv` and `dqe` 180 s each, finding nothing. Mutation check: new lists `dqe-results.json` (native) and
+  `dqe-plot.json` (app), and `dqe-binding.json` E7 to E11: R1 to R18 caught, P1 to P20 caught but P15 (the chart's
+  drawn label, read through `LeftTickLabel` and not from a frame) surviving as kept, E1 to E11 caught; P10, P13 and P19
+  first written so that the analyzers refused them and rewritten. Lists over edited lines, as kept: `readout-unsorted`
+  5/5, `csv-export-async` 12/12, `combined-only-default` 5/5, `apply-template-busy` 11/11, `random-draw-order` 1 caught and R2
+  surviving as kept, `native-robustness` 42 caught and G2 and H3 surviving as kept; the other lists the change reaches
+  (`eng\mutants_affected.ps1`) still anchor, and run at the release. Re-anchored: `dqe-binding.json` E3 and E6,
+  `phased-array-binding.json` B2 and `plot-index-binding.json` M4 (the revision), `csv-export-grid.json` K10 and
+  `dqe-test-data.json` Q1 (their text now twice), `plot-sources.json` CH2 and `series-colors.json` A17 (rewritten).
+  **Baselines:** native 637 test cases (633), ASan 633 passed, 4 skipped (629), managed 519 passed (510; 518 / 2 with no
+  Debug core), app 991 passed, `Total: 1023` (982, 1014).
+
 - **A TMATS word length of -4 no longer holds setup for seconds.** irig106's `Set_Attributes_PcmF1` reads a P record's
   common word length (`P-x\F1`) with `atol` into an unsigned count and builds the word mask one bit per bit of it: an F1
   of -4 is four billion turns of that loop, and a large positive one as many. #503's CI fuzz run kept a TMATS text whose

@@ -71,7 +71,10 @@ extern "C" {
 ///      (tmdq_stream_config), and a finished stream's BEP and estimated bit errors (tmdq_stream_info).
 ///   6  DQE packets (PCM Format 2) read by a DQM/DQE stream, and a PCM channel's TMATS data type format
 ///      (tmdq_channel_info).
-#define TMDQ_ABI_REVISION 6
+///   7  a DQM/DQE stream's series: TMDQ_METRIC_BEP (its BEP as a position on the lock % axis; the CSV writes and
+///      reads the BEP itself) and TMDQ_METRIC_ACCUMULATED_BIT_ERRORS, in a stream's series, a CSV's columns and an
+///      imported series.
+#define TMDQ_ABI_REVISION 7
 
 typedef enum tmdq_status
 {
@@ -533,7 +536,9 @@ typedef enum tmdq_metric_type
 {
     TMDQ_METRIC_SNR                      = 0,
     TMDQ_METRIC_FRAME_SYNC_LOCK          = 1,
-    TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES = 2
+    TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES = 2,
+    TMDQ_METRIC_BEP                      = 3,   ///< Revision 7: a BEP as its position on the lock % axis, 0 to 100.
+    TMDQ_METRIC_ACCUMULATED_BIT_ERRORS   = 4    ///< Revision 7: a running total of estimated bit errors.
 } tmdq_metric_type;
 
 /// A parsed CSV as a whole.

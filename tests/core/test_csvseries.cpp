@@ -1820,3 +1820,37 @@ TEST_CASE("csvseries: a wide file with little data reserves no more than its dat
     }
     CHECK_MESSAGE(reserved < static_cast<std::size_t>(kColumns), reserved << " samples reserved");
 }
+TEST_CASE("csvseries: a BEP column holds the BEP itself, in scientific notation, and reads back to its axis place")
+{
+    const TempDir dir;
+    const std::vector<double> x = { 0.0, 1.0, 2.0, 3.0 };
+    const std::vector<double> axis = { 0.0, 50.0, 2.0 / 3.0 * 100.0,    // BEP 0.5, 1e-6, 1e-8
+                                       std::numeric_limits<double>::quiet_NaN() };   // and a gap
+    const std::vector<double> errors = { 2048.0, 2048.25, 2048.5, 2049.0 };
+    const std::vector<CsvColumn> columns = {
+        { MetricType::Bep, "DQE", 0, x, axis },
+        { MetricType::AccumulatedBitErrors, "DQE", 0, x, errors },
+    };
+    const fs::path path = dir.file("dqe.csv");
+    REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ 100, 3600.0 }));
+    const std::string text = readBytes(path);
+    CHECK(contains(text, "Time (DOY:HH:MM:SS.mmm),DQE BEP,DQE Accumulated Estimated Bit Errors\r\n"));
+    CHECK(contains(text, ",5.000000e-01,2048.000000\r\n"));
+    CHECK(contains(text, ",9.999990e-07,2048.250000\r\n"));
+    CHECK(contains(text, ",1.000000e-08,2048.500000\r\n"));
+    CHECK(contains(text, ",nan,2049.000000\r\n"));
+
+    const CsvParseResult r = CsvSeriesParser::parse(path);
+    REQUIRE(r.success);
+    REQUIRE(r.series.size() == 2);
+    CHECK(r.series[0].metricType == MetricType::Bep);
+    CHECK(r.series[0].name == "DQE");
+    REQUIRE(r.series[0].yValues.size() == 4);
+    for (std::size_t i = 0; i < 3; ++i)
+    {
+        CHECK(r.series[0].yValues[i] == doctest::Approx(axis[i]).epsilon(1e-6));
+    }
+    CHECK(std::isnan(r.series[0].yValues[3]));
+    CHECK(r.series[1].metricType == MetricType::AccumulatedBitErrors);
+    CHECK(r.series[1].yValues == errors);
+}
