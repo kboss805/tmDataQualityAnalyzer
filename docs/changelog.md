@@ -12,6 +12,52 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Version 4.0, phase 7: File > Strip DQM/DQE Header... writes a recording without its DQE headers** (US11.1,
+  `docs/future_plans/v4-dqm-dqe.md`, the last phase). A copy of a recording with the 48-bit DQE headers cut out of the
+  channels asked for: the raw stream for a customer, and a file Frame Sync Lock or Receiver SNR runs on as on any
+  recording. It analyzes nothing.
+  - **The dialog** (`StripHeaderViewModel`, `StripHeaderWindow`): the recording's PCM channels, a row each, a channel
+    of DQE packets (Format 2) checked to start; each row's Sync Word (`FAC4`) and Payload Size (4096), both given by
+    the packets on Format 2; the output, by default the recording's name with `_stripped` added, beside it, with
+    Browse; Strip and Cancel. Strip waits for a channel checked, every checked row readable, and an output that is a
+    full path other than the recording. While it runs, the progress dialog with Cancel, which deletes the partial file;
+    then a log line a channel and the file's path, and an offer to open it (`OpenStrippedWindow`).
+  - **The core** (`dqestrip`, ABI revision 8: `tmdq_strip_*`; the binding's `StripRun`): every packet keeps its time
+    tag and loses only the header bits it held; a stripped channel is written as PCM Format 1 throughput, its TMATS
+    bit rate scaled by N / (N + 48) to the bit per second and its DQE marker (`PDTF` 2, and only 2) removed; every
+    other channel is copied as it is. A Format 2 channel is cut where its packets put the headers. A Format 1 channel's
+    headers are found in either byte order and polarity, confirmed three blocks running.
+  - **The rule when headers go missing (the user, 2026-12-20): follow the spacing.** Asked how the strip should
+    decide the spacing no longer holds, the user said: "My main goal is to keep the timing synchronized, so whatever
+    we need to do to keep the timing synchronized and provide the most accurate data is what I'm looking for." So,
+    once the first header is found, every block's header is cut where the payload size puts it, read or not: misses
+    never end the lock. The spacing moves only to a header confirmed off it within half a block, or a payload early (a
+    dropped header, which takes no payload bits). The stretch before the first header is cut backward on the same
+    spacing, up to 256 blocks back. The cost: where a stream truly has no headers for a while (the synthetic
+    recording's channel 2 has 50,000 bits from 1.2 s), about a dozen headers' worth of its bits are cut there.
+  - **The end-to-end check is byte for byte:** the PRN-AGC DQE twin strips back to `prn_agc_testfile, full.ch10`
+    exactly (4,853,968,684 bytes; 693,834 headers cut, 3,002 by spacing, the rate 708,203 back to 700,000), so Frame
+    Sync on it is the original's, value for value. The synthetic recording's DQE channels come back as their PRN15
+    payloads bit for bit, and step_cal's PCM channel, which has no DQE, comes out byte for byte as it went in.
+  - The DQE generator's TMATS rate scaling moved into `dqestrip::scaleTmatsBitRate`, which the strip runs the other
+    way; the committed synthetic recording is still rebuilt byte for byte.
+  - **A fuzz target, `dqestrip`** (`eng\fuzz.ps1 -Target dqestrip`, seeds from the synthetic recording). Its first
+    search found, in seconds, that reading a Format 2 channel's payload size for the dialog threw on a packet header
+    that does not parse. That read is only the dialog's starting value, so it now stops there and gives 0 (the strip
+    itself says what is wrong); a native test and the input as a seed hold it. A second search, 300 s: nothing.
+  - **Checked:** three mutation lists, one a suite: `dqe-strip` (native, 18), `dqe-strip-binding` (managed, 3) and
+    `dqe-strip-dialog` (app, 11), all caught. The first native run left four survivors (the last word's fill, the
+    Format 1 throughput word on a stripped DQE packet, the rate of a channel with no header, the log line's unlocked
+    bits), each now caught by a test added for it. The kept lists whose text moved were re-anchored (`dqe-binding` E3,
+    E6, E7, `phased-array-binding` B2 and `plot-index-binding` M4 to `MinimumRevision = 8`; `dqe-test-data` Q13 to the
+    generator's call of the shared scaling).
+  - **The manuals:** a section on the command, with a figure of the dialog (`strip-dialog.png`), the File menu's
+    entries, and the menu figure re-rendered with the new entry. US11.1's boxes are checked: every criterion is held by
+    a test above.
+  - Baselines: native 648 test cases (4 skipped without the twin: the benchmark and the twin's three cases, the
+    strip's the new one; 1 with it), ASan 643 passed / 5 skipped, managed 543 passed / 1 skipped, app 1020 passed
+    (`Total: 1056`; 1019 / 1 skipped without the twin).
+
 - **Version 4.0, phase 6: DQM/DQE's documents and guards.** Phases 1 to 5 built DQM/DQE; this phase holds it the way
   the rest of the application is held (`docs/future_plans/v4-dqm-dqe.md`, phase 6):
   - **The soak runs DQM/DQE** (`Soak/soak.json`, `SoakTests`): four runs, a stream's `mode` `dqe` (sync word, payload

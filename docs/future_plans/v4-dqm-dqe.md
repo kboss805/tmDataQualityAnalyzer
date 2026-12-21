@@ -1,6 +1,7 @@
 # Version 4.0: data quality from DQM/DQE
 
-**Status:** planning (started 2026-12-17). Phases 1 to 6 are built. It is the next release: no 3.9.0 comes first.
+**Status:** planning (started 2026-12-17). Phases 1 to 7 are built: what remains waits on the lab recording (Open
+questions). It is the next release: no 3.9.0 comes first.
 
 ## Why
 
@@ -261,6 +262,13 @@ How it works:
     sync word is found again. How many misses in a row end it is set when the phase is scoped; the analysis drops
     lock at the first, but the strip has a reason to wait: with the block length fixed, the expected place is
     almost always the right one. Nothing is dropped, so the stripped file covers the same time as the original.
+  - **Scoped (the user, 2026-12-20): follow the spacing.** "My main goal is to keep the timing synchronized, so
+    whatever we need to do to keep the timing synchronized and provide the most accurate data is what I'm looking
+    for." So no number of misses ends the lock: every expected place is cut, a stretch of dead air included. The
+    spacing moves only to a sync word confirmed off it (three headers a block apart) within half a block, or a payload
+    early (a dropped header). The stretch before the first header is cut backward on the same spacing, as far back as
+    256 blocks. Bits are copied while unlocked only before the first header is found (past those 256 blocks) or on a
+    channel with none.
   - The report gives the headers cut, how many of those were cut by spacing alone, and the bits copied through
     while unlocked.
 - **Which channels (decided, 2026-12-18): a checkbox list.** The command lists the recording's PCM channels with a
@@ -400,9 +408,20 @@ Each is one PR or a small bundle, in this order.
      Estimated Bit Errors view's labels drawn over the axis title; the plain gutter now fits the longest label.
    - The mutation lists over DQM/DQE are phase 1's to 5's (`dqe-test-data`, `dqe-analysis`, `dqe-results`,
      `dqe-binding`, `dqe-plot`, `dqe-dialogs`); `dqe-plot` gains the gutter's mutants.
-7. **Strip DQM/DQE Header (decided, in 4.0, last).** The File menu command that writes a recording without the
-   headers, on the packet writer phase 1 made. Stripping the twin and running Frame Sync on the result has to give
-   back the original's lock, value for value: the command's own end-to-end check.
+7. **Strip DQM/DQE Header (decided, in 4.0, last). Done (2026-12-20).** The File menu command that writes a
+   recording without the headers, on the packet writer phase 1 made. Stripping the twin and running Frame Sync on the
+   result has to give back the original's lock, value for value: the command's own end-to-end check.
+   - **As built:** the core's `dqestrip` (ABI revision 8, `tmdq_strip_*`), the binding's `StripRun`, and File > Strip
+     DQM/DQE Header... with its dialog (`StripHeaderViewModel`) and the offer to open what it wrote. The end-to-end
+     check is stronger than the plan asked: the twin strips back to the PRN-AGC recording it was made from byte for
+     byte (4,853,968,684 bytes, 693,834 headers cut, 3,002 of them by spacing), so Frame Sync on it is the original's
+     run, value for value. The generator's TMATS rate scaling moved into `dqestrip`, which scales it back.
+   - A Format 1 channel that never shows a header (step_cal's) comes out byte for byte as it went in, its TMATS rate
+     kept. The synthetic recording's channel 2 has 50,000 bits with no header from 1.2 s: following the spacing cuts
+     about a dozen headers' worth of real bits there, the price of the user's timing-first rule.
+   - Guards: native, managed and app tests, the `dqestrip` fuzz target (its first search found the dialog's payload
+     read throwing on a bad packet header), and three mutation lists (`dqe-strip`, `dqe-strip-binding`,
+     `dqe-strip-dialog`).
 
 The manual moves with each phase that changes what it shows, as every change does.
 

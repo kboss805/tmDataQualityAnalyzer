@@ -1,0 +1,76 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TmDq.App.ViewModels.Dialogs"
+        xmlns:c="using:TmDq.App.Views.Controls"
+        xmlns:cv="using:TmDq.App.Views.Converters"
+        x:Class="TmDq.App.Views.Dialogs.StripHeaderWindow"
+        x:DataType="vm:StripHeaderViewModel"
+        Title="{x:Static vm:StripHeaderViewModel.Title}"
+        Width="640" SizeToContent="Height" MinWidth="520"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- Version 4.0, US11.1: the recording, a row per PCM channel (checked to strip, its sync word and payload size),
+       the output file with Browse, then Strip and Cancel. -->
+  <Window.Styles>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource CaptionTextBlockFontSize}" />
+    </Style>
+  </Window.Styles>
+  <DockPanel>
+    <c:DialogFooter DockPanel.Dock="Bottom">
+      <Button x:Name="StripButton" Content="Strip" IsDefault="True" Command="{Binding StripCommand}" />
+      <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+    </c:DialogFooter>
+  <StackPanel Margin="{DynamicResource ContentDialogPadding}" Spacing="12">
+    <TextBlock x:Name="RecordingName" Text="{Binding RecordingName}" FontWeight="SemiBold"
+               ToolTip.Tip="{Binding Recording}" />
+    <TextBlock x:Name="Explanation" Text="{x:Static vm:StripHeaderViewModel.Explanation}" TextWrapping="Wrap" />
+    <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+            CornerRadius="{DynamicResource ControlCornerRadius}" MaxHeight="320">
+      <DockPanel Margin="8,6">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,100,130" ColumnSpacing="8" Margin="0,0,0,4">
+          <TextBlock Text="Channel" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="1" Text="Sync Word" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="2" Text="Payload Size (bits)" FontWeight="SemiBold" />
+        </Grid>
+        <ScrollViewer>
+          <ItemsControl x:Name="Channels" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:StripChannelRow">
+                <Grid ColumnDefinitions="*,100,130" ColumnSpacing="8" Margin="0,2">
+                  <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}"
+                            ToolTip.Tip="Checked: its DQE headers are cut. Unchecked: copied as it is." />
+                  <TextBox Grid.Column="1" Text="{Binding SyncWord}" IsEnabled="{Binding CanEditSyncWord}"
+                           AutomationProperties.Name="{Binding SyncWordName}"
+                           VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
+                           ToolTip.Tip="{x:Static vm:StripChannelRow.SyncWordTip}" />
+                  <TextBox Grid.Column="2" Text="{Binding PayloadBitsText}" IsEnabled="{Binding CanEditPayloadSize}"
+                           AutomationProperties.Name="{Binding PayloadSizeName}"
+                           VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
+                           ToolTip.Tip="{x:Static vm:StripChannelRow.PayloadSizeTip}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <HeaderedContentControl Header="Output">
+      <StackPanel Spacing="4" Margin="0,4,0,0">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <TextBlock Text="File:" VerticalAlignment="Center" />
+          <TextBox x:Name="OutputBox" AutomationProperties.Name="Output file" Grid.Column="1"
+                   Text="{Binding OutputPath}" />
+          <Button x:Name="BrowseButton" AutomationProperties.Name="Browse for the output file" Grid.Column="2"
+                  Content="Browse..." Command="{Binding BrowseCommand}" />
+        </Grid>
+        <TextBlock x:Name="ReplacesNote" Classes="hint" Text="The file exists and will be replaced."
+                   IsVisible="{Binding OutputExists}" />
+      </StackPanel>
+    </HeaderedContentControl>
+    <TextBlock x:Name="Problems" Text="{Binding ProblemText}" TextWrapping="Wrap"
+               cv:StatusPaint.Level="Critical" IsVisible="{Binding !CanStrip}" />
+  </StackPanel>
+  </DockPanel>
+</Window>

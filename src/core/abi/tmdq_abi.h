@@ -74,7 +74,8 @@ extern "C" {
 ///   7  a DQM/DQE stream's series: TMDQ_METRIC_BEP (its BEP as a position on the lock % axis; the CSV writes and
 ///      reads the BEP itself) and TMDQ_METRIC_ACCUMULATED_BIT_ERRORS, in a stream's series, a CSV's columns and an
 ///      imported series.
-#define TMDQ_ABI_REVISION 7
+///   8  Strip DQM/DQE Header (version 4.0): tmdq_strip_* and tmdq_strip_format2_payload_bits.
+#define TMDQ_ABI_REVISION 8
 
 typedef enum tmdq_status
 {
@@ -155,7 +156,11 @@ typedef enum tmdq_struct_id
     TMDQ_STRUCT_IMPORTED_SERIES      = 21,
     TMDQ_STRUCT_RECEIVER_PARAMS      = 22,  ///< Revision 1.
     TMDQ_STRUCT_CHART_VIEW           = 23,  ///< Revision 2.
-    TMDQ_STRUCT_GEOMETRY_INFO        = 24   ///< Revision 2.
+    TMDQ_STRUCT_GEOMETRY_INFO        = 24,  ///< Revision 2.
+    TMDQ_STRUCT_STRIP_CHANNEL        = 25,  ///< Revision 8.
+    TMDQ_STRUCT_STRIP_REQUEST        = 26,  ///< Revision 8.
+    TMDQ_STRUCT_STRIP_INFO           = 27,  ///< Revision 8.
+    TMDQ_STRUCT_STRIP_CHANNEL_REPORT = 28   ///< Revision 8.
 } tmdq_struct_id;
 
 #pragma pack(push, 8)
@@ -485,6 +490,95 @@ TMDQ_API int32_t tmdq_calibration_result(const tmdq_calibration* calibration, tm
 /// index out of range.
 TMDQ_API int32_t tmdq_calibration_channel_result(const tmdq_calibration* calibration, int32_t index,
                                                  tmdq_calibration_channel* out);
+
+/* --- Strip DQM/DQE Header (revision 8) ---------------------------------------------------------------------------
+ *
+ * Writes a recording again without the 48-bit DQE headers (version 4.0's plan, phase 7): every packet keeps its time
+ * tag and loses only the header bits it held; a channel of DQE packets (PCM Format 2) is written as PCM Format 1; the
+ * TMATS bit rate falls by N / (N + 48) and the DQE marker (R-x\PDTF-n of 2) goes. Every other packet is copied byte
+ * for byte. Nothing is analyzed. */
+
+#pragma pack(push, 8)
+
+/// Revision 8. One channel to strip.
+typedef struct tmdq_strip_channel
+{
+    uint32_t    struct_size;
+    int32_t     channel_id;
+    /// The DQE sync word, four hex digits; NULL or empty = the standard's, FAC4.
+    const char* sync_word_utf8;
+    /// The payload bits of a block, 1024 to 16,384 in steps of 32; 0 = 4096. A channel of DQE packets is cut where
+    /// its packets put the headers; this scales its TMATS bit rate.
+    int32_t     payload_bits;
+    int32_t     reserved;
+} tmdq_strip_channel;
+
+/// Revision 8. A recording to strip.
+typedef struct tmdq_strip_request
+{
+    uint32_t    struct_size;
+    int32_t     channel_count;   ///< At least 1.
+    const char* input_utf8;
+    const char* output_utf8;     ///< Written new (replaced if there); never the input.
+    /// channel_count pointers, each to a struct that carries its own struct_size.
+    const tmdq_strip_channel* const* channels;
+} tmdq_strip_request;
+
+/// Revision 8. What a finished strip says overall.
+typedef struct tmdq_strip_info
+{
+    uint32_t    struct_size;
+    int32_t     channel_count;
+    int32_t     succeeded;     ///< 0/1: the output was written.
+    int32_t     canceled;      ///< 0/1: canceled, and the partial output deleted.
+    const char* error_utf8;    ///< Why it failed; empty on success and on a cancel.
+} tmdq_strip_info;
+
+/// Revision 8. What a finished strip did to one channel, in the request's order.
+typedef struct tmdq_strip_channel_report
+{
+    uint32_t    struct_size;
+    int32_t     channel_id;
+    int32_t     format2;        ///< 0/1: recorded as DQE packets.
+    int32_t     locked;         ///< 0/1, Format 1: a header was found.
+    int32_t     swapped;        ///< 0/1, Format 1: found with each pair of bytes swapped.
+    int32_t     inverted;       ///< 0/1, Format 1: found inverted.
+    int64_t     headers_cut;
+    int64_t     by_spacing;     ///< Of those, cut where the spacing (or the packet) put them, no sync word there.
+    int64_t     moves;          ///< Format 1: times the spacing moved to a header found off it.
+    int64_t     unlocked_bits;  ///< Format 1: bits copied as they were, no header found near them.
+    int64_t     pad_bits;       ///< Format 1: zero bits that end the channel's last packet on a word.
+    uint32_t    old_rate;       ///< The TMATS bit rate before and after; 0 when the TMATS gives none.
+    uint32_t    new_rate;
+    const char* line_utf8;      ///< The log line the strip wrote for this channel.
+} tmdq_strip_channel_report;
+
+#pragma pack(pop)
+
+typedef struct tmdq_strip tmdq_strip;   ///< A strip in flight, or just ended.
+
+/// Revision 8. Checks the request and starts the strip on a thread of the library's own; returns at once.
+/// @p callbacks as for a calibration: `log` (a line per channel, then the output's path, or the cancel notice),
+/// `error`, `progress` 0..100, and `finished` once, LAST (success = the output was written). `stream_done` is never
+/// called. @return TMDQ_OK with *@p out set; TMDQ_ERR_BADARG for a NULL, a short struct_size, no input or output, no
+/// channels, a sync word that is not four hex digits or a payload size the standard does not allow.
+TMDQ_API int32_t tmdq_strip_start(const tmdq_strip_request* request, const tmdq_callbacks* callbacks,
+                                  tmdq_strip** out);
+TMDQ_API void    tmdq_strip_cancel(tmdq_strip* strip);          ///< Ends with finished(0), the output deleted.
+TMDQ_API int32_t tmdq_strip_running(const tmdq_strip* strip);   ///< 1 until just before `finished`.
+/// As tmdq_run_wait: refused, with a last error, from one of the strip's own callbacks.
+TMDQ_API void    tmdq_strip_wait(tmdq_strip* strip);
+/// Cancels, waits, releases. Safe on NULL. Refused, with a last error and nothing released, from one of the strip's
+/// own callbacks.
+TMDQ_API void    tmdq_strip_free(tmdq_strip* strip);
+/// The overall outcome; TMDQ_ERR_STATE while the strip is still running.
+TMDQ_API int32_t tmdq_strip_result(const tmdq_strip* strip, tmdq_strip_info* out);
+/// The @p index'th channel's outcome; TMDQ_ERR_STATE while running, TMDQ_ERR_BADARG for an index out of range.
+TMDQ_API int32_t tmdq_strip_channel_result(const tmdq_strip* strip, int32_t index,
+                                           tmdq_strip_channel_report* out);
+/// Revision 8. The payload size the first DQE packet (PCM Format 2) of a channel gives: what the dialog fills in for
+/// such a channel. 0 when none comes early in the recording; -1 (with a last error) when it will not open.
+TMDQ_API int32_t tmdq_strip_format2_payload_bits(const char* path_utf8, int32_t channel_id);
 
 /* ===========================================================================================
  * The formats.

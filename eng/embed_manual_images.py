@@ -163,6 +163,13 @@ after('export writes BEP as the probability itself (<code>1.000000e-08</code>), 
           'rise is a stretch of missed blocks, each counting half its payload.',
           'Accumulated estimated bit errors plot rising in steps to about six million'))
 
+after('picks another. Press <strong>Strip</strong>.</li>\n</ol>\n',
+      fig('strip-dialog.png',
+          'Strip DQM/DQE Header on a test recording: its channel of DQE packets checked, with the payload size its '
+          'packets give, and the output beside the recording.',
+          'The Strip DQM/DQE Header dialog listing five PCM channels with a Sync Word and Payload Size each, channel 6 '
+          'checked, and the output file with Browse'))
+
 after('to the nearest calibrated step rather than extrapolating.</p>',
       fig('snr-plot-uncalibrated.png',
           'An AGC step sweep <strong>without</strong> a calibration profile: the steps are uneven '

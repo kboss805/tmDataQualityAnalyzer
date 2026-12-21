@@ -133,7 +133,7 @@ public sealed class ManualFiguresTests : IDisposable
     /// Every service a command needs to be available, as the application has them; none is asked anything.
     /// </summary>
     private sealed class AppServices : IRecordingPicker, IDataFilePicker, IExportDialog, ITemplateFilePicker,
-                                       ITemplateDialogs, ISettingsFilePicker, ICalibrationFilePicker
+                                       ITemplateDialogs, ISettingsFilePicker, ICalibrationFilePicker, IStripDialogs
     {
         public static readonly AppServices Any = new();
         public Task<string?> OpenAsync(string title, string? folder) => Task.FromResult<string?>(null);
@@ -151,6 +151,10 @@ public sealed class ManualFiguresTests : IDisposable
         public Task<string?> PickFolderAsync(string? folder) => Task.FromResult<string?>(null);
         public Task ConfirmBatchAsync(BatchApplyViewModel vm) => Task.CompletedTask;
         public Task<int?> ChooseSourceAsync(IReadOnlyList<string> choices) => Task.FromResult<int?>(null);
+        public Task ShowStripAsync(StripHeaderViewModel vm) => Task.CompletedTask;
+        public Task<string?> SaveStrippedAsAsync(string? folder, string suggestedName) =>
+            Task.FromResult<string?>(null);
+        public Task<bool> OfferOpenAsync(string path) => Task.FromResult(false);
     }
 
     private static MainWindowViewModel WithServices(IStreamConfigurator configurator,
@@ -160,7 +164,7 @@ public sealed class ManualFiguresTests : IDisposable
         return new MainWindowViewModel(new MainWindowServices
         {
             Picker = s, Configurator = configurator, ProcessingDialog = progress, Files = s, ExportDialog = s,
-            TemplateFiles = s, TemplateDialogs = s, AppRoot = Repo.Root, Clock = new FigureClock(),
+            TemplateFiles = s, TemplateDialogs = s, StripDialogs = s, AppRoot = Repo.Root, Clock = new FigureClock(),
         });
     }
 
@@ -792,6 +796,20 @@ public sealed class ManualFiguresTests : IDisposable
                                                      dqe.CanAccept));
         window = Shown(new DqeSetupWindow { DataContext = dqe });
         Save("dqe-setup-dialog.png", window);
+        window.Close();
+
+        // Strip DQM/DQE Header on the synthetic DQE recording: a row a PCM channel, the channel of DQE packets checked
+        // with the size its packets give. The output is shown in a folder of no one's machine.
+        var strip = new StripHeaderViewModel(Repo.DqeSynthetic, StreamsRun.Open(Repo.DqeSynthetic).PcmChannels
+            .Select(c => new StripChannelRow(c, c.HoldsDqePackets ? StripRun.Format2PayloadBits(Repo.DqeSynthetic, c.Id)
+                                                                  : 0))
+            .ToList(), AppServices.Any)
+        {
+            OutputPath = @"D:\Recordings\dqe_synthetic_stripped.ch10",
+        };
+        Assert.Equal((5, 1, true), (strip.Rows.Count, strip.Rows.Count(r => r.IsChecked), strip.CanStrip));
+        window = Shown(new StripHeaderWindow { DataContext = strip });
+        Save("strip-dialog.png", window);
         window.Close();
     }
 

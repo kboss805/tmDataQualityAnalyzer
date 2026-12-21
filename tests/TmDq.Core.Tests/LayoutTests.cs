@@ -25,8 +25,9 @@ public class LayoutTests
         Assert.Equal(2, Library.ExpectedVersion);
         Assert.Equal(2, Library.AbiVersion);
         // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array
-        // log; 5: the DQM/DQE mode; 6: DQE packets and a channel's TMATS data type format
-        Assert.Equal(7, Library.AbiRevision);
+        // log; 5: the DQM/DQE mode; 6: DQE packets and a channel's TMATS data type format; 7: a DQM/DQE stream's
+        // series; 8: Strip DQM/DQE Header
+        Assert.Equal(8, Library.AbiRevision);
         Assert.True(Library.AbiRevision >= Library.MinimumRevision);
         Assert.Equal(Path.GetFullPath(Env.DllPath()), Library.LoadedPath, ignoreCase: true);
     }
@@ -71,6 +72,10 @@ public class LayoutTests
         new object[] { typeof(ReceiverParamsNative), 32 },
         new object[] { typeof(ChartViewNative), 72 },
         new object[] { typeof(GeometryInfoNative), 24 },
+        new object[] { typeof(StripChannelNative), 24 },
+        new object[] { typeof(StripRequestNative), 32 },
+        new object[] { typeof(StripInfoNative), 24 },
+        new object[] { typeof(StripChannelReportNative), 80 },
     };
 
     [Theory]
@@ -187,6 +192,16 @@ public class LayoutTests
             Row(typeof(ChartViewNative), "Width", 56), Row(typeof(ChartViewNative), "Height", 64),
             Row(typeof(GeometryInfoNative), "SegmentCount", 4), Row(typeof(GeometryInfoNative), "Segments", 8),
             Row(typeof(GeometryInfoNative), "BandCount", 16), Row(typeof(GeometryInfoNative), "Decimated", 20),
+            Row(typeof(StripChannelNative), "ChannelId", 4), Row(typeof(StripChannelNative), "SyncWordUtf8", 8),
+            Row(typeof(StripChannelNative), "PayloadBits", 16),
+            Row(typeof(StripRequestNative), "ChannelCount", 4), Row(typeof(StripRequestNative), "InputUtf8", 8),
+            Row(typeof(StripRequestNative), "OutputUtf8", 16), Row(typeof(StripRequestNative), "Channels", 24),
+            Row(typeof(StripInfoNative), "Succeeded", 8), Row(typeof(StripInfoNative), "Canceled", 12),
+            Row(typeof(StripInfoNative), "ErrorUtf8", 16),
+            Row(typeof(StripChannelReportNative), "HeadersCut", 24),
+            Row(typeof(StripChannelReportNative), "PadBits", 56),
+            Row(typeof(StripChannelReportNative), "OldRate", 64), Row(typeof(StripChannelReportNative), "NewRate", 68),
+            Row(typeof(StripChannelReportNative), "LineUtf8", 72),
 
             Row(typeof(MatchInfoNative), "Ok", 4), Row(typeof(MatchInfoNative), "MissingCount", 8),
             Row(typeof(MatchInfoNative), "ExtraCount", 12), Row(typeof(MatchInfoNative), "Missing", 16),

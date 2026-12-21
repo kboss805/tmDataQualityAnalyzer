@@ -42,6 +42,10 @@ public sealed class MainWindowServices
     /// unavailable.</summary>
     public ITemplateDialogs? TemplateDialogs { get; init; }
 
+    /// <summary>Strip DQM/DQE Header's dialog, Browse and offer; without them (or without <see cref="Picker"/>) the
+    /// command is unavailable.</summary>
+    public IStripDialogs? StripDialogs { get; init; }
+
     /// <summary>Help's User Manual and About; without it both are unavailable.</summary>
     public IHelpActions? Help { get; init; }
 

@@ -132,6 +132,7 @@ public sealed class IconTests
         [typeof(NumberPromptWindow)] = () => new NumberPromptWindow("Title", "Label", 1, 0, 10, 0),
         [typeof(TimeWindowPromptWindow)] = () => new TimeWindowPromptWindow("000:00:00:00", "000:00:00:01"),
         [typeof(ColorPromptWindow)] = () => new ColorPromptWindow(Colors.Red),
+        [typeof(OpenStrippedWindow)] = () => new OpenStrippedWindow(@"D:\out\x_stripped.ch10"),
     };
 
     /// <summary>

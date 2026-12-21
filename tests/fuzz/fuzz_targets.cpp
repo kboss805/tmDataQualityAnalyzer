@@ -13,6 +13,7 @@
 #include <process.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -39,6 +40,7 @@
 #include "csvseriesparser.h"
 #include "csvserieswriter.h"
 #include "dqe.h"
+#include "dqestrip.h"
 #include "frameprocessor.h"
 #include "framesetup.h"
 #include "metrictype.h"
@@ -345,6 +347,32 @@ void fuzzTmats(const std::filesystem::path& file)
     fuzzCh10(file);
 }
 
+/// Strip DQM/DQE Header (US11.1) on a recording: channels 2 to 6 asked for as the synthetic DQE recording holds them
+/// (Format 1 at payloads 4096, 1024 and 16,384 and an inverted 4096; Format 2 on 6), so a seed's packets reach the
+/// lock search, the cut by spacing, the dropped-header lookahead and the Format 2 rewrite; then the stripped file,
+/// read back through the ch10 target's steps, and Format 2's payload read. The output is deleted after each input.
+void fuzzDqeStrip(const std::filesystem::path& file)
+{
+    const std::filesystem::path output = file.parent_path() / (file.stem().string() + "_stripped.ch10");
+    dqestrip::Request request;
+    request.input  = file;
+    request.output = output;
+    for (const auto& [id, bits] : {std::pair{2, 4096u}, {3, 1024u}, {4, 16384u}, {5, 4096u}, {6, 4096u}})
+    {
+        request.channels.push_back(dqestrip::ChannelRequest{id, dqe::kSyncWord, bits});
+    }
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    if (dqestrip::strip(request, reports, error, cancel, [](int) {}))
+    {
+        fuzzCh10(output);
+    }
+    (void)dqestrip::format2PayloadBits(file, 6);
+    std::error_code ec;
+    std::filesystem::remove(output, ec);
+}
+
 /// Hears nothing: the calibration target looks only for a crash, a hang or an escaped exception.
 class SilentEvents final : public ProcessingEvents
 {
@@ -518,6 +546,7 @@ constexpr Target kTargets[] = {
     {"tmats", ".ch10", fuzzTmats},
     {"dqe", ".bin", fuzzDqePacket},
     {"csvexport", ".bin", fuzzCsvExport},
+    {"dqestrip", ".ch10", fuzzDqeStrip},
 };
 
 const Target*         g_target = nullptr;
@@ -544,7 +573,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     if (g_target == nullptr)
     {
         std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect, "
-                   "dqeheader, tmats, dqe or csvexport\n",
+                   "dqeheader, tmats, dqe, csvexport or dqestrip\n",
                    stderr);
         std::exit(2);
     }

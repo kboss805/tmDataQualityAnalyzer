@@ -101,8 +101,8 @@
     {
       "id": "Q13",
       "file": "tests/tools/dqegen/dqegen.cpp",
-      "old": "(payloadBits + dqe::kHeaderBits) / payloadBits",
-      "new": "(payloadBits + dqe::kHeaderBits / 2) / payloadBits",
+      "old": "payloadBits + dqe::kHeaderBits, payloadBits",
+      "new": "payloadBits + dqe::kHeaderBits / 2, payloadBits",
       "expect": "caught",
       "note": "the TMATS rate raised by the wrong share"
     },

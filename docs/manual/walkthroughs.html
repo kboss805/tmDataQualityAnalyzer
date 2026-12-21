@@ -119,6 +119,10 @@ rate, the averaging period and Invert Data: there is no frame sync to set, becau
 reads the receiver's own data quality metric instead of locking on the frame. Its fields are
 described in <a href="#dqe">the DQM/DQE section</a>.</p>
 
+<p>Frame Sync Lock and Receiver SNR do not read through DQE headers. To run them on a DQE recording, first write a
+copy without the headers with <strong>File &rarr; Strip DQM/DQE Header...</strong> (see
+<a href="#strip">a recording without its DQE headers</a>), then process the copy as any recording.</p>
+
 <div class="note"><strong>Apply to all</strong> at the bottom of each dialog copies these
 settings to every other selected stream of the same mode. On a file with sixteen identical
 receiver streams this turns sixteen configuration passes into one.</div>

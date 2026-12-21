@@ -85,6 +85,7 @@ public sealed class App : Application
             ImageExporter = new PlotViewImageExporter(window.PlotView),
             TemplateFiles = new StorageTemplateFilePicker(window),
             TemplateDialogs = new WindowTemplateDialogs(window),
+            StripDialogs = new WindowStripDialogs(window),
             Help = new WindowHelpActions(window),
             AppRoot = appRoot,
             Preferences = preferences,
