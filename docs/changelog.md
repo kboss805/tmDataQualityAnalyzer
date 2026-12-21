@@ -12,6 +12,22 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The time axis no longer draws labels over each other on a short view, and reads to the millisecond there.** On a
+  view of about 2 s, the time ticks were the span divided into ten, 0.22 s apart on arbitrary instants, each labeled to
+  the second: the same time repeated, and the last label (always drawn) drawn over the one before it.
+  - The core's time ticks (`timeTickValues`, `tmdq_chart_time_ticks`) now fall on round fractions of a second under a
+    second a tick (1, 2 or 5 times a power of ten, 1 ms to 0.5 s, counted by index on the clock as the round ticks
+    are); half a second to a second a tick gives whole seconds. Below 1 ms a tick, or on a clock too far out to resolve
+    the step, the span is still divided evenly.
+  - The plot labels its ticks `DDD:HH:MM:SS.mmm` when any two are under a second apart (`PlotViewModel.XTickLabels`).
+  - Which labels are drawn is one function (`PlotChart.XLabelPlaces`): a label where it clears the one before, the last
+    always, and where the last, pulled inside the right edge, would run into the label before it, that label gives
+    way. The chart keeps what it drew (`DrawnXLabels`), and a test measures a 2 s view's labels from a rendered frame.
+  - The test holding the ticks to the code they replaced now holds them to the new rule under a second a tick.
+  - Checked: two mutation lists, `time-axis-ticks` (native, 5) and `time-axis-labels` (app, 5), all caught. Baselines:
+    native 650 test cases (ASan 645 passed / 5 skipped), app 1022 passed (`Total: 1058`; 1021 / 1 skipped without the
+    DQE twin); managed unchanged.
+
 - **The PRN-AGC DQE twin holds only DQM/DQE streams** (the user, 2026-12-20: "I'd like the twin to truly be a DQM/DQE
   twin and only contain DQM/DQE"). Processing the twin had read channel 11 as DQM/DQE beside channels 12 to 14, which
   it copied unwrapped, so those read as Frame Sync or failed as DQM/DQE. `eng\make_dqe_twin.ps1` now wraps channels 11

@@ -835,6 +835,20 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>An elapsed time as the X axis labels it, DDD:HH:MM:SS.</summary>
     public string FormatTime(double elapsed) => ClockTime.Format(Clock.BaseDay, Clock.BaseTimeOffset, elapsed);
 
+    /// <summary>The X axis's tick labels: DDD:HH:MM:SS, and DDD:HH:MM:SS.mmm when any two ticks are under a second
+    /// apart (the core then ticks round fractions of a second, which the seconds alone would label alike).</summary>
+    public string[] XTickLabels(IReadOnlyList<double> ticks)
+    {
+        ArgumentNullException.ThrowIfNull(ticks);
+        bool milliseconds = false;
+        for (int i = 1; i < ticks.Count; i++)
+            milliseconds |= ticks[i] - ticks[i - 1] < 1.0 - 1e-9;
+        var labels = new string[ticks.Count];
+        for (int i = 0; i < ticks.Count; i++)
+            labels[i] = ClockTime.Format(Clock.BaseDay, Clock.BaseTimeOffset, ticks[i], milliseconds);
+        return labels;
+    }
+
     // ---- the readout --------------------------------------------------------------------------------------------
 
     /// <summary>The series the readout is pinned to, or null for whichever is nearest the cursor.</summary>

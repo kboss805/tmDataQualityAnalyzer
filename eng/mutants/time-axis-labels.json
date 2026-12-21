@@ -1,0 +1,49 @@
+{
+  "suite": "app",
+  "args": [
+    "-class",
+    "TmDq.App.Tests.ChartViewTests"
+  ],
+  "mutants": [
+    {
+      "id": "L1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            milliseconds |= ticks[i] - ticks[i - 1] < 1.0 - 1e-9;",
+      "new": "            milliseconds |= false;",
+      "expect": "caught",
+      "note": "sub-second ticks labeled to the second: the same time repeated"
+    },
+    {
+      "id": "L2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            milliseconds |= ticks[i] - ticks[i - 1] < 1.0 - 1e-9;",
+      "new": "            milliseconds |= true;",
+      "expect": "caught",
+      "note": "whole seconds labeled with milliseconds"
+    },
+    {
+      "id": "L3",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            while (placed.Count > 0 && drawLeft < placed[^1].Left + widths[placed[^1].Index])",
+      "new": "            while (placed.Count < 0)",
+      "expect": "caught",
+      "note": "the last label drawn over the one before it (the 2 s view's overlap)"
+    },
+    {
+      "id": "L4",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "                if (labelLeft < lastRight) continue;",
+      "new": "                if (labelLeft < double.NegativeInfinity) continue;",
+      "expect": "caught",
+      "note": "every label drawn, crowded or not"
+    },
+    {
+      "id": "L5",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            double drawLeft = Math.Max(Math.Min(labelLeft, areaRight - widths[i]), 0);",
+      "new": "            double drawLeft = Math.Max(labelLeft, 0);",
+      "expect": "caught",
+      "note": "the last label not pulled inside the right edge"
+    }
+  ]
+}

@@ -20,6 +20,7 @@ using CommunityToolkit.Mvvm.Input;
 using TmDq.App.Models.Processing;
 using TmDq.App.ViewModels.Plot;
 using TmDq.App.Views.Plot;
+using TmDq.Core;
 using Xunit;
 using static TmDq.App.Tests.AroundTheChartSupport;
 
@@ -282,6 +283,68 @@ public sealed class ChartViewTests
         plot.SetRightMaxOverride(42);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { 0.0, 10, 20, 30, 40 }, s.View.Chart.RightTicks);
+    }
+
+    [AvaloniaFact]
+    public void ATwoSecondViewIsTickedOnRoundFractionsOfASecondLabeledToTheMillisecondWithNoLabelOverAnother()
+    {
+        // A 2 s view was divided into ten ticks 0.22 s apart, each labeled to the second: the same time repeated, and
+        // the last label, always drawn, drawn over the one before it.
+        PlotViewModel plot = LockPlot();
+        using Shown s = Show(plot);
+        Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
+        AssertLabelsApart(s);
+        Assert.Equal(new[] { "000:00:00:00.000", "000:00:00:00.500", "000:00:00:01.000", "000:00:00:01.500",
+                             "000:00:00:02.000" },
+                     plot.XTickLabels(ChartGeometry.TimeTicks(0.0, 2.0, PlotChart.XTickCount, plot.TimeOrigin)));
+
+        // A view of whole seconds a tick (232 s of data) keeps the seconds alone.
+        plot.SetSeries(new[] { PlotFixtures.Snr(0, "red", 40, 0, 1, 0, new[] { 0.0, 232.0 }, new[] { 50.0, 50.0 }) });
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((0.0, 232.0), (plot.XViewMin, plot.XViewMax));
+        AssertLabelsApart(s);
+        Assert.All(s.View.Chart.DrawnXLabels, l => Assert.DoesNotContain(".", l.Text, StringComparison.Ordinal));
+
+        // A tenth of a second: 20 ms ticks (every other one labeled where they are too close for all).
+        plot.SetXViewByUser(0.5, 0.6);
+        Dispatcher.UIThread.RunJobs();
+        AssertLabelsApart(s);
+        Assert.Equal(new[] { "000:00:00:00.500", "000:00:00:00.520", "000:00:00:00.540", "000:00:00:00.560",
+                             "000:00:00:00.580", "000:00:00:00.600" },
+                     plot.XTickLabels(ChartGeometry.TimeTicks(0.5, 0.6, PlotChart.XTickCount, plot.TimeOrigin)));
+    }
+
+    /// <summary>A frame drawn, the chart drew at least three X labels, each its own time, and no two overlap.</summary>
+    private static void AssertLabelsApart(Shown s)
+    {
+        Frames.Capture(s.Window).Dispose();
+        PlotChart chart = s.View.Chart;
+        IReadOnlyList<(string Text, Rect Bounds)> labels = chart.DrawnXLabels;
+        Assert.True(labels.Count >= 3, $"{labels.Count} labels drawn");
+        Assert.Equal(labels.Count, labels.Select(l => l.Text).Distinct(StringComparer.Ordinal).Count());
+        for (int i = 1; i < labels.Count; i++)
+            Assert.True(labels[i].Bounds.Left >= labels[i - 1].Bounds.Right - 1e-9,
+                        $"{labels[i - 1].Text} ends at {labels[i - 1].Bounds.Right}, {labels[i].Text} starts at " +
+                        $"{labels[i].Bounds.Left}");
+        Assert.True(labels[^1].Bounds.Right <= chart.Bounds.Width + 1e-9);
+    }
+
+    [AvaloniaFact]
+    public void TheLastTimeLabelIsAlwaysDrawnAndTheLabelsItWouldRunIntoGiveWay()
+    {
+        double[] hundreds = { 100.0, 100, 100, 100 };
+        // Labels 100 wide, the right edge at 300: the first at 0 to 100, the second at 140 to 240, the third (180)
+        // skipped as it runs into the second. The last, centered at 290, is pulled inside the edge to 200 to 300, over
+        // the second: the second gives way, and the first and last are left.
+        Assert.Equal(new[] { (0, 0.0), (3, 200.0) },
+                     PlotChart.XLabelPlaces(new[] { 50.0, 190.0, 230.0, 290.0 }, hundreds, 300));
+        // A last label pulled in that clears the one before takes nothing away.
+        Assert.Equal(new[] { (0, 0.0), (1, 110.0), (2, 300.0) },
+                     PlotChart.XLabelPlaces(new[] { 50.0, 160.0, 395.0 }, hundreds, 400));
+        // Nor does one that fits where it is; and a label off the left edge is pulled in to 0.
+        Assert.Equal(new[] { (0, 0.0), (1, 150.0) },
+                     PlotChart.XLabelPlaces(new[] { 20.0, 200.0 }, hundreds, 400));
+        Assert.Empty(PlotChart.XLabelPlaces(Array.Empty<double>(), Array.Empty<double>(), 300));
     }
 
     [AvaloniaFact]
