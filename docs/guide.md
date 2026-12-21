@@ -1381,11 +1381,13 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   stretch with no headers and a window with no packets; the native tests build it again and compare it byte for byte,
   so a change to the generator commits the recording it makes. `eng\make_dqe_twin.ps1 [-DataDir <dir>]` builds the
   tool and writes the twin of the local `prn_agc_testfile, full.ch10` beside it (`prn_agc_testfile, dqe twin.ch10`,
-  about 4.7 GB, never committed, with `... dqe twin.blocks.csv`): channel 11 wrapped in 4096-bit DQE blocks, each
-  header DQM 43690 (BEP 1e-8) where the app's own Frame Sync scan saw every bit of the block in lock on the original
-  (`FrameProcessor::scanBits`, reached through the friend `DqeGenScanAccess`) and damaged where it did not, the TMATS
-  rate raised by 4144 / 4096, every other packet copied and every time tag kept. It reads the recording twice (a few
-  minutes). The native test that checks it against its side file skips while it is absent.
+  about 4.9 GB, never committed, with `... dqe twin.blocks.csv`, a row a block: channel, block, time, DQM): a twin of
+  DQM/DQE streams only (the user's decision of 2026-12-20), channels 11 to 14 each wrapped in 4096-bit DQE blocks and
+  channel 26 (the receivers' AGC) copied, each header DQM 43690 (BEP 1e-8) where the app's own Frame Sync scan saw
+  every bit of the block in lock on the original (`FrameProcessor::scanBits`, reached through the friend
+  `DqeGenScanAccess`) and damaged where it did not, each channel's TMATS rate raised by 4144 / 4096, every other packet
+  copied and every time tag kept. It reads the recording twice (a few minutes): the first pass is one reader and a scan
+  a channel, each on its own thread. The native tests that read it skip while it is absent.
 - **The readers, fuzzed** (libFuzzer, `tests/fuzz`): `eng\fuzz.ps1 [-Target ...] [-Seconds 300]`. `fuzz_targets.cpp`
   holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every settings
   reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
@@ -1468,8 +1470,9 @@ more checks run by hand:
   recording's two runs rest on the native suite, which holds its windows to its side file; the two on the DQE twin of
   the full PRN-AGC recording (`eng\make_dqe_twin.ps1`) name the run on the original they were made from (`twinOf`), and
   `SoakTests` makes that run too on every run, holds it to its `qt` block, and then holds the twin to it window for
-  window: every other column equal, and channel 11's BEP worse than its good value exactly where its lock % is under
-  100 (a dip may spill into the next window; the twin's last window, where the original's stream has ended out of
+  window: every other column equal, and each DQM/DQE channel's BEP (11 to 14) worse than its good value exactly where
+  the same channel's lock % is under 100 (a dip may spill into a window beside it, either way: a block is damaged
+  when any of its bits is out of lock; the twin's last window, where the original's stream has ended out of
   lock, reads 0.5). Most recordings are not committed,
   so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
   recording under other names (v2.14.2 exported a CSV per file, named after it): the copies are not kept, and the
@@ -1589,7 +1592,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   says (a corrupted or dropped header, the stretch with no headers, the window with no packets, Invert); the wrapper,
   the TMATS rate, the damaged header; a twin of `step_cal` taken apart again (every other packet unchanged, the
   headers where and as the side file lists them, the stream unchanged beneath them, the blocks' times); and the full
-  PRN-AGC twin's first 2,000 blocks against its side file, skipped while it is absent.
+  PRN-AGC twin's first 2,000 blocks of each of its four DQE channels against its side file, its AGC channel there too,
+  skipped while it is absent.
 - **Strip DQM/DQE Header** (`test_dqestrip`, `test_abi_strip`) - the TMATS rate scaled by N / (N + 48) and back to the
   bit per second, and the DQE marker removed (a Format 1 channel's `PDTF` 1 kept); a Format 1 stream given back bit for
   bit with every header good, damaged ones (the first three among them, cut backward on the spacing), a dropped header
@@ -1597,8 +1601,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   all (every bit copied); the synthetic recording's DQE channels (both forms, the payload sizes at their limits, the
   inverted one) back as their PRN15 payloads bit for bit, their counts against its side file, the TMATS rewritten;
   a Format 2 channel's payload size from its first packet (a header that does not parse ending the scan); a cancel,
-  a failure and the recording as its own output leaving no file; and the full PRN-AGC twin stripped back to the
-  recording it was made from, byte for byte, skipped while it is absent. Through the ABI: the thread, the lines a
+  a failure and the recording as its own output leaving no file; and the full PRN-AGC twin's four DQE channels
+  stripped back to the recording it was made from, byte for byte, skipped while it is absent. Through the ABI: the thread, the lines a
   channel and the reports, every argument the dialog could get wrong refused, and a failure deleting the output.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
   the blocks missed reading 0.25, a missed header costing its own block, a wrong payload size, Invert, odd header
@@ -1606,8 +1610,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   as Format 1 lose a block, a damaged header at a packet's start costing its own block, the packets' payload size
   over the setting and a later or non-standard one left out, a Frame Sync stream leaving them out); the job builder's
   defaults and refusals; the synthetic recording's channels, each window against the value its side file gives (the
-  DQE packets of channel 6 too, at the packets' size whatever was set, and its TMATS PDTF); and the full PRN-AGC twin, 1e-8 in every window no missed block
-  touches and a dip where one begins, skipped while it is absent.
+  DQE packets of channel 6 too, at the packets' size whatever was set, and its TMATS PDTF); and the full PRN-AGC
+  twin's channel 11, 1e-8 in every window no missed block touches and a dip where one begins, skipped while it is
+  absent.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
   items through a small queue under a watchdog.
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per
@@ -1764,8 +1769,9 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   that reaches a view or `Platform`; on a view that reaches `Platform`; on any model, view model or service that reaches
   an Avalonia type other than `Color`; and on a type in `Services` that is not an interface.
 - **The manual:** `ManualFiguresTests` renders every figure and checks each caption's claims. The BEP plot's two
-  figures are rendered from the local DQE twin (the user's decision of 2026-12-20: a real link, not the synthetic
-  recording's made-up values), so that test skips without it, CI included. A re-render is the same, byte for
+  figures are rendered from the local DQE twin's channel 11 beside the same stream's Frame Sync Lock on the full
+  PRN-AGC recording, opened second (the user's decisions of 2026-12-20: a real link, not the synthetic recording's
+  made-up values, and a twin of DQM/DQE streams only), so that test skips without both, CI included. A re-render is the same, byte for
   byte in the pixels, but for one level of color in three pixels at a checkbox's edge in the receiver tree's figure: the run log's
   racing lines and its percentages and seconds are set in one order and wording before each capture (`Steady`, which
   the class tests), the progress bar is drawn at 70 %, and the chevrons are at rest (`AtRest`).

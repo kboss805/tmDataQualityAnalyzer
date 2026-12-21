@@ -117,8 +117,8 @@
     {
       "id": "Q15",
       "file": "tests/tools/dqegen/dqetwin.cpp",
-      "old": "static_cast<double>(a + dqe::kHeaderBits * headersHere) * twinBitPeriod",
-      "new": "static_cast<double>(a) * twinBitPeriod",
+      "old": "static_cast<double>(a + dqe::kHeaderBits * headersHere) * c.twinBitPeriod",
+      "new": "static_cast<double>(a) * c.twinBitPeriod",
       "expect": "caught",
       "note": "a block's time on the twin left out the headers before it in its packet"
     },
@@ -129,6 +129,22 @@
       "new": "    if (block.hasHeader && b % ch.corruptEvery == ch.corruptAt + 1)",
       "expect": "caught",
       "note": "the synthetic recording changed without the committed one: the byte-for-byte test"
+    },
+    {
+      "id": "Q17",
+      "file": "tests/tools/dqegen/dqetwin.cpp",
+      "old": "                    which = i;",
+      "new": "                    which = 0;",
+      "expect": "caught",
+      "note": "every wrapped channel's packets taken as the first channel's: one wrapper and one block list for all"
+    },
+    {
+      "id": "Q18",
+      "file": "tests/tools/dqegen/dqetwin.cpp",
+      "old": "                side << (c.inLock[k] ? std::format(\"{},{},{:.7f},{}\\n\", id, k, c.times[k], options.goodDqm)",
+      "new": "                side << (c.inLock[k] ? std::format(\"{},{},{:.7f},{}\\n\", 0, k, c.times[k], options.goodDqm)",
+      "expect": "caught",
+      "note": "the side file's channel column left out of a good block's row"
     }
   ]
 }

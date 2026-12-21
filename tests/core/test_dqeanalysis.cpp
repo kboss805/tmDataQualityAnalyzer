@@ -816,15 +816,19 @@ TEST_CASE("DQE analysis: the full PRN-AGC twin reads 1e-8 where its side file ha
     const FileRun r = fileRun(twin, 11, 4096, false);
     REQUIRE(r.ok);
 
-    // block,time_s,dqm: the missed blocks' times.
+    // channel,block,time_s,dqm: channel 11's missed blocks' times.
     std::vector<double> missed;
     std::size_t blocks = 0;
     for (const std::string& row : splitLines(readBytes(repoRoot() / "tests" / "data" /
                                                        "prn_agc_testfile, dqe twin.blocks.csv")))
     {
-        const std::size_t a = row.find(',');
+        if (!row.starts_with("11,"))
+        {
+            continue;
+        }
+        const std::size_t a = row.find(',', 3);
         const std::size_t b = row.find(',', a + 1);
-        if (a == std::string::npos || b == std::string::npos || row.starts_with("block"))
+        if (a == std::string::npos || b == std::string::npos)
         {
             continue;
         }

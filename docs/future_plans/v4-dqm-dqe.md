@@ -339,6 +339,12 @@ Each is one PR or a small bundle, in this order.
      1024, 16,384 and an inverted 4096, channel 6 Format 2 with its byte order provisional, 2 s each, a time channel)
      with `dqe_synthetic.blocks.csv`; the twin of the PRN-AGC recording is 4.86 GB, channel 11's 693,834 blocks,
      690,832 of them wholly in lock and 3,002 damaged, its rate 700,000 to 708,203 bps.
+   - **A twin of DQM/DQE streams only (the user, 2026-12-20):** "I'd like the twin to truly be a DQM/DQE twin and
+     only contain DQM/DQE." Channels 11 to 14 are each wrapped, channel 26 (the receivers' AGC) copied as it is (the
+     user: "Leave channel 26 as it is, don't wrap it"). The twin is 4.91 GB; channel 11 is unchanged (the same
+     693,834 blocks, 3,002 damaged), channel 12 has 1,486,794 blocks (27,329 damaged), 13 has 1,486,778 (39,692) and
+     14 has 4,955,942 (100,874). The side file gains a channel column. Frame Sync Lock is compared by opening the
+     original beside it: the manual's BEP figures do just that.
 2. **Core mode on Format 1. Done (2026-12-19).** The scan, the DQM word, BEP per window, the ABI and the binding.
    - **As built:** `StreamMode::DqmDqe` (ABI `TMDQ_MODE_DQM_DQE`, revision 5, appended: the stream config's
      `dqe_payload_bits` and `dqe_sync_word_utf8`, the stream info's `bep` and `bit_errors`; a host built before

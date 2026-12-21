@@ -12,6 +12,32 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The PRN-AGC DQE twin holds only DQM/DQE streams** (the user, 2026-12-20: "I'd like the twin to truly be a DQM/DQE
+  twin and only contain DQM/DQE"). Processing the twin had read channel 11 as DQM/DQE beside channels 12 to 14, which
+  it copied unwrapped, so those read as Frame Sync or failed as DQM/DQE. `eng\make_dqe_twin.ps1` now wraps channels 11
+  to 14, the four PRN15 streams, and copies channel 26, the receivers' AGC, as it is (the user: "Leave channel 26 as
+  it is, don't wrap it").
+  - `dqegen twin --channel 11,12,13,14`: one read of the recording feeds a Frame Sync scan a channel, each on its own
+    thread (the queues are bounded), then one write wraps them all. The side file gains a channel column
+    (`channel,block,time_s,dqm`) and the report a line a channel. Channel 11 comes out as before (693,834 blocks, 3,002
+    damaged); 12 has 1,486,794 (27,329), 13 has 1,486,778 (39,692), 14 has 4,955,942 (100,874). The twin is 4.91 GB.
+  - The soak's two twin runs read channels 11 to 14 as DQM/DQE, and `SoakTests` holds every BEP column to the lock
+    column in the same place in the original's export, window for window (it held one); their `expected` exports are
+    pinned again. The native tests hold all four channels' first 2,000 blocks to the side file and strip all four back
+    to the original byte for byte.
+  - The manual's two BEP figures read the twin's channel 11 as DQM/DQE beside channel 12's Frame Sync Lock on the
+    original, opened second onto the plot: how the two kinds are compared now that no recording holds both. They
+    come out pixel for pixel as before (channel 11 is unchanged, and the old twin copied channel 12 as recorded).
+  - **The window check had a hole the new channels found:** a block is damaged when any of its bits is out of lock,
+    so its header can fall in the window before the one where lock is lost (channel 12 at 1.5 Mbps, 100 ms windows,
+    lock lost early in a window). The check allowed a dip to spill only into the window after; it now allows either
+    neighbor. Channel 11 at 700 kbps never met that case.
+  - Checked: a native test makes a twin of the PRN sample's channels 13 and 15 (each its own blocks, one in lock and
+    one never, and its own rows in the side file); `dqe-test-data` gains Q17 (every channel's packets taken as the
+    first's) and Q18 (the side file's channel column dropped), both caught, Q14 and Q15 caught again, Q15
+    re-anchored. The soak's two twin runs pass. Baselines: native 649 test cases (the new one runs in CI), ASan 644
+    passed / 5 skipped; managed and app unchanged.
+
 - **Version 4.0, phase 7: File > Strip DQM/DQE Header... writes a recording without its DQE headers** (US11.1,
   `docs/future_plans/v4-dqm-dqe.md`, the last phase). A copy of a recording with the 48-bit DQE headers cut out of the
   channels asked for: the raw stream for a customer, and a file Frame Sync Lock or Receiver SNR runs on as on any

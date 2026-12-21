@@ -1703,7 +1703,7 @@
       "recording": "prn_agc_testfile, dqe twin.ch10",
       "swapBytes": true,
       "committed": false,
-      "note": "prn_agc-full-1s on the DQE twin (eng\\make_dqe_twin.ps1), channel 11 read as DQM/DQE",
+      "note": "prn_agc-full-1s on the DQE twin (eng\\make_dqe_twin.ps1), channels 11 to 14 read as DQM/DQE (the twin holds no Frame Sync stream)",
       "streams": [
         {
           "channel": 11,
@@ -1716,54 +1716,30 @@
         },
         {
           "channel": 12,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
           "inverted": false,
           "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
+          "period": "1s"
         },
         {
           "channel": 13,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
           "inverted": false,
           "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
+          "period": "1s"
         },
         {
           "channel": 14,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
           "inverted": false,
           "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
+          "period": "1s"
         },
         {
           "channel": 26,
@@ -1787,11 +1763,11 @@
         "run": "prn_agc-full-1s"
       },
       "expected": {
-        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and channel 11's BEP worse than the good value in exactly the windows where its lock % is under 100",
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and each DQM/DQE channel's BEP worse than the good value in exactly the windows where its lock % is under 100",
         "files": {
           "prn_agc-dqe-twin-1s.csv": [
-            2316397,
-            "e85770df93bfd07bac30d28bae049efa8e1eedd327ce7c147e589bb86b687c37"
+            2394375,
+            "e90cdba68d574c7b1719497deaec283d11ad11641b2d0f0243b9c3b476f90d50"
           ]
         }
       }
@@ -1801,7 +1777,7 @@
       "recording": "prn_agc_testfile, dqe twin.ch10",
       "swapBytes": true,
       "committed": false,
-      "note": "prn_agc-full-100ms on the DQE twin (eng\\make_dqe_twin.ps1), channel 11 read as DQM/DQE",
+      "note": "prn_agc-full-100ms on the DQE twin (eng\\make_dqe_twin.ps1), channels 11 to 14 read as DQM/DQE (the twin holds no Frame Sync stream)",
       "streams": [
         {
           "channel": 11,
@@ -1814,54 +1790,30 @@
         },
         {
           "channel": 12,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
           "inverted": false,
           "dataRateMbps": 0.0,
-          "period": "100ms",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
+          "period": "100ms"
         },
         {
           "channel": 13,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
           "inverted": false,
           "dataRateMbps": 0.0,
-          "period": "100ms",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
+          "period": "100ms"
         },
         {
           "channel": 14,
-          "mode": "lock",
-          "pattern": "334AABBF",
-          "mask": "FFFFFFFF",
-          "bits": 32767,
-          "randomized": false,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
           "inverted": false,
           "dataRateMbps": 0.0,
-          "period": "100ms",
-          "polarity": 0,
-          "slope": 3,
-          "scale": 20.0,
-          "receivers": 16,
-          "channels": 3,
-          "receiverParams": ""
+          "period": "100ms"
         },
         {
           "channel": 26,
@@ -1885,11 +1837,11 @@
         "run": "prn_agc-full-100ms"
       },
       "expected": {
-        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and channel 11's BEP worse than the good value in exactly the windows where its lock % is under 100",
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and each DQM/DQE channel's BEP worse than the good value in exactly the windows where its lock % is under 100",
         "files": {
           "prn_agc-dqe-twin-100ms.csv": [
-            23141040,
-            "bd89399cffbb3357b21a0fbf4674aafa5298f86d9201309f7fd9f5f62c886b0b"
+            23917133,
+            "25aeef46d6b9ca0b72f867e1c38bbc43adf6a6d609a91487590fdf8ab67f4b3c"
           ]
         }
       }

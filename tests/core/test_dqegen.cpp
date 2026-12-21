@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -300,13 +301,16 @@ TEST_CASE("dqegen: a twin is its original with a header before every block, and 
     options.input        = fx.path;
     options.output       = dir.file("twin.ch10");
     options.blocks       = dir.file("twin.blocks.csv");
-    options.channel      = fx.pcm_id;
+    options.channels     = {fx.pcm_id};
     options.pattern      = "FE6B2840";
     options.bitsPerFrame = 800;
     options.payloadBits  = 1024;
-    dqegen::TwinReport report;
+    dqegen::TwinReport whole;
     std::string error;
-    REQUIRE_MESSAGE(dqegen::makeTwin(options, report, error, [](const std::string&) {}), error);
+    REQUIRE_MESSAGE(dqegen::makeTwin(options, whole, error, [](const std::string&) {}), error);
+    REQUIRE(whole.channels.size() == 1);
+    const dqegen::TwinChannelReport& report = whole.channels[0];
+    CHECK(report.channel == fx.pcm_id);
 
     // The two-state rule: this recording is in lock but for its first block, before Frame Sync has found a sync.
     CHECK(report.blocks == 51087);
@@ -317,12 +321,13 @@ TEST_CASE("dqegen: a twin is its original with a header before every block, and 
     const auto before = packetsOf(fx.path);
     const auto after  = packetsOf(options.output);
     REQUIRE(before.size() == after.size());
-    CHECK(report.packetsWrapped + report.packetsCopied + 1 == before.size());
+    CHECK(report.packetsWrapped + whole.packetsCopied + 1 == before.size());
 
     // The side file: a row a block, "missed" for each damaged one.
     const auto rows = lines(readBytes(options.blocks));
     REQUIRE(rows.size() == report.blocks + 1);
-    CHECK(rows[0] == "block,time_s,dqm");
+    CHECK(rows[0] == "channel,block,time_s,dqm");
+    CHECK(rows[1].starts_with(std::format("{},0,", fx.pcm_id)));
     const auto missed = std::count_if(rows.begin(), rows.end(), [](const std::string& r) {
         return r.ends_with(",missed");
     });
@@ -334,7 +339,7 @@ TEST_CASE("dqegen: a twin is its original with a header before every block, and 
     double last = 0.0;
     for (std::size_t i = 1; i < rows.size(); ++i)
     {
-        const double t = std::stod(rows[i].substr(rows[i].find(',') + 1));
+        const double t = std::stod(rows[i].substr(rows[i].find(',', rows[i].find(',') + 1) + 1));
         CHECK(t > last);
         if (i > 1 && std::abs((t - last) - apart) < 1e-6)
         {
@@ -394,40 +399,116 @@ TEST_CASE("dqegen: a twin is its original with a header before every block, and 
     CHECK(unwrapped == original);
 }
 
-TEST_CASE("dqegen: the full PRN-AGC twin, when it is here, has the headers its side file lists"
+TEST_CASE("dqegen: a twin of several channels wraps each with its own blocks and lists each in the side file")
+{
+    // The PRN sample's channels 13 (PRN15, 334AABBF) and 15 (PRN11, another pattern), both scanned for 334AABBF: 13 is
+    // in lock nearly throughout and 15 never is, so each channel's blocks must stay its own.
+    TempDir dir;
+    dqegen::TwinOptions options;
+    options.input       = recordingFile("prn_testfile, sample.ch10");
+    options.output      = dir.file("twin.ch10");
+    options.blocks      = dir.file("twin.blocks.csv");
+    options.channels    = {13, 15};
+    options.payloadBits = 4096;
+    dqegen::TwinReport report;
+    std::string error;
+    REQUIRE_MESSAGE(dqegen::makeTwin(options, report, error, [](const std::string&) {}), error);
+    REQUIRE(report.channels.size() == 2);
+    const dqegen::TwinChannelReport& thirteen = report.channels[0];
+    const dqegen::TwinChannelReport& fifteen  = report.channels[1];
+    CHECK(thirteen.channel == 13);
+    CHECK(fifteen.channel == 15);
+    CHECK(thirteen.blocks > 1000);
+    CHECK(thirteen.goodBlocks > thirteen.blocks * 9 / 10);
+    CHECK(fifteen.blocks > 1000);
+    CHECK(fifteen.goodBlocks == 0);
+    CHECK(thirteen.packetsWrapped > 0);
+    CHECK(fifteen.packetsWrapped > 0);
+    CHECK(thirteen.newRate > thirteen.oldRate);
+    CHECK(fifteen.newRate > fifteen.oldRate);
+    CHECK(thirteen.packetsWrapped + fifteen.packetsWrapped + report.packetsCopied + 1 ==
+          packetsOf(options.input).size());
+    dqegen::TwinReport refused;
+    CHECK_FALSE(dqegen::makeTwin(dqegen::TwinOptions{.input = options.input, .output = dir.file("again.ch10"),
+                                                     .blocks = dir.file("again.csv"), .channels = {13, 13}},
+                                 refused, error, [](const std::string&) {}));
+    CHECK(error == "channel 13 is asked for twice");
+
+    // The side file: channel 13's rows, then channel 15's, each channel's blocks counted from 0.
+    const auto rows = lines(readBytes(options.blocks));
+    REQUIRE(rows.size() == thirteen.blocks + fifteen.blocks + 1);
+    CHECK(rows[0] == "channel,block,time_s,dqm");
+    std::uint64_t good13 = 0;
+    for (std::size_t i = 1; i <= thirteen.blocks; ++i)
+    {
+        REQUIRE(rows[i].starts_with(std::format("13,{},", i - 1)));
+        good13 += rows[i].ends_with(",43690") ? 1 : 0;
+    }
+    CHECK(good13 == thirteen.goodBlocks);
+    for (std::size_t i = 0; i < fifteen.blocks; ++i)
+    {
+        const std::string& row = rows[thirteen.blocks + 1 + i];
+        REQUIRE(row.starts_with(std::format("15,{},", i)));
+        CHECK(row.ends_with(",missed"));
+    }
+}
+
+TEST_CASE("dqegen: the full PRN-AGC twin, when it is here, has the headers its side file lists, on every DQE channel"
           * doctest::skip(!fs::exists(repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.ch10")))
 {
-    // Made by eng/make_dqe_twin.ps1, never committed. The first blocks of channel 11 are read back and each header
-    // held to its row of the side file.
+    // Made by eng/make_dqe_twin.ps1, never committed: channels 11 to 14 wrapped, channel 26 (the receivers' AGC)
+    // copied.
+    // The first blocks of each DQE channel are read back and each header held to its row of the side file.
     const fs::path twin = repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.ch10";
     const auto rows = lines(readBytes(repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.blocks.csv"));
     REQUIRE(rows.size() > 1000);
+    CHECK(rows[0] == "channel,block,time_s,dqm");
+    std::map<int, std::vector<bool>> missed;  // channel: each block's "missed"
+    for (std::size_t i = 1; i < rows.size(); ++i)
+    {
+        missed[std::stoi(rows[i])].push_back(rows[i].ends_with(",missed"));
+    }
+    REQUIRE(missed.size() == 4);
+    CHECK(missed.begin()->first == 11);
+    CHECK(missed.rbegin()->first == 14);
 
     std::ifstream in(twin, std::ios::binary);
-    std::vector<std::uint8_t> stream;
+    std::map<int, std::vector<std::uint8_t>> streams;
     std::vector<std::uint8_t> packet(ch10write::kHeaderBytes);
     constexpr std::size_t kBlocks = 2000;
     constexpr std::size_t kBlockBytes = (4096 + 48) / 8;
-    while (stream.size() < kBlocks * kBlockBytes &&
-           in.read(reinterpret_cast<char*>(packet.data()), ch10write::kHeaderBytes))
+    const auto enough = [&]() {
+        return streams.size() == 4 && std::all_of(streams.begin(), streams.end(), [](const auto& s) {
+                   return s.second.size() >= kBlocks * kBlockBytes;
+               });
+    };
+    bool agcSeen = false;
+    while (!enough() && in.read(reinterpret_cast<char*>(packet.data()), ch10write::kHeaderBytes))
     {
         const auto parsed = ch10write::parseHeader(std::span<const std::uint8_t>(packet).first(24));
         REQUIRE(parsed);
         packet.resize(parsed->packetLength);
         REQUIRE(in.read(reinterpret_cast<char*>(packet.data() + 24), parsed->packetLength - 24));
-        if (parsed->header.channelId == 11 && parsed->header.dataType == 0x09 && parsed->dataLength > 4)
+        const int id = parsed->header.channelId;
+        agcSeen = agcSeen || (id == 26 && parsed->header.dataType == 0x09);
+        if (missed.contains(id) && parsed->header.dataType == 0x09 && parsed->dataLength > 4)
         {
             std::vector<std::uint8_t> s(packet.begin() + 28, packet.begin() + 24 + parsed->dataLength);
             dqegen::swapBytePairs(s);
-            stream.insert(stream.end(), s.begin(), s.end());
+            streams[id].insert(streams[id].end(), s.begin(), s.end());
         }
         packet.resize(ch10write::kHeaderBytes);
     }
-    REQUIRE(stream.size() >= kBlocks * kBlockBytes);
-    for (std::size_t k = 0; k < kBlocks; ++k)
+    REQUIRE(enough());
+    CHECK(agcSeen);
+    for (const auto& [id, stream] : streams)
     {
-        const auto header = dqe::decodeHeader(std::span<const std::uint8_t, 6>(stream.data() + k * kBlockBytes, 6));
-        const bool missed = rows[k + 1].ends_with(",missed");
-        CHECK_MESSAGE((missed ? header == dqegen::damagedHeader() : header.dqm == 43690), "block " << k);
+        for (std::size_t k = 0; k < kBlocks; ++k)
+        {
+            const auto header =
+                dqe::decodeHeader(std::span<const std::uint8_t, 6>(stream.data() + k * kBlockBytes, 6));
+            CHECK_MESSAGE((missed[id][k] ? header == dqegen::damagedHeader() : header.dqm == 43690),
+                          "channel " << id << " block " << k);
+        }
     }
 }

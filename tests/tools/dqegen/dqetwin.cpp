@@ -1,10 +1,12 @@
-// The DQE twin of a real recording (see dqegen.h): one channel wrapped in DQE frames, the rest copied as it is.
+// The DQE twin of a real recording (see dqegen.h): the channels asked for wrapped in DQE frames, the rest copied as it
+// is.
 //
-// Pass 1 runs the app's own reader (Ch10PacketReader) and Frame Sync scan (FrameProcessor::scanBits) over the channel,
-// a block's worth of bits at a time, and keeps whether every bit of each block was counted in lock. Pass 2 copies the
-// recording packet by packet: the TMATS with the channel's bit rate raised by (N + 48) / N, the channel's PCM packets
-// with a header inserted before each block (DQM goodDqm for a block wholly in lock, a damaged header for any other),
-// and every other packet byte for byte. Every packet keeps its time tag; the bits a packet held keep their times.
+// Pass 1 runs the app's own reader (Ch10PacketReader) once over the recording, a stream a channel, and the app's Frame
+// Sync scan (FrameProcessor::scanBits) over each channel on its own thread, a block's worth of bits at a time, keeping
+// whether every bit of each block was counted in lock. Pass 2 copies the recording packet by packet: the TMATS with
+// each channel's bit rate raised by (N + 48) / N, those channels' PCM packets with a header inserted before each block
+// (DQM goodDqm for a block wholly in lock, a damaged header for any other), and every other packet byte for byte.
+// Every packet keeps its time tag; the bits a packet held keep their times.
 
 #include <algorithm>
 #include <cstdint>
@@ -95,14 +97,14 @@ constexpr std::uint8_t kDataTypeTmats = 0x01;
 constexpr std::uint8_t kDataTypePcmF1 = 0x09;
 constexpr std::size_t  kChanSpecBytes = 4;
 
-/// Whether the app's reader hands this packet to the channel's stream: PCM Format 1, the channel, some bits.
+/// Whether the app's reader hands this packet to a channel's stream: PCM Format 1, the channel, some bits.
 bool isChannelPcm(const ch10write::ParsedHeader& parsed, int channel)
 {
     return parsed.header.dataType == kDataTypePcmF1 && parsed.header.channelId == channel &&
            parsed.dataLength > kChanSpecBytes;
 }
 
-/// The recording's TMATS text with the channel's rate raised; the rates go to @p report.
+/// The recording's TMATS text with each channel's rate raised; the rates go to @p report's channels.
 std::string scaledTmats(const TwinOptions& options, TwinReport& report)
 {
     std::ifstream in(options.input, std::ios::binary);
@@ -115,15 +117,76 @@ std::string scaledTmats(const TwinOptions& options, TwinReport& report)
     }
     const auto text = packet.begin() + static_cast<std::ptrdiff_t>(ch10write::kHeaderBytes + kChanSpecBytes);
     std::string tmats(text, text + static_cast<std::ptrdiff_t>(parsed.dataLength - kChanSpecBytes));
-    if (!scaleTmatsBitRate(tmats, options.channel, options.payloadBits, report.oldRate, report.newRate))
+    for (TwinChannelReport& c : report.channels)
     {
-        throw std::runtime_error(std::format("the TMATS gives no bit rate (P-x\\D2) for channel {}", options.channel));
+        if (!scaleTmatsBitRate(tmats, c.channel, options.payloadBits, c.oldRate, c.newRate))
+        {
+            throw std::runtime_error(std::format("the TMATS gives no bit rate (P-x\\D2) for channel {}", c.channel));
+        }
     }
     return tmats;
 }
 
-/// Pass 1: whether each block was wholly in lock on the original, and the time of its header on the twin.
-void classify(const TwinOptions& options, double twinBitPeriod, std::vector<bool>& inLock, std::vector<double>& times)
+/// One channel's pass 1: whether each block was wholly in lock on the original, and its header's time on the twin.
+struct Classified
+{
+    ProcessingParams  params;
+    PacketQueue       queue;
+    double            twinBitPeriod = 0.0;
+    std::vector<bool>   inLock;
+    std::vector<double> times;
+    std::string       error;
+};
+
+/// Scans one channel's packets off its queue until the reader closes it.
+void scanChannel(Classified& c, std::uint64_t payloadBits)
+{
+    FrameProcessor processor;
+    auto state = DqeGenScanAccess::makeState(c.params.resolvedAttrs);
+    const std::uint64_t n = payloadBits;
+    std::uint64_t bitsSeen = 0;
+    std::vector<std::uint8_t> bytes;
+    while (true)
+    {
+        PacketItem item = c.queue.dequeue();
+        if (item.endOfStream)
+        {
+            break;
+        }
+        bytes.assign(item.payload->begin(), item.payload->end());
+        if (c.params.resolvedAttrs.needsSwap)
+        {
+            (void)Irig106::SwapBytes_PcmF1(bytes.data(), static_cast<long>(bytes.size()));
+        }
+        std::uint64_t headersHere = 0;
+        for (std::uint64_t a = 0; a < item.packetBits;)
+        {
+            const std::uint64_t block = (bitsSeen + a) / n;
+            const std::uint64_t into  = (bitsSeen + a) % n;
+            if (into == 0)
+            {
+                c.inLock.push_back(true);
+                c.times.push_back(item.baseAbsSeconds +
+                                  static_cast<double>(a + dqe::kHeaderBits * headersHere) * c.twinBitPeriod);
+                ++headersHere;
+            }
+            const std::uint64_t b = std::min(item.packetBits, a + (n - into));
+            const std::uint64_t before = DqeGenScanAccess::validBits(state);
+            DqeGenScanAccess::scan(processor, state, bytes.data(), a, b);
+            if (DqeGenScanAccess::validBits(state) - before != b - a)
+            {
+                c.inLock[static_cast<std::size_t>(block)] = false;
+            }
+            a = b;
+        }
+        bitsSeen += item.packetBits;
+    }
+}
+
+/// Pass 1 over every channel at once: one reader, a scan a channel on its own thread (the queues are bounded, so each
+/// needs its consumer running while the reader fills them).
+void classify(const TwinOptions& options, std::vector<std::unique_ptr<Classified>>& channels,
+              const TwinReport& report)
 {
     Chapter10Reader meta;
     if (!meta.loadChannels(options.input))
@@ -140,65 +203,58 @@ void classify(const TwinOptions& options, double twinBitPeriod, std::vector<bool
     acquisition.bitsInMinorFrame = options.bitsPerFrame;
     acquisition.swapBytes        = options.swapBytes;
 
-    PacketQueue queue;
-    ProcessingParams params;
-    params.filename      = options.input;
-    params.timeChannelId = timeChannel;
-    params.pcmChannelId  = options.channel;
-    applyAcquisition(params, acquisition);
-    params.mode        = StreamMode::FrameSyncLockStats;
-    params.packetQueue = &queue;
+    std::vector<ProcessingParams*> list;
+    for (std::size_t i = 0; i < report.channels.size(); ++i)
+    {
+        auto c = std::make_unique<Classified>();
+        c->twinBitPeriod = 1.0 / static_cast<double>(report.channels[i].newRate);
+        ProcessingParams& params = c->params;
+        params.filename      = options.input;
+        params.timeChannelId = timeChannel;
+        params.pcmChannelId  = report.channels[i].channel;
+        applyAcquisition(params, acquisition);
+        params.mode        = StreamMode::FrameSyncLockStats;
+        params.packetQueue = &c->queue;
+        list.push_back(&params);
+        channels.push_back(std::move(c));
+    }
 
     Ch10PacketReader reader;
-    std::vector<ProcessingParams*> list{&params};
     std::string error;
     if (!reader.prepare(options.input, timeChannel, list, error))
     {
         throw std::runtime_error(error);
     }
-    std::thread readerThread([&reader]() { reader.run(); });
-
-    FrameProcessor processor;
-    auto state = DqeGenScanAccess::makeState(params.resolvedAttrs);
-    const std::uint64_t n = options.payloadBits;
-    std::uint64_t bitsSeen = 0;
-    std::vector<std::uint8_t> bytes;
-    while (true)
+    std::vector<std::thread> scans;
+    for (auto& c : channels)
     {
-        PacketItem item = queue.dequeue();
-        if (item.endOfStream)
-        {
-            break;
-        }
-        bytes.assign(item.payload->begin(), item.payload->end());
-        if (params.resolvedAttrs.needsSwap)
-        {
-            (void)Irig106::SwapBytes_PcmF1(bytes.data(), static_cast<long>(bytes.size()));
-        }
-        std::uint64_t headersHere = 0;
-        for (std::uint64_t a = 0; a < item.packetBits;)
-        {
-            const std::uint64_t block = (bitsSeen + a) / n;
-            const std::uint64_t into  = (bitsSeen + a) % n;
-            if (into == 0)
+        scans.emplace_back([&c, &options]() {
+            try
             {
-                inLock.push_back(true);
-                times.push_back(item.baseAbsSeconds +
-                                static_cast<double>(a + dqe::kHeaderBits * headersHere) * twinBitPeriod);
-                ++headersHere;
+                scanChannel(*c, options.payloadBits);
             }
-            const std::uint64_t b = std::min(item.packetBits, a + (n - into));
-            const std::uint64_t before = DqeGenScanAccess::validBits(state);
-            DqeGenScanAccess::scan(processor, state, bytes.data(), a, b);
-            if (DqeGenScanAccess::validBits(state) - before != b - a)
+            catch (const std::exception& e)
             {
-                inLock[static_cast<std::size_t>(block)] = false;
+                c->error = e.what();
+                while (!c->queue.dequeue().endOfStream)
+                {
+                    // Drain, so the reader is never left waiting on a full queue.
+                }
             }
-            a = b;
-        }
-        bitsSeen += item.packetBits;
+        });
     }
-    readerThread.join();
+    reader.run();
+    for (std::thread& s : scans)
+    {
+        s.join();
+    }
+    for (const auto& c : channels)
+    {
+        if (!c->error.empty())
+        {
+            throw std::runtime_error(std::format("channel {}: {}", c->params.pcmChannelId, c->error));
+        }
+    }
 }
 
 } // namespace
@@ -212,24 +268,42 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
         {
             throw std::runtime_error("the payload size is not one the standard allows (1024 to 16384, steps of 32)");
         }
+        if (options.channels.empty())
+        {
+            throw std::runtime_error("no channel to wrap");
+        }
+        report = {};
+        for (int id : options.channels)
+        {
+            if (std::any_of(report.channels.begin(), report.channels.end(),
+                            [id](const TwinChannelReport& c) { return c.channel == id; }))
+            {
+                throw std::runtime_error(std::format("channel {} is asked for twice", id));
+            }
+            report.channels.push_back(TwinChannelReport{.channel = id});
+        }
         const std::string tmats = scaledTmats(options, report);
-        log(std::format("Channel {}: bit rate {} -> {}.", options.channel, report.oldRate, report.newRate));
+        for (const TwinChannelReport& c : report.channels)
+        {
+            log(std::format("Channel {}: bit rate {} -> {}.", c.channel, c.oldRate, c.newRate));
+        }
 
         log("Pass 1: Frame Sync over the original...");
-        std::vector<bool> inLock;
-        std::vector<double> times;
-        classify(options, 1.0 / static_cast<double>(report.newRate), inLock, times);
-        report.blocks = inLock.size();
-        report.goodBlocks = static_cast<std::uint64_t>(std::count(inLock.begin(), inLock.end(), true));
-        report.damagedBlocks = report.blocks - report.goodBlocks;
-        log(std::format("Pass 1: {} blocks, {} wholly in lock.", report.blocks, report.goodBlocks));
+        std::vector<std::unique_ptr<Classified>> classified;
+        classify(options, classified, report);
+        for (std::size_t i = 0; i < report.channels.size(); ++i)
+        {
+            TwinChannelReport& c = report.channels[i];
+            const std::vector<bool>& inLock = classified[i]->inLock;
+            c.blocks        = inLock.size();
+            c.goodBlocks    = static_cast<std::uint64_t>(std::count(inLock.begin(), inLock.end(), true));
+            c.damagedBlocks = c.blocks - c.goodBlocks;
+            log(std::format("Pass 1: channel {}: {} blocks, {} wholly in lock.", c.channel, c.blocks, c.goodBlocks));
+        }
 
         dqe::Header good;
         good.dqm = options.goodDqm;
         const dqe::Header damaged = damagedHeader();
-        const auto headerFor = [&](std::uint64_t k) {
-            return k < inLock.size() && inLock[static_cast<std::size_t>(k)] ? good : damaged;
-        };
 
         log("Pass 2: writing the twin...");
         std::ifstream in(options.input, std::ios::binary);
@@ -241,7 +315,7 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
         const auto total = std::filesystem::file_size(options.input);
         std::uint64_t done = 0;
         int lastTenth = 0;
-        Wrapper wrapper(options.payloadBits);
+        std::vector<Wrapper> wrappers(report.channels.size(), Wrapper(options.payloadBits));
         std::vector<std::uint8_t> packet;
         ch10write::ParsedHeader parsed;
         bool first = true;
@@ -249,6 +323,14 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
         {
             done += packet.size();
             const std::span<const std::uint8_t> data(packet.data() + ch10write::kHeaderBytes, parsed.dataLength);
+            std::size_t which = report.channels.size();
+            for (std::size_t i = 0; i < report.channels.size() && !first; ++i)
+            {
+                if (isChannelPcm(parsed, report.channels[i].channel))
+                {
+                    which = i;
+                }
+            }
             if (first)
             {
                 first = false;
@@ -257,12 +339,16 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
                 const auto rebuilt = ch10write::buildPacket(parsed.header, body);
                 out.write(reinterpret_cast<const char*>(rebuilt.data()), static_cast<std::streamsize>(rebuilt.size()));
             }
-            else if (isChannelPcm(parsed, options.channel))
+            else if (which < report.channels.size())
             {
                 if ((parsed.header.flags & ch10write::kFlagSecondaryHeader) != 0)
                 {
                     throw std::runtime_error("a PCM packet has a secondary header, which the twin does not write");
                 }
+                const std::vector<bool>& inLock = classified[which]->inLock;
+                const auto headerFor = [&](std::uint64_t k) {
+                    return k < inLock.size() && inLock[static_cast<std::size_t>(k)] ? good : damaged;
+                };
                 std::vector<std::uint8_t> stream(data.begin() + kChanSpecBytes, data.end());
                 // SwapBytes_PcmF1 leaves an odd-length packet as it is; so does this, so the twin's bits are the ones
                 // the app scanned.
@@ -271,7 +357,7 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
                 {
                     swapBytePairs(stream);
                 }
-                std::vector<std::uint8_t> wrapped = wrapper.wrap(stream, headerFor);
+                std::vector<std::uint8_t> wrapped = wrappers[which].wrap(stream, headerFor);
                 if (swap)
                 {
                     swapBytePairs(wrapped);
@@ -280,7 +366,7 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
                 body.insert(body.end(), wrapped.begin(), wrapped.end());
                 const auto rebuilt = ch10write::buildPacket(parsed.header, body);
                 out.write(reinterpret_cast<const char*>(rebuilt.data()), static_cast<std::streamsize>(rebuilt.size()));
-                ++report.packetsWrapped;
+                ++report.channels[which].packetsWrapped;
             }
             else
             {
@@ -298,18 +384,28 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
         {
             throw std::runtime_error("writing the twin failed");
         }
-        if (wrapper.blocksStarted() != report.blocks)
+        for (std::size_t i = 0; i < report.channels.size(); ++i)
         {
-            throw std::runtime_error(std::format("pass 1 saw {} blocks and pass 2 wrapped {}: the passes disagree",
-                                                 report.blocks, wrapper.blocksStarted()));
+            if (wrappers[i].blocksStarted() != report.channels[i].blocks)
+            {
+                throw std::runtime_error(std::format("channel {}: pass 1 saw {} blocks and pass 2 wrapped {}: the "
+                                                     "passes disagree",
+                                                     report.channels[i].channel, report.channels[i].blocks,
+                                                     wrappers[i].blocksStarted()));
+            }
         }
 
         std::ofstream side(options.blocks, std::ios::binary | std::ios::trunc);
-        side << "block,time_s,dqm\n";
-        for (std::size_t k = 0; k < inLock.size(); ++k)
+        side << "channel,block,time_s,dqm\n";
+        for (std::size_t i = 0; i < report.channels.size(); ++i)
         {
-            side << (inLock[k] ? std::format("{},{:.7f},{}\n", k, times[k], options.goodDqm)
-                               : std::format("{},{:.7f},missed\n", k, times[k]));
+            const int id = report.channels[i].channel;
+            const Classified& c = *classified[i];
+            for (std::size_t k = 0; k < c.inLock.size(); ++k)
+            {
+                side << (c.inLock[k] ? std::format("{},{},{:.7f},{}\n", id, k, c.times[k], options.goodDqm)
+                                     : std::format("{},{},{:.7f},missed\n", id, k, c.times[k]));
+            }
         }
         if (!side)
         {
