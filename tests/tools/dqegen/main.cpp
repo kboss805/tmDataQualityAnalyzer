@@ -2,11 +2,12 @@
 //
 //   dqegen synth <recording.ch10> <blocks.csv>
 //       Writes the synthetic recording and its side file (the committed tests/data/dqe_synthetic.*).
-//   dqegen twin <input.ch10> <output.ch10> <blocks.csv> [--channel 11] [--pattern 334AABBF] [--mask <hex>]
+//   dqegen twin <input.ch10> <output.ch10> <blocks.csv> [--channel 11[,12,...]] [--pattern 334AABBF] [--mask <hex>]
 //              [--bits 32767] [--payload 4096] [--dqm 43690] [--no-swap] [--format 1]
 //       Writes the DQE twin of a recording (eng/make_dqe_twin.ps1 runs it on the full PRN-AGC recording).
 //       Only Format 1 is written: a Format 2 twin waits on a lab recording to settle that form's byte order.
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -22,7 +23,7 @@ namespace {
 int usage()
 {
     std::fputs("usage: dqegen synth <recording.ch10> <blocks.csv>\n"
-               "       dqegen twin <input.ch10> <output.ch10> <blocks.csv> [--channel N] [--pattern HEX] "
+               "       dqegen twin <input.ch10> <output.ch10> <blocks.csv> [--channel N[,N...]] [--pattern HEX] "
                "[--mask HEX] [--bits N] [--payload N] [--dqm N] [--no-swap] [--format 1]\n",
                stderr);
     return 2;
@@ -77,7 +78,14 @@ int main(int argc, char** argv)
                 }
                 else if (a == "--channel" && hasValue)
                 {
-                    options.channel = std::stoi(args[++i]);
+                    options.channels.clear();
+                    const std::string& list = args[++i];
+                    for (std::size_t at = 0; at <= list.size();)
+                    {
+                        const std::size_t comma = std::min(list.find(',', at), list.size());
+                        options.channels.push_back(std::stoi(list.substr(at, comma - at)));
+                        at = comma + 1;
+                    }
                 }
                 else if (a == "--pattern" && hasValue)
                 {
@@ -125,12 +133,15 @@ int main(int argc, char** argv)
                 std::fprintf(stderr, "dqegen: %s\n", error.c_str());
                 return 1;
             }
-            std::printf("dqegen: %llu blocks (%llu good, %llu damaged); %llu packets wrapped, %llu copied\n",
-                        static_cast<unsigned long long>(report.blocks),
-                        static_cast<unsigned long long>(report.goodBlocks),
-                        static_cast<unsigned long long>(report.damagedBlocks),
-                        static_cast<unsigned long long>(report.packetsWrapped),
-                        static_cast<unsigned long long>(report.packetsCopied));
+            for (const dqegen::TwinChannelReport& c : report.channels)
+            {
+                std::printf("dqegen: channel %d: %llu blocks (%llu good, %llu damaged), %llu packets wrapped\n",
+                            c.channel, static_cast<unsigned long long>(c.blocks),
+                            static_cast<unsigned long long>(c.goodBlocks),
+                            static_cast<unsigned long long>(c.damagedBlocks),
+                            static_cast<unsigned long long>(c.packetsWrapped));
+            }
+            std::printf("dqegen: %llu packets copied\n", static_cast<unsigned long long>(report.packetsCopied));
             return 0;
         }
         return usage();

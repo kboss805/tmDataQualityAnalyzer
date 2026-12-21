@@ -561,17 +561,28 @@ TEST_CASE("Strip: the full PRN-AGC twin strips back to the recording it was made
     dqestrip::Request request;
     request.input  = repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.ch10";
     request.output = dir.path() / "stripped.ch10";
-    request.channels = {{11, dqe::kSyncWord, 4096}};
+    // Channels 11 to 14 are its DQE streams (channel 26, the receivers' AGC, was copied); each header cut where its
+    // sync word was damaged on purpose is one cut by spacing: the twin's side file counts them.
+    request.channels = {{11, dqe::kSyncWord, 4096}, {12, dqe::kSyncWord, 4096}, {13, dqe::kSyncWord, 4096},
+                        {14, dqe::kSyncWord, 4096}};
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
     std::atomic<bool> cancel{false};
     REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, [](int) {}), error);
-    REQUIRE(reports.size() == 1);
-    CHECK(reports[0].headersCut == 693834);
-    CHECK(reports[0].bySpacing == 3002);
-    CHECK(reports[0].moves == 0);
-    CHECK(reports[0].unlockedBits == 0);
-    CHECK(reports[0].padBits == 0);
+    REQUIRE(reports.size() == 4);
+    const std::uint64_t cut[]    = {693834, 1486794, 1486778, 4955942};
+    const std::uint64_t missed[] = {3002, 27329, 39692, 100874};
+    for (std::size_t i = 0; i < 4; ++i)
+    {
+        INFO("channel " << reports[i].channelId);
+        CHECK(reports[i].headersCut == cut[i]);
+        CHECK(reports[i].bySpacing == missed[i]);
+        CHECK(reports[i].moves == 0);
+        CHECK(reports[i].unlockedBits == 0);
+        CHECK(reports[i].padBits == 0);
+        const double n = 4096;
+        CHECK(reports[i].newRate == static_cast<std::uint32_t>(std::llround(reports[i].oldRate * n / (n + 48))));
+    }
     CHECK(reports[0].oldRate == 708203);
     CHECK(reports[0].newRate == 700000);
 

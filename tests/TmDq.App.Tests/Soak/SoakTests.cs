@@ -164,9 +164,10 @@ public sealed class SoakTests
     /// The DQE twin (<c>eng\make_dqe_twin.ps1</c>) against the recording it was made from: the run named by
     /// <c>twinOf</c> is processed here too, and its export must be v2.14.2's (its <c>qt</c> block) before it is
     /// compared. The twin copies every other packet as recorded, so every other column must be the original's, cell
-    /// for cell. Its one DQM/DQE stream wraps a stream of the original whose blocks are good exactly where their bits
-    /// were in frame sync lock, so window for window: lock % under 100 is a BEP dip; lock % at 100 is the one good
-    /// BEP, or a dip spilled from the window before (a missed block's bits reach to the next block); no lock % is no
+    /// for cell. Each of its DQM/DQE streams wraps a stream of the original whose blocks are good exactly where their
+    /// bits were in frame sync lock, so window for window: lock % under 100 is a BEP dip; lock % at 100 is the one good
+    /// BEP, or a dip spilled from a window beside it (a damaged block's bits reach a block either side of the bits out
+    /// of lock); no lock % is no
     /// BEP, but for the twin's last window after a dip: the recording ends out of lock, Frame Sync gives its last
     /// partial window no value, and DQM/DQE counts the bits it holds as missed blocks (0.5).
     /// </summary>
@@ -193,8 +194,28 @@ public sealed class SoakTests
         string[][] orig = ReadCells(csv);
         string[][] twin = ReadCells(Path.Combine(dir, name + ".csv"));
         Assert.Equal(orig.Length, twin.Length);
-        int bep = Array.FindIndex(twin[0], h => h.EndsWith(" BEP", StringComparison.Ordinal));
-        Assert.True(bep > 0, $"{name}: no BEP column");
+        int[] beps = Enumerable.Range(0, twin[0].Length)
+                               .Where(c => twin[0][c].EndsWith(" BEP", StringComparison.Ordinal)).ToArray();
+        Assert.True(beps.Length > 0 && beps[0] > 0, $"{name}: no BEP column");
+        var dqeColumns = new HashSet<int>(beps.Concat(beps.Select(c => c + 1)));
+        for (int r = 1; r < orig.Length; r++)
+        {
+            Assert.Equal(orig[r].Length, twin[r].Length);
+            for (int c = 0; c < orig[r].Length; c++)
+            {
+                if (!dqeColumns.Contains(c))
+                    Assert.True(orig[r][c] == twin[r][c],
+                                $"{name}, row {r} ({orig[r][0]}), {orig[0][c]}: {twin[r][c]}, not {orig[r][c]}");
+            }
+        }
+        foreach (int bep in beps)
+            BepFollowsLock(name, orig, twin, bep);
+    }
+
+    /// <summary>One DQM/DQE stream of a twin against the Frame Sync stream it wraps, in the same place in the
+    /// original's export: the rules <see cref="TwinAgreesWithItsOriginalAsync"/> gives, window for window.</summary>
+    private static void BepFollowsLock(string name, string[][] orig, string[][] twin, int bep)
+    {
         string label = twin[0][bep][..^" BEP".Length];
         Assert.Equal(label + " Lock (%)", orig[0][bep]);
         Assert.Equal((label + " Accumulated Estimated Bit Errors", label + " Accumulated Missed Frames"),
@@ -206,13 +227,7 @@ public sealed class SoakTests
         double total = 0;
         for (int r = 1; r < orig.Length; r++)
         {
-            string at = $"{name}, row {r} ({orig[r][0]})";
-            Assert.Equal(orig[r].Length, twin[r].Length);
-            for (int c = 0; c < orig[r].Length; c++)
-            {
-                if (c != bep && c != bep + 1)
-                    Assert.True(orig[r][c] == twin[r][c], $"{at}, {orig[0][c]}: {twin[r][c]}, not {orig[r][c]}");
-            }
+            string at = $"{name}, {label}, row {r} ({orig[r][0]})";
             string lock_ = orig[r][bep], b = twin[r][bep];
             if (lock_.Length == 0)
             {
@@ -227,7 +242,11 @@ public sealed class SoakTests
             }
             else
             {
-                bool spilled = r > 1 && orig[r - 1][bep].Length > 0 && Value(orig[r - 1][bep]) < 100.0;
+                // A block is damaged when any of its bits is out of lock, so a dip reaches a block either side of
+                // the bits out of lock: into the window after, or back into the one before.
+                bool Dips(int row) => row >= 1 && row < orig.Length && orig[row][bep].Length > 0 &&
+                                      Value(orig[row][bep]) < 100.0;
+                bool spilled = Dips(r - 1) || Dips(r + 1);
                 if (b == good) clean++;
                 Assert.True(b == good || (spilled && Value(b) > TwinDipBep),
                             $"{at}: lock 100% but BEP {b} (the good value is {good})");
@@ -238,7 +257,8 @@ public sealed class SoakTests
                 total = Value(twin[r][bep + 1]);
             }
         }
-        Assert.True(dips > 0 && clean > 0, $"{name}: {dips} dips and {clean} clean windows; a check needs both");
+        Assert.True(dips > 0 && clean > 0,
+                    $"{name}, {label}: {dips} dips and {clean} clean windows; a check needs both");
     }
 
     /// <summary>A CSV export's cells, row by row. No name in the twin runs needs quoting, and none is quoted.</summary>

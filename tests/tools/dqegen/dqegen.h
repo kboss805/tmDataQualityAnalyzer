@@ -7,9 +7,9 @@
 //   packets, payload sizes at the standard's limits, inverted polarity, and a channel of DQE packets (PCM Format 2).
 //   A native test builds it again and compares it byte for byte, so the generator cannot drift unnoticed.
 // - makeTwin(): a DQE "twin" of a real recording (tests/data/prn_agc_testfile, full.ch10, made by
-//   eng/make_dqe_twin.ps1 and never committed): one channel's PCM bits wrapped in DQE frames, every other packet
-//   copied as it is. Each block's DQM follows the two-state rule: a block whose every bit the app's own Frame Sync scan
-//   saw in lock on the original gets one good value, any other gets a damaged header.
+//   eng/make_dqe_twin.ps1 and never committed): the PCM bits of the channels asked for wrapped in DQE frames, every
+//   other packet copied as it is. Each block's DQM follows the two-state rule: a block whose every bit the app's own
+//   Frame Sync scan saw in lock on the original gets one good value, any other gets a damaged header.
 //
 // Each writes a side file listing every block, from which a check works out the expected values on its own.
 //
@@ -100,7 +100,7 @@ struct TwinOptions
     std::filesystem::path input;
     std::filesystem::path output;
     std::filesystem::path blocks;
-    int           channel      = 11;
+    std::vector<int> channels  = {11};        ///< The channels wrapped; all share the Frame Sync settings below.
     std::string   pattern      = "334AABBF";  ///< The original's Frame Sync settings, as the app takes them.
     std::string   mask;                       ///< Empty: every bit of the pattern.
     int           bitsPerFrame = 32767;
@@ -109,21 +109,29 @@ struct TwinOptions
     std::uint16_t goodDqm      = 43690;       ///< BEP 1e-8: the two-state rule's good value.
 };
 
-/// What makeTwin did.
-struct TwinReport
+/// What makeTwin did to one channel.
+struct TwinChannelReport
 {
+    int           channel        = 0;
     std::uint64_t blocks         = 0;
     std::uint64_t goodBlocks     = 0;
     std::uint64_t damagedBlocks  = 0;
     std::uint64_t packetsWrapped = 0;
-    std::uint64_t packetsCopied  = 0;
     std::uint32_t oldRate        = 0;
     std::uint32_t newRate        = 0;
 };
 
-/// Writes the twin of @p options.input and its side file. Two passes over the input: the first runs the app's reader
-/// and Frame Sync scan over the channel and keeps, block by block, whether every bit was in lock; the second copies the
-/// recording, wrapping that channel's packets. False with @p error on failure; @p log hears progress.
+/// What makeTwin did: a report a channel, in the order asked for, and the packets copied as they were.
+struct TwinReport
+{
+    std::vector<TwinChannelReport> channels;
+    std::uint64_t                  packetsCopied = 0;
+};
+
+/// Writes the twin of @p options.input and its side file (channel,block,time_s,dqm: a row a block, channel by
+/// channel). Two passes over the input: the first runs the app's reader once and a Frame Sync scan a channel, keeping,
+/// block by block, whether every bit was in lock; the second copies the recording, wrapping those channels' packets.
+/// False with @p error on failure; @p log hears progress.
 [[nodiscard]] bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error,
                             const std::function<void(const std::string&)>& log);
 
