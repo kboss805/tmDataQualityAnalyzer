@@ -1475,8 +1475,10 @@ more checks run by hand:
   window: every other column equal, and each DQM/DQE channel's BEP (11 to 14) worse than its good value exactly where
   the same channel's lock % is under 100 (a dip may spill into a window beside it, either way: a block is damaged
   when any of its bits is out of lock; the twin's last window, where the original's stream has ended out of
-  lock, reads 0.5). Most recordings are not committed,
-  so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
+  lock, reads 0.5). The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
+  test exe by `TMDQ_CORE_DLL` and named on the script's first line), never the copy the app's last build left beside
+  the exe: with `-NoBuild` that copy stayed whatever core was there when the tests were built. Most recordings are not
+  committed, so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
   recording under other names (v2.14.2 exported a CSV per file, named after it): the copies are not kept, and the
   run's `aliases` name the recording each stands for, which `SoakTests` hard-links under that name in a scratch
   folder for the run. A missing recording fails a run;
