@@ -996,8 +996,8 @@ TMDQ_API int32_t tmdq_chart_ticks(double lower, double upper, int32_t count, dou
 /// when they are such multiples); none for a range that is not usable. Written and refused as tmdq_chart_ticks is.
 TMDQ_API int32_t tmdq_chart_round_ticks(double lower, double upper, int32_t count, double* ticks, int32_t capacity);
 /// Ticks for a time axis: a round step at least the span divided evenly into @p count, on the round clock times inside
-/// [@p lower, @p upper], @p origin being the clock time of x = 0 (below a second a step, tmdq_chart_ticks). Written
-/// as tmdq_chart_ticks writes.
+/// [@p lower, @p upper], @p origin being the clock time of x = 0 (below a second a tick, 1, 2 or 5 times a power of ten
+/// down to 1 ms; below that, tmdq_chart_ticks). Written as tmdq_chart_ticks writes.
 TMDQ_API int32_t tmdq_chart_time_ticks(double lower, double upper, int32_t count, double origin, double* ticks,
                                        int32_t capacity);
 

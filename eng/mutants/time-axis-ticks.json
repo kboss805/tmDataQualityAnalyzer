@@ -1,0 +1,48 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=ChartGeometry*"
+  ],
+  "mutants": [
+    {
+      "id": "T1",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "    if (raw < 0.001)\n    {\n        return tickValues(lower, upper, count);\n    }",
+      "new": "    if (raw < 0.0)\n    {\n        return tickValues(lower, upper, count);\n    }",
+      "expect": "caught",
+      "note": "below a millisecond a tick, 1 ms steps the labels cannot show instead of an even division"
+    },
+    {
+      "id": "T2",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "    if (raw <= 0.5)",
+      "new": "    if (raw < 0.5)",
+      "expect": "caught",
+      "note": "exactly half a second a tick taken to whole seconds"
+    },
+    {
+      "id": "T3",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "    if (raw <= 0.5)",
+      "new": "    if (false)",
+      "expect": "caught",
+      "note": "no sub-second steps: whole seconds however short the view"
+    },
+    {
+      "id": "T4",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "        ticks.push_back(static_cast<double>(k) * step - origin);",
+      "new": "        ticks.push_back(static_cast<double>(k) * step);",
+      "expect": "caught",
+      "note": "the clock's round times returned as X values without taking the origin off"
+    },
+    {
+      "id": "T5",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "    constexpr double kResolvedIndex = 1099511627776.0;   // 2^40",
+      "new": "    constexpr double kResolvedIndex = 1e300;",
+      "expect": "caught",
+      "note": "a clock too far out to resolve the step snapped anyway"
+    }
+  ]
+}

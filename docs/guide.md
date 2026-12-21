@@ -922,7 +922,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     DQM/DQE stream's BEP as its place on the lock % axis, `StreamSeries::bepAxis`, and its estimated bit errors, then
     each SNR channel; `MetricType::Bep` and `AccumulatedBitErrors`, revision 7), the shared time base
     across sources, imported streams' order, and stream identity; **ChartGeometry** (`chartgeometry`) - the plot's
-    envelope, culling, min-max band, transforms and time ticks; and `SeriesIndex`, a pyramid of each 32-sample block's
+    envelope, culling, min-max band, transforms and time ticks (on round times of the clock: a ladder of seconds,
+    minutes, hours and days, and under a second a tick round fractions of one down to 1 ms, which the plot labels to
+    the millisecond); and `SeriesIndex`, a pyramid of each 32-sample block's
     minimum, maximum and sum, so a zoomed-out envelope is looked up (the same columns and band as walked, the mean to
     rounding) at a cost that follows the plot's width rather than the samples in view.
 15. **TemplateMatcher** (`templatematcher`) - a file's PCM channel ids against a template's, exact-set.
@@ -1665,7 +1667,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
 - **SeriesBuild** (`test_seriesbuild`) - a stream's series (a DQM/DQE stream's BEP at its axis place and its estimated
   bit errors), the shared time base across sources, imported streams' order.
 - **ChartGeometry** (`test_chartgeometry`) - the envelope, band, transforms and ticks, against the code they replaced
-  over thousands of generated series and views, and worked by hand; a series' index, every run of a short series and
+  over thousands of generated series and views (but for time ticks under a second apart, held there to the round
+  fractions of a second instead), and worked by hand; a series' index, every run of a short series and
   random runs of long ones against a walk, and the envelope looked up in it against the one walked over 1,500 generated
   series (up to 200,000 samples, with gaps, repeated times and jumps).
 - **TemplateMatcher** (`test_templatematcher`) - exact-set matching and its missing and extra lists.
@@ -1744,7 +1747,8 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   layer), `ChartMenuCommandTests` (the right-click menu's commands, asked through a fake of the prompts),
   `CustomizeViewStateTests` (Customize View's rows and what a choice in it does, each recording's streams on their own), `AutoColorTests` (Auto Color's
   hues, their order and contrast on both themes, what it colors as one, and Reset Colors), `ChartViewTests` (the legends and what
-  rebuilds them, the zoom rule, chips, menu, keys, read from the controls and from rendered frames) and
+  rebuilds them, the zoom rule, chips, menu, keys, the time axis's labels (to the millisecond on a 2 s view, none
+  drawn over another, the last always drawn), read from the controls and from rendered frames) and
   `ChartPromptWindowTests` (each prompt's window: OK answers, Cancel does not), `BepAxisTests` (a DQM/DQE stream on the
   plot: the BEP axis's ticks, labels, title and gutter, the three views and V through them, the readout, the legend's
   title, a batch's image names and the CSV round trip), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove Files: a recording's series, name and CSV columns go and the others stay, several checked go in one redraw, the checklist's Select All, count, OK label and scrolling long list, what is refitted, the notice that keeps Save Template honest, the title that follows, what the dialog starts on, and elapsed zero moving up to the first sample left even when an imported time is not a number).

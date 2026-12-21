@@ -440,11 +440,14 @@ TEST_CASE("ChartGeometry: the transforms are the code they replaced")
     }
 }
 
-TEST_CASE("ChartGeometry: the ticks are the code they replaced")
+TEST_CASE("ChartGeometry: the ticks are the code they replaced, but for time ticks under a second apart")
 {
+    // Under a second a tick (from 1 ms) the time ticks are round on the clock now (fractions of a second, or whole
+    // seconds from half a second a tick), where the old code divided the span evenly: there they are held to that rule
+    // instead.
     std::mt19937 rng(9);
     auto uniform = [&](double a, double b) { return std::uniform_real_distribution<double>(a, b)(rng); };
-    int snapped = 0, even = 0, days = 0, none = 0;
+    int snapped = 0, fractions = 0, even = 0, days = 0, none = 0;
     for (int trial = 0; trial < 20000; ++trial)
     {
         const double lower = uniform(-1e5, 1e6);
@@ -454,15 +457,38 @@ TEST_CASE("ChartGeometry: the ticks are the code they replaced")
         const int count = static_cast<int>(uniform(-1.0, 25.0));
         const double origin = trial % 3 == 0 ? 0.0 : uniform(0.0, 86400.0 * 366);
         const std::vector<double> t = chart::timeTickValues(lower, upper, count, origin);
-        CHECK(sameValues(t, Old::timeTickValues(lower, upper, count, origin)));
+        const double raw = span / (std::max(2, count) - 1);
         CHECK(sameValues(chart::tickValues(lower, upper, count), Old::tickValues(lower, upper, count)));
+        const bool newRule = std::isfinite(upper) && span > 0.0 && raw >= 0.001 && raw < 1.0;
+        if (!newRule)
+        {
+            CHECK(sameValues(t, Old::timeTickValues(lower, upper, count, origin)));
+        }
+        else
+        {
+            // The step: the first of 1, 2 and 5 times a power of ten at least raw (up to 1 s). Every tick a multiple
+            // of it on the clock, inside the range, a step apart, and no more of them than were asked for and one.
+            const double decade = std::pow(10.0, std::floor(std::log10(raw)));
+            const double step = raw <= decade * (1 + 1e-9) ? decade : raw <= 2 * decade * (1 + 1e-9) ? 2 * decade
+                                : raw <= 5 * decade * (1 + 1e-9) ? 5 * decade : 10 * decade;
+            CHECK(t.size() <= static_cast<std::size_t>(std::max(2, count)) + 1);
+            for (std::size_t i = 0; i < t.size(); ++i)
+            {
+                const double k = (t[i] + origin) / step;
+                CHECK(std::abs(k - std::round(k)) < 1e-4);
+                CHECK(t[i] >= lower - step * 1e-6);
+                CHECK(t[i] <= upper + step * 1e-6);
+                if (i > 0) CHECK(t[i] - t[i - 1] == doctest::Approx(step).epsilon(1e-6));
+            }
+        }
         if (t.empty()) ++none;
-        else if (span / (std::max(2, count) - 1) < 1.0) ++even;
+        else if (raw < 1.0 && raw >= 0.001) ++fractions;
+        else if (raw < 0.001) ++even;
         else if (span / (std::max(2, count) - 1) > 86400.0) ++days;
         else ++snapped;
     }
     CHECK(snapped > 5000);
-    CHECK(even > 1000);
+    CHECK(fractions > 1000);
     CHECK(days > 300);
     CHECK(none > 300);
 }
@@ -688,8 +714,11 @@ TEST_CASE("ChartGeometry: time ticks land on round times of the clock")
     t = chart::timeTickValues(0.0, 30.0 * kDay, 5);                 // ~7.5 days wanted: whole days, 8 at a time
     CHECK(t == std::vector<double>{0.0, 8 * kDay, 16 * kDay, 24 * kDay});
 
-    t = chart::timeTickValues(0.0, 0.5, 5);                         // below a second: divided evenly
-    CHECK(t == std::vector<double>{0.0, 0.125, 0.25, 0.375, 0.5});
+    t = chart::timeTickValues(0.0, 0.5, 5);                         // ~0.125 s wanted: 0.2 s
+    REQUIRE(t.size() == 3);
+    CHECK(t[0] == 0.0);
+    CHECK(t[1] == doctest::Approx(0.2).epsilon(1e-12));
+    CHECK(t[2] == doctest::Approx(0.4).epsilon(1e-12));
 
     // On the clock: 10:30:17.046 plus 0..116 s gives ticks at :30, :00, :30 of the clock, inside the view.
     const double kOrigin = 37817.046;
@@ -710,6 +739,43 @@ TEST_CASE("ChartGeometry: time ticks land on round times of the clock")
     CHECK(chart::timeTickValues(0.5, 4.5, 5) == std::vector<double>{1.0, 2.0, 3.0, 4.0});
     CHECK(chart::timeTickValues(5.0, 5.0, 5).empty());
     CHECK(chart::timeTickValues(kNaN, 5.0, 5).empty());
+}
+
+TEST_CASE("ChartGeometry: under a second a tick, time ticks land on round fractions of a second of the clock")
+{
+    // A 2 s view asked for 10 ticks was divided evenly: ticks 0.22 s apart on arbitrary instants, labeled to the
+    // second, so the same time repeated and the labels ran into each other. Now a round fraction of a second, on the
+    // clock.
+    auto onClockMultiples = [](const std::vector<double>& ticks, double origin, double step) {
+        return std::all_of(ticks.begin(), ticks.end(), [&](double t) {
+            const double clock = t + origin;
+            return std::abs(clock / step - std::round(clock / step)) <= 1e-6;
+        });
+    };
+    const double kOrigin = 37817.046;   // 10:30:17.046
+    std::vector<double> t = chart::timeTickValues(0.0, 2.0, 10, kOrigin);   // ~0.22 s wanted: 0.5 s
+    REQUIRE(t.size() == 4);
+    CHECK(onClockMultiples(t, kOrigin, 0.5));
+    CHECK(t[0] == doctest::Approx(0.454).epsilon(1e-9));
+    CHECK(std::all_of(t.begin(), t.end(), [](double v) { return v >= 0.0 && v <= 2.0; }));
+
+    // Each rung of the ladder, from 1 ms to 0.5 s: the step is the first at least the span over count - 1.
+    const double spans[] = {0.009, 0.018, 0.045, 0.09, 0.18, 0.45, 0.9, 1.8, 4.5};
+    const double steps[] = {0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5};
+    for (std::size_t i = 0; i < std::size(spans); ++i)
+    {
+        INFO("span " << spans[i]);
+        t = chart::timeTickValues(1.0, 1.0 + spans[i], 10, kOrigin);
+        CHECK(onClockMultiples(t, kOrigin, steps[i]));
+        CHECK(t.size() >= 9);
+        CHECK(t.size() <= 10);
+        CHECK(t.back() - t.front() == doctest::Approx(steps[i] * static_cast<double>(t.size() - 1)).epsilon(1e-6));
+    }
+
+    // Below a millisecond a tick no round step is left to show, and a clock too far out to resolve one has none:
+    // divided evenly, both.
+    CHECK(chart::timeTickValues(0.0, 0.0004, 5, kOrigin) == chart::tickValues(0.0, 0.0004, 5));
+    CHECK(chart::timeTickValues(0.0, 2.0, 10, 1e12) == chart::tickValues(0.0, 2.0, 10));
 }
 
 TEST_CASE("ChartGeometry: ticks come back, and promptly, however far from zero the clock or the range is")

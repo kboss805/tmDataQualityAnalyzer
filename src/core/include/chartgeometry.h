@@ -155,7 +155,9 @@ std::vector<double> roundTickValues(double lower, double upper, int count);
 /// Ticks for a time axis read as DDD:HH:MM:SS: a round step (1 s up to a day, then whole days) at least the span
 /// divided evenly into @p count, on the round clock times inside [@p lower, @p upper]. @p origin is the clock time
 /// of x = 0; snapping happens on the clock and the values returned are X values again. Below a second per tick the
-/// span is divided evenly (tickValues). None for a range that is not usable.
+/// step is a round fraction of one (1, 2 or 5 times a power of ten, from 1 ms to 0.5 s), on the clock the same way;
+/// below a millisecond, or where the clock cannot resolve such a step, the span is divided evenly (tickValues).
+/// None for a range that is not usable.
 std::vector<double> timeTickValues(double lower, double upper, int count, double origin = 0.0);
 
 }  // namespace chart

@@ -150,7 +150,8 @@ public sealed class ChartGeometryTests
         Assert.Equal(new[] { 0.0, 30, 60, 90 }, ChartGeometry.TimeTicks(0, 116, 5));
         Assert.Equal(new[] { 1020.0, 1050, 1080, 1110 }, ChartGeometry.TimeTicks(1000, 1116, 5));
         Assert.Equal(new[] { 0.0, 8 * 86400, 16 * 86400, 24 * 86400 }, ChartGeometry.TimeTicks(0, 30 * 86400, 5));
-        Assert.Equal(new[] { 0.0, 0.125, 0.25, 0.375, 0.5 }, ChartGeometry.TimeTicks(0, 0.5, 5));
+        // Under a second a tick, round fractions of a second: 0.125 s wanted, 0.2 s given.
+        Assert.Equal(new[] { 0.0, 0.2, 0.4 }, ChartGeometry.TimeTicks(0, 0.5, 5));
 
         // 10:30:17.046 as the clock of x = 0: the first tick is at 10:30:30, 12.954 s in.
         double[] onTheClock = ChartGeometry.TimeTicks(0, 116, 5, 37817.046);

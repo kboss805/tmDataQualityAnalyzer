@@ -232,6 +232,12 @@ public sealed class PlotChart : Control
     /// the title and the headroom kept for the overlays at the top.</summary>
     public Rect PlotArea => AreaFor(Bounds.Size);
 
+    /// <summary>The X tick labels the last render drew: each one's text and the box it was drawn in (its width the
+    /// text's and <see cref="TickLabelGap"/>). Kept so a test can measure them.</summary>
+    public IReadOnlyList<(string Text, Rect Bounds)> DrawnXLabels => _drawnXLabels;
+
+    private List<(string Text, Rect Bounds)> _drawnXLabels = new();
+
     /// <summary>The values the left axis is ticked at (round ones: 0, 200, 400... for a range of 0 to 1155; while it
     /// reads BEP, every 25, a whole power of ten of BEP: <see cref="PlotViewModel.LeftTicks"/>); none without data or
     /// while the axis is hidden. The ticks need the core, which is loaded once there is data.</summary>
@@ -595,6 +601,39 @@ public sealed class PlotChart : Control
         return index;
     }
 
+    /// <summary>
+    /// Which X tick labels to draw, and where (each a label's left edge, the label <paramref name="widths"/> wide
+    /// centered on its tick): a label only where it clears the one before it, and always the last, pulled inside the
+    /// control at either end. Where the last, pulled in, would run into the label before it, that label gives way, so
+    /// no two drawn labels ever overlap (a 2 s view's ten ticks ended in the last two labels drawn over each other).
+    /// </summary>
+    public static List<(int Index, double Left)> XLabelPlaces(IReadOnlyList<double> centers,
+                                                                IReadOnlyList<double> widths, double areaRight)
+    {
+        ArgumentNullException.ThrowIfNull(centers);
+        ArgumentNullException.ThrowIfNull(widths);
+        var placed = new List<(int Index, double Left)>();
+        double lastRight = double.NegativeInfinity;
+        for (int i = 0; i < centers.Count; i++)
+        {
+            double labelLeft = centers[i] - widths[i] / 2;
+            bool isLast = i == centers.Count - 1;
+            if (!isLast)
+            {
+                if (labelLeft < lastRight) continue;
+                double drawn = Math.Max(labelLeft, 0);
+                placed.Add((i, drawn));
+                lastRight = drawn + widths[i];
+                continue;
+            }
+            double drawLeft = Math.Max(Math.Min(labelLeft, areaRight - widths[i]), 0);
+            while (placed.Count > 0 && drawLeft < placed[^1].Left + widths[placed[^1].Index])
+                placed.RemoveAt(placed.Count - 1);
+            placed.Add((i, drawLeft));
+        }
+        return placed;
+    }
+
     private void DrawAxes(DrawingContext dc, Size size, Rect area, PlotViewModel? vm, double[] xTicks,
                           double[] leftTicks, double[] rightTicks, ChartView left, ChartView right,
                           bool leftVisible, bool rightVisible)
@@ -607,24 +646,25 @@ public sealed class PlotChart : Control
         dc.DrawLine(pen, area.BottomLeft, area.BottomRight);
         if (rightVisible) dc.DrawLine(pen, area.BottomRight, area.TopRight);
 
-        // X ticks: every mark, but a label only where it clears the one before, and always the last, pulled inside
-        // the control at either end.
-        double lastLabelRight = -1e9;
+        // X ticks: every mark, and the labels XLabelPlaces picks.
+        string[] texts = xTicks.Length > 0 ? vm!.XTickLabels(xTicks) : Array.Empty<string>();
+        var labels = new FormattedText[xTicks.Length];
+        var centers = new double[xTicks.Length];
+        var widths = new double[xTicks.Length];
         for (int i = 0; i < xTicks.Length; i++)
         {
-            double px = ChartGeometry.XToPixel(left, xTicks[i]);
-            dc.DrawLine(pen, new Point(px, area.Bottom), new Point(px, area.Bottom + TickLength));
-            FormattedText label = Text(vm!.FormatTime(xTicks[i]), Palette.Foreground);
-            double w = label.Width + TickLabelGap;
-            double labelLeft = px - w / 2;
-            bool isLast = i == xTicks.Length - 1;
-            if (labelLeft < lastLabelRight && !isLast) continue;
-            double drawLeft = labelLeft;
-            if (isLast) drawLeft = Math.Min(drawLeft, area.Right - w);
-            drawLeft = Math.Max(drawLeft, 0);
-            dc.DrawText(label, new Point(drawLeft + (w - label.Width) / 2, area.Bottom + TickLength));
-            lastLabelRight = drawLeft + w;
+            centers[i] = ChartGeometry.XToPixel(left, xTicks[i]);
+            dc.DrawLine(pen, new Point(centers[i], area.Bottom), new Point(centers[i], area.Bottom + TickLength));
+            labels[i] = Text(texts[i], Palette.Foreground);
+            widths[i] = labels[i].Width + TickLabelGap;
         }
+        var drawn = new List<(string Text, Rect Bounds)>();
+        foreach ((int i, double drawLeft) in XLabelPlaces(centers, widths, area.Right))
+        {
+            dc.DrawText(labels[i], new Point(drawLeft + (widths[i] - labels[i].Width) / 2, area.Bottom + TickLength));
+            drawn.Add((texts[i], new Rect(drawLeft, area.Bottom + TickLength, widths[i], labels[i].Height)));
+        }
+        _drawnXLabels = drawn;
 
         foreach (double t in leftTicks)
         {

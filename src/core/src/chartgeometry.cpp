@@ -465,6 +465,46 @@ std::vector<double> roundTickValues(double lower, double upper, int count)
     return ticks;
 }
 
+namespace {
+
+/// timeTickValues from 1 ms to half a second a tick: the multiples of a 1, 2 or 5 step from 1 ms to 0.5 s on the
+/// clock, counted by index as roundTickValues counts them (a fraction of a second is no exact double, so the clock is
+/// never walked by adding the step). An even division where no such step fits or the clock cannot resolve it.
+std::vector<double> subSecondTickValues(double lower, double upper, int count, double origin, double raw)
+{
+    static constexpr double kSteps[] = {0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5};
+    double step = 0.5;   // raw is at most 0.5, so a rung is always found
+    for (double s : kSteps)
+    {
+        if (s >= raw * (1.0 - 1e-9))
+        {
+            step = s;
+            break;
+        }
+    }
+    const double firstIndex = std::ceil((lower + origin) / step - 1e-9);
+    const double lastIndex  = std::floor((upper + origin) / step + 1e-9);
+    // A step the clock cannot resolve (an origin a double holds only to the second or coarser) makes no round times:
+    // the multiples would land on the same doubles. 2^40 indices keeps the clock's last place under a microsecond.
+    constexpr double kResolvedIndex = 1099511627776.0;   // 2^40
+    const int n = std::max(2, count);
+    if (!std::isfinite(firstIndex) || !std::isfinite(lastIndex) ||
+        std::abs(firstIndex) >= kResolvedIndex || std::abs(lastIndex) >= kResolvedIndex ||
+        lastIndex - firstIndex > n + 1.0)
+    {
+        return tickValues(lower, upper, count);
+    }
+    std::vector<double> ticks;
+    const auto last = static_cast<long long>(lastIndex);
+    for (auto k = static_cast<long long>(firstIndex); k <= last; ++k)
+    {
+        ticks.push_back(static_cast<double>(k) * step - origin);
+    }
+    return ticks;
+}
+
+}  // namespace
+
 std::vector<double> timeTickValues(double lower, double upper, int count, double origin)
 {
     std::vector<double> ticks;
@@ -486,11 +526,18 @@ std::vector<double> timeTickValues(double lower, double upper, int count, double
     const int    n   = std::max(2, count);
     const double raw = (upper - lower) / (n - 1);
 
-    // Below a second there is no natural step to snap to - the format has no field finer than seconds - so an evenly
-    // divided span is the honest answer.
-    if (raw < 1.0)
+    // Below a second a tick, a round fraction of one: the axis then reads milliseconds (the plot labels a tick so when
+    // its ticks are under a second apart). An evenly divided span put ten ticks on arbitrary instants a fraction of a
+    // second apart, labeled to the second: the same time repeated, and labels crowded into one another. Below a
+    // millisecond the label has no field left to show a round step in, so the span is divided evenly. From half a
+    // second a tick the ladder below gives whole seconds (the old code divided this band evenly too).
+    if (raw < 0.001)
     {
         return tickValues(lower, upper, count);
+    }
+    if (raw <= 0.5)
+    {
+        return subSecondTickValues(lower, upper, count, origin, raw);
     }
 
     double step = 0.0;

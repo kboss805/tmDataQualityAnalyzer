@@ -29,10 +29,10 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **649 test cases** (4 skipped: the
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **650 test cases** (4 skipped: the
   benchmark below, and the DQE twin's three cases while `eng\make_dqe_twin.ps1` has not made the twin). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **644 passed, 5 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  **645 passed, 5 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
@@ -78,8 +78,8 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **1020 passed / 0 failed / 0 skipped**, and **36 not run**: the soak's explicit cases (xunit's `Total: 1056` counts them, so
-  passed is the total less 36). Without the local DQE twin (`eng\make_dqe_twin.ps1`), CI included, the BEP figures' test skips: 1019 / 1 skipped.
+  app suite. Green baseline **1022 passed / 0 failed / 0 skipped**, and **36 not run**: the soak's explicit cases (xunit's `Total: 1058` counts them, so
+  passed is the total less 36). Without the local DQE twin (`eng\make_dqe_twin.ps1`), CI included, the BEP figures' test skips: 1021 / 1 skipped.
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
   run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). The four DQM/DQE runs have an `expected` block instead (their own export, pinned once checked another way); the two on the DQE twin are held window for window to their original's run (`twinOf`) every time. Most
