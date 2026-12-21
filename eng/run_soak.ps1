@@ -21,8 +21,10 @@
     many it left out. That is for a machine that has lost some of the uncommitted recordings: the runs it can make
     still guard what they read, and the ones it cannot are named rather than passed.
 
-    The tmdq_core.dll the tests load is out\<Configuration>\tmdq_core.dll (TMDQ_CORE_DLL overrides); build it
-    with eng\build_core_dll.ps1 first. Works under Windows PowerShell 5.1 and PowerShell 7.
+    The tmdq_core.dll the tests load is out\<Configuration>\tmdq_core.dll (TMDQ_CORE_DLL overrides), handed to the
+    test exe by TMDQ_CORE_DLL: not the copy beside the exe, which the app's last build left there and a core rebuilt
+    since (with -NoBuild above all) does not replace. Build it with eng\build_core_dll.ps1 first. Works under Windows
+    PowerShell 5.1 and PowerShell 7.
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-Configuration Debug|Release] [-NoBuild]
@@ -43,6 +45,20 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $manifest = Join-Path $root 'tests\TmDq.App.Tests\Soak\soak.json'
 . (Join-Path $PSScriptRoot 'common.ps1')
 $exe = Get-TestExePath $root 'TmDq.App.Tests' $Configuration
+
+# The core the runs load is the configuration's own, out\<Configuration>\tmdq_core.dll: the copy beside the test exe
+# is the one its last build found, and a core rebuilt since (with -NoBuild, every time) would run as the old one.
+$setDllVariable = $false
+if (-not $env:TMDQ_CORE_DLL) {
+    $dll = Join-Path $root "out\$Configuration\tmdq_core.dll"
+    if (-not (Test-Path $dll)) {
+        throw "tmdq_core.dll has not been built for $Configuration`: " +
+              "run eng\build_core_dll.ps1 -Configuration $Configuration"
+    }
+    $env:TMDQ_CORE_DLL = $dll
+    $setDllVariable = $true
+}
+Write-Host "Core: $env:TMDQ_CORE_DLL ($((Get-Item $env:TMDQ_CORE_DLL).LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss')))"
 
 if (-not $NoBuild) {
     # test_app.ps1 builds the app and its tests (and sets up mt.exe); -BuildOnly leaves the ordinary suite out.
@@ -117,6 +133,7 @@ foreach ($name in $names) {
     }
 }
 Remove-Item Env:TMDQ_SOAK_ONLY, Env:TMDQ_SOAK_OUT -ErrorAction SilentlyContinue
+if ($setDllVariable) { Remove-Item Env:TMDQ_CORE_DLL -ErrorAction SilentlyContinue }   # not the caller's session
 
 Write-Host "Output: $Out"
 if ($skipped.Count -gt 0) {

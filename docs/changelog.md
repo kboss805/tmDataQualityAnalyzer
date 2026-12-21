@@ -12,6 +12,15 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **`eng\run_soak.ps1` runs against the core just built, `-NoBuild` included.** The test exe loads the
+  `tmdq_core.dll` beside it unless `TMDQ_CORE_DLL` names another, and that copy is the one the app tests' last build
+  found in `out\<Configuration>`: a core rebuilt since, run with `-NoBuild`, was soaked as the old one, and passed or
+  failed for the wrong code. The script now hands the exe `out\<Configuration>\tmdq_core.dll` through
+  `TMDQ_CORE_DLL`, as `test_dotnet.ps1` does (refusing when it has not been built; a `TMDQ_CORE_DLL` already set
+  still wins), names it with its time on its first line, and clears the variable when it ends. Checked with the copy
+  beside the exe removed: `-NoBuild -Only prn-sample` was NOT RUN under the old script (`tmdq_core.dll was not
+  found`), `same` under the new; the whole soak `-NoBuild`: all 36 runs `same`. No test or baseline changes.
+
 - **The time axis no longer draws labels over each other on a short view, and reads to the millisecond there.** On a
   view of about 2 s, the time ticks were the span divided into ten, 0.22 s apart on arbitrary instants, each labeled to
   the second: the same time repeated, and the last label (always drawn) drawn over the one before it.
