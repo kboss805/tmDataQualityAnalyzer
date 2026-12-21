@@ -13,7 +13,7 @@
     {
       "id": "B2",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 7;",
+      "old": "public const int MinimumRevision = 8;",
       "new": "public const int MinimumRevision = 3;",
       "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",

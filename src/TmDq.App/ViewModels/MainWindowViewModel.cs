@@ -29,7 +29,7 @@ namespace TmDq.App.ViewModels;
 /// (<see cref="BatchRunner"/>). What it reaches outside itself is handed in as one
 /// <see cref="MainWindowServices"/>.</para>
 /// </summary>
-public sealed class MainWindowViewModel : ObservableObject, IRunHost
+public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
 {
     /// <summary>Recent Files with nothing in it.</summary>
     public const string NoRecentFiles = "(No recent files)";
@@ -45,6 +45,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
     private readonly IExportDialog? _exportDialog;
     private readonly ITemplateFilePicker? _templateFiles;
     private readonly ITemplateDialogs? _templateDialogs;
+    private readonly IStripDialogs? _stripDialogs;
     private readonly IHelpActions? _help;
     private readonly ShellPreferences _shell;
     private readonly SessionExport _export;
@@ -70,6 +71,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         _exportDialog = services.ExportDialog;
         _templateFiles = services.TemplateFiles;
         _templateDialogs = services.TemplateDialogs;
+        _stripDialogs = services.StripDialogs;
         _help = services.Help;
         Log = new SessionLog(services.Clock);
         _export = new SessionExport(Plot, Log, services.ImageExporter, Report);
@@ -83,6 +85,8 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
         ApplyTemplateCommand = new AsyncRelayCommand(ApplyTemplateAsync,
                                                      () => !IsBusy && _templateFiles is not null &&
                                                            _templateDialogs is not null);
+        StripHeaderCommand = new AsyncRelayCommand(PickAndStripAsync,
+                                                   () => !IsBusy && _picker is not null && _stripDialogs is not null);
         OpenRecentCommand = new AsyncRelayCommand<string>(p => OpenPathAsync(p!), p => !IsBusy && p is not null);
         // Help is there while a run goes on, as v2.x's was: it touches nothing a run uses.
         OpenManualCommand = new AsyncRelayCommand(() => _help!.OpenManualAsync(), () => _help is not null);
@@ -235,6 +239,7 @@ public sealed class MainWindowViewModel : ObservableObject, IRunHost
             ExportCommand.NotifyCanExecuteChanged();
             SaveTemplateCommand.NotifyCanExecuteChanged();
             ApplyTemplateCommand.NotifyCanExecuteChanged();
+            StripHeaderCommand.NotifyCanExecuteChanged();
             OpenRecentCommand.NotifyCanExecuteChanged();
         }
     }

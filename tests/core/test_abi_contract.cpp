@@ -234,6 +234,33 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(TMDQ_Y_TO_PIXEL) == 2);
     CHECK(int(TMDQ_PIXEL_TO_Y) == 3);
     CHECK(int(TMDQ_ERR_IO) == 8);
+
+    // Revision 8.
+    CHECK(int(sizeof(tmdq_strip_channel)) == 24);
+    CHECK(int(offsetof(tmdq_strip_channel, channel_id)) == 4);
+    CHECK(int(offsetof(tmdq_strip_channel, sync_word_utf8)) == 8);
+    CHECK(int(offsetof(tmdq_strip_channel, payload_bits)) == 16);
+    CHECK(int(sizeof(tmdq_strip_request)) == 32);
+    CHECK(int(offsetof(tmdq_strip_request, channel_count)) == 4);
+    CHECK(int(offsetof(tmdq_strip_request, input_utf8)) == 8);
+    CHECK(int(offsetof(tmdq_strip_request, output_utf8)) == 16);
+    CHECK(int(offsetof(tmdq_strip_request, channels)) == 24);
+    CHECK(int(sizeof(tmdq_strip_info)) == 24);
+    CHECK(int(offsetof(tmdq_strip_info, succeeded)) == 8);
+    CHECK(int(offsetof(tmdq_strip_info, canceled)) == 12);
+    CHECK(int(offsetof(tmdq_strip_info, error_utf8)) == 16);
+    CHECK(int(sizeof(tmdq_strip_channel_report)) == 80);
+    CHECK(int(offsetof(tmdq_strip_channel_report, headers_cut)) == 24);
+    CHECK(int(offsetof(tmdq_strip_channel_report, pad_bits)) == 56);
+    CHECK(int(offsetof(tmdq_strip_channel_report, old_rate)) == 64);
+    CHECK(int(offsetof(tmdq_strip_channel_report, new_rate)) == 68);
+    CHECK(int(offsetof(tmdq_strip_channel_report, line_utf8)) == 72);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STRIP_CHANNEL) == 24);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STRIP_REQUEST) == 32);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STRIP_INFO) == 24);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STRIP_CHANNEL_REPORT) == 80);
+    CHECK(int(TMDQ_STRUCT_STRIP_CHANNEL) == 25);
+    CHECK(int(TMDQ_STRUCT_STRIP_CHANNEL_REPORT) == 28);
     CHECK(int(TMDQ_METRIC_SNR) == int(MetricType::SNR));
     CHECK(int(TMDQ_METRIC_FRAME_SYNC_LOCK) == int(MetricType::FrameSyncLock));
     CHECK(int(TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES) == int(MetricType::AccumulatedMissedFrames));
@@ -319,8 +346,9 @@ TEST_CASE("Abi: the version and revision are reported")
 {
     CHECK(tmdq_abi_version() == 2);
     // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index;
-    // 4: a phased array log; 5: DQM/DQE; 6: DQE packets and a channel's TMATS data type format
-    CHECK(tmdq_abi_revision() == 7);
+    // 4: a phased array log; 5: DQM/DQE; 6: DQE packets and a channel's TMATS data type format; 7: DQM/DQE's
+    // series; 8: Strip DQM/DQE Header
+    CHECK(tmdq_abi_revision() == 8);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);

@@ -176,18 +176,23 @@ public sealed class ShellTests : IDisposable
         // File, Import/Export, Settings, Help: each opens its own list; there is no Exit (the window's close button
         // is it).
         Assert.Equal(new[] { "File", "Import/Export", "Settings", "Help" }, window.MainMenu.Items.Select(Header));
-        Assert.Equal(new[] { "Open...", "Recent Files", "-", "Process Multiple Files...", "Save Template..." },
+        Assert.Equal(new[]
+                     {
+                         "Open...", "Recent Files", "-", "Process Multiple Files...", "Save Template...", "-",
+                         "Strip DQM/DQE Header...",
+                     },
                      Menus.Headers(Find(window.MainMenu.Items, "File")));
         Assert.Equal(new[] { "Import from CSV...", "Export..." },
                      Menus.Headers(Find(window.MainMenu.Items, "Import/Export")));
         Assert.Equal(new[] { "Light Theme", "Dark Theme" }, Menus.Headers(Find(window.MainMenu.Items, "Settings")));
         Assert.Equal(new[] { "User Manual", "-", "About" }, Menus.Headers(Find(window.MainMenu.Items, "Help")));
         static void Click(MenuItem item) => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        Assert.Equal((vm.OpenCommand, vm.ApplyTemplateCommand, vm.SaveTemplateCommand, vm.ImportCsvCommand,
-                      vm.ExportCommand),
+        Assert.Equal((vm.OpenCommand, vm.ApplyTemplateCommand, vm.SaveTemplateCommand, vm.StripHeaderCommand,
+                      vm.ImportCsvCommand, vm.ExportCommand),
                      (Entry(window, "File", "Open...").Command,
                       Entry(window, "File", "Process Multiple Files...").Command,
                       Entry(window, "File", "Save Template...").Command,
+                      Entry(window, "File", "Strip DQM/DQE Header...").Command,
                       Entry(window, "Import/Export", "Import from CSV...").Command,
                       Entry(window, "Import/Export", "Export...").Command));
         Assert.Equal(new KeyGesture(Key.O, KeyModifiers.Control), Entry(window, "File", "Open...").InputGesture);
@@ -203,6 +208,8 @@ public sealed class ShellTests : IDisposable
                      Tip(window, "File", "Save Template..."));
         Assert.Equal("Process several recordings with a saved template; the plot is cleared first",
                      Tip(window, "File", "Process Multiple Files..."));
+        Assert.Equal("Write a copy of a recording without its DQE headers; nothing is analyzed",
+                     Tip(window, "File", "Strip DQM/DQE Header..."));
 
         // The help and About are the view model's commands, as every other entry is: each asks the help service.
         Assert.Equal((vm.OpenManualCommand, vm.ShowAboutCommand),

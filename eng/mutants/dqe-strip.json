@@ -1,0 +1,153 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=Strip*,Abi: a strip*,Abi: a channel of DQE*",
+    "-tce=*twin*"
+  ],
+  "mutants": [
+    {
+      "id": "S1",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "std::llround(static_cast<double>(oldRate) * numerator / denominator)",
+      "new": "static_cast<std::int64_t>(static_cast<double>(oldRate) * numerator / denominator)",
+      "expect": "caught",
+      "note": "the TMATS rate truncated rather than rounded to the bit per second"
+    },
+    {
+      "id": "S2",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "tmats.substr(marker->second.first, marker->second.second) != std::to_string(dqe::kTmatsDataTypeFormatDqe))",
+      "new": "false)",
+      "expect": "caught",
+      "note": "every PDTF removed, a Format 1 channel's value 1 too"
+    },
+    {
+      "id": "S3",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "while (end < tmats.size() && (tmats[end] == '\\r' || tmats[end] == '\\n'))",
+      "new": "while (false)",
+      "expect": "caught",
+      "note": "the line break after a removed PDTF left behind"
+    },
+    {
+      "id": "S4",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "            cut(m_expected, false);",
+      "new": "            cut(m_expected, true);",
+      "expect": "caught",
+      "note": "a header found where the spacing puts it counted as cut by spacing alone"
+    },
+    {
+      "id": "S5",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "                cut(m_expected, true);",
+      "new": "                (void)0;",
+      "expect": "caught",
+      "note": "a damaged header not cut: the spacing not followed"
+    },
+    {
+      "id": "S6",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "else if (early + dqe::kHeaderBits <= end && confirmed(m_order, m_inverted, early, final))",
+      "new": "else if (false)",
+      "expect": "caught",
+      "note": "a dropped header not seen: payload bits cut where no header was"
+    },
+    {
+      "id": "S7",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "for (std::uint64_t d = 1; d < half && !moved; ++d)",
+      "new": "for (std::uint64_t d = 1; d < 1 && !moved; ++d)",
+      "expect": "caught",
+      "note": "the spacing never moves to a header found off it"
+    },
+    {
+      "id": "S8",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "const std::uint64_t hold = kHoldBlocks * m_period;",
+      "new": "const std::uint64_t hold = 0;",
+      "expect": "caught",
+      "note": "the bits before the first header released uncut at once, not cut backward on the spacing"
+    },
+    {
+      "id": "S9",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "const std::uint64_t pad = 16 - m_outBits % 16;",
+      "new": "const std::uint64_t pad = 0;",
+      "expect": "caught",
+      "note": "the last packet not filled to a word: its last bits lost"
+    },
+    {
+      "id": "S10",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "    if (m_locked && m_order == 1)\n    {\n        swapPairs(data);",
+      "new": "    if (false)\n    {\n        swapPairs(data);",
+      "expect": "caught",
+      "note": "a stream found in the recorder's byte order written back unswapped"
+    },
+    {
+      "id": "S11",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "header.dataType = kDataTypePcmFormat1;",
+      "new": "(void)header;",
+      "expect": "caught",
+      "note": "a stripped DQE packet left as Format 2"
+    },
+    {
+      "id": "S12",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "appendLe32(rebuilt, kFormat1ThroughputSpec);",
+      "new": "appendLe32(rebuilt, 0);",
+      "expect": "caught",
+      "note": "a stripped DQE packet written without Format 1's throughput flag"
+    },
+    {
+      "id": "S13",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        std::filesystem::remove(request.output, ignored);",
+      "new": "        (void)ignored;",
+      "expect": "caught",
+      "note": "a canceled or failed strip leaves its partial file"
+    },
+    {
+      "id": "S14",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "if (std::filesystem::equivalent(request.input, request.output))",
+      "new": "if (false)",
+      "expect": "caught",
+      "note": "the recording written over by its own strip"
+    },
+    {
+      "id": "S15",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "            if (r.headersCut == 0)",
+      "new": "            if (false)",
+      "expect": "caught",
+      "note": "a channel with no header found keeps a scaled TMATS rate"
+    },
+    {
+      "id": "S16",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "            ++bySpacing;",
+      "new": "            (void)bySpacing;",
+      "expect": "caught",
+      "note": "a damaged DQE packet header not counted as cut by spacing"
+    },
+    {
+      "id": "S17",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        line += std::format(\", {} bits copied while unlocked\", grouped(r.unlockedBits));",
+      "new": "        (void)0;",
+      "expect": "caught",
+      "note": "the log line leaves out the bits copied while unlocked"
+    },
+    {
+      "id": "S18",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        (void)removeTmatsDataTypeFormat(tmats, c.channelId);",
+      "new": "        (void)0;",
+      "expect": "caught",
+      "note": "a stripped channel keeps its DQE marker"
+    }
+  ]
+}

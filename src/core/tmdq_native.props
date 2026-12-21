@@ -106,6 +106,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_chart.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_formats.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_series.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)abi\abi_strip.cpp" />
   </ItemGroup>
 
   <!-- The core: every source in src\core\src. -->
@@ -122,6 +123,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\csvseriesparser.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\csvserieswriter.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\dqe.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\dqestrip.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\frameprocessor.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\framesetup.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\framesyncfile.cpp" />

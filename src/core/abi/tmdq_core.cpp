@@ -57,6 +57,10 @@ int32_t tmdq_sizeof(int32_t which)
         case TMDQ_STRUCT_RECEIVER_PARAMS:     return static_cast<int32_t>(sizeof(tmdq_receiver_params));
         case TMDQ_STRUCT_CHART_VIEW:          return static_cast<int32_t>(sizeof(tmdq_chart_view));
         case TMDQ_STRUCT_GEOMETRY_INFO:       return static_cast<int32_t>(sizeof(tmdq_geometry_info));
+        case TMDQ_STRUCT_STRIP_CHANNEL:       return static_cast<int32_t>(sizeof(tmdq_strip_channel));
+        case TMDQ_STRUCT_STRIP_REQUEST:       return static_cast<int32_t>(sizeof(tmdq_strip_request));
+        case TMDQ_STRUCT_STRIP_INFO:          return static_cast<int32_t>(sizeof(tmdq_strip_info));
+        case TMDQ_STRUCT_STRIP_CHANNEL_REPORT: return static_cast<int32_t>(sizeof(tmdq_strip_channel_report));
         default:                         return 0;
     }
 }

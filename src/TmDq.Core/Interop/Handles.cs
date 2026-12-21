@@ -167,6 +167,15 @@ internal sealed class CalibrationRunHandle : CallbackRunHandle
     protected override void NativeWait() => Native.tmdq_calibration_wait(this);
 }
 
+/// A Strip DQM/DQE Header in flight. Releasing it cancels and waits, then frees the callbacks' context.
+internal sealed class StripRunHandle : CallbackRunHandle
+{
+    protected override void Free(IntPtr native) => Native.tmdq_strip_free(native);
+    protected override bool NativeRunning() => Native.tmdq_strip_running(this) != 0;
+    protected override void NativeCancel() => Native.tmdq_strip_cancel(this);
+    protected override void NativeWait() => Native.tmdq_strip_wait(this);
+}
+
 /// <summary>A stream's processed data. No function returns one (a callback hands it over as a pointer), so it has no
 /// parameterless constructor for the marshaller.</summary>
 internal sealed class StreamResultHandle : NativeHandle

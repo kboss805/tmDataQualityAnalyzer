@@ -34,6 +34,61 @@ internal enum StructId
     ReceiverParams = 22,
     ChartView = 23,
     GeometryInfo = 24,
+    StripChannel = 25,
+    StripRequest = 26,
+    StripInfo = 27,
+    StripChannelReport = 28,
+}
+
+// Revision 8: Strip DQM/DQE Header.
+
+[StructLayout(LayoutKind.Sequential, Pack = 8)]
+internal unsafe struct StripChannelNative
+{
+    public uint StructSize;
+    public int ChannelId;
+    public byte* SyncWordUtf8;
+    public int PayloadBits;
+    public int Reserved;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 8)]
+internal unsafe struct StripRequestNative
+{
+    public uint StructSize;
+    public int ChannelCount;
+    public byte* InputUtf8;
+    public byte* OutputUtf8;
+    public StripChannelNative** Channels;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 8)]
+internal unsafe struct StripInfoNative
+{
+    public uint StructSize;
+    public int ChannelCount;
+    public int Succeeded;
+    public int Canceled;
+    public byte* ErrorUtf8;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 8)]
+internal unsafe struct StripChannelReportNative
+{
+    public uint StructSize;
+    public int ChannelId;
+    public int Format2;
+    public int Locked;
+    public int Swapped;
+    public int Inverted;
+    public long HeadersCut;
+    public long BySpacing;
+    public long Moves;
+    public long UnlockedBits;
+    public long PadBits;
+    public uint OldRate;
+    public uint NewRate;
+    public byte* LineUtf8;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]

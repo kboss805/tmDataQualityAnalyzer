@@ -1,0 +1,33 @@
+{
+  "suite": "managed",
+  "args": [
+    "-class",
+    "TmDq.Core.Tests.StripRunTests"
+  ],
+  "mutants": [
+    {
+      "id": "S19",
+      "file": "src/TmDq.Core/StripRun.cs",
+      "old": "                    PayloadBits = c.PayloadBits,",
+      "new": "                    PayloadBits = 0,",
+      "expect": "caught",
+      "note": "the payload size not passed to the core"
+    },
+    {
+      "id": "S20",
+      "file": "src/TmDq.Core/StripRun.cs",
+      "old": "                    SyncWordUtf8 = arena.Utf8(c.SyncWord),",
+      "new": "                    SyncWordUtf8 = arena.Utf8(\"FAC4\"),",
+      "expect": "caught",
+      "note": "the sync word not passed to the core"
+    },
+    {
+      "id": "S21",
+      "file": "src/TmDq.Core/StripRun.cs",
+      "old": "new StripChannelReport[info.Succeeded != 0 ? info.ChannelCount : 0]",
+      "new": "new StripChannelReport[Math.Min(info.ChannelCount, 0)]",
+      "expect": "caught",
+      "note": "a strip's reports dropped"
+    }
+  ]
+}

@@ -8,7 +8,8 @@
     TMATS decoding included (ch10), a calibration recording's extraction (calibration), step detection over a series the
     input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), a recording's TMATS text, read by
     both readers (tmats), a DQE packet (PCM Format 2: its channel-specific word and frames, taken apart and read by a
-    DQM/DQE stream, dqe), and the CSV export, read back and written again (csvexport) - each get libFuzzer's inputs for
+    DQM/DQE stream, dqe), the CSV export, read back and written again (csvexport), and Strip DQM/DQE Header on a
+    recording, the file it writes read back (dqestrip) - each get libFuzzer's inputs for
     -Seconds, mutated toward the branches no input has reached yet. Every source is instrumented
     (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a use after free, a double free, an
     exception that escapes, a hang (-Timeout) or a runaway allocation stops the target and fails the script.
@@ -30,7 +31,7 @@
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
-            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe,csvexport]
+            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe,csvexport,dqestrip]
                                                               [-Seconds 300 | -Replay] [-Configuration Debug|Release]
                                                               [-NoBuild]
         ... -Target    the targets to run, every one by default
@@ -41,9 +42,9 @@
 #>
 param(
     [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats', 'dqe',
-        'csvexport')]
+        'csvexport', 'dqestrip')]
     [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'dqe', 'csvexport'),
+        'dqe', 'csvexport', 'dqestrip'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]
@@ -78,7 +79,7 @@ foreach ($t in $Target) {
     New-Item -ItemType Directory -Force $corpus, $crashes | Out-Null
     # A recording's packets are larger than a text file's lines: the ch10 and calibration seeds are the first 32 to 64
     # KiB of recordings, and the tmats seeds are whole TMATS texts of up to 16 KiB.
-    $maxLen = if ($t -in 'ch10', 'calibration', 'tmats') { 65536 } else { 8192 }
+    $maxLen = if ($t -in 'ch10', 'calibration', 'tmats', 'dqestrip') { 65536 } else { 8192 }
     $before = @(Get-ChildItem $crashes -File).Count
 
     Write-Host ''

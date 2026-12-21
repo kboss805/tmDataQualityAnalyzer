@@ -1,0 +1,97 @@
+{
+  "suite": "app",
+  "args": [
+    "-class",
+    "TmDq.App.Tests.StripHeaderTests"
+  ],
+  "mutants": [
+    {
+      "id": "S22",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "        _checked = channel.HoldsDqePackets;",
+      "new": "        _checked = true;",
+      "expect": "caught",
+      "note": "every channel starts checked, not only DQE packets"
+    },
+    {
+      "id": "S23",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "if (CanEditSyncWord && !StreamRules.IsDqeSyncWord(SyncWord))",
+      "new": "if (!CanEditSyncWord && !StreamRules.IsDqeSyncWord(SyncWord))",
+      "expect": "caught",
+      "note": "a sync word that is not four hex digits passes"
+    },
+    {
+      "id": "S24",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "        if (!IsChecked) return Array.Empty<string>();",
+      "new": "",
+      "expect": "caught",
+      "note": "an unchecked row's fields hold Strip"
+    },
+    {
+      "id": "S25",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "Rows.Where(r => r.IsChecked)",
+      "new": "Rows.Where(r => true)",
+      "expect": "caught",
+      "note": "every channel stripped, checked or not"
+    },
+    {
+      "id": "S26",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "+ \"_stripped\" +",
+      "new": "+ \"_strip\" +",
+      "expect": "caught",
+      "note": "the default output not the recording's name with _stripped"
+    },
+    {
+      "id": "S27",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "                               StringComparison.OrdinalIgnoreCase))",
+      "new": "                               StringComparison.Ordinal))",
+      "expect": "caught",
+      "note": "the recording itself, spelled in another case, accepted as the output"
+    },
+    {
+      "id": "S28",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "CanEditSyncWord ? SyncWord.Trim() : DqeDefaults.SyncWord",
+      "new": "CanEditSyncWord ? SyncWord : DqeDefaults.SyncWord",
+      "expect": "caught",
+      "note": "the sync word sent untrimmed"
+    },
+    {
+      "id": "S29",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Strip.cs",
+      "old": "if (await _stripDialogs.OfferOpenAsync(output)) await OpenPathAsync(output);",
+      "new": "if (await _stripDialogs.OfferOpenAsync(output)) await Task.CompletedTask;",
+      "expect": "caught",
+      "note": "the offer taken and the stripped file not opened"
+    },
+    {
+      "id": "S30",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Strip.cs",
+      "old": "using (progress.Token.Register(run.Cancel))",
+      "new": "using (progress.Token.Register(() => { }))",
+      "expect": "caught",
+      "note": "Cancel in the progress dialog does not stop the strip"
+    },
+    {
+      "id": "S31",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Strip.cs",
+      "old": "        if (!dialog.Accepted || IsBusy) return;",
+      "new": "        if (IsBusy) return;",
+      "expect": "caught",
+      "note": "a canceled dialog strips anyway"
+    },
+    {
+      "id": "S32",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Strip.cs",
+      "old": "        public void OnLog(string message) => OnUi(() => _log.Add(message));",
+      "new": "        public void OnLog(string message) { }",
+      "expect": "caught",
+      "note": "the strip's lines kept out of the log"
+    }
+  ]
+}

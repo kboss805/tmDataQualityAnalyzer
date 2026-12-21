@@ -113,6 +113,33 @@ internal static unsafe partial class Native
     internal static partial int tmdq_calibration_channel_result(
         CalibrationRunHandle calibration, int index, CalibrationChannelNative* channel);
 
+    // --- Strip DQM/DQE Header (revision 8)
+    [LibraryImport(Dll)]
+    internal static partial int tmdq_strip_start(
+        StripRequestNative* request, CallbacksNative* callbacks, out StripRunHandle strip);
+
+    [LibraryImport(Dll)]
+    internal static partial void tmdq_strip_cancel(StripRunHandle strip);
+
+    [LibraryImport(Dll)]
+    internal static partial int tmdq_strip_running(StripRunHandle strip);
+
+    [LibraryImport(Dll)]
+    internal static partial void tmdq_strip_wait(StripRunHandle strip);
+
+    [LibraryImport(Dll)]
+    internal static partial void tmdq_strip_free(IntPtr strip);
+
+    [LibraryImport(Dll)]
+    internal static partial int tmdq_strip_result(StripRunHandle strip, StripInfoNative* info);
+
+    [LibraryImport(Dll)]
+    internal static partial int tmdq_strip_channel_result(
+        StripRunHandle strip, int index, StripChannelReportNative* report);
+
+    [LibraryImport(Dll)]
+    internal static partial int tmdq_strip_format2_payload_bits(byte* pathUtf8, int channelId);
+
     // --- the formats
     [LibraryImport(Dll)]
     internal static partial int tmdq_frame_sync_file_read(byte* pathUtf8, out IntPtr file);

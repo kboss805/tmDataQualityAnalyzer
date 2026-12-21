@@ -94,6 +94,7 @@
     <ClCompile Include="test_abi_formats.cpp" />
     <ClCompile Include="test_abi_run.cpp" />
     <ClCompile Include="test_abi_series.cpp" />
+    <ClCompile Include="test_abi_strip.cpp" />
     <ClCompile Include="test_calibrationextractor.cpp" />
     <ClCompile Include="test_calibrationrequest.cpp" />
     <ClCompile Include="test_chartgeometry.cpp" />
@@ -106,6 +107,7 @@
     <ClCompile Include="test_dqe.cpp" />
     <ClCompile Include="test_dqeanalysis.cpp" />
     <ClCompile Include="test_dqegen.cpp" />
+    <ClCompile Include="test_dqestrip.cpp" />
     <ClCompile Include="test_eventreporter.cpp" />
     <ClCompile Include="test_exceptionboundary.cpp" />
     <ClCompile Include="test_frameprocessor.cpp" />
