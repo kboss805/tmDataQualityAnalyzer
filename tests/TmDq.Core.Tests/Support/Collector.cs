@@ -27,6 +27,9 @@ internal sealed class Collector : IRunObserver
     /// <summary>Throws from every method when set, to prove the run survives an observer that fails.</summary>
     public bool Throwing { get; init; }
 
+    /// <summary>When given, a progress report does not return until it is set: the run is held in flight.</summary>
+    public ManualResetEventSlim? HeldUntil { get; init; }
+
     public IReadOnlyList<string> Events
     {
         get
@@ -87,6 +90,7 @@ internal sealed class Collector : IRunObserver
 
     public void OnProgress(int percent)
     {
+        HeldUntil?.Wait(TimeSpan.FromSeconds(60));
         lock (_lock)
         {
             _events.Add("progress:" + percent);

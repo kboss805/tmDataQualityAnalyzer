@@ -12,6 +12,31 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Processing and Strip DQM/DQE Header are faster** (from a review of everything since v3.8.1). Times are before and
+  after, pinned to the performance cores.
+  - **The scan skips from a packet's 64th bit.** In lock it takes a frame's bits in one step, but a packet's first 64
+    bits cannot start a step (the register before them is not in the packet), and the frame they are in was then read a
+    bit at a time to its end: most of a packet when frames are long. Now that frame is skipped from bit 64. The full
+    PRN recording: four streams together 1349 to 1085 ms, channel 13 alone 563 to 283 ms.
+  - **The strip looks for the first header a byte at a time** (`Format1Stripper::tryLock`), comparing both byte orders
+    and both polarities from one load, and confirms only what matches. A checked channel with no DQE headers: 12 to
+    about 90 MB/s.
+  - **The strip copies whole bytes wherever the headers fall in a byte** (`appendBits`): a header is six bytes, so a bit
+    keeps its place in its byte. Headers three bits off a byte: about 350 to 2,900 MB/s, the speed of headers on a byte.
+    The twin's are all on a byte, which had hidden it. `readBits` and `pushBits` go.
+  - **Two exported numbers moved in their last digit.** A DQM/DQE window's BEP is a sum of decimals, and a skipped
+    stretch is added in one multiplication rather than a bit at a time, which rounds differently: in the soak's
+    `dqe-synthetic-100ms`, two estimated bit error counts moved by 0.000001 in about 60,000. That run is pinned again;
+    the other 35 runs are `same`. Frame Sync Lock and Receiver SNR sum whole counts, so theirs cannot move.
+  - `HandleTests`' case that disposes a run while another thread waits on it now holds the run open at its first
+    progress report: it had counted on the run still going after 200 ms, and it no longer was.
+  - Checked: the strip's output hashed the same before and after (headers on a byte, off a byte, none), and the full
+    twin strips back byte for byte. New cases: headers on every bit of a byte in each order and polarity, three bits
+    slipped in mid-stream, two blocks alone, and a DQM/DQE run whose last window holds no header (`dqe-analysis` D12
+    was caught only where the uncommitted twin is). `dqe-strip` S19-S27 and `scan-skip` K16 are new; the ten lists over
+    what changed ran, every one caught but the kept survivors of `run-log-order`. The `dqestrip` fuzz target ran 180 s
+    and found nothing. Native baseline 639 test cases (ASan 634 passed / 5 skipped).
+
 - **The user stories name no PCM format** (the user, 2026-12-21: the application is written for throughput, and the
   stories never discussed PCM formats). US11.0 now finds each DQE frame "in the telemetry data", and US11.1 writes
   stripped channels "as plain telemetry data". Wording only: no test or baseline changes.

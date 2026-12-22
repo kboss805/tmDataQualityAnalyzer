@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -127,7 +128,9 @@ public class HandleTests
     [Fact]
     public async Task DisposingARunWhileAnotherThreadWaitsOnItCancelsItInsteadOfWaitingForItsEnd()
     {
-        var collector = new Collector();
+        // Held at its first progress report until it is canceled, however fast the core is.
+        using var canceled = new ManualResetEventSlim();
+        var collector = new Collector { HeldUntil = canceled };
         var request = new RunRequest(Env.Prn, 1, new[]
         {
             new StreamConfig { PcmChannelId = 13, Label = "Ch 13", SyncPattern = "334AABBF", BitsInMinorFrame = 32767 },
@@ -143,6 +146,7 @@ public class HandleTests
 
         // cancels first: a held handle would otherwise defer the release to the run's end
         run.Dispose();
+        canceled.Set();
         await waiter.WaitAsync(Timeout, TestContext.Current.CancellationToken);
         Assert.True(collector.WaitFinished(Timeout));
         Assert.False(collector.Success);

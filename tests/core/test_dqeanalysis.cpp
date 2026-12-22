@@ -400,6 +400,16 @@ TEST_CASE("DQE analysis: false syncs in the payloads of missed blocks do not mov
     CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(startup + 2 * 0.5 * 1024).epsilon(1e-6));
 }
 
+TEST_CASE("DQE analysis: a last window with no header in it is still reported, at 0.5")
+{
+    // 60 blocks of 1,072 bits at 1 Mbps, the last 20 with nothing in them: 64,320 bits fill six 10 ms windows and
+    // leave 4,320 bits, all of them lost, for a seventh.
+    const MemoryRun r = run(memoryParams(1024, 0.01), stream(std::vector<Block>(40), 1024, 20));
+    REQUIRE(r.ok);
+    REQUIRE(r.result.bep.size() == 7);
+    CHECK(r.result.bep.back() == 0.5);
+}
+
 TEST_CASE("DQE analysis: with the wrong payload size no header is read, and every window reads 0.5")
 {
     const MemoryRun r = run(memoryParams(2048, 0.01), stream(std::vector<Block>(40), 1024));

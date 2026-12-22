@@ -228,41 +228,57 @@ bool Format1Stripper::confirmed(int order, bool inverted, std::uint64_t at, bool
 
 bool Format1Stripper::tryLock(bool final)
 {
-    const std::uint64_t end  = streamEnd();
-    const std::uint64_t need = (final ? 1 : 2) * m_period + dqe::kSyncBits;
-    for (std::uint64_t p = std::max(m_scanFrom, m_decided); p + need <= end; ++p)
+    const std::uint64_t end     = streamEnd();
+    const std::uint64_t need    = (final ? 1 : 2) * m_period + dqe::kSyncBits;
+    const std::uint16_t inverse = static_cast<std::uint16_t>(~m_sync);
+    std::uint64_t p = std::max(m_scanFrom, m_decided);
+    while (p + need <= end)
     {
+        // The three bytes that hold every sync word starting in this one, in both orders. A block is more than three
+        // bytes, so they are there wherever a header can still be confirmed.
+        const std::size_t i = static_cast<std::size_t>((p - m_base) / 8);
+        std::uint32_t window[2];
         for (int order = 0; order < 2; ++order)
         {
-            for (const bool inverted : {false, true})
+            const std::uint8_t* s = m_stream[order].data() + i;
+            window[order] = (std::uint32_t{s[0]} << 16) | (std::uint32_t{s[1]} << 8) | s[2];
+        }
+        for (unsigned shift = static_cast<unsigned>((p - m_base) % 8); shift < 8 && p + need <= end; ++shift, ++p)
+        {
+            for (int order = 0; order < 2; ++order)
             {
-                if (!confirmed(order, inverted, p, final))
+                const std::uint16_t value = static_cast<std::uint16_t>(window[order] >> (8 - shift));
+                if ((value == m_sync || value == inverse) && confirmed(order, value == inverse, p, final))
                 {
-                    continue;
+                    lockAt(order, value == inverse, p);
+                    return true;
                 }
-                m_locked   = true;
-                m_order    = order;
-                m_inverted = inverted;
-                m_stream[1 - order].clear();
-                m_stream[1 - order].shrink_to_fit();
-                m_report.locked   = true;
-                m_report.swapped  = order == 1;
-                m_report.inverted = inverted;
-                // The stretch before it, on the same spacing, as far back as it is still held.
-                const std::uint64_t first = p - (p - m_decided) / m_period * m_period;
-                for (std::uint64_t q = first; q < p; q += m_period)
-                {
-                    cut(q, !syncAt(order, inverted, q));
-                }
-                cut(p, false);
-                m_expected = p + m_period;
-                m_decided  = m_expected - m_period / 2;
-                return true;
             }
         }
-        m_scanFrom = p + 1;
     }
+    m_scanFrom = p;
     return false;
+}
+
+void Format1Stripper::lockAt(int order, bool inverted, std::uint64_t at)
+{
+    m_locked   = true;
+    m_order    = order;
+    m_inverted = inverted;
+    m_stream[1 - order].clear();
+    m_stream[1 - order].shrink_to_fit();
+    m_report.locked   = true;
+    m_report.swapped  = order == 1;
+    m_report.inverted = inverted;
+    // The stretch before it, on the same spacing, as far back as it is still held.
+    const std::uint64_t first = at - (at - m_decided) / m_period * m_period;
+    for (std::uint64_t q = first; q < at; q += m_period)
+    {
+        cut(q, !syncAt(order, inverted, q));
+    }
+    cut(at, false);
+    m_expected = at + m_period;
+    m_decided  = m_expected - m_period / 2;
 }
 
 void Format1Stripper::cut(std::uint64_t at, bool bySpacing)
@@ -355,52 +371,29 @@ bool Format1Stripper::ready() const
     return !m_packets.empty() && (m_finished || m_packets.front().end <= m_decided);
 }
 
-unsigned Format1Stripper::readBits(std::uint64_t at, unsigned count) const
-{
-    const std::vector<std::uint8_t>& s = active();
-    const std::uint64_t offset = at - m_base;
-    const std::size_t   i      = static_cast<std::size_t>(offset / 8);
-    const unsigned      shift  = static_cast<unsigned>(offset % 8);
-    const unsigned      w      = (unsigned{s[i]} << 8) | (i + 1 < s.size() ? unsigned{s[i + 1]} : 0U);
-    return (w >> (16 - shift - count)) & ((1U << count) - 1U);
-}
-
-void Format1Stripper::pushBits(unsigned value, unsigned count)
-{
-    const unsigned used = static_cast<unsigned>(m_outBits % 8);
-    if (used == 0)
-    {
-        m_out.push_back(static_cast<std::uint8_t>(value << (8 - count)));
-    }
-    else if (used + count <= 8)
-    {
-        m_out.back() = static_cast<std::uint8_t>(m_out.back() | (value << (8 - used - count)));
-    }
-    else
-    {
-        const unsigned rest = used + count - 8;
-        m_out.back() = static_cast<std::uint8_t>(m_out.back() | (value >> rest));
-        m_out.push_back(static_cast<std::uint8_t>((value & ((1U << rest) - 1U)) << (8 - rest)));
-    }
-    m_outBits += count;
-}
-
 void Format1Stripper::appendBits(std::uint64_t from, std::uint64_t to)
 {
-    if ((from - m_base) % 8 == 0 && m_outBits % 8 == 0)
+    // A header is six whole bytes, and both streams let go of whole bytes only, so a bit goes to the place in its byte
+    // that it came from: the part of a byte it starts in, then whole bytes, then the part it ends in.
+    const std::vector<std::uint8_t>& s = active();
+    std::size_t    i     = static_cast<std::size_t>((from - m_base) / 8);
+    const unsigned shift = static_cast<unsigned>((from - m_base) % 8);
+    std::uint64_t  left  = to - from;
+    m_outBits += left;
+    if (shift != 0)
     {
-        // Both on a byte, as in a stream whose blocks start on one: the bytes as they are.
-        const std::uint64_t whole = (to - from) / 8;
-        const auto first = active().begin() + static_cast<std::ptrdiff_t>((from - m_base) / 8);
-        m_out.insert(m_out.end(), first, first + static_cast<std::ptrdiff_t>(whole));
-        m_outBits += 8 * whole;
-        from += 8 * whole;
+        const unsigned count = static_cast<unsigned>(std::min<std::uint64_t>(8 - shift, left));
+        const unsigned mask  = (0xFFu >> shift) & ~(0xFFu >> (shift + count));
+        m_out.back() = static_cast<std::uint8_t>(m_out.back() | (s[i] & mask));
+        left -= count;
+        ++i;
     }
-    while (from < to)
+    const auto        first = s.begin() + static_cast<std::ptrdiff_t>(std::min(i, s.size()));
+    const std::size_t whole = static_cast<std::size_t>(left / 8);
+    m_out.insert(m_out.end(), first, first + static_cast<std::ptrdiff_t>(whole));
+    if (left % 8 != 0)
     {
-        const unsigned count = static_cast<unsigned>(std::min<std::uint64_t>(8, to - from));
-        pushBits(readBits(from, count), count);
-        from += count;
+        m_out.push_back(static_cast<std::uint8_t>(s[i + whole] & ~(0xFFu >> (left % 8))));
     }
 }
 

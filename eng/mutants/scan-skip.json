@@ -1,6 +1,8 @@
 {
   "suite": "native",
-  "args": ["-tc=FrameProcessor*"],
+  "args": [
+    "-tc=FrameProcessor*"
+  ],
   "mutants": [
     {
       "id": "K1",
@@ -121,6 +123,14 @@
       "new": "(static_cast<uint64_t>(p[8]) >> (7 - shift))",
       "expect": "caught",
       "note": "the register read from an unaligned bit takes its last bits from the wrong place"
+    },
+    {
+      "id": "K16",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "(minor_frame_bit_count == 0 || pos == from || pos == 64)\n            && pos >= 64",
+      "new": "(minor_frame_bit_count == 0 || pos == from || pos == 32)\n            && pos >= 32",
+      "expect": "caught",
+      "note": "a packet's first frame skipped before the register's 64 bits are in its data"
     }
   ]
 }

@@ -103,13 +103,12 @@ private:
     /// The stream in the order the headers were found in (before then, both orders are the same length).
     [[nodiscard]] const std::vector<std::uint8_t>& active() const { return m_stream[m_locked ? m_order : 0]; }
     [[nodiscard]] std::uint64_t streamEnd() const { return m_base + 8 * active().size(); }
-    [[nodiscard]] unsigned readBits(std::uint64_t at, unsigned count) const;
-    void pushBits(unsigned value, unsigned count);
     [[nodiscard]] bool bits16(int order, std::uint64_t at, std::uint16_t& value) const;
     [[nodiscard]] bool syncAt(int order, bool inverted, std::uint64_t at) const;
     [[nodiscard]] bool confirmed(int order, bool inverted, std::uint64_t at, bool final) const;
     void advance(bool final);
     [[nodiscard]] bool tryLock(bool final);
+    void lockAt(int order, bool inverted, std::uint64_t at);
     void cut(std::uint64_t at, bool bySpacing);
     void appendBits(std::uint64_t from, std::uint64_t to);
     void trim();

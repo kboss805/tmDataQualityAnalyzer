@@ -100,6 +100,78 @@
       "new": "    (void)0;",
       "expect": "caught",
       "note": "the log line leaves out the bits copied while unlocked"
+    },
+    {
+      "id": "S19",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "value == m_sync || value == inverse) &&",
+      "new": "value == m_sync) &&",
+      "expect": "caught",
+      "note": "inverted headers never found"
+    },
+    {
+      "id": "S20",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "(std::uint32_t{s[1]} << 8) | s[2];",
+      "new": "(std::uint32_t{s[1]} << 8);",
+      "expect": "caught",
+      "note": "a header late in a byte compared without its last bits"
+    },
+    {
+      "id": "S21",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "window[order] >> (8 - shift)",
+      "new": "window[0] >> (8 - shift)",
+      "expect": "caught",
+      "note": "the swapped order never searched"
+    },
+    {
+      "id": "S22",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "shift < 8 && p + need <= end; ++shift, ++p)",
+      "new": "shift < 7 && p + need <= end; ++shift, ++p)",
+      "expect": "caught",
+      "note": "one bit of each byte searched in the wrong window"
+    },
+    {
+      "id": "S23",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "    m_scanFrom = p;",
+      "new": "    m_scanFrom = p + 1;",
+      "expect": "caught",
+      "note": "a place skipped each time the search waits for more data"
+    },
+    {
+      "id": "S24",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "(0xFFu >> shift) & ~(0xFFu >> (shift + count));",
+      "new": "0xFFu & ~(0xFFu >> (shift + count));",
+      "expect": "caught",
+      "note": "a cut header's last bits left in the byte the payload goes on in"
+    },
+    {
+      "id": "S25",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "s[i + whole] & ~(0xFFu >> (left % 8))",
+      "new": "s[i + whole]",
+      "expect": "caught",
+      "note": "a header's first bits left after the payload before it"
+    },
+    {
+      "id": "S26",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        left -= count;\n        ++i;",
+      "new": "        left -= count;",
+      "expect": "caught",
+      "note": "the byte a payload starts in copied twice"
+    },
+    {
+      "id": "S27",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "    m_outBits += left;",
+      "new": "    m_outBits += left / 8 * 8;",
+      "expect": "caught",
+      "note": "the bits of a part byte not counted"
     }
   ]
 }
