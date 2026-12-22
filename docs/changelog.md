@@ -12,6 +12,10 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The user stories name no PCM format** (the user, 2026-12-21: the application is written for throughput, and the
+  stories never discussed PCM formats). US11.0 now finds each DQE frame "in the telemetry data", and US11.1 writes
+  stripped channels "as plain telemetry data". Wording only: no test or baseline changes.
+
 - **PCM Format 2 is gone: DQE frames are read only as PCM Format 1 throughput** (the user, 2026-12-21: "It will always
   be in throughput mode. We never work with format 2 PCM frames. We can scrub that from any of our user stories or
   code."). Phase 3's reader of DQE packets (data type `0x0A`) and everything built on it are removed before any
