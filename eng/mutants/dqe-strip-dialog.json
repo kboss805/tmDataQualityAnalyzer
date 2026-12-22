@@ -6,18 +6,10 @@
   ],
   "mutants": [
     {
-      "id": "S22",
-      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
-      "old": "        _checked = channel.HoldsDqePackets;",
-      "new": "        _checked = true;",
-      "expect": "caught",
-      "note": "every channel starts checked, not only DQE packets"
-    },
-    {
       "id": "S23",
       "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
-      "old": "if (CanEditSyncWord && !StreamRules.IsDqeSyncWord(SyncWord))",
-      "new": "if (!CanEditSyncWord && !StreamRules.IsDqeSyncWord(SyncWord))",
+      "old": "if (!StreamRules.IsDqeSyncWord(SyncWord))",
+      "new": "if (!StreamRules.IsDqeSyncWord(DqeDefaults.SyncWord))",
       "expect": "caught",
       "note": "a sync word that is not four hex digits passes"
     },
@@ -56,8 +48,8 @@
     {
       "id": "S28",
       "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
-      "old": "CanEditSyncWord ? SyncWord.Trim() : DqeDefaults.SyncWord",
-      "new": "CanEditSyncWord ? SyncWord : DqeDefaults.SyncWord",
+      "old": "new(Channel.Id, SyncWord.Trim(), PayloadBits",
+      "new": "new(Channel.Id, SyncWord, PayloadBits",
       "expect": "caught",
       "note": "the sync word sent untrimmed"
     },

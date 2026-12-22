@@ -14,7 +14,6 @@
 #include <memory>
 #include <new>
 #include <optional>
-#include <span>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -24,7 +23,6 @@
 
 #include "ch10setup.h"
 #include "constants.h"
-#include "dqe.h"
 #include "intervalgate.h"
 #include "irig106lock.h"
 #include "packetqueue.h"
@@ -370,42 +368,6 @@ double Ch10PacketReader::packetBaseSeconds()
            (PCMConstants::k100NsToSeconds * static_cast<double>(m_irig_time.ulFrac));
 }
 
-bool Ch10PacketReader::routeFormat2Packet()
-{
-    const auto route_it = m_routing.find(m_header.uChID);
-    if (route_it == m_routing.end())
-    {
-        return true; // No stream is interested in this channel.
-    }
-    // The channel-specific word, then the frames: a data length shorter than the word is a corrupt header.
-    if (!readPacket(dqe::kFormat2SpecBytes))
-    {
-        return false;
-    }
-    const std::uint32_t word = static_cast<std::uint32_t>(m_buffer[0]) | (static_cast<std::uint32_t>(m_buffer[1]) << 8)
-                               | (static_cast<std::uint32_t>(m_buffer[2]) << 16)
-                               | (static_cast<std::uint32_t>(m_buffer[3]) << 24);
-    const dqe::Format2Spec spec = dqe::decodeFormat2Spec(word);
-    auto frames = std::make_shared<std::vector<uint8_t>>();
-    const std::span<const std::uint8_t> data(m_buffer.data() + dqe::kFormat2SpecBytes,
-                                             m_header.ulDataLen - dqe::kFormat2SpecBytes);
-    const dqe::Format2Frames unpacked = dqe::unpackFormat2(spec, data, *frames);
-
-    // A packet whose word gives no payload size the standard allows goes to the workers empty, to be counted there.
-    PacketItem item;
-    item.dqeFrames      = true;
-    item.dqePayloadBits = spec.payloadBits;
-    item.dqeWholeFrames = unpacked.wholeFrames;
-    item.packetBits     = static_cast<uint64_t>(frames->size()) * 8;
-    item.baseAbsSeconds = packetBaseSeconds();
-    item.payload        = std::move(frames);
-    for (PacketQueue* q : route_it->second)
-    {
-        q->enqueue(item);
-    }
-    return true;
-}
-
 void Ch10PacketReader::run()
 {
     m_report.log("Reading Chapter 10 file...");
@@ -521,13 +483,6 @@ void Ch10PacketReader::run()
             for (PacketQueue* q : queues)
             {
                 q->enqueue(item); // copies the shared_ptr, not the bytes; each worker copies before it mutates
-            }
-        }
-        else if (m_header.ubyDataType == dqe::kDataTypePcmFormat2)
-        {
-            if (!routeFormat2Packet())
-            {
-                break;
             }
         }
     }

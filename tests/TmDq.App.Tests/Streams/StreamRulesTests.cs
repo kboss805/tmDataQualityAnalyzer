@@ -204,7 +204,7 @@ public sealed class StreamRulesTests
         {
             nameof(StreamSetup.PcmChannelId), nameof(StreamSetup.Label), nameof(StreamSetup.TmatsDataRateMbps),
             nameof(StreamSetup.Process), nameof(StreamSetup.Mode), nameof(StreamSetup.Configured),
-            nameof(StreamSetup.SettingsMode), nameof(StreamSetup.HoldsDqePackets), "EqualityContract",
+            nameof(StreamSetup.SettingsMode), "EqualityContract",
         };
         StreamSetup source = SnrSource();
         StreamSetup plain = Row();

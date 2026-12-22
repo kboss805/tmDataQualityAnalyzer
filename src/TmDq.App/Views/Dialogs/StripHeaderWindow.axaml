@@ -41,13 +41,13 @@
                 <Grid ColumnDefinitions="*,100,130" ColumnSpacing="8" Margin="0,2">
                   <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}"
                             ToolTip.Tip="Checked: its DQE headers are cut. Unchecked: copied as it is." />
-                  <TextBox Grid.Column="1" Text="{Binding SyncWord}" IsEnabled="{Binding CanEditSyncWord}"
+                  <TextBox Grid.Column="1" Text="{Binding SyncWord}"
                            AutomationProperties.Name="{Binding SyncWordName}"
-                           VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
+                           VerticalAlignment="Center"
                            ToolTip.Tip="{x:Static vm:StripChannelRow.SyncWordTip}" />
-                  <TextBox Grid.Column="2" Text="{Binding PayloadBitsText}" IsEnabled="{Binding CanEditPayloadSize}"
+                  <TextBox Grid.Column="2" Text="{Binding PayloadBitsText}"
                            AutomationProperties.Name="{Binding PayloadSizeName}"
-                           VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
+                           VerticalAlignment="Center"
                            ToolTip.Tip="{x:Static vm:StripChannelRow.PayloadSizeTip}" />
                 </Grid>
               </DataTemplate>

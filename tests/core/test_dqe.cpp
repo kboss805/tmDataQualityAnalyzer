@@ -4,11 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <algorithm>
-#include <cstddef>
 #include <limits>
-#include <span>
-#include <vector>
 
 #include "doctest.h"
 #include "dqe.h"
@@ -91,120 +87,6 @@ TEST_CASE("dqe: the header's 48 bits, most significant first")
     CHECK(narrow.sync == dqe::kSyncWord);
 }
 
-TEST_CASE("dqe: a Format 2 channel-specific word, field by field")
-{
-    // Payload 4096 (bits 15-0), LDPC rate 3 and block 5 (19-16, 23-20), STC (24), 32-bit alignment (25).
-    const dqe::Format2Spec spec = dqe::decodeFormat2Spec(0x0353'1000u);
-    CHECK(spec.payloadBits == 4096);
-    CHECK(spec.ldpcRate == 3);
-    CHECK(spec.ldpcBlock == 5);
-    CHECK(spec.stc);
-    CHECK(spec.align32);
-
-    // STC and the alignment mode apart: each its own bit.
-    CHECK(dqe::decodeFormat2Spec(0x0100'1000u).stc);
-    CHECK_FALSE(dqe::decodeFormat2Spec(0x0100'1000u).align32);
-    CHECK_FALSE(dqe::decodeFormat2Spec(0x0200'1000u).stc);
-    CHECK(dqe::decodeFormat2Spec(0x0200'1000u).align32);
-
-    const dqe::Format2Spec plain = dqe::decodeFormat2Spec(1024);
-    CHECK(plain == dqe::Format2Spec{1024, 0, 0, false, false});
-    // Bits past 25 are no field's.
-    CHECK(dqe::decodeFormat2Spec(0xFC00'0400u) == plain);
-}
-
-namespace {
-
-/// Two Format 2 frames of a 1024-bit payload, each its header (DQM @p dqm and @p dqm + 1) and a payload of a counting
-/// byte, with @p pad bytes of 0xEE after each sync word.
-std::vector<std::uint8_t> twoFrames(std::uint16_t dqm, std::size_t pad)
-{
-    std::vector<std::uint8_t> out;
-    for (int f = 0; f < 2; ++f)
-    {
-        dqe::Header h;
-        h.dqm = static_cast<std::uint16_t>(dqm + f);
-        const auto header = dqe::encodeHeader(h);
-        out.insert(out.end(), header.begin(), header.begin() + 2);
-        out.insert(out.end(), pad, 0xEE);
-        out.insert(out.end(), header.begin() + 2, header.end());
-        for (int i = 0; i < 1024 / 8; ++i)
-        {
-            out.push_back(static_cast<std::uint8_t>(f * 128 + i));
-        }
-    }
-    return out;
-}
-
-} // namespace
-
-TEST_CASE("dqe: a Format 2 packet's frames are laid end to end, the 32-bit mode's padding taken out")
-{
-    const std::vector<std::uint8_t> plain = twoFrames(100, 0);
-    REQUIRE(plain.size() == 2 * (6 + 128));
-
-    std::vector<std::uint8_t> out{0x55};   // appended to, not replaced
-    dqe::Format2Frames got = dqe::unpackFormat2(dqe::Format2Spec{1024, 0, 0, false, false}, plain, out);
-    CHECK(got.ok);
-    CHECK(got.wholeFrames);
-    REQUIRE(out.size() == 1 + plain.size());
-    CHECK(std::equal(plain.begin(), plain.end(), out.begin() + 1));
-
-    // The 32-bit mode: two bytes after each sync word, none of them kept.
-    const std::vector<std::uint8_t> padded = twoFrames(100, dqe::kFormat2PadBytes);
-    out.clear();
-    got = dqe::unpackFormat2(dqe::Format2Spec{1024, 0, 0, false, true}, padded, out);
-    CHECK(got.ok);
-    CHECK(got.wholeFrames);
-    CHECK(out == plain);
-}
-
-TEST_CASE("dqe: a Format 2 packet's part frame is kept, and its padding taken out when it reaches that far")
-{
-    const dqe::Format2Spec padded{1024, 0, 0, false, true};
-    const std::vector<std::uint8_t> frames = twoFrames(7, dqe::kFormat2PadBytes);
-    const std::size_t frame = 6 + 2 + 128;
-    const std::vector<std::uint8_t> plain = twoFrames(7, 0);
-
-    // A frame and ten bytes of the next: past its padding.
-    std::vector<std::uint8_t> out;
-    dqe::Format2Frames got = dqe::unpackFormat2(padded, std::span(frames).first(frame + 10), out);
-    CHECK(got.ok);
-    CHECK_FALSE(got.wholeFrames);
-    CHECK(out == std::vector<std::uint8_t>(plain.begin(), plain.begin() + (6 + 128) + 8));
-
-    // A frame and three bytes: the sync word and one byte of padding, which goes.
-    out.clear();
-    got = dqe::unpackFormat2(padded, std::span(frames).first(frame + 3), out);
-    CHECK_FALSE(got.wholeFrames);
-    CHECK(out == std::vector<std::uint8_t>(plain.begin(), plain.begin() + (6 + 128) + 2));
-
-    // No data at all is a whole number of frames: none.
-    out.clear();
-    got = dqe::unpackFormat2(padded, std::span<const std::uint8_t>(), out);
-    CHECK(got.ok);
-    CHECK(got.wholeFrames);
-    CHECK(out.empty());
-
-    // Without padding a part frame is kept as it is.
-    out.clear();
-    got = dqe::unpackFormat2(dqe::Format2Spec{1024, 0, 0, false, false}, std::span(plain).first(140), out);
-    CHECK_FALSE(got.wholeFrames);
-    CHECK(out == std::vector<std::uint8_t>(plain.begin(), plain.begin() + 140));
-}
-
-TEST_CASE("dqe: a Format 2 word whose payload size is not the standard's gives no frames")
-{
-    const std::vector<std::uint8_t> frames = twoFrames(1, 0);
-    for (std::uint32_t bits : {0u, 992u, 1040u, 16416u, 65535u})
-    {
-        INFO(bits);
-        std::vector<std::uint8_t> out{1, 2};
-        const dqe::Format2Frames got = dqe::unpackFormat2(dqe::Format2Spec{bits, 0, 0, false, false}, frames, out);
-        CHECK_FALSE(got.ok);
-        CHECK(out == std::vector<std::uint8_t>{1, 2});
-    }
-}
 TEST_CASE("dqe: a BEP's place on the lock % axis is its DQM over 655.36, and back")
 {
     // The standard's anchors land on the axis's round steps: 0% is BEP 0.5, 50% is 1e-6 and 100% is 1e-12.

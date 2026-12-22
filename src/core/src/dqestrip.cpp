@@ -128,65 +128,6 @@ bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerato
     return true;
 }
 
-bool removeTmatsDataTypeFormat(std::string& tmats, int channelId)
-{
-    const auto spans = attributeSpans(tmats);
-    const auto [record, index] = dataSource(tmats, spans, channelId);
-    if (record.empty())
-    {
-        return false;
-    }
-    const auto marker = spans.find(record + "\\PDTF-" + index);
-    // Only the DQE marker: a Format 1 channel's (1) describes the stripped channel as well as the original.
-    if (marker == spans.end() ||
-        tmats.substr(marker->second.first, marker->second.second) != std::to_string(dqe::kTmatsDataTypeFormatDqe))
-    {
-        return false;
-    }
-    const std::size_t at = tmats.find(record + "\\PDTF-" + index + ":");
-    std::size_t end = tmats.find(';', at);
-    end = end == std::string::npos ? tmats.size() : end + 1;
-    // The attribute and the line break after it, so the text keeps one attribute a line.
-    while (end < tmats.size() && (tmats[end] == '\r' || tmats[end] == '\n'))
-    {
-        ++end;
-    }
-    tmats.erase(at, end - at);
-    return true;
-}
-
-bool stripFormat2(std::uint32_t specWord, std::span<const std::uint8_t> data, std::vector<std::uint8_t>& out,
-                  std::uint64_t& headers, std::uint64_t& bySpacing)
-{
-    const dqe::Format2Spec spec = dqe::decodeFormat2Spec(specWord);
-    std::vector<std::uint8_t> frames;
-    if (!dqe::unpackFormat2(spec, data, frames).ok)
-    {
-        return false;
-    }
-    const std::size_t frameBytes = (dqe::kHeaderBits + spec.payloadBits) / 8;
-    const std::uint8_t hi = static_cast<std::uint8_t>(dqe::kSyncWord >> 8);
-    const std::uint8_t lo = static_cast<std::uint8_t>(dqe::kSyncWord & 0xFF);
-    for (std::size_t at = 0; at < frames.size(); at += frameBytes)
-    {
-        const std::size_t payload = std::min(frames.size(), at + dqe::kHeaderBytes);
-        const std::size_t frameEnd = std::min(frames.size(), at + frameBytes);
-        ++headers;
-        // The sync word in the packet's order, swapped or not, plain or inverted.
-        const auto is = [&](std::uint8_t a, std::uint8_t b) { return frames[at] == a && frames[at + 1] == b; };
-        const auto inv = [](std::uint8_t v) { return static_cast<std::uint8_t>(~v); };
-        const bool found =
-            payload - at >= 2 && (is(hi, lo) || is(lo, hi) || is(inv(hi), inv(lo)) || is(inv(lo), inv(hi)));
-        if (!found)
-        {
-            ++bySpacing;
-        }
-        out.insert(out.end(), frames.begin() + static_cast<std::ptrdiff_t>(payload),
-                   frames.begin() + static_cast<std::ptrdiff_t>(frameEnd));
-    }
-    return true;
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Format1Stripper
 
@@ -594,7 +535,7 @@ struct Entry
     std::uint32_t             spec = 0;
 };
 
-/// The TMATS text with every requested channel's rate scaled and its DQE marker removed; channels in @p skip are
+/// The TMATS text with every requested channel's rate scaled; channels in @p skip are
 /// left as they are.
 std::string strippedTmats(std::string tmats, const Request& request, std::vector<ChannelReport>& reports,
                           const std::vector<int>& skip)
@@ -612,7 +553,6 @@ std::string strippedTmats(std::string tmats, const Request& request, std::vector
         {
             reports[i].oldRate = reports[i].newRate = 0;
         }
-        (void)removeTmatsDataTypeFormat(tmats, c.channelId);
     }
     return tmats;
 }
@@ -715,8 +655,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         done += packet.size();
         const auto it = whole ? wanted.find(parsed.header.channelId) : wanted.end();
         const bool pcm = it != wanted.end() && parsed.dataLength >= kChanSpecBytes &&
-                         (parsed.header.dataType == kDataTypePcmFormat1 ||
-                          parsed.header.dataType == dqe::kDataTypePcmFormat2);
+                         parsed.header.dataType == kDataTypePcmFormat1;
         if (pcm && (parsed.header.flags & ch10write::kFlagSecondaryHeader) != 0)
         {
             throw std::runtime_error(std::format(
@@ -733,29 +672,8 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
             const std::uint8_t* body  = packet.data() + ch10write::kHeaderBytes;
             const std::uint32_t spec  = readLe32(body);
             const std::span<const std::uint8_t> data(body + kChanSpecBytes, parsed.dataLength - kChanSpecBytes);
-            if (parsed.header.dataType == dqe::kDataTypePcmFormat2)
-            {
-                ChannelReport& r = reports[index];
-                r.format2 = true;
-                std::vector<std::uint8_t> stripped;
-                if (!stripFormat2(spec, data, stripped, r.headersCut, r.bySpacing))
-                {
-                    throw std::runtime_error(std::format(
-                        "Channel {}: the DQE packets' payload size ({} bits) is not one the standard allows",
-                        parsed.header.channelId, dqe::decodeFormat2Spec(spec).payloadBits));
-                }
-                ch10write::PacketHeader header = parsed.header;
-                header.dataType = kDataTypePcmFormat1;
-                std::vector<std::uint8_t> rebuilt;
-                appendLe32(rebuilt, kFormat1ThroughputSpec);
-                rebuilt.insert(rebuilt.end(), stripped.begin(), stripped.end());
-                queue.push_back(Entry{ch10write::buildPacket(header, rebuilt), nullptr, {}, 0});
-            }
-            else
-            {
-                strippers[index]->push(data);
-                queue.push_back(Entry{{}, strippers[index].get(), parsed.header, spec});
-            }
+            strippers[index]->push(data);
+            queue.push_back(Entry{{}, strippers[index].get(), parsed.header, spec});
         }
         flush();
         const int percent = static_cast<int>(done * 100 / total);
@@ -778,28 +696,25 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     std::vector<int> skip;
     for (std::size_t i = 0; i < request.channels.size(); ++i)
     {
-        if (!reports[i].format2)
+        const ChannelReport& f1 = strippers[i]->report();
+        ChannelReport& r = reports[i];
+        r.locked       = f1.locked;
+        r.swapped      = f1.swapped;
+        r.inverted     = f1.inverted;
+        r.headersCut   = f1.headersCut;
+        r.bySpacing    = f1.bySpacing;
+        r.moves        = f1.moves;
+        r.unlockedBits = f1.unlockedBits;
+        r.padBits      = f1.padBits;
+        if (r.headersCut == 0)
         {
-            const ChannelReport& f1 = strippers[i]->report();
-            ChannelReport& r = reports[i];
-            r.locked       = f1.locked;
-            r.swapped      = f1.swapped;
-            r.inverted     = f1.inverted;
-            r.headersCut   = f1.headersCut;
-            r.bySpacing    = f1.bySpacing;
-            r.moves        = f1.moves;
-            r.unlockedBits = f1.unlockedBits;
-            r.padBits      = f1.padBits;
-            if (r.headersCut == 0)
-            {
-                skip.push_back(r.channelId);
-            }
+            skip.push_back(r.channelId);
         }
     }
     out.flush();
     if (!skip.empty())
     {
-        // A channel with no header found keeps its rate and marker: the TMATS is written again with them.
+        // A channel with no header found keeps its rate: the TMATS is written again with it.
         const std::vector<std::uint8_t> fixed =
             tmatsPacket(tmatsHeader, tmatsSpec, strippedTmats(originalTmats, request, reports, skip));
         if (fixed.size() == firstTmats.size())
@@ -831,41 +746,6 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
 }
 
 } // namespace
-
-std::uint32_t format2PayloadBits(const std::filesystem::path& path, int channelId)
-{
-    std::ifstream in(path, std::ios::binary);
-    if (!in)
-    {
-        throw std::runtime_error("the recording would not open");
-    }
-    std::vector<std::uint8_t> packet;
-    ch10write::ParsedHeader parsed;
-    bool whole = true;
-    std::uint64_t read = 0;
-    const auto next = [&] {
-        try
-        {
-            return readPacket(in, packet, parsed, whole) && whole;
-        }
-        catch (const std::runtime_error&)
-        {
-            return false;   // a header that does not parse ends the scan (fuzz, 2026-12-20)
-        }
-    };
-    while (read < kPayloadScanBytes && next())
-    {
-        read += packet.size();
-        if (parsed.header.channelId == channelId && parsed.header.dataType == dqe::kDataTypePcmFormat2 &&
-            parsed.dataLength >= kChanSpecBytes)
-        {
-            const std::uint32_t bits =
-                dqe::decodeFormat2Spec(readLe32(packet.data() + ch10write::kHeaderBytes)).payloadBits;
-            return dqe::isValidPayloadBits(bits) ? bits : 0;
-        }
-    }
-    return 0;
-}
 
 bool strip(const Request& request, std::vector<ChannelReport>& reports, std::string& error,
            const std::atomic<bool>& cancel, const std::function<void(int)>& progress)
@@ -912,27 +792,20 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
 std::string reportLine(const ChannelReport& r)
 {
     std::string line = std::format("Channel {}", r.channelId);
-    if (r.format2)
-    {
-        line += " (DQE packets, written as PCM Format 1)";
-    }
-    if (!r.format2 && !r.locked)
+    if (!r.locked)
     {
         return line + ": no DQE header found; its bits are copied as they were.";
     }
     line += std::format(": {} headers cut ({} by spacing alone)", grouped(r.headersCut), grouped(r.bySpacing));
-    if (!r.format2)
+    line += std::format(", {} bits copied while unlocked", grouped(r.unlockedBits));
+    if (r.moves != 0)
     {
-        line += std::format(", {} bits copied while unlocked", grouped(r.unlockedBits));
-        if (r.moves != 0)
-        {
-            line += std::format(", the spacing moved {} times", grouped(r.moves));
-        }
-        if (r.inverted || r.swapped)
-        {
-            line += std::format(" (headers found{}{})", r.inverted ? " inverted" : "",
-                                r.swapped ? (r.inverted ? ", bytes swapped" : " with bytes swapped") : "");
-        }
+        line += std::format(", the spacing moved {} times", grouped(r.moves));
+    }
+    if (r.inverted || r.swapped)
+    {
+        line += std::format(" (headers found{}{})", r.inverted ? " inverted" : "",
+                            r.swapped ? (r.inverted ? ", bytes swapped" : " with bytes swapped") : "");
     }
     line += r.oldRate != 0 ? std::format("; bit rate {} -> {}.", r.oldRate, r.newRate)
                            : "; the TMATS gives no bit rate to change.";

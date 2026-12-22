@@ -14,9 +14,7 @@ namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
 /// One PCM channel in Strip DQM/DQE Header (version 4.0, US11.1): checked to strip it, with the DQE sync word and
-/// payload size its headers are found by. A channel of DQE packets (PCM Format 2) starts checked and is cut where its
-/// packets put the headers, so its sync word is the standard's and its payload size the packets' (editable only when
-/// none was found early in the recording).
+/// payload size its headers are found by.
 /// </summary>
 public sealed class StripChannelRow : ObservableObject
 {
@@ -25,29 +23,18 @@ public sealed class StripChannelRow : ObservableObject
     private string _payloadBitsText;
 
     /// <param name="channel">The channel, as the recording's TMATS gives it.</param>
-    /// <param name="packetPayloadBits">A Format 2 channel's payload size from its first DQE packet; 0 for none (and
-    /// for a Format 1 channel).</param>
-    public StripChannelRow(ChannelInfo channel, int packetPayloadBits = 0)
+    public StripChannelRow(ChannelInfo channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
         Channel = channel;
-        PacketPayloadBits = channel.HoldsDqePackets ? packetPayloadBits : 0;
-        _checked = channel.HoldsDqePackets;
         _syncWord = DqeDefaults.SyncWord;
-        _payloadBitsText =
-            NumberText.FormatInteger(PacketPayloadBits > 0 ? PacketPayloadBits : DqeDefaults.PayloadBits);
+        _payloadBitsText = NumberText.FormatInteger(DqeDefaults.PayloadBits);
     }
 
     public ChannelInfo Channel { get; }
 
-    /// <summary>A Format 2 channel's payload size from its packets; 0 when none was found, or on Format 1.</summary>
-    public int PacketPayloadBits { get; }
-
-    public bool HoldsDqePackets => Channel.HoldsDqePackets;
-
-    /// <summary>"Channel 3: name", with "(DQE packets)" after a Format 2 channel.</summary>
-    public string Label => string.Create(CultureInfo.InvariantCulture,
-        $"Channel {Channel.Id}: {Channel.Name}{(HoldsDqePackets ? " (DQE packets)" : "")}");
+    /// <summary>"Channel 3: name".</summary>
+    public string Label => string.Create(CultureInfo.InvariantCulture, $"Channel {Channel.Id}: {Channel.Name}");
 
     /// <summary>The sync word box's name for a screen reader: which row it is in.</summary>
     public string SyncWordName => "Sync Word of " + Label;
@@ -56,12 +43,10 @@ public sealed class StripChannelRow : ObservableObject
     public string PayloadSizeName => "Payload Size of " + Label;
 
     public const string SyncWordTip =
-        "Hex sync word of each DQE header, 16 bits (the standard's is FAC4). DQE packets put their headers where " +
-        "they are cut.";
+        "Hex sync word of each DQE header, 16 bits (the standard's is FAC4).";
 
     public const string PayloadSizeTip =
-        "Data bits between two DQE headers, 1024 to 16384 in steps of 32 (the standard's default is 4096). DQE " +
-        "packets give their own.";
+        "Data bits between two DQE headers, 1024 to 16384 in steps of 32 (the standard's default is 4096).";
 
     /// <summary>Raised when what the row asks for changes (checked, a field typed), for the dialog to check it.
     /// </summary>
@@ -72,12 +57,6 @@ public sealed class StripChannelRow : ObservableObject
         get => _checked;
         set => Set(ref _checked, value);
     }
-
-    /// <summary>The sync word is typed on Format 1; on Format 2 the headers are where the packets put them.</summary>
-    public bool CanEditSyncWord => !HoldsDqePackets;
-
-    /// <summary>The payload size is typed unless the packets gave it.</summary>
-    public bool CanEditPayloadSize => PacketPayloadBits == 0;
 
     public string SyncWord
     {
@@ -100,12 +79,12 @@ public sealed class StripChannelRow : ObservableObject
         if (!IsChecked) return Array.Empty<string>();
         var problems = new List<string>();
         string channel = string.Create(CultureInfo.InvariantCulture, $"Channel {Channel.Id}: ");
-        if (CanEditSyncWord && !StreamRules.IsDqeSyncWord(SyncWord))
+        if (!StreamRules.IsDqeSyncWord(SyncWord))
         {
             problems.Add(channel + string.Create(CultureInfo.InvariantCulture,
                 $"the DQE sync word must be {DqeDefaults.SyncHexDigits} hexadecimal digits (16 bits)."));
         }
-        if (CanEditPayloadSize && (PayloadBits is not { } bits || !StreamRules.IsDqePayloadBits(bits)))
+        if (PayloadBits is not { } bits || !StreamRules.IsDqePayloadBits(bits))
         {
             problems.Add(channel + string.Create(CultureInfo.InvariantCulture,
                 $"Payload Size must be from {DqeDefaults.MinPayloadBits} to {DqeDefaults.MaxPayloadBits} bits, " +
@@ -114,10 +93,9 @@ public sealed class StripChannelRow : ObservableObject
         return problems;
     }
 
-    /// <summary>What the strip is asked for this row: the payload size the TMATS rate is scaled by (the packets' on
-    /// Format 2) and the sync word (the standard's, for the core's count, on Format 2).</summary>
-    public StripChannel ToRequest() => new(
-        Channel.Id, CanEditSyncWord ? SyncWord.Trim() : DqeDefaults.SyncWord, PayloadBits ?? DqeDefaults.PayloadBits);
+    /// <summary>What the strip is asked for this row: the sync word its headers are found by and the payload size the
+    /// TMATS rate is scaled by.</summary>
+    public StripChannel ToRequest() => new(Channel.Id, SyncWord.Trim(), PayloadBits ?? DqeDefaults.PayloadBits);
 
     private void Set<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
@@ -126,9 +104,9 @@ public sealed class StripChannelRow : ObservableObject
 }
 
 /// <summary>
-/// File &gt; Strip DQM/DQE Header... (version 4.0, US11.1): the recording's PCM channels with a checkbox each (those of
-/// DQE packets checked), each with its sync word and payload size, and the file to write, by default the recording's
-/// name with <c>_stripped</c> added, beside it. Strip waits for a channel checked, every checked row readable, and an
+/// File &gt; Strip DQM/DQE Header... (version 4.0, US11.1): the recording's PCM channels with a checkbox each, each
+/// with its sync word and payload size, and the file to write, by default the recording's name with <c>_stripped</c>
+/// added, beside it. Strip waits for a channel checked, every checked row readable, and an
 /// output that is a full path other than the recording.
 /// </summary>
 public sealed class StripHeaderViewModel : DialogViewModel

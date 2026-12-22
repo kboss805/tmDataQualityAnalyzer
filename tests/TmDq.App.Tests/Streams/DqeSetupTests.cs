@@ -28,10 +28,9 @@ public sealed class DqeSetupTests
 {
     public DqeSetupTests() => NativeCore.EnsureLoaded();
 
-    private static StreamSetup Row(bool packets = false) => new()
+    private static StreamSetup Row() => new()
     {
         PcmChannelId = 6, Label = "Ch 06", Mode = StreamMode.DqmDqe, Process = true, TmatsDataRateMbps = 5,
-        HoldsDqePackets = packets,
     };
 
     private static ConfigureStreamsViewModel Configure(FakeStreamDialogs dialogs) =>
@@ -48,7 +47,7 @@ public sealed class DqeSetupTests
         Assert.Equal(("FAC4", "4096", "0.000", 0, false), (vm.SyncWord, vm.PayloadBitsText, vm.DataRateText,
                                                        vm.PeriodIndex, vm.Inverted));
         Assert.Equal("0 = TMATS (5.000 Mbps)", vm.DataRateHint);
-        Assert.Equal((true, "1024–16384, steps of 32"), (vm.CanEditPayloadSize, vm.PayloadSizeHint));
+        Assert.Equal("1024–16384, steps of 32", DqeSetupViewModel.PayloadSizeHint);
         Assert.Equal(new[] { "1 s", "100 ms", "10 ms" }, DqeSetupViewModel.Periods);
         Assert.True(vm.CanAccept);
         Assert.Empty(vm.Problems);
@@ -102,25 +101,15 @@ public sealed class DqeSetupTests
         Assert.True(vm.Accepted);
     }
 
-    [Fact]
-    public void OnAChannelOfDqePacketsThePacketsGiveThePayloadSize()
-    {
-        var vm = new DqeSetupViewModel(Row(packets: true));
-        Assert.Equal((true, false, "Set by each DQE packet"),
-                     (vm.PayloadSizeFromPackets, vm.CanEditPayloadSize, vm.PayloadSizeHint));
-        Assert.True(vm.CanAccept);
-    }
-
     // --- Configure Streams ---
 
     [Fact]
-    public void TheModeListHasThreeEntriesAndAChannelOfDqePacketsStartsInDqmDqe()
+    public void TheModeListHasThreeEntriesAndEveryChannelStartsInFrameSyncLock()
     {
         Assert.Equal(new[] { "Frame Sync Lock", "DQM/DQE", "Receiver SNR" }, StreamRowViewModel.Modes);
         ConfigureStreamsViewModel vm = Configure(new FakeStreamDialogs());
-        Assert.Equal(new[] { 2, 3, 4, 5, 6 }, vm.Rows.Select(r => r.Setup.PcmChannelId));
-        Assert.Equal(new[] { 0, 0, 0, 0, 1 }, vm.Rows.Select(r => r.ModeIndex));
-        Assert.True(vm.Rows[4].Setup.HoldsDqePackets);
+        Assert.Equal(new[] { 2, 3, 4, 5 }, vm.Rows.Select(r => r.Setup.PcmChannelId));
+        Assert.Equal(new[] { 0, 0, 0, 0 }, vm.Rows.Select(r => r.ModeIndex));
 
         StreamRowViewModel row = vm.Rows[0];
         row.ModeIndex = 1;
@@ -133,16 +122,6 @@ public sealed class DqeSetupTests
         Assert.Equal(StreamMode.FrameSyncLock, row.Setup.Mode);
     }
     [Fact]
-    public void AChannelTmatsMarksAsDqePacketsStartsInDqmDqe()
-    {
-        StreamSetup dqe = StreamDefaults.NewStream(new ChannelInfo(6, "DQE", 5e6, DataTypeFormat: 2));
-        Assert.Equal((StreamMode.DqmDqe, true, false), (dqe.Mode, dqe.HoldsDqePackets, dqe.Configured));
-        Assert.Equal(("FAC4", 4096), (dqe.DqeSyncWord, dqe.DqePayloadBits));
-        StreamSetup pcm = StreamDefaults.NewStream(new ChannelInfo(7, "PCM", 5e6, DataTypeFormat: 1));
-        Assert.Equal((StreamMode.FrameSyncLock, false), (pcm.Mode, pcm.HoldsDqePackets));
-    }
-
-    [Fact]
     public async Task TheGearOfADqmDqeRowOpensItsOwnDialogAndApplyToAllReachesTheOtherDqmDqeRows()
     {
         var dialogs = new FakeStreamDialogs
@@ -152,15 +131,15 @@ public sealed class DqeSetupTests
         ConfigureStreamsViewModel vm = Configure(dialogs);
         foreach (StreamRowViewModel r in vm.Rows) r.Process = true;
         vm.Rows[1].ModeIndex = 1;
-        await vm.Rows[4].ConfigureCommand.ExecuteAsync(null);
+        vm.Rows[3].ModeIndex = 1;
+        await vm.Rows[3].ConfigureCommand.ExecuteAsync(null);
 
         Assert.Empty(dialogs.Edited);
-        DqeSetupViewModel shown = Assert.Single(dialogs.EditedDqe);
-        Assert.True(shown.PayloadSizeFromPackets);
+        Assert.Single(dialogs.EditedDqe);
         // The DQM/DQE rows take it; the Frame Sync Lock rows do not.
-        Assert.Equal(new[] { "FAC4", "EB90", "FAC4", "FAC4", "EB90" }, vm.Rows.Select(r => r.Setup.DqeSyncWord));
-        Assert.Equal(new[] { false, true, false, false, true }, vm.Rows.Select(r => r.Setup.Configured));
-        Assert.Equal(new[] { false, true, false, false, true }, vm.Rows.Select(r => r.IsReady));
+        Assert.Equal(new[] { "FAC4", "EB90", "FAC4", "EB90" }, vm.Rows.Select(r => r.Setup.DqeSyncWord));
+        Assert.Equal(new[] { false, true, false, true }, vm.Rows.Select(r => r.Setup.Configured));
+        Assert.Equal(new[] { false, true, false, true }, vm.Rows.Select(r => r.IsReady));
     }
 
     [Fact]
@@ -169,10 +148,11 @@ public sealed class DqeSetupTests
         var dialogs = new FakeStreamDialogs();
         dialogs.OnConfigure = async c =>
         {
-            StreamRowViewModel three = c.Rows[1], six = c.Rows[4];
-            six.Process = true;
+            StreamRowViewModel two = c.Rows[0], three = c.Rows[1];
+            two.Process = true;
+            two.ModeIndex = 1;
             dialogs.OnEditDqe = FakeStreamDialogs.OkDqe();
-            await six.ConfigureCommand.ExecuteAsync(null);
+            await two.ConfigureCommand.ExecuteAsync(null);
             three.Process = true;
             three.ModeIndex = 1;
             dialogs.OnEditDqe = FakeStreamDialogs.OkDqe(d => d.PayloadBitsText = "1024");   // its blocks' size
@@ -185,7 +165,7 @@ public sealed class DqeSetupTests
 
         Assert.Equal("Finished processing dqe_synthetic.ch10: 2 streams.", vm.Status);
         Assert.Empty(PlotFixtures.Locks(vm));
-        Assert.Equal(new[] { 3, 6 }, vm.Plot.Series.Where(s => s.Metric == MetricType.Bep)
+        Assert.Equal(new[] { 2, 3 }, vm.Plot.Series.Where(s => s.Metric == MetricType.Bep)
                                                    .OrderBy(s => s.StreamOrder).Select(s => s.StreamOrder));
         Assert.Equal(2, vm.Plot.Series.Count(s => s.Metric == MetricType.AccumulatedBitErrors));
         Assert.All(vm.Plot.Series.Where(s => s.Metric == MetricType.Bep),
@@ -240,11 +220,11 @@ public sealed class DqeSetupTests
     }
 
     [AvaloniaFact]
-    public void OnAChannelOfDqePacketsThePayloadSizeCannotBeTyped()
+    public void ThePayloadSizeIsTypedAndItsHintNamesTheStandardsSizes()
     {
-        var w = Shown(new DqeSetupWindow { DataContext = new DqeSetupViewModel(Row(packets: true)) });
-        Assert.False(w.FindControl<TextBox>("PayloadSize")!.IsEffectivelyEnabled);
-        Assert.Equal("Set by each DQE packet", w.FindControl<TextBlock>("PayloadSizeHint")!.Text);
+        var w = Shown(new DqeSetupWindow { DataContext = new DqeSetupViewModel(Row()) });
+        Assert.True(w.FindControl<TextBox>("PayloadSize")!.IsEffectivelyEnabled);
+        Assert.Equal("1024–16384, steps of 32", w.FindControl<TextBlock>("PayloadSizeHint")!.Text);
         w.Close();
     }
 

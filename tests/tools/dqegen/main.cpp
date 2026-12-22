@@ -3,9 +3,9 @@
 //   dqegen synth <recording.ch10> <blocks.csv>
 //       Writes the synthetic recording and its side file (the committed tests/data/dqe_synthetic.*).
 //   dqegen twin <input.ch10> <output.ch10> <blocks.csv> [--channel 11[,12,...]] [--pattern 334AABBF] [--mask <hex>]
-//              [--bits 32767] [--payload 4096] [--dqm 43690] [--no-swap] [--format 1]
-//       Writes the DQE twin of a recording (eng/make_dqe_twin.ps1 runs it on the full PRN-AGC recording).
-//       Only Format 1 is written: a Format 2 twin waits on a lab recording to settle that form's byte order.
+//              [--bits 32767] [--payload 4096] [--dqm 43690] [--no-swap]
+//       Writes the DQE twin of a recording (eng/make_dqe_twin.ps1 runs it on the full PRN-AGC recording), as PCM
+//       Format 1 throughput: the only form a recording of DQE frames takes here.
 
 #include <algorithm>
 #include <cstdio>
@@ -24,7 +24,7 @@ int usage()
 {
     std::fputs("usage: dqegen synth <recording.ch10> <blocks.csv>\n"
                "       dqegen twin <input.ch10> <output.ch10> <blocks.csv> [--channel N[,N...]] [--pattern HEX] "
-               "[--mask HEX] [--bits N] [--payload N] [--dqm N] [--no-swap] [--format 1]\n",
+               "[--mask HEX] [--bits N] [--payload N] [--dqm N] [--no-swap]\n",
                stderr);
     return 2;
 }
@@ -106,16 +106,6 @@ int main(int argc, char** argv)
                 else if (a == "--dqm" && hasValue)
                 {
                     options.goodDqm = static_cast<std::uint16_t>(std::stoul(args[++i]));
-                }
-                else if (a == "--format" && hasValue)
-                {
-                    if (args[++i] != "1")
-                    {
-                        std::fputs("dqegen: only a Format 1 twin is written; Format 2's byte order waits on a lab "
-                                   "recording (docs/future_plans/v4-dqm-dqe.md)\n",
-                                   stderr);
-                        return 2;
-                    }
                 }
                 else
                 {

@@ -53,17 +53,9 @@ public sealed class DqeSetupViewModel : DialogViewModel
         ? "0 = TMATS (" + _start.TmatsDataRateMbps.ToString("F3", CultureInfo.InvariantCulture) + " Mbps)"
         : "0 = TMATS";
 
-    /// <summary>The channel's packets are DQE packets (PCM Format 2): each gives its payload size, so the field is not
-    /// used and cannot be changed.</summary>
-    public bool PayloadSizeFromPackets => _start.HoldsDqePackets;
-
-    public bool CanEditPayloadSize => !PayloadSizeFromPackets;
-
-    /// <summary>Under Payload Size: its range, or where the size comes from instead.</summary>
-    public string PayloadSizeHint => PayloadSizeFromPackets
-        ? "Set by each DQE packet"
-        : string.Create(CultureInfo.InvariantCulture, $"{DqeDefaults.MinPayloadBits}–{DqeDefaults.MaxPayloadBits}, " +
-                                                      $"steps of {DqeDefaults.PayloadStepBits}");
+    /// <summary>Under Payload Size: its range.</summary>
+    public static string PayloadSizeHint => string.Create(CultureInfo.InvariantCulture,
+        $"{DqeDefaults.MinPayloadBits}–{DqeDefaults.MaxPayloadBits}, steps of {DqeDefaults.PayloadStepBits}");
 
     public string SyncWord { get => _syncWord; set => Set(ref _syncWord, value ?? string.Empty); }
 

@@ -6,7 +6,6 @@
 #include "chapter10reader.h"
 
 #include <optional>
-#include <string_view>
 
 #include "ch10setup.h"
 #include "constants.h"
@@ -18,8 +17,6 @@ using namespace Irig106;
 
 namespace {
 
-/// The largest TMATS data type format taken (R-x\PDTF-n is two digits); a larger number is read as none.
-constexpr int kMaxDataTypeFormat = 99;
 
 /// A TMATS field as text; a missing field is the empty string.
 std::string fieldText(const char* field)
@@ -193,14 +190,6 @@ void Chapter10Reader::applyTmatsNames()
                     channel.setChannelType(cdt);
                 }
             }
-            // R-x\PDTF-n: whether the channel's packets are PCM Format 1 or DQE packets (Format 2).
-            int format = 0;
-            if (data_source.suPCM.szDataTypeFormat != nullptr &&
-                textparse::parseInteger(std::string_view(data_source.suPCM.szDataTypeFormat), format) &&
-                format >= 0 && format <= kMaxDataTypeFormat)
-            {
-                channel.setDataTypeFormat(format);
-            }
         }
         return tmatswalk::Walk::Continue;
     });
@@ -244,12 +233,6 @@ double Chapter10Reader::getTmatsDataRateBps(int channel_id) const
         return tmatswalk::Walk::Continue;
     });
     return rate;
-}
-
-int Chapter10Reader::getTmatsDataTypeFormat(int channel_id) const
-{
-    const auto channel = m_channel_data.find(channel_id);
-    return channel == m_channel_data.end() ? 0 : channel->second.dataTypeFormat();
 }
 
 int Chapter10Reader::getFirstTimeChannelID() const

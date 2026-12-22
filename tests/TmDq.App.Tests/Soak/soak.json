@@ -1577,7 +1577,7 @@
       "recording": "dqe_synthetic.ch10",
       "swapBytes": true,
       "committed": true,
-      "note": "every DQM/DQE channel of the synthetic recording: payloads 4096, 1024, 16,384, an inverted 4096, and channel 6's DQE packets (PCM Format 2)",
+      "note": "every DQM/DQE channel of the synthetic recording: payloads 4096, 1024, 16,384 and an inverted 4096",
       "streams": [
         {
           "channel": 2,
@@ -1614,23 +1614,14 @@
           "inverted": true,
           "dataRateMbps": 0.0,
           "period": "100ms"
-        },
-        {
-          "channel": 6,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "100ms"
         }
       ],
       "expected": {
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
         "files": {
           "dqe-synthetic-100ms.csv": [
-            3358,
-            "2d14f63955b7c2227012efc9ece79a8e8e8973b52e6ba19cc63c79a3633969ec"
+            2703,
+            "0cbc37875c63401385db79cb366744cafb400fffb38dc6b3af438900cb0a6d1d"
           ]
         }
       }
@@ -1640,7 +1631,7 @@
       "recording": "dqe_synthetic.ch10",
       "swapBytes": true,
       "committed": true,
-      "note": "every DQM/DQE channel of the synthetic recording: payloads 4096, 1024, 16,384, an inverted 4096, and channel 6's DQE packets (PCM Format 2)",
+      "note": "every DQM/DQE channel of the synthetic recording: payloads 4096, 1024, 16,384 and an inverted 4096",
       "streams": [
         {
           "channel": 2,
@@ -1677,23 +1668,14 @@
           "inverted": true,
           "dataRateMbps": 0.0,
           "period": "10ms"
-        },
-        {
-          "channel": 6,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "10ms"
         }
       ],
       "expected": {
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
         "files": {
           "dqe-synthetic-10ms.csv": [
-            29932,
-            "ef5c1ebfd68ed0ffc8e1ff13b986263184b3b5ca5b0d6ba19ff99452487812c6"
+            24632,
+            "1bda7523dad1ebf5aa49c0bbdbc5a7ea04e2b8b5828e02102779790860f0e154"
           ]
         }
       }

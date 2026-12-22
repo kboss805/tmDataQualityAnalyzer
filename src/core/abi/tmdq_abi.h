@@ -69,13 +69,14 @@ extern "C" {
 ///      ticks for a value axis (tmdq_chart_round_ticks).
 ///   5  the DQM/DQE mode (version 4.0): TMDQ_MODE_DQM_DQE, a stream's DQE sync word and payload size
 ///      (tmdq_stream_config), and a finished stream's BEP and estimated bit errors (tmdq_stream_info).
-///   6  DQE packets (PCM Format 2) read by a DQM/DQE stream, and a PCM channel's TMATS data type format
-///      (tmdq_channel_info).
+///   6  withdrawn at revision 9 before any release (a channel's TMATS data type format, in tmdq_channel_info).
 ///   7  a DQM/DQE stream's series: TMDQ_METRIC_BEP (its BEP as a position on the lock % axis; the CSV writes and
 ///      reads the BEP itself) and TMDQ_METRIC_ACCUMULATED_BIT_ERRORS, in a stream's series, a CSV's columns and an
 ///      imported series.
-///   8  Strip DQM/DQE Header (version 4.0): tmdq_strip_* and tmdq_strip_format2_payload_bits.
-#define TMDQ_ABI_REVISION 8
+///   8  Strip DQM/DQE Header (version 4.0): tmdq_strip_*.
+///   9  DQE frames are read only as PCM Format 1 throughput: tmdq_channel_info is its first revision's 24 bytes again,
+///      and tmdq_strip_channel_report has no format2 field (neither of revisions 6 and 8 was released).
+#define TMDQ_ABI_REVISION 9
 
 typedef enum tmdq_status
 {
@@ -173,10 +174,6 @@ typedef struct tmdq_channel_info
     /// PCM channels: the rate TMATS declares, 0 if it declares none. 0 for time channels.
     double      tmats_data_rate_bps;
     const char* name_utf8;            ///< The TMATS name, without the channel number. Owned by the file.
-    /// Revision 6. PCM channels: the TMATS data type format (R-x\PDTF-n), 2 for DQE packets (PCM Format 2), 1 for
-    /// Format 1, 0 if TMATS gives none. 0 for time channels.
-    int32_t     data_type_format;
-    int32_t     reserved_format;      ///< Zero.
 } tmdq_channel_info;
 
 /// One measured calibration point: a raw count average and the true dB it stands for.
@@ -494,9 +491,8 @@ TMDQ_API int32_t tmdq_calibration_channel_result(const tmdq_calibration* calibra
 /* --- Strip DQM/DQE Header (revision 8) ---------------------------------------------------------------------------
  *
  * Writes a recording again without the 48-bit DQE headers (version 4.0's plan, phase 7): every packet keeps its time
- * tag and loses only the header bits it held; a channel of DQE packets (PCM Format 2) is written as PCM Format 1; the
- * TMATS bit rate falls by N / (N + 48) and the DQE marker (R-x\PDTF-n of 2) goes. Every other packet is copied byte
- * for byte. Nothing is analyzed. */
+ * tag and loses only the header bits it held, and the TMATS bit rate falls by N / (N + 48). Every other packet is
+ * copied byte for byte. Nothing is analyzed. */
 
 #pragma pack(push, 8)
 
@@ -507,8 +503,7 @@ typedef struct tmdq_strip_channel
     int32_t     channel_id;
     /// The DQE sync word, four hex digits; NULL or empty = the standard's, FAC4.
     const char* sync_word_utf8;
-    /// The payload bits of a block, 1024 to 16,384 in steps of 32; 0 = 4096. A channel of DQE packets is cut where
-    /// its packets put the headers; this scales its TMATS bit rate.
+    /// The payload bits of a block, 1024 to 16,384 in steps of 32; 0 = 4096. It also scales the TMATS bit rate.
     int32_t     payload_bits;
     int32_t     reserved;
 } tmdq_strip_channel;
@@ -539,15 +534,15 @@ typedef struct tmdq_strip_channel_report
 {
     uint32_t    struct_size;
     int32_t     channel_id;
-    int32_t     format2;        ///< 0/1: recorded as DQE packets.
-    int32_t     locked;         ///< 0/1, Format 1: a header was found.
-    int32_t     swapped;        ///< 0/1, Format 1: found with each pair of bytes swapped.
-    int32_t     inverted;       ///< 0/1, Format 1: found inverted.
+    int32_t     locked;         ///< 0/1: a header was found.
+    int32_t     swapped;        ///< 0/1: found with each pair of bytes swapped.
+    int32_t     inverted;       ///< 0/1: found inverted.
+    int32_t     reserved;       ///< Zero.
     int64_t     headers_cut;
-    int64_t     by_spacing;     ///< Of those, cut where the spacing (or the packet) put them, no sync word there.
-    int64_t     moves;          ///< Format 1: times the spacing moved to a header found off it.
-    int64_t     unlocked_bits;  ///< Format 1: bits copied as they were, no header found near them.
-    int64_t     pad_bits;       ///< Format 1: zero bits that end the channel's last packet on a word.
+    int64_t     by_spacing;     ///< Of those, cut where the spacing put them, no sync word there.
+    int64_t     moves;          ///< Times the spacing moved to a header found off it.
+    int64_t     unlocked_bits;  ///< Bits copied as they were, no header found near them.
+    int64_t     pad_bits;       ///< Zero bits that end the channel's last packet on a word.
     uint32_t    old_rate;       ///< The TMATS bit rate before and after; 0 when the TMATS gives none.
     uint32_t    new_rate;
     const char* line_utf8;      ///< The log line the strip wrote for this channel.
@@ -576,9 +571,6 @@ TMDQ_API int32_t tmdq_strip_result(const tmdq_strip* strip, tmdq_strip_info* out
 /// The @p index'th channel's outcome; TMDQ_ERR_STATE while running, TMDQ_ERR_BADARG for an index out of range.
 TMDQ_API int32_t tmdq_strip_channel_result(const tmdq_strip* strip, int32_t index,
                                            tmdq_strip_channel_report* out);
-/// Revision 8. The payload size the first DQE packet (PCM Format 2) of a channel gives: what the dialog fills in for
-/// such a channel. 0 when none comes early in the recording; -1 (with a last error) when it will not open.
-TMDQ_API int32_t tmdq_strip_format2_payload_bits(const char* path_utf8, int32_t channel_id);
 
 /* ===========================================================================================
  * The formats.

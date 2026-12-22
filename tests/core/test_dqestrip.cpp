@@ -200,12 +200,12 @@ std::vector<std::string> split(const std::string& text, char by)
 }
 
 const char* const kTmats =
-    "G\\106:23;\r\nR-1\\TK1-11:11;\r\nR-1\\CDLN-11:LINK-11;\r\nR-1\\PDTF-11:2;\r\nR-1\\TK1-12:12;\r\n"
+    "G\\106:23;\r\nR-1\\TK1-11:11;\r\nR-1\\CDLN-11:LINK-11;\r\nR-1\\TK1-12:12;\r\n"
     "R-1\\CDLN-12:LINK-12;\r\nP-1\\DLN:LINK-11;\r\nP-1\\D2:708203;\r\nP-2\\DLN:LINK-12;\r\nP-2\\D2:5000000;\r\n";
 
 } // namespace
 
-TEST_CASE("Strip: the TMATS bit rate scales by N / (N + 48) and back to the bit per second, and the DQE marker goes")
+TEST_CASE("Strip: the TMATS bit rate scales by N / (N + 48) and back to the bit per second")
 {
     std::string tmats = kTmats;
     std::uint32_t oldRate = 0;
@@ -221,15 +221,6 @@ TEST_CASE("Strip: the TMATS bit rate scales by N / (N + 48) and back to the bit 
     REQUIRE(dqegen::scaleTmatsBitRate(up, 11, 4096, oldRate, newRate));
     CHECK(newRate == 708203);
 
-    CHECK_FALSE(dqestrip::removeTmatsDataTypeFormat(tmats, 12));   // no marker
-    std::string plain = tmats;
-    plain.replace(plain.find("PDTF-11:2"), 9, "PDTF-11:1");
-    CHECK_FALSE(dqestrip::removeTmatsDataTypeFormat(plain, 11));   // a Format 1 marker stays
-    CHECK(contains(plain, "PDTF-11:1;"));
-    REQUIRE(dqestrip::removeTmatsDataTypeFormat(tmats, 11));
-    CHECK_FALSE(contains(tmats, "PDTF"));
-    CHECK(contains(tmats, "R-1\\CDLN-11:LINK-11;\r\nR-1\\TK1-12:12;"));
-    CHECK_FALSE(dqestrip::removeTmatsDataTypeFormat(tmats, 11));
     CHECK_FALSE(dqestrip::scaleTmatsBitRate(tmats, 13, 4096, 4144, oldRate, newRate));
 }
 
@@ -344,14 +335,14 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
     request.input  = recordingFile("dqe_synthetic.ch10");
     request.output = dir.path() / "stripped.ch10";
     request.channels = {{2, dqe::kSyncWord, 4096}, {3, dqe::kSyncWord, 1024}, {4, dqe::kSyncWord, 16384},
-                        {5, dqe::kSyncWord, 4096}, {6, dqe::kSyncWord, 4096}};
+                        {5, dqe::kSyncWord, 4096}};
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
     std::atomic<bool> cancel{false};
     int lastProgress = -1;
     REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, [&](int p) { lastProgress = p; }), error);
     CHECK(lastProgress == 100);
-    REQUIRE(reports.size() == 5);
+    REQUIRE(reports.size() == 4);
 
     // The side file's blocks: every header written is cut, a corrupted one by spacing.
     std::map<int, std::map<std::string, int>> states;
@@ -363,7 +354,7 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
             ++states[std::stoi(cells[0])][cells[4]];
         }
     }
-    for (std::size_t i = 1; i < 5; ++i)
+    for (std::size_t i = 1; i < 4; ++i)
     {
         const dqestrip::ChannelReport& r = reports[i];
         const auto& s = states[r.channelId];
@@ -373,12 +364,11 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
         CHECK(r.bySpacing == static_cast<std::uint64_t>(s.at("corrupted")));
         CHECK(r.unlockedBits == 0);
         CHECK(r.moves == 0);
-        CHECK(r.format2 == (r.channelId == 6));
         CHECK(r.inverted == (r.channelId == 5));
     }
 
     const std::string file = readBytes(request.output);
-    for (const int channel : {3, 4, 5, 6})
+    for (const int channel : {3, 4, 5})
     {
         INFO("channel " << channel);
         ChannelPackets c = packetsOf(file, channel);
@@ -407,13 +397,9 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
     CHECK(two.unlockedBits == 0);
     CHECK(two.headersCut >= static_cast<std::uint64_t>(states[2].at("good") + states[2].at("corrupted")));
 
-    // The stripped file reads as plain PCM: channel 6 is Format 1, no channel is DQE, and the rates fell.
+    // The stripped file reads as plain PCM, and the rates fell.
     Chapter10Reader reader;
     REQUIRE(reader.loadChannels(request.output));
-    const std::string head = readBytes(recordingFile("dqe_synthetic.ch10")).substr(0, 20000);
-    CHECK(contains(head, "PDTF-6:2;"));   // the original marks channel 6 as DQE packets
-    CHECK_FALSE(contains(file.substr(0, 20000), "PDTF-6"));
-    CHECK(contains(file.substr(0, 20000), "PDTF-5:1;"));
     for (std::size_t i = 0; i < reports.size(); ++i)
     {
         const double n = request.channels[i].payloadBits;
@@ -421,29 +407,6 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
         CHECK(reports[i].oldRate != 0);
         CHECK(reports[i].newRate == static_cast<std::uint32_t>(std::llround(reports[i].oldRate * n / (n + 48))));
     }
-
-    // Channel 6's packets, DQE packets before, are PCM Format 1 now, each with the throughput mode's
-    // channel-specific word.
-    const auto le = [&](std::size_t at, int bytes) {
-        std::uint32_t v = 0;
-        for (int k = bytes - 1; k >= 0; --k)
-        {
-            v = (v << 8) | static_cast<std::uint8_t>(file[at + static_cast<std::size_t>(k)]);
-        }
-        return v;
-    };
-    int six = 0;
-    for (std::size_t at = 0; at + 28 <= file.size(); at += le(at + 4, 4))
-    {
-        REQUIRE(le(at, 2) == 0xEB25);
-        if (le(at + 2, 2) == 6)
-        {
-            ++six;
-            CHECK(le(at + 15, 1) == dqestrip::kDataTypePcmFormat1);
-            CHECK(le(at + 24, 4) == dqestrip::kFormat1ThroughputSpec);
-        }
-    }
-    CHECK(six > 0);
 }
 
 TEST_CASE("Strip: a channel with no DQE header is copied as it was, its TMATS rate kept")
@@ -486,40 +449,6 @@ TEST_CASE("Strip: the log line says what was cut, how, and the rate")
     CHECK(dqestrip::reportLine(r) == "Channel 3: 12,345 headers cut (24 by spacing alone), 5,000 bits copied while "
                                      "unlocked, the spacing moved 2 times (headers found inverted, bytes swapped); "
                                      "the TMATS gives no bit rate to change.");
-    dqestrip::ChannelReport f2;
-    f2.channelId  = 6;
-    f2.format2    = true;
-    f2.headersCut = 242;
-    f2.bySpacing  = 5;
-    f2.oldRate    = 500000;
-    f2.newRate    = 494208;
-    CHECK(dqestrip::reportLine(f2) == "Channel 6 (DQE packets, written as PCM Format 1): 242 headers cut (5 by spacing "
-                                      "alone); bit rate 500000 -> 494208.");
-}
-
-TEST_CASE("Strip: a channel of DQE packets gives its payload size from its first packet")
-{
-    CHECK(dqestrip::format2PayloadBits(recordingFile("dqe_synthetic.ch10"), 6) == 4096);
-    CHECK(dqestrip::format2PayloadBits(recordingFile("dqe_synthetic.ch10"), 2) == 0);   // Format 1
-    CHECK(dqestrip::format2PayloadBits(recordingFile("dqe_synthetic.ch10"), 99) == 0);
-    CHECK_THROWS((void)dqestrip::format2PayloadBits(repoRoot() / "tests" / "data" / "no such recording.ch10", 6));
-
-    // A packet header that does not parse ends the scan: the dialog's starting value only, so 0 rather than a refusal
-    // (the strip says what is wrong). The fuzzer's first find, 2026-12-20.
-    TempDir dir;
-    std::ifstream in(recordingFile("dqe_synthetic.ch10"), std::ios::binary);
-    std::vector<char> head(2168);   // the TMATS packet
-    in.read(head.data(), static_cast<std::streamsize>(head.size()));
-    for (const std::string junk : {std::string(24, 'x'), std::string(100, '\0')})
-    {
-        const fs::path file = dir.path() / "bad header.ch10";
-        {
-            std::ofstream out(file, std::ios::binary | std::ios::trunc);
-            out.write(head.data(), static_cast<std::streamsize>(head.size()));
-            out.write(junk.data(), static_cast<std::streamsize>(junk.size()));
-        }
-        CHECK(dqestrip::format2PayloadBits(file, 6) == 0);
-    }
 }
 
 TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording is never its own output")

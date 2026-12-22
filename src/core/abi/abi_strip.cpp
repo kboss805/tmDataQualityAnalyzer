@@ -216,7 +216,6 @@ int32_t tmdq_strip_channel_result(const tmdq_strip* strip, int32_t index, tmdq_s
         const dqestrip::ChannelReport& r = reports[static_cast<std::size_t>(index)];
         tmdq_strip_channel_report result{};
         result.channel_id    = r.channelId;
-        result.format2       = r.format2 ? 1 : 0;
         result.locked        = r.locked ? 1 : 0;
         result.swapped       = r.swapped ? 1 : 0;
         result.inverted      = r.inverted ? 1 : 0;
@@ -230,20 +229,4 @@ int32_t tmdq_strip_channel_result(const tmdq_strip* strip, int32_t index, tmdq_s
         result.line_utf8     = s.lines[static_cast<std::size_t>(index)].c_str();
         return tmdq::writeOut(result, kResultMinimum, out);
     });
-}
-
-int32_t tmdq_strip_format2_payload_bits(const char* path_utf8, int32_t channel_id)
-{
-    tmdq::clearError();
-    if (!path_utf8 || !*path_utf8)
-    {
-        tmdq::setError("null path");
-        return -1;
-    }
-    int32_t bits = -1;
-    const int32_t status = tmdq::guarded("tmdq_strip_format2_payload_bits", [&]() -> int32_t {
-        bits = static_cast<int32_t>(dqestrip::format2PayloadBits(tmdq::pathFromUtf8(path_utf8), channel_id));
-        return TMDQ_OK;
-    });
-    return status == TMDQ_OK ? bits : -1;
 }

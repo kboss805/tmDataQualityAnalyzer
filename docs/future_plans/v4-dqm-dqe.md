@@ -96,17 +96,10 @@ IRIG 106 Chapter 2, Appendix 2-G (first in 106-17; read in 106-17, -19, -20, -22
 
 ### In a Chapter 10 recording
 
-Two forms, and the app should read both.
-
-1. **PCM Data, Format 2 (data type `0x0A`, "DQE PCM")**, Chapter 11 section 11.2.2.3, added in 106-19.
-   - The packet body is whole DQE frames: "frame-aligned within the PCM Format 2 packets". No sync search is needed.
-   - The channel-specific data word carries the **payload size** (bits 15-0), the LDPC rate and block size (bits
-     19-16, 23-20), STC (bit 24) and the alignment mode (bit 25: 0 = 16-bit, 1 = 32-bit, which inserts 16 zero
-     padding bits after the sync word).
-   - TMATS names it: `R-x\PDTF-n` = 2 ("DQM/DQE"), Chapter 9, 106-22 and later.
-2. **PCM Data, Format 1, throughput.** A recorder that does not know DQE records the stream as ordinary PCM at the
-   raised rate. This is an inference, not from the standard. Here the reader searches for `0xFAC4` and needs the
-   payload size from the user or from measuring the sync spacing.
+**PCM Data, Format 1, throughput (decided, 2026-12-21: the only form).** The receiver's output, headers and all, is
+recorded as ordinary PCM at the raised rate, and the reader searches for `0xFAC4` with the payload size the user
+enters. The user: "It will always be in throughput mode. We never work with format 2 PCM frames." The standard's
+other form, PCM Format 2 (data type `0x0A`), is not read: phase 3 built a reader for it, removed on that date.
 
 ## What the code has today
 
@@ -114,10 +107,8 @@ Two forms, and the app should read both.
   frame length in bits. `FAC4`, mask `FFFF`, frame N + 48 bits locks on a DQE stream.
 - **The DQM is a word the scan already reaches.** Words are 16 bits; after the sync word, word 0 is RSV+VER and
   word 1 is the DQM. Receiver SNR reads words the same way (in lock, at a boundary-aligned sync, with a whole frame).
-- **The reader takes only PCM Format 1** (`ch10packetreader.cpp`), and the vendored irig106 has no Format 2. The
-  constant and the channel-specific word are read in our core: `third_party/irig106` is not edited.
-- **Channels come from TMATS only** (`Chapter10Reader::loadChannels`): whether a Format 2 channel is listed today, and
-  how `PDTF` is read, is to be checked.
+- **The reader takes PCM Format 1** (`ch10packetreader.cpp`), which is all a DQE stream needs here.
+- **Channels come from TMATS only** (`Chapter10Reader::loadChannels`).
 - **There are two stream modes in three places** (core `StreamMode`, the ABI's `tmdq_stream_mode`, C# `StreamMode`)
   and **three metric types in three places** (SNR, lock, missed frames).
 - **The chart has two linear Y axes** (left: lock % or missed frames; right: SNR). There is no log axis.
@@ -130,17 +121,14 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
 ### Processing
 
 - A third stream mode, DQM/DQE, in the core, the ABI (append-only: revision 5) and the binding.
-- **Format 1 input:** the existing scan with the DQE pattern and frame length. Derandomize is off for the search (the
+- **The input:** the existing scan with the DQE pattern and frame length. Derandomize is off for the search (the
   header is never randomized). Invert stays available: at least one receiver inverts the header with the data, giving
   `0x053B`.
-- **Format 2 input:** frames are cut by position, and the sync word is checked at each one. The 32-bit alignment
-  mode's padding is skipped.
 - **A missed header (decided):** a block whose sync word is not where the frame length puts it is thrown away and
   counted as DQM 0 (BEP 0.5) for its span. The scan already works this way for a minor frame: running past the frame
   length counts a missed frame and drops lock, and every further frame length out of lock counts another. Each of
   those is one block at DQM 0. Bits read out of lock are never taken as a DQM.
-- **Payload size (decided):** a setting of the stream, since a missed header cannot give it. On Format 2 the
-  packet's channel-specific word supplies the setting's value.
+- **Payload size (decided):** a setting of the stream, since a missed header cannot give it.
 - **Per frame:** DQM to BEP by the inverse above. Frames with a nonzero RSV or an unknown VER are counted for the log.
 - **Per window (decided): the mean of the frames' BEP, not of their DQM.** A mean of DQM is a geometric mean of BEP
   and hides the bad frames; the mean of BEP is the window's expected error rate, and the running total of errors
@@ -209,7 +197,7 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
   | Control | Behavior |
   | --- | --- |
   | Sync word | Entered, default `FAC4`, the standard's |
-  | Payload Size (bits) | Entered, default 4096, 1024 to 16,384 in steps of 32; from the packet on Format 2 |
+  | Payload Size (bits) | Entered, default 4096, 1024 to 16,384 in steps of 32 |
   | Data Rate (Mbps) | As today: blank uses the recording's own rate |
   | Average Period | As today: 10 ms, 100 ms or 1 s |
   | Invert | As today, for a receiver that inverts the header with the data |
@@ -218,7 +206,7 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
   Left out: Derandomize (the header is never randomized), the Frame Sync pattern, mask and bits per frame, and
   Load and Save to a TOML file (there are two settings to keep, and templates carry a stream's settings).
 - Templates gain the mode; Apply to all, readiness and the problem list follow the mode.
-- A channel TMATS marks `PDTF` = 2 defaults to DQM/DQE.
+- Every channel starts in Frame Sync Lock: a throughput recording carries no mark of DQE.
 
 ### A recording without the headers (decided, in 4.0, the last phase)
 
@@ -237,8 +225,8 @@ How it works:
 - It writes a file and analyzes nothing.
 - It is the inverse of phase 1's generator, which wraps a stream in DQE. The two share one Chapter 10 packet writer
   (headers, lengths, checksums), so that writer belongs in the core, not in the test tools.
-- The headers are found as the analysis finds them: by position on Format 2, by the sync search on Format 1 with
-  the sync word and payload size as entered. A stretch with no headers at the start (a recorder running before the
+- The headers are found as the analysis finds them: by the sync search, with the sync word and payload size as
+  entered. A stretch with no headers at the start (a recorder running before the
   telemetry comes up) is no different from one in the middle: no pass over the file comes first.
 - **The time tags are kept as recorded.** Every packet keeps its own tag and loses only the header bits it held, so
   a stripped packet is a little shorter and nothing is recomputed. Only the bit rate stated in the file changes, by
@@ -248,15 +236,11 @@ How it works:
   transmitter's randomizing, and Appendix 2-G keeps bit manipulation out of the 48 header bits).
 - **The output's packets (decided, 2026-12-18): ordinary PCM, Format 1, throughput.** Every Chapter 10 reader
   handles it, the app's Frame Sync and SNR included.
-  - A channel recorded as DQE packets (Format 2) becomes Format 1: its packets change type as well as losing the
-    headers. Format 2 is defined as holding DQE frames, so a stripped one cannot stay Format 2.
-  - The TMATS is updated to match: the DQE marker (`R-x\PDTF-n`) is removed and the stated bit rate falls by
-    N / (N + 48), so the file describes what it holds.
+  - The TMATS is updated to match: the stated bit rate falls by N / (N + 48), so the file describes what it holds.
   - Every other channel, time included, is copied as it is.
 - **A missed header (decided, 2026-12-18): cut by spacing.** DQE blocks are a fixed length, so one damaged header
   does not move the next.
-  - On Format 2 every header is cut where the packet layout puts it, damaged or not.
-  - On Format 1, once the sync search has locked, a block whose sync word is not where the payload size puts it is
+  - Once the sync search has locked, a block whose sync word is not where the payload size puts it is
     still cut there: 48 bits come out at the expected place.
   - Once lock is lost (several misses in a row, as in dead air), the bits are copied through unchanged until the
     sync word is found again. How many misses in a row end it is set when the phase is scoped; the analysis drops
@@ -272,12 +256,12 @@ How it works:
   - The report gives the headers cut, how many of those were cut by spacing alone, and the bits copied through
     while unlocked.
 - **Which channels (decided, 2026-12-18): a checkbox list.** The command lists the recording's PCM channels with a
-  checkbox each, as Configure Streams does. A channel whose packets are marked DQE (Format 2) starts checked; the
-  rest start unchecked, since a DQE stream recorded as Format 1 often carries no marker. One run strips every checked
+  checkbox each, as Configure Streams does, every one unchecked, since a DQE stream recorded as throughput carries no
+  marker. One run strips every checked
   channel into one output file; an unchecked channel is copied as it is.
 - **What it asks and reports (decided, 2026-12-18).**
   - File > Strip DQM/DQE Header... picks the recording, then opens one dialog: the channel checkbox list, each row
-    with its Sync word (default `FAC4`) and Payload Size (default 4096; on Format 2 filled from the packet); the
+    with its Sync word (default `FAC4`) and Payload Size (default 4096); the
     output file, by default the recording's name with `_stripped` added, beside it, with Browse; Strip and Cancel.
   - While it runs: a progress bar with Cancel. A canceled run deletes its partial file.
   - When done: a log line per channel (headers cut, how many by spacing alone, bits copied through while unlocked)
@@ -295,17 +279,12 @@ that starts again at every packet. The Data Rate field corrects it, as today.
 
 Each is one PR or a small bundle, in this order.
 
-1. **Test data (decided: two kinds). Done (2026-12-18).** A generator that wraps a recording's PCM in DQE, in both
-   forms.
+1. **Test data (decided: two kinds). Done (2026-12-18).** A generator that wraps a recording's PCM in DQE.
    - **A small synthetic recording**, committed: a known DQM in every block, chosen headers corrupted or dropped,
-     payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand. It
-     holds both forms (a Format 1 channel and a Format 2 channel), so phase 3's reader is tested from the start.
+     payload sizes at the limits, inverted polarity. Every number the pipeline should give is known beforehand.
    - **A DQE twin of `tests\data\prn_agc_testfile, full.ch10`** (4.6 GB, local, not committed): the real PCM bits
      as 4096-bit payloads, and every packet keeps its time tag and gains the header bits, the stated bit rate rising
-     to match (about 1.2%). **Format 1 only (decided, 2026-12-18):** phase 2 runs on Format 1, which is fully
-     defined, while Format 2's byte order waits on the lab recording, and one twin is about 4.7 GB rather than two.
-     The generator refuses `--format 2` until the lab file settles the order; a Format 2 twin is then a small
-     change and one run.
+     to match (about 1.2%).
    - **Each block's DQM, the two-state rule (decided, 2026-12-18).** The generator runs the Frame Sync scan on the
      original (PRN15, 32,767-bit frames) and reads, block by block, whether every bit of the block was in lock:
      - all of the block's bits in lock: a good header with **DQM 43690 (BEP 1e-8)**, one fixed value;
@@ -335,8 +314,8 @@ Each is one PR or a small bundle, in this order.
    - The twin proves the pipeline (the generator, the header search, missed counted as zero, DQM to BEP, the
      averaging, the plot). It does not prove the physics: the lab recording does that.
    - **As built:** the core gained `dqe` (the header and the DQM's conversion) and `ch10packetwriter`; the synthetic
-     recording is `tests\data\dqe_synthetic.ch10` (634 KB: channels 2 to 5 Format 1 at 500 kbps with payloads 4096,
-     1024, 16,384 and an inverted 4096, channel 6 Format 2 with its byte order provisional, 2 s each, a time channel)
+     recording is `tests\data\dqe_synthetic.ch10` (493 KB: channels 2 to 5 at 500 kbps with payloads 4096, 1024,
+     16,384 and an inverted 4096, 2 s each, a time channel)
      with `dqe_synthetic.blocks.csv`; the twin of the PRN-AGC recording is 4.86 GB, channel 11's 693,834 blocks,
      690,832 of them wholly in lock and 3,002 damaged, its rate 700,000 to 708,203 bps.
    - **A twin of DQM/DQE streams only (the user, 2026-12-20):** "I'd like the twin to truly be a DQM/DQE twin and
@@ -361,20 +340,8 @@ Each is one PR or a small bundle, in this order.
      locks at once, so a missed header costs its own block and no more. (After a run of missed blocks in which the
      recording's grid itself moved, the next header is found and confirmed, and its block counts 0.5.)
    - No series, CSV column or dialog yet: the app processes a DQM/DQE stream only through the binding.
-3. **Format 2 reader. Done (2026-12-19).** Data type `0x0A`, the channel-specific word, TMATS `PDTF`. A new reader of
-   file content: it gets a fuzz target.
-   - **As built:** the reader takes a Format 2 packet apart (`dqe::decodeFormat2Spec`, `dqe::unpackFormat2`: the
-     frames laid end to end, the 32-bit alignment mode's padding out) and hands the frames on marked as such, with the
-     word's payload size. A DQM/DQE stream sets its scan to a frame's start at each packet (`startDqeFrame`), so each
-     sync word is checked where the packet puts it and the header locks at once: cut by position, no search, a
-     damaged header costing its own block. The first packet's payload size is the stream's whatever was set (the
-     log says so when they differ: phase 5's dialog shows the packets'), and a later packet of another size, or of
-     one the standard does not allow, is left out and counted. Frame Sync and SNR streams leave DQE packets out.
-   - **TMATS `PDTF`** is read by `Chapter10Reader` (irig106 already decodes it) and crosses the ABI at revision 6 in
-     the channel info (`data_type_format`), for phase 5's Mode default. Every committed recording's PCM channels
-     say 1.
-   - **The fuzz target** is `dqe`: a packet's word and frames, taken apart and read by a DQM/DQE worker.
-   - The byte order stays the generator's, provisional, until the lab recording (Open questions).
+3. **Format 2 reader. Withdrawn (2026-12-21).** Built on 2026-12-19 and removed before any release, with its fuzz
+   target, its TMATS `PDTF` read and ABI revisions 6 and 8's fields (revision 9): the recordings are always throughput.
 4. **Results. Done (2026-12-20).** Metric types, series, CSV export and import, BEP on the lock % axis with its
    labels, the running total's view.
    - **As built:** `MetricType::Bep` and `AccumulatedBitErrors` (ABI `TMDQ_METRIC_BEP` = 3 and
@@ -395,10 +362,9 @@ Each is one PR or a small bundle, in this order.
    - The app cannot yet run a DQM/DQE stream (phase 5's dialog); until then its series reach the plot from a CSV, and
      the tests build them by hand.
 5. **Dialogs. Done (2026-12-20).** The three-entry Mode, the three dialogs, templates.
-   - **As built:** the Mode list reads Frame Sync Lock, DQM/DQE, Receiver SNR, in this order; a channel whose TMATS
-     says `PDTF` 2 starts in DQM/DQE. DQM/DQE's dialog is new (`DqeSetupViewModel`, `DqeSetupWindow`) with the controls
-     the table under Dialogs gives; on a channel of DQE packets its Payload Size is grayed out, the packets' size being
-     used (the dialog cannot know it without reading the recording). The Frame Sync Lock and Receiver SNR dialog is
+   - **As built:** the Mode list reads Frame Sync Lock, DQM/DQE, Receiver SNR, in this order; every channel starts in
+     Frame Sync Lock. DQM/DQE's dialog is new (`DqeSetupViewModel`, `DqeSetupWindow`) with the controls the table under
+     Dialogs gives. The Frame Sync Lock and Receiver SNR dialog is
      the one of before, unchanged, so "three dialogs" are two windows of old and one new.
    - The DQM/DQE dialog leaves a row's frame sync as it was, and the mode it belongs to: a row tried in DQM/DQE and
      switched back keeps its frame sync settings.
@@ -422,7 +388,7 @@ Each is one PR or a small bundle, in this order.
      check is stronger than the plan asked: the twin strips back to the PRN-AGC recording it was made from byte for
      byte (4,853,968,684 bytes, 693,834 headers cut, 3,002 of them by spacing), so Frame Sync on it is the original's
      run, value for value. The generator's TMATS rate scaling moved into `dqestrip`, which scales it back.
-   - A Format 1 channel that never shows a header (step_cal's) comes out byte for byte as it went in, its TMATS rate
+   - A channel that never shows a header (step_cal's) comes out byte for byte as it went in, its TMATS rate
      kept. The synthetic recording's channel 2 has 50,000 bits with no header from 1.2 s: following the spacing cuts
      about a dozen headers' worth of real bits there, the price of the user's timing-first rule.
    - Guards: native, managed and app tests, the `dqestrip` fuzz target (its first search found the dialog's payload
@@ -435,9 +401,6 @@ The manual moves with each phase that changes what it shows, as every change doe
 
 Settled by the lab recording:
 
-- **Format 2 byte and word order.** Chapter 11's tables are ambiguous, and its text says "a 24-bit header" where its
-  own tables and Chapter 2 show 48. Until a real file is read, the Format 2 reader's order is provisional.
-- **Which form the lab's recorder writes**: Format 2, Format 1, or either.
 - **What the DQM reads, and whether frames keep coming, with no RF.**
 - **Whether the payload arrives derandomized** from the receivers in use.
 
@@ -454,7 +417,7 @@ A recording without the headers and Phases); what remains above waits on the lab
 
 ## The lab recording: what to capture
 
-- **Both forms** if the recorder allows: the same stream as Format 2 and as Format 1 throughput.
+- **PCM Format 1 throughput**, the only form the app reads.
 - **A payload the app already locks on** (PRN15 or a framed pattern), to check the stripped payload against Frame
   Sync.
 - **A signal that varies:** attenuation in steps, and a stretch with no RF.
@@ -464,6 +427,6 @@ A recording without the headers and Phases); what remains above waits on the lab
 
 ## Sources
 
-- IRIG 106 Chapter 2, Appendix 2-G; Chapter 11, section 11.2.2.3 and Table 11-4; Chapter 9, `R-x\PDTF-n`:
+- IRIG 106 Chapter 2, Appendix 2-G; Chapter 11, section 11.2.2.3 and Table 11-4; Chapter 9:
   `https://www.irig106.org/docs/106-23/` (`chapter2.pdf`, `chapter11.pdf`, `chapter9.pdf`), and the same under
   `106-17`, `106-19`, `106-20`, `106-22`.

@@ -25,9 +25,9 @@ public class LayoutTests
         Assert.Equal(2, Library.ExpectedVersion);
         Assert.Equal(2, Library.AbiVersion);
         // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array
-        // log; 5: the DQM/DQE mode; 6: DQE packets and a channel's TMATS data type format; 7: a DQM/DQE stream's
-        // series; 8: Strip DQM/DQE Header
-        Assert.Equal(8, Library.AbiRevision);
+        // log; 5: the DQM/DQE mode; 6: withdrawn at 9; 7: a DQM/DQE stream's series; 8: Strip DQM/DQE Header; 9: DQE
+        // frames read only as PCM Format 1 throughput
+        Assert.Equal(9, Library.AbiRevision);
         Assert.True(Library.AbiRevision >= Library.MinimumRevision);
         Assert.Equal(Path.GetFullPath(Env.DllPath()), Library.LoadedPath, ignoreCase: true);
     }
@@ -48,7 +48,7 @@ public class LayoutTests
 
     public static IEnumerable<object[]> PinnedSizes() => new[]
     {
-        new object[] { typeof(ChannelInfoNative), 32 },
+        new object[] { typeof(ChannelInfoNative), 24 },
         new object[] { typeof(CalPointNative), 16 },
         new object[] { typeof(CalProfileNative), 24 },
         new object[] { typeof(StreamConfigNative), 120 },
@@ -93,7 +93,6 @@ public class LayoutTests
         {
             Row(typeof(ChannelInfoNative), "StructSize", 0), Row(typeof(ChannelInfoNative), "ChannelId", 4),
             Row(typeof(ChannelInfoNative), "TmatsDataRateBps", 8), Row(typeof(ChannelInfoNative), "NameUtf8", 16),
-            Row(typeof(ChannelInfoNative), "DataTypeFormat", 24), Row(typeof(ChannelInfoNative), "ReservedFormat", 28),
 
             Row(typeof(CalPointNative), "TrueDb", 8),
 
@@ -198,6 +197,8 @@ public class LayoutTests
             Row(typeof(StripRequestNative), "OutputUtf8", 16), Row(typeof(StripRequestNative), "Channels", 24),
             Row(typeof(StripInfoNative), "Succeeded", 8), Row(typeof(StripInfoNative), "Canceled", 12),
             Row(typeof(StripInfoNative), "ErrorUtf8", 16),
+            Row(typeof(StripChannelReportNative), "Locked", 8), Row(typeof(StripChannelReportNative), "Inverted", 16),
+            Row(typeof(StripChannelReportNative), "Reserved", 20),
             Row(typeof(StripChannelReportNative), "HeadersCut", 24),
             Row(typeof(StripChannelReportNative), "PadBits", 56),
             Row(typeof(StripChannelReportNative), "OldRate", 64), Row(typeof(StripChannelReportNative), "NewRate", 68),

@@ -25,8 +25,8 @@ internal static class Repo
     public static string Prn11Toml => RepoPaths.Prn11Toml;
     public static string RasaToml => RepoPaths.RasaToml;
 
-    /// <summary>The synthetic DQE recording: channels 2 to 5 DQE in PCM Format 1 (channel 3's payload 1024 bits),
-    /// channel 6 DQE packets (PCM Format 2).</summary>
+    /// <summary>The synthetic DQE recording: channels 2 to 5 DQE frames in PCM Format 1 throughput (channel 3's payload
+    /// 1024 bits).</summary>
     public static string DqeSynthetic => RepoPaths.Recording("dqe_synthetic.ch10");
 
     /// <summary>The DQE twin of the full PRN-AGC recording (channels 11 to 14 in DQE frames, every other packet as

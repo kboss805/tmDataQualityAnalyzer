@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace TmDq.Core;
 
 /// <summary>A channel for <see cref="StripRun"/>: its id, its DQE sync word (four hex digits; empty is the
-/// standard's, FAC4) and its payload size in bits (1024 to 16,384 in steps of 32; 0 is 4096). A channel of DQE packets
-/// is cut where its packets put the headers; its payload size scales its TMATS bit rate.</summary>
+/// standard's, FAC4) and its payload size in bits (1024 to 16,384 in steps of 32; 0 is 4096), which also scales its
+/// TMATS bit rate.</summary>
 public sealed record StripChannel(int ChannelId, string SyncWord, int PayloadBits);
 
 /// <summary>A recording to strip into <paramref name="Output"/> (written new; never the input).</summary>
@@ -13,20 +13,19 @@ public sealed record StripRequest(string Input, string Output, IReadOnlyList<Str
 
 /// <summary>What a finished strip did to one channel.</summary>
 /// <param name="ChannelId">The channel.</param>
-/// <param name="Format2">Recorded as DQE packets (PCM Format 2), written as PCM Format 1.</param>
-/// <param name="Locked">Format 1: a header was found.</param>
-/// <param name="Swapped">Format 1: the headers were found with each pair of bytes swapped.</param>
-/// <param name="Inverted">Format 1: the headers were found inverted.</param>
+/// <param name="Locked">A header was found.</param>
+/// <param name="Swapped">The headers were found with each pair of bytes swapped.</param>
+/// <param name="Inverted">The headers were found inverted.</param>
 /// <param name="HeadersCut">The headers cut.</param>
-/// <param name="BySpacing">Of those, cut where the spacing (or the packet) put them, no sync word there.</param>
-/// <param name="Moves">Format 1: times the spacing moved to a header found off it.</param>
-/// <param name="UnlockedBits">Format 1: bits copied as they were, no header found near them.</param>
-/// <param name="PadBits">Format 1: zero bits that end the channel's last packet on a word.</param>
+/// <param name="BySpacing">Of those, cut where the spacing put them, no sync word there.</param>
+/// <param name="Moves">Times the spacing moved to a header found off it.</param>
+/// <param name="UnlockedBits">Bits copied as they were, no header found near them.</param>
+/// <param name="PadBits">Zero bits that end the channel's last packet on a word.</param>
 /// <param name="OldRate">The TMATS bit rate before; 0 when the TMATS gives none.</param>
 /// <param name="NewRate">The TMATS bit rate after.</param>
 /// <param name="Line">The log line the strip wrote for the channel.</param>
 public sealed record StripChannelReport(
-    int ChannelId, bool Format2, bool Locked, bool Swapped, bool Inverted, long HeadersCut, long BySpacing, long Moves,
+    int ChannelId, bool Locked, bool Swapped, bool Inverted, long HeadersCut, long BySpacing, long Moves,
     long UnlockedBits, long PadBits, uint OldRate, uint NewRate, string Line);
 
 /// <summary>What a finished strip says: whether the output was written, whether it was canceled (the partial output
@@ -102,22 +101,6 @@ public sealed unsafe class StripRun : IDisposable
         }
     }
 
-    /// <summary>The payload size the first DQE packet (PCM Format 2) of a channel gives, read from the start of the
-    /// recording: what the strip dialog fills in for such a channel. 0 when none comes early in it.</summary>
-    /// <exception cref="TmdqException">The recording will not open.</exception>
-    public static int Format2PayloadBits(string path, int channelId)
-    {
-        Library.RequireLoaded();
-        ArgumentNullException.ThrowIfNull(path);
-        using var arena = new Arena();
-        int bits = Native.tmdq_strip_format2_payload_bits(arena.Utf8(path), channelId);
-        if (bits < 0)
-        {
-            throw new TmdqException(Status.Prepare, Library.LastError());
-        }
-        return bits;
-    }
-
     /// <summary>True from a successful start until just before the observer is told the strip has finished.</summary>
     public bool IsRunning => _handle.IsRunning;
 
@@ -151,7 +134,7 @@ public sealed unsafe class StripRun : IDisposable
             StripChannelReportNative r = new() { StructSize = (uint)sizeof(StripChannelReportNative) };
             Library.Check(Native.tmdq_strip_channel_result(handle, i, &r));
             channels[i] = new StripChannelReport(
-                r.ChannelId, r.Format2 != 0, r.Locked != 0, r.Swapped != 0, r.Inverted != 0, r.HeadersCut,
+                r.ChannelId, r.Locked != 0, r.Swapped != 0, r.Inverted != 0, r.HeadersCut,
                 r.BySpacing, r.Moves, r.UnlockedBits, r.PadBits, r.OldRate, r.NewRate, Text.Read(r.LineUtf8));
         }
         return new StripResult(info.Succeeded != 0, info.Canceled != 0, Text.Read(info.ErrorUtf8), channels);

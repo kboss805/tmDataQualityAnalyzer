@@ -9,8 +9,8 @@ namespace TmDq.App.Models.Streams;
 /// </summary>
 public static class StreamDefaults
 {
-    /// <summary>A recording's PCM channel as a new row: not processed, Frame Sync Lock (DQM/DQE where TMATS marks its
-    /// packets DQE packets), PRN15, the DQE and receiver defaults, not yet configured.</summary>
+    /// <summary>A recording's PCM channel as a new row: not processed, Frame Sync Lock, PRN15, the DQE and receiver
+    /// defaults, not yet configured.</summary>
     public static StreamSetup NewStream(ChannelInfo channel)
     {
         ReceiverParams receiver = ReceiverParamsFile.Defaults();
@@ -19,8 +19,7 @@ public static class StreamDefaults
             PcmChannelId = channel.Id,
             Label = channel.Name,
             TmatsDataRateMbps = channel.TmatsDataRateBps > 0 ? channel.TmatsDataRateBps / 1e6 : 0,
-            HoldsDqePackets = channel.HoldsDqePackets,
-            Mode = channel.HoldsDqePackets ? StreamMode.DqmDqe : StreamMode.FrameSyncLock,
+            Mode = StreamMode.FrameSyncLock,
             PolarityIndex = receiver.PolarityIndex,
             SlopeIndex = receiver.SlopeIndex,
             ScaleDdBPerV = receiver.ScaleDdBPerV,

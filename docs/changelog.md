@@ -12,6 +12,33 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **PCM Format 2 is gone: DQE frames are read only as PCM Format 1 throughput** (the user, 2026-12-21: "It will always
+  be in throughput mode. We never work with format 2 PCM frames. We can scrub that from any of our user stories or
+  code."). Phase 3's reader of DQE packets (data type `0x0A`) and everything built on it are removed before any
+  release used them:
+  - The core: `dqe::decodeFormat2Spec` and `unpackFormat2`, the packet reader's Format 2 route, the worker's
+    `takeDqePacket`/`startDqeFrame` and their counters, the TMATS `PDTF` read (`getTmatsDataTypeFormat`), and Strip
+    DQM/DQE Header's Format 2 path (`stripFormat2`, `format2PayloadBits`, the `PDTF` removal); a stripped channel is
+    always a Format 1 channel cut by spacing.
+  - The ABI, **revision 9**: `tmdq_channel_info` loses `data_type_format` (back to 24 bytes), the strip report's
+    `format2` becomes `reserved` after `inverted` (its size and later offsets unchanged), and
+    `tmdq_strip_format2_payload_bits` goes. The binding needs revision 9 (`ChannelInfo` loses `DataTypeFormat` and
+    `HoldsDqePackets`, `StripChannelReport` its `Format2`, `StripRun.Format2PayloadBits` goes).
+  - The app: every channel starts in Frame Sync Lock; the DQM/DQE dialog's Payload Size is always typed; Strip's rows
+    all start unchecked, each with its own Sync Word and Payload Size.
+  - Test data: the synthetic recording (`dqegen synth`, no `--format`) holds channels 2 to 5 only, named `DQE-4096` and so
+    on without the `F1` (504,444 bytes; its side file loses channel 6's rows, the rest unchanged), and the fuzz target `dqe` and its seeds are gone; the
+    `dqestrip` and `tmats` seeds were made again from the new recording.
+  - US11.0 and US11.1 lose their Format 2 criteria (the user's word for it); the v4.0 plan marks phase 3 withdrawn
+    and closes its Format 2 open questions; the guide and both manuals follow, the Strip figure rendered again.
+  - Checked: the mutation lists over what was removed lose their mutants (`dqe-analysis` D23-D40, `dqe-dialogs`
+    D14/D15/D24/D25/D33, `dqe-strip` S2/S3/S11/S12/S16/S18, `dqe-strip-dialog` S22, `dqe-binding` E5); the rest were
+    re-anchored (the revision pins to 9, E6 now a revision 8 DLL refused); the twelve lists over what changed ran
+    as they expect, 135 caught and the four kept survivors of `channel-info` and `run-log-order`. Baselines: native
+    638 test cases (ASan 633 passed / 5 skipped), managed 541 passed / 1 skipped (`Total: 542`), app 1020 passed
+    (`Total: 1056`; 1019 / 1 skipped without the DQE twin); the soak's two synthetic runs pinned again (four streams
+    now, each window held by the native suite to the side file), and its two twin runs `same`.
+
 - **`eng\run_soak.ps1` runs against the core just built, `-NoBuild` included.** The test exe loads the
   `tmdq_core.dll` beside it unless `TMDQ_CORE_DLL` names another, and that copy is the one the app tests' last build
   found in `out\<Configuration>`: a core rebuilt since, run with `-NoBuild`, was soaked as the old one, and passed or

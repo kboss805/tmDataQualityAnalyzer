@@ -40,9 +40,7 @@ public sealed class StripHeaderTests : IDisposable
     public void Dispose() => TempFiles.DeleteDirectory(_dir, recursive: true);
 
     private static List<StripChannelRow> Rows(string path) =>
-        Ch10File.Open(path).PcmChannels
-            .Select(c => new StripChannelRow(c, c.HoldsDqePackets ? StripRun.Format2PayloadBits(path, c.Id) : 0))
-            .ToList();
+        Ch10File.Open(path).PcmChannels.Select(c => new StripChannelRow(c)).ToList();
 
     private static StripHeaderViewModel Dialog(FakeStripDialogs? dialogs = null) =>
         new(Repo.DqeSynthetic, Rows(Repo.DqeSynthetic), dialogs);
@@ -50,27 +48,23 @@ public sealed class StripHeaderTests : IDisposable
     // --- the dialog ---
 
     [Fact]
-    public void ARowAChannelOnlyTheDqePacketsCheckedEachOnTheStandardsSyncWordAndPayloadSize()
+    public void ARowAChannelNoneCheckedEachOnTheStandardsSyncWordAndPayloadSize()
     {
         StripHeaderViewModel vm = Dialog();
-        Assert.Equal(new[] { 2, 3, 4, 5, 6 }, vm.Rows.Select(r => r.Channel.Id));
-        Assert.Equal(new[] { false, false, false, false, true }, vm.Rows.Select(r => r.IsChecked));
+        Assert.Equal(new[] { 2, 3, 4, 5 }, vm.Rows.Select(r => r.Channel.Id));
+        Assert.All(vm.Rows, r => Assert.False(r.IsChecked));
         Assert.All(vm.Rows, r => Assert.Equal(("FAC4", "4096"), (r.SyncWord, r.PayloadBitsText)));
-        // Format 1: both typed. Format 2: the packets put the headers and give the size.
-        Assert.All(vm.Rows.Take(4), r => Assert.True(r.CanEditSyncWord && r.CanEditPayloadSize));
-        StripChannelRow packets = vm.Rows[4];
-        Assert.Equal((false, false, 4096), (packets.CanEditSyncWord, packets.CanEditPayloadSize,
-                                            packets.PacketPayloadBits));
-        Assert.EndsWith(" (DQE packets)", packets.Label, StringComparison.Ordinal);
-        Assert.StartsWith("Channel 6: ", packets.Label, StringComparison.Ordinal);
-        Assert.Equal("Sync Word of " + packets.Label, packets.SyncWordName);
+        StripChannelRow five = vm.Rows[3];
+        Assert.StartsWith("Channel 5: ", five.Label, StringComparison.Ordinal);
+        Assert.Equal("Sync Word of " + five.Label, five.SyncWordName);
         // The output: the recording's name with _stripped added, beside it.
         Assert.Equal(Path.Combine(Path.GetDirectoryName(Repo.DqeSynthetic)!, "dqe_synthetic_stripped.ch10"),
                      vm.OutputPath);
         Assert.Equal(@"D:\a\b_stripped.CH10", StripHeaderViewModel.DefaultOutput(@"D:\a\b.CH10"));
         Assert.Equal(@"D:\a\b.c_stripped.ch10", StripHeaderViewModel.DefaultOutput(@"D:\a\b.c.ch10"));
-        Assert.True(vm.CanStrip);
-        Assert.True(vm.StripCommand.CanExecute(null));
+        // Nothing checked yet: Strip waits for a channel.
+        Assert.False(vm.CanStrip);
+        Assert.False(vm.StripCommand.CanExecute(null));
     }
 
     [Fact]
@@ -86,8 +80,7 @@ public sealed class StripHeaderTests : IDisposable
         StripRequest request = vm.ToRequest();
         Assert.Equal(Repo.DqeSynthetic, request.Input);
         Assert.Equal(Path.Combine(_dir, "out.ch10"), request.Output);
-        Assert.Equal(new[] { new StripChannel(3, "eb90", 1024), new StripChannel(6, "FAC4", 4096) },
-                     request.Channels);
+        Assert.Equal(new[] { new StripChannel(3, "eb90", 1024) }, request.Channels);
     }
 
     [Fact]
@@ -96,7 +89,10 @@ public sealed class StripHeaderTests : IDisposable
         StripHeaderViewModel vm = Dialog();
         var changed = new List<string?>();
         vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-        vm.Rows[4].IsChecked = false;
+        Assert.Equal(new[] { "Check a channel to strip." }, vm.Problems);
+        vm.Rows[3].IsChecked = true;
+        Assert.Empty(vm.Problems);
+        vm.Rows[3].IsChecked = false;
         Assert.Equal(new[] { "Check a channel to strip." }, vm.Problems);
         Assert.False(vm.StripCommand.CanExecute(null));
         Assert.Contains(nameof(StripHeaderViewModel.CanStrip), changed);
@@ -154,21 +150,24 @@ public sealed class StripHeaderTests : IDisposable
         Assert.Equal("dqe_synthetic.ch10", w.FindControl<TextBlock>("RecordingName")!.Text);
         CheckBox[] boxes = w.FindControl<ItemsControl>("Channels")!.GetVisualDescendants().OfType<CheckBox>().ToArray();
         Assert.Equal(vm.Rows.Select(r => r.Label), boxes.Select(b => (string)b.Content!));
-        Assert.Equal(new bool?[] { false, false, false, false, true }, boxes.Select(b => b.IsChecked));
+        Assert.Equal(new bool?[] { false, false, false, false }, boxes.Select(b => b.IsChecked));
         TextBox[] fields = w.FindControl<ItemsControl>("Channels")!.GetVisualDescendants().OfType<TextBox>().ToArray();
-        Assert.Equal(10, fields.Length);
-        Assert.Equal((false, false), (fields[8].IsEffectivelyEnabled, fields[9].IsEffectivelyEnabled));
-        Assert.True(fields[0].IsEffectivelyEnabled && fields[1].IsEffectivelyEnabled);
+        Assert.Equal(8, fields.Length);
+        Assert.All(fields, f => Assert.True(f.IsEffectivelyEnabled));
         Assert.Equal(vm.OutputPath, w.FindControl<TextBox>("OutputBox")!.Text);
-        Assert.False(w.FindControl<TextBlock>("Problems")!.IsVisible);
+        TextBlock problems = w.FindControl<TextBlock>("Problems")!;
+        Assert.True(problems.IsVisible);   // nothing checked yet
+        Assert.False(w.FindControl<Button>("StripButton")!.IsEffectivelyEnabled);
+
+        boxes[0].IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(problems.IsVisible);
         Assert.True(w.FindControl<Button>("StripButton")!.IsEffectivelyEnabled);
 
         // Checked and typed in the window, held by the view model; a problem shown and Strip held.
-        boxes[0].IsChecked = true;
         fields[1].Text = "100";
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((true, "100"), (vm.Rows[0].IsChecked, vm.Rows[0].PayloadBitsText));
-        TextBlock problems = w.FindControl<TextBlock>("Problems")!;
         Assert.True(problems.IsVisible);
         Assert.Equal(vm.ProblemText, problems.Text);
         Assert.False(w.FindControl<Button>("StripButton")!.IsEffectivelyEnabled);
@@ -184,6 +183,7 @@ public sealed class StripHeaderTests : IDisposable
         Task shown = dialogs.ShowStripAsync(vm);
         Dispatcher.UIThread.RunJobs();
         Window open = Assert.IsType<StripHeaderWindow>(owner.OwnedWindows.Single());
+        vm.Rows[0].IsChecked = true;
         vm.StripCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         await StreamWindowsTests.Closed(shown, "the strip dialog");
@@ -225,6 +225,7 @@ public sealed class StripHeaderTests : IDisposable
             {
                 vm.Rows[1].IsChecked = true;
                 vm.Rows[1].PayloadBitsText = "1024";
+                vm.Rows[3].IsChecked = true;
                 vm.OutputPath = output;
                 vm.StripCommand.Execute(null);
             },
@@ -242,8 +243,8 @@ public sealed class StripHeaderTests : IDisposable
             "Stripping DQM/DQE headers from dqe_synthetic.ch10 into " + output + "...", StringComparison.Ordinal));
         Assert.Contains(lines, l => l.Contains("Channel 3: 933 headers cut (24 by spacing alone), 0 bits copied " +
                                                "while unlocked", StringComparison.Ordinal));
-        Assert.Contains(lines, l => l.Contains("Channel 6 (DQE packets, written as PCM Format 1): 242 headers cut " +
-                                               "(5 by spacing alone)", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.Contains("Channel 5: 242 headers cut (5 by spacing alone)",
+                                               StringComparison.Ordinal));
         Assert.EndsWith("Wrote " + output + ".", lines[^1], StringComparison.Ordinal);
         Assert.Equal(("Wrote synthetic stripped.ch10.", LogLevel.Info), (main.Status, main.StatusLevel));
         Assert.Equal(new[] { output }, dialogs.Offered);
@@ -261,6 +262,7 @@ public sealed class StripHeaderTests : IDisposable
         {
             OnShow = vm =>
             {
+                vm.Rows[0].IsChecked = true;
                 vm.OutputPath = output;
                 vm.StripCommand.Execute(null);
             },
@@ -269,8 +271,7 @@ public sealed class StripHeaderTests : IDisposable
         MainWindowViewModel main = MainWith(dialogs, configurator: FakeConfigurator.From((path, file) =>
         {
             opened.Add(path);
-            // The stripped channel is plain PCM now: no DQE packets left.
-            Assert.DoesNotContain(file.PcmChannels, c => c.HoldsDqePackets);
+            Assert.Equal(new[] { 2, 3, 4, 5 }, file.PcmChannels.Select(c => c.Id));
             return Task.FromResult<StreamsChoice?>(null);
         }));
         await main.StripHeaderAsync(Repo.DqeSynthetic);
