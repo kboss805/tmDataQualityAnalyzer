@@ -470,7 +470,7 @@ and one value per receive channel)
 
 - A third Mode, DQM/DQE, beside Frame Sync and SNR.
 - Its own dialog: Sync Word, Payload Size, Data Rate, Average Period, Invert, Apply to all.
-- Reads DQE frames recorded as PCM Format 1 throughput, by a search for the sync word.
+- Finds each DQE frame in the telemetry data by searching for its sync word.
 - Two views: BEP over time, and accumulated estimated bit errors.
 - Design: `docs/future_plans/v4-dqm-dqe.md`.
 
@@ -503,7 +503,7 @@ and one value per receive channel)
 - [x] The command lists the recording's PCM channels with a checkbox each, every one unchecked.
 - [x] Each row takes a Sync Word and Payload Size (default `FAC4` and 4096).
 - [x] The output defaults to the recording's name with `_stripped` added, beside it.
-- [x] Stripped channels are written as PCM Format 1 throughput, the TMATS bit rate scaled by N / (N + 48).
+- [x] Stripped channels are written as plain telemetry data, the TMATS bit rate scaled by N / (N + 48).
 - [x] Every other channel, and every time tag, is kept as recorded.
 - [x] Frame Sync on the stripped twin gives back the original's lock, value for value.
 - [x] A canceled run deletes its partial file.
