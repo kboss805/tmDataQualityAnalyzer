@@ -22,11 +22,6 @@ public sealed record StreamSetup
     /// 0.</summary>
     public double TmatsDataRateMbps { get; init; }
 
-    /// <summary>TMATS marks the channel's packets DQE packets (PCM Format 2, its data type format 2): the row starts in
-    /// DQM/DQE, and each packet gives the payload size, so the dialog's Payload Size is not used. A fact of the
-    /// recording, like the TMATS rate; a template does not carry it.</summary>
-    public bool HoldsDqePackets { get; init; }
-
     /// <summary>The row's Process box.</summary>
     public bool Process { get; init; }
 

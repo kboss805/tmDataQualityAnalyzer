@@ -57,7 +57,7 @@ public class LibraryTests
         // Revision 1 has no tmdq_chart_* (revision 2, plan step 4.3a): the chart would fail at its first draw.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 1));
-        Assert.Contains("revision 8", e.Message);
+        Assert.Contains("revision 9", e.Message);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class LibraryTests
         // its first draw of a long series.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 2));
-        Assert.Contains("revision 8", e.Message);
-        Library.CheckVersion("new.dll", 2, 8);
+        Assert.Contains("revision 9", e.Message);
+        Library.CheckVersion("new.dll", 2, 9);
     }
 
     [Fact]
@@ -78,8 +78,8 @@ public class LibraryTests
         // first use.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 3));
-        Assert.Contains("revision 8", e.Message);
-        Library.CheckVersion("new.dll", 2, 8);
+        Assert.Contains("revision 9", e.Message);
+        Library.CheckVersion("new.dll", 2, 9);
     }
 
     [Fact]
@@ -89,19 +89,19 @@ public class LibraryTests
         // stream would be refused, and the binding would read past the end of what the DLL filled in.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 4));
-        Assert.Contains("revision 8", e.Message);
-        Library.CheckVersion("new.dll", 2, 8);
+        Assert.Contains("revision 9", e.Message);
+        Library.CheckVersion("new.dll", 2, 9);
     }
 
     [Fact]
-    public void ADllWithoutDqePacketsIsRefused()
+    public void ADllWhoseStripReportHasAFormat2FieldIsRefused()
     {
-        // Revision 5 reads no DQE packets (PCM Format 2), and its channel info ends before the TMATS data type format
-        // (revision 6): the binding would read past the end of what the DLL filled in.
+        // Revision 8's strip report has a format2 field where revision 9's has the locked flag: the binding would read
+        // each flag from the field before it.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
-            () => Library.CheckVersion("old.dll", 2, 5));
-        Assert.Contains("revision 8", e.Message);
-        Library.CheckVersion("new.dll", 2, 8);
+            () => Library.CheckVersion("old.dll", 2, 8));
+        Assert.Contains("revision 9", e.Message);
+        Library.CheckVersion("new.dll", 2, 9);
     }
 
     [Fact]
@@ -111,8 +111,8 @@ public class LibraryTests
         // would plot nothing, and an imported BEP column would be refused as a bad metric.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 6));
-        Assert.Contains("revision 8", e.Message);
-        Library.CheckVersion("new.dll", 2, 8);
+        Assert.Contains("revision 9", e.Message);
+        Library.CheckVersion("new.dll", 2, 9);
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public class LibraryTests
         // Revision 7 has no tmdq_strip_*: File > Strip DQM/DQE Header would fail on its first call.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 7));
-        Assert.Contains("revision 8", e.Message);
-        Library.CheckVersion("new.dll", 2, 8);
+        Assert.Contains("revision 9", e.Message);
+        Library.CheckVersion("new.dll", 2, 9);
     }
 
     [Fact]

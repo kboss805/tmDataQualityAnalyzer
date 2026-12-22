@@ -5,7 +5,6 @@
 
 #include "tmdq_abi.h"
 
-#include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
@@ -15,17 +14,15 @@
 
 namespace {
 
-/// The first revision of tmdq_channel_info ends with the name; a host built before revision 6 is given that much.
-constexpr std::size_t kChannelInfoMinimum = offsetof(tmdq_channel_info, data_type_format);
-static_assert(offsetof(tmdq_channel_info, data_type_format) == 24, "tmdq_channel_info: revision 6 appends at 24");
-static_assert(sizeof(tmdq_channel_info) == 32, "tmdq_channel_info: 32 bytes from revision 6");
+/// The first revision of tmdq_channel_info is the whole of it (revision 9 took back the field revision 6 added).
+constexpr std::size_t kChannelInfoMinimum = sizeof(tmdq_channel_info);
+static_assert(sizeof(tmdq_channel_info) == 24, "tmdq_channel_info: 24 bytes, as in the first revision");
 
 struct ChannelRecord
 {
     int         id = -1;
     std::string name;
     double      dataRateBps = 0.0;
-    int         dataTypeFormat = 0;
 };
 
 } // namespace
@@ -55,7 +52,6 @@ int32_t describe(const std::vector<ChannelRecord>& list, int32_t index, tmdq_cha
     info.channel_id          = record.id;
     info.tmats_data_rate_bps = record.dataRateBps;
     info.name_utf8           = record.name.c_str();
-    info.data_type_format    = record.dataTypeFormat;
     return tmdq::writeOut(info, kChannelInfoMinimum, out);
 }
 
@@ -87,11 +83,11 @@ int32_t tmdq_file_open(const char* path_utf8, tmdq_file** out)
         auto file = std::make_unique<tmdq_file>();
         for (const auto& [id, name] : reader.getTimeChannelList())
         {
-            file->timeChannels.push_back({id, name, 0.0, 0});
+            file->timeChannels.push_back({id, name, 0.0});
         }
         for (const auto& [id, name] : reader.getPCMChannelList())
         {
-            file->pcmChannels.push_back({id, name, reader.getTmatsDataRateBps(id), reader.getTmatsDataTypeFormat(id)});
+            file->pcmChannels.push_back({id, name, reader.getTmatsDataRateBps(id)});
         }
         file->defaultTimeChannel = reader.getFirstTimeChannelID();
         *out = file.release();

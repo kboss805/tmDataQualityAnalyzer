@@ -4,7 +4,7 @@
 //
 // - buildSynthetic(): a small recording, committed as tests/data/dqe_synthetic.ch10, whose every DQE block is known
 //   beforehand: a spread of DQM values, chosen headers corrupted or dropped, a stretch with no headers, a gap with no
-//   packets, payload sizes at the standard's limits, inverted polarity, and a channel of DQE packets (PCM Format 2).
+//   packets, payload sizes at the standard's limits and inverted polarity, every channel PCM Format 1 throughput.
 //   A native test builds it again and compares it byte for byte, so the generator cannot drift unnoticed.
 // - makeTwin(): a DQE "twin" of a real recording (tests/data/prn_agc_testfile, full.ch10, made by
 //   eng/make_dqe_twin.ps1 and never committed): the PCM bits of the channels asked for wrapped in DQE frames, every

@@ -43,11 +43,10 @@
       <TextBlock Grid.Row="2" Grid.Column="0" Classes="hint" Text="4 hex digits" />
       <TextBlock Grid.Row="0" Grid.Column="1" Text="Payload Size (bits)" />
       <TextBox x:Name="PayloadSize" AutomationProperties.Name="Payload Size (bits)" Grid.Row="1" Grid.Column="1"
-               Text="{Binding PayloadBitsText}" IsEnabled="{Binding CanEditPayloadSize}"
-               ToolTip.Tip="Data bits between two DQE headers, as the receiver was set to send them. The IRIG 106 standard's default is 4096."
-               ToolTip.ShowOnDisabled="True" />
+               Text="{Binding PayloadBitsText}"
+               ToolTip.Tip="Data bits between two DQE headers, as the receiver was set to send them. The IRIG 106 standard's default is 4096." />
       <TextBlock x:Name="PayloadSizeHint" Grid.Row="2" Grid.Column="1" Classes="hint"
-                 Text="{Binding PayloadSizeHint}" />
+                 Text="{x:Static vm:DqeSetupViewModel.PayloadSizeHint}" />
 
       <TextBlock Grid.Row="4" Grid.Column="0" Text="Data Rate (Mbps)" />
       <TextBox x:Name="DataRate" AutomationProperties.Name="Data Rate (Mbps)" Grid.Row="5" Grid.Column="0"

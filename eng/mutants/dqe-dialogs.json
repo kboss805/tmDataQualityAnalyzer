@@ -115,22 +115,6 @@
       "note": "the payload size never reaches the core: 4096 always"
     },
     {
-      "id": "D14",
-      "file": "src/TmDq.App/Models/Streams/StreamDefaults.cs",
-      "old": "            Mode = channel.HoldsDqePackets ? StreamMode.DqmDqe : StreamMode.FrameSyncLock,\n",
-      "new": "",
-      "expect": "caught",
-      "note": "a channel of DQE packets starts in Frame Sync Lock"
-    },
-    {
-      "id": "D15",
-      "file": "src/TmDq.App/Models/Streams/StreamDefaults.cs",
-      "old": "            HoldsDqePackets = channel.HoldsDqePackets,\n",
-      "new": "",
-      "expect": "caught",
-      "note": "the dialog lets a Format 2 channel's payload size be typed"
-    },
-    {
       "id": "D16",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
       "old": "        if (row.Setup.Mode == StreamMode.DqmDqe)\n        {\n            var dqe",
@@ -195,22 +179,6 @@
       "note": "an empty payload size silently the old one"
     },
     {
-      "id": "D24",
-      "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
-      "old": "    public bool CanEditPayloadSize => !PayloadSizeFromPackets;",
-      "new": "    public bool CanEditPayloadSize => _start.Process;",
-      "expect": "caught",
-      "note": "a Format 2 channel's payload size typeable"
-    },
-    {
-      "id": "D25",
-      "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
-      "old": "    public bool PayloadSizeFromPackets => _start.HoldsDqePackets;",
-      "new": "    public bool PayloadSizeFromPackets => !_start.Process;",
-      "expect": "caught",
-      "note": "the dialog never says the packets give the size"
-    },
-    {
       "id": "D26",
       "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
       "old": "            DqeMode => StreamMode.DqmDqe,\n",
@@ -265,14 +233,6 @@
       "new": "        Window window = new StreamSetupWindow();",
       "expect": "caught",
       "note": "the DQM/DQE dialog shown in the Frame Sync window"
-    },
-    {
-      "id": "D33",
-      "file": "src/TmDq.App/Views/Dialogs/DqeSetupWindow.axaml",
-      "old": "               Text=\"{Binding PayloadBitsText}\" IsEnabled=\"{Binding CanEditPayloadSize}\"",
-      "new": "               Text=\"{Binding PayloadBitsText}\"",
-      "expect": "caught",
-      "note": "the window lets a Format 2 channel's payload size be typed"
     }
   ]
 }

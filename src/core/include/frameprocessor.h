@@ -23,7 +23,6 @@
 #include "processingparams.h"
 
 class FrameSetup;
-struct PacketItem;
 struct ParameterInfo;
 
 /**
@@ -129,9 +128,6 @@ private:
         /// in the payload moves the scan's frame; a header found on this grid still locks at once.
         uint32_t dqe_grid_offset = 0;
         bool     dqe_grid_valid  = false;
-        // PCM Format 2 (DQE packets): those read, those of them not a whole number of frames, and those left out for a
-        // payload size not the standard's or not the first packet's; and, in a stream of another mode, those left out.
-        uint64_t dqe_format2_packets = 0, dqe_part_packets = 0, dqe_bad_packets = 0, format2_skipped = 0;
         // Run totals / diagnostics.
         uint64_t total_syncs_found = 0, total_frames_extracted = 0, rows_written = 0;
         uint64_t boundary_syncs = 0;
@@ -168,15 +164,6 @@ private:
     /// out of lock as 0.5, and a window with no such bits as 0.5. Adds the window's estimated errors to the run's
     /// total.
     static double closeDqeWindow(ScanState& s);
-
-    /// PCM Format 2 (DQE packets): whether @p item's frames are scanned. A stream of another mode leaves them out, and
-    /// so does a DQM/DQE stream when the packet's payload size is not the standard's, or not the first packet's. The
-    /// first packet's size is the stream's (said in the log when the setting differs).
-    bool takeDqePacket(ScanState& s, const PacketItem& item, const ProcessingParams& params);
-
-    /// PCM Format 2: puts the scan where a frame starts, at a packet's first bit, so its sync word is checked where the
-    /// packet puts it (no search).
-    static void startDqeFrame(ScanState& s);
 
     /// Caches the enabled parameters for the hot loop and builds the index-aligned
     /// in-memory channel series in m_result. @return the enabled-parameter pointers.

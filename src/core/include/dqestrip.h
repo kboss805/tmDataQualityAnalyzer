@@ -6,11 +6,10 @@
  * generator's wrapping (tests/tools/dqegen): every packet keeps its own time tag and loses only the 48-bit headers it
  * held, so every bit left keeps its time; the TMATS bit rate falls by N / (N + 48) to match. Nothing is analyzed.
  *
- * - A channel of DQE packets (PCM Format 2) has a header at the start of every frame, cut where the packet puts it,
- *   and is written as PCM Format 1 throughput; its TMATS data type format (R-x\PDTF-n), the DQE marker, is removed.
- * - A channel of DQE frames recorded as PCM Format 1 is cut by spacing (decided 2026-12-20, for the timing: "whatever
- *   we need to do to keep the timing synchronized and provide the most accurate data"). The headers are found by a
- *   search for the sync word, plain or inverted, in either byte order, confirmed at three headers a block apart.
+ * - A channel of DQE frames, recorded as PCM Format 1 throughput, is cut by spacing (decided 2026-12-20, for the
+ *   timing: "whatever we need to do to keep the timing synchronized and provide the most accurate data"). The headers
+ *   are found by a search for the sync word, plain or inverted, in either byte order, confirmed at three headers a
+ *   block apart.
  *   From there every expected place is cut, damaged or not: misses never end the lock. The spacing moves only when
  *   the sync word is confirmed off it within half a block of where a header was due (a slip, a gap in the
  *   recording), or a payload after it (a dropped header: nothing is cut there), and then that header is cut instead,
@@ -45,8 +44,6 @@ inline constexpr std::uint8_t kDataTypeTmats     = 0x01;
 inline constexpr std::uint8_t kDataTypePcmFormat1 = 0x09;
 /// A PCM packet's channel-specific word, before its data.
 inline constexpr std::size_t kChanSpecBytes = 4;
-/// A Format 1 channel-specific word with only the throughput flag (bit 20) set: what a Format 2 channel becomes.
-inline constexpr std::uint32_t kFormat1ThroughputSpec = std::uint32_t{1} << 20;
 /// How many blocks of a Format 1 channel the strip holds before its first header is found, so that the stretch
 /// before it can be cut on the same spacing. Bits older than that are copied as they are.
 inline constexpr std::uint64_t kHoldBlocks = 256;
@@ -57,38 +54,18 @@ inline constexpr std::uint64_t kHoldBlocks = 256;
 [[nodiscard]] bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerator,
                                      std::uint32_t denominator, std::uint32_t& oldRate, std::uint32_t& newRate);
 
-/// The TMATS text without channel @p channelId's data type format (R-x\PDTF-n) when it is the DQE marker (2). False
-/// when it had none, or another.
-bool removeTmatsDataTypeFormat(std::string& tmats, int channelId);
-
-/// One Format 2 packet's data (after the channel-specific word) as Format 1 data: each frame's header cut, the
-/// 32-bit alignment's padding gone. @p headers counts the headers cut, and @p bySpacing those of them whose sync word
-/// is damaged (every one is cut where the packet puts it). False when the word's payload size is not one the standard
-/// allows.
-[[nodiscard]] bool stripFormat2(std::uint32_t specWord, std::span<const std::uint8_t> data,
-                                std::vector<std::uint8_t>& out, std::uint64_t& headers, std::uint64_t& bySpacing);
-
-/// The payload size the first DQE packet (PCM Format 2) of channel @p channelId gives, read from the start of the
-/// recording; 0 when none comes within kPayloadScanBytes or before a packet header that does not parse (the strip
-/// says so; this is only the dialog's starting value), or the word's size is not one the standard allows. Throws when
-/// the recording will not open.
-[[nodiscard]] std::uint32_t format2PayloadBits(const std::filesystem::path& path, int channelId);
-/// How far format2PayloadBits reads: a channel recorded as DQE packets has one long before this.
-inline constexpr std::uint64_t kPayloadScanBytes = std::uint64_t{256} << 20;
-
 /// What the strip did to one channel.
 struct ChannelReport
 {
     int           channelId    = 0;
-    bool          format2      = false;  ///< Recorded as DQE packets.
-    bool          locked       = false;  ///< Format 1: a header was found.
-    bool          swapped      = false;  ///< Format 1: the headers were found with each pair of bytes swapped.
-    bool          inverted     = false;  ///< Format 1: the headers were found inverted.
+    bool          locked       = false;  ///< A header was found.
+    bool          swapped      = false;  ///< The headers were found with each pair of bytes swapped.
+    bool          inverted     = false;  ///< The headers were found inverted.
     std::uint64_t headersCut   = 0;
     std::uint64_t bySpacing    = 0;      ///< Of those, cut where the spacing put them, no sync word there.
-    std::uint64_t moves        = 0;      ///< Format 1: times the spacing moved to a header found off it.
-    std::uint64_t unlockedBits = 0;      ///< Format 1: bits copied as they were, no header found near them.
-    std::uint64_t padBits      = 0;      ///< Format 1: zero bits that end the channel's last packet on a word.
+    std::uint64_t moves        = 0;      ///< Times the spacing moved to a header found off it.
+    std::uint64_t unlockedBits = 0;      ///< Bits copied as they were, no header found near them.
+    std::uint64_t padBits      = 0;      ///< Zero bits that end the channel's last packet on a word.
     std::uint32_t oldRate      = 0;      ///< The TMATS bit rate before and after; 0 when the TMATS gives none.
     std::uint32_t newRate      = 0;
 };
@@ -163,7 +140,7 @@ struct ChannelRequest
 {
     int           channelId   = 0;
     std::uint16_t syncWord    = 0xFAC4;
-    std::uint32_t payloadBits = 4096;  ///< Format 1's; a Format 2 channel's packets give their own.
+    std::uint32_t payloadBits = 4096;  ///< The DQE frames' payload size.
 };
 
 struct Request

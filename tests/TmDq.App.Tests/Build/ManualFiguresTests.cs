@@ -792,27 +792,26 @@ public sealed class ManualFiguresTests : IDisposable
         window.Close();
 
         // The DQM/DQE dialog on the synthetic DQE recording's first stream, switched to DQM/DQE: the standard's sync
-        // word and payload size, the size typed (its packets are PCM Format 1).
+        // word and payload size.
         StreamSetup dqeRow = StreamRules.WithMode(StreamDefaults.NewStream(StreamsRun.Open(Repo.DqeSynthetic)
                                                                                .PcmChannels[0]), StreamMode.DqmDqe)
             with { Process = true };
         var dqe = new DqeSetupViewModel(dqeRow);
-        Assert.Equal(("FAC4", "4096", true, true), (dqe.SyncWord, dqe.PayloadBitsText, dqe.CanEditPayloadSize,
-                                                     dqe.CanAccept));
+        Assert.Equal(("FAC4", "4096", true), (dqe.SyncWord, dqe.PayloadBitsText, dqe.CanAccept));
         window = Shown(new DqeSetupWindow { DataContext = dqe });
         Save("dqe-setup-dialog.png", window);
         window.Close();
 
-        // Strip DQM/DQE Header on the synthetic DQE recording: a row a PCM channel, the channel of DQE packets checked
-        // with the size its packets give. The output is shown in a folder of no one's machine.
+        // Strip DQM/DQE Header on the synthetic DQE recording: a row a PCM channel, channel 3 checked with its blocks'
+        // payload size typed. The output is shown in a folder of no one's machine.
         var strip = new StripHeaderViewModel(Repo.DqeSynthetic, StreamsRun.Open(Repo.DqeSynthetic).PcmChannels
-            .Select(c => new StripChannelRow(c, c.HoldsDqePackets ? StripRun.Format2PayloadBits(Repo.DqeSynthetic, c.Id)
-                                                                  : 0))
-            .ToList(), AppServices.Any)
+            .Select(c => new StripChannelRow(c)).ToList(), AppServices.Any)
         {
             OutputPath = @"D:\Recordings\dqe_synthetic_stripped.ch10",
         };
-        Assert.Equal((5, 1, true), (strip.Rows.Count, strip.Rows.Count(r => r.IsChecked), strip.CanStrip));
+        strip.Rows[1].IsChecked = true;
+        strip.Rows[1].PayloadBitsText = "1024";
+        Assert.Equal((4, 1, true), (strip.Rows.Count, strip.Rows.Count(r => r.IsChecked), strip.CanStrip));
         window = Shown(new StripHeaderWindow { DataContext = strip });
         Save("strip-dialog.png", window);
         window.Close();

@@ -77,10 +77,10 @@ internal unsafe struct StripChannelReportNative
 {
     public uint StructSize;
     public int ChannelId;
-    public int Format2;
     public int Locked;
     public int Swapped;
     public int Inverted;
+    public int Reserved;
     public long HeadersCut;
     public long BySpacing;
     public long Moves;
@@ -98,8 +98,6 @@ internal unsafe struct ChannelInfoNative
     public int ChannelId;
     public double TmatsDataRateBps;
     public byte* NameUtf8;
-    public int DataTypeFormat;   // revision 6
-    public int ReservedFormat;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]

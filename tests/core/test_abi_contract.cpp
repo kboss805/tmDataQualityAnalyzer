@@ -11,13 +11,11 @@ TEST_CASE("Abi: the struct layouts are pinned")
 {
     // What the managed side must reproduce, field by field (Pack = 8, natural alignment). An offset moving
     // here is an ABI break, so it is a deliberate edit to this test and a new revision, never a side effect.
-    CHECK(int(sizeof(tmdq_channel_info)) == 32);
+    CHECK(int(sizeof(tmdq_channel_info)) == 24);
     CHECK(int(offsetof(tmdq_channel_info, struct_size)) == 0);
     CHECK(int(offsetof(tmdq_channel_info, channel_id)) == 4);
     CHECK(int(offsetof(tmdq_channel_info, tmats_data_rate_bps)) == 8);
     CHECK(int(offsetof(tmdq_channel_info, name_utf8)) == 16);
-    CHECK(int(offsetof(tmdq_channel_info, data_type_format)) == 24);   // revision 6
-    CHECK(int(offsetof(tmdq_channel_info, reserved_format)) == 28);
 
     CHECK(int(sizeof(tmdq_cal_point)) == 16);
     CHECK(int(offsetof(tmdq_cal_point, true_db)) == 8);
@@ -250,6 +248,9 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(offsetof(tmdq_strip_info, canceled)) == 12);
     CHECK(int(offsetof(tmdq_strip_info, error_utf8)) == 16);
     CHECK(int(sizeof(tmdq_strip_channel_report)) == 80);
+    CHECK(int(offsetof(tmdq_strip_channel_report, locked)) == 8);
+    CHECK(int(offsetof(tmdq_strip_channel_report, inverted)) == 16);
+    CHECK(int(offsetof(tmdq_strip_channel_report, reserved)) == 20);
     CHECK(int(offsetof(tmdq_strip_channel_report, headers_cut)) == 24);
     CHECK(int(offsetof(tmdq_strip_channel_report, pad_bits)) == 56);
     CHECK(int(offsetof(tmdq_strip_channel_report, old_rate)) == 64);
@@ -312,7 +313,7 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(TMDQ_STRUCT_IMPORTED_SERIES) == 21);
 
     // And the library reports the same sizes, for the managed side to compare with Marshal.SizeOf.
-    CHECK(tmdq_sizeof(TMDQ_STRUCT_CHANNEL_INFO) == 32);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_CHANNEL_INFO) == 24);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CAL_POINT) == 16);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CAL_PROFILE) == 24);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_CONFIG) == 120);
@@ -346,9 +347,9 @@ TEST_CASE("Abi: the version and revision are reported")
 {
     CHECK(tmdq_abi_version() == 2);
     // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index;
-    // 4: a phased array log; 5: DQM/DQE; 6: DQE packets and a channel's TMATS data type format; 7: DQM/DQE's
-    // series; 8: Strip DQM/DQE Header
-    CHECK(tmdq_abi_revision() == 8);
+    // 4: a phased array log; 5: DQM/DQE; 6: withdrawn at 9; 7: DQM/DQE's series; 8: Strip DQM/DQE Header; 9: DQE
+    // frames read only as PCM Format 1 throughput (tmdq_channel_info and tmdq_strip_channel_report lose a field)
+    CHECK(tmdq_abi_revision() == 9);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);
@@ -430,7 +431,7 @@ TEST_CASE("Abi: a struct from a newer host is accepted and one from an older hos
     for (unsigned char b : big.tail)
         CHECK(int(b) == 0xAB);
     tmdq_channel_info small{};
-    small.struct_size = offsetof(tmdq_channel_info, data_type_format) - 1;
+    small.struct_size = sizeof(small) - 1;
     CHECK(tmdq_file_pcm_channel(file, 0, &small) == int(TMDQ_ERR_BADARG));
     // Every getter says the same thing about a short or missing output (tmdq::writeOut).
     CHECK(std::string(tmdq_last_error()) == "null output or a struct_size that is too small");
@@ -471,7 +472,6 @@ TEST_CASE("Abi: a file lists its channels like the reader")
             CHECK(info.channel_id == pcm[std::size_t(i)].first);
             CHECK(std::string(info.name_utf8) == pcm[std::size_t(i)].second);
             CHECK(info.tmats_data_rate_bps == reader.getTmatsDataRateBps(pcm[std::size_t(i)].first));
-            CHECK(info.data_type_format == reader.getTmatsDataTypeFormat(pcm[std::size_t(i)].first));
         }
         for (int i = 0; i < int(times.size()); ++i)
         {
@@ -480,7 +480,6 @@ TEST_CASE("Abi: a file lists its channels like the reader")
             CHECK(info.channel_id == times[std::size_t(i)].first);
             CHECK(std::string(info.name_utf8) == times[std::size_t(i)].second);
             CHECK(info.tmats_data_rate_bps == 0.0);
-            CHECK(info.data_type_format == 0);
         }
         tmdq_file_close(file);
     }
@@ -492,34 +491,6 @@ TEST_CASE("Abi: a file lists its channels like the reader")
     auto info = sized<tmdq_channel_info>();
     REQUIRE(tmdq_file_pcm_channel(file, 0, &info) == int(TMDQ_OK));
     CHECK(info.tmats_data_rate_bps == 800000.0);
-    tmdq_file_close(file);
-}
-
-TEST_CASE("Abi: a channel's TMATS data type format says which hold DQE packets, and a host before revision 6 is "
-          "still answered")
-{
-    const std::string path = recording("dqe_synthetic.ch10");
-    tmdq_file* file = nullptr;
-    REQUIRE(tmdq_file_open(path.c_str(), &file) == int(TMDQ_OK));
-    // Channels 2 to 5 are Format 1 (PDTF 1), channel 6 DQE packets (PDTF 2).
-    REQUIRE(tmdq_file_pcm_channel_count(file) == 5);
-    for (int i = 0; i < 5; ++i)
-    {
-        auto info = sized<tmdq_channel_info>();
-        REQUIRE(tmdq_file_pcm_channel(file, i, &info) == int(TMDQ_OK));
-        CHECK(info.data_type_format == (info.channel_id == 6 ? 2 : 1));
-        CHECK(info.reserved_format == 0);
-    }
-
-    // A host built before revision 6 knows the struct up to the name: it is written that far and no further.
-    struct OldInfo { tmdq_channel_info i; };
-    OldInfo old;
-    std::memset(&old, 0xAB, sizeof(old));
-    old.i.struct_size = offsetof(tmdq_channel_info, data_type_format);
-    REQUIRE(tmdq_file_pcm_channel(file, 4, &old.i) == int(TMDQ_OK));
-    CHECK(old.i.channel_id == 6);
-    CHECK(std::string(old.i.name_utf8) == "DQE-F2-4096");
-    CHECK(old.i.data_type_format == int32_t(0xABABABAB));
     tmdq_file_close(file);
 }
 

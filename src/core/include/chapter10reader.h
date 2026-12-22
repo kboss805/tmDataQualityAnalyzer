@@ -78,14 +78,6 @@ public:
      */
     double getTmatsDataRateBps(int channel_id) const;
 
-    /**
-     * @brief Returns a PCM channel's TMATS data type format (R-x\PDTF-n, IRIG 106-22 Chapter 9).
-     * @param[in] channel_id PCM channel ID to look up.
-     * @return 2 for a channel of DQE packets (dqe::kTmatsDataTypeFormatDqe), 1 for PCM Format 1; 0 if TMATS gives none
-     *         (as every recording before 106-22 does), one that is not a whole number from 0 to 99, or no such channel.
-     */
-    int getTmatsDataTypeFormat(int channel_id) const;
-
     int getFirstTimeChannelID() const; ///< @return Channel ID of the first time channel, or -1 if none.
     int getFirstPCMChannelID() const;  ///< @return Channel ID of the first PCM channel, or -1 if none.
 

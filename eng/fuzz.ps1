@@ -7,8 +7,7 @@
     phased-array SNR log (phasedarray), a Chapter 10 recording's channel list and run, irig106's packet reading and
     TMATS decoding included (ch10), a calibration recording's extraction (calibration), step detection over a series the
     input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), a recording's TMATS text, read by
-    both readers (tmats), a DQE packet (PCM Format 2: its channel-specific word and frames, taken apart and read by a
-    DQM/DQE stream, dqe), the CSV export, read back and written again (csvexport), and Strip DQM/DQE Header on a
+    both readers (tmats), the CSV export, read back and written again (csvexport), and Strip DQM/DQE Header on a
     recording, the file it writes read back (dqestrip) - each get libFuzzer's inputs for
     -Seconds, mutated toward the branches no input has reached yet. Every source is instrumented
     (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a use after free, a double free, an
@@ -31,7 +30,7 @@
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
-            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,dqe,csvexport,dqestrip]
+            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip]
                                                               [-Seconds 300 | -Replay] [-Configuration Debug|Release]
                                                               [-NoBuild]
         ... -Target    the targets to run, every one by default
@@ -41,10 +40,10 @@
         ... -NoBuild   run the executable that is there
 #>
 param(
-    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats', 'dqe',
+    [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
         'csvexport', 'dqestrip')]
     [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'dqe', 'csvexport', 'dqestrip'),
+        'csvexport', 'dqestrip'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]

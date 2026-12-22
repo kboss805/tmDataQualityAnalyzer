@@ -165,9 +165,9 @@ after('export writes BEP as the probability itself (<code>1.000000e-08</code>), 
 
 after('picks another. Press <strong>Strip</strong>.</li>\n</ol>\n',
       fig('strip-dialog.png',
-          'Strip DQM/DQE Header on a test recording: its channel of DQE packets checked, with the payload size its '
-          'packets give, and the output beside the recording.',
-          'The Strip DQM/DQE Header dialog listing five PCM channels with a Sync Word and Payload Size each, channel 6 '
+          'Strip DQM/DQE Header on a test recording: channel 3 checked, with its blocks\' payload size typed, and the '
+          'output beside the recording.',
+          'The Strip DQM/DQE Header dialog listing four PCM channels with a Sync Word and Payload Size each, channel 3 '
           'checked, and the output file with Browse'))
 
 after('to the nearest calibrated step rather than extrapolating.</p>',

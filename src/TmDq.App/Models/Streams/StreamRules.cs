@@ -234,7 +234,6 @@ public static class StreamRules
             if (!IsDqeSyncWord(s.DqeSyncWord))
                 problems.Add(FormattableString.Invariant(
                     $"The DQE sync word must be {DqeDefaults.SyncHexDigits} hexadecimal digits (16 bits)."));
-            // A Format 2 channel's packets give the size, so the field is not used there; it still holds a valid one.
             if (!IsDqePayloadBits(s.DqePayloadBits))
                 problems.Add(FormattableString.Invariant(
                                  $"Payload Size must be from {DqeDefaults.MinPayloadBits} to ") +

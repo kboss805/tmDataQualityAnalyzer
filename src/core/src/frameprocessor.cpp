@@ -332,10 +332,6 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
         {
             break;
         }
-        if (item.dqeFrames && !takeDqePacket(state, item, params))
-        {
-            continue;
-        }
 
         if (item.payload)
         {
@@ -370,10 +366,6 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
         if (needs_derand)
         {
             derandomizeBitstream(raw_data, packet_bits, lfsr_state);
-        }
-        if (item.dqeFrames)
-        {
-            startDqeFrame(state);
         }
 
         if (!time_seeded && !use_rate_clock)
@@ -837,58 +829,6 @@ double FrameProcessor::readDqeHeader(ScanState& s, uint64_t sync_register)
     return dqe::bepFromDqm(header.dqm);
 }
 
-bool FrameProcessor::takeDqePacket(ScanState& s, const PacketItem& item, const ProcessingParams& params)
-{
-    if (!s.dqe)
-    {
-        s.format2_skipped++;
-        return false;
-    }
-    if (!dqe::isValidPayloadBits(item.dqePayloadBits))
-    {
-        s.dqe_bad_packets++;
-        return false;
-    }
-    if (item.dqePayloadBits != s.dqe_payload_bits)
-    {
-        // The packets say how long their frames are, so the first one's size is the stream's, whatever was set; a
-        // later packet that says otherwise cannot be cut on the same grid and is left out.
-        if (s.dqe_format2_packets > 0 || s.bits_loaded > 0)
-        {
-            s.dqe_bad_packets++;
-            return false;
-        }
-        m_report.log(streamTag(params) + std::format("the DQE packets give a {}-bit payload; the stream was set to {} "
-                                                     "bits, and the packets' size is used.",
-                                                     item.dqePayloadBits, s.dqe_payload_bits));
-        s.dqe_payload_bits = item.dqePayloadBits;
-        s.bits_in_frame    = item.dqePayloadBits + dqe::kHeaderBits;
-        s.words_in_frame   = static_cast<uint32_t>(FrameSetup::wordsInMinorFrame(static_cast<int>(s.bits_in_frame)));
-        s.frame_words.assign(s.words_in_frame, 0);
-    }
-    s.dqe_format2_packets++;
-    if (!item.dqeWholeFrames)
-    {
-        s.dqe_part_packets++;
-    }
-    return true;
-}
-
-void FrameProcessor::startDqeFrame(ScanState& s)
-{
-    // The packet's first bit is a frame's: its sync word ends 16 bits on, where the block grid now is whatever the scan
-    // held before. Out of lock, the header there locks at once (the DQM/DQE rule for a header on the grid); in lock it
-    // is the next boundary's sync as ever. Nothing else changes: on packets that follow one another the scan is
-    // already here, and the first packet's sync word bits are out of lock.
-    if (s.sync_count == UINT64_MAX || s.sync_count < s.min_syncs)
-    {
-        s.sync_count = UINT64_MAX;
-    }
-    s.minor_frame_bit_count = s.bits_in_frame - s.sync_pat_len;
-    s.dqe_grid_offset       = 0;
-    s.dqe_grid_valid        = true;
-}
-
 double FrameProcessor::closeDqeWindow(ScanState& s)
 {
     // A bit in lock past a DQM stands for N / (N + 16) of a payload bit (a block's N + 16 such bits hold its N), and a
@@ -974,11 +914,6 @@ bool FrameProcessor::reportCompletion(const ProcessingParams& params, const Scan
     m_report.log(tag + std::format("{} bytes processed, {} syncs found, {} frames extracted.",
                                    total_bytes_processed, d.total_syncs_found,
                                    d.total_frames_extracted));
-    if (d.format2_skipped > 0)
-    {
-        m_report.log(tag + std::format("{} DQE packets (PCM Format 2) left out: only a DQM/DQE stream reads them.",
-                                       d.format2_skipped));
-    }
 
     // Both failures report on ONE line. The operators of this application know their
     // own formats, so the log's job is to state what was configured and what came of
@@ -1021,13 +956,6 @@ bool FrameProcessor::reportDqeCompletion(const std::string& tag, const ScanState
                                    "blocks missed.",
                                    total_bytes_processed, d.dqe_headers, blocks_expected,
                                    d.accumulated_missed_frames));
-    if (d.dqe_format2_packets > 0 || d.dqe_bad_packets > 0)
-    {
-        m_report.log(tag + std::format("{} DQE packets (PCM Format 2) read, their frames where the packets put them; "
-                                       "{} not a whole number of frames, {} left out for a payload size not the "
-                                       "standard's or not the first packet's.",
-                                       d.dqe_format2_packets, d.dqe_part_packets, d.dqe_bad_packets));
-    }
     if (d.dqe_reserved_set > 0 || d.dqe_unknown_version > 0)
     {
         m_report.log(tag + std::format("{} DQE headers with reserved bits set, {} with a version this does not know.",

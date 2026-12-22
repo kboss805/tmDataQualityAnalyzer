@@ -32,7 +32,7 @@ public sealed class StripRunTests : IDisposable
         string output = Path.Combine(_dir, "stripped é.ch10");   // a name outside the ANSI code page's ASCII
         var collector = new Collector();
         using StripRun run = StripRun.Start(
-            new StripRequest(Synthetic, output, [new StripChannel(6, "", 4096), new StripChannel(3, "fac4", 1024)]),
+            new StripRequest(Synthetic, output, [new StripChannel(5, "", 4096), new StripChannel(3, "fac4", 1024)]),
             collector);
         Assert.True(collector.WaitFinished(Timeout));
         run.Wait();
@@ -43,14 +43,13 @@ public sealed class StripRunTests : IDisposable
         Assert.True(result.Succeeded);
         Assert.False(result.Canceled);
         Assert.Equal("", result.Error);
-        Assert.Equal([6, 3], result.Channels.Select(c => c.ChannelId));
+        Assert.Equal([5, 3], result.Channels.Select(c => c.ChannelId));
 
-        StripChannelReport six = result.Channels[0];
-        Assert.True(six.Format2);
-        Assert.Equal(242, six.HeadersCut);
-        Assert.Equal(5, six.BySpacing);
+        StripChannelReport five = result.Channels[0];   // the sync word empty: the standard's, found inverted
+        Assert.True(five.Inverted);
+        Assert.Equal(242, five.HeadersCut);
+        Assert.Equal(5, five.BySpacing);
         StripChannelReport three = result.Channels[1];
-        Assert.False(three.Format2);
         Assert.True(three.Locked);
         Assert.True(three.Swapped);
         Assert.False(three.Inverted);
@@ -60,7 +59,7 @@ public sealed class StripRunTests : IDisposable
         Assert.Equal((uint)Math.Round(three.OldRate * 1024.0 / 1072.0, MidpointRounding.AwayFromZero), three.NewRate);
         Assert.StartsWith("Channel 3: 933 headers cut (24 by spacing alone)", three.Line, StringComparison.Ordinal);
 
-        Assert.Contains("log:" + six.Line, collector.Events);
+        Assert.Contains("log:" + five.Line, collector.Events);
         Assert.Contains("log:" + three.Line, collector.Events);
         Assert.Contains("log:Wrote " + output + ".", collector.Events);
         Assert.Equal("finished:1", collector.Events[^1]);
@@ -103,13 +102,5 @@ public sealed class StripRunTests : IDisposable
         Assert.Contains(collector.Events, e => e.StartsWith("error:Strip DQM/DQE Header: ", StringComparison.Ordinal));
         Assert.Equal("finished:0", collector.Events[^1]);
         Assert.False(File.Exists(output));
-    }
-
-    [Fact]
-    public void AChannelOfDqePacketsGivesItsPayloadSize()
-    {
-        Assert.Equal(4096, StripRun.Format2PayloadBits(Synthetic, 6));
-        Assert.Equal(0, StripRun.Format2PayloadBits(Synthetic, 2));
-        Assert.Throws<TmdqException>(() => StripRun.Format2PayloadBits(Path.Combine(_dir, "missing.ch10"), 6));
     }
 }

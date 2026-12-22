@@ -75,11 +75,9 @@ public sealed partial class MainWindowViewModel
         if (await _stripDialogs.OfferOpenAsync(output)) await OpenPathAsync(output);
     }
 
-    /// <summary>A row a PCM channel, a Format 2 channel's with the payload size its packets give.</summary>
+    /// <summary>A row a PCM channel.</summary>
     private static List<StripChannelRow> ChannelRows(string path) =>
-        Ch10File.Open(path).PcmChannels
-            .Select(c => new StripChannelRow(c, c.HoldsDqePackets ? StripRun.Format2PayloadBits(path, c.Id) : 0))
-            .ToList();
+        Ch10File.Open(path).PcmChannels.Select(c => new StripChannelRow(c)).ToList();
 
     /// <summary>Runs the strip with the progress dialog up; the core's lines go to the log as they come. Null when it
     /// could not start (said in the status bar and the log).</summary>

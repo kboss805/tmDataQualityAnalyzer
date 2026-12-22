@@ -137,9 +137,6 @@ internal static unsafe partial class Native
     internal static partial int tmdq_strip_channel_result(
         StripRunHandle strip, int index, StripChannelReportNative* report);
 
-    [LibraryImport(Dll)]
-    internal static partial int tmdq_strip_format2_payload_bits(byte* pathUtf8, int channelId);
-
     // --- the formats
     [LibraryImport(Dll)]
     internal static partial int tmdq_frame_sync_file_read(byte* pathUtf8, out IntPtr file);

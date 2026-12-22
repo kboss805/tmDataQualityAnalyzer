@@ -18,7 +18,6 @@
 #include <array>
 #include <cstdint>
 #include <span>
-#include <vector>
 
 namespace dqe {
 
@@ -44,16 +43,6 @@ inline constexpr std::uint16_t kMaxDqm = 65535;
 /// The header's version field: 0 for IRIG 106-17, 1 for 106-22 and later.
 inline constexpr std::uint8_t kVersion106_17 = 0;
 inline constexpr std::uint8_t kVersion106_22 = 1;
-
-/// Chapter 10's data type for PCM Data, Format 2 ("DQE PCM", IRIG 106-19 and later). The vendored irig106 has no
-/// constant for it.
-inline constexpr std::uint8_t kDataTypePcmFormat2 = 0x0A;
-/// A Format 2 packet's channel-specific word, before its frames.
-inline constexpr std::uint32_t kFormat2SpecBytes = 4;
-/// The padding the 32-bit alignment mode puts after each frame's sync word (zeros, not part of the stream).
-inline constexpr std::uint32_t kFormat2PadBytes = 2;
-/// TMATS's PCM data type format (R-x\PDTF-n, Chapter 9, 106-22 and later) for a channel of DQE packets.
-inline constexpr int kTmatsDataTypeFormatDqe = 2;
 
 /// The BEP a DQM stands for: LR = 10^(-12 x DQM / 65536), BEP = LR / (1 + LR). 0 gives 0.5.
 [[nodiscard]] double bepFromDqm(std::uint16_t dqm);
@@ -94,36 +83,6 @@ struct Header
 
 /// The header in six bytes of the stream, most significant bit first: the inverse of encodeHeader.
 [[nodiscard]] Header decodeHeader(std::span<const std::uint8_t, kHeaderBytes> bytes);
-
-/// A PCM Data Format 2 packet's channel-specific word (IRIG 106 Chapter 11, section 11.2.2.3), field by field.
-struct Format2Spec
-{
-    std::uint32_t payloadBits = 0;      ///< Bits 15-0: each frame's payload size.
-    std::uint8_t  ldpcRate    = 0;      ///< Bits 19-16.
-    std::uint8_t  ldpcBlock   = 0;      ///< Bits 23-20.
-    bool          stc         = false;  ///< Bit 24: space-time coding.
-    bool          align32     = false;  ///< Bit 25: 32-bit alignment, 16 zero bits after each sync word.
-
-    friend bool operator==(const Format2Spec&, const Format2Spec&) = default;
-};
-
-/// The fields of a Format 2 channel-specific word (as read little-endian from the packet).
-[[nodiscard]] Format2Spec decodeFormat2Spec(std::uint32_t word);
-
-/// What unpackFormat2 made of a packet's frames.
-struct Format2Frames
-{
-    bool ok          = false;  ///< false: the word's payload size is not one the standard allows; nothing was added.
-    bool wholeFrames = false;  ///< The data was a whole number of frames (a last part frame is kept as it is).
-};
-
-/// Appends to @p out a Format 2 packet's frames laid end to end, as a receiver sent them: the data after the
-/// channel-specific word, with the 32-bit alignment mode's padding taken out of each frame (out of a part frame too,
-/// when it reaches that far). The bytes keep the packet's order, swapped or not: a frame is a whole number of 16-bit
-/// words in either mode, and the padding is the second of them. The frames are not checked: a frame whose sync word is
-/// damaged is the analysis's to find.
-[[nodiscard]] Format2Frames unpackFormat2(const Format2Spec& spec, std::span<const std::uint8_t> data,
-                                          std::vector<std::uint8_t>& out);
 
 } // namespace dqe
 

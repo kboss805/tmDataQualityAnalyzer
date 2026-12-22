@@ -48,7 +48,7 @@ TEST_CASE("Abi: a strip runs on the library's thread, logs a line a channel, and
 {
     Scratch scratch;
     const std::string output = scratch.filePath("stripped.ch10");
-    StripRequest r(recording("dqe_synthetic.ch10"), output, {{3, 1024}, {6, 0}}, "fac4");
+    StripRequest r(recording("dqe_synthetic.ch10"), output, {{3, 1024}, {5, 0}}, "fac4");
     Seen seen;
     const tmdq_callbacks callbacks = seen.callbacks();
     tmdq_strip* strip = nullptr;
@@ -67,17 +67,16 @@ TEST_CASE("Abi: a strip runs on the library's thread, logs a line a channel, and
     auto three = sized<tmdq_strip_channel_report>();
     REQUIRE(tmdq_strip_channel_result(strip, 0, &three) == TMDQ_OK);
     CHECK(three.channel_id == 3);
-    CHECK(three.format2 == 0);
     CHECK(three.locked == 1);
     CHECK(three.swapped == 1);   // the recorder's order
     CHECK(three.headers_cut == 933);
     CHECK(three.by_spacing == 24);
-    auto six = sized<tmdq_strip_channel_report>();
-    REQUIRE(tmdq_strip_channel_result(strip, 1, &six) == TMDQ_OK);
-    CHECK(six.format2 == 1);
-    CHECK(six.headers_cut == 242);
-    CHECK(six.by_spacing == 5);
-    CHECK(six.new_rate == static_cast<uint32_t>(std::llround(six.old_rate * 4096.0 / 4144.0)));
+    auto five = sized<tmdq_strip_channel_report>();   // payload 0: the standard's 4096
+    REQUIRE(tmdq_strip_channel_result(strip, 1, &five) == TMDQ_OK);
+    CHECK(five.inverted == 1);
+    CHECK(five.headers_cut == 242);
+    CHECK(five.by_spacing == 5);
+    CHECK(five.new_rate == static_cast<uint32_t>(std::llround(five.old_rate * 4096.0 / 4144.0)));
     auto none = sized<tmdq_strip_channel_report>();
     CHECK(tmdq_strip_channel_result(strip, 2, &none) == TMDQ_ERR_BADARG);
 
@@ -86,9 +85,9 @@ TEST_CASE("Abi: a strip runs on the library's thread, logs a line a channel, and
         return std::any_of(events.begin(), events.end(), [&](const std::string& e) { return e == text; });
     };
     CHECK(has("log:" + std::string(three.line_utf8)));
-    CHECK(has("log:" + std::string(six.line_utf8)));
+    CHECK(has("log:" + std::string(five.line_utf8)));
     CHECK(contains(three.line_utf8, "Channel 3: 933 headers cut (24 by spacing alone)"));
-    CHECK(contains(six.line_utf8, "Channel 6 (DQE packets, written as PCM Format 1): 242 headers cut"));
+    CHECK(contains(five.line_utf8, "Channel 5: 242 headers cut (5 by spacing alone)"));
     CHECK(has("log:Wrote " + output + "."));
     CHECK(has("progress:100"));
     CHECK(events.back() == "finished:1");
@@ -135,13 +134,4 @@ TEST_CASE("Abi: a strip request that cannot run is refused, and a failure delete
     CHECK_FALSE(fs::exists(textfile::pathFromUtf8(output)));
     tmdq_strip_free(strip);
     tmdq_strip_free(nullptr);
-}
-
-TEST_CASE("Abi: a channel of DQE packets gives the strip dialog its payload size")
-{
-    CHECK(tmdq_strip_format2_payload_bits(recording("dqe_synthetic.ch10").c_str(), 6) == 4096);
-    CHECK(tmdq_strip_format2_payload_bits(recording("dqe_synthetic.ch10").c_str(), 2) == 0);
-    CHECK(tmdq_strip_format2_payload_bits((rootUtf8() + "/tests/data/no such recording.ch10").c_str(), 6) == -1);
-    CHECK(std::string(tmdq_last_error()).size() > 0);
-    CHECK(tmdq_strip_format2_payload_bits(nullptr, 6) == -1);
 }

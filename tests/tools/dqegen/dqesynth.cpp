@@ -1,19 +1,17 @@
 // The committed synthetic DQE recording (see dqegen.h): every block known beforehand.
 //
-// One time channel and five PCM channels, two seconds each at 500 kbps (the rate of the stream with its headers):
+// One time channel and four PCM channels, two seconds each at 500 kbps (the rate of the stream with its headers):
 //
 //   ch 2  Format 1, payload 4096: the DQM spread, a header corrupted every 50 blocks, a nonzero reserved field and
 //         two other versions (blocks 30 to 32), a dropped header (block 100), 50,000 bits with no headers from 1.2 s,
 //         and a gap with no packets from 1.504 s to 1.712 s (one 100 ms window holds no bits);
 //   ch 3  Format 1, payload 1024, the standard's least: the spread, a header corrupted every 40 blocks;
 //   ch 4  Format 1, payload 16,384, the standard's most: the spread, a header corrupted every 20 blocks;
-//   ch 5  Format 1, payload 4096, every bit inverted (header included: its sync word reads 053B);
-//   ch 6  Format 2 (DQE packets), payload 4096, two whole frames a packet: the spread, a header corrupted every 50.
+//   ch 5  Format 1, payload 4096, every bit inverted (header included: its sync word reads 053B).
 //
-// Payloads are a PRN15 sequence, one per channel, so a stripped channel can be checked bit for bit. The Format 1
-// packets are 8000 bits (16 ms) of the stream, cut wherever that falls; the bytes are in the recorder's order (pairs
-// swapped). Format 2's byte order is provisional until a lab recording settles it (the plan's Open questions): it is
-// written the same way.
+// Every channel is PCM Format 1 throughput, the only form a recording of DQE frames takes here. Payloads are a PRN15
+// sequence, one per channel, so a stripped channel can be checked bit for bit. The packets are 8000 bits (16 ms) of
+// the stream, cut wherever that falls; the bytes are in the recorder's order (pairs swapped).
 //
 // The side file has a row a block: channel, block, the time of its first bit (the header's; the payload's for a
 // dropped header) in IRIG seconds, the payload size, its state and its header's fields. A state is "good", "corrupted"
@@ -83,18 +81,16 @@ struct Channel
     const char*   name;
     std::uint32_t payloadBits;
     bool          inverted;
-    int           format;       // 1 or 2
     std::uint64_t corruptEvery;
     std::uint64_t corruptAt;
     bool          extras;       // ch 2's: header fields, a dropped header, the stretch with no headers, the gap
 };
 
-constexpr std::array<Channel, 5> kChannels = {{
-    {2, "DQE-F1-4096", 4096, false, 1, 50, 17, true},
-    {3, "DQE-F1-1024", 1024, false, 1, 40, 7, false},
-    {4, "DQE-F1-16384", 16384, false, 1, 20, 7, false},
-    {5, "DQE-F1-4096-INVERTED", 4096, true, 1, 50, 17, false},
-    {6, "DQE-F2-4096", 4096, false, 2, 50, 17, false},
+constexpr std::array<Channel, 4> kChannels = {{
+    {2, "DQE-4096", 4096, false, 50, 17, true},
+    {3, "DQE-1024", 1024, false, 40, 7, false},
+    {4, "DQE-16384", 16384, false, 20, 7, false},
+    {5, "DQE-4096-INVERTED", 4096, true, 50, 17, false},
 }};
 
 struct Block
@@ -245,7 +241,6 @@ std::string tmatsText()
         line(std::format("R-1\\CHE-{}:T", n));
         line(std::format("R-1\\CDT-{}:PCMIN", n));
         line(std::format("R-1\\CDLN-{}:DqeStream-{}", n, ch.id));
-        line(std::format("R-1\\PDTF-{}:{}", n, ch.format));
         line(std::format("P-{}\\DLN:DqeStream-{}", p, ch.id));
         line(std::format("P-{}\\D1:NRZ-L", p));
         line(std::format("P-{}\\D2:{}", p, kBitRate));
@@ -351,43 +346,6 @@ void formatOne(const Channel& ch, std::vector<Pending>& packets, std::string& ro
     }
 }
 
-/// A Format 2 channel: whole DQE frames, two a packet.
-void formatTwo(const Channel& ch, std::vector<Pending>& packets, std::string& rows)
-{
-    constexpr std::uint64_t kFramesPerPacket = 2;
-    const std::uint64_t frameBits = ch.payloadBits + dqe::kHeaderBits;
-    const std::uint64_t packetBits = kFramesPerPacket * frameBits;
-    Prn15 prn;
-    std::uint64_t b = 0;
-    std::uint8_t sequence = 0;
-    for (std::uint64_t k = 0; k * packetBits < kStreamBits; ++k)
-    {
-        BitBuffer bits;
-        for (std::uint64_t f = 0; f < kFramesPerPacket; ++f)
-        {
-            Block block = planBlock(ch, b++);
-            block.start = k * packetBits + bits.size();
-            pushFrame(bits, block, ch.payloadBits, prn);
-            block.end = k * packetBits + bits.size();
-            rows += blockRow(ch, block);
-        }
-        std::vector<std::uint8_t> data;
-        // The channel-specific word: the payload size in bits 15-0; no LDPC, no STC, 16-bit alignment (bit 25 clear).
-        putLe32(data, ch.payloadBits);
-        data.insert(data.end(), bits.bytes().begin(), bits.bytes().end());
-        swapBytePairs(std::span<std::uint8_t>(data).subspan(4));
-
-        ch10write::PacketHeader header;
-        header.channelId       = ch.id;
-        header.dataTypeVersion = kDataTypeVersion;
-        header.sequence        = sequence++;
-        header.flags           = kFlagsChecksum32;
-        header.dataType        = dqe::kDataTypePcmFormat2;
-        header.relativeTime    = kStartTicks + k * packetBits * kTicksPerSecond / kBitRate;
-        packets.push_back({header.relativeTime, 1, ch.id, ch10write::buildPacket(header, data)});
-    }
-}
-
 } // namespace
 
 Recording buildSynthetic()
@@ -402,14 +360,7 @@ Recording buildSynthetic()
     }
     for (const Channel& ch : kChannels)
     {
-        if (ch.format == 1)
-        {
-            formatOne(ch, packets, recording.blocks);
-        }
-        else
-        {
-            formatTwo(ch, packets, recording.blocks);
-        }
+        formatOne(ch, packets, recording.blocks);
     }
     std::stable_sort(packets.begin(), packets.end(), [](const Pending& a, const Pending& b) {
         if (a.ticks != b.ticks)

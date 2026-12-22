@@ -149,7 +149,7 @@ TEST_CASE("dqegen: the synthetic recording's every packet reads back, checksums 
         CHECK(ch10write::buildPacket(parsed->header, data) == packet);
         ++byChannel[parsed->header.channelId];
     }
-    CHECK(byChannel == std::map<int, int>{{0, 1}, {1, 3}, {2, 112}, {3, 125}, {4, 125}, {5, 125}, {6, 121}});
+    CHECK(byChannel == std::map<int, int>{{0, 1}, {1, 3}, {2, 112}, {3, 125}, {4, 125}, {5, 125}});
 
     Chapter10Reader meta;
     REQUIRE_MESSAGE(meta.loadChannels(recordingFile("dqe_synthetic.ch10")), meta.lastError());
@@ -159,8 +159,7 @@ TEST_CASE("dqegen: the synthetic recording's every packet reads back, checksums 
     {
         pcm.push_back(id);
     }
-    // Channel 6 is DQE packets (PCM Format 2), which TMATS lists as PCM like the others; reading them is phase 3.
-    CHECK(pcm == std::vector<int>{2, 3, 4, 5, 6});
+    CHECK(pcm == std::vector<int>{2, 3, 4, 5});
     CHECK(meta.getTmatsDataRateBps(2) == doctest::Approx(500000.0));
 }
 
@@ -222,7 +221,7 @@ TEST_CASE("dqegen: the side file's times are the app's")
         ++states[rows[i].substr(first + 1, rows[i].find(',', first + 1) - first - 1)];
     }
     CHECK(states == std::map<std::string, int>{
-                        {"corrupted", 42}, {"dropped", 1}, {"good", 1635}, {"lost", 26}, {"partial", 4}});
+                        {"corrupted", 37}, {"dropped", 1}, {"good", 1398}, {"lost", 26}, {"partial", 4}});
 }
 
 TEST_CASE("dqegen: the wrapper puts a header before every block, in the packet that holds the block's first bit")

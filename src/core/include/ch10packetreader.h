@@ -117,10 +117,6 @@ private:
     bool readPacket(std::uint32_t min_data_length);
     /// The base time of the packet whose header was just read, in absolute seconds, by the current time sync.
     double packetBaseSeconds();
-    /// PCM Format 2 (DQE packets): reads the packet whose header was just read and hands its frames, laid end to end
-    /// with its channel-specific word's payload size, to every stream on its channel. Returns false, having reported
-    /// why, when the packet cannot be read.
-    bool routeFormat2Packet();
     /// Posts an end-of-stream sentinel to every distinct queue.
     void postSentinels();
     /// Closes the recording if it is open, under the irig106 setup lock (the close writes the handle table).
