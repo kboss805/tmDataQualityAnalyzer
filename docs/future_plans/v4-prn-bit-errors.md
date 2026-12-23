@@ -38,8 +38,8 @@ Each bit is the sum (XOR) of two earlier bits. Both rules are confirmed on recor
 
 - **Version 4.0 waits for it** ("4.0 waits"): one release with the four modes, and the rename lands once.
 
-- **Lock on the BEP scale is in the plan** ("I do want to add to the plan"): a view that plots Frame Sync Lock
-  converted to a bit error rate, so that lock, BEP and a measured rate lie on one scale (Lock on the BEP scale, below).
+- **Lock is not converted to a bit error rate.** A view that did so was added to the plan and withdrawn the same day
+  (The axes, below).
 
 ## What the prototype found (2026-12-22)
 
@@ -86,27 +86,29 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 - **Out of scope:** counting errors inside a DQE channel's payload in one pass. Strip DQM/DQE Header, then this mode
   on the result, does it; so does running it on the plain channel recorded beside it.
 
-## Lock on the BEP scale
+## The axes (open: the user is deciding)
 
-The lock % axis and the BEP axis are paired by position alone today (50% sits beside 1e-6), so a lock curve and a BEP
-curve of the same link never line up. They are related: a frame is in lock when its sync word arrives whole, so with a
-sync word of N bits and a bit error rate p,
+**Lock converted to a bit error rate is withdrawn** (the user, 2026-12-22: it "doesn't really tell a good story because
+it insinuates that the lock is pretty terrible"). Frame Sync Lock stays what it is, a percentage on a linear axis. What
+was learned stays true and is why: lock = (1 - p)^N for an N-bit sync word fits the lab recordings (N = 32; fitted 36
+to 40), but lock cannot show a rate better than one missed frame a window (2e-4 at 5 Mbps, PRN15, 1 s), so on the BEP
+scale a healthy link sits at a poor-looking floor.
 
-    lock = (1 - p)^N        p = 1 - lock^(1/N)
+**A measured rate's floor is acceptable** (the user): one bit error a window, 1 / bits in the window; 2e-7 at 5 Mbps
+and 1 s, 2e-5 at 10 ms. The receiver's BEP has none short of about 1e-12.
 
-On the lab recordings (N = 32), each second's lock against the prototype's count of that second's bit errors fits an
-exponent of 40 (5 Mbps) and 36 (20 Mbps), seconds matched to within one. Plotted so, lock follows BEP and the measured
-rate through the whole fade.
+Today the left axis is lock % with BEP drawn at paired positions ("50 (1e-6)", decided 2026-12-17 and built in
+DQM/DQE's phase 4) and the right axis is SNR. The pairing is by position alone. The user's thoughts to settle
+(2026-12-22):
 
-- **Each measure has a floor**, and the view has to show it, not a value, where the measure cannot see:
-  - lock: one missed frame a window, p = 1 / (N x frames in the window). 2e-4 at 5 Mbps with PRN15 and 1 s windows;
-    lower with shorter frames, a higher rate or longer windows. A window at 100% lock reads "better than" that;
-  - a measured rate: one bit error a window, 1 / bits in the window. 2e-7 at 5 Mbps and 1 s;
-  - the receiver's BEP: none short of the DQM's own limit, about 1e-12. On a clean signal it is the only one of the
-    three that says anything.
-- **It needs no PRN:** any Frame Sync Lock Rate stream can be shown this way, mission data included.
-- **To settle when it is built:** whether it is a view (V) or a setting; how a floor is drawn; N from the sync
-  pattern's mask; the axis and CSV stay as they are unless the user says otherwise.
+- BER and BEP belong together on one error-rate scale (0.5 to 1e-12).
+- Either only BER and BEP are plotted together, without Frame Sync, which keeps the left axis as it was; or the
+  error rates take the left axis and Frame Sync and SNR, in any combination, go on the right.
+- With no BER or BEP plotted, the original stays: Frame Sync on the left, SNR on the right.
+- How the user picks among these has to be worked out.
+
+Whatever is chosen changes what DQM/DQE's phase 4 built (`BepAxis`'s paired labels, the three views, both manuals'
+figures and their tests).
 
 ## Phases
 
@@ -114,12 +116,12 @@ rate through the whole fade.
    in `FrameProcessor`, the job builder's refusals, the ABI's next revision and the binding. Held to an independent
    count on the committed lab sample (PRN15 with errors) and to zero errors on the committed PRN sample (PRN11 and
    PRN15, clean).
-2. **Results.** Metric types, series, the axis and the view, CSV export and import, and lock on the BEP scale.
+2. **Results.** Metric types, series, the axis and the view, CSV export and import, with the axes as the user decides them.
 3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist), and Frame
    Sync's entry renamed.
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
    beside BEP on the lab recording), soak runs, mutation lists, and the throughput guard run again.
 
-## Open decisions
+## Open decisions (the user's)
 
-None. What phase 1 has to settle is under Proposed design.
+1. The axes: which quantities share the plot and on which side (The axes, above).
