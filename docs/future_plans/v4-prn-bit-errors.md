@@ -38,6 +38,9 @@ Each bit is the sum (XOR) of two earlier bits. Both rules are confirmed on recor
 
 - **Version 4.0 waits for it** ("4.0 waits"): one release with the four modes, and the rename lands once.
 
+- **Lock on the BEP scale is in the plan** ("I do want to add to the plan"): a view that plots Frame Sync Lock
+  converted to a bit error rate, so that lock, BEP and a measured rate lie on one scale (Lock on the BEP scale, below).
+
 ## What the prototype found (2026-12-22)
 
 The prototype is a header (`prncheck.h`, class `PrnBitCheck`) fed every packet in `FrameProcessor::process` after the
@@ -83,13 +86,35 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 - **Out of scope:** counting errors inside a DQE channel's payload in one pass. Strip DQM/DQE Header, then this mode
   on the result, does it; so does running it on the plain channel recorded beside it.
 
+## Lock on the BEP scale
+
+The lock % axis and the BEP axis are paired by position alone today (50% sits beside 1e-6), so a lock curve and a BEP
+curve of the same link never line up. They are related: a frame is in lock when its sync word arrives whole, so with a
+sync word of N bits and a bit error rate p,
+
+    lock = (1 - p)^N        p = 1 - lock^(1/N)
+
+On the lab recordings (N = 32), each second's lock against the prototype's count of that second's bit errors fits an
+exponent of 40 (5 Mbps) and 36 (20 Mbps), seconds matched to within one. Plotted so, lock follows BEP and the measured
+rate through the whole fade.
+
+- **Each measure has a floor**, and the view has to show it, not a value, where the measure cannot see:
+  - lock: one missed frame a window, p = 1 / (N x frames in the window). 2e-4 at 5 Mbps with PRN15 and 1 s windows;
+    lower with shorter frames, a higher rate or longer windows. A window at 100% lock reads "better than" that;
+  - a measured rate: one bit error a window, 1 / bits in the window. 2e-7 at 5 Mbps and 1 s;
+  - the receiver's BEP: none short of the DQM's own limit, about 1e-12. On a clean signal it is the only one of the
+    three that says anything.
+- **It needs no PRN:** any Frame Sync Lock Rate stream can be shown this way, mission data included.
+- **To settle when it is built:** whether it is a view (V) or a setting; how a floor is drawn; N from the sync
+  pattern's mask; the axis and CSV stay as they are unless the user says otherwise.
+
 ## Phases
 
 1. **Core.** `PrnBitCheck` (both sequences, line-up, slip, a stream that never lines up, the last part word), the mode
    in `FrameProcessor`, the job builder's refusals, the ABI's next revision and the binding. Held to an independent
    count on the committed lab sample (PRN15 with errors) and to zero errors on the committed PRN sample (PRN11 and
    PRN15, clean).
-2. **Results.** Metric types, series, the axis and the view, CSV export and import.
+2. **Results.** Metric types, series, the axis and the view, CSV export and import, and lock on the BEP scale.
 3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist), and Frame
    Sync's entry renamed.
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
