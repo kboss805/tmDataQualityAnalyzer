@@ -3,6 +3,13 @@
 **Status:** planning (started 2026-12-22, the user: "Plan it for 4.0"). A prototype measured what it costs and how well
 it counts. Nothing is built for release, and the choices under Open decisions are the user's.
 
+## Decided (the user, 2026-12-22)
+
+- **It is its own entry in the Mode drop-down, named Bit Error Rate**, with its own dialog.
+- **The Frame Sync entry is renamed Frame Sync Lock Rate.**
+- **The drop-down's order:** Frame Sync Lock Rate, Bit Error Rate, DQM/DQE, SNR ("the original dropdown can be Frame
+  Sync Lock Rate. This dropdown can be Bit Error Rate, and then the rest").
+
 ## Why
 
 PRN11 and PRN15 are known sequences, so every bit of a stream that carries one can be checked. That gives a
@@ -49,10 +56,13 @@ swap, Invert and Derandomize steps, with two test cases over the lab recordings.
 
 ## Proposed design
 
-Each item is a proposal until the user decides it.
+Each item is a proposal until the user decides it; the Mode entry and its name are decided (above).
 
-- **Its own Mode entry with its own dialog**, as the three of today each have one: a pattern (PRN11 or PRN15), Invert,
-  Derandomize and the sample period. No sync pattern or frame length to give.
+- **The Bit Error Rate dialog** holds a pattern (PRN11 or PRN15), Invert, Derandomize and the sample period. No sync
+  pattern or frame length to give.
+- **The rename to Frame Sync Lock Rate** changes the entry's text wherever the drop-down's words appear: Configure
+  Streams, the dialog's title if it repeats them, both manuals and their figures. A template that stores the mode by
+  name must still load the old one.
 - **The core:** `PrnBitCheck` becomes a class of its own with tests, run by `FrameProcessor` as a fourth `StreamMode`
   with no frame search at all. A window's value is its bit errors over its bits compared.
 - **What is plotted:** the measured bit error rate on the axis DQM/DQE's BEP uses (0.5 at the bottom, 1e-12 at the top),
@@ -73,13 +83,12 @@ Each item is a proposal until the user decides it.
    count on the committed lab sample (PRN15 with errors) and to zero errors on the committed PRN sample (PRN11 and
    PRN15, clean).
 2. **Results.** Metric types, series, the axis and the view, CSV export and import.
-3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist).
+3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist), and Frame
+   Sync's entry renamed.
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
    beside BEP on the lab recording), soak runs, mutation lists, and the throughput guard run again.
 
 ## Open decisions (the user's)
 
-1. Its own Mode entry, or an option on Frame Sync?
-2. What the entry is called.
-3. Bits that cannot be compared: half wrong, or left out?
-4. Whether version 4.0 waits for it.
+1. Bits that cannot be compared: half wrong, or left out?
+2. Whether version 4.0 waits for it.
