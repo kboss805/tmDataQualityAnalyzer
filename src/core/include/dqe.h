@@ -18,6 +18,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <string>
 
 namespace dqe {
 
@@ -65,6 +66,21 @@ inline constexpr double kAxisDecades = 12.0;
 
 /// Whether @p bits is a payload size the standard allows: 1024 to 16,384, a multiple of 32.
 [[nodiscard]] bool isValidPayloadBits(std::uint32_t bits);
+
+/// Why @p bits is not a payload size, as a stream's or a channel's error line ends; empty when it is one.
+[[nodiscard]] std::string payloadBitsError(std::int64_t bits);
+
+/// What a host gives for a DQE stream or a channel to strip, checked.
+struct Settings
+{
+    std::uint16_t syncWord    = kSyncWord;
+    std::uint32_t payloadBits = kDefaultPayloadBits;
+};
+
+/// The settings from what a host sends: a sync word of exactly four hex digits (empty: the standard's) and a payload
+/// size (0: the standard's default). False, @p out untouched, with what is wrong in @p error.
+[[nodiscard]] bool resolveSettings(const std::string& syncWordHex, int payloadBits, Settings& out,
+                                   std::string& error);
 
 /// A DQE frame's header, field by field.
 struct Header

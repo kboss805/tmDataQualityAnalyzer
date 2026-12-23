@@ -117,9 +117,7 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     /// <summary>What a data rate of 0 means for this stream: the rate TMATS declares, or "TMATS" when it declares
     /// none.</summary>
-    public string DataRateHint => _start.TmatsDataRateMbps > 0
-        ? "0 = TMATS (" + _start.TmatsDataRateMbps.ToString("F3", CultureInfo.InvariantCulture) + " Mbps)"
-        : "0 = TMATS";
+    public string DataRateHint => StreamRules.DataRateHint(_start.TmatsDataRateMbps);
 
     public string SyncPattern { get => _syncPattern; set => Set(ref _syncPattern, value); }
 

@@ -8,8 +8,6 @@
 
 #include "tmdq_abi.h"
 
-#include <cctype>
-#include <charconv>
 #include <cstddef>
 #include <format>
 #include <memory>
@@ -28,31 +26,6 @@ constexpr std::size_t kRequestMinimum = sizeof(tmdq_strip_request);
 constexpr std::size_t kChannelMinimum = sizeof(tmdq_strip_channel);
 constexpr std::size_t kInfoMinimum    = sizeof(tmdq_strip_info);
 constexpr std::size_t kResultMinimum  = sizeof(tmdq_strip_channel_report);
-
-/// Four hex digits as a sync word (empty: the standard's), or false.
-bool parseSyncWord(const std::string& text, std::uint16_t& out)
-{
-    if (text.empty())
-    {
-        out = dqe::kSyncWord;
-        return true;
-    }
-    if (text.size() != dqe::kSyncBits / 4)
-    {
-        return false;
-    }
-    for (const char c : text)
-    {
-        if (!std::isxdigit(static_cast<unsigned char>(c)))
-        {
-            return false;
-        }
-    }
-    unsigned value = 0;
-    const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), value, 16);
-    out = static_cast<std::uint16_t>(value);
-    return ec == std::errc() && end == text.data() + text.size();
-}
 
 } // namespace
 
@@ -103,25 +76,13 @@ int32_t tmdq_strip_start(const tmdq_strip_request* request, const tmdq_callbacks
             {
                 return tmdq::fail(TMDQ_ERR_BADARG, "a null channel or a struct_size that is too small");
             }
-            dqestrip::ChannelRequest channel;
-            channel.channelId = c.channel_id;
-            const std::string sync = tmdq::textOf(c.sync_word_utf8);
-            if (!parseSyncWord(sync, channel.syncWord))
+            dqe::Settings settings;
+            std::string error;
+            if (!dqe::resolveSettings(tmdq::textOf(c.sync_word_utf8), c.payload_bits, settings, error))
             {
-                return tmdq::fail(TMDQ_ERR_BADARG, std::format("Channel {}: the DQE sync word must be four hex "
-                                                               "digits (16 bits), not '{}'.",
-                                                               c.channel_id, sync));
+                return tmdq::fail(TMDQ_ERR_BADARG, std::format("Channel {}: {}", c.channel_id, error));
             }
-            const int32_t bits = c.payload_bits == 0 ? static_cast<int32_t>(dqe::kDefaultPayloadBits) : c.payload_bits;
-            if (bits < 0 || !dqe::isValidPayloadBits(static_cast<std::uint32_t>(bits)))
-            {
-                return tmdq::fail(TMDQ_ERR_BADARG, std::format("Channel {}: the DQE payload size must be {} to {} "
-                                                               "bits in steps of {}, not {}.",
-                                                               c.channel_id, dqe::kMinPayloadBits,
-                                                               dqe::kMaxPayloadBits, dqe::kPayloadStepBits, bits));
-            }
-            channel.payloadBits = static_cast<std::uint32_t>(bits);
-            built.channels.push_back(channel);
+            built.channels.push_back({c.channel_id, settings});
         }
 
         auto strip    = std::make_unique<tmdq_strip>();

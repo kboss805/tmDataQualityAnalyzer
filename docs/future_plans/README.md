@@ -24,8 +24,9 @@ prompt to invent work.
   (Chapter 2, Appendix 2-G), for links whose frame sync is not known. The plan holds what the standard defines, the
   user's decisions (three Mode entries with a dialog each, BEP on the lock % axis with a running total of estimated
   bit errors, a missed header counted as the worst value, the two kinds of test data, a File menu command that
-  writes a recording without the DQE headers), the phases, and what a lab recording has to settle. Every decision
-  phase 1 needs is made. Planning; nothing built. The user wants it as the next release.
+  writes a recording without the DQE headers), the phases, and what a lab recording has to settle. All seven
+  phases are built and on main, unreleased; the release waits for a lab recording to validate them (the user,
+  2026-12-21).
 
 ---
 

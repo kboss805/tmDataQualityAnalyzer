@@ -29,10 +29,6 @@
 
 namespace dqegen {
 
-/// The order of a PCM packet's bytes is the recorder's: 16-bit words, little-endian, so each pair of bytes is swapped
-/// against the stream's order (the app's Swap Bytes setting, on by default, undoes it). An odd last byte stays put.
-void swapBytePairs(std::span<std::uint8_t> bytes);
-
 /// Bits appended most significant first, packed into bytes.
 class BitBuffer
 {

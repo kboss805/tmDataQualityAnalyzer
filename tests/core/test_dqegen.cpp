@@ -364,7 +364,7 @@ TEST_CASE("dqegen: a twin is its original with a header before every block, and 
         }
         const auto take = [](const std::vector<std::uint8_t>& p, std::uint32_t length, std::vector<std::uint8_t>& to) {
             std::vector<std::uint8_t> s(p.begin() + 28, p.begin() + 24 + static_cast<std::ptrdiff_t>(length));
-            dqegen::swapBytePairs(s);
+            ch10write::swapBytePairs(s);
             to.insert(to.end(), s.begin(), s.end());
         };
         take(before[i], a->dataLength, original);
@@ -493,7 +493,7 @@ TEST_CASE("dqegen: the full PRN-AGC twin, when it is here, has the headers its s
         if (missed.contains(id) && parsed->header.dataType == 0x09 && parsed->dataLength > 4)
         {
             std::vector<std::uint8_t> s(packet.begin() + 28, packet.begin() + 24 + parsed->dataLength);
-            dqegen::swapBytePairs(s);
+            ch10write::swapBytePairs(s);
             streams[id].insert(streams[id].end(), s.begin(), s.end());
         }
         packet.resize(ch10write::kHeaderBytes);

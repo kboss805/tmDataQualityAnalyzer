@@ -6,6 +6,7 @@
 #include "dqestrip.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
@@ -15,7 +16,7 @@
 #include <system_error>
 #include <utility>
 
-#include "dqe.h"
+#include "ch10packetwriter.h"
 #include "processingevents.h"
 
 namespace dqestrip {
@@ -75,14 +76,6 @@ std::string grouped(std::uint64_t value)
     return digits;
 }
 
-void swapPairs(std::vector<std::uint8_t>& bytes)
-{
-    for (std::size_t i = 0; i + 1 < bytes.size(); i += 2)
-    {
-        std::swap(bytes[i], bytes[i + 1]);
-    }
-}
-
 } // namespace
 
 bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerator, std::uint32_t denominator,
@@ -129,14 +122,14 @@ bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerato
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Format1Stripper
+// ChannelStripper
 
-Format1Stripper::Format1Stripper(std::uint16_t syncWord, std::uint32_t payloadBits)
-    : m_sync(syncWord), m_period(std::uint64_t{payloadBits} + dqe::kHeaderBits)
+ChannelStripper::ChannelStripper(const dqe::Settings& settings)
+    : m_sync(settings.syncWord), m_period(std::uint64_t{settings.payloadBits} + dqe::kHeaderBits)
 {
 }
 
-void Format1Stripper::push(std::span<const std::uint8_t> data)
+void ChannelStripper::push(std::span<const std::uint8_t> data)
 {
     Packet packet;
     packet.start = streamEnd();
@@ -150,10 +143,7 @@ void Format1Stripper::push(std::span<const std::uint8_t> data)
         stream.insert(stream.end(), data.begin(), data.end());
         if (swap && packet.swap)
         {
-            for (std::size_t i = from; i + 1 < stream.size(); i += 2)
-            {
-                std::swap(stream[i], stream[i + 1]);
-            }
+            ch10write::swapBytePairs(std::span(stream).subspan(from));
         }
     };
     if (m_locked)
@@ -168,13 +158,13 @@ void Format1Stripper::push(std::span<const std::uint8_t> data)
     advance(false);
 }
 
-void Format1Stripper::finish()
+void ChannelStripper::finish()
 {
     m_finished = true;
     advance(true);
 }
 
-bool Format1Stripper::bits16(int order, std::uint64_t at, std::uint16_t& value) const
+bool ChannelStripper::bits16(int order, std::uint64_t at, std::uint16_t& value) const
 {
     if (at < m_base)
     {
@@ -197,13 +187,13 @@ bool Format1Stripper::bits16(int order, std::uint64_t at, std::uint16_t& value) 
     return true;
 }
 
-bool Format1Stripper::syncAt(int order, bool inverted, std::uint64_t at) const
+bool ChannelStripper::syncAt(int order, bool inverted, std::uint64_t at) const
 {
     std::uint16_t value = 0;
     return bits16(order, at, value) && value == (inverted ? static_cast<std::uint16_t>(~m_sync) : m_sync);
 }
 
-bool Format1Stripper::confirmed(int order, bool inverted, std::uint64_t at, bool final) const
+bool ChannelStripper::confirmed(int order, bool inverted, std::uint64_t at, bool final) const
 {
     if (!syncAt(order, inverted, at))
     {
@@ -226,7 +216,7 @@ bool Format1Stripper::confirmed(int order, bool inverted, std::uint64_t at, bool
     return true;
 }
 
-bool Format1Stripper::tryLock(bool final)
+bool ChannelStripper::tryLock(bool final)
 {
     const std::uint64_t end     = streamEnd();
     const std::uint64_t need    = (final ? 1 : 2) * m_period + dqe::kSyncBits;
@@ -260,7 +250,7 @@ bool Format1Stripper::tryLock(bool final)
     return false;
 }
 
-void Format1Stripper::lockAt(int order, bool inverted, std::uint64_t at)
+void ChannelStripper::lockAt(int order, bool inverted, std::uint64_t at)
 {
     m_locked   = true;
     m_order    = order;
@@ -281,7 +271,7 @@ void Format1Stripper::lockAt(int order, bool inverted, std::uint64_t at)
     m_decided  = m_expected - m_period / 2;
 }
 
-void Format1Stripper::cut(std::uint64_t at, bool bySpacing)
+void ChannelStripper::cut(std::uint64_t at, bool bySpacing)
 {
     m_cuts.push_back(at);
     ++m_report.headersCut;
@@ -291,7 +281,7 @@ void Format1Stripper::cut(std::uint64_t at, bool bySpacing)
     }
 }
 
-void Format1Stripper::advance(bool final)
+void ChannelStripper::advance(bool final)
 {
     const std::uint64_t half = m_period / 2;
     while (true)
@@ -366,12 +356,12 @@ void Format1Stripper::advance(bool final)
     }
 }
 
-bool Format1Stripper::ready() const
+bool ChannelStripper::ready() const
 {
     return !m_packets.empty() && (m_finished || m_packets.front().end <= m_decided);
 }
 
-void Format1Stripper::appendBits(std::uint64_t from, std::uint64_t to)
+void ChannelStripper::appendBits(std::uint64_t from, std::uint64_t to)
 {
     // A header is six whole bytes, and both streams let go of whole bytes only, so a bit goes to the place in its byte
     // that it came from: the part of a byte it starts in, then whole bytes, then the part it ends in.
@@ -397,7 +387,7 @@ void Format1Stripper::appendBits(std::uint64_t from, std::uint64_t to)
     }
 }
 
-std::vector<std::uint8_t> Format1Stripper::take()
+std::vector<std::uint8_t> ChannelStripper::take()
 {
     const Packet packet = m_packets.front();
     std::uint64_t at = packet.start;
@@ -441,13 +431,13 @@ std::vector<std::uint8_t> Format1Stripper::take()
     m_outBits -= 8 * bytes;
     if (m_locked && m_order == 1)
     {
-        swapPairs(data);
+        ch10write::swapBytePairs(data);
     }
     trim();
     return data;
 }
 
-void Format1Stripper::trim()
+void ChannelStripper::trim()
 {
     std::uint64_t keep = m_packets.empty() ? streamEnd() : m_packets.front().start;
     keep = std::min(keep, m_decided);
@@ -471,61 +461,23 @@ void Format1Stripper::trim()
 
 namespace {
 
-/// Reads one whole packet (header and body), or returns false at the end of the file. A last packet cut short comes
-/// back as it is, unparsed (@p whole false). Throws on a header that does not parse.
-bool readPacket(std::ifstream& in, std::vector<std::uint8_t>& packet, ch10write::ParsedHeader& parsed, bool& whole)
+/// A packet's channel-specific word, as it is in the file.
+using ChanSpec = std::array<std::uint8_t, ch10write::kChanSpecBytes>;
+
+ChanSpec chanSpecOf(const std::vector<std::uint8_t>& packet)
 {
-    packet.resize(ch10write::kHeaderBytes);
-    in.read(reinterpret_cast<char*>(packet.data()), static_cast<std::streamsize>(ch10write::kHeaderBytes));
-    const auto got = static_cast<std::size_t>(in.gcount());
-    if (got == 0)
-    {
-        return false;
-    }
-    const auto header = got == ch10write::kHeaderBytes ? ch10write::parseHeader(packet) : std::nullopt;
-    if (!header)
-    {
-        if (got < ch10write::kHeaderBytes)
-        {
-            packet.resize(got);
-            whole = false;
-            return true;
-        }
-        throw std::runtime_error("a packet header does not parse: is this a Chapter 10 recording?");
-    }
-    parsed = *header;
-    packet.resize(parsed.packetLength);
-    const auto body = static_cast<std::streamsize>(parsed.packetLength - ch10write::kHeaderBytes);
-    in.read(reinterpret_cast<char*>(packet.data() + ch10write::kHeaderBytes), body);
-    whole = in.gcount() == body;
-    if (!whole)
-    {
-        packet.resize(ch10write::kHeaderBytes + static_cast<std::size_t>(in.gcount()));
-    }
-    return true;
+    ChanSpec spec{};
+    std::copy_n(packet.begin() + static_cast<std::ptrdiff_t>(ch10write::kHeaderBytes), spec.size(), spec.begin());
+    return spec;
 }
 
-std::uint32_t readLe32(const std::uint8_t* p)
-{
-    return std::uint32_t{p[0]} | (std::uint32_t{p[1]} << 8) | (std::uint32_t{p[2]} << 16) |
-           (std::uint32_t{p[3]} << 24);
-}
-
-void appendLe32(std::vector<std::uint8_t>& out, std::uint32_t value)
-{
-    for (int i = 0; i < 4; ++i)
-    {
-        out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
-    }
-}
-
-/// A packet waiting to be written in its turn: bytes ready, or a Format 1 channel's next stripped packet.
+/// A packet waiting to be written in its turn: bytes ready, or a stripped channel's next packet.
 struct Entry
 {
     std::vector<std::uint8_t> bytes;
-    Format1Stripper*          stripper = nullptr;
+    ChannelStripper*          stripper = nullptr;
     ch10write::PacketHeader   header;
-    std::uint32_t             spec = 0;
+    ChanSpec                  spec{};
 };
 
 /// The TMATS text with every requested channel's rate scaled; channels in @p skip are
@@ -541,7 +493,7 @@ std::string strippedTmats(std::string tmats, const Request& request, std::vector
             reports[i].oldRate = reports[i].newRate = 0;
             continue;
         }
-        if (!scaleTmatsBitRate(tmats, c.channelId, c.payloadBits, c.payloadBits + dqe::kHeaderBits,
+        if (!scaleTmatsBitRate(tmats, c.channelId, c.settings.payloadBits, c.settings.payloadBits + dqe::kHeaderBits,
                                reports[i].oldRate, reports[i].newRate))
         {
             reports[i].oldRate = reports[i].newRate = 0;
@@ -550,13 +502,12 @@ std::string strippedTmats(std::string tmats, const Request& request, std::vector
     return tmats;
 }
 
-std::vector<std::uint8_t> tmatsPacket(const ch10write::PacketHeader& header, std::uint32_t spec,
+/// A TMATS packet of @p tmats.
+std::vector<std::uint8_t> tmatsPacket(const ch10write::PacketHeader& header, const ChanSpec& spec,
                                       const std::string& tmats)
 {
-    std::vector<std::uint8_t> body;
-    appendLe32(body, spec);
-    body.insert(body.end(), tmats.begin(), tmats.end());
-    return ch10write::buildPacket(header, body);
+    return ch10write::buildPacket(header, spec,
+                                  {reinterpret_cast<const std::uint8_t*>(tmats.data()), tmats.size()});
 }
 
 void writeOrThrow(std::ofstream& out, std::span<const std::uint8_t> bytes)
@@ -581,33 +532,24 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
 
     reports.assign(request.channels.size(), ChannelReport{});
     std::map<int, std::size_t> wanted;   // channel -> its request's index
-    std::vector<std::unique_ptr<Format1Stripper>> strippers(request.channels.size());
+    std::vector<std::unique_ptr<ChannelStripper>> strippers(request.channels.size());
     for (std::size_t i = 0; i < request.channels.size(); ++i)
     {
         const ChannelRequest& c = request.channels[i];
-        if (!dqe::isValidPayloadBits(c.payloadBits))
+        if (const std::string wrong = dqe::payloadBitsError(c.settings.payloadBits); !wrong.empty())
         {
-            throw std::runtime_error(std::format(
-                "Channel {}: the payload size {} is not one the standard allows (1024 to 16384, steps of 32)",
-                c.channelId, c.payloadBits));
+            throw std::runtime_error(std::format("Channel {}: {}", c.channelId, wrong));
         }
         reports[i].channelId = c.channelId;
         wanted[c.channelId]  = i;
-        strippers[i] = std::make_unique<Format1Stripper>(c.syncWord, c.payloadBits);
+        strippers[i] = std::make_unique<ChannelStripper>(c.settings);
     }
 
     std::vector<std::uint8_t> packet;
     ch10write::ParsedHeader parsed;
-    bool whole = true;
-    if (!readPacket(in, packet, parsed, whole) || !whole || parsed.header.dataType != kDataTypeTmats ||
-        parsed.dataLength < kChanSpecBytes)
-    {
-        throw std::runtime_error("the recording does not start with TMATS");
-    }
+    const std::string originalTmats = ch10write::readTmats(in, packet, parsed);
     const ch10write::PacketHeader tmatsHeader = parsed.header;
-    const std::uint32_t tmatsSpec = readLe32(packet.data() + ch10write::kHeaderBytes);
-    const auto text = packet.begin() + static_cast<std::ptrdiff_t>(ch10write::kHeaderBytes + kChanSpecBytes);
-    const std::string originalTmats(text, text + static_cast<std::ptrdiff_t>(parsed.dataLength - kChanSpecBytes));
+    const ChanSpec tmatsSpec = chanSpecOf(packet);
     const std::vector<std::uint8_t> firstTmats =
         tmatsPacket(tmatsHeader, tmatsSpec, strippedTmats(originalTmats, request, reports, {}));
     writeOrThrow(out, firstTmats);
@@ -623,11 +565,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
                 {
                     return;
                 }
-                std::vector<std::uint8_t> body;
-                appendLe32(body, e.spec);
-                const std::vector<std::uint8_t> data = e.stripper->take();
-                body.insert(body.end(), data.begin(), data.end());
-                writeOrThrow(out, ch10write::buildPacket(e.header, body));
+                writeOrThrow(out, ch10write::buildPacket(e.header, e.spec, e.stripper->take()));
             }
             else
             {
@@ -639,16 +577,21 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
 
     std::uintmax_t done = packet.size();
     int lastPercent = -1;
-    while (readPacket(in, packet, parsed, whole))
+    while (true)
     {
+        const ch10write::PacketRead read = ch10write::readPacket(in, packet, parsed);
+        if (read == ch10write::PacketRead::End)
+        {
+            break;
+        }
         if (cancel)
         {
             return false;
         }
         done += packet.size();
-        const auto it = whole ? wanted.find(parsed.header.channelId) : wanted.end();
-        const bool pcm = it != wanted.end() && parsed.dataLength >= kChanSpecBytes &&
-                         parsed.header.dataType == kDataTypePcmFormat1;
+        const auto it = read == ch10write::PacketRead::Whole ? wanted.find(parsed.header.channelId) : wanted.end();
+        const bool pcm = it != wanted.end() && parsed.dataLength >= ch10write::kChanSpecBytes &&
+                         parsed.header.dataType == ch10write::kDataTypePcmFormat1;
         if (pcm && (parsed.header.flags & ch10write::kFlagSecondaryHeader) != 0)
         {
             throw std::runtime_error(std::format(
@@ -657,16 +600,14 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         }
         if (!pcm)
         {
-            queue.push_back(Entry{packet, nullptr, {}, 0});
+            queue.push_back(Entry{packet, nullptr, {}, {}});
         }
         else
         {
-            const std::size_t   index = it->second;
-            const std::uint8_t* body  = packet.data() + ch10write::kHeaderBytes;
-            const std::uint32_t spec  = readLe32(body);
-            const std::span<const std::uint8_t> data(body + kChanSpecBytes, parsed.dataLength - kChanSpecBytes);
-            strippers[index]->push(data);
-            queue.push_back(Entry{{}, strippers[index].get(), parsed.header, spec});
+            ChannelStripper& stripper = *strippers[it->second];
+            stripper.push(std::span<const std::uint8_t>(packet).subspan(
+                ch10write::kHeaderBytes + ch10write::kChanSpecBytes, parsed.dataLength - ch10write::kChanSpecBytes));
+            queue.push_back(Entry{{}, &stripper, parsed.header, chanSpecOf(packet)});
         }
         flush();
         const int percent = static_cast<int>(done * 100 / total);
@@ -689,16 +630,12 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     std::vector<int> skip;
     for (std::size_t i = 0; i < request.channels.size(); ++i)
     {
-        const ChannelReport& f1 = strippers[i]->report();
-        ChannelReport& r = reports[i];
-        r.locked       = f1.locked;
-        r.swapped      = f1.swapped;
-        r.inverted     = f1.inverted;
-        r.headersCut   = f1.headersCut;
-        r.bySpacing    = f1.bySpacing;
-        r.moves        = f1.moves;
-        r.unlockedBits = f1.unlockedBits;
-        r.padBits      = f1.padBits;
+        // What the cutting counted, with the channel and the rates the TMATS gave.
+        ChannelReport r = strippers[i]->report();
+        r.channelId = reports[i].channelId;
+        r.oldRate   = reports[i].oldRate;
+        r.newRate   = reports[i].newRate;
+        reports[i]  = r;
         if (r.headersCut == 0)
         {
             skip.push_back(r.channelId);

@@ -64,8 +64,8 @@
     {
       "id": "S10",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "    if (m_locked && m_order == 1)\n    {\n        swapPairs(data);",
-      "new": "    if (false)\n    {\n        swapPairs(data);",
+      "old": "    if (m_locked && m_order == 1)\n    {\n        ch10write::swapBytePairs(data);",
+      "new": "    if (false)\n    {\n        ch10write::swapBytePairs(data);",
       "expect": "caught",
       "note": "a stream found in the recorder's byte order written back unswapped"
     },
@@ -172,6 +172,42 @@
       "new": "    m_outBits += left / 8 * 8;",
       "expect": "caught",
       "note": "the bits of a part byte not counted"
+    },
+    {
+      "id": "S28",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "        packet.resize(got);\n        return got == 0",
+      "new": "        return got == 0",
+      "args": [
+        "-tc=Ch10PacketWriter*,Strip*",
+        "-tce=*twin*"
+      ],
+      "expect": "caught",
+      "note": "a header cut short padded out to a whole one"
+    },
+    {
+      "id": "S29",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "        packet.resize(kHeaderBytes + static_cast<std::size_t>(in.gcount()));\n",
+      "new": "",
+      "args": [
+        "-tc=Ch10PacketWriter*,Strip*",
+        "-tce=*twin*"
+      ],
+      "expect": "caught",
+      "note": "a packet cut short padded with zeros"
+    },
+    {
+      "id": "S30",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "parsed.header.dataType != kDataTypeTmats ||",
+      "new": "false ||",
+      "args": [
+        "-tc=Ch10PacketWriter*,Strip*",
+        "-tce=*twin*"
+      ],
+      "expect": "caught",
+      "note": "a recording that does not start with TMATS taken as one that does"
     }
   ]
 }

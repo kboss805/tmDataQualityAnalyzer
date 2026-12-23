@@ -80,7 +80,7 @@
     {
       "id": "S32",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Strip.cs",
-      "old": "        public void OnLog(string message) => OnUi(() => _log.Add(message));",
+      "old": "        public void OnLog(string message) => _ui.Post(() => _log.Add(message));",
       "new": "        public void OnLog(string message) { }",
       "expect": "caught",
       "note": "the strip's lines kept out of the log"

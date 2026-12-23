@@ -924,15 +924,16 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 17. **DQE and the packet writer** (`dqe`, `ch10packetwriter`; version 4.0, `docs/future_plans/v4-dqm-dqe.md`) - the
     IRIG 106 Data Quality Encapsulation header (Chapter 2, Appendix 2-G: the sync word `FAC4`, the reserved and version
     fields, the DQM) encoded and decoded, the DQM's conversion to and from a bit error probability, the payload sizes
-    the standard allows; and Chapter 10 packets written
+    the standard allows, and a host's sync word and payload size checked (`resolveSettings`, one set of rules and
+    messages for a DQM/DQE stream and a channel to strip); and Chapter 10 packets written
     byte for byte (the header and its checksum, zero filler, the data checksum the flags name; no secondary header),
-    with `parseHeader` to read one back. The DQE test-data generator (`tests/tools/dqegen`) writes with them, the
+    with `parseHeader` to read one back and `readPacket` and `readTmats` to read a recording a packet at a time. The DQE test-data generator (`tests/tools/dqegen`) writes with them, the
     DQM/DQE analysis reads with `dqe`, and Strip DQM/DQE Header writes with both.
 18. **Strip DQM/DQE Header** (`dqestrip`, `abi_strip.cpp`; version 4.0, US11.1) - a recording written again with the
     48-bit DQE headers cut out of the channels asked for, every packet keeping its time tag and every other packet copied
     as it is. The first packet must be TMATS: it is written with each stripped channel's bit rate scaled by N / (N + 48)
     (`scaleTmatsBitRate`, rounded to the bit per second; the DQE generator scales it the other way with the same
-    function). A stripped channel goes through a `Format1Stripper`, which **follows the spacing** (the user's rule of 2026-12-20, to keep the timing): it searches
+    function). A stripped channel goes through a `ChannelStripper`, which **follows the spacing** (the user's rule of 2026-12-20, to keep the timing): it searches
     both byte orders and both polarities for a sync word confirmed three blocks running, cuts the stretch before it
     backward on the same spacing within `kHoldBlocks` blocks, then cuts every expected place whether the sync word is
     there or not. Misses never end the lock; the spacing moves only to a header confirmed off it within half a block,

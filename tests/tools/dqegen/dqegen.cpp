@@ -10,14 +10,6 @@
 
 namespace dqegen {
 
-void swapBytePairs(std::span<std::uint8_t> bytes)
-{
-    for (std::size_t i = 0; i + 1 < bytes.size(); i += 2)
-    {
-        std::swap(bytes[i], bytes[i + 1]);
-    }
-}
-
 void BitBuffer::pushBit(bool bit)
 {
     if (m_bits % 8 == 0)

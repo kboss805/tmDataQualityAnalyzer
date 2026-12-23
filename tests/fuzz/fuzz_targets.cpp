@@ -301,7 +301,7 @@ void fuzzDqeStrip(const std::filesystem::path& file)
     request.output = output;
     for (const auto& [id, bits] : {std::pair{2, 4096u}, {3, 1024u}, {4, 16384u}, {5, 4096u}})
     {
-        request.channels.push_back(dqestrip::ChannelRequest{id, dqe::kSyncWord, bits});
+        request.channels.push_back(dqestrip::ChannelRequest{id, {dqe::kSyncWord, bits}});
     }
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;

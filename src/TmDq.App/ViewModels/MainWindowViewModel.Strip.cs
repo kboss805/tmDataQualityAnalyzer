@@ -132,18 +132,12 @@ public sealed partial class MainWindowViewModel
     {
         private readonly SessionLog _log = log;
         private readonly ProcessingViewModel _progress = progress;
-        private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
+        private readonly UiPoster _ui = new();
 
-        public void OnLog(string message) => OnUi(() => _log.Add(message));
+        public void OnLog(string message) => _ui.Post(() => _log.Add(message));
 
-        public void OnError(string message) => OnUi(() => _log.Error(message));
+        public void OnError(string message) => _ui.Post(() => _log.Error(message));
 
-        public void OnProgress(int percent) => OnUi(() => _progress.Progress = percent);
-
-        private void OnUi(Action action)
-        {
-            if (_ui is null) lock (_log) action();
-            else _ui.Post(_ => action(), null);
-        }
+        public void OnProgress(int percent) => _ui.Post(() => _progress.Progress = percent);
     }
 }

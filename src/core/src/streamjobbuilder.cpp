@@ -38,26 +38,17 @@ bool buildDqeJob(const StreamJobConfig& cfg, const ProcessingParams& base, const
                  const std::string& stream_desc, StreamJob& out_job, StreamJobReport& report)
 {
     std::string& error = report.error;
-    const std::string sync_hex = cfg.dqeSyncWord.empty() ? std::format("{:04X}", dqe::kSyncWord) : cfg.dqeSyncWord;
+    dqe::Settings settings;
+    if (!dqe::resolveSettings(cfg.dqeSyncWord, cfg.dqePayloadBits, settings, error))
+    {
+        error = stream_desc + ": " + error;
+        return false;
+    }
+
+    constexpr int sync_bits = static_cast<int>(dqe::kSyncBits);
     Acquisition acquisition;
-    if (sync_hex.size() != dqe::kSyncBits / 4 ||
-        resolveFrameSync(sync_hex, std::string(), acquisition.sync) != FrameSyncError::None)
-    {
-        error = stream_desc + ": the DQE sync word must be four hex digits (16 bits), not '" + sync_hex + "'.";
-        return false;
-    }
-
-    const int payload_bits = cfg.dqePayloadBits == 0 ? static_cast<int>(dqe::kDefaultPayloadBits)
-                                                     : cfg.dqePayloadBits;
-    if (payload_bits < 0 || !dqe::isValidPayloadBits(static_cast<std::uint32_t>(payload_bits)))
-    {
-        error = stream_desc + std::format(": the DQE payload size must be {} to {} bits in steps of {}, not {}.",
-                                          dqe::kMinPayloadBits, dqe::kMaxPayloadBits, dqe::kPayloadStepBits,
-                                          payload_bits);
-        return false;
-    }
-
-    acquisition.bitsInMinorFrame = payload_bits + static_cast<int>(dqe::kHeaderBits);
+    acquisition.sync             = {settings.syncWord, fullSyncMask(sync_bits), sync_bits};
+    acquisition.bitsInMinorFrame = static_cast<int>(settings.payloadBits + dqe::kHeaderBits);
     acquisition.randomized       = false;
     acquisition.inverted         = cfg.inverted;
     acquisition.dataRateMbps     = cfg.dataRateMbps;
@@ -67,7 +58,7 @@ bool buildDqeJob(const StreamJobConfig& cfg, const ProcessingParams& base, const
     out_job.params.pcmChannelId = cfg.pcmChannelId;
     applyAcquisition(out_job.params, acquisition);
     out_job.params.mode           = StreamMode::DqmDqe;
-    out_job.params.dqePayloadBits = static_cast<std::uint32_t>(payload_bits);
+    out_job.params.dqePayloadBits = settings.payloadBits;
     out_job.params.streamLabel    = stream_desc;
     if (!samplePeriodOf(cfg.samplePeriodIndex, out_job.params.samplePeriodSec))
     {
@@ -75,8 +66,8 @@ bool buildDqeJob(const StreamJobConfig& cfg, const ProcessingParams& base, const
         return false;
     }
     out_job.frameSetup = std::make_shared<FrameSetup>();
-    report.log.push_back("  " + stream_desc + std::format(": DQM/DQE, sync word {}, {}-bit payload.",
-                                                          sync_hex, payload_bits));
+    report.log.push_back("  " + stream_desc + std::format(": DQM/DQE, sync word {:04X}, {}-bit payload.",
+                                                          settings.syncWord, settings.payloadBits));
     return true;
 }
 

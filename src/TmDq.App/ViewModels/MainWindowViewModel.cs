@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -708,17 +707,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
     private sealed class UiRunLog(SessionLog log) : IRunLog
     {
         private readonly SessionLog _log = log;
-        private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
+        private readonly UiPoster _ui = new();
 
-        public void Line(string message) => OnUi(() => _log.Add(message));
+        public void Line(string message) => _ui.Post(() => _log.Add(message));
 
-        public void Error(string message) => OnUi(() => _log.Error(message));
-
-        private void OnUi(Action add)
-        {
-            if (_ui is null) lock (_log) add();
-            else _ui.Post(_ => add(), null);
-        }
+        public void Error(string message) => _ui.Post(() => _log.Error(message));
     }
 
     /// <summary>A file name as the plot's title, Plot File, a template's name and a batch's per-file exports take it,

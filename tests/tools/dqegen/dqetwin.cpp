@@ -67,41 +67,11 @@ namespace dqegen {
 
 namespace {
 
-/// Reads one whole packet (header and body) from @p in, or returns false at the end of the file. Throws on a header
-/// that does not parse or a packet cut short.
-bool readPacket(std::ifstream& in, std::vector<std::uint8_t>& packet, ch10write::ParsedHeader& parsed)
-{
-    packet.resize(ch10write::kHeaderBytes);
-    in.read(reinterpret_cast<char*>(packet.data()), static_cast<std::streamsize>(ch10write::kHeaderBytes));
-    if (in.gcount() == 0)
-    {
-        return false;
-    }
-    const auto header = ch10write::parseHeader(packet);
-    if (in.gcount() != static_cast<std::streamsize>(ch10write::kHeaderBytes) || !header)
-    {
-        throw std::runtime_error("a packet header does not parse");
-    }
-    parsed = *header;
-    packet.resize(parsed.packetLength);
-    const std::streamsize body = static_cast<std::streamsize>(parsed.packetLength - ch10write::kHeaderBytes);
-    in.read(reinterpret_cast<char*>(packet.data() + ch10write::kHeaderBytes), body);
-    if (in.gcount() != body)
-    {
-        throw std::runtime_error("the recording ends inside a packet");
-    }
-    return true;
-}
-
-constexpr std::uint8_t kDataTypeTmats = 0x01;
-constexpr std::uint8_t kDataTypePcmF1 = 0x09;
-constexpr std::size_t  kChanSpecBytes = 4;
-
 /// Whether the app's reader hands this packet to a channel's stream: PCM Format 1, the channel, some bits.
 bool isChannelPcm(const ch10write::ParsedHeader& parsed, int channel)
 {
-    return parsed.header.dataType == kDataTypePcmF1 && parsed.header.channelId == channel &&
-           parsed.dataLength > kChanSpecBytes;
+    return parsed.header.dataType == ch10write::kDataTypePcmFormat1 && parsed.header.channelId == channel &&
+           parsed.dataLength > ch10write::kChanSpecBytes;
 }
 
 /// The recording's TMATS text with each channel's rate raised; the rates go to @p report's channels.
@@ -110,13 +80,7 @@ std::string scaledTmats(const TwinOptions& options, TwinReport& report)
     std::ifstream in(options.input, std::ios::binary);
     std::vector<std::uint8_t> packet;
     ch10write::ParsedHeader parsed;
-    if (!in || !readPacket(in, packet, parsed) || parsed.header.dataType != kDataTypeTmats ||
-        parsed.dataLength < kChanSpecBytes)
-    {
-        throw std::runtime_error("the recording does not start with TMATS");
-    }
-    const auto text = packet.begin() + static_cast<std::ptrdiff_t>(ch10write::kHeaderBytes + kChanSpecBytes);
-    std::string tmats(text, text + static_cast<std::ptrdiff_t>(parsed.dataLength - kChanSpecBytes));
+    std::string tmats = ch10write::readTmats(in, packet, parsed);
     for (TwinChannelReport& c : report.channels)
     {
         if (!scaleTmatsBitRate(tmats, c.channel, options.payloadBits, c.oldRate, c.newRate))
@@ -266,7 +230,7 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
     {
         if (!dqe::isValidPayloadBits(options.payloadBits))
         {
-            throw std::runtime_error("the payload size is not one the standard allows (1024 to 16384, steps of 32)");
+            throw std::runtime_error(dqe::payloadBitsError(options.payloadBits));
         }
         if (options.channels.empty())
         {
@@ -319,8 +283,17 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
         std::vector<std::uint8_t> packet;
         ch10write::ParsedHeader parsed;
         bool first = true;
-        while (readPacket(in, packet, parsed))
+        while (true)
         {
+            const ch10write::PacketRead read = ch10write::readPacket(in, packet, parsed);
+            if (read == ch10write::PacketRead::End)
+            {
+                break;
+            }
+            if (read == ch10write::PacketRead::Cut)
+            {
+                throw std::runtime_error("the recording ends inside a packet");
+            }
             done += packet.size();
             const std::span<const std::uint8_t> data(packet.data() + ch10write::kHeaderBytes, parsed.dataLength);
             std::size_t which = report.channels.size();
@@ -334,9 +307,9 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
             if (first)
             {
                 first = false;
-                std::vector<std::uint8_t> body(data.begin(), data.begin() + kChanSpecBytes);
-                body.insert(body.end(), tmats.begin(), tmats.end());
-                const auto rebuilt = ch10write::buildPacket(parsed.header, body);
+                const auto rebuilt = ch10write::buildPacket(
+                    parsed.header, data.first(ch10write::kChanSpecBytes),
+                    {reinterpret_cast<const std::uint8_t*>(tmats.data()), tmats.size()});
                 out.write(reinterpret_cast<const char*>(rebuilt.data()), static_cast<std::streamsize>(rebuilt.size()));
             }
             else if (which < report.channels.size())
@@ -349,22 +322,21 @@ bool makeTwin(const TwinOptions& options, TwinReport& report, std::string& error
                 const auto headerFor = [&](std::uint64_t k) {
                     return k < inLock.size() && inLock[static_cast<std::size_t>(k)] ? good : damaged;
                 };
-                std::vector<std::uint8_t> stream(data.begin() + kChanSpecBytes, data.end());
+                std::vector<std::uint8_t> stream(data.begin() + ch10write::kChanSpecBytes, data.end());
                 // SwapBytes_PcmF1 leaves an odd-length packet as it is; so does this, so the twin's bits are the ones
                 // the app scanned.
                 const bool swap = options.swapBytes && stream.size() % 2 == 0;
                 if (swap)
                 {
-                    swapBytePairs(stream);
+                    ch10write::swapBytePairs(stream);
                 }
                 std::vector<std::uint8_t> wrapped = wrappers[which].wrap(stream, headerFor);
                 if (swap)
                 {
-                    swapBytePairs(wrapped);
+                    ch10write::swapBytePairs(wrapped);
                 }
-                std::vector<std::uint8_t> body(data.begin(), data.begin() + kChanSpecBytes);
-                body.insert(body.end(), wrapped.begin(), wrapped.end());
-                const auto rebuilt = ch10write::buildPacket(parsed.header, body);
+                const auto rebuilt =
+                    ch10write::buildPacket(parsed.header, data.first(ch10write::kChanSpecBytes), wrapped);
                 out.write(reinterpret_cast<const char*>(rebuilt.data()), static_cast<std::streamsize>(rebuilt.size()));
                 ++report.channels[which].packetsWrapped;
             }
