@@ -71,6 +71,43 @@ bool buildDqeJob(const StreamJobConfig& cfg, const ProcessingParams& base, const
     return true;
 }
 
+/// A Bit Error Rate stream's job: every bit compared with a PRN sequence (prnbitcheck.h), derandomized and inverted
+/// first as asked. No frame is searched for, so no sync pattern or frame length is asked for either: the ones set here
+/// are the Frame Sync defaults' shape, which only the recording's reader is handed and the worker never reads.
+bool buildBerJob(const StreamJobConfig& cfg, const ProcessingParams& base, const StreamJobContext& context,
+                 const std::string& stream_desc, StreamJob& out_job, StreamJobReport& report)
+{
+    if (cfg.prnPattern != static_cast<int>(PrnPattern::Prn11) && cfg.prnPattern != static_cast<int>(PrnPattern::Prn15))
+    {
+        report.error = stream_desc + ": A PRN pattern is required: PRN11 or PRN15.";
+        return false;
+    }
+
+    Acquisition acquisition;
+    constexpr int sync_bits = 32;
+    acquisition.sync             = {0, fullSyncMask(sync_bits), sync_bits};
+    acquisition.bitsInMinorFrame = PCMConstants::kDefaultFrameSyncLockBits;
+    acquisition.randomized       = cfg.randomized;
+    acquisition.inverted         = cfg.inverted;
+    acquisition.dataRateMbps     = cfg.dataRateMbps;
+    acquisition.swapBytes        = context.swapBytes;
+
+    out_job.params = base;
+    out_job.params.pcmChannelId = cfg.pcmChannelId;
+    applyAcquisition(out_job.params, acquisition);
+    out_job.params.mode        = StreamMode::BitErrorRate;
+    out_job.params.prnPattern  = static_cast<PrnPattern>(cfg.prnPattern);
+    out_job.params.streamLabel = stream_desc;
+    if (!samplePeriodOf(cfg.samplePeriodIndex, out_job.params.samplePeriodSec))
+    {
+        report.error = stream_desc + ": Sample period index is invalid.";
+        return false;
+    }
+    out_job.frameSetup = std::make_shared<FrameSetup>();
+    report.log.push_back("  " + stream_desc + std::format(": Bit Error Rate, PRN{}.", cfg.prnPattern));
+    return true;
+}
+
 } // namespace
 
 bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, const StreamJobContext& context,
@@ -86,6 +123,10 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     if (cfg.mode == StreamMode::DqmDqe)
     {
         return buildDqeJob(cfg, base, context, stream_desc, out_job, report);
+    }
+    if (cfg.mode == StreamMode::BitErrorRate)
+    {
+        return buildBerJob(cfg, base, context, stream_desc, out_job, report);
     }
     switch (resolveFrameSync(cfg.syncPattern, cfg.syncMask, acquisition.sync))
     {

@@ -1,0 +1,238 @@
+{
+  "suite": "native",
+  "args": ["-tc=PrnBitCheck*,Bit Error Rate*,Abi: a Bit Error Rate*"],
+  "mutants": [
+    {
+      "id": "B1",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "? 9u : 14u)",
+      "new": "? 9u : 13u)",
+      "expect": "caught",
+      "note": "PRN15 checked against the bit 13 back, not 14: another sequence"
+    },
+    {
+      "id": "B2",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "PrnPattern::Prn11 ? 9u :",
+      "new": "PrnPattern::Prn11 ? 10u :",
+      "expect": "caught",
+      "note": "PRN11 checked against the bit 10 back, not 9"
+    },
+    {
+      "id": "B3",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "m_clean + leading >= kLineUpBits)",
+      "new": "m_clean + leading > kLineUpBits)",
+      "expect": "caught",
+      "note": "the bit that makes 64 in a row no longer lines the copy up"
+    },
+    {
+      "id": "B4",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "m_comparing    = m_block_errors < kBlockWorst;",
+      "new": "m_comparing    = m_block_errors <= kBlockWorst;",
+      "expect": "caught",
+      "note": "a block with exactly three in eight wrong goes on being compared"
+    },
+    {
+      "id": "B5",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "m_comparing    = m_block_errors < kBlockWorst;",
+      "new": "m_comparing    = true;",
+      "expect": "caught",
+      "note": "nothing ever stops being compared: every bit after a loss counts as it reads, not as half wrong"
+    },
+    {
+      "id": "B6",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "m_window.notCompared += n;",
+      "new": "m_window.compared += n;",
+      "expect": "caught",
+      "note": "bits not compared counted as compared and right"
+    },
+    {
+      "id": "B7",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "if (state == 0)",
+      "new": "if (state == 0 && m_far == 0)",
+      "expect": "caught",
+      "note": "a stretch of zeros lines the copy up, though it is nowhere in the sequence"
+    },
+    {
+      "id": "B8",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "if (m_comparing && next == m_phase)",
+      "new": "if (next == m_phase)",
+      "expect": "caught",
+      "note": "64 clean bits at the copy's own place no longer end a stretch that is not compared"
+    },
+    {
+      "id": "B9",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "m_window.errors -= static_cast<std::uint64_t>(std::popcount(m_recent));",
+      "new": "m_window.errors -= 0;",
+      "expect": "caught",
+      "note": "after a slip the 64 bits that lined the copy up again stay counted as wrong"
+    },
+    {
+      "id": "B10",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "    m_recent = 0;   // an error of a window that is closed stays counted",
+      "new": "    // an error of a window that is closed stays counted",
+      "expect": "caught",
+      "note": "a slip just after a window closes takes back errors the closed window already reported"
+    },
+    {
+      "id": "B11",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "++m_line_ups;",
+      "new": "m_line_ups = 1;",
+      "expect": "caught",
+      "note": "the count of line-ups stops at one"
+    },
+    {
+      "id": "B12",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "return shift == 0 ? w : (w << shift) | (std::uint64_t{p[8]} >> (8 - shift));",
+      "new": "return w << shift;",
+      "expect": "caught",
+      "note": "a word that does not start on a byte loses its last bits"
+    },
+    {
+      "id": "B13",
+      "file": "src/core/src/prnbitcheck.cpp",
+      "old": "m_phase -= m_phase >= m_period ? m_period : 0;",
+      "new": "m_phase -= m_phase > m_period ? m_period : 0;",
+      "expect": "caught",
+      "note": "the copy read one place past its period's end"
+    },
+    {
+      "id": "B14",
+      "file": "src/core/include/prnbitcheck.h",
+      "old": "return static_cast<double>(errors) + 0.5 * static_cast<double>(notCompared);",
+      "new": "return static_cast<double>(errors) + 0.25 * static_cast<double>(notCompared);",
+      "expect": "caught",
+      "note": "a bit not compared counts a quarter wrong, not half"
+    },
+    {
+      "id": "B15",
+      "file": "src/core/include/prnbitcheck.h",
+      "old": "bitErrors() / static_cast<double>(counted()) : 0.5;",
+      "new": "bitErrors() / static_cast<double>(counted()) : 0.0;",
+      "expect": "caught",
+      "note": "a window with no bit that counts reads as error free"
+    },
+    {
+      "id": "F1",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "s.ber_bit_errors += 0.5 * s.sample_period * bit_rate;",
+      "new": "s.ber_bit_errors += 0.25 * s.sample_period * bit_rate;",
+      "expect": "caught",
+      "note": "a window with no bits adds a quarter of the bits it should have held"
+    },
+    {
+      "id": "F2",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "if (s.prn->everLinedUp())",
+      "new": "if (s.prn->lineUps() >= 0)",
+      "expect": "caught",
+      "note": "a window with no bits adds to the total before the stream has ever lined up"
+    },
+    {
+      "id": "F3",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "s.ber_bit_errors += window.bitErrors();",
+      "new": "s.ber_bit_errors = window.bitErrors();",
+      "expect": "caught",
+      "note": "the running total holds only the last window's errors"
+    },
+    {
+      "id": "F4",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "if (!d.prn->everLinedUp())",
+      "new": "if (d.prn->lineUps() > 1000000)",
+      "expect": "caught",
+      "note": "a stream that never lined up finishes as a success"
+    },
+    {
+      "id": "F5",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "state.total_bits_in_window += run_end - bit_pos;",
+      "new": "state.total_bits_in_window += 0;",
+      "expect": "caught",
+      "note": "every window read as one with no bits"
+    },
+    {
+      "id": "F6",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "((state.dqe || state.prn) && state.total_bits_in_window > 0)",
+      "new": "(state.dqe && state.total_bits_in_window > 0)",
+      "expect": "caught",
+      "note": "the stream's last, part window is dropped"
+    },
+    {
+      "id": "F7",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "m_result.countedBitErrors.push_back(bit_errors);",
+      "new": "m_result.countedBitErrors.push_back(error_rate);",
+      "expect": "caught",
+      "note": "the running total's series holds the window's rate"
+    },
+    {
+      "id": "J1",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "out_job.params.prnPattern  = static_cast<PrnPattern>(cfg.prnPattern);",
+      "new": "out_job.params.prnPattern  = PrnPattern::Prn15;",
+      "expect": "caught",
+      "note": "a PRN11 stream checked as PRN15"
+    },
+    {
+      "id": "J2",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "cfg.prnPattern != static_cast<int>(PrnPattern::Prn11) && cfg",
+      "new": "cfg.prnPattern < 0 && cfg",
+      "expect": "caught",
+      "note": "a stream with no pattern is run, not refused"
+    },
+    {
+      "id": "J3",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    out_job.params.mode        = StreamMode::BitErrorRate;",
+      "new": "    out_job.params.mode        = StreamMode::BitErrorRate;\n    out_job.params.isInverted  = false;",
+      "expect": "caught",
+      "note": "Invert does not reach a Bit Error Rate job"
+    },
+    {
+      "id": "J4",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    out_job.params.mode        = StreamMode::BitErrorRate;",
+      "new": "    out_job.params.mode        = StreamMode::BitErrorRate;\n    out_job.params.isRandomized = false;",
+      "expect": "caught",
+      "note": "Derandomize does not reach a Bit Error Rate job"
+    },
+    {
+      "id": "A1",
+      "file": "src/core/abi/abi_run.cpp",
+      "old": "out.prnPattern        = c.prn_pattern;",
+      "new": "out.prnPattern        = 0;",
+      "expect": "caught",
+      "note": "the pattern does not cross the ABI"
+    },
+    {
+      "id": "A2",
+      "file": "src/core/abi/abi_run.cpp",
+      "old": "info.counted_bit_errors = d.countedBitErrors.empty() ? nullptr : d.countedBitErrors.data();",
+      "new": "info.counted_bit_errors = d.bitErrorRate.empty() ? nullptr : d.bitErrorRate.data();",
+      "expect": "caught",
+      "note": "the host is handed the rate where the running total belongs"
+    },
+    {
+      "id": "A3",
+      "file": "src/core/abi/abi_run.cpp",
+      "old": "case StreamMode::BitErrorRate:        info.mode = TMDQ_MODE_BIT_ERROR_RATE; break;",
+      "new": "case StreamMode::BitErrorRate:        info.mode = TMDQ_MODE_FRAME_SYNC_LOCK; break;",
+      "expect": "caught",
+      "note": "a Bit Error Rate result names itself Frame Sync"
+    }
+  ]
+}

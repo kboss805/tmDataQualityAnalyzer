@@ -282,6 +282,10 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     state.frame_words = std::vector<uint64_t>(state.words_in_frame, 0);
     state.dqe              = params.mode == StreamMode::DqmDqe;
     state.dqe_payload_bits = params.dqePayloadBits;
+    if (params.mode == StreamMode::BitErrorRate)
+    {
+        state.prn.emplace(params.prnPattern);
+    }
     if (state.dqe)
     {
         // A DQE header found by search is taken only once the next is found a block's length on: with a wrong payload
@@ -422,7 +426,16 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
             // A run ends at the next abort check, the packet's end, or the first bit past this window's end.
             const uint64_t limit = std::min(packet_bits, (bit_pos | kAbortCheckMask) + 1);
             const uint64_t run_end = firstBitPastWindow(state.next_time_sample, bit_pos, limit, time_at);
-            scanBits(state, raw_data, bit_pos, run_end, enabled_params);
+            if (state.prn)
+            {
+                // Bit Error Rate: no frame, every bit compared with the sequence.
+                state.prn->feed(raw_data, bit_pos, run_end);
+                state.total_bits_in_window += run_end - bit_pos;
+            }
+            else
+            {
+                scanBits(state, raw_data, bit_pos, run_end, enabled_params);
+            }
             bit_pos = run_end;
         }
 
@@ -456,11 +469,11 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     }
 
     // Flush the last set of accumulated samples.
-    if (state.n_samples > 0 || (state.dqe && state.total_bits_in_window > 0))
+    if (state.n_samples > 0 || ((state.dqe || state.prn) && state.total_bits_in_window > 0))
     {
-        const double bep = state.dqe ? closeDqeWindow(state) : 0.0;
+        const double error_rate = windowErrorRate(state);
         recordTimeSample(state.current_time_sample, state.n_samples, state.lockPercent(),
-                         static_cast<double>(state.accumulated_missed_frames), bep, state.dqe_bit_errors,
+                         static_cast<double>(state.accumulated_missed_frames), error_rate, state.bitErrors(),
                          enabled_params, state.channel_sums);
         state.rows_written++;
     }
@@ -497,10 +510,10 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
             // data-present dropouts double-counts and biases long-frame streams,
             // whose windows more often contain zero locked frames than short-frame
             // streams with many more frames per window.
-            const double bep = s.dqe ? closeDqeWindow(s) : 0.0;
+            const double error_rate = windowErrorRate(s);
             recordTimeSample(s.current_time_sample, s.n_samples, s.lockPercent(),
-                             static_cast<double>(s.accumulated_missed_frames), bep, s.dqe_bit_errors, enabled_params,
-                             s.channel_sums);
+                             static_cast<double>(s.accumulated_missed_frames), error_rate, s.bitErrors(),
+                             enabled_params, s.channel_sums);
         }
         else
         {
@@ -513,7 +526,16 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
                 bit_rate = PCMConstants::k100NsPerSecond / params.resolvedAttrs.delta100ns;
             }
 
-            if (bit_rate > 0.0)
+            if (bit_rate > 0.0 && s.prn)
+            {
+                // Bit Error Rate: half the bits the window should have held, as bits that could not be compared, once
+                // the stream has lined up (before that nothing counts).
+                if (s.prn->everLinedUp())
+                {
+                    s.ber_bit_errors += 0.5 * s.sample_period * bit_rate;
+                }
+            }
+            else if (bit_rate > 0.0)
             {
                 double expected_bits = s.sample_period * bit_rate;
                 uint64_t extrapolated_frames = static_cast<uint64_t>(expected_bits / s.bits_in_frame);
@@ -528,9 +550,10 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
                 }
             }
 
-            // Lock % is 0 during a gap, and a DQM/DQE window's BEP 0.5 (the worst), as Frame Sync's 0% lock.
+            // Lock % is 0 during a gap, and a DQM/DQE window's BEP or a Bit Error Rate window's rate 0.5 (the worst),
+            // as Frame Sync's 0% lock.
             recordTimeSample(s.current_time_sample, 0, 0.0, static_cast<double>(s.accumulated_missed_frames), 0.5,
-                             s.dqe_bit_errors, enabled_params, s.channel_sums);
+                             s.bitErrors(), enabled_params, s.channel_sums);
         }
 
         s.rows_written++;
@@ -1003,6 +1026,22 @@ double FrameProcessor::closeDqeWindow(ScanState& s)
     return s.valid_bits_in_window > 0 ? s.dqe_block_bep : 0.5;
 }
 
+double FrameProcessor::closeBerWindow(ScanState& s)
+{
+    const PrnBitCheck::Counts window = s.prn->takeWindow();
+    s.ber_bit_errors += window.bitErrors();
+    return window.errorRate();
+}
+
+double FrameProcessor::windowErrorRate(ScanState& s)
+{
+    if (s.dqe)
+    {
+        return closeDqeWindow(s);
+    }
+    return s.prn ? closeBerWindow(s) : 0.0;
+}
+
 std::vector<const ParameterInfo*> FrameProcessor::buildEnabledParams(const FrameSetup* frame_setup, bool receiver_mode)
 {
     std::vector<const ParameterInfo*> enabled_params;
@@ -1063,6 +1102,10 @@ bool FrameProcessor::reportCompletion(const ProcessingParams& params, const Scan
     if (d.dqe)
     {
         return reportDqeCompletion(tag, d, total_bytes_processed, elapsed_sec);
+    }
+    if (d.prn)
+    {
+        return reportBerCompletion(tag, params, d, total_bytes_processed, elapsed_sec);
     }
 
     m_report.log(tag + std::format("{} bytes processed, {} syncs found, {} frames extracted.",
@@ -1137,12 +1180,37 @@ bool FrameProcessor::reportDqeCompletion(const std::string& tag, const ScanState
     return true;
 }
 
+bool FrameProcessor::reportBerCompletion(const std::string& tag, const ProcessingParams& params, const ScanState& d,
+                                         uint64_t total_bytes_processed, double elapsed_sec)
+{
+    const char* const pattern = params.prnPattern == PrnPattern::Prn11 ? "PRN11" : "PRN15";
+    const PrnBitCheck::Counts all = d.prn->totals();
+    m_report.log(tag + std::format("{} bytes processed: {} bit errors in {} bits compared with {}, {} bits not "
+                                   "compared, lined up {} time(s).",
+                                   total_bytes_processed, all.errors, all.compared, pattern, all.notCompared,
+                                   d.prn->lineUps()));
+    if (!d.prn->everLinedUp())
+    {
+        // Nothing was compared, so there is no rate to give. Inverted data never obeys the sequence's rule, which is
+        // the likeliest reason on a link that does carry it.
+        m_report.error(tag + std::format("no stretch of the stream follows {}, so no bit was compared. Is the data "
+                                         "inverted or randomized, or another pattern?",
+                                         pattern));
+        m_report.finished(false);
+        return false;
+    }
+    m_report.log(tag + std::format("complete — {} samples extracted, elapsed {:.1f}s.", d.rows_written,
+                                   elapsed_sec));
+    m_report.finished(true);
+    return true;
+}
+
 void FrameProcessor::recordTimeSample(double current_time_sample,
                                       int n_samples,
                                       double lock_percentage,
                                       double accumulated_missed_frames,
-                                      double bep,
-                                      double estimated_bit_errors,
+                                      double error_rate,
+                                      double bit_errors,
                                       const std::vector<const ParameterInfo*>& enabled_params,
                                       std::vector<double>& channel_sums)
 {
@@ -1161,8 +1229,14 @@ void FrameProcessor::recordTimeSample(double current_time_sample,
     // A DQM/DQE stream has its BEP and its running total of estimated errors instead (no lock % of its own).
     if (m_result.mode == StreamMode::DqmDqe)
     {
-        m_result.bep.push_back(bep);
-        m_result.estimatedBitErrors.push_back(estimated_bit_errors);
+        m_result.bep.push_back(error_rate);
+        m_result.estimatedBitErrors.push_back(bit_errors);
+    }
+    // A Bit Error Rate stream has its measured rate and its running total of counted errors.
+    if (m_result.mode == StreamMode::BitErrorRate)
+    {
+        m_result.bitErrorRate.push_back(error_rate);
+        m_result.countedBitErrors.push_back(bit_errors);
     }
 
     // enabled_params is index-aligned to m_result.channels (built by buildEnabledParams()).

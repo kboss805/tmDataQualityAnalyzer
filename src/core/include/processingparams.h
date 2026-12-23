@@ -85,6 +85,8 @@ struct ProcessingParams {
     StreamMode mode = StreamMode::ReceiverChannelInfo; ///< Processing mode for this stream.
     /// DQM/DQE only: the payload bits of each DQE block (the frame is these and the 48-bit header). 0 otherwise.
     uint32_t dqePayloadBits = 0;
+    /// Bit Error Rate only: the sequence every bit is compared with. None otherwise.
+    PrnPattern prnPattern = PrnPattern::None;
     double dataRateBps = 0.0;     ///< User bit rate in bits/sec. 0 = use TMATS-derived rate.
     std::string streamLabel;      ///< Display label of the source stream (for plot/logs), UTF-8.
 

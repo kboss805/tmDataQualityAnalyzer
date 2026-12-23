@@ -142,6 +142,10 @@ internal unsafe struct StreamConfigNative
     public int DqePayloadBits;
     public int ReservedDqe;
     public byte* DqeSyncWordUtf8;
+
+    // Revision 10 (the Bit Error Rate mode). Mirrored for the struct's size; the binding does not set them yet.
+    public int PrnPattern;
+    public int ReservedPrn;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
@@ -187,6 +191,10 @@ internal unsafe struct StreamInfoNative
     public int Reserved;
     public double* Bep;
     public double* BitErrors;
+
+    // Revision 10 (the Bit Error Rate mode). Mirrored for the struct's size; the binding does not read them yet.
+    public double* BitErrorRate;
+    public double* CountedBitErrors;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]

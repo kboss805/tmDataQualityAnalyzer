@@ -790,7 +790,9 @@ what it produced, with progress, log and cancel), `CalibrationRun` and `StepFile
 `StreamMode.DqmDqe` with `StreamResult.Bep` and `BitErrors`, revision 5; `MetricType.Bep` and `AccumulatedBitErrors`, a
 DQM/DQE stream's series, with `BepAxis` to read a BEP series' axis place, revision 7; `StripRun`, Strip DQM/DQE Header
 (a recording written again without its DQE headers, with progress, log, cancel and a report a channel), revision 8;
-revision 9 took PCM Format 2 out, and the binding needs it). The public types are in
+revision 9 took PCM Format 2 out, and the binding needs it; revision 10 added the Bit Error Rate mode, which the
+binding does not offer yet: `NativeStructs` has the two structs' new fields and nothing reads them). The public types
+are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
 call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list, or an array pinned for the library to read in place, `Pin`, which the CSV export's samples are; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
@@ -849,6 +851,15 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    `scanBits` keeps the state machine's registers in locals for a run and writes them back at its end, and in lock takes a
    frame's bits between boundaries in one step (`countSyncMatches` still counts every sync match in them), from a
    packet's 64th bit on in the frame the packet starts in.
+   **Bit Error Rate** (version 4.0; `docs/future_plans/v4-prn-bit-errors.md`, phase 1; in the core and the C ABI
+   only so far, with no entry in the application): no frame is searched for. Every bit, after the swap, Invert and
+   Derandomize steps, goes to a `PrnBitCheck` (`prnbitcheck`): a copy of PRN11 or PRN15 lined up where 64 bits in a row
+   obey the sequence's rule and compared bit for bit from there, lined up again where 64 clean bits say the stream
+   slipped. A window's value is (errors + half the bits not compared) / (bits compared + not compared), beside a
+   running total (`bitErrorRate`, `countedBitErrors`). Bits stop being compared after a block of 1,024 with three in
+   eight or more wrong, and are compared again once a block reads better or the stream lines up; the bits before the
+   first line-up count for nothing; a window with no bits reads 0.5 and adds half the bits it should have held; a
+   stream that never lines up fails and says so. The job (`buildBerJob`) needs a pattern and asks for no sync pattern.
    **DQM/DQE** (version 4.0; `docs/future_plans/v4-dqm-dqe.md`, phase 2): the job builder makes the DQE block a frame
    (sync word, default `FAC4`, mask `FFFF`, payload + 48 bits, Derandomize off); in lock the scan reads the header
    where its DQM ends (frame position 32) and gives each later bit of the frame the block's BEP, weighted
@@ -1604,6 +1615,14 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   rate counted in the PRN15 payload, to within a factor of two in each decade that has errors to count (down to about
   1e-6 in the full two); and the DQE channel stripped is the plain channel beside it bit for bit, through the whole fade, with Frame
   Sync's missed frames equal on both.
+- **Bit errors on a PRN stream** (`test_prnbitcheck`) - `PrnBitCheck` on streams made in the test, each count worked
+  beforehand or made by a bit-at-a-time reference: both sequences, the line-up at the 64th clean bit, errors alone and
+  in adjacent pairs, a slip, a slip just after a window closed, inverted data and all zeros (no line-up), exactly three
+  in eight wrong and one fewer, a fade that stays compared, the stream back at the same place, bits fed in pieces of
+  every size; the mode through `FrameProcessor` (windows and the total, the half-wrong rule, a window with no bits,
+  Invert and Derandomize, a wrong pattern failing, packets cut anywhere) and the job builder; and the recordings:
+  both PRN channels of the committed PRN sample, the committed lab sample and the full two where they are, each
+  against a count the test makes itself from the recording's own first bits.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
   items through a small queue under a watchdog.
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per
@@ -1671,7 +1690,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   and threads, cancel and free in flight, a wait or a free from the run's own `finished` callback (refused with a last
   error; another run's callback, or a callback that has returned, refuses nothing) and an over-large tick count (an
   error, never an exception), bad arguments and the last error; a DQM/DQE stream (its BEP and bit errors, its settings
-  reaching the job) and a host built before revision 5; a channel's info at its 24 bytes again (revision 9).
+  reaching the job) and a host built before revision 5; a channel's info at its 24 bytes again (revision 9); a Bit
+  Error Rate stream (its rate and counted bit errors, its settings reaching the job) and a host built before
+  revision 10, which gives no pattern and is refused.
 
 **The C# library** (`tests/TmDq.Core.Tests`): the struct layout against the native side (`LayoutTests`); the native
 projects' source lists against the files on disk (`NativeProjectTests`); the repository's own files

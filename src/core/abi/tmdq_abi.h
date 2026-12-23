@@ -76,7 +76,9 @@ extern "C" {
 ///   8  Strip DQM/DQE Header (version 4.0): tmdq_strip_*.
 ///   9  DQE frames are read only as PCM Format 1 throughput: tmdq_channel_info is its first revision's 24 bytes again,
 ///      and tmdq_strip_channel_report has no format2 field (neither of revisions 6 and 8 was released).
-#define TMDQ_ABI_REVISION 9
+///  10  the Bit Error Rate mode (version 4.0): TMDQ_MODE_BIT_ERROR_RATE, a stream's PRN pattern (tmdq_stream_config),
+///      and a finished stream's measured bit error rate and counted bit errors (tmdq_stream_info).
+#define TMDQ_ABI_REVISION 10
 
 typedef enum tmdq_status
 {
@@ -96,8 +98,17 @@ typedef enum tmdq_stream_mode
 {
     TMDQ_MODE_RECEIVER_CHANNEL_INFO = 0,   ///< Calibrated receiver-channel (SNR) values.
     TMDQ_MODE_FRAME_SYNC_LOCK       = 1,   ///< Frame-sync lock percentage only.
-    TMDQ_MODE_DQM_DQE               = 2    ///< Revision 5: each window's BEP from the DQE headers' DQM.
+    TMDQ_MODE_DQM_DQE               = 2,   ///< Revision 5: each window's BEP from the DQE headers' DQM.
+    /// Revision 10: each window's measured bit error rate, every bit compared with a PRN sequence. No frame sync.
+    TMDQ_MODE_BIT_ERROR_RATE        = 3
 } tmdq_stream_mode;
+
+/// The sequence a Bit Error Rate stream carries (revision 10): the sequence's order.
+typedef enum tmdq_prn_pattern
+{
+    TMDQ_PRN_11 = 11,   ///< x^11 + x^9 + 1, 2,047 bits a period.
+    TMDQ_PRN_15 = 15    ///< x^15 + x^14 + 1, 32,767 bits a period.
+} tmdq_prn_pattern;
 
 /// Last error on the calling thread, UTF-8, owned by the library. Empty if none.
 TMDQ_API const char* tmdq_last_error(void);
@@ -224,6 +235,12 @@ typedef struct tmdq_stream_config
     /// DQM/DQE: the DQE sync word, four hex digits; NULL or empty = the standard's, FAC4. The frame-sync fields above
     /// (pattern, mask, bits in a minor frame, randomized) are not read for a DQM/DQE stream.
     const char* dqe_sync_word_utf8;
+    // Revision 10. A host built before it gives a struct_size that ends here: a Bit Error Rate stream is then refused
+    // for want of a pattern.
+    /// Bit Error Rate: tmdq_prn_pattern, required (any other value refuses the stream). Of the frame-sync fields above
+    /// a Bit Error Rate stream reads randomized, inverted, data_rate_mbps and sample_period_index, and no other.
+    int32_t     prn_pattern;
+    int32_t     reserved_prn;
 } tmdq_stream_config;
 
 /// One run: a recording, and the streams to process over it, concurrently, with one read of the file.
@@ -285,6 +302,13 @@ typedef struct tmdq_stream_info
     // Revision 5, written only into a struct_size that reaches them.
     const double*  bep;                 ///< DQM/DQE: each sample's bit error probability; NULL for the other modes.
     const double*  bit_errors;          ///< DQM/DQE: cumulative estimated bit errors; NULL for the other modes.
+    // Revision 10, written only into a struct_size that reaches them.
+    /// Bit Error Rate: each sample's measured bit error rate (a bit that could not be compared as half an error; 0.5
+    /// for a sample with no bit that counts); NULL for the other modes.
+    const double*  bit_error_rate;
+    /// Bit Error Rate: cumulative bit errors counted (not a whole number: a bit that could not be compared adds a
+    /// half); NULL for the other modes.
+    const double*  counted_bit_errors;
 } tmdq_stream_info;
 
 /// One receiver-channel series of a finished stream.

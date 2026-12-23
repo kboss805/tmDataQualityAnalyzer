@@ -128,7 +128,7 @@
     {
       "id": "D12",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "if (state.n_samples > 0 || (state.dqe && state.total_bits_in_window > 0))",
+      "old": "if (state.n_samples > 0 || ((state.dqe || state.prn) && state.total_bits_in_window > 0))",
       "new": "if (state.n_samples > 0)",
       "args": [
         "-tc=DQE analysis*"
@@ -161,8 +161,8 @@
     {
       "id": "D15",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "    if (m_result.mode == StreamMode::DqmDqe)\n    {\n        m_result.bep.push_back(bep);",
-      "new": "    if (m_result.mode != StreamMode::ReceiverChannelInfo)\n    {\n        m_result.bep.push_back(bep);",
+      "old": "    if (m_result.mode == StreamMode::DqmDqe)\n    {\n        m_result.bep.push_back(error_rate);",
+      "new": "    if (m_result.mode != StreamMode::ReceiverChannelInfo)\n    {\n        m_result.bep.push_back(error_rate);",
       "args": [
         "-tc=Abi*"
       ],

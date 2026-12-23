@@ -130,6 +130,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\linesource.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\phasedarraylogparser.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\pipelinerunner.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\prnbitcheck.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\receivernames.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\receiverparamsfile.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\seriesbuilder.cpp" />

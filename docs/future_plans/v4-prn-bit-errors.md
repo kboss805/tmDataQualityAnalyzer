@@ -1,7 +1,9 @@
 # Version 4.0: bit errors counted on a PRN stream
 
-**Status:** planning (started 2026-12-22, the user: "Plan it for 4.0"). A prototype measured what it costs and how well
-it counts. Nothing is built for release. Every decision asked of the user is made (Decided, below).
+**Status:** phase 1 (Core) is built (2026-12-23; Phase 1 as built, below): the native core counts bit errors and
+hands them through the C ABI, revision 10. Nothing of it is in the application yet: phases 2 to 4 are to come. Planning
+started 2026-12-22 (the user: "Plan it for 4.0"), and a prototype measured what it costs and how well it counts. Every
+decision asked of the user is made (Decided, below).
 
 ## Decided (the user, 2026-12-22)
 
@@ -78,9 +80,9 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 - **What is plotted:** the measured bit error rate on the error-rate axis it shares with DQM/DQE's BEP (The axes,
   below), and a running total, Accumulated Bit Errors. A measured rate and a receiver's estimate of the same link
   then lie on one scale.
-- **When a stretch stops being compared** is the design's to settle in phase 1: the copy stays lined up through bit
-  errors, however many, so "cannot be compared" needs a rule (so many words in a row near half wrong, say) that a
-  deep fade does not trip. The lab recordings' fade, one bit in twenty wrong, must stay compared throughout.
+- **When a stretch stops being compared** was the design's to settle in phase 1, and is settled (Phase 1 as built,
+  below): blocks of 1,024 compared bits, and a block with three in eight or more wrong ends the comparing. The lab
+  recordings' fade, one bit in twenty wrong, stays compared throughout.
 - **Inverted data** never lines up. The dialog's Invert covers it; the log should say when nothing lined up and
   suggest it.
 - **CSV:** two columns a stream, as DQM/DQE has, exported and imported.
@@ -116,16 +118,54 @@ To settle when it is built:
 
 ## Phases
 
-1. **Core.** `PrnBitCheck` (both sequences, line-up, slip, a stream that never lines up, the last part word), the mode
-   in `FrameProcessor`, the job builder's refusals, the ABI's next revision and the binding. Held to an independent
-   count on the committed lab sample (PRN15 with errors) and to zero errors on the committed PRN sample (PRN11 and
-   PRN15, clean).
+1. **Core. Built 2026-12-23** (Phase 1 as built, below). `PrnBitCheck` (both sequences, line-up, slip, a stream
+   that never lines up, the last part word), the mode in `FrameProcessor`, the job builder's refusals and the ABI's
+   revision 10. Held to an independent count on the committed lab sample and on the committed PRN sample, whose two
+   PRN channels turned out not to be clean. The binding's API is left to phase 2: only its struct layouts moved.
 2. **Results.** Metric types, series, the axis and the view, CSV export and import, with the axes as the user decides
    them.
 3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist), and Frame
    Sync's entry renamed.
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
    beside BEP on the lab recording), soak runs, mutation lists, and the throughput guard run again.
+
+## Phase 1 as built (2026-12-23)
+
+- **The pieces:** `PrnBitCheck` (`src/core/include/prnbitcheck.h`), `StreamMode::BitErrorRate` with
+  `ProcessingParams::prnPattern`, a job from `buildStreamJob` (a pattern other than PRN11 or PRN15 is refused; no sync
+  pattern or frame length asked for), and two series a stream, `bitErrorRate` and `countedBitErrors`, through
+  `tmdq_stream_config.prn_pattern` and `tmdq_stream_info` (ABI revision 10). Invert, Derandomize, the byte swap and
+  the sample period are Frame Sync's own.
+- **Lining up:** where 64 bits in a row obey the rule, the last 15 (or 11) name the place. All zeros obey the rule
+  and are nowhere in the sequence: they line nothing up. Inverted data never obeys it.
+- **The rule for "stopped being compared":** the compared bits are taken in blocks of 1,024, counted from the
+  line-up. A block with 384 or more differing (three in eight) is no better than chance, and the bits after it are
+  not compared: each counts half wrong. The block that showed it stays compared, as it read. The copy goes on running
+  underneath, and comparing starts again when a block of it reads below three in eight (the stream came back where it
+  was) or when 64 clean bits line it up (anywhere, the same place included).
+  - *Why it does not trip in a fade:* a block's errors at rate p are about 1,024 p, with a standard deviation under 20
+    even when they come in adjacent pairs. At one bit in twenty that is 51 of the 384 needed; at one in four, 256. A
+    stream with no signal reads 512, and one inverted in mid-recording reads half wrong after its first block, not all
+    wrong.
+  - A stretch never compared costs at most one block read as it was (1,024 bits, about half wrong, which is what the
+    rule gives them anyway).
+- **A slip** is a line-up somewhere the copy does not expect. The 64 bits that showed it were right, so what they
+  were counted wrong against the copy's old place is taken back, within the open window only (a window that has closed
+  keeps what it reported).
+- **A window's rate** is (errors + half the bits not compared) / (bits compared + bits not compared). The bits before
+  the first line-up count for nothing, so a window with nothing else in it reads 0.5 and adds nothing to the total.
+- **A window with no bits** (a gap in the recording) reads 0.5 and adds half the bits it should have held (sample
+  period x bit rate), once the stream has ever lined up: Frame Sync's gap rule for missed frames.
+- **A stream that never lines up fails**, and the log asks whether the data is inverted or randomized, or another
+  pattern. Otherwise the log's last line gives the bit errors, the bits compared and not compared, and how many times
+  it lined up.
+- **The committed PRN sample is not clean** (`prn_testfile, sample.ch10`), which the plan had assumed: channel 15
+  (PRN11) holds 7,771 bit errors and channel 13 (PRN15) 36,532, with eight seconds missing (80 windows of 100 ms) after
+  which it lines up a second time. The tests hold both to an independent count, as they do the lab recordings.
+- **Checked on the lab recordings** (local): on channel 13 of both, the run's total equals a count made in the test
+  with a sequence continued from the recording's own first bits, with no bit left uncompared and one line-up.
+- **Left for phase 2:** the C# binding's API (`Library.MinimumRevision` is still 9, and the struct layouts alone
+  moved), and tuning: the cost has not been measured again since the prototype's +20%.
 
 ## Open decisions
 
