@@ -75,6 +75,10 @@ uint64_t firstBitPastWindow(double window_end, uint64_t from, uint64_t limit, co
 /// A DQM/DQE stream's least syncs in a row for lock: the header found, then the next a block's length on.
 constexpr uint32_t kDqeMinSyncs = 2;
 
+/// How many blocks back from the first lock a DQM/DQE stream's headers are looked for (settleDqeStart). A header goes
+/// unconfirmed only while each block's payload holds the sync word by chance, at most one in four of the longest.
+constexpr uint64_t kDqeStartBlocks = 16;
+
 /// The highest bit position within a byte, and the mask of a bit position's place in its byte.
 constexpr unsigned kLastBitOfByte = 7;
 
@@ -282,7 +286,8 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     {
         // A DQE header found by search is taken only once the next is found a block's length on: with a wrong payload
         // size none ever is, and the stream reads BEP 0.5 (docs/future_plans/v4-dqm-dqe.md), where a single sync would
-        // lock on every header the search stumbles on.
+        // lock on every header the search stumbles on. What was read before the first lock is settled at it
+        // (settleDqeStart).
         state.min_syncs = std::max(state.min_syncs, kDqeMinSyncs);
     }
 
@@ -517,6 +522,7 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
                 if (s.dqe)
                 {
                     // Half the payload bits the window should have held: BEP 0.5, as a missed block's.
+                    s.dqe_gap_blocks += extrapolated_frames;
                     s.dqe_bit_errors += 0.5 * expected_bits * s.dqe_payload_bits /
                                         (s.dqe_payload_bits + dqe::kHeaderBits);
                 }
@@ -528,6 +534,10 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
         }
 
         s.rows_written++;
+        if (s.dqe && !s.dqe_grid_valid)
+        {
+            s.dqe_window_ends.push_back(s.bits_loaded);
+        }
         s.n_samples = 0;
         s.valid_bits_in_window = 0;
         s.total_bits_in_window = 0;
@@ -571,6 +581,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     uint64_t bep_bits                 = s.dqe_bep_bits;
     uint32_t grid_offset              = s.dqe_grid_offset;
     bool     grid_valid               = s.dqe_grid_valid;
+    uint64_t first_lock_bit           = 0;   // the stream's bit that made its first DQE lock, when these bits hold it
     constexpr uint32_t kDqmEnd        = dqe::kAfterSyncBits;   // where in a frame the DQM's last bit is
 
     // Skipping through a frame is done for sync registers the byte-wise match count handles (see countSyncMatches).
@@ -686,6 +697,10 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
         {
             s.total_syncs_found++;
         }
+        if (dqe && !grid_valid)
+        {
+            noteDqeCandidate(s, bits_loaded, test_word, sync_match);
+        }
 
         // In LOCK state, ignore false positives (off-phase matches). Only process
         // sync matches at the exact expected frame boundary so that PRN data patterns
@@ -707,12 +722,17 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
             {
                 // DQE blocks are all one length, so a header where the last lost one's spacing puts the next is as
                 // good as confirmed: it locks at once, and a missed header costs its own block alone. (A frame sync
-                // counts from nothing there, as it always has.)
-                sync_count = (dqe && sync_count == UINT64_MAX) ? min_syncs : sync_count + 1;
+                // counts from nothing there, as it always has.) Before the first lock there is no spacing to go by,
+                // only a count from the stream's first bit: there it is a first header, to be confirmed.
+                sync_count = (dqe && sync_count == UINT64_MAX) ? (grid_valid ? min_syncs : 1) : sync_count + 1;
                 s.boundary_syncs++;
                 if (dqe && sync_count >= min_syncs)
                 {
                     grid_offset = 0;
+                    if (!grid_valid)
+                    {
+                        first_lock_bit = bits_loaded;
+                    }
                     grid_valid  = true;
                 }
             }
@@ -809,6 +829,137 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     s.dqe_bep_bits              = bep_bits;
     s.dqe_grid_offset           = grid_offset;
     s.dqe_grid_valid            = grid_valid;
+    if (first_lock_bit != 0)
+    {
+        settleDqeStart(s, first_lock_bit, s.bits_loaded - s.total_bits_in_window);
+    }
+}
+
+void FrameProcessor::noteDqeCandidate(ScanState& s, uint64_t bits_seen, uint64_t sync_register, bool sync_match)
+{
+    // Candidates are in order, so the ones still without their fields are the last few.
+    for (auto c = s.dqe_candidates.rbegin(); c != s.dqe_candidates.rend() && !c->read; ++c)
+    {
+        if (bits_seen == c->sync_end + dqe::kAfterSyncBits)
+        {
+            c->fields = sync_register;
+            c->read   = true;
+        }
+    }
+    if (sync_match)
+    {
+        s.dqe_candidates.push_back({.sync_end = bits_seen});
+        while (s.dqe_candidates.front().sync_end + kDqeStartBlocks * s.bits_in_frame < bits_seen)
+        {
+            s.dqe_candidates.pop_front();
+        }
+    }
+}
+
+void FrameProcessor::settleDqeStart(ScanState& s, uint64_t lock_bit, uint64_t window_start)
+{
+    // A stretch of the stream's bits, and what each stands for: a missed block's bit or a read block's bit past its
+    // DQM, weighted as closeDqeWindow does. The bits in no stretch (the part block at the start, and a read header's
+    // fields) stand for nothing.
+    struct Stretch
+    {
+        uint64_t from = 0, to = 0;
+        double   bep = 0.5;
+        bool     read = false;
+    };
+    const uint64_t frame = s.bits_in_frame;
+    // The blocks run back from the lock, each here from its sync word's end to the next's.
+    const uint64_t whole_blocks = (lock_bit - dqe::kSyncBits) / frame;
+    const uint64_t looked_at    = std::min(whole_blocks, kDqeStartBlocks);
+    const uint64_t looked_from  = lock_bit - looked_at * frame;
+    uint64_t blocks_missed       = whole_blocks - looked_at;
+    std::vector<Stretch> stretches;
+    if (looked_at < whole_blocks)
+    {
+        stretches.push_back({.from = lock_bit - whole_blocks * frame, .to = looked_from});
+    }
+    for (uint64_t start = looked_from; start < lock_bit; start += frame)
+    {
+        const auto header = std::find_if(s.dqe_candidates.begin(), s.dqe_candidates.end(),
+                                         [start](const auto& c) { return c.sync_end == start; });
+        if (header == s.dqe_candidates.end())
+        {
+            stretches.push_back({.from = start, .to = start + frame});
+            blocks_missed++;
+            continue;
+        }
+        stretches.push_back({.from = start + dqe::kAfterSyncBits, .to = start + frame,
+                             .bep = readDqeHeader(s, header->fields), .read = true});
+    }
+    // The block that made the lock has its header read, always: what a window with nothing but the part block reads.
+    const double nearest = stretches.back().bep;
+
+    const double payload        = s.dqe_payload_bits;
+    const double in_lock_share  = payload / (payload + dqe::kSyncBits);
+    const double unlocked_share = payload / (payload + dqe::kHeaderBits);
+
+    // The windows already recorded, their running total built again from the first.
+    double   old_total = 0.0;
+    double   total     = 0.0;
+    uint64_t from      = 0;
+    for (std::size_t k = 0; k < s.dqe_window_ends.size(); k++)
+    {
+        const uint64_t to    = s.dqe_window_ends[k];
+        const double   added = m_result.estimatedBitErrors[k] - old_total;
+        old_total            = m_result.estimatedBitErrors[k];
+        if (to == from)
+        {
+            total += added;   // a window with no bits: a gap, as it was
+        }
+        else
+        {
+            double errors = 0.0;
+            double weight = 0.0;
+            for (const Stretch& r : stretches)
+            {
+                const uint64_t first = std::max(from, r.from);
+                const uint64_t last  = std::min(to, r.to);
+                if (first < last)
+                {
+                    const double bits = static_cast<double>(last - first) * (r.read ? in_lock_share : unlocked_share);
+                    errors += r.bep * bits;
+                    weight += bits;
+                }
+            }
+            m_result.bep[k] = weight > 0.0 ? errors / weight : nearest;
+            total += errors;
+        }
+        m_result.estimatedBitErrors[k] = total;
+        from = to;
+    }
+    s.dqe_bit_errors = total;
+
+    // The open window: what is not a missed block's is no longer out of lock.
+    uint64_t missed = 0;
+    for (const Stretch& r : stretches)
+    {
+        const uint64_t first = std::max(window_start, r.from);
+        if (first >= r.to)
+        {
+            continue;
+        }
+        if (r.read)
+        {
+            s.dqe_bep_sum += r.bep * static_cast<double>(r.to - first);
+            s.dqe_bep_bits += r.to - first;
+        }
+        else
+        {
+            missed += r.to - first;
+        }
+    }
+    s.valid_bits_in_window += lock_bit - window_start - missed;
+
+    // The scan counted frame lengths from the stream's first bit, not from a block's.
+    s.accumulated_missed_frames = s.dqe_gap_blocks + blocks_missed;
+
+    s.dqe_candidates.clear();
+    s.dqe_window_ends.clear();
 }
 
 double FrameProcessor::readDqeHeader(ScanState& s, uint64_t sync_register)
@@ -953,7 +1104,9 @@ bool FrameProcessor::reportDqeCompletion(const std::string& tag, const ScanState
 {
     // Headers read against the blocks the bits could hold: with a wrong payload size no second header is where one is
     // expected, the whole stream reads BEP 0.5, and nothing but this line says why (docs/future_plans/v4-dqm-dqe.md).
-    const uint64_t blocks_expected = total_bytes_processed * 8 / (d.dqe_payload_bits + dqe::kHeaderBits);
+    // The bits may end in a part block whose header was read: it is a block of theirs too.
+    const uint64_t blocks_expected =
+        std::max(total_bytes_processed * 8 / (d.dqe_payload_bits + dqe::kHeaderBits), d.dqe_headers);
     const std::string spec = std::format("sync word 0x{:04X}, {}-bit payload", d.sync_pat, d.dqe_payload_bits);
     m_report.log(tag + std::format("{} bytes processed: {} DQE headers read in lock of {} blocks the bits hold, {} "
                                    "blocks missed.",

@@ -153,8 +153,8 @@ after('export writes BEP as the probability itself (<code>1.000000e-08</code>), 
       fig('bep-plot-legend.png',
           'CH-01 read as DQM/DQE beside CH-02\'s Frame Sync Lock, one-second windows, from a test recording '
           'whose DQE headers say 1e-8 wherever the link held. The axis reads both: lock&nbsp;% with the BEP in '
-          'parentheses. CH-01 sits at 1e-8, two thirds of the way up, and drops toward 0.5 where its headers '
-          'were lost, the same moments CH-02 loses lock.',
+          'parentheses. CH-01 sits at 1e-8, two thirds of the way up, and drops toward 0.5 where the test '
+          'recording leaves headers out, the same moments CH-02 loses lock.',
           'Plot of one BEP stream near 1e-8 and one lock percentage stream, both dropping in the same two bursts, '
           'on an axis labeled 0 (0.5) to 100 (1e-12)')
     + fig('bit-errors-plot-legend.png',

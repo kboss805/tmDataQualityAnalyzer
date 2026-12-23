@@ -18,8 +18,8 @@
     {
       "id": "D2",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "sync_count = (dqe && sync_count == UINT64_MAX) ? min_syncs : sync_count + 1;",
-      "new": "sync_count = sync_count + 1;",
+      "old": "? (grid_valid ? min_syncs : 1) : sync_count + 1;",
+      "new": "? 1 : sync_count + 1;",
       "args": [
         "-tc=DQE analysis*"
       ],
@@ -261,6 +261,116 @@
       "new": "        error.clear();\n",
       "expect": "caught",
       "note": "a payload size outside the standard accepted"
+    },
+    {
+      "id": "D43",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "    if (first_lock_bit != 0)\n",
+      "new": "    if (false)\n",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the bits before the first lock left out of lock: a clean recording's first window reads 1e-3"
+    },
+    {
+      "id": "D44",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "? (grid_valid ? min_syncs : 1) : sync_count + 1;",
+      "new": "? min_syncs : sync_count + 1;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a lone sync word a block's length from the first bit locks unconfirmed"
+    },
+    {
+      "id": "D45",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "constexpr uint64_t kDqeStartBlocks = 16;",
+      "new": "constexpr uint64_t kDqeStartBlocks = 1;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a first block whose payload holds the sync word by chance is counted missed"
+    },
+    {
+      "id": "D46",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "errors / weight : nearest;",
+      "new": "errors / weight : 0.5 + 0.0 * nearest;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a window of nothing but the part block reads the worst BEP"
+    },
+    {
+      "id": "D47",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "total += added;",
+      "new": "total += 0.0 * added;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "a gap before the first lock adds no errors"
+    },
+    {
+      "id": "D48",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "+= lock_bit - window_start - missed;",
+      "new": "+= lock_bit - window_start;",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "missed blocks before the first header are not counted in the open window"
+    },
+    {
+      "id": "D49",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "        if (s.dqe && !s.dqe_grid_valid)\n",
+      "new": "        if (false)\n",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "windows closed before the first lock keep their 0.5"
+    },
+    {
+      "id": "D50",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "    if (looked_at < whole_blocks)\n",
+      "new": "    if (false)\n",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "missed blocks further back than the headers are looked for are forgotten"
+    },
+    {
+      "id": "D51",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "    s.accumulated_missed_frames = s.dqe_gap_blocks + blocks_missed;\n",
+      "new": "",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the log counts a long part block as a missed one"
+    },
+    {
+      "id": "D52",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "(d.dqe_payload_bits + dqe::kHeaderBits), d.dqe_headers);",
+      "new": "(d.dqe_payload_bits + dqe::kHeaderBits), uint64_t{0});",
+      "args": [
+        "-tc=DQE analysis*"
+      ],
+      "expect": "caught",
+      "note": "the log counts more headers than blocks"
     }
   ]
 }
