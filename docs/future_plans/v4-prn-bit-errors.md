@@ -88,8 +88,8 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 
 ## The axes (open: the user is deciding)
 
-**Lock converted to a bit error rate is withdrawn** (the user, 2026-12-22: it "doesn't really tell a good story because
-it insinuates that the lock is pretty terrible"). Frame Sync Lock stays what it is, a percentage on a linear axis. What
+**Lock converted to a bit error rate is withdrawn** (the user, 2026-12-22: it "doesn't really tell a good story
+because it insinuates that the lock is pretty terrible"). Frame Sync Lock stays what it is, a percentage on a linear axis. What
 was learned stays true and is why: lock = (1 - p)^N for an N-bit sync word fits the lab recordings (N = 32; fitted 36
 to 40), but lock cannot show a rate better than one missed frame a window (2e-4 at 5 Mbps, PRN15, 1 s), so on the BEP
 scale a healthy link sits at a poor-looking floor.
