@@ -14,6 +14,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <vector>
@@ -112,19 +113,32 @@ private:
         uint64_t accumulated_missed_frames = 0; ///< Monotonic across the run.
         // DQM/DQE (StreamMode::DqmDqe). A block's DQM is read from the header the scan holds in lock, where the DQM
         // ends (dqe::kAfterSyncBits after the sync word does); its BEP is that of the block's bits from there to the
-        // end of the next sync word. Bits out of lock count as BEP 0.5 (closeDqeWindow).
+        // end of the next sync word. Bits out of lock count as BEP 0.5 (closeDqeWindow), but for those the recording
+        // starts with (settleDqeStart).
         bool     dqe = false;
         uint32_t dqe_payload_bits = 0;
         double   dqe_block_bep = 0.5;   ///< The BEP of the block being scanned, from its DQM.
         double   dqe_bep_sum = 0.0;     ///< This window: the sum of the BEP of its in-lock bits past a DQM.
         uint64_t dqe_bep_bits = 0;      ///< This window: how many bits that is.
         double   dqe_bit_errors = 0.0;  ///< Monotonic across the run: the payload's estimated bit errors.
+        uint64_t dqe_gap_blocks = 0;    ///< Of the missed blocks, those the windows with no bits should have held.
         uint64_t dqe_headers = 0, dqe_reserved_set = 0, dqe_unknown_version = 0;
         /// The block grid last held in lock, kept through a search: a block boundary of it is where
         /// (minor_frame_bit_count + dqe_grid_offset) is a whole number of frames. A search that stops on a false sync
         /// in the payload moves the scan's frame; a header found on this grid still locks at once.
         uint32_t dqe_grid_offset = 0;
         bool     dqe_grid_valid  = false;
+        // DQM/DQE, until the stream's first lock (settleDqeStart, which then empties both).
+        /// A sync word found before the first lock, and the 32 bits after it: the rest of a header, if it is one.
+        struct DqeCandidate
+        {
+            uint64_t sync_end = 0;   ///< How many of the stream's bits there are up to the sync word's end.
+            uint64_t fields   = 0;
+            bool     read     = false;
+        };
+        std::deque<DqeCandidate> dqe_candidates; ///< The last kDqeStartBlocks blocks' worth, oldest first.
+        /// How many of the stream's bits there were when each window recorded so far closed.
+        std::vector<uint64_t> dqe_window_ends;
         // Run totals / diagnostics.
         uint64_t total_syncs_found = 0, total_frames_extracted = 0, rows_written = 0;
         uint64_t boundary_syncs = 0;
@@ -161,6 +175,18 @@ private:
     /// out of lock as 0.5, and a window with no such bits as 0.5. Adds the window's estimated errors to the run's
     /// total.
     static double closeDqeWindow(ScanState& s);
+
+    /// DQM/DQE: notes a sync word found before the first lock, whose last bit was the stream's bit @p bits_seen, or
+    /// gives the last ones noted the header fields that have followed them.
+    static void noteDqeCandidate(ScanState& s, uint64_t bits_seen, uint64_t sync_register, bool sync_match);
+
+    /// DQM/DQE: settles the bits before the first lock, made by the header whose sync word ended at the stream's bit
+    /// @p lock_bit. A recording starts wherever in a block it starts, and a header is only believed once the next one
+    /// is found, so those bits were read out of lock, which says nothing of the signal. The part block the recording
+    /// starts in is left out of the mean and of the errors; each whole block after it whose header was found has its
+    /// own BEP, and one whose header was not is a missed block. Rewrites the windows already recorded, and hands the
+    /// open one, which began at bit @p window_start, its share.
+    void settleDqeStart(ScanState& s, uint64_t lock_bit, uint64_t window_start);
 
     /// Caches the enabled parameters for the hot loop and builds the index-aligned
     /// in-memory channel series in m_result. @return the enabled-parameter pointers.

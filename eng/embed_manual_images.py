@@ -154,8 +154,7 @@ after('export writes BEP as the probability itself (<code>1.000000e-08</code>), 
           'One link recorded both ways while its signal fades and comes back, one-second windows: CH-01 as Frame '
           'Sync Lock, and CH-02, the same bits with the receiver\'s DQE headers, as DQM/DQE. The axis reads both: '
           'lock&nbsp;% with the BEP in parentheses. CH-02\'s BEP worsens for most of a minute before CH-01 misses '
-          'its first frame, and at its worst is about one bit in twenty. (The bits before a recording\'s first DQE '
-          'header count as 0.5, so CH-02\'s first second starts low.)',
+          'its first frame, and at its worst is about one bit in twenty.',
           'Plot of one lock percentage stream and one BEP stream over a signal fade: the BEP falls from 1e-12 long '
           'before the lock percentage drops from 100, on an axis labeled 0 (0.5) to 100 (1e-12)')
     + fig('bit-errors-plot-legend.png',

@@ -12,6 +12,30 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A DQM/DQE stream's first window no longer reads falsely bad.** On the first lab recordings (PRN-15 at 5 and 20
+  Mbps, 2026-12-22) a clean signal's first 1 s window read BEP 7e-4 and 1e-4, and the first 10 ms window 8e-2. A
+  recording starts partway through a DQE block, and a header is believed only once the next one is found, so
+  everything up to the second header was read out of lock and counted as BEP 0.5. None of it says anything of the signal.
+  - `FrameProcessor::settleDqeStart`, at the first lock: the part block the recording starts in counts for nothing; each
+    whole block after it has the BEP of its own header, which the search now keeps as it passes; a whole block with no
+    header is a missed block, as before. Windows that had closed by then (a slow stream, 10 ms windows) are rewritten.
+    The accumulated estimated bit errors start from nothing instead of about half a block. A lock after a gap in
+    the recording is as it was.
+  - A sync word that chance put exactly one block's length from the recording's first bit made a lock with nothing to
+    confirm it. It is now a first header like any other.
+  - The log counts the first block's header, no longer counts a long part block as a missed block, and never says more
+    headers than blocks.
+  - **The receiver makes the DQE header, so it is there with no signal too** (the user): the plan, the manual and
+    a figure's caption spoke of headers lost with the link, and are corrected. A missed header still counts 0.5: its bits
+    were lost after the receiver.
+  - Checked: on both lab recordings, at each window size, the first window now reads what an independent decode of the
+    headers gives (2.8e-12 and 1.2e-11 at 1 s), no other window's BEP moved, and the error totals equal that decode's
+    (3,908,163.5 and 731,211.3). Four DQM/DQE soak runs re-pinned after comparing old and new exports cell by cell: only
+    the windows before the first lock changed, and each running total by one constant. All 36 soak runs are `same`.
+    `dqe-analysis` D2 re-anchored, D43-D52 new; the nine lists over `frameprocessor.cpp` ran as they expect. The
+    Chapter 10 fuzz target ran for 60 s and found nothing. The throughput guard passes, and the old and new builds run
+    level. Native baseline 648 test cases (ASan 643 passed / 5 skipped).
+
 - **The DQM/DQE tests run on real DQE.** Two lab recordings of a receiver's own DQE (`PRN-15, 5.0M DQE.ch10` and
   `20.0M`, local) replace the 4.9 GB DQE twin of the PRN-AGC recording, which is removed with what made it:
   `eng\make_dqe_twin.ps1`, `dqegen`'s `makeTwin` and `Wrapper`, and the friend `DqeGenScanAccess` in
@@ -28,7 +52,7 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   - Checked: over `test_dqelab` alone, eight of nine bugs planted in the analysis and the strip are caught; the ninth is a
     window with no bits, which the recordings do not have and `test_dqeanalysis` holds. All 36 soak runs are `same`, and
     `dqegen` still makes the committed synthetic recording byte for byte. `dqe-test-data` (12 of 12 caught) loses Q12
-    to Q15, Q17 and Q18 with the code they changed. Native baseline 637 test cases (ASan 632 passed / 5 skipped).
+    to Q15, Q17 and Q18 with the code they changed. Native baseline 644 test cases (ASan 639 passed / 5 skipped).
 
 - **What the DQM/DQE work had written twice is written once** (from the same review as the entry below). No dialog, file
   or log line of the application changes.

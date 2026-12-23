@@ -29,10 +29,10 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **637 test cases** (4 skipped: the
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **644 test cases** (4 skipped: the
   benchmark below, and the three over the DQE lab recordings, `tests\data\PRN-15, 5.0M DQE.ch10` and `20.0M`, where they are not). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **632 passed, 5 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  **639 passed, 5 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
@@ -191,7 +191,9 @@ MSVC 14.51 and left two compilers' objects in one tree. Override with `TMDQ_VS_R
   merged into the app (`src/TmDq.App/app.manifest`) and into all three test hosts (the shared `assets/utf8codepage.manifest`) makes UTF-8.
 - **DQM/DQE:** a window's value is the mean of its blocks' BEP (a missed block 0.5), never of their DQM: the
   opposite of SNR's rule. Only this mode waits for a second header before it locks and holds the block grid through
-  a missed one; Frame Sync's locking is unchanged (`docs/future_plans/v4-dqm-dqe.md`, phase 2). DQE frames are
+  a missed one, and the part block a recording starts in counts for nothing (`settleDqeStart`). **The receiver makes
+  the DQE header, so it is there with no signal too** (the user, 2026-12-22): RF loss reads as a low DQM, and a missed
+  header means bits lost after the receiver. Frame Sync's locking is unchanged (`docs/future_plans/v4-dqm-dqe.md`, phase 2). DQE frames are
   read only as PCM Format 1 throughput, found by the sync search (the user, 2026-12-21: no PCM Format 2).
 - **SNR:** average raw counts first, calibrate once per window. Out-of-range interpolation **clamps**,
   never extrapolates. The calibration extractor must mirror the main run's word map + raw-affecting

@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <fstream>
 #include <memory>
-#include <span>
 #include <string>
 #include <thread>
 #include <vector>
@@ -177,21 +176,24 @@ std::vector<std::uint8_t> withoutHeaders(const Stream& s, const std::vector<LabB
     return out;
 }
 
-/// How many bits of a PRN15 stream are not the sum of the bits 14 and 15 before them: an isolated bit error makes
-/// three.
-std::uint64_t prn15Violations(std::span<const std::uint8_t> bytes)
+/// The PRN15 sequence a payload carries, 32,767 bits a period, aligned to payload bit 0. It is run on from the 15 bits at
+/// @p clean, a place with no bit errors, by its rule (each bit the sum of the 14th and 15th before it).
+std::vector<std::uint8_t> prn15Of(const std::vector<std::uint8_t>& payload, std::uint64_t clean)
 {
-    std::uint64_t count = 0;
-    std::uint64_t reg = 0;   // the last 64 bits
-    for (std::size_t i = 0; i < bytes.size(); ++i)
+    constexpr std::uint64_t kPeriod = 32767;
+    const auto bitAt = [&](std::uint64_t at) {
+        return static_cast<std::uint8_t>((payload[static_cast<std::size_t>(at / 8)] >> (7 - at % 8)) & 1u);
+    };
+    std::vector<std::uint8_t> bits(kPeriod);
+    std::uint32_t last = 0;   // the last 15 bits, the newest lowest
+    for (std::uint64_t k = 0; k < kPeriod; ++k)
     {
-        reg = (reg << 8) | bytes[i];
-        if (i >= 2)
-        {
-            count += static_cast<std::uint64_t>(std::popcount((reg ^ (reg >> 14) ^ (reg >> 15)) & 0xFFu));
-        }
+        const std::uint8_t bit =
+            k < 15 ? bitAt(clean + k) : static_cast<std::uint8_t>(((last >> 13) ^ (last >> 14)) & 1u);
+        last = ((last << 1) | bit) & 0x7FFFu;
+        bits[static_cast<std::size_t>((clean + k) % kPeriod)] = bit;
     }
-    return count;
+    return bits;
 }
 
 /// The 64 bits of @p bytes at @p at.
@@ -306,23 +308,21 @@ TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what t
         REQUIRE(r.ok);
         CHECK(anyLineHas(r.logs, ", 0 blocks missed."));
 
-        // The total: 0.5 over the bits up to the second header's sync word, where the first header is confirmed and the
-        // stream locks, then each block's BEP over its payload.
-        double errors = 0.5 * static_cast<double>(blocks.front().at + kBlock + dqe::kSyncBits) *
-                        static_cast<double>(kPayload) / static_cast<double>(kBlock);
-        for (std::size_t k = 1; k < blocks.size(); ++k)
+        // The total: each block's BEP over its payload, the part block before the first header counting for nothing.
+        double errors = 0.0;
+        for (const LabBlock& b : blocks)
         {
-            errors += blocks[k].bep * static_cast<double>(kPayload);
+            errors += b.bep * static_cast<double>(kPayload);
         }
         CHECK(r.result.estimatedBitErrors.back() == doctest::Approx(errors).epsilon(1e-9));
 
-        // Each window but the first: between the mean its blocks give without the few at its ends and with them. A
+        // Each window: between the mean its blocks give without the few at its ends and with them. A
         // packet's bits are spaced at the rate TMATS gives, a percent under the DQE stream's own, so a block's window
         // is known to a block or two; and the windows are on IRIG time, which the recorder's clock used here drifts
         // from by about 10 parts in a million (a millisecond in 100 s).
         std::size_t from = 0;
         std::size_t checked = 0;
-        for (std::size_t w = 1; w + 1 < r.result.bep.size(); ++w)
+        for (std::size_t w = 0; w + 1 < r.result.bep.size(); ++w)
         {
             const double lo = r.result.timesSec[w] - r.result.timesSec[0];
             const double hi = r.result.timesSec[w + 1] - r.result.timesSec[0];
@@ -352,49 +352,54 @@ TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what t
     }
 }
 
-TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate, to within a factor of two"
-          * doctest::skip(!labIsHere()))
+TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate" * doctest::skip(!labIsHere()))
 {
     // The payload is PRN15, so its bit errors can be counted. Blocks are gathered by the decade of the BEP their DQM
     // gives; in a decade with enough errors to count, the rate counted is held to the mean BEP the headers gave.
-    // Reading the DQM from the wrong bits, or turning it into BEP by another rule, is off by decades.
     for (const Lab& lab : kLabs)
     {
         INFO("the " << std::string(lab.rate) << " recording");
         const Stream s = streamOf(labRecording(lab.rate), kDqe);
         const auto blocks = blocksOf(s, lab.bitsPerSecond);
         const auto payload = withoutHeaders(s, blocks);
+        const auto best = std::min_element(blocks.begin(), blocks.end(), [](const LabBlock& a, const LabBlock& b) {
+            return a.bep < b.bep;
+        });
+        const auto prn = prn15Of(payload, blocks.front().at + static_cast<std::uint64_t>(best - blocks.begin()) *
+                                                                  kPayload);
         struct Decade
         {
-            double        said       = 0.0;
-            std::uint64_t violations = 0;
-            std::uint64_t bits       = 0;
+            double        said   = 0.0;
+            std::uint64_t errors = 0;
+            std::uint64_t bits   = 0;
         };
         std::vector<Decade> decades(16);
         for (std::size_t k = 0; k + 1 < blocks.size(); ++k)
         {
             Decade& d = decades[static_cast<std::size_t>(-std::log10(blocks[k].bep))];
-            const auto at = static_cast<std::ptrdiff_t>((blocks.front().at + k * kPayload) / 8);
+            const std::uint64_t from = blocks.front().at + k * kPayload;
+            std::size_t phase = static_cast<std::size_t>(from % prn.size());
+            for (std::uint64_t at = from; at < from + kPayload; ++at)
+            {
+                const unsigned bit = (payload[static_cast<std::size_t>(at / 8)] >> (7 - at % 8)) & 1u;
+                d.errors += bit ^ prn[phase];
+                phase = phase + 1 == prn.size() ? 0 : phase + 1;
+            }
             d.said += blocks[k].bep * static_cast<double>(kPayload);
-            d.violations += prn15Violations(std::span<const std::uint8_t>(payload).subspan(
-                static_cast<std::size_t>(at), static_cast<std::size_t>(kPayload / 8)));
             d.bits += kPayload;
         }
         int counted = 0;
         for (std::size_t k = 0; k < decades.size(); ++k)
         {
             const Decade& d = decades[k];
-            if (d.violations < 300)   // about a hundred errors
+            if (d.errors < 100)
             {
                 continue;
             }
-            // A bit violates the rule when one or three of the three bits in it are wrong: (1 - (1 - 2p)^3) / 2.
-            const double bits = static_cast<double>(d.bits);
-            const double rate = (1.0 - std::cbrt(1.0 - 2.0 * static_cast<double>(d.violations) / bits)) / 2.0;
-            const double said = d.said / bits;
-            INFO("BEP 1e-" << k << " to 1e-" << k + 1 << ": the headers say " << said << ", counted " << rate);
-            CHECK(rate > said / 2.0);
-            CHECK(rate < said * 2.0);
+            const double ratio = static_cast<double>(d.errors) / d.said;
+            INFO("BEP 1e-" << k << " to 1e-" << k + 1 << ": " << d.said << " errors said, " << d.errors << " counted");
+            CHECK(ratio > 0.5);
+            CHECK(ratio < 2.0);
             ++counted;
         }
         CHECK(counted >= 4);

@@ -1620,8 +1620,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
         "files": {
           "dqe-synthetic-100ms.csv": [
-            2703,
-            "9be6cac29570d5deecdb3778c8ee5bbf42c02aa4bfd26aec146c532c84b575a6"
+            2697,
+            "d1c6100de18f9e8e0cec146e786c50f17a50dbc70df249396cdcb6ee9173731b"
           ]
         }
       }
@@ -1674,8 +1674,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
         "files": {
           "dqe-synthetic-10ms.csv": [
-            24632,
-            "1bda7523dad1ebf5aa49c0bbdbc5a7ea04e2b8b5828e02102779790860f0e154"
+            24530,
+            "da4d1f706059cd6a8fba70361d257cda101ab2ed6407e4b7b907a38cd1d62ae1"
           ]
         }
       }
@@ -1718,8 +1718,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp)",
         "files": {
           "lab-dqe-5m-1s.csv": [
-            11029,
-            "117a4c3ff35e1d8705a6290ef70d4127f2112e1503f9a81326235f04c443244f"
+            10868,
+            "af2a2b52a1bfdbc94d3ad1c1679a602bb5201f34a172da43a86f41d006be1868"
           ]
         }
       }
@@ -1762,8 +1762,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp)",
         "files": {
           "lab-dqe-20m-100ms.csv": [
-            84288,
-            "2dfd6825acb872953bdc80d8bc56d1bcb1a4f911df34a01587cab43a5e38c95c"
+            82919,
+            "797aa4cac4fbf18d0167e0f157033471f912db1bab229d282c9530d35ec0fa04"
           ]
         }
       }
