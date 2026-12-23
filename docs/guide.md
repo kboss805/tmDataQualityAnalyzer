@@ -846,7 +846,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    and never changes it: the window's running sums of raw counts are the scan's own (`ScanState::channel_sums`).
    A packet is scanned in runs of bits that cannot close a window (`firstBitPastWindow` finds each run's end once per window);
    `scanBits` keeps the state machine's registers in locals for a run and writes them back at its end, and in lock takes a
-   frame's bits between boundaries in one step (`countSyncMatches` still counts every sync match in them).
+   frame's bits between boundaries in one step (`countSyncMatches` still counts every sync match in them), from a
+   packet's 64th bit on in the frame the packet starts in.
    **DQM/DQE** (version 4.0; `docs/future_plans/v4-dqm-dqe.md`, phase 2): the job builder makes the DQE block a frame
    (sync word, default `FAC4`, mask `FFFF`, payload + 48 bits, Derandomize off); in lock the scan reads the header
    where its DQM ends (frame position 32) and gives each later bit of the frame the block's BEP, weighted
@@ -1583,7 +1584,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
 - **Strip DQM/DQE Header** (`test_dqestrip`, `test_abi_strip`) - the TMATS rate scaled by N / (N + 48) and back to the
   bit per second; a stream given back bit for
   bit with every header good, damaged ones (the first three among them, cut backward on the spacing), a dropped header
-  (no payload bit taken for it), a stream that does not start on a byte, inverted and byte-swapped, and no header at
+  (no payload bit taken for it), a stream that does not start on a byte, inverted and byte-swapped, headers on every bit
+  of a byte in each order and polarity, three bits slipped in mid-stream, two blocks alone, and no header at
   all (every bit copied); the synthetic recording's DQE channels (the payload sizes at their limits, the inverted one)
   back as their PRN15 payloads bit for bit, their counts against its side file, the TMATS rewritten; a cancel,
   a failure and the recording as its own output leaving no file; and the full PRN-AGC twin's four DQE channels

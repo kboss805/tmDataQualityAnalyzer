@@ -13,6 +13,7 @@
 #include <fstream>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ch10packetwriter.h"
@@ -309,6 +310,70 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
         CHECK(s.report().inverted);
         CHECK(s.report().swapped);
         CHECK(s.report().bySpacing == 1);
+    }
+
+    SUBCASE("headers on every bit of a byte, both ways up and in both byte orders")
+    {
+        for (unsigned lead = 0; lead < 32; ++lead)
+        {
+            const bool inverted = lead % 16 >= 8;
+            const bool swap     = lead >= 16;
+            INFO("leading bits " << lead << ", inverted " << inverted << ", swapped " << swap);
+            Built b = build(n, blocksOf(12, {{4, Kind::Damaged}}), lead);
+            if (inverted)
+            {
+                b.stream.invert();
+                b.payload.invert();
+            }
+            // An even number of bytes, so that no packet is an odd length, which is never swapped.
+            while (b.stream.bytes().size() % 2 != 0)
+            {
+                b.stream.pushBit(false);
+            }
+            dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+            const auto out = stripStream(s, b.stream.bytes(), 90, swap);
+            CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
+                  "none");
+            CHECK(s.report().inverted == inverted);
+            CHECK(s.report().swapped == swap);
+            CHECK(s.report().headersCut == 12);
+            CHECK(s.report().bySpacing == 1);
+            CHECK(s.report().moves == 0);
+        }
+    }
+
+    SUBCASE("three bits slipped in: the headers move to another bit of a byte, and every bit is kept")
+    {
+        Built b = build(n, blocksOf(20));
+        const Built after = build(n, blocksOf(20), 3);
+        for (const auto& [to, from] : {std::pair{&b.stream, &after.stream}, std::pair{&b.payload, &after.payload}})
+        {
+            for (const char bit : bitsOf(from->bytes(), from->size()))
+            {
+                to->pushBit(bit == '1');
+            }
+        }
+        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        const auto out = stripStream(s, b.stream.bytes(), 1000, false);
+        CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
+              "none");
+        CHECK(s.report().headersCut == 40);
+        CHECK(s.report().bySpacing == 0);
+        CHECK(s.report().moves == 1);
+    }
+
+    SUBCASE("a stream of two blocks: found at its end, wherever the search had waited for more")
+    {
+        for (unsigned lead = 0; lead < 8; ++lead)
+        {
+            INFO("leading bits " << lead);
+            const Built b = build(n, blocksOf(2), lead);
+            dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+            const auto out = stripStream(s, b.stream.bytes(), 90, false);
+            CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
+                  "none");
+            CHECK(s.report().headersCut == 2);
+        }
     }
 
     SUBCASE("no header anywhere: every bit copied as it came")

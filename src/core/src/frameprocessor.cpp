@@ -588,8 +588,11 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
         // bit only counts (as in lock, as a bit, as a sync found when it matches), moves the frame position, and
         // shifts into the register, from which the frame's words are taken as they complete. Everything but the last
         // bit before the boundary is done here at once, from the bits themselves. The boundary bit and what follows
-        // it go through the loop below as ever. At a run's start the frame is wherever it was.
-        if (can_skip && (minor_frame_bit_count == 0 || pos == from) && pos >= 64 && sync_count != UINT64_MAX
+        // it go through the loop below as ever. At a run's start the frame is wherever it was, and at a packet's too:
+        // its first 64 bits go through the loop, since the register before them is not in this data, and the frame
+        // they are in is skipped from there.
+        if (can_skip && (minor_frame_bit_count == 0 || pos == from || pos == 64)
+            && pos >= 64 && sync_count != UINT64_MAX
             && sync_count >= min_syncs && bits_loaded >= sync_pat_len && minor_frame_bit_count + 1 < bits_in_frame
             && data_word_bit_count < word_len && (save_data != 1 || minor_frame_word_count < words_in_frame))
         {
