@@ -25,7 +25,7 @@ TEST_CASE("Abi: the struct layouts are pinned")
     REQUIRE(int(offsetof(tmdq_cal_profile, point_count)) == 12);
     CHECK(int(offsetof(tmdq_cal_profile, valid)) == 16);
 
-    CHECK(int(sizeof(tmdq_stream_config)) == 120);
+    CHECK(int(sizeof(tmdq_stream_config)) == 128);
     CHECK(int(offsetof(tmdq_stream_config, pcm_channel_id)) == 4);
     CHECK(int(offsetof(tmdq_stream_config, label_utf8)) == 8);
     CHECK(int(offsetof(tmdq_stream_config, sync_pattern_utf8)) == 16);
@@ -47,6 +47,8 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(offsetof(tmdq_stream_config, dqe_payload_bits)) == 104);   // revision 5
     CHECK(int(offsetof(tmdq_stream_config, reserved_dqe)) == 108);
     CHECK(int(offsetof(tmdq_stream_config, dqe_sync_word_utf8)) == 112);
+    CHECK(int(offsetof(tmdq_stream_config, prn_pattern)) == 120);       // revision 10
+    CHECK(int(offsetof(tmdq_stream_config, reserved_prn)) == 124);
 
     CHECK(int(sizeof(tmdq_run_request)) == 48);
     CHECK(int(offsetof(tmdq_run_request, time_channel_id)) == 4);
@@ -65,7 +67,7 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(offsetof(tmdq_callbacks, stream_done)) == 40);
     CHECK(int(offsetof(tmdq_callbacks, finished)) == 48);
 
-    CHECK(int(sizeof(tmdq_stream_info)) == 80);
+    CHECK(int(sizeof(tmdq_stream_info)) == 96);
     CHECK(int(offsetof(tmdq_stream_info, pcm_channel_id)) == 4);
     CHECK(int(offsetof(tmdq_stream_info, label_utf8)) == 8);
     CHECK(int(offsetof(tmdq_stream_info, times_sec)) == 16);
@@ -78,6 +80,8 @@ TEST_CASE("Abi: the struct layouts are pinned")
     REQUIRE(int(offsetof(tmdq_stream_info, channel_count)) == 56);
     CHECK(int(offsetof(tmdq_stream_info, bep)) == 64);   // revision 5
     CHECK(int(offsetof(tmdq_stream_info, bit_errors)) == 72);
+    CHECK(int(offsetof(tmdq_stream_info, bit_error_rate)) == 80);       // revision 10
+    CHECK(int(offsetof(tmdq_stream_info, counted_bit_errors)) == 88);
 
     CHECK(int(sizeof(tmdq_channel_series)) == 24);
     CHECK(int(offsetof(tmdq_channel_series, word_index)) == 4);
@@ -316,10 +320,10 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CHANNEL_INFO) == 24);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CAL_POINT) == 16);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CAL_PROFILE) == 24);
-    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_CONFIG) == 120);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_CONFIG) == 128);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_RUN_REQUEST) == 48);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CALLBACKS) == 56);
-    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_INFO) == 80);
+    CHECK(tmdq_sizeof(TMDQ_STRUCT_STREAM_INFO) == 96);
     CHECK(tmdq_sizeof(TMDQ_STRUCT_CHANNEL_SERIES) == 24);
     CHECK(tmdq_sizeof(0) == 0);
     CHECK(tmdq_sizeof(99) == 0);
@@ -341,6 +345,13 @@ TEST_CASE("Abi: the struct layouts are pinned")
     // The values a host writes in its own enums.
     CHECK(int(TMDQ_MODE_RECEIVER_CHANNEL_INFO) == int(StreamMode::ReceiverChannelInfo));
     CHECK(int(TMDQ_MODE_FRAME_SYNC_LOCK) == int(StreamMode::FrameSyncLockStats));
+    CHECK(int(TMDQ_MODE_DQM_DQE) == 2);
+    CHECK(int(TMDQ_MODE_BIT_ERROR_RATE) == 3);
+    CHECK(int(TMDQ_MODE_BIT_ERROR_RATE) == int(StreamMode::BitErrorRate));
+    CHECK(int(TMDQ_PRN_11) == 11);
+    CHECK(int(TMDQ_PRN_15) == 15);
+    CHECK(int(TMDQ_PRN_11) == int(PrnPattern::Prn11));
+    CHECK(int(TMDQ_PRN_15) == int(PrnPattern::Prn15));
 }
 
 TEST_CASE("Abi: the version and revision are reported")
@@ -348,8 +359,9 @@ TEST_CASE("Abi: the version and revision are reported")
     CHECK(tmdq_abi_version() == 2);
     // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index;
     // 4: a phased array log; 5: DQM/DQE; 6: withdrawn at 9; 7: DQM/DQE's series; 8: Strip DQM/DQE Header; 9: DQE
-    // frames read only as PCM Format 1 throughput (tmdq_channel_info and tmdq_strip_channel_report lose a field)
-    CHECK(tmdq_abi_revision() == 9);
+    // frames read only as PCM Format 1 throughput (tmdq_channel_info and tmdq_strip_channel_report lose a field);
+    // 10: the Bit Error Rate mode
+    CHECK(tmdq_abi_revision() == 10);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);

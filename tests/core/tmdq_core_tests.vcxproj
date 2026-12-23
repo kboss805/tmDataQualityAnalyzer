@@ -119,6 +119,7 @@
     <ClCompile Include="test_packetqueue.cpp" />
     <ClCompile Include="test_phasedarraylog.cpp" />
     <ClCompile Include="test_pipelinerunner.cpp" />
+    <ClCompile Include="test_prnbitcheck.cpp" />
     <ClCompile Include="test_receivernames.cpp" />
     <ClCompile Include="test_receiverparamsfile.cpp" />
     <ClCompile Include="test_seriesbuild.cpp" />

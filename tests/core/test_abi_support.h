@@ -178,6 +178,7 @@ struct Case
     std::unordered_map<int, std::vector<tmdq_cal_point>> calibration;   ///< by word; every profile is valid
     std::string dqeSyncWord;                                            ///< DQM/DQE; empty = FAC4
     int         dqePayloadBits = 0;                                     ///< DQM/DQE; 0 = 4096
+    int         prnPattern = 0;                                         ///< Bit Error Rate; 11 or 15
 
     // Backing store for the wire form.
     mutable std::vector<tmdq_cal_profile> wireProfiles;
@@ -216,6 +217,7 @@ struct Case
         c.calibration_count         = static_cast<int32_t>(wireProfiles.size());
         c.dqe_payload_bits          = dqePayloadBits;
         c.dqe_sync_word_utf8        = dqeSyncWord.c_str();
+        c.prn_pattern               = prnPattern;
         return c;
     }
 
@@ -227,6 +229,7 @@ struct Case
         c.mode              = static_cast<StreamMode>(mode);   // the values are the same (abi_run.cpp asserts it)
         c.dqeSyncWord       = dqeSyncWord;
         c.dqePayloadBits    = dqePayloadBits;
+        c.prnPattern        = prnPattern;
         c.syncPattern       = pattern;
         c.syncMask          = mask;
         c.bitsInMinorFrame  = bits;
@@ -782,7 +785,8 @@ inline bool sameStream(const ProcessedStreamData& a, const ProcessedStreamData& 
 {
     if (a.timesSec != b.timesSec || a.lockPercent != b.lockPercent ||
         a.accumulatedMissedFrames != b.accumulatedMissedFrames || a.bep != b.bep ||
-        a.estimatedBitErrors != b.estimatedBitErrors || a.channels.size() != b.channels.size())
+        a.estimatedBitErrors != b.estimatedBitErrors || a.bitErrorRate != b.bitErrorRate ||
+        a.countedBitErrors != b.countedBitErrors || a.channels.size() != b.channels.size())
         return false;
     for (std::size_t i = 0; i < a.channels.size(); ++i)
         if (a.channels[i].name != b.channels[i].name || a.channels[i].word != b.channels[i].word ||
@@ -816,6 +820,10 @@ inline std::string differences(tmdq_stream_result* r, const ProcessedStreamData&
     if (!sameDoubles(info.bep, want.bep.empty() ? 0 : n, want.bep)) diff << "bep";
     if (!sameDoubles(info.bit_errors, want.estimatedBitErrors.empty() ? 0 : n, want.estimatedBitErrors))
         diff << "bit errors";
+    if (!sameDoubles(info.bit_error_rate, want.bitErrorRate.empty() ? 0 : n, want.bitErrorRate))
+        diff << "bit error rate";
+    if (!sameDoubles(info.counted_bit_errors, want.countedBitErrors.empty() ? 0 : n, want.countedBitErrors))
+        diff << "counted bit errors";
     if (static_cast<std::size_t>(info.channel_count) != want.channels.size())
     {
         diff << "channel count";

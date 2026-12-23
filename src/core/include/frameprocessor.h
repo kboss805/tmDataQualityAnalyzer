@@ -4,7 +4,8 @@
  *
  * Consumes decoded PCM packets from a per-stream PacketQueue (filled by
  * Ch10PacketReader) and accumulates frame-sync lock / receiver-channel results
- * in memory. The PCM encoding type (NRZ-L or RNRZ-L) is specified by the caller
+ * in memory (or a DQM/DQE stream's BEP, or a PRN stream's measured bit error rate).
+ * The PCM encoding type (NRZ-L or RNRZ-L) is specified by the caller
  * via ProcessingParams::isRandomized. The processor does not open the Ch10
  * file or parse TMATS: the reader does that once, for every stream.
  */
@@ -16,9 +17,11 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "prnbitcheck.h"
 #include "processedstreamdata.h"
 #include "processingevents.h"
 #include "processingparams.h"
@@ -139,6 +142,12 @@ private:
         std::deque<DqeCandidate> dqe_candidates; ///< The last kDqeStartBlocks blocks' worth, oldest first.
         /// How many of the stream's bits there were when each window recorded so far closed.
         std::vector<uint64_t> dqe_window_ends;
+        // Bit Error Rate (StreamMode::BitErrorRate). No frame is searched for: every bit goes to the checker, and a
+        // window is what the checker counted in it (closeBerWindow).
+        std::optional<PrnBitCheck> prn;
+        double ber_bit_errors = 0.0;    ///< Monotonic across the run: the bit errors counted.
+        /// The running total of bit errors a window records: counted (Bit Error Rate) or estimated (DQM/DQE).
+        double bitErrors() const { return prn ? ber_bit_errors : dqe_bit_errors; }
         // Run totals / diagnostics.
         uint64_t total_syncs_found = 0, total_frames_extracted = 0, rows_written = 0;
         uint64_t boundary_syncs = 0;
@@ -176,6 +185,14 @@ private:
     /// total.
     static double closeDqeWindow(ScanState& s);
 
+    /// Bit Error Rate: this window's measured bit error rate, what the checker counted since the last window closed
+    /// (a bit that could not be compared as half an error, and 0.5 for a window with no bit that counts). Adds the
+    /// window's bit errors to the run's total.
+    static double closeBerWindow(ScanState& s);
+
+    /// Closes the window's error rate by the stream's mode (closeDqeWindow, closeBerWindow); 0 for a mode with none.
+    static double windowErrorRate(ScanState& s);
+
     /// DQM/DQE: notes a sync word found before the first lock, whose last bit was the stream's bit @p bits_seen, or
     /// gives the last ones noted the header fields that have followed them.
     static void noteDqeCandidate(ScanState& s, uint64_t bits_seen, uint64_t sync_register, bool sync_match);
@@ -208,6 +225,10 @@ private:
     /// and a failure when no sync word or no header in lock was found.
     bool reportDqeCompletion(const std::string& tag, const ScanState& d, uint64_t total_bytes_processed,
                              double elapsed_sec);
+    /// reportCompletion for a Bit Error Rate stream: the bit errors against the bits compared, the bits not compared
+    /// and how often the sequence was lined up, and a failure when it never was.
+    bool reportBerCompletion(const std::string& tag, const ProcessingParams& params, const ScanState& d,
+                             uint64_t total_bytes_processed, double elapsed_sec);
 
     /// @name PCM bit-level helpers
     /// @{
@@ -233,8 +254,8 @@ private:
                           int n_samples,
                           double lock_percentage,
                           double accumulated_missed_frames,
-                          double bep,
-                          double estimated_bit_errors,
+                          double error_rate,
+                          double bit_errors,
                           const std::vector<const ParameterInfo*>& enabled_params,
                           std::vector<double>& channel_sums);
 

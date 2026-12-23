@@ -12,6 +12,33 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Bit errors counted on a PRN stream, in the core** (phase 1 of `docs/future_plans/v4-prn-bit-errors.md`; nothing of
+  it in the application yet). A fourth `StreamMode`, `BitErrorRate`, searches for no frame: every bit, after the swap,
+  Invert and Derandomize steps, goes to a `PrnBitCheck` (`src/core/include/prnbitcheck.h`), which lines a copy of PRN11
+  or PRN15 up where 64 bits in a row obey the sequence's rule, compares bit for bit from there, and lines up again
+  where 64 clean bits say the stream slipped (what those 64 were counted wrong is taken back). A stream has two series,
+  each window's measured rate and a running total of bit errors, through `tmdq_stream_config.prn_pattern` and
+  `tmdq_stream_info.bit_error_rate` / `counted_bit_errors`: **ABI revision 10** (`tmdq_stream_config` 120 to 128
+  bytes, `tmdq_stream_info` 80 to 96). The C# binding mirrors the two layouts and offers nothing new
+  (`Library.MinimumRevision` stays 9): phase 2.
+  - **The rules.** A bit that cannot be compared counts half wrong; the bits before the first line-up count for
+    nothing. *Stopped being compared*, which the plan left to this phase: the compared bits go in blocks of 1,024, and
+    after a block with three in eight or more wrong (384) the bits are not compared until a block of the copy, still
+    running, reads better, or 64 clean bits line it up. A fade to one bit in four wrong, in pairs, stays compared (256
+    a block). A window with no bits reads 0.5 and adds half the bits it should have held, once the stream has lined
+    up. A stream that never lines up fails, and the log asks whether it is inverted, randomized or another pattern.
+  - **The committed PRN sample is not clean**, which the plan assumed: channel 15 (PRN11) holds 7,771 bit errors and
+    channel 13 (PRN15) 36,532, with eight seconds missing. Both are held to an independent count, not to zero.
+  - **Checked:** `test_prnbitcheck` (23 cases): streams made in the test with counts worked beforehand or made by a
+    bit-at-a-time reference (adjacent pairs, a slip, inverted data, all zeros, the three-in-eight line and one fewer,
+    a window with no bits, the half-wrong rule, any cut into pieces or packets), the committed PRN and lab samples, and
+    the two lab recordings where they are (here: the run's total equals the test's own count on channel 13 of both,
+    no bit uncompared, one line-up). Three ABI cases, and the contract's sizes and offsets. Mutation check
+    `eng\mutants\prn-bit-errors.json`: **29 of 29 CAUGHT**; `dqe-analysis.json`'s D12 and D15 re-anchored (their
+    text moved) and CAUGHT again. Core built Debug and Release with 0 warnings.
+  - **Baselines:** native 647 to **673** test cases (1 skipped); under ASan 645 to **671 passed**, 2 skipped; managed
+    541 to **545 passed** (four layout rows), 1 skipped. The app suite is not touched. The pipeline's speed with the
+    check has not been measured since the prototype's +20%.
 - **A plan for counting bit errors on a PRN stream** (`docs/future_plans/v4-prn-bit-errors.md`; the user, 2026-12-22:
   "Plan it for 4.0"). A prototype, not merged, compared channel 13 of the lab recordings with PRN15 bit for bit: its
   count equals an independent one (0 different over 4,676,640 errors) and a Frame Sync run takes about 20% longer with

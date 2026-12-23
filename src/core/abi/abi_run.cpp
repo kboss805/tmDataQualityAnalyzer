@@ -26,8 +26,8 @@
 
 namespace {
 
-// A host built before revision 5 ends these two structs earlier: what it leaves out reads as zero (readStruct) or is
-// not written (writeStruct).
+// A host built before revision 5 (or 10, which added to both again) ends these two structs earlier: what it leaves
+// out reads as zero (readStruct) or is not written (writeStruct).
 constexpr std::size_t kStreamConfigMinimum = offsetof(tmdq_stream_config, dqe_payload_bits);
 constexpr std::size_t kRunRequestMinimum   = sizeof(tmdq_run_request);
 constexpr std::size_t kStreamInfoMinimum   = offsetof(tmdq_stream_info, bep);
@@ -38,6 +38,9 @@ using tmdq::CallbackEvents;
 static_assert(static_cast<int>(StreamMode::ReceiverChannelInfo) == TMDQ_MODE_RECEIVER_CHANNEL_INFO);
 static_assert(static_cast<int>(StreamMode::FrameSyncLockStats) == TMDQ_MODE_FRAME_SYNC_LOCK);
 static_assert(static_cast<int>(StreamMode::DqmDqe) == TMDQ_MODE_DQM_DQE);
+static_assert(static_cast<int>(StreamMode::BitErrorRate) == TMDQ_MODE_BIT_ERROR_RATE);
+static_assert(static_cast<int>(PrnPattern::Prn11) == TMDQ_PRN_11);
+static_assert(static_cast<int>(PrnPattern::Prn15) == TMDQ_PRN_15);
 
 /// A reason this setup is not usable, as the application words it.
 constexpr const char* kNoStreams = "No streams selected for processing. Configure streams first.";
@@ -49,6 +52,7 @@ bool toStreamMode(int32_t value, StreamMode& mode)
         case TMDQ_MODE_RECEIVER_CHANNEL_INFO: mode = StreamMode::ReceiverChannelInfo; return true;
         case TMDQ_MODE_FRAME_SYNC_LOCK:       mode = StreamMode::FrameSyncLockStats; return true;
         case TMDQ_MODE_DQM_DQE:               mode = StreamMode::DqmDqe; return true;
+        case TMDQ_MODE_BIT_ERROR_RATE:        mode = StreamMode::BitErrorRate; return true;
         default:                              return false;
     }
 }
@@ -89,6 +93,7 @@ bool readStreamConfig(const tmdq_stream_config* wire, StreamJobConfig& out, std:
     out.receiverChannels  = c.receiver_channels;
     out.dqePayloadBits    = c.dqe_payload_bits;
     out.dqeSyncWord       = tmdq::textOf(c.dqe_sync_word_utf8);
+    out.prnPattern        = c.prn_pattern;
     if (c.receiver_params_toml_utf8 && *c.receiver_params_toml_utf8)
     {
         out.receiverParamsToml = tmdq::pathFromUtf8(c.receiver_params_toml_utf8);
@@ -266,10 +271,13 @@ int32_t tmdq_stream_result_info(const tmdq_stream_result* result, tmdq_stream_in
     {
         case StreamMode::FrameSyncLockStats:  info.mode = TMDQ_MODE_FRAME_SYNC_LOCK; break;
         case StreamMode::DqmDqe:              info.mode = TMDQ_MODE_DQM_DQE; break;
+        case StreamMode::BitErrorRate:        info.mode = TMDQ_MODE_BIT_ERROR_RATE; break;
         case StreamMode::ReceiverChannelInfo: info.mode = TMDQ_MODE_RECEIVER_CHANNEL_INFO; break;
     }
     info.bep            = d.bep.empty() ? nullptr : d.bep.data();
     info.bit_errors     = d.estimatedBitErrors.empty() ? nullptr : d.estimatedBitErrors.data();
+    info.bit_error_rate     = d.bitErrorRate.empty() ? nullptr : d.bitErrorRate.data();
+    info.counted_bit_errors = d.countedBitErrors.empty() ? nullptr : d.countedBitErrors.data();
     info.sample_count   = static_cast<int32_t>(d.timesSec.size());
     info.channel_count  = static_cast<int32_t>(d.channels.size());
     return tmdq::writeOut(info, kStreamInfoMinimum, out);

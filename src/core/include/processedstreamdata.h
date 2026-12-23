@@ -60,6 +60,13 @@ struct ProcessedStreamData
     /// DQM/DQE only: the running total of estimated bit errors in the payload, each block's BEP times its payload
     /// bits (monotonic, parallel to timesSec); empty in the other modes.
     std::vector<double> estimatedBitErrors;
+    /// Bit Error Rate only: each window's measured bit error rate, its bits that differ from the PRN sequence over its
+    /// bits compared, a bit that could not be compared as half an error (0.5 for a window with no bit that counts).
+    /// Parallel to timesSec; empty in the other modes.
+    std::vector<double> bitErrorRate;
+    /// Bit Error Rate only: the running total of bit errors counted (monotonic, parallel to timesSec; a bit that could
+    /// not be compared adds a half, so it is not a whole number); empty in the other modes.
+    std::vector<double> countedBitErrors;
 
     /// @return true if at least one output sample was recorded.
     bool hasSamples() const { return !timesSec.empty(); }

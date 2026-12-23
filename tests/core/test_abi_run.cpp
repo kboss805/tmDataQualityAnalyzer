@@ -346,6 +346,9 @@ TEST_CASE("Abi: bad arguments to the run functions are refused")
     c.mode = 9;
     CHECK(tmdq_run_start(&r, &callbacks, &run) == int(TMDQ_ERR_BADARG));
     REQUIRE(std::string(tmdq_last_error()).find("mode") != std::string::npos);
+    c.mode = 4;   // the first value past the modes there are (3 is Bit Error Rate, revision 10)
+    CHECK(tmdq_run_start(&r, &callbacks, &run) == int(TMDQ_ERR_BADARG));
+    CHECK(std::string(tmdq_last_error()) == "stream 0: unknown stream mode 4");
     c = good.configs[0];
     c.calibration_count = 2;
     c.calibration = nullptr;
@@ -980,4 +983,163 @@ TEST_CASE("Abi: a host built before revision 5 is read and written as before")
     auto shorter = sized<tmdq_stream_info>();
     shorter.struct_size = static_cast<uint32_t>(offsetof(tmdq_stream_info, bep)) - 1;
     CHECK(tmdq_stream_result_info(seen.byJob().at(0), &shorter) == int(TMDQ_ERR_BADARG));
+}
+
+TEST_CASE("Abi: a Bit Error Rate stream runs as the core runs it, with its measured rate and counted bit errors")
+{
+    // The committed lab sample's channel 13: PRN15 through the end of a fade.
+    StepCal f;
+    f.path   = recording("prn15_dqe_testfile, sample.ch10");
+    f.timeId = 1;
+    f.pcmId  = 13;
+    {
+        Chapter10Reader reader;
+        REQUIRE(reader.loadChannels(textfile::pathFromUtf8(f.path)));
+        f.timeId = reader.getFirstTimeChannelID();
+    }
+    Case ber;
+    ber.pcmId       = f.pcmId;
+    ber.label       = "prn stream";
+    ber.mode        = TMDQ_MODE_BIT_ERROR_RATE;
+    ber.prnPattern  = TMDQ_PRN_15;
+    ber.periodIndex = 1;
+    ber.pattern.clear();   // no frame sync to give
+    ber.bits = 0;
+    bool coreOk = false;
+    const auto want = runCore(f, 4, { ber }, rootUtf8(), coreOk);
+    REQUIRE(coreOk);
+    REQUIRE(want.size() == std::size_t{1});
+    REQUIRE(want.at(0).bitErrorRate.size() > 10);
+    REQUIRE(want.at(0).countedBitErrors.back() > 1000.0);
+
+    Request request(f, { ber }, 4);
+    Seen seen;
+    REQUIRE(runToTheEnd(request, seen));
+    const auto got = seen.byJob();
+    REQUIRE(got.size() == std::size_t{1});
+    const std::string diff = differences(got.at(0), want.at(0));
+    REQUIRE_MESSAGE(diff.empty(), ("differs in: " + diff));
+
+    auto info = sized<tmdq_stream_info>();
+    REQUIRE(tmdq_stream_result_info(got.at(0), &info) == int(TMDQ_OK));
+    CHECK(info.mode == int(TMDQ_MODE_BIT_ERROR_RATE));
+    CHECK(info.lock_percent == nullptr);
+    CHECK(info.missed_frames == nullptr);
+    CHECK(info.bep == nullptr);
+    CHECK(info.bit_errors == nullptr);
+    CHECK(info.channel_count == 0);
+    REQUIRE(info.bit_error_rate != nullptr);
+    REQUIRE(info.counted_bit_errors != nullptr);
+    CHECK(info.bit_error_rate[0] == want.at(0).bitErrorRate[0]);
+    CHECK(info.counted_bit_errors[info.sample_count - 1] == want.at(0).countedBitErrors.back());
+
+    // A host built before revision 10 has a stream info that ends at bit_errors: filled as far, and no further.
+    struct Old { tmdq_stream_info info; };
+    Old old;
+    std::memset(&old, 0xCD, sizeof(old));
+    old.info.struct_size = static_cast<uint32_t>(offsetof(tmdq_stream_info, bit_error_rate));
+    REQUIRE(tmdq_stream_result_info(got.at(0), &old.info) == int(TMDQ_OK));
+    CHECK(old.info.sample_count == info.sample_count);
+    const auto* after = reinterpret_cast<const unsigned char*>(&old.info) + offsetof(tmdq_stream_info, bit_error_rate);
+    for (std::size_t i = 0; i < sizeof(tmdq_stream_info) - offsetof(tmdq_stream_info, bit_error_rate); ++i)
+        CHECK(int(after[i]) == 0xCD);
+
+    // The other modes have neither series.
+    const StepCal step = loadStepCal();
+    Request lock(step, { lockCase(step) });
+    Seen lockSeen;
+    REQUIRE(runToTheEnd(lock, lockSeen));
+    REQUIRE(tmdq_stream_result_info(lockSeen.byJob().at(0), &info) == int(TMDQ_OK));
+    CHECK(info.bit_error_rate == nullptr);
+    CHECK(info.counted_bit_errors == nullptr);
+    const StepCal dqeFile = loadDqeSynthetic();
+    Case dqe;
+    dqe.pcmId = dqeFile.pcmId;
+    dqe.mode  = TMDQ_MODE_DQM_DQE;
+    Request dqeRequest(dqeFile, { dqe });
+    Seen dqeSeen;
+    REQUIRE(runToTheEnd(dqeRequest, dqeSeen));
+    REQUIRE(tmdq_stream_result_info(dqeSeen.byJob().at(0), &info) == int(TMDQ_OK));
+    CHECK(info.bep != nullptr);
+    CHECK(info.bit_error_rate == nullptr);
+    CHECK(info.counted_bit_errors == nullptr);
+}
+
+TEST_CASE("Abi: a Bit Error Rate stream's pattern, Invert, Derandomize and sample period reach the job")
+{
+    StepCal f;
+    f.path  = recording("prn15_dqe_testfile, sample.ch10");
+    f.pcmId = 13;
+    {
+        Chapter10Reader reader;
+        REQUIRE(reader.loadChannels(textfile::pathFromUtf8(f.path)));
+        f.timeId = reader.getFirstTimeChannelID();
+    }
+    Case base;
+    base.pcmId      = 13;
+    base.mode       = TMDQ_MODE_BIT_ERROR_RATE;
+    base.prnPattern = TMDQ_PRN_15;
+    bool okBase = false;
+    const auto want = runCore(f, 0, { base }, rootUtf8(), okBase);
+    REQUIRE((okBase && want.size() == 1));
+    Request good(f, { base });
+    Seen goodSeen;
+    REQUIRE(runToTheEnd(good, goodSeen));
+    REQUIRE(differences(goodSeen.byJob().at(0), want.at(0)).empty());
+
+    // Each of these compares nothing on this channel, in the core and through the ABI: the setting arrived.
+    struct Row { const char* name; Case variant; };
+    std::vector<Row> rows;
+    Case v = base; v.prnPattern = TMDQ_PRN_11; rows.push_back({"pattern", v});
+    v = base;      v.inverted = true;          rows.push_back({"invert", v});
+    v = base;      v.randomized = true;        rows.push_back({"derandomize", v});
+    for (const Row& row : rows)
+    {
+        const std::string name = row.name;
+        bool okVariant = false;
+        const auto variant = runCore(f, 0, { row.variant }, rootUtf8(), okVariant);
+        REQUIRE_MESSAGE(variant.empty(), (name + ": the changed stream compares nothing"));
+        Request changed(f, { row.variant });
+        Seen changedSeen;
+        REQUIRE_MESSAGE((!runToTheEnd(changed, changedSeen) && changedSeen.results.empty()), name);
+    }
+
+    // The sample period changes the result, and the ABI's is the core's.
+    Case finer = base;
+    finer.periodIndex = 2;
+    bool okFiner = false;
+    const auto fine = runCore(f, 0, { finer }, rootUtf8(), okFiner);
+    REQUIRE((okFiner && fine.size() == 1));
+    REQUIRE(fine.at(0).timesSec.size() > 5 * want.at(0).timesSec.size());
+    Request finerRequest(f, { finer });
+    Seen finerSeen;
+    REQUIRE(runToTheEnd(finerRequest, finerSeen));
+    REQUIRE(differences(finerSeen.byJob().at(0), fine.at(0)).empty());
+}
+
+TEST_CASE("Abi: a Bit Error Rate stream with no pattern, as a host built before revision 10 gives it, is refused")
+{
+    const StepCal f = loadStepCal();
+    Case ber = lockCase(f);
+    ber.mode = TMDQ_MODE_BIT_ERROR_RATE;
+
+    // No pattern at all, and one that is neither.
+    for (const int pattern : {0, 13})
+    {
+        ber.prnPattern = pattern;
+        Request request(f, { ber });
+        tmdq_run* run = nullptr;
+        CHECK(tmdq_run_start(&request.req, nullptr, &run) == int(TMDQ_ERR_JOB));
+        CHECK(run == nullptr);
+        CHECK(std::string(tmdq_last_error()) == "lock stream: A PRN pattern is required: PRN11 or PRN15.");
+    }
+
+    // A struct that ends where revision 9's did: the pattern set past its end is not read.
+    ber.prnPattern = TMDQ_PRN_15;
+    Request request(f, { ber });
+    request.configs[0].struct_size = static_cast<uint32_t>(offsetof(tmdq_stream_config, prn_pattern));
+    tmdq_run* run = nullptr;
+    CHECK(tmdq_run_start(&request.req, nullptr, &run) == int(TMDQ_ERR_JOB));
+    CHECK(run == nullptr);
+    CHECK(std::string(tmdq_last_error()) == "lock stream: A PRN pattern is required: PRN11 or PRN15.");
 }
