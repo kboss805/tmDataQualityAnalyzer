@@ -27,6 +27,10 @@ prompt to invent work.
   writes a recording without the DQE headers), the phases, and what the lab recordings show. All seven
   phases are built and on main, unreleased; the release waited for a lab recording to validate them (the user,
   2026-12-21), and the first two (2026-12-22) read as they should.
+- **Version 4.0: bit errors counted on a PRN stream** ([`v4-prn-bit-errors.md`](v4-prn-bit-errors.md)). A stream that
+  carries PRN11 or PRN15 compared bit for bit with the sequence, for a measured bit error rate beside Frame Sync Lock
+  and the receiver's BEP. A prototype counted the lab recordings' errors exactly at about 20% more processing time; the
+  plan holds its findings, a proposed design, the phases and the decisions still open. Nothing is built.
 
 ---
 
