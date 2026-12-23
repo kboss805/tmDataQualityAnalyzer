@@ -20,8 +20,11 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
 - **The presentation is BEP, not the raw DQM number**, plotted over time the way Frame Sync Lock stands in for bit
   error rate today.
 - No recording with DQE exists yet. The user will make one in the lab; until then the work runs on synthesized data.
-- **A missed DQE header counts as zero.** When the link is unlocked the header is lost like any other bits, so the
-  DQE sync word is searched for as a frame sync is. A block whose header was missed is thrown away and counted as
+- **The receiver makes the header** (the user, 2026-12-22): it is not in the stream that reaches the receiver, so it is
+  there however bad the RF is, and with none at all. A bad signal is a low DQM, never a missing header. This corrects
+  the premise the next decision was made on (that an unlocked link loses headers like any other bits); the decision
+  stands, for bits lost after the receiver (a gap in the recording, a cable).
+- **A missed DQE header counts as zero.** The DQE sync word is searched for as a frame sync is. A block whose header was missed is thrown away and counted as
   DQM 0, the worst value (BEP 0.5), for that block's span (4096 bits of payload, say). The payload size therefore
   has to be known from the stream's settings: a header that is not there cannot give it.
 - **Test data is of two kinds** (Phases, step 1): a small synthetic recording, and a DQE twin of the full PRN-AGC
@@ -339,6 +342,9 @@ Each is one PR or a small bundle, in this order.
      a missed header and through a search that stops on a false sync in a payload: a header where that grid puts it
      locks at once, so a missed header costs its own block and no more. (After a run of missed blocks in which the
      recording's grid itself moved, the next header is found and confirmed, and its block counts 0.5.)
+     **At the start of a recording** (2026-12-22, from the first lab recordings, which read about 1e-3 in the first
+     window of a clean signal): the part block it starts in is not counted, and the first block, once the second
+     header confirms it, has its own DQM.
    - No series, CSV column or dialog yet: the app processes a DQM/DQE stream only through the binding.
 3. **Format 2 reader. Withdrawn (2026-12-21).** Built on 2026-12-19 and removed before any release, with its fuzz
    target, its TMATS `PDTF` read and ABI revisions 6 and 8's fields (revision 9): the recordings are always throughput.
@@ -399,10 +405,12 @@ The manual moves with each phase that changes what it shows, as every change doe
 
 ## Open questions
 
-Settled by the lab recording:
+Settled:
 
-- **What the DQM reads, and whether frames keep coming, with no RF.**
-- **Whether the payload arrives derandomized** from the receivers in use.
+- **Whether frames keep coming with no RF:** they do; the receiver makes them (the user, 2026-12-22). The DQM it
+  gives then has not been seen in a recording.
+- **Whether the payload arrives derandomized:** plain PRN-15 in both lab recordings of 2026-12-22 (5 and 20 Mbps, 4096-bit
+  payloads, header version 0), whose DQM came within 2% of the bit errors counted in the payload.
 
 Not yet read:
 
@@ -412,15 +420,16 @@ Not yet read:
   a missed header counted as BEP 0.5 is the plan's answer to the first; the second no reader of the stream can see.
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
-Nothing is left to decide before phase 1 starts. Everything this list held was decided on 2026-12-18 (see Decided,
-A recording without the headers and Phases); what remains above waits on the lab recording or on reading.
+Nothing was left to decide before phase 1 started. Everything this list held was decided on 2026-12-18 (see Decided,
+A recording without the headers and Phases); what remains above waits on reading.
 
 ## The lab recording: what to capture
 
 - **PCM Format 1 throughput**, the only form the app reads.
 - **A payload the app already locks on** (PRN15 or a framed pattern), to check the stripped payload against Frame
   Sync.
-- **A signal that varies:** attenuation in steps, and a stretch with no RF.
+- **A signal that varies:** attenuation in steps (done, 2026-12-22). A stretch with no RF would show the DQM's lowest
+  value; it tests no lock or relock, since the headers stay.
 - **A second pass off the defaults:** a payload size other than 4096, and inverted data polarity.
 - **The settings written down:** receiver model and firmware, payload size, derandomization, the recorder's PCM
   setup.

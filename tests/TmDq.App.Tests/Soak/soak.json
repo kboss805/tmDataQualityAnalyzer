@@ -1620,8 +1620,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
         "files": {
           "dqe-synthetic-100ms.csv": [
-            2703,
-            "9be6cac29570d5deecdb3778c8ee5bbf42c02aa4bfd26aec146c532c84b575a6"
+            2697,
+            "d1c6100de18f9e8e0cec146e786c50f17a50dbc70df249396cdcb6ee9173731b"
           ]
         }
       }
@@ -1674,8 +1674,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows of every channel to the side file dqe_synthetic.blocks.csv (test_dqeanalysis.cpp)",
         "files": {
           "dqe-synthetic-10ms.csv": [
-            24632,
-            "1bda7523dad1ebf5aa49c0bbdbc5a7ea04e2b8b5828e02102779790860f0e154"
+            24530,
+            "da4d1f706059cd6a8fba70361d257cda101ab2ed6407e4b7b907a38cd1d62ae1"
           ]
         }
       }
@@ -1748,8 +1748,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and each DQM/DQE channel's BEP worse than the good value in exactly the windows where its lock % is under 100",
         "files": {
           "prn_agc-dqe-twin-1s.csv": [
-            2394375,
-            "e90cdba68d574c7b1719497deaec283d11ad11641b2d0f0243b9c3b476f90d50"
+            2394239,
+            "8a51c06085920cd126a290dfec707f460ad07ddbfb73a8045c8c4baa8c5a3ffc"
           ]
         }
       }
@@ -1822,8 +1822,8 @@
         "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and each DQM/DQE channel's BEP worse than the good value in exactly the windows where its lock % is under 100",
         "files": {
           "prn_agc-dqe-twin-100ms.csv": [
-            23917133,
-            "25aeef46d6b9ca0b72f867e1c38bbc43adf6a6d609a91487590fdf8ab67f4b3c"
+            23915765,
+            "77db5bbfd4c7de7333fbfc1f9af729ced22e5dac065a9ec1a6a49da3dbfc6398"
           ]
         }
       }

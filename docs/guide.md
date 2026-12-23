@@ -854,7 +854,10 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    N / (N + 16), and each bit out of lock BEP 0.5, weighted N / (N + 48) (`closeDqeWindow`), so a window of whole
    blocks reads their mean of BEP. Only in this mode a header found by search waits for the next before it locks
    (`kDqeMinSyncs`), and the block grid is held through a missed header or a false sync (`dqe_grid_offset`), so a
-   missed header costs its own block alone.
+   missed header costs its own block alone. The bits before the first lock are settled at it (`settleDqeStart`): the
+   part block the recording starts in stands for nothing, each whole block after it has the BEP of its own header (kept
+   in `dqe_candidates` as the search passed it), and one with no header is a missed block; the windows already recorded
+   are rewritten.
 5. **PipelineRunner** (`pipelinerunner`) - owns a run's lifecycle: the queues, the reader and one worker thread per
    stream, joined before it reports the end. Its input is a `StreamJob` per stream: the validated `ProcessingParams` and
    the shared `FrameSetup`. No exception leaves one of its threads (it would end the host): each body runs inside
@@ -1593,7 +1596,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   stripped back to the recording it was made from, byte for byte, skipped while it is absent. Through the ABI: the thread, the lines a
   channel and the reports, every argument the dialog could get wrong refused, and a failure deleting the output.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
-  the blocks missed reading 0.25, a missed header costing its own block, a wrong payload size, Invert, odd header
+  the blocks missed reading 0.25, a missed header costing its own block, the part block a recording starts in and the
+  blocks before the first lock (windows already closed, the sync word by chance in a payload, blocks with no header, a
+  gap), a wrong payload size, Invert, odd header
   fields, a window with no bits); the job builder's defaults and refusals; the synthetic recording's channels, each
   window against the value its side file gives; and the full PRN-AGC
   twin's channel 11, 1e-8 in every window no missed block touches and a dip where one begins, skipped while it is

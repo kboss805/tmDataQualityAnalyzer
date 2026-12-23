@@ -93,11 +93,17 @@ struct Block
     std::vector<std::uint32_t> falseSyncWords; ///< 16-bit words of the payload that hold the sync word by chance
 };
 
-/// The blocks, each a header and an all-zero payload (zeros hold no FAC4, so a search finds the headers alone), then
-/// @p deadBlocks blocks' worth of zeros with no header.
-dqegen::BitBuffer stream(const std::vector<Block>& blocks, std::uint32_t payload, std::uint32_t deadBlocks = 0)
+/// @p startBits zeros (what a recording holds before its first header), the blocks, each a header and an all-zero
+/// payload (zeros hold no FAC4, so a search finds the headers alone), then @p deadBlocks blocks' worth of zeros with
+/// no header.
+dqegen::BitBuffer stream(const std::vector<Block>& blocks, std::uint32_t payload, std::uint32_t deadBlocks = 0,
+                         std::uint32_t startBits = 0)
 {
     dqegen::BitBuffer bits;
+    for (std::uint32_t i = 0; i < startBits; ++i)
+    {
+        bits.pushBits(0, 1);
+    }
     for (const Block& b : blocks)
     {
         dqe::Header h;
@@ -241,9 +247,9 @@ FileRun fileRun(const fs::path& path, int channel, int payload, bool inverted, i
 
 /// Each window's BEP worked out from a side file's blocks alone, by the analysis's rule: a block whose header is good
 /// counts its BEP over its bits from the end of its DQM to the end of the next block's sync word (N + 16 bits, each
-/// N / (N + 16) of a payload bit); a block whose header was missed, and the first block (found, but not yet confirmed
-/// by the next), count 0.5 over theirs from the end of their sync word (or the first bit) to the end of the next
-/// block's (N + 48, each N / (N + 48) of a payload bit). @p blocks are in stream order with no time gaps between them.
+/// N / (N + 16) of a payload bit), the first block like any other; a block whose header was missed counts 0.5 over its
+/// bits from the end of its sync word to the end of the next block's (N + 48, each N / (N + 48) of a payload bit).
+/// @p blocks are in stream order with no time gaps between them.
 struct SideBlock
 {
     double time = 0.0;      ///< the header's first bit
@@ -274,9 +280,9 @@ std::vector<double> expectedWindows(const std::vector<SideBlock>& blocks, double
     {
         const double t = blocks[b].time;
         const double next_sync_end = t + block_time + dqe::kSyncBits * bitPeriod;
-        if (b == 0 || !blocks[b].good)
+        if (!blocks[b].good)
         {
-            add(b == 0 ? t : t + dqe::kSyncBits * bitPeriod, next_sync_end, 0.5, unlockedShare(payload));
+            add(t + dqe::kSyncBits * bitPeriod, next_sync_end, 0.5, unlockedShare(payload));
         }
         else
         {
@@ -337,7 +343,7 @@ void checkWindows(const ProcessedStreamData& r, const std::vector<double>& expec
 // In memory
 // ---------------------------------------------------------------------------
 
-TEST_CASE("DQE analysis: a stream of one DQM reads that DQM's BEP in every window once locked")
+TEST_CASE("DQE analysis: a stream of one DQM reads that DQM's BEP in every window, the first too")
 {
     const std::vector<Block> blocks(50, Block{43690});
     const MemoryRun r = run(memoryParams(1024, 0.01), stream(blocks, 1024));
@@ -347,27 +353,28 @@ TEST_CASE("DQE analysis: a stream of one DQM reads that DQM's BEP in every windo
     CHECK(r.result.accumulatedMissedFrames.empty());
     CHECK(r.result.bep.size() == r.result.timesSec.size());
     CHECK(r.result.estimatedBitErrors.size() == r.result.timesSec.size());
-    CHECK(r.result.bep[0] > 1e-3);   // the first block is found and then confirmed: until then, 0.5
-    for (std::size_t k = 1; k < r.result.bep.size(); ++k)
+    for (std::size_t k = 0; k < r.result.bep.size(); ++k)
     {
         CHECK(r.result.bep[k] == doctest::Approx(dqe::bepFromDqm(43690)).epsilon(1e-9));
     }
     CHECK(std::is_sorted(r.result.estimatedBitErrors.begin(), r.result.estimatedBitErrors.end()));
-    // The first block's N + 64 bits out of lock, then 49 blocks at 1e-8 each over their payload.
+    // Fifty blocks at 1e-8 over their payload, the last without the 16 bits of a next block's sync word.
     CHECK(r.result.estimatedBitErrors.back() ==
-          doctest::Approx(0.5 * (1024 + 64) * unlockedShare(1024) + 49 * 1024 * dqe::bepFromDqm(43690)).epsilon(1e-9));
-    CHECK(anyContains(r.heard.logs, "49 DQE headers read in lock of 50 blocks the bits hold, 0 blocks missed."));
+          doctest::Approx((50 * 1040 - 16) * inLockShare(1024) * dqe::bepFromDqm(43690)).epsilon(1e-9));
+    CHECK(anyContains(r.heard.logs, "50 DQE headers read in lock of 50 blocks the bits hold, 0 blocks missed."));
 }
 
 TEST_CASE("DQE analysis: half the blocks good and half missed reads BEP 0.25, not the mean of their DQM")
 {
-    // 21 good blocks (the first only found, so 20 in lock) and 19 blocks of nothing: 20 blocks' worth of bits at 0.5
-    // and 20 at 1e-12. The mean of the DQM would put it at half the axis, 1e-6.
-    const MemoryRun r = run(memoryParams(4096, 1e3), stream(std::vector<Block>(21), 4096, 19));
+    // 20 good blocks and 20 blocks of nothing (less the 16 bits where the last good block looks for the next sync
+    // word). The mean of the DQM would put it at half the axis, 1e-6.
+    const MemoryRun r = run(memoryParams(4096, 1e3), stream(std::vector<Block>(20), 4096, 20));
     REQUIRE(r.ok);
     REQUIRE(r.result.bep.size() == 1);
-    CHECK(r.result.bep[0] == doctest::Approx(0.25).epsilon(1e-9));
-    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(0.5 * 20 * 4096).epsilon(1e-9));
+    const double lost = (20 * (4096 + 48) - 16) * unlockedShare(4096);
+    CHECK(r.result.bep[0] == doctest::Approx(0.5 * lost / (20 * 4096 + lost)).epsilon(1e-9));
+    CHECK(r.result.bep[0] == doctest::Approx(0.25).epsilon(1e-3));
+    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(0.5 * lost).epsilon(1e-9));
 }
 
 TEST_CASE("DQE analysis: a missed header costs its own block and no more")
@@ -378,9 +385,8 @@ TEST_CASE("DQE analysis: a missed header costs its own block and no more")
     const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
     REQUIRE(r.ok);
     REQUIRE(r.result.estimatedBitErrors.size() == 1);
-    const double startup = 0.5 * (1024 + 64) * unlockedShare(1024);
-    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(startup + 0.5 * 1024).epsilon(1e-6));
-    CHECK(anyContains(r.heard.logs, "38 DQE headers read in lock of 40 blocks the bits hold, 1 blocks missed."));
+    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(0.5 * 1024).epsilon(1e-6));
+    CHECK(anyContains(r.heard.logs, "39 DQE headers read in lock of 40 blocks the bits hold, 1 blocks missed."));
 }
 
 TEST_CASE("DQE analysis: false syncs in the payloads of missed blocks do not move the block grid")
@@ -396,8 +402,129 @@ TEST_CASE("DQE analysis: false syncs in the payloads of missed blocks do not mov
     const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
     REQUIRE(r.ok);
     REQUIRE(r.result.estimatedBitErrors.size() == 1);
-    const double startup = 0.5 * (1024 + 64) * unlockedShare(1024);
-    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(startup + 2 * 0.5 * 1024).epsilon(1e-6));
+    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(2 * 0.5 * 1024).epsilon(1e-6));
+}
+
+TEST_CASE("DQE analysis: the part block a recording starts in is no measurement, and the first whole block has its own")
+{
+    // The recording starts anywhere from one bit of a block to nearly a whole one before the first header. The first
+    // block reads 1e-3 and the rest 1e-8, so the total says whose BEP the first block was given.
+    std::vector<Block> blocks(50, Block{43690});
+    blocks[0].dqm = 16384;
+    const double expected = (1040 * dqe::bepFromDqm(16384) + (49 * 1040 - 16) * dqe::bepFromDqm(43690))
+                          * inLockShare(1024);
+    for (const std::uint32_t start : {1u, 500u, 1055u, 1056u, 1057u, 1064u})
+    {
+        INFO("bits before the first header: " << start);
+        const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024, 0, start));
+        REQUIRE(r.ok);
+        REQUIRE(r.result.bep.size() == 1);
+        CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(expected).epsilon(1e-9));
+        CHECK(r.result.bep[0] == doctest::Approx(expected / ((50 * 1040 - 16) * inLockShare(1024))).epsilon(1e-9));
+        CHECK(anyContains(r.heard.logs, "50 DQE headers read in lock of 50 blocks the bits hold, 0 blocks missed."));
+    }
+}
+
+TEST_CASE("DQE analysis: windows that close before the first lock are given what the headers in them say")
+{
+    // Blocks of 16,432 us and windows of 10 ms: the second header, which confirms the first, comes in the fourth.
+    std::vector<Block> blocks(10, Block{43690});
+    blocks[0].dqm = 16384;
+    const std::uint32_t n = 16384;
+    const MemoryRun r = run(memoryParams(n, 0.01), stream(blocks, n, 0, 12000));
+    REQUIRE(r.ok);
+    REQUIRE(r.result.bep.size() == 18);
+    const double first = dqe::bepFromDqm(16384);
+    const double rest  = dqe::bepFromDqm(43690);
+    CHECK(r.result.bep[0] == doctest::Approx(first).epsilon(1e-9));   // all part block: the nearest header's
+    CHECK(r.result.estimatedBitErrors[0] == 0.0);                     // and no errors of its own
+    CHECK(r.result.bep[1] == doctest::Approx(first).epsilon(1e-9));
+    // The first block's bits past its DQM are the stream's 12,048 to 28,448.
+    CHECK(r.result.estimatedBitErrors[1] == doctest::Approx((20000 - 12048) * inLockShare(n) * first).epsilon(1e-3));
+    CHECK(r.result.estimatedBitErrors[2] ==
+          doctest::Approx((28448 - 12048) * inLockShare(n) * first).epsilon(1e-3));
+    CHECK(r.result.bep[2] == doctest::Approx((8448 * first + 1520 * rest) / 9968).epsilon(1e-3));
+    for (std::size_t k = 3; k < r.result.bep.size(); ++k)
+    {
+        CHECK_MESSAGE(r.result.bep[k] == doctest::Approx(rest).epsilon(1e-9), "window " << k);
+    }
+    CHECK(std::is_sorted(r.result.estimatedBitErrors.begin(), r.result.estimatedBitErrors.end()));
+}
+
+TEST_CASE("DQE analysis: the sync word by chance in the first payloads costs their blocks nothing")
+{
+    // The search moves to each false sync, so the first two blocks go unconfirmed until later headers make the lock.
+    std::vector<Block> blocks(40, Block{43690});
+    blocks[0].dqm = 16384;
+    blocks[0].falseSyncWords = {10, 11};
+    blocks[1].falseSyncWords = {30};
+    const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024, 0, 300));
+    REQUIRE(r.ok);
+    const double expected = (1040 * dqe::bepFromDqm(16384) + (39 * 1040 - 16) * dqe::bepFromDqm(43690))
+                          * inLockShare(1024);
+    CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(expected).epsilon(1e-9));
+    CHECK(anyContains(r.heard.logs, "40 DQE headers read in lock of 40 blocks the bits hold, 0 blocks missed."));
+}
+
+TEST_CASE("DQE analysis: whole blocks with no header before the first one are missed blocks")
+{
+    // More of them than the scan looks back for headers in, and fewer; 300 bits of a part block before them.
+    for (const std::uint32_t dead : {3u, 40u})
+    {
+        INFO("dead blocks: " << dead);
+        const MemoryRun r = run(memoryParams(1024, 1e3), stream(std::vector<Block>(30), 1024, 0, dead * 1072 + 300));
+        REQUIRE(r.ok);
+        CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(0.5 * dead * 1024).epsilon(1e-6));
+        // And in 10 ms windows the total comes to the same.
+        const MemoryRun w = run(memoryParams(1024, 0.01), stream(std::vector<Block>(30), 1024, 0, dead * 1072 + 300));
+        REQUIRE(w.ok);
+        CHECK(w.result.estimatedBitErrors.back() == doctest::Approx(0.5 * dead * 1024).epsilon(1e-6));
+        CHECK(w.result.bep.back() < 1e-11);
+    }
+}
+
+TEST_CASE("DQE analysis: the log never counts more headers than blocks")
+{
+    // Ten whole blocks and an eleventh cut off after its header: eleven headers, in the bits of ten blocks.
+    const dqegen::BitBuffer whole = stream(std::vector<Block>(11), 1024);
+    dqegen::BitBuffer cut;
+    for (std::uint64_t i = 0; i < 10 * 1072 + 64; i += 8)
+    {
+        cut.pushBits(whole.bytes()[static_cast<std::size_t>(i / 8)], 8);
+    }
+    const MemoryRun r = run(memoryParams(1024, 1e3), cut);
+    REQUIRE(r.ok);
+    CHECK(anyContains(r.heard.logs, "11 DQE headers read in lock of 11 blocks the bits hold, 0 blocks missed."));
+}
+
+TEST_CASE("DQE analysis: a gap before the first lock stays a gap")
+{
+    // The first packet is 8000 bits of a part block, then 50 ms with no packets, then the rest and the blocks.
+    const std::uint32_t n = 16384;
+    const MemoryRun r = run(memoryParams(n, 0.01), stream(std::vector<Block>(8, Block{43690}), n, 0, 9000), 1000.0,
+                            8000, 0.05);
+    REQUIRE(r.ok);
+    REQUIRE(r.result.bep.size() > 8);
+    CHECK(r.result.bep[0] == doctest::Approx(dqe::bepFromDqm(43690)).epsilon(1e-9));
+    int gaps = 0;
+    for (std::size_t k = 1; k < 5; ++k)
+    {
+        CHECK(r.result.bep[k] == 0.5);
+        const double added = r.result.estimatedBitErrors[k] - r.result.estimatedBitErrors[k - 1];
+        CHECK(added == doctest::Approx(0.5 * 0.01 * 1e6 * unlockedShare(n)).epsilon(1e-9));
+        ++gaps;
+    }
+    CHECK(gaps == 4);
+    CHECK(r.result.estimatedBitErrors.back() == doctest::Approx(gaps * 5000 * unlockedShare(n)).epsilon(1e-6));
+}
+
+TEST_CASE("DQE analysis: a lone sync word a block's length from the first bit is not a lock")
+{
+    // Nothing confirms it: no header follows. A lock here would read one header and call the stream good.
+    std::vector<Block> one(1);
+    const MemoryRun r = run(memoryParams(1024, 0.01), stream(one, 1024, 20, 1072 - 16));
+    CHECK_FALSE(r.ok);
+    CHECK(anyContains(r.heard.errors, "no header read in lock"));
 }
 
 TEST_CASE("DQE analysis: a last window with no header in it is still reported, at 0.5")
@@ -447,7 +574,7 @@ TEST_CASE("DQE analysis: odd reserved and version fields are counted for the log
     const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
     REQUIRE(r.ok);
     CHECK(anyContains(r.heard.logs, "1 DQE headers with reserved bits set, 1 with a version this does not know."));
-    CHECK(anyContains(r.heard.logs, "29 DQE headers read in lock"));
+    CHECK(anyContains(r.heard.logs, "30 DQE headers read in lock"));
 }
 
 TEST_CASE("DQE analysis: a window with no bits reads 0.5 and adds half the payload it should have held")
@@ -656,6 +783,8 @@ TEST_CASE("DQE analysis: the full PRN-AGC twin reads 1e-8 where its side file ha
     }
     CHECK(clean > 1000);
     CHECK(dips > 10);
-    // A missed block's payload counts half its bits as errors; a good block's, 1e-8 of them.
-    CHECK(r.result.estimatedBitErrors.back() >= 0.5 * 4096.0 * static_cast<double>(missed.size()));
+    // A missed block's payload counts half its bits as errors; a good block's, 1e-8 of them. The recording ends 3184
+    // bits into its last block, a missed one.
+    CHECK(r.result.estimatedBitErrors.back() >=
+          0.5 * unlockedShare(4096) * (4144.0 * static_cast<double>(missed.size() - 1) + 3184 - 16));
 }
