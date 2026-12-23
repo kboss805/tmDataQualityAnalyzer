@@ -2,7 +2,7 @@
 # (<100 MB) committed CI fixtures below, which CI needs. The full-size
 # variants (e.g. the full PRN and Safran recordings) stay local-only, read by the
 # release benchmark and the soak. "data/" is the fixture folder: every recording a
-# test reads is directly in it, and only the five small recordings below are tracked,
+# test reads is directly in it, and only the small recordings below are tracked,
 # with the third-party CSV log (a 1.3 MB text file, not a recording); the multi-GB
 # "full" siblings next to them, and anything else put there, stay local-only on purpose.
 data/*
@@ -20,3 +20,6 @@ data/*
 # every DQE block in it is known beforehand, and a native test builds both again and compares them byte for byte.
 !data/dqe_synthetic.ch10
 !data/dqe_synthetic.blocks.csv
+# Three seconds of a receiver's own DQE (3.8 MB), cut from the local lab recording "PRN-15, 5.0M DQE.ch10": what lets
+# CI hold the DQM/DQE analysis and the strip to a real receiver's stream.
+!data/prn15_dqe_testfile, sample.ch10

@@ -1382,7 +1382,11 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   committed): a receiver's own DQE, made on 2026-12-22. Channel 13 is a PRN15 link as it is, channel 14 the same bits in
   4096-bit DQE blocks, the signal faded down and back up. `test_dqelab` reads them; they replaced a 4.9 GB twin of the
   full PRN-AGC recording that a generator had wrapped in DQE. They have one payload size, upright polarity and no
-  damaged header or gap: the synthetic recording covers those.
+  damaged header or gap: the synthetic recording covers those. `prn15_dqe_testfile, sample.ch10` (3.8 MB, committed) is
+  three seconds of the 5 Mbps one, from its 119th second, where the signal comes back from the fade (BEP 2e-3 to 2e-4):
+  the TMATS packet, then the time packets and channels 13 and 14 from one time packet up to the third after it, each
+  packet as it was, the TMATS contact's phone number zeroed. `test_dqelab` reads it everywhere, CI included, and the
+  full two where they are.
 - **The readers, fuzzed** (libFuzzer, `tests/fuzz`): `eng\fuzz.ps1 [-Target ...] [-Seconds 300]`. `fuzz_targets.cpp`
   holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every settings
   reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
@@ -1595,10 +1599,10 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   gap), a wrong payload size, Invert, odd header
   fields, a window with no bits); the job builder's defaults and refusals; the synthetic recording's channels, each
   window against the value its side file gives.
-- **The DQE lab recordings** (`test_dqelab`, skipped while they are absent) - every header read from the bytes without the
+- **The DQE lab recordings** (`test_dqelab`: the committed sample, and the full two where they are) - every header read from the bytes without the
   analysis: the app's 100 ms windows and running total are what those headers say; the BEP they give is the bit error
-  rate counted in the PRN15 payload, to within a factor of two in each decade down to about 1e-6 that has errors to
-  count; and the DQE channel stripped is the plain channel beside it bit for bit, through the whole fade, with Frame
+  rate counted in the PRN15 payload, to within a factor of two in each decade that has errors to count (down to about
+  1e-6 in the full two); and the DQE channel stripped is the plain channel beside it bit for bit, through the whole fade, with Frame
   Sync's missed frames equal on both.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
   items through a small queue under a watchdog.

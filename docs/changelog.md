@@ -12,6 +12,16 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **CI reads a receiver's own DQE.** `tests\data\prn15_dqe_testfile, sample.ch10` (3.8 MB, committed) is three seconds of
+  the 5 Mbps lab recording, where the signal comes back from the fade; the full two are too large to commit, so
+  `test_dqelab` skipped in CI. Its three cases now read the sample everywhere, and the full two where they are.
+  - Its packets are the recording's own, whole; only the phone number in the TMATS contact is zeroed.
+  - A recording that ends inside a block has the share of that block's estimated bit errors that is there: the full
+    recordings end on a clean signal, where the test could not tell.
+  - Checked: on the sample alone, five of eight bugs planted in the analysis and the strip are caught. The other three
+    show only at a packet's edge or with headers off a byte's start, and `test_dqeanalysis` and `test_dqestrip` hold
+    them. Native baseline still 647 test cases, 1 skipped (ASan 645 passed / 2 skipped).
+
 - **Strip DQM/DQE Header no longer lowers a bit rate that never counted the headers.** The lab's recorder states the
   telemetry's own rate for a DQE channel (5,000,000 for a stream that runs at 5,058,594 with its headers), so the strip's
   N / (N + 48) made it wrong: 4,942,085. The stripped bits and the time tags were right; a bit's time inside a packet,
