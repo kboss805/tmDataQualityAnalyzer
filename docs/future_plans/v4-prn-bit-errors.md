@@ -38,8 +38,9 @@ Each bit is the sum (XOR) of two earlier bits. Both rules are confirmed on recor
 
 - **Version 4.0 waits for it** ("4.0 waits"): one release with the four modes, and the rename lands once.
 
-- **Lock is not converted to a bit error rate.** A view that did so was added to the plan and withdrawn the same day
-  (The axes, below).
+- **The axes: with BEP or BER plotted, the error rates take the left axis and Frame Sync Lock and SNR the right**
+  ("Layout B"); with neither, Frame Sync Lock is on the left and SNR on the right as before (The axes, below).
+- **Lock is not converted to a bit error rate.** A view that did so was added to the plan and withdrawn the same day.
 
 ## What the prototype found (2026-12-22)
 
@@ -74,9 +75,9 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
   name must still load the old one.
 - **The core:** `PrnBitCheck` becomes a class of its own with tests, run by `FrameProcessor` as a fourth `StreamMode`
   with no frame search at all. A window's value is its bit errors over its bits compared.
-- **What is plotted:** the measured bit error rate on the axis DQM/DQE's BEP uses (0.5 at the bottom, 1e-12 at the top),
-  and a running total, Accumulated Bit Errors, in the view Estimated Bit Errors has. A window with no errors sits at
-  the top of the axis. A measured rate and a receiver's estimate of the same link then lie on one scale.
+- **What is plotted:** the measured bit error rate on the error-rate axis it shares with DQM/DQE's BEP (The axes,
+  below), and a running total, Accumulated Bit Errors. A measured rate and a receiver's estimate of the same link
+  then lie on one scale.
 - **When a stretch stops being compared** is the design's to settle in phase 1: the copy stays lined up through bit
   errors, however many, so "cannot be compared" needs a rule (so many words in a row near half wrong, say) that a
   deep fade does not trip. The lab recordings' fade, one bit in twenty wrong, must stay compared throughout.
@@ -86,29 +87,32 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 - **Out of scope:** counting errors inside a DQE channel's payload in one pass. Strip DQM/DQE Header, then this mode
   on the result, does it; so does running it on the plain channel recorded beside it.
 
-## The axes (open: the user is deciding)
+## The axes (decided: the error rates take the left)
 
-**Lock converted to a bit error rate is withdrawn** (the user, 2026-12-22: it "doesn't really tell a good story
-because it insinuates that the lock is pretty terrible"). Frame Sync Lock stays what it is, a percentage on a linear
-axis. What was learned stays true and is why: lock = (1 - p)^N for an N-bit sync word fits the lab recordings (N = 32; fitted 36
-to 40), but lock cannot show a rate better than one missed frame a window (2e-4 at 5 Mbps, PRN15, 1 s), so on the BEP
-scale a healthy link sits at a poor-looking floor.
+- **With a BEP or BER series plotted:** the left axis is the error rate, one scale for both, 0.5 at the bottom and
+  1e-12 at the top. Frame Sync Lock and SNR are on the right, in any combination.
+- **With neither plotted:** as it has always been, Frame Sync Lock on the left and SNR on the right.
+- **Nothing to choose:** the axes follow what is plotted and what Customize View leaves visible, as an empty axis
+  hides today.
+- **Lock and SNR both on the right** have a scale each, each with its title, not one set of numbers for both.
+- **This replaces the paired axis** of DQM/DQE's phase 4 (lock % with BEP in parentheses, "50 (1e-6)", decided
+  2026-12-17): `BepAxis`'s paired labels, the view's title, both manuals' figures and their tests are reworked.
+  Unreleased, so no released version changes.
+
+**Lock converted to a bit error rate was considered and withdrawn** (the user, 2026-12-22: it "doesn't really tell a
+good story because it insinuates that the lock is pretty terrible"). Lock = (1 - p)^N for an N-bit sync word fits the
+lab recordings (N = 32; fitted 36 to 40), but lock cannot show a rate better than one missed frame a window (2e-4 at
+5 Mbps, PRN15, 1 s), so on an error-rate scale a healthy link sits at a poor-looking floor. Lock stays a percentage.
 
 **A measured rate's floor is acceptable** (the user): one bit error a window, 1 / bits in the window; 2e-7 at 5 Mbps
 and 1 s, 2e-5 at 10 ms. The receiver's BEP has none short of about 1e-12.
 
-Today the left axis is lock % with BEP drawn at paired positions ("50 (1e-6)", decided 2026-12-17 and built in
-DQM/DQE's phase 4) and the right axis is SNR. The pairing is by position alone. The user's thoughts to settle
-(2026-12-22):
+To settle when it is built:
 
-- BER and BEP belong together on one error-rate scale (0.5 to 1e-12).
-- Either only BER and BEP are plotted together, without Frame Sync, which keeps the left axis as it was; or the
-  error rates take the left axis and Frame Sync and SNR, in any combination, go on the right.
-- With no BER or BEP plotted, the original stays: Frame Sync on the left, SNR on the right.
-- How the user picks among these has to be worked out.
-
-Whatever is chosen changes what DQM/DQE's phase 4 built (`BepAxis`'s paired labels, the three views, both manuals'
-figures and their tests).
+- how a window with no bit errors is drawn (at its floor, or at the top of the axis);
+- the running totals' views: Accumulated Missed Frames as today, and whether Estimated Bit Errors (from BEP) and
+  Accumulated Bit Errors (counted) share one view;
+- where the second right-hand scale sits, and which of the two the readout and the grid follow.
 
 ## Phases
 
@@ -123,6 +127,6 @@ figures and their tests).
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
    beside BEP on the lab recording), soak runs, mutation lists, and the throughput guard run again.
 
-## Open decisions (the user's)
+## Open decisions
 
-1. The axes: which quantities share the plot and on which side (The axes, above).
+None. What is left to settle when each part is built is listed with it.

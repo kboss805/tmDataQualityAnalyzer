@@ -31,7 +31,8 @@ prompt to invent work.
   carries PRN11 or PRN15 compared bit for bit with the sequence, for a measured bit error rate beside Frame Sync Lock
   and the receiver's BEP. A prototype counted the lab recordings' errors exactly at about 20% more processing time; the
   plan holds its findings, the user's decisions (its own Mode entry, Bit Error Rate; Frame Sync renamed Frame Sync
-  Lock Rate; bits that cannot be compared counted half wrong; version 4.0 waits for it), a proposed design and the
+  Lock Rate; bits that cannot be compared counted half wrong; version 4.0 waits for it; BEP and BER on the left axis with Frame
+  Sync Lock and SNR on the right), a proposed design and the
   phases. Nothing is built.
 
 ---
