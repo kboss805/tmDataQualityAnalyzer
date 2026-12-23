@@ -431,7 +431,8 @@ A recording without the headers and Phases); what remains above waits on reading
 
 `tests\data\PRN-15, 5.0M DQE.ch10` and `PRN-15, 20.0M DQE.ch10` (the user, 2026-12-22; local, 209 and 653 MB): PCM
 Format 1 throughput, channel 13 a PRN15 link as it is and channel 14 the same link in DQE, 4096-bit payloads, the
-signal faded down and back up over about 165 and 130 s. `test_dqelab` holds the app to them. What they show:
+signal faded down and back up over about 165 and 130 s. `test_dqelab` holds the app to them, and
+in CI to three seconds of the first, committed as `prn15_dqe_testfile, sample.ch10`. What they show:
 
 - **Every header is there:** 201,967 and 633,055 of them, one each 4,144 bits, none damaged, reserved bits and version 0.
 - **The payload is the link's own bits:** channel 14 without its headers is channel 13 bit for bit, errors and all, so

@@ -1,10 +1,12 @@
-// The lab recordings (tests/data/PRN-15, 5.0M DQE.ch10 and PRN-15, 20.0M DQE.ch10; local, never committed): a
-// receiver's own DQE, made on 2026-12-22 for version 4.0's plan (docs/future_plans/v4-dqm-dqe.md). In each, channel 13
-// is a PRN15 link as it is and channel 14 the same link in 4096-bit DQE blocks, the signal faded down and back up.
+// The lab recordings: a receiver's own DQE, made on 2026-12-22 for version 4.0's plan
+// (docs/future_plans/v4-dqm-dqe.md). In each, channel 13 is a PRN15 link as it is and channel 14 the same link in
+// 4096-bit DQE blocks, the signal faded down and back up. Two are local and never committed (tests/data/PRN-15, 5.0M
+// DQE.ch10 and PRN-15, 20.0M DQE.ch10), read where they are; the third is three seconds of the first, its signal coming
+// back from the fade, committed (tests/data/prn15_dqe_testfile, sample.ch10), so CI reads a receiver's DQE too.
 //
 // The recording's bytes are read here without the analysis or the strip: every header at its place, its DQM, and the
 // stream with the headers cut out. The app's answers are held to those, and to the bit errors in the payload itself,
-// which PRN15 lets anyone count. Every case skips where the recordings are not.
+// which PRN15 lets anyone count.
 
 #include <algorithm>
 #include <atomic>
@@ -12,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <thread>
@@ -33,27 +36,36 @@ using namespace tmdq_test;
 
 namespace {
 
-/// A recording, its rate as TMATS gives it, and how many DQE headers it holds.
+/// A recording, its rate as TMATS gives it, how many DQE headers it holds, and the least a case has to find in it to
+/// have tested anything: 100 ms windows, decades of BEP with 100 bit errors or more, and missed frames.
 struct Lab
 {
-    const char*   rate;
+    const char*   file;
     double        bitsPerSecond;
     std::uint64_t headers;
+    std::size_t   windows;
+    int           decades;
+    double        missedFrames;
 };
 
-constexpr Lab kLabs[] = {{"5.0M", 5e6, 201967}, {"20.0M", 20e6, 633055}};
+constexpr Lab kSample = {"prn15_dqe_testfile, sample.ch10", 5e6, 3637, 25, 3, 10.0};
+constexpr Lab kFull[] = {{"PRN-15, 5.0M DQE.ch10", 5e6, 201967, 1000, 4, 100.0},
+                         {"PRN-15, 20.0M DQE.ch10", 20e6, 633055, 1000, 4, 100.0}};
 
 constexpr int kPlain = 13;   ///< The link as it is.
 constexpr int kDqe   = 14;   ///< The same link in DQE blocks.
 constexpr std::uint64_t kPayload = 4096;
 constexpr std::uint64_t kBlock   = kPayload + dqe::kHeaderBits;
+constexpr std::uint64_t kReach   = 1'000'000;   ///< Bits: the most the two channels start apart.
 
-fs::path labRecording(const char* rate)
+/// The committed sample, and the full recordings that are here.
+std::vector<Lab> labs()
 {
-    return repoRoot() / "tests" / "data" / (std::string("PRN-15, ") + rate + " DQE.ch10");
+    std::vector<Lab> here{kSample};
+    std::copy_if(std::begin(kFull), std::end(kFull), std::back_inserter(here),
+                 [](const Lab& lab) { return fs::exists(repoRoot() / "tests" / "data" / lab.file); });
+    return here;
 }
-
-bool labIsHere() { return fs::exists(labRecording("5.0M")) && fs::exists(labRecording("20.0M")); }
 
 /// One PCM channel's bits, most significant first, and where each packet's begin and when.
 struct Stream
@@ -214,10 +226,10 @@ std::uint64_t bits64(const std::vector<std::uint8_t>& bytes, std::uint64_t at)
 std::int64_t offsetInPlain(const std::vector<std::uint8_t>& payload, const std::vector<std::uint8_t>& plain,
                            std::uint64_t anchor)
 {
-    constexpr std::int64_t kReach = 1'000'000;
-    REQUIRE(anchor > static_cast<std::uint64_t>(kReach));
+    REQUIRE(anchor > kReach);
     std::vector<std::int64_t> found;
-    for (std::int64_t offset = -kReach; offset < kReach; ++offset)
+    constexpr auto kMost = static_cast<std::int64_t>(kReach);
+    for (std::int64_t offset = -kMost; offset < kMost; ++offset)
     {
         const std::uint64_t at = anchor + static_cast<std::uint64_t>(offset);
         bool same = true;
@@ -296,23 +308,27 @@ LabRun runOf(const fs::path& path, int channel, StreamMode mode, int periodIndex
 
 } // namespace
 
-TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what the recording's headers say"
-          * doctest::skip(!labIsHere()))
+TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what the recording's headers say")
 {
-    for (const Lab& lab : kLabs)
+    for (const Lab& lab : labs())
     {
-        INFO("the " << std::string(lab.rate) << " recording");
-        const auto blocks = blocksOf(streamOf(labRecording(lab.rate), kDqe), lab.bitsPerSecond);
+        INFO(std::string(lab.file));
+        const Stream s = streamOf(recordingFile(lab.file), kDqe);
+        const auto blocks = blocksOf(s, lab.bitsPerSecond);
         CHECK(blocks.size() == lab.headers);
-        const LabRun r = runOf(labRecording(lab.rate), kDqe, StreamMode::DqmDqe, 1);   // 100 ms windows
+        const LabRun r = runOf(recordingFile(lab.file), kDqe, StreamMode::DqmDqe, 1);   // 100 ms windows
         REQUIRE(r.ok);
         CHECK(anyLineHas(r.logs, ", 0 blocks missed."));
 
         // The total: each block's BEP over its payload, the part block before the first header counting for nothing.
+        // The analysis spreads a payload over the bits from its header to the next header's sync word, so a last block
+        // the recording cuts short has the share of them that is there.
         double errors = 0.0;
         for (const LabBlock& b : blocks)
         {
-            errors += b.bep * static_cast<double>(kPayload);
+            const double there = static_cast<double>(s.bits() - b.at - dqe::kHeaderBits) /
+                                 static_cast<double>(kPayload + dqe::kSyncBits);
+            errors += b.bep * static_cast<double>(kPayload) * std::min(1.0, there);
         }
         CHECK(r.result.estimatedBitErrors.back() == doctest::Approx(errors).epsilon(1e-9));
 
@@ -348,18 +364,18 @@ TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what t
             CHECK_MESSAGE(r.result.bep[w] <= outer / static_cast<double>(innerCount), "window " << w);
             ++checked;
         }
-        CHECK(checked > 1000);
+        CHECK(checked >= lab.windows);
     }
 }
 
-TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate" * doctest::skip(!labIsHere()))
+TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate")
 {
     // The payload is PRN15, so its bit errors can be counted. Blocks are gathered by the decade of the BEP their DQM
     // gives; in a decade with enough errors to count, the rate counted is held to the mean BEP the headers gave.
-    for (const Lab& lab : kLabs)
+    for (const Lab& lab : labs())
     {
-        INFO("the " << std::string(lab.rate) << " recording");
-        const Stream s = streamOf(labRecording(lab.rate), kDqe);
+        INFO(std::string(lab.file));
+        const Stream s = streamOf(recordingFile(lab.file), kDqe);
         const auto blocks = blocksOf(s, lab.bitsPerSecond);
         const auto payload = withoutHeaders(s, blocks);
         const auto best = std::min_element(blocks.begin(), blocks.end(), [](const LabBlock& a, const LabBlock& b) {
@@ -402,17 +418,17 @@ TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate" * do
             CHECK(ratio < 2.0);
             ++counted;
         }
-        CHECK(counted >= 4);
+        CHECK(counted >= lab.decades);
     }
 }
 
-TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit for bit, and Frame Sync reads the same"
-          * doctest::skip(!labIsHere()))
+TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit for bit, and Frame Sync reads the "
+          "same")
 {
-    for (const Lab& lab : kLabs)
+    for (const Lab& lab : labs())
     {
-        INFO("the " << std::string(lab.rate) << " recording");
-        const fs::path path = labRecording(lab.rate);
+        INFO(std::string(lab.file));
+        const fs::path path = recordingFile(lab.file);
         TempDir dir;
         dqestrip::Request request;
         request.input    = path;
@@ -440,9 +456,8 @@ TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit
         // The plain channel is untouched, and the receiver sent the two the same bits, errors and all.
         const Stream plain = streamOf(path, kPlain);
         CHECK(streamOf(request.output, kPlain).bytes == plain.bytes);
-        const auto worst = std::max_element(blocks.begin(), blocks.end(), [](const LabBlock& a, const LabBlock& b) {
-            return a.bep < b.bep;
-        });
+        const auto worst = std::max_element(blocks.begin() + kReach / kPayload + 1, blocks.end(),
+                                            [](const LabBlock& a, const LabBlock& b) { return a.bep < b.bep; });
         const auto anchor = static_cast<std::uint64_t>(worst - blocks.begin()) * kPayload;
         const std::int64_t offset = offsetInPlain(stripped.bytes, plain.bytes, anchor);
         const std::uint64_t start = offset < 0 ? static_cast<std::uint64_t>(-offset) : 0;
@@ -455,7 +470,7 @@ TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit
             compared += 64;
         }
         CHECK(different == 0);
-        CHECK(compared > plain.bits() * 99 / 100);
+        CHECK(compared + kReach > plain.bits());
 
         // Frame Sync: the same missed frames, and each second's lock within two percent (the channels start a few
         // milliseconds apart, so a frame at a window's end can fall on either side).
@@ -464,9 +479,13 @@ TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit
         REQUIRE(a.ok);
         REQUIRE(b.ok);
         CHECK(a.result.accumulatedMissedFrames.back() == b.result.accumulatedMissedFrames.back());
-        CHECK(a.result.accumulatedMissedFrames.back() > 100.0);   // the fade is deep enough to say something
-        REQUIRE(a.result.lockPercent.size() == b.result.lockPercent.size());
-        for (std::size_t k = 0; k + 1 < a.result.lockPercent.size(); ++k)
+        CHECK(a.result.accumulatedMissedFrames.back() >= lab.missedFrames);   // the fade is deep enough
+        // One channel can run a few milliseconds into a second the other ends before.
+        const std::size_t fewer = std::min(a.result.lockPercent.size(), b.result.lockPercent.size());
+        const std::size_t more  = std::max(a.result.lockPercent.size(), b.result.lockPercent.size());
+        REQUIRE(fewer >= 3);
+        REQUIRE(more - fewer <= 1);
+        for (std::size_t k = 0; k + 1 < fewer; ++k)
         {
             CHECK_MESSAGE(std::abs(a.result.lockPercent[k] - b.result.lockPercent[k]) < 2.0, "second " << k);
         }
