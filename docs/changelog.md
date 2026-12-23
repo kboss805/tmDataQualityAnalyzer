@@ -16,7 +16,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   "Plan it for 4.0"). A prototype, not merged, compared channel 13 of the lab recordings with PRN15 bit for bit: its
   count equals an independent one (0 different over 4,676,640 errors) and a Frame Sync run takes about 20% longer with
   it. Checking each bit against its own earlier bits alone read 33% low, because the recordings' errors come in
-  adjacent pairs. PRN11's rule (x^11 + x^9 + 1) is confirmed on the committed PRN sample's channel 15. No code changes.
+  adjacent pairs. PRN11's rule (x^11 + x^9 + 1) is confirmed on the committed PRN sample's channel 15. The user decided:
+  its own Mode entry, Bit Error Rate; Frame Sync's entry renamed Frame Sync Lock Rate; bits that cannot be compared
+  count half wrong; version 4.0 waits for it. No code changes.
 
 - **CI reads a receiver's own DQE.** `tests\data\prn15_dqe_testfile, sample.ch10` (3.8 MB, committed) is three seconds of
   the 5 Mbps lab recording, where the signal comes back from the fade; the full two are too large to commit, so

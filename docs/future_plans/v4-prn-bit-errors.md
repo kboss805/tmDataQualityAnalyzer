@@ -1,7 +1,7 @@
 # Version 4.0: bit errors counted on a PRN stream
 
 **Status:** planning (started 2026-12-22, the user: "Plan it for 4.0"). A prototype measured what it costs and how well
-it counts. Nothing is built for release, and the choices under Open decisions are the user's.
+it counts. Nothing is built for release. Every decision asked of the user is made (Decided, below).
 
 ## Decided (the user, 2026-12-22)
 
@@ -35,6 +35,8 @@ Each bit is the sum (XOR) of two earlier bits. Both rules are confirmed on recor
 | --- | --- | --- | --- | --- |
 | PRN11 | x^11 + x^9 + 1 | 9 and 11 back | 2,047 | `prn_testfile, sample.ch10`, channel 15 |
 | PRN15 | x^15 + x^14 + 1 | 14 and 15 back | 32,767 | the same file's channel 13, and both lab recordings |
+
+- **Version 4.0 waits for it** ("4.0 waits"): one release with the four modes, and the rename lands once.
 
 ## What the prototype found (2026-12-22)
 
@@ -93,6 +95,6 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
    beside BEP on the lab recording), soak runs, mutation lists, and the throughput guard run again.
 
-## Open decisions (the user's)
+## Open decisions
 
-1. Whether version 4.0 waits for it.
+None. What phase 1 has to settle is under Proposed design.

@@ -1,7 +1,8 @@
 # Version 4.0: data quality from DQM/DQE
 
 **Status:** planning (started 2026-12-17). Phases 1 to 7 are built, and the first lab recordings
-read as they should (The lab recordings, below). It is the next release: no 3.9.0 comes first.
+read as they should (The lab recordings, below). It is the next release: no 3.9.0 comes first. **It waits for Bit
+Error Rate** (the user, 2026-12-22; [`v4-prn-bit-errors.md`](v4-prn-bit-errors.md)), a fourth mode in the same release.
 
 ## Why
 

@@ -30,7 +30,9 @@ prompt to invent work.
 - **Version 4.0: bit errors counted on a PRN stream** ([`v4-prn-bit-errors.md`](v4-prn-bit-errors.md)). A stream that
   carries PRN11 or PRN15 compared bit for bit with the sequence, for a measured bit error rate beside Frame Sync Lock
   and the receiver's BEP. A prototype counted the lab recordings' errors exactly at about 20% more processing time; the
-  plan holds its findings, a proposed design, the phases and the decisions still open. Nothing is built.
+  plan holds its findings, the user's decisions (its own Mode entry, Bit Error Rate; Frame Sync renamed Frame Sync
+  Lock Rate; bits that cannot be compared counted half wrong; version 4.0 waits for it), a proposed design and the
+  phases. Nothing is built.
 
 ---
 
