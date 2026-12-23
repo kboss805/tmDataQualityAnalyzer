@@ -27,8 +27,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   - US11.1's criterion on Frame Sync after a strip names the same link recorded without DQE, not the twin.
   - Checked: over `test_dqelab` alone, eight of nine bugs planted in the analysis and the strip are caught; the ninth is a
     window with no bits, which the recordings do not have and `test_dqeanalysis` holds. All 36 soak runs are `same`, and
-    `dqegen` still makes the committed synthetic recording byte for byte. `dqe-test-data` (12 of 12 caught) loses Q12 to Q15, Q17 and Q18 with the code they changed. Native baseline
-    637 test cases (ASan 632 passed / 5 skipped).
+    `dqegen` still makes the committed synthetic recording byte for byte. `dqe-test-data` (12 of 12 caught) loses Q12
+    to Q15, Q17 and Q18 with the code they changed. Native baseline 637 test cases (ASan 632 passed / 5 skipped).
 
 - **What the DQM/DQE work had written twice is written once** (from the same review as the entry below). No dialog, file
   or log line of the application changes.
