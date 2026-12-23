@@ -428,7 +428,8 @@ TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit
         CHECK(reports[0].moves == 0);
         CHECK(reports[0].unlockedBits == 0);
         CHECK(reports[0].oldRate == static_cast<std::uint32_t>(lab.bitsPerSecond));
-        CHECK(reports[0].newRate == static_cast<std::uint32_t>(std::llround(lab.bitsPerSecond * 4096.0 / 4144.0)));
+        // The recorder states the link's rate, the headers not counted: it is the stripped stream's already.
+        CHECK(reports[0].newRate == reports[0].oldRate);
 
         // The headers cut here, without the strip, leave the same bytes.
         const Stream wrapped  = streamOf(path, kDqe);

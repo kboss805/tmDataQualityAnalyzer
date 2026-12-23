@@ -503,7 +503,8 @@ and one value per receive channel)
 - [x] The command lists the recording's PCM channels with a checkbox each, every one unchecked.
 - [x] Each row takes a Sync Word and Payload Size (default `FAC4` and 4096).
 - [x] The output defaults to the recording's name with `_stripped` added, beside it.
-- [x] Stripped channels are written as plain telemetry data, the TMATS bit rate scaled by N / (N + 48).
+- [x] Stripped channels are written as plain telemetry data, the TMATS bit rate scaled by N / (N + 48) if it
+  counted the headers, and kept if it did not.
 - [x] Every other channel, and every time tag, is kept as recorded.
 - [x] Frame Sync on a stripped channel reads what it reads on the same link recorded without DQE.
 - [x] A canceled run deletes its partial file.
@@ -936,7 +937,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     48-bit DQE headers cut out of the channels asked for, every packet keeping its time tag and every other packet copied
     as it is. The first packet must be TMATS: it is written with each stripped channel's bit rate scaled by N / (N + 48)
     (`scaleTmatsBitRate`, rounded to the bit per second; the DQE generator scales it the other way with the same
-    function). A stripped channel goes through a `ChannelStripper`, which **follows the spacing** (the user's rule of 2026-12-20, to keep the timing): it searches
+    function), and written again at the end if a rate turns out to have left the headers out (`rateLeavesHeadersOut`:
+    `RateMeter` measures the channel's real rate from its packets' time tags, and it is (N + 48) / N of such a rate, as
+    in the lab recordings): that rate is kept. A stripped channel goes through a `ChannelStripper`, which **follows the spacing** (the user's rule of 2026-12-20, to keep the timing): it searches
     both byte orders and both polarities for a sync word confirmed three blocks running, cuts the stretch before it
     backward on the same spacing within `kHoldBlocks` blocks, then cuts every expected place whether the sync word is
     there or not. Misses never end the lock; the spacing moves only to a header confirmed off it within half a block,
@@ -1576,7 +1579,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   committed one, its packets and channel list, and Frame Sync (`FAC4`, the frame's length) locking where its side file
   says (a corrupted or dropped header, the stretch with no headers, the window with no packets, Invert); and the
   damaged header.
-- **Strip DQM/DQE Header** (`test_dqestrip`, `test_abi_strip`) - the TMATS rate scaled by N / (N + 48) and back to the
+- **Strip DQM/DQE Header** (`test_dqestrip`, `test_abi_strip`) - the real rate measured from the packets' times, and a
+  stated one that never counted the headers kept; the TMATS rate scaled by N / (N + 48) and back to the
   bit per second; a stream given back bit for
   bit with every header good, damaged ones (the first three among them, cut backward on the spacing), a dropped header
   (no payload bit taken for it), a stream that does not start on a byte, inverted and byte-swapped, headers on every bit

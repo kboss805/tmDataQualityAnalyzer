@@ -491,8 +491,8 @@ TMDQ_API int32_t tmdq_calibration_channel_result(const tmdq_calibration* calibra
 /* --- Strip DQM/DQE Header (revision 8) ---------------------------------------------------------------------------
  *
  * Writes a recording again without the 48-bit DQE headers (version 4.0's plan, phase 7): every packet keeps its time
- * tag and loses only the header bits it held, and the TMATS bit rate falls by N / (N + 48). Every other packet is
- * copied byte for byte. Nothing is analyzed. */
+ * tag and loses only the header bits it held, and the TMATS bit rate falls by N / (N + 48) if it counted
+ * them. Every other packet is copied byte for byte. Nothing is analyzed. */
 
 #pragma pack(push, 8)
 
@@ -543,7 +543,7 @@ typedef struct tmdq_strip_channel_report
     int64_t     moves;          ///< Times the spacing moved to a header found off it.
     int64_t     unlocked_bits;  ///< Bits copied as they were, no header found near them.
     int64_t     pad_bits;       ///< Zero bits that end the channel's last packet on a word.
-    uint32_t    old_rate;       ///< The TMATS bit rate before and after; 0 when the TMATS gives none.
+    uint32_t    old_rate;       ///< The TMATS bit rate before and after (equal: kept); 0 when it gives none.
     uint32_t    new_rate;
     const char* line_utf8;      ///< The log line the strip wrote for this channel.
 } tmdq_strip_channel_report;

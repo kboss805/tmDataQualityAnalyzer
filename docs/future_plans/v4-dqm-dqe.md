@@ -235,13 +235,15 @@ How it works:
   telemetry comes up) is no different from one in the middle: no pass over the file comes first.
 - **The time tags are kept as recorded.** Every packet keeps its own tag and loses only the header bits it held, so
   a stripped packet is a little shorter and nothing is recomputed. Only the bit rate stated in the file changes, by
-  N / (N + 48), so that a bit's time inside a packet is still right.
+  N / (N + 48) where it counted the headers, so that a bit's time inside a packet is still right.
 - It removes headers and nothing else: a payload that is still randomized stays so, and Frame Sync's Derandomize
   handles it on the stripped file. The header is outside the randomization (the receiver adds it after the
   transmitter's randomizing, and Appendix 2-G keeps bit manipulation out of the 48 header bits).
 - **The output's packets (decided, 2026-12-18): ordinary PCM, Format 1, throughput.** Every Chapter 10 reader
   handles it, the app's Frame Sync and SNR included.
   - The TMATS is updated to match: the stated bit rate falls by N / (N + 48), so the file describes what it holds.
+    The lab's recorder states the rate without the headers (5,000,000 for a stream that runs at 5,058,594), so since
+    2026-12-22 the strip measures the real rate from the time tags and keeps a rate that never counted them.
   - Every other channel, time included, is copied as it is.
 - **A missed header (decided, 2026-12-18): cut by spacing.** DQE blocks are a fixed length, so one damaged header
   does not move the next.

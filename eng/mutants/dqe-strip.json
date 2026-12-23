@@ -208,6 +208,78 @@
       ],
       "expect": "caught",
       "note": "a recording that does not start with TMATS taken as one that does"
+    },
+    {
+      "id": "S31",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "m_intervals.push_back({m_bits, relativeTime - m_time});",
+      "new": "m_intervals.push_back({bits, relativeTime - m_time});",
+      "expect": "caught",
+      "note": "an interval given the next packet's bits"
+    },
+    {
+      "id": "S32",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "if (m_any && relativeTime > m_time && m_bits != 0)",
+      "new": "if (m_any && m_bits != 0)",
+      "expect": "caught",
+      "note": "a clock that goes back counted as an interval"
+    },
+    {
+      "id": "S33",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "std::abs(rateOf(i) - median) <= median / 2",
+      "new": "std::abs(rateOf(i) - median) <= median * 2",
+      "expect": "caught",
+      "note": "a gap in the recording counted in the rate"
+    },
+    {
+      "id": "S34",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "m_intervals.size() < kMinIntervals",
+      "new": "m_intervals.empty()",
+      "expect": "caught",
+      "note": "a rate measured from too few packets"
+    },
+    {
+      "id": "S35",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "std::abs(excess - overhead) < overhead / 2",
+      "new": "excess > overhead / 2",
+      "expect": "caught",
+      "note": "a rate that is neither reading taken as one without the headers"
+    },
+    {
+      "id": "S36",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "std::abs(excess - overhead) < overhead / 2",
+      "new": "std::abs(excess - overhead) < overhead * 2",
+      "expect": "caught",
+      "note": "a rate that counts the headers taken as one that does not"
+    },
+    {
+      "id": "S37",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "            keep.push_back(r.channelId);",
+      "new": "            skip.push_back(r.channelId);",
+      "expect": "caught",
+      "note": "a kept rate reported as none stated"
+    },
+    {
+      "id": "S38",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "if (!skip.empty() || !keep.empty())",
+      "new": "if (!skip.empty())",
+      "expect": "caught",
+      "note": "the TMATS not written again with the rate kept"
+    },
+    {
+      "id": "S39",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "    if (r.newRate == r.oldRate)",
+      "new": "    if (false)",
+      "expect": "caught",
+      "note": "the log not saying the rate was kept"
     }
   ]
 }

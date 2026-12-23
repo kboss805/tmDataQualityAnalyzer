@@ -4,7 +4,8 @@
  *
  * The plan is docs/future_plans/v4-dqm-dqe.md, "A recording without the headers". The inverse of the test-data
  * generator's wrapping (tests/tools/dqegen): every packet keeps its own time tag and loses only the 48-bit headers it
- * held, so every bit left keeps its time; the TMATS bit rate falls by N / (N + 48) to match. Nothing is analyzed.
+ * held, so every bit left keeps its time. The TMATS bit rate falls by N / (N + 48) to match, unless it never counted
+ * the headers (rateLeavesHeadersOut), when it is already the stripped stream's. Nothing is analyzed.
  *
  * - A channel of DQE frames, recorded as PCM Format 1 throughput, is cut by spacing (decided 2026-12-20, for the
  *   timing: "whatever we need to do to keep the timing synchronized and provide the most accurate data"). The headers
@@ -49,6 +50,35 @@ inline constexpr std::uint64_t kHoldBlocks = 256;
 [[nodiscard]] bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerator,
                                      std::uint32_t denominator, std::uint32_t& oldRate, std::uint32_t& newRate);
 
+/// A channel's real bit rate, from its packets' time tags: a packet's bits over the time to the next packet.
+class RateMeter
+{
+public:
+    /// The next packet: its data bits and its relative time (10 MHz).
+    void add(std::uint64_t bits, std::uint64_t relativeTime);
+    /// Bits per second over every packet interval within half of the median one's rate, so that a gap in the recording
+    /// or a clock that jumps counts for nothing. 0 with too few packets to say (kMinIntervals).
+    [[nodiscard]] double bitsPerSecond() const;
+
+    static constexpr std::size_t kMinIntervals = 8;
+
+private:
+    struct Interval
+    {
+        std::uint64_t bits  = 0;
+        std::uint64_t ticks = 0;
+    };
+    std::vector<Interval> m_intervals;
+    std::uint64_t         m_bits = 0;  ///< The last packet's.
+    std::uint64_t         m_time = 0;
+    bool                  m_any  = false;
+};
+
+/// Whether a TMATS bit rate is the payload's alone, the 48-bit headers not counted: @p measuredRate, the stream's own
+/// with its headers, is then (N + 48) / N of it. A recorder set up with the link's rate states it so (the lab
+/// recordings of 2026-12-22). False when it is not clearly so, an unmeasured rate (0) included.
+[[nodiscard]] bool rateLeavesHeadersOut(std::uint32_t statedRate, double measuredRate, std::uint32_t payloadBits);
+
 /// What the strip did to one channel.
 struct ChannelReport
 {
@@ -61,7 +91,8 @@ struct ChannelReport
     std::uint64_t moves        = 0;      ///< Times the spacing moved to a header found off it.
     std::uint64_t unlockedBits = 0;      ///< Bits copied as they were, no header found near them.
     std::uint64_t padBits      = 0;      ///< Zero bits that end the channel's last packet on a word.
-    std::uint32_t oldRate      = 0;      ///< The TMATS bit rate before and after; 0 when the TMATS gives none.
+    std::uint32_t oldRate      = 0;      ///< The TMATS bit rate before and after (the same when it never counted the
+                                         ///< headers); 0 when the TMATS gives none.
     std::uint32_t newRate      = 0;
 };
 

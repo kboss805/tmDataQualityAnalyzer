@@ -22,7 +22,7 @@ public sealed record StripRequest(string Input, string Output, IReadOnlyList<Str
 /// <param name="UnlockedBits">Bits copied as they were, no header found near them.</param>
 /// <param name="PadBits">Zero bits that end the channel's last packet on a word.</param>
 /// <param name="OldRate">The TMATS bit rate before; 0 when the TMATS gives none.</param>
-/// <param name="NewRate">The TMATS bit rate after.</param>
+/// <param name="NewRate">The TMATS bit rate after; the same when it never counted the headers.</param>
 /// <param name="Line">The log line the strip wrote for the channel.</param>
 public sealed record StripChannelReport(
     int ChannelId, bool Locked, bool Swapped, bool Inverted, long HeadersCut, long BySpacing, long Moves,
