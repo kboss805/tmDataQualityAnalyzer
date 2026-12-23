@@ -107,6 +107,7 @@
     <ClCompile Include="test_dqe.cpp" />
     <ClCompile Include="test_dqeanalysis.cpp" />
     <ClCompile Include="test_dqegen.cpp" />
+    <ClCompile Include="test_dqelab.cpp" />
     <ClCompile Include="test_dqestrip.cpp" />
     <ClCompile Include="test_eventreporter.cpp" />
     <ClCompile Include="test_exceptionboundary.cpp" />
@@ -134,11 +135,10 @@
   </ItemGroup>
 
   <!-- The DQE test-data generator's sources (tests\tools\dqegen), so that a test can build the committed synthetic
-       recording again and compare it byte for byte, and test the twin's pieces. Its main.cpp is the tool's alone. -->
+       recording again and compare it byte for byte. Its main.cpp is the tool's alone. -->
   <ItemGroup>
     <ClCompile Include="..\tools\dqegen\dqegen.cpp" />
     <ClCompile Include="..\tools\dqegen\dqesynth.cpp" />
-    <ClCompile Include="..\tools\dqegen\dqetwin.cpp" />
   </ItemGroup>
 
   <!-- The precompiled header (test_pch.h): test_pch.cpp creates it; every test_*.cpp uses it, with the header forced

@@ -505,7 +505,7 @@ and one value per receive channel)
 - [x] The output defaults to the recording's name with `_stripped` added, beside it.
 - [x] Stripped channels are written as plain telemetry data, the TMATS bit rate scaled by N / (N + 48).
 - [x] Every other channel, and every time tag, is kept as recorded.
-- [x] Frame Sync on the stripped twin gives back the original's lock, value for value.
+- [x] Frame Sync on a stripped channel reads what it reads on the same link recorded without DQE.
 - [x] A canceled run deletes its partial file.
 - [x] The log gives, per channel, headers cut, how many by spacing alone, and bits copied while unlocked.
 
@@ -1364,21 +1364,19 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   its decoded TMATS back" measures private memory, which ASan's quarantine of freed blocks grows with nothing leaked.
   Its first run found a test reading freed memory (a range-for over a temporary's member, in `test_chartgeometry.cpp`).
 - **The DQE test data** (version 4.0, phase 1): `tests/tools/dqegen` (`dqegen.vcxproj`, outside `tmdq.sln` like the fuzzer, built from the
-  DLL's own sources; its sources but `main.cpp` are compiled into the native tests too) makes two recordings for the
-  DQM/DQE analysis before any recording made with DQE exists. `dqegen synth` writes the committed
+  DLL's own sources; its sources but `main.cpp` are compiled into the native tests too) makes the synthetic
+  recording for the DQM/DQE analysis. `dqegen synth <recording.ch10> <blocks.csv>` writes the committed
   `tests/data/dqe_synthetic.ch10` (493 KB) and its side file `dqe_synthetic.blocks.csv` (a row a block: channel, time,
   payload size, state, header fields): four DQE channels in PCM Format 1 throughput, payloads 1024, 4096 and 16,384,
   one inverted, with a spread of DQM values, corrupted and dropped headers, a
   stretch with no headers and a window with no packets; the native tests build it again and compare it byte for byte,
-  so a change to the generator commits the recording it makes. `eng\make_dqe_twin.ps1 [-DataDir <dir>]` builds the
-  tool and writes the twin of the local `prn_agc_testfile, full.ch10` beside it (`prn_agc_testfile, dqe twin.ch10`,
-  about 4.9 GB, never committed, with `... dqe twin.blocks.csv`, a row a block: channel, block, time, DQM): a twin of
-  DQM/DQE streams only (the user's decision of 2026-12-20), channels 11 to 14 each wrapped in 4096-bit DQE blocks and
-  channel 26 (the receivers' AGC) copied, each header DQM 43690 (BEP 1e-8) where the app's own Frame Sync scan saw
-  every bit of the block in lock on the original (`FrameProcessor::scanBits`, reached through the friend
-  `DqeGenScanAccess`) and damaged where it did not, each channel's TMATS rate raised by 4144 / 4096, every other packet
-  copied and every time tag kept. It reads the recording twice (a few minutes): the first pass is one reader and a scan
-  a channel, each on its own thread. The native tests that read it skip while it is absent.
+  so a change to the generator commits the recording it makes. Build the tool with
+  `msbuild tests\tools\dqegen\dqegen.vcxproj -p:Configuration=Release -p:Platform=x64` (into `out\Release`).
+- **The DQE lab recordings** (`tests/data/PRN-15, 5.0M DQE.ch10` and `PRN-15, 20.0M DQE.ch10`, 209 and 653 MB, local, never
+  committed): a receiver's own DQE, made on 2026-12-22. Channel 13 is a PRN15 link as it is, channel 14 the same bits in
+  4096-bit DQE blocks, the signal faded down and back up. `test_dqelab` reads them; they replaced a 4.9 GB twin of the
+  full PRN-AGC recording that a generator had wrapped in DQE. They have one payload size, upright polarity and no
+  damaged header or gap: the synthetic recording covers those.
 - **The readers, fuzzed** (libFuzzer, `tests/fuzz`): `eng\fuzz.ps1 [-Target ...] [-Seconds 300]`. `fuzz_targets.cpp`
   holds one target for each reader of a file the user hands the application: `toml` (`TomlDocument` and every settings
   reader over it: frame sync, receiver parameters, the word map, step configuration), `csv` (the CSV import),
@@ -1454,13 +1452,9 @@ more checks run by hand:
   with their times moved onto each column's sample grid since the export rounds to it (PR #380). The four DQM/DQE runs
   (version 4.0, a stream's `mode` `dqe`) have nothing of v2.14.2's to match: each has an `expected` block instead, this
   application's export pinned once its values were checked another way (its `source` says how). The synthetic
-  recording's two runs rest on the native suite, which holds its windows to its side file; the two on the DQE twin of
-  the full PRN-AGC recording (`eng\make_dqe_twin.ps1`) name the run on the original they were made from (`twinOf`), and
-  `SoakTests` makes that run too on every run, holds it to its `qt` block, and then holds the twin to it window for
-  window: every other column equal, and each DQM/DQE channel's BEP (11 to 14) worse than its good value exactly where
-  the same channel's lock % is under 100 (a dip may spill into a window beside it, either way: a block is damaged
-  when any of its bits is out of lock; the twin's last window, where the original's stream has ended out of
-  lock, reads 0.5). The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
+  recording's two runs rest on the native suite, which holds its windows to its side file; the two on the
+  DQE lab recordings (a PRN15 link as Frame Sync, and with the receiver's DQE as DQM/DQE) rest on `test_dqelab`, which
+  holds the core's windows and total to the recordings' own headers. The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
   test exe by `TMDQ_CORE_DLL` and named on the script's first line), never the copy the app's last build left beside
   the exe: with `-NoBuild` that copy stayed whatever core was there when the tests were built. Most recordings are not
   committed, so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
@@ -1577,11 +1571,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   Packets for every checksum type and data size against irig106's own checksums and sizes, headers refused, and every
   packet of `step_cal` parsed and built again byte for byte. The synthetic recording built again and compared with the
   committed one, its packets and channel list, and Frame Sync (`FAC4`, the frame's length) locking where its side file
-  says (a corrupted or dropped header, the stretch with no headers, the window with no packets, Invert); the wrapper,
-  the TMATS rate, the damaged header; a twin of `step_cal` taken apart again (every other packet unchanged, the
-  headers where and as the side file lists them, the stream unchanged beneath them, the blocks' times); and the full
-  PRN-AGC twin's first 2,000 blocks of each of its four DQE channels against its side file, its AGC channel there too,
-  skipped while it is absent.
+  says (a corrupted or dropped header, the stretch with no headers, the window with no packets, Invert); and the
+  damaged header.
 - **Strip DQM/DQE Header** (`test_dqestrip`, `test_abi_strip`) - the TMATS rate scaled by N / (N + 48) and back to the
   bit per second; a stream given back bit for
   bit with every header good, damaged ones (the first three among them, cut backward on the spacing), a dropped header
@@ -1589,15 +1580,17 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   of a byte in each order and polarity, three bits slipped in mid-stream, two blocks alone, and no header at
   all (every bit copied); the synthetic recording's DQE channels (the payload sizes at their limits, the inverted one)
   back as their PRN15 payloads bit for bit, their counts against its side file, the TMATS rewritten; a cancel,
-  a failure and the recording as its own output leaving no file; and the full PRN-AGC twin's four DQE channels
-  stripped back to the recording it was made from, byte for byte, skipped while it is absent. Through the ABI: the thread, the lines a
+  a failure and the recording as its own output leaving no file. Through the ABI: the thread, the lines a
   channel and the reports, every argument the dialog could get wrong refused, and a failure deleting the output.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
   the blocks missed reading 0.25, a missed header costing its own block, a wrong payload size, Invert, odd header
   fields, a window with no bits); the job builder's defaults and refusals; the synthetic recording's channels, each
-  window against the value its side file gives; and the full PRN-AGC
-  twin's channel 11, 1e-8 in every window no missed block touches and a dip where one begins, skipped while it is
-  absent.
+  window against the value its side file gives.
+- **The DQE lab recordings** (`test_dqelab`, skipped while they are absent) - every header read from the bytes without the
+  analysis: the app's 100 ms windows and running total are what those headers say; the BEP they give is the bit error
+  rate counted in the PRN15 payload, to within a factor of two in each decade down to about 1e-6 that has errors to
+  count; and the DQE channel stripped is the plain channel beside it bit for bit, through the whole fade, with Frame
+  Sync's missed frames equal on both.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
   items through a small queue under a watchdog.
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per
@@ -1755,9 +1748,8 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   that reaches a view or `Platform`; on a view that reaches `Platform`; on any model, view model or service that reaches
   an Avalonia type other than `Color`; and on a type in `Services` that is not an interface.
 - **The manual:** `ManualFiguresTests` renders every figure and checks each caption's claims. The BEP plot's two
-  figures are rendered from the local DQE twin's channel 11 beside the same stream's Frame Sync Lock on the full
-  PRN-AGC recording, opened second (the user's decisions of 2026-12-20: a real link, not the synthetic recording's
-  made-up values, and a twin of DQM/DQE streams only), so that test skips without both, CI included. A re-render is the same, byte for
+  figures are rendered from the 5 Mbps DQE lab recording's two channels (a real link, not the synthetic recording's made-up
+  values: the user's decision of 2026-12-20), so that test skips without it, CI included. A re-render is the same, byte for
   byte in the pixels, but for one level of color in three pixels at a checkbox's edge in the receiver tree's figure: the run log's
   racing lines and its percentages and seconds are set in one order and wording before each capture (`Steady`, which
   the class tests), the progress bar is drawn at 70 %, and the chevrons are at rest (`AtRest`).

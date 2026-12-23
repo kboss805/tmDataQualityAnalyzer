@@ -24,7 +24,7 @@ namespace TmDq.App.Tests;
 /// <summary>
 /// File &gt; Strip DQM/DQE Header... (version 4.0, US11.1): the dialog (its rows, defaults and problems, then the
 /// window), and the command from the recording to the file, the log and the offer, on the synthetic DQE recording. The
-/// strip itself is the core's (test_dqestrip.cpp holds it bit for bit and, on the twin, byte for byte).
+/// strip itself is the core's (test_dqestrip.cpp holds it bit for bit, and test_dqelab.cpp on the lab recordings).
 /// </summary>
 [Collection(NativeCoreCollection.Name)]
 public sealed class StripHeaderTests : IDisposable

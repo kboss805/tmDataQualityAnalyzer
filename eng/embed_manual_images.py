@@ -151,17 +151,18 @@ after('stays flat at zero in the Missed Frames view.</p>',
 
 after('export writes BEP as the probability itself (<code>1.000000e-08</code>), and the import reads it back.</p>',
       fig('bep-plot-legend.png',
-          'CH-01 read as DQM/DQE beside CH-02\'s Frame Sync Lock, one-second windows, from a test recording '
-          'whose DQE headers say 1e-8 wherever the link held. The axis reads both: lock&nbsp;% with the BEP in '
-          'parentheses. CH-01 sits at 1e-8, two thirds of the way up, and drops toward 0.5 where its headers '
-          'were lost, the same moments CH-02 loses lock.',
-          'Plot of one BEP stream near 1e-8 and one lock percentage stream, both dropping in the same two bursts, '
-          'on an axis labeled 0 (0.5) to 100 (1e-12)')
+          'One link recorded both ways while its signal fades and comes back, one-second windows: CH-01 as Frame '
+          'Sync Lock, and CH-02, the same bits with the receiver\'s DQE headers, as DQM/DQE. The axis reads both: '
+          'lock&nbsp;% with the BEP in parentheses. CH-02\'s BEP worsens for most of a minute before CH-01 misses '
+          'its first frame, and at its worst is about one bit in twenty. (The bits before a recording\'s first DQE '
+          'header count as 0.5, so CH-02\'s first second starts low.)',
+          'Plot of one lock percentage stream and one BEP stream over a signal fade: the BEP falls from 1e-12 long '
+          'before the lock percentage drops from 100, on an axis labeled 0 (0.5) to 100 (1e-12)')
     + fig('bit-errors-plot-legend.png',
-          'The same pass in <strong>Estimated Bit Errors</strong> view (press <kbd>V</kbd>; with both kinds '
-          'plotted it steps through three views): CH-01\'s running total of BEP times payload bits. Each steep '
-          'rise is a stretch of missed blocks, each counting half its payload.',
-          'Accumulated estimated bit errors plot rising in steps to about six million'))
+          'The same fade in <strong>Estimated Bit Errors</strong> view (press <kbd>V</kbd>; with both kinds '
+          'plotted it steps through three views): CH-02\'s running total of BEP times payload bits. It is flat '
+          'while the link is clean and climbs steeply through the worst of the fade.',
+          'Accumulated estimated bit errors plot, flat, then rising steeply to about four million, then flat'))
 
 after('picks another. Press <strong>Strip</strong>.</li>\n</ol>\n',
       fig('strip-dialog.png',

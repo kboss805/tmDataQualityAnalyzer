@@ -1,7 +1,7 @@
 # Version 4.0: data quality from DQM/DQE
 
-**Status:** planning (started 2026-12-17). Phases 1 to 7 are built: what remains waits on the lab recording (Open
-questions). It is the next release: no 3.9.0 comes first.
+**Status:** planning (started 2026-12-17). Phases 1 to 7 are built, and the first lab recordings
+read as they should (The lab recordings, below). It is the next release: no 3.9.0 comes first.
 
 ## Why
 
@@ -19,13 +19,15 @@ DQM/DQE as a third kind of analysis beside Frame Sync and Receiver SNR.
   today is reworked into three.
 - **The presentation is BEP, not the raw DQM number**, plotted over time the way Frame Sync Lock stands in for bit
   error rate today.
-- No recording with DQE exists yet. The user will make one in the lab; until then the work runs on synthesized data.
+- No recording with DQE existed when the work began, so it ran on synthesized data until the user made two in the lab
+  (2026-12-22).
 - **A missed DQE header counts as zero.** When the link is unlocked the header is lost like any other bits, so the
   DQE sync word is searched for as a frame sync is. A block whose header was missed is thrown away and counted as
   DQM 0, the worst value (BEP 0.5), for that block's span (4096 bits of payload, say). The payload size therefore
   has to be known from the stream's settings: a header that is not there cannot give it.
 - **Test data is of two kinds** (Phases, step 1): a small synthetic recording, and a DQE twin of the full PRN-AGC
-  recording whose BEP is checked against Frame Sync Lock on the original.
+  recording whose BEP is checked against Frame Sync Lock on the original. The lab recordings replaced the twin, and it
+  and its generator were removed (the user, 2026-12-22); what the phases below say of it is history.
 - **Version 4.0 is the next release.** No 3.9.0 maintenance release comes before it.
 - **A window's value is the average of its blocks' BEP, not of their DQM** (2026-12-18): the true error rate of the
   window. A partial dropout therefore reads far deeper than the same lock %: half the blocks missed reads BEP 0.25,
@@ -399,10 +401,10 @@ The manual moves with each phase that changes what it shows, as every change doe
 
 ## Open questions
 
-Settled by the lab recording:
+Not in the lab recordings:
 
-- **What the DQM reads, and whether frames keep coming, with no RF.**
-- **Whether the payload arrives derandomized** from the receivers in use.
+- **What the DQM reads with no RF at all.** Through the fade recorded, down to about one bit in twenty wrong, frames
+  keep coming and no header is lost.
 
 Not yet read:
 
@@ -413,17 +415,23 @@ Not yet read:
 - Vendor details (Quasonix RDMS, Safran RX-1) came from manual copies that may be old revisions.
 
 Nothing is left to decide before phase 1 starts. Everything this list held was decided on 2026-12-18 (see Decided,
-A recording without the headers and Phases); what remains above waits on the lab recording or on reading.
+A recording without the headers and Phases); what remains above waits on another recording or on reading.
 
-## The lab recording: what to capture
+## The lab recordings
 
-- **PCM Format 1 throughput**, the only form the app reads.
-- **A payload the app already locks on** (PRN15 or a framed pattern), to check the stripped payload against Frame
-  Sync.
-- **A signal that varies:** attenuation in steps, and a stretch with no RF.
-- **A second pass off the defaults:** a payload size other than 4096, and inverted data polarity.
-- **The settings written down:** receiver model and firmware, payload size, derandomization, the recorder's PCM
-  setup.
+`tests\data\PRN-15, 5.0M DQE.ch10` and `PRN-15, 20.0M DQE.ch10` (the user, 2026-12-22; local, 209 and 653 MB): PCM
+Format 1 throughput, channel 13 a PRN15 link as it is and channel 14 the same link in DQE, 4096-bit payloads, the
+signal faded down and back up over about 165 and 130 s. `test_dqelab` holds the app to them. What they show:
+
+- **Every header is there:** 201,967 and 633,055 of them, one each 4,144 bits, none damaged, reserved bits and version 0.
+- **The payload is the link's own bits:** channel 14 without its headers is channel 13 bit for bit, errors and all, so
+  the payload arrives derandomized and the strip gives back exactly what the receiver would have sent without DQE.
+- **The DQM is a fair estimate:** the BEP it gives, against the bit errors counted in the PRN15 payload, is right to
+  within about 15% near 1e-4 to 1e-5 and up to about 1.6 times too high near 1e-2.
+- **BEP warns first:** it worsens for most of a minute before Frame Sync misses its first frame.
+
+A later recording could still add a stretch with no RF, a payload size other than 4096 and inverted polarity (the
+synthetic recording covers the last two), and the receiver's model, firmware and settings written down.
 
 ## Sources
 

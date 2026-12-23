@@ -1681,54 +1681,18 @@
       }
     },
     {
-      "name": "prn_agc-dqe-twin-1s",
-      "recording": "prn_agc_testfile, dqe twin.ch10",
+      "name": "lab-dqe-5m-1s",
+      "recording": "PRN-15, 5.0M DQE.ch10",
       "swapBytes": true,
       "committed": false,
-      "note": "prn_agc-full-1s on the DQE twin (eng\\make_dqe_twin.ps1), channels 11 to 14 read as DQM/DQE (the twin holds no Frame Sync stream)",
+      "note": "a receiver's own DQE (channel 14) beside the same PRN15 link without it (channel 13), faded down and back up",
       "streams": [
         {
-          "channel": 11,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s"
-        },
-        {
-          "channel": 12,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s"
-        },
-        {
           "channel": 13,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s"
-        },
-        {
-          "channel": 14,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s"
-        },
-        {
-          "channel": 26,
-          "mode": "snr",
-          "pattern": "FE6B2840",
+          "mode": "lock",
+          "pattern": "334AABBF",
           "mask": "FFFFFFFF",
-          "bits": 800,
+          "bits": 32767,
           "randomized": false,
           "inverted": false,
           "dataRateMbps": 0.0,
@@ -1738,55 +1702,7 @@
           "scale": 20.0,
           "receivers": 16,
           "channels": 3,
-          "receiverParams": "receiver_params/default.toml"
-        }
-      ],
-      "twinOf": {
-        "run": "prn_agc-full-1s"
-      },
-      "expected": {
-        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and each DQM/DQE channel's BEP worse than the good value in exactly the windows where its lock % is under 100",
-        "files": {
-          "prn_agc-dqe-twin-1s.csv": [
-            2394375,
-            "e90cdba68d574c7b1719497deaec283d11ad11641b2d0f0243b9c3b476f90d50"
-          ]
-        }
-      }
-    },
-    {
-      "name": "prn_agc-dqe-twin-100ms",
-      "recording": "prn_agc_testfile, dqe twin.ch10",
-      "swapBytes": true,
-      "committed": false,
-      "note": "prn_agc-full-100ms on the DQE twin (eng\\make_dqe_twin.ps1), channels 11 to 14 read as DQM/DQE (the twin holds no Frame Sync stream)",
-      "streams": [
-        {
-          "channel": 11,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "100ms"
-        },
-        {
-          "channel": 12,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "100ms"
-        },
-        {
-          "channel": 13,
-          "mode": "dqe",
-          "syncWord": "FAC4",
-          "payloadBits": 4096,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "100ms"
+          "receiverParams": ""
         },
         {
           "channel": 14,
@@ -1795,14 +1711,32 @@
           "payloadBits": 4096,
           "inverted": false,
           "dataRateMbps": 0.0,
-          "period": "100ms"
-        },
+          "period": "1s"
+        }
+      ],
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp)",
+        "files": {
+          "lab-dqe-5m-1s.csv": [
+            11029,
+            "117a4c3ff35e1d8705a6290ef70d4127f2112e1503f9a81326235f04c443244f"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lab-dqe-20m-100ms",
+      "recording": "PRN-15, 20.0M DQE.ch10",
+      "swapBytes": true,
+      "committed": false,
+      "note": "a receiver's own DQE (channel 14) beside the same PRN15 link without it (channel 13), faded down and back up",
+      "streams": [
         {
-          "channel": 26,
-          "mode": "snr",
-          "pattern": "FE6B2840",
+          "channel": 13,
+          "mode": "lock",
+          "pattern": "334AABBF",
           "mask": "FFFFFFFF",
-          "bits": 800,
+          "bits": 32767,
           "randomized": false,
           "inverted": false,
           "dataRateMbps": 0.0,
@@ -1812,18 +1746,24 @@
           "scale": 20.0,
           "receivers": 16,
           "channels": 3,
-          "receiverParams": "receiver_params/default.toml"
+          "receiverParams": ""
+        },
+        {
+          "channel": 14,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
         }
       ],
-      "twinOf": {
-        "run": "prn_agc-full-100ms"
-      },
       "expected": {
-        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: SoakTests checks it against twinOf's run on the original, its v2.14.2 export first: every other column equal, and each DQM/DQE channel's BEP worse than the good value in exactly the windows where its lock % is under 100",
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp)",
         "files": {
-          "prn_agc-dqe-twin-100ms.csv": [
-            23917133,
-            "25aeef46d6b9ca0b72f867e1c38bbc43adf6a6d609a91487590fdf8ab67f4b3c"
+          "lab-dqe-20m-100ms.csv": [
+            84288,
+            "2dfd6825acb872953bdc80d8bc56d1bcb1a4f911df34a01587cab43a5e38c95c"
           ]
         }
       }

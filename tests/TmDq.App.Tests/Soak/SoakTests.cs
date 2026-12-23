@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -34,9 +33,7 @@ namespace TmDq.App.Tests;
 /// after it, every column compared value for value (40 files), and the hashes re-recorded from the new export.
 /// <para>
 /// A DQM/DQE run (version 4.0) has nothing of v2.14.2's to match: its <c>expected</c> block is this application's
-/// export, pinned once its values were checked another way, which the block's <c>source</c> names. A run on the DQE
-/// twin of a recording (<c>twinOf</c>) is checked on every run against the run it names, made on the original
-/// (<see cref="TwinAgreesWithItsOriginalAsync"/>).
+/// export, pinned once its values were checked another way, which the block's <c>source</c> names.
 /// </para>
 /// <para>
 /// Explicit: most runs read recordings that are not committed (the full recordings, gigabytes, and the local ones
@@ -133,10 +130,6 @@ public sealed class SoakTests
         File.WriteAllText(Path.Combine(dir, "result.json"),
                           result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
-        // A DQM/DQE twin's run is checked against its original's, as processed here, before its bytes are.
-        if (run["twinOf"] is JsonObject twinOf)
-            await TwinAgreesWithItsOriginalAsync(name, dir, twinOf);
-
         // What v2.14.2 wrote for this run, file by file; or, for a run v2.14.2 could not make (DQM/DQE, version 4.0),
         // the export this application made once its values were checked another way (the block's source says how).
         bool fromQt = run["qt"] is not null;
@@ -155,121 +148,6 @@ public sealed class SoakTests
         }
         if (outRoot is not { Length: > 0 }) Directory.Delete(dir, recursive: true);
     }
-
-    /// <summary>A BEP above this is a dip: the twin's good blocks read 1e-8, and a window holding one missed block's
-    /// bits reads far above it (half its payload in errors).</summary>
-    private const double TwinDipBep = 1e-6;
-
-    /// <summary>
-    /// The DQE twin (<c>eng\make_dqe_twin.ps1</c>) against the recording it was made from: the run named by
-    /// <c>twinOf</c> is processed here too, and its export must be v2.14.2's (its <c>qt</c> block) before it is
-    /// compared. The twin copies every other packet as recorded, so every other column must be the original's, cell
-    /// for cell. Each of its DQM/DQE streams wraps a stream of the original whose blocks are good exactly where their
-    /// bits were in frame sync lock, so window for window: lock % under 100 is a BEP dip; lock % at 100 is the one good
-    /// BEP, or a dip spilled from a window beside it (a damaged block's bits reach a block either side of the bits out
-    /// of lock); no lock % is no
-    /// BEP, but for the twin's last window after a dip: the recording ends out of lock, Frame Sync gives its last
-    /// partial window no value, and DQM/DQE counts the bits it holds as missed blocks (0.5).
-    /// </summary>
-    private static async Task TwinAgreesWithItsOriginalAsync(string name, string dir, JsonObject twinOf)
-    {
-        string originalName = (string)twinOf["run"]!;
-        JsonObject original = LoadRuns().Single(r => (string)r!["name"]! == originalName)!.AsObject();
-        string csv = Path.Combine(dir, originalName + ".original");
-        var vm = new MainWindowViewModel(new MainWindowServices
-        {
-            Configurator = new SoakConfigurator(original),
-            ImageExporter = new PlotViewImageExporter(new PlotView()),
-            AppRoot = Repo.Root,
-        });
-        await vm.LoadAsync(Data((string)original["recording"]!));
-        vm.Plot.ExportCsv(csv);
-        Dispatcher.UIThread.RunJobs();
-        byte[] bytes = File.ReadAllBytes(csv);
-        JsonArray qt = original["qt"]!["files"]![originalName + ".csv"]!.AsArray();
-        Assert.True(((long)qt[0]!, (string)qt[1]!) ==
-                    (bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()),
-                    $"{name}: {originalName}, the original's run, did not export what v2.14.2 exported");
-
-        string[][] orig = ReadCells(csv);
-        string[][] twin = ReadCells(Path.Combine(dir, name + ".csv"));
-        Assert.Equal(orig.Length, twin.Length);
-        int[] beps = Enumerable.Range(0, twin[0].Length)
-                               .Where(c => twin[0][c].EndsWith(" BEP", StringComparison.Ordinal)).ToArray();
-        Assert.True(beps.Length > 0 && beps[0] > 0, $"{name}: no BEP column");
-        var dqeColumns = new HashSet<int>(beps.Concat(beps.Select(c => c + 1)));
-        for (int r = 1; r < orig.Length; r++)
-        {
-            Assert.Equal(orig[r].Length, twin[r].Length);
-            for (int c = 0; c < orig[r].Length; c++)
-            {
-                if (!dqeColumns.Contains(c))
-                    Assert.True(orig[r][c] == twin[r][c],
-                                $"{name}, row {r} ({orig[r][0]}), {orig[0][c]}: {twin[r][c]}, not {orig[r][c]}");
-            }
-        }
-        foreach (int bep in beps)
-            BepFollowsLock(name, orig, twin, bep);
-    }
-
-    /// <summary>One DQM/DQE stream of a twin against the Frame Sync stream it wraps, in the same place in the
-    /// original's export: the rules <see cref="TwinAgreesWithItsOriginalAsync"/> gives, window for window.</summary>
-    private static void BepFollowsLock(string name, string[][] orig, string[][] twin, int bep)
-    {
-        string label = twin[0][bep][..^" BEP".Length];
-        Assert.Equal(label + " Lock (%)", orig[0][bep]);
-        Assert.Equal((label + " Accumulated Estimated Bit Errors", label + " Accumulated Missed Frames"),
-                     (twin[0][bep + 1], orig[0][bep + 1]));
-        string good = twin.Skip(1).Select(r => r[bep]).Where(c => c.Length > 0 && Value(c) <= TwinDipBep)
-                          .GroupBy(c => c, StringComparer.Ordinal).OrderByDescending(g => g.Count()).First().Key;
-        int lastBep = Array.FindLastIndex(twin, r => r[bep].Length > 0);
-        int dips = 0, clean = 0;
-        double total = 0;
-        for (int r = 1; r < orig.Length; r++)
-        {
-            string at = $"{name}, {label}, row {r} ({orig[r][0]})";
-            string lock_ = orig[r][bep], b = twin[r][bep];
-            if (lock_.Length == 0)
-            {
-                bool lastAfterDip = r == lastBep && orig[r - 1][bep].Length > 0 && Value(orig[r - 1][bep]) < 100.0;
-                Assert.True(b.Length == 0 || (lastAfterDip && Value(b) == 0.5),
-                            $"{at}: BEP {b} where the original has no lock %");
-            }
-            else if (Value(lock_) < 100.0)
-            {
-                dips++;
-                Assert.True(Value(b) > TwinDipBep, $"{at}: lock {lock_}% but BEP {b}");
-            }
-            else
-            {
-                // A block is damaged when any of its bits is out of lock, so a dip reaches a block either side of
-                // the bits out of lock: into the window after, or back into the one before.
-                bool Dips(int row) => row >= 1 && row < orig.Length && orig[row][bep].Length > 0 &&
-                                      Value(orig[row][bep]) < 100.0;
-                bool spilled = Dips(r - 1) || Dips(r + 1);
-                if (b == good) clean++;
-                Assert.True(b == good || (spilled && Value(b) > TwinDipBep),
-                            $"{at}: lock 100% but BEP {b} (the good value is {good})");
-            }
-            if (twin[r][bep + 1].Length > 0)
-            {
-                Assert.True(Value(twin[r][bep + 1]) >= total, $"{at}: the estimated bit errors went down");
-                total = Value(twin[r][bep + 1]);
-            }
-        }
-        Assert.True(dips > 0 && clean > 0,
-                    $"{name}, {label}: {dips} dips and {clean} clean windows; a check needs both");
-    }
-
-    /// <summary>A CSV export's cells, row by row. No name in the twin runs needs quoting, and none is quoted.</summary>
-    private static string[][] ReadCells(string csv)
-    {
-        string[] lines = File.ReadAllLines(csv);
-        Assert.DoesNotContain(lines[0], "\"", StringComparison.Ordinal);
-        return lines.Select(l => l.Split(',')).ToArray();
-    }
-
-    private static double Value(string cell) => double.Parse(cell, CultureInfo.InvariantCulture);
 
     /// <summary>A recording under tests/data; a missing one fails, never skips.</summary>
     private static string Data(string relative)

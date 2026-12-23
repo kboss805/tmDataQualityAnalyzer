@@ -12,6 +12,24 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The DQM/DQE tests run on real DQE.** Two lab recordings of a receiver's own DQE (`PRN-15, 5.0M DQE.ch10` and
+  `20.0M`, local) replace the 4.9 GB DQE twin of the PRN-AGC recording, which is removed with what made it:
+  `eng\make_dqe_twin.ps1`, `dqegen`'s `makeTwin` and `Wrapper`, and the friend `DqeGenScanAccess` in
+  `frameprocessor.h`. The application does not change. The synthetic recording stays: it is what CI reads, and holds the
+  payload sizes, polarity, damaged headers and gaps the lab recordings do not.
+  - `test_dqelab` (new, three cases, skipped without the recordings) reads every header from the bytes itself. The app's
+    100 ms windows and running total are what the headers say; the receiver's BEP is the bit error rate counted in the
+    PRN15 payload, to within a factor of two; and the DQE channel stripped is the plain channel recorded beside it, bit
+    for bit, with the same missed frames in Frame Sync.
+  - The soak's two twin runs are `lab-dqe-5m-1s` and `lab-dqe-20m-100ms`, pinned; `SoakTests` loses its `twinOf` check.
+    Still 36 runs.
+  - The manual's two BEP figures show the 5 Mbps recording's fade, both channels.
+  - US11.1's criterion on Frame Sync after a strip names the same link recorded without DQE, not the twin.
+  - Checked: over `test_dqelab` alone, eight of nine bugs planted in the analysis and the strip are caught; the ninth is a
+    window with no bits, which the recordings do not have and `test_dqeanalysis` holds. All 36 soak runs are `same`, and
+    `dqegen` still makes the committed synthetic recording byte for byte. `dqe-test-data` (12 of 12 caught) loses Q12 to Q15, Q17 and Q18 with the code they changed. Native baseline
+    637 test cases (ASan 632 passed / 5 skipped).
+
 - **What the DQM/DQE work had written twice is written once** (from the same review as the entry below). No dialog, file
   or log line of the application changes.
   - The core: `dqe::resolveSettings` checks a sync word and a payload size for a DQM/DQE stream and a channel to strip,

@@ -115,8 +115,8 @@ public class NativeProjectTests
     [Fact]
     public void TheDqeGeneratorCompilesItsSourcesAndTheDllsOwn()
     {
-        // tests/tools/dqegen/dqegen.vcxproj (eng\make_dqe_twin.ps1): every source of its folder, and the sources the
-        // DLL is made of, so the twin's Frame Sync scan is the app's own.
+        // tests/tools/dqegen/dqegen.vcxproj: every source of its folder, and the sources the DLL is made of (the packet
+        // writer and the header are the core's).
         string[] compiled = Compiled(Path.Combine(DqeGenFolder, "dqegen.vcxproj"));
         Assert.Equal(OnDisk(DqeGenFolder, "*.cpp"), Under(DqeGenFolder, compiled));
         Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase),

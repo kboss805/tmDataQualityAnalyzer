@@ -563,40 +563,32 @@ public sealed class ManualFiguresTests : IDisposable
     }
 
     /// <summary>
-    /// A real pass as DQM/DQE: the DQE twin of the full PRN-AGC recording (<c>eng\make_dqe_twin.ps1</c>), its
-    /// channel 11 as DQM/DQE, and beside it channel 12 of the original as Frame Sync Lock (a second recording opened
-    /// onto the plot: the twin holds only DQM/DQE streams, the user's decision of 2026-12-20; the same channel from
-    /// both would share a name and so a color), 1 s windows: BEP on the lock % axis read in both (the manual's
-    /// "50 (1e-6)"), and the Estimated Bit Errors view. Both recordings are
-    /// local and never committed (a real link over the synthetic recording's made-up values, the user's decision of
-    /// 2026-12-20), so this test skips without them, CI included; <c>eng\build_manual.ps1</c> renders these two
-    /// figures only where they are.
+    /// A real link as DQM/DQE: the 5 Mbps lab recording, its channel 14 (a receiver's own DQE) as DQM/DQE and beside it
+    /// channel 13, the same link without DQE, as Frame Sync Lock; 1 s windows: BEP on the lock % axis read in both (the
+    /// manual's "50 (1e-6)"), and the Estimated Bit Errors view. A real link over the synthetic recording's made-up
+    /// values is the user's decision of 2026-12-20. The recording is local and never committed, so this test skips
+    /// without it, CI included; <c>eng\build_manual.ps1</c> renders these two figures only where it is.
     /// </summary>
     [AvaloniaFact]
     public async Task TheBepPlotAndItsEstimatedBitErrors()
     {
-        Assert.SkipUnless(File.Exists(Repo.DqeTwin) && File.Exists(Repo.PrnAgcFull),
-                          "the DQE twin or the full PRN-AGC recording is not here (eng\\make_dqe_twin.ps1 makes the " +
-                          "twin from the recording)");
+        Assert.SkipUnless(File.Exists(Repo.DqeLab), "the 5 Mbps DQE lab recording is not here");
         MainWindowViewModel vm = WithServices(FakeConfigurator.Choosing((path, file) =>
         {
-            StreamSetup row = path == Repo.DqeTwin
-                ? StreamRules.WithMode(StreamDefaults.NewStream(file.PcmChannels.Single(p => p.Id == 11)),
-                                       StreamMode.DqmDqe)
-                : StreamDefaults.NewStream(file.PcmChannels.Single(p => p.Id == 12));
-            List<StreamSetup> rows = new()
+            StreamSetup Row(int id) => StreamDefaults.NewStream(file.PcmChannels.Single(p => p.Id == id)) with
             {
-                row with { Process = true, Configured = true, SamplePeriod = SamplePeriod.OneSecond },
+                Process = true, Configured = true, SamplePeriod = SamplePeriod.OneSecond,
             };
+            List<StreamSetup> rows = new() { Row(13), Row(14) with { Mode = StreamMode.DqmDqe } };
             RunRequest request = StreamRules.ToRunRequest(path, file.DefaultTimeChannel, rows, legacyChapter10: false,
                                                           Repo.Root);
             return new StreamsChoice(request, rows, 0);
         }));
-        await vm.LoadAsync(Repo.DqeTwin);
-        await vm.LoadAsync(Repo.PrnAgcFull);
+        await vm.LoadAsync(Repo.DqeLab);
         // "beside Frame Sync Lock it reads both"; three views with both kinds plotted.
         Assert.Equal(new[] { LockAxisView.LockPercent, LockAxisView.MissedFrames, LockAxisView.BitErrors },
                      vm.Plot.AvailableViews);
+        vm.Plot.Title = "PRN-15, 5 Mbps";
         MainWindow w = MainWindowOf(vm);
         SKRectI chart = Bounds(PlotViewOf(w), w);
         Save("bep-plot-legend.png", w, chart);

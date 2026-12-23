@@ -91,60 +91,12 @@
       "note": "a secondary header flagged but not written"
     },
     {
-      "id": "Q12",
-      "file": "tests/tools/dqegen/dqegen.cpp",
-      "old": "        if ((m_bytesSeen + i) % m_payloadBytes == 0)",
-      "new": "        if (i % m_payloadBytes == 0)",
-      "expect": "caught",
-      "note": "the wrapper counting blocks from each packet's start rather than the stream's"
-    },
-    {
-      "id": "Q13",
-      "file": "tests/tools/dqegen/dqegen.cpp",
-      "old": "payloadBits + dqe::kHeaderBits, payloadBits",
-      "new": "payloadBits + dqe::kHeaderBits / 2, payloadBits",
-      "expect": "caught",
-      "note": "the TMATS rate raised by the wrong share"
-    },
-    {
-      "id": "Q14",
-      "file": "tests/tools/dqegen/dqetwin.cpp",
-      "old": "            if (DqeGenScanAccess::validBits(state) - before != b - a)",
-      "new": "            if (DqeGenScanAccess::validBits(state) - before > b - a)",
-      "expect": "caught",
-      "note": "every block taken as in lock: the two-state rule never damages a header"
-    },
-    {
-      "id": "Q15",
-      "file": "tests/tools/dqegen/dqetwin.cpp",
-      "old": "static_cast<double>(a + dqe::kHeaderBits * headersHere) * c.twinBitPeriod",
-      "new": "static_cast<double>(a) * c.twinBitPeriod",
-      "expect": "caught",
-      "note": "a block's time on the twin left out the headers before it in its packet"
-    },
-    {
       "id": "Q16",
       "file": "tests/tools/dqegen/dqesynth.cpp",
       "old": "    if (block.hasHeader && b % ch.corruptEvery == ch.corruptAt)",
       "new": "    if (block.hasHeader && b % ch.corruptEvery == ch.corruptAt + 1)",
       "expect": "caught",
       "note": "the synthetic recording changed without the committed one: the byte-for-byte test"
-    },
-    {
-      "id": "Q17",
-      "file": "tests/tools/dqegen/dqetwin.cpp",
-      "old": "                    which = i;",
-      "new": "                    which = 0;",
-      "expect": "caught",
-      "note": "every wrapped channel's packets taken as the first channel's: one wrapper and one block list for all"
-    },
-    {
-      "id": "Q18",
-      "file": "tests/tools/dqegen/dqetwin.cpp",
-      "old": "                side << (c.inLock[k] ? std::format(\"{},{},{:.7f},{}\\n\", id, k, c.times[k], options.goodDqm)",
-      "new": "                side << (c.inLock[k] ? std::format(\"{},{},{:.7f},{}\\n\", 0, k, c.times[k], options.goodDqm)",
-      "expect": "caught",
-      "note": "the side file's channel column left out of a good block's row"
     }
   ]
 }
