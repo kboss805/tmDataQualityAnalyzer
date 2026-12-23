@@ -37,9 +37,6 @@ class FrameProcessor
 {
     /// The native tests reach the private bit-level helpers (derandomizeBitstream) through this.
     friend struct FrameProcessorTestAccess;
-    /// The DQE test-data generator (tests/tools/dqegen) runs scanBits over a recording a block at a time to learn which
-    /// blocks were wholly in lock: what "in lock" means is then the app's own answer.
-    friend struct DqeGenScanAccess;
 
 public:
     FrameProcessor();

@@ -5,8 +5,7 @@
     their times on each column's sample grid (the export rounds each column's times to its sample rate since PR #380;
     every column was checked value for value against v2.14.2's own export when the blocks were re-recorded). A run
     v2.14.2 could not make (DQM/DQE, version 4.0) has an "expected" block instead: this application's export, pinned
-    once its values were checked another way (the block's "source" says how; a DQE twin's run is checked against its
-    original's on every run, by SoakTests).
+    once its values were checked another way (the block's "source" says how).
 .DESCRIPTION
     The soak's runs read the full recordings and the local ones under tests\data, which are not committed, so its tests
     (SoakTests) are explicit: the app suite lists them and does not run them. This script runs them, one process a run

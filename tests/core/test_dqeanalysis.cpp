@@ -2,7 +2,7 @@
 // Frame Sync scan, each block's DQM read in lock and turned into a bit error probability, each window the mean of its
 // blocks' BEP (a missed block, a bit out of lock and a window with no bits all 0.5), and the running total of
 // estimated bit errors. In-memory streams with answers known beforehand, the committed synthetic recording against
-// its side file, the job builder, and the full PRN-AGC twin against its own side file when it is here.
+// its side file, and the job builder. The lab recordings are test_dqelab.cpp's.
 
 #include <algorithm>
 #include <cmath>
@@ -713,78 +713,4 @@ TEST_CASE("DQE analysis: the synthetic recording's windows are what its side fil
         CHECK_FALSE(r.ok);
         CHECK(anyContains(r.heard.errors, "no header read in lock"));
     }
-}
-
-// ---------------------------------------------------------------------------
-// The full PRN-AGC twin (eng/make_dqe_twin.ps1), when it is here
-// ---------------------------------------------------------------------------
-
-TEST_CASE("DQE analysis: the full PRN-AGC twin reads 1e-8 where its side file has every block good, and dips where "
-          "it has one missed"
-          * doctest::skip(!fs::exists(repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.ch10")))
-{
-    const fs::path twin = repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.ch10";
-    const FileRun r = fileRun(twin, 11, 4096, false);
-    REQUIRE(r.ok);
-
-    // channel,block,time_s,dqm: channel 11's missed blocks' times.
-    std::vector<double> missed;
-    std::size_t blocks = 0;
-    for (const std::string& row : splitLines(readBytes(repoRoot() / "tests" / "data" /
-                                                       "prn_agc_testfile, dqe twin.blocks.csv")))
-    {
-        if (!row.starts_with("11,"))
-        {
-            continue;
-        }
-        const std::size_t a = row.find(',', 3);
-        const std::size_t b = row.find(',', a + 1);
-        if (a == std::string::npos || b == std::string::npos)
-        {
-            continue;
-        }
-        ++blocks;
-        if (row.substr(b + 1) == "missed")
-        {
-            missed.push_back(std::stod(row.substr(a + 1, b - a - 1)));
-        }
-    }
-    REQUIRE(blocks == 693834);
-    REQUIRE(missed.size() == 3002);
-
-    // A window holding no missed block's bits (from its sync word's end to the next block's) reads the good value; a
-    // window that holds the start of one reads far worse. The twin runs at 708,203 bps.
-    const double bit = 1.0 / 708203.0;
-    // A missed block's bits reach to the next block's sync word; and where a run of them moved the block grid, the
-    // next good block is only found, not confirmed, and counts 0.5 too: one block further.
-    const double reach = (2 * (4096 + 48) + 16) * bit;
-    const double good = dqe::bepFromDqm(43690);
-    std::size_t clean = 0, dips = 0;
-    for (std::size_t k = 1; k + 1 < r.result.timesSec.size(); ++k)
-    {
-        const double lo = r.result.timesSec[k];
-        const double hi = lo + 0.1;
-        const auto first = std::lower_bound(missed.begin(), missed.end(), lo - reach);
-        const bool touched = first != missed.end() && *first < hi;
-        // A missed block's bits out of lock start where its sync word would have ended.
-        const bool starts = std::any_of(first, missed.end(), [&](double t) {
-            return t >= lo && t + dqe::kSyncBits * bit < hi;
-        });
-        if (!touched && r.result.bep[k] != 0.5)
-        {
-            ++clean;
-            CHECK_MESSAGE(r.result.bep[k] == doctest::Approx(good).epsilon(1e-6), "window " << k);
-        }
-        else if (starts)
-        {
-            ++dips;
-            CHECK_MESSAGE(r.result.bep[k] > 10.0 * good, "window " << k);
-        }
-    }
-    CHECK(clean > 1000);
-    CHECK(dips > 10);
-    // A missed block's payload counts half its bits as errors; a good block's, 1e-8 of them. The recording ends 3184
-    // bits into its last block, a missed one.
-    CHECK(r.result.estimatedBitErrors.back() >=
-          0.5 * unlockedShare(4096) * (4144.0 * static_cast<double>(missed.size() - 1) + 3184 - 16));
 }

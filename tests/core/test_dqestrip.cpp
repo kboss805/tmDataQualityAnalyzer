@@ -3,8 +3,7 @@
 // The strip of one channel is given streams built here, block by block, and must give back every payload bit: through
 // damaged headers (cut by spacing), a dropped header (the spacing moves), a stream not on a byte, inverted and byte
 // swapped. The committed synthetic recording is stripped and each channel's payload compared bit for bit with the PRN15
-// it was made of; the full PRN-AGC twin, when it is here, must strip back to the recording it was made from, byte for
-// byte.
+// it was made of. The lab recordings are test_dqelab.cpp's.
 
 #include <algorithm>
 #include <atomic>
@@ -217,9 +216,8 @@ TEST_CASE("Strip: the TMATS bit rate scales by N / (N + 48) and back to the bit 
     CHECK(contains(tmats, "P-1\\D2:700000;"));
     CHECK(contains(tmats, "P-2\\D2:5000000;"));   // another channel's is not touched
 
-    // The generator's scaling is this one the other way: the twin's rate came from 700000.
     std::string up = tmats;
-    REQUIRE(dqegen::scaleTmatsBitRate(up, 11, 4096, oldRate, newRate));
+    REQUIRE(dqestrip::scaleTmatsBitRate(up, 11, 4144, 4096, oldRate, newRate));
     CHECK(newRate == 708203);
 
     CHECK_FALSE(dqestrip::scaleTmatsBitRate(tmats, 13, 4096, 4144, oldRate, newRate));
@@ -546,59 +544,4 @@ TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording i
     CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
     CHECK(contains(error, "cannot replace"));
     CHECK(fs::exists(copy));
-}
-
-TEST_CASE("Strip: the full PRN-AGC twin strips back to the recording it was made from, byte for byte"
-          * doctest::skip(!fs::exists(repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.ch10")))
-{
-    TempDir dir;
-    dqestrip::Request request;
-    request.input  = repoRoot() / "tests" / "data" / "prn_agc_testfile, dqe twin.ch10";
-    request.output = dir.path() / "stripped.ch10";
-    // Channels 11 to 14 are its DQE streams (channel 26, the receivers' AGC, was copied); each header cut where its
-    // sync word was damaged on purpose is one cut by spacing: the twin's side file counts them.
-    request.channels = {{11, {dqe::kSyncWord, 4096}}, {12, {dqe::kSyncWord, 4096}}, {13, {dqe::kSyncWord, 4096}},
-                        {14, {dqe::kSyncWord, 4096}}};
-    std::vector<dqestrip::ChannelReport> reports;
-    std::string error;
-    std::atomic<bool> cancel{false};
-    REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, [](int) {}), error);
-    REQUIRE(reports.size() == 4);
-    const std::uint64_t cut[]    = {693834, 1486794, 1486778, 4955942};
-    const std::uint64_t missed[] = {3002, 27329, 39692, 100874};
-    for (std::size_t i = 0; i < 4; ++i)
-    {
-        INFO("channel " << reports[i].channelId);
-        CHECK(reports[i].headersCut == cut[i]);
-        CHECK(reports[i].bySpacing == missed[i]);
-        CHECK(reports[i].moves == 0);
-        CHECK(reports[i].unlockedBits == 0);
-        CHECK(reports[i].padBits == 0);
-        const double n = 4096;
-        CHECK(reports[i].newRate == static_cast<std::uint32_t>(std::llround(reports[i].oldRate * n / (n + 48))));
-    }
-    CHECK(reports[0].oldRate == 708203);
-    CHECK(reports[0].newRate == 700000);
-
-    const fs::path original = repoRoot() / "tests" / "data" / "prn_agc_testfile, full.ch10";
-    REQUIRE(fs::file_size(request.output) == fs::file_size(original));
-    std::ifstream a(request.output, std::ios::binary);
-    std::ifstream b(original, std::ios::binary);
-    std::vector<char> x(1 << 20);
-    std::vector<char> y(1 << 20);
-    std::uint64_t offset = 0;
-    bool same = true;
-    while (a && b && same)
-    {
-        a.read(x.data(), static_cast<std::streamsize>(x.size()));
-        b.read(y.data(), static_cast<std::streamsize>(y.size()));
-        same = a.gcount() == b.gcount() && std::equal(x.begin(), x.begin() + a.gcount(), y.begin());
-        if (!same)
-        {
-            const auto at = std::mismatch(x.begin(), x.begin() + a.gcount(), y.begin()).first - x.begin();
-            MESSAGE("first difference at byte " << offset + static_cast<std::uint64_t>(at));
-        }
-        offset += static_cast<std::uint64_t>(a.gcount());
-    }
-    CHECK(same);
 }

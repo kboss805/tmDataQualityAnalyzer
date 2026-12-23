@@ -1,12 +1,6 @@
-// dqegen's building blocks: bits, byte order, the wrapper and the TMATS bit rate (see dqegen.h).
+// dqegen's building blocks: bits and the damaged header (see dqegen.h).
 
 #include "dqegen.h"
-#include "dqestrip.h"
-
-#include <cmath>
-#include <cstdlib>
-#include <map>
-#include <utility>
 
 namespace dqegen {
 
@@ -73,34 +67,6 @@ dqe::Header damagedHeader()
     header.sync = static_cast<std::uint16_t>(dqe::kSyncWord ^ 0x0F0Fu);
     header.dqm  = 0;
     return header;
-}
-
-Wrapper::Wrapper(std::uint32_t payloadBits) : m_payloadBytes(payloadBits / 8) {}
-
-std::vector<std::uint8_t> Wrapper::wrap(std::span<const std::uint8_t> stream,
-                                        const std::function<dqe::Header(std::uint64_t)>& headerFor)
-{
-    std::vector<std::uint8_t> out;
-    out.reserve(stream.size() + (stream.size() / m_payloadBytes + 1) * dqe::kHeaderBytes);
-    for (std::size_t i = 0; i < stream.size(); ++i)
-    {
-        if ((m_bytesSeen + i) % m_payloadBytes == 0)
-        {
-            const auto header = dqe::encodeHeader(headerFor(m_blocks));
-            out.insert(out.end(), header.begin(), header.end());
-            ++m_blocks;
-        }
-        out.push_back(stream[i]);
-    }
-    m_bytesSeen += stream.size();
-    return out;
-}
-
-bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t payloadBits, std::uint32_t& oldRate,
-                       std::uint32_t& newRate)
-{
-    // The strip's own scaling, the other way: the two must agree to the bit per second.
-    return dqestrip::scaleTmatsBitRate(tmats, channelId, payloadBits + dqe::kHeaderBits, payloadBits, oldRate, newRate);
 }
 
 } // namespace dqegen
