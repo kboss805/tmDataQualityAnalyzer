@@ -9,6 +9,10 @@ it counts. Nothing is built for release, and the choices under Open decisions ar
 - **The Frame Sync entry is renamed Frame Sync Lock Rate.**
 - **The drop-down's order:** Frame Sync Lock Rate, Bit Error Rate, DQM/DQE, SNR ("the original dropdown can be Frame
   Sync Lock Rate. This dropdown can be Bit Error Rate, and then the rest").
+- **Bits that cannot be compared count as half wrong** (rate 0.5), as a missed DQE block does: a stretch where the
+  stream stops obeying the rule (no signal) reads at the bottom of the plot, not as a gap. The bits before a
+  recording's first line-up are the exception proposed with it and count for nothing, so that a clean recording's
+  first window is not falsely bad (the DQM/DQE first window, fixed in #518).
 
 ## Why
 
@@ -68,8 +72,9 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 - **What is plotted:** the measured bit error rate on the axis DQM/DQE's BEP uses (0.5 at the bottom, 1e-12 at the top),
   and a running total, Accumulated Bit Errors, in the view Estimated Bit Errors has. A window with no errors sits at
   the top of the axis. A measured rate and a receiver's estimate of the same link then lie on one scale.
-- **Bits that cannot be compared:** before the first line-up, and where the stream stops obeying the rule for long
-  (no signal). To decide: count them as half wrong, as a missed DQE block is, or leave them out of the window.
+- **When a stretch stops being compared** is the design's to settle in phase 1: the copy stays lined up through bit
+  errors, however many, so "cannot be compared" needs a rule (so many words in a row near half wrong, say) that a
+  deep fade does not trip. The lab recordings' fade, one bit in twenty wrong, must stay compared throughout.
 - **Inverted data** never lines up. The dialog's Invert covers it; the log should say when nothing lined up and
   suggest it.
 - **CSV:** two columns a stream, as DQM/DQE has, exported and imported.
@@ -90,5 +95,4 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 
 ## Open decisions (the user's)
 
-1. Bits that cannot be compared: half wrong, or left out?
-2. Whether version 4.0 waits for it.
+1. Whether version 4.0 waits for it.
