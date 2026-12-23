@@ -89,8 +89,8 @@ Each item is a proposal until the user decides it; the Mode entry and its name a
 ## The axes (open: the user is deciding)
 
 **Lock converted to a bit error rate is withdrawn** (the user, 2026-12-22: it "doesn't really tell a good story
-because it insinuates that the lock is pretty terrible"). Frame Sync Lock stays what it is, a percentage on a linear axis. What
-was learned stays true and is why: lock = (1 - p)^N for an N-bit sync word fits the lab recordings (N = 32; fitted 36
+because it insinuates that the lock is pretty terrible"). Frame Sync Lock stays what it is, a percentage on a linear
+axis. What was learned stays true and is why: lock = (1 - p)^N for an N-bit sync word fits the lab recordings (N = 32; fitted 36
 to 40), but lock cannot show a rate better than one missed frame a window (2e-4 at 5 Mbps, PRN15, 1 s), so on the BEP
 scale a healthy link sits at a poor-looking floor.
 
@@ -116,7 +116,8 @@ figures and their tests).
    in `FrameProcessor`, the job builder's refusals, the ABI's next revision and the binding. Held to an independent
    count on the committed lab sample (PRN15 with errors) and to zero errors on the committed PRN sample (PRN11 and
    PRN15, clean).
-2. **Results.** Metric types, series, the axis and the view, CSV export and import, with the axes as the user decides them.
+2. **Results.** Metric types, series, the axis and the view, CSV export and import, with the axes as the user decides
+   them.
 3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist), and Frame
    Sync's entry renamed.
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
