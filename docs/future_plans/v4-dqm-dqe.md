@@ -1,7 +1,8 @@
 # Version 4.0: data quality from DQM/DQE
 
 **Status:** planning (started 2026-12-17). Phases 1 to 7 are built, and the first lab recordings
-read as they should (The lab recordings, below). It is the next release: no 3.9.0 comes first.
+read as they should (The lab recordings, below). It is the next release: no 3.9.0 comes first. **It waits for Bit
+Error Rate** (the user, 2026-12-22; [`v4-prn-bit-errors.md`](v4-prn-bit-errors.md)), a fourth mode in the same release.
 
 ## Why
 
@@ -168,6 +169,8 @@ Marked **(decided)** where the user chose it; the rest are proposals to confirm 
   view with its own scale, switched as Missed Frames is today.
 - **No DQE lock % series (decided).** A missed header already shows in both views, as a dip to 0.5 and as a jump in
   the total. The count of missed blocks goes in the stream's log line with the frame totals.
+- **Superseded on 2026-12-22** ([`v4-prn-bit-errors.md`](v4-prn-bit-errors.md), The axes): with BEP or BER plotted
+  the error rates take the left axis and Frame Sync Lock and SNR the right. What follows is what phase 4 built.
 - **The axis (decided): BEP is drawn on the lock % axis.** The DQM is already a linear count of the exponent, so a
   BEP value sits at -log10(BEP / (1 - BEP)) / 12 of the axis's height, which is DQM / 65536:
 
