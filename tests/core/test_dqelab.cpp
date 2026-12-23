@@ -176,8 +176,8 @@ std::vector<std::uint8_t> withoutHeaders(const Stream& s, const std::vector<LabB
     return out;
 }
 
-/// The PRN15 sequence a payload carries, 32,767 bits a period, aligned to payload bit 0. It is run on from the 15 bits at
-/// @p clean, a place with no bit errors, by its rule (each bit the sum of the 14th and 15th before it).
+/// The PRN15 sequence a payload carries, 32,767 bits a period, aligned to payload bit 0. It is run on from the 15
+/// bits at @p clean, a place with no bit errors, by its rule (each bit the sum of the 14th and 15th before it).
 std::vector<std::uint8_t> prn15Of(const std::vector<std::uint8_t>& payload, std::uint64_t clean)
 {
     constexpr std::uint64_t kPeriod = 32767;
