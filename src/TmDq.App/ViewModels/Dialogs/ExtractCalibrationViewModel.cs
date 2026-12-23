@@ -627,15 +627,11 @@ public sealed class ExtractCalibrationViewModel : DialogViewModel
     private sealed class Observer(ProcessingViewModel progress) : IRunObserver
     {
         private readonly ProcessingViewModel _progress = progress;
-        private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
+        private readonly UiPoster _ui = new();
 
         public bool Success { get; private set; }
 
-        public void OnProgress(int percent)
-        {
-            if (_ui is null) _progress.Progress = percent;
-            else _ui.Post(_ => _progress.Progress = percent, null);
-        }
+        public void OnProgress(int percent) => _ui.Post(() => _progress.Progress = percent);
 
         public void OnFinished(bool success) => Success = success;
     }

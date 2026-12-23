@@ -220,6 +220,22 @@ public static class StreamRules
         bits >= DqeDefaults.MinPayloadBits && bits <= DqeDefaults.MaxPayloadBits &&
         bits % DqeDefaults.PayloadStepBits == 0;
 
+    /// <summary>What <see cref="IsDqeSyncWord"/> asks for, after "The " or a channel's "the ": the DQM/DQE dialog and
+    /// Strip DQM/DQE Header say it the same way.</summary>
+    public static string DqeSyncWordRule { get; } = FormattableString.Invariant(
+        $"DQE sync word must be {DqeDefaults.SyncHexDigits} hexadecimal digits (16 bits).");
+
+    /// <summary>What <see cref="IsDqePayloadBits"/> asks for, as both dialogs say it.</summary>
+    public static string DqePayloadRule { get; } =
+        FormattableString.Invariant($"Payload Size must be from {DqeDefaults.MinPayloadBits} to ") +
+        FormattableString.Invariant($"{DqeDefaults.MaxPayloadBits} bits, in steps of {DqeDefaults.PayloadStepBits}.");
+
+    /// <summary>What a data rate of 0 means, under Data Rate in both setup dialogs: the rate TMATS declares, or just
+    /// "TMATS" when it declares none.</summary>
+    public static string DataRateHint(double tmatsMbps) => tmatsMbps > 0
+        ? "0 = TMATS (" + tmatsMbps.ToString("F3", CultureInfo.InvariantCulture) + " Mbps)"
+        : "0 = TMATS";
+
     /// <summary>
     /// What is wrong with a setup the user is about to accept, in the order the dialog shows it; empty when it can be
     /// accepted. The frame sync for Frame Sync Lock and Receiver SNR, the receiver settings for Receiver SNR, and for
@@ -231,14 +247,8 @@ public static class StreamRules
         var problems = new List<string>();
         if (s.Mode == StreamMode.DqmDqe)
         {
-            if (!IsDqeSyncWord(s.DqeSyncWord))
-                problems.Add(FormattableString.Invariant(
-                    $"The DQE sync word must be {DqeDefaults.SyncHexDigits} hexadecimal digits (16 bits)."));
-            if (!IsDqePayloadBits(s.DqePayloadBits))
-                problems.Add(FormattableString.Invariant(
-                                 $"Payload Size must be from {DqeDefaults.MinPayloadBits} to ") +
-                             FormattableString.Invariant(
-                                 $"{DqeDefaults.MaxPayloadBits} bits, in steps of {DqeDefaults.PayloadStepBits}."));
+            if (!IsDqeSyncWord(s.DqeSyncWord)) problems.Add("The " + DqeSyncWordRule);
+            if (!IsDqePayloadBits(s.DqePayloadBits)) problems.Add(DqePayloadRule);
             AddDataRateProblem(problems, s);
             return problems;
         }

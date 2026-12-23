@@ -182,9 +182,9 @@
     },
     {
       "id": "D17",
-      "file": "src/core/src/streamjobbuilder.cpp",
-      "old": "    if (sync_hex.size() != dqe::kSyncBits / 4 ||",
-      "new": "    if (sync_hex.size() > dqe::kSyncBits / 4 ||",
+      "file": "src/core/src/dqe.cpp",
+      "old": "return hex.size() == kSyncBits / 4 &&",
+      "new": "return hex.size() <= kSyncBits / 4 &&",
       "args": [
         "-tc=DQE analysis*"
       ],
@@ -193,9 +193,9 @@
     },
     {
       "id": "D18",
-      "file": "src/core/src/streamjobbuilder.cpp",
-      "old": "static_cast<int>(dqe::kDefaultPayloadBits)",
-      "new": "static_cast<int>(dqe::kMinPayloadBits)",
+      "file": "src/core/include/dqe.h",
+      "old": "std::uint32_t payloadBits = kDefaultPayloadBits;",
+      "new": "std::uint32_t payloadBits = kMinPayloadBits;",
       "args": [
         "-tc=DQE analysis*"
       ],
@@ -245,6 +245,22 @@
       ],
       "expect": "caught",
       "note": "a host built before revision 5 refused its stream info"
+    },
+    {
+      "id": "D41",
+      "file": "src/core/src/dqe.cpp",
+      "old": "&& stopped == end;",
+      "new": "&& stopped != hex.data();",
+      "expect": "caught",
+      "note": "a sync word with letters past its hex digits accepted"
+    },
+    {
+      "id": "D42",
+      "file": "src/core/src/dqe.cpp",
+      "old": "        error = payloadBitsError(payloadBits);\n",
+      "new": "        error.clear();\n",
+      "expect": "caught",
+      "note": "a payload size outside the standard accepted"
     }
   ]
 }

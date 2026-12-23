@@ -33,18 +33,13 @@
 #include <thread>
 #include <vector>
 
-#include "ch10packetwriter.h"
+#include "dqe.h"
 
 class ProcessingEvents;
 
 namespace dqestrip {
 
-/// Chapter 10's data types the strip reads.
-inline constexpr std::uint8_t kDataTypeTmats     = 0x01;
-inline constexpr std::uint8_t kDataTypePcmFormat1 = 0x09;
-/// A PCM packet's channel-specific word, before its data.
-inline constexpr std::size_t kChanSpecBytes = 4;
-/// How many blocks of a Format 1 channel the strip holds before its first header is found, so that the stretch
+/// How many blocks of a channel the strip holds before its first header is found, so that the stretch
 /// before it can be cut on the same spacing. Bits older than that are copied as they are.
 inline constexpr std::uint64_t kHoldBlocks = 256;
 
@@ -70,13 +65,13 @@ struct ChannelReport
     std::uint32_t newRate      = 0;
 };
 
-/// A Format 1 channel's headers found and cut, one packet at a time. Packets go in with push() in the order they
+/// A channel's headers found and cut, one packet at a time. Packets go in with push() in the order they
 /// come, their data in the recording's byte order; each comes out with take() once every cut that touches it is
 /// decided, a little later (about three blocks, or kHoldBlocks before the first header).
-class Format1Stripper
+class ChannelStripper
 {
 public:
-    Format1Stripper(std::uint16_t syncWord, std::uint32_t payloadBits);
+    explicit ChannelStripper(const dqe::Settings& settings);
 
     /// A packet's data, after its channel-specific word.
     void push(std::span<const std::uint8_t> data);
@@ -89,7 +84,7 @@ public:
     [[nodiscard]] std::vector<std::uint8_t> take();
     [[nodiscard]] std::size_t pending() const { return m_packets.size(); }
 
-    /// The report's Format 1 fields so far.
+    /// What the cutting has counted so far: every field but the channel and the rates.
     [[nodiscard]] const ChannelReport& report() const { return m_report; }
 
 private:
@@ -137,9 +132,8 @@ private:
 /// A channel to strip, as the dialog gives it.
 struct ChannelRequest
 {
-    int           channelId   = 0;
-    std::uint16_t syncWord    = 0xFAC4;
-    std::uint32_t payloadBits = 4096;  ///< The DQE frames' payload size.
+    int           channelId = 0;
+    dqe::Settings settings;  ///< The sync word its headers are found by, and their spacing.
 };
 
 struct Request

@@ -6,8 +6,11 @@
 #include "dqe.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
+#include <format>
+#include <system_error>
 
 namespace dqe {
 
@@ -15,6 +18,14 @@ namespace {
 
 /// DQM counts per decade of the likelihood ratio: 65536 / 12.
 constexpr double kCountsPerDecade = 65536.0 / 12.0;
+
+/// Exactly four hex digits as a sync word, or false.
+bool parseSyncWord(const std::string& hex, std::uint16_t& out)
+{
+    const char* const end = hex.data() + hex.size();
+    const auto [stopped, ec] = std::from_chars(hex.data(), end, out, 16);
+    return hex.size() == kSyncBits / 4 && ec == std::errc() && stopped == end;
+}
 
 } // namespace
 
@@ -77,6 +88,37 @@ double bepFromAxis(double percent)
 bool isValidPayloadBits(std::uint32_t bits)
 {
     return bits >= kMinPayloadBits && bits <= kMaxPayloadBits && bits % kPayloadStepBits == 0;
+}
+
+std::string payloadBitsError(std::int64_t bits)
+{
+    if (bits >= 0 && bits <= kMaxPayloadBits && isValidPayloadBits(static_cast<std::uint32_t>(bits)))
+    {
+        return {};
+    }
+    return std::format("the DQE payload size must be {} to {} bits in steps of {}, not {}.", kMinPayloadBits,
+                       kMaxPayloadBits, kPayloadStepBits, bits);
+}
+
+bool resolveSettings(const std::string& syncWordHex, int payloadBits, Settings& out, std::string& error)
+{
+    Settings settings;
+    if (!syncWordHex.empty() && !parseSyncWord(syncWordHex, settings.syncWord))
+    {
+        error = "the DQE sync word must be four hex digits (16 bits), not '" + syncWordHex + "'.";
+        return false;
+    }
+    if (payloadBits != 0)
+    {
+        error = payloadBitsError(payloadBits);
+        if (!error.empty())
+        {
+            return false;
+        }
+        settings.payloadBits = static_cast<std::uint32_t>(payloadBits);
+    }
+    out = settings;
+    return true;
 }
 
 std::array<std::uint8_t, kHeaderBytes> encodeHeader(const Header& header)

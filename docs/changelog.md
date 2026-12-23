@@ -12,6 +12,24 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **What the DQM/DQE work had written twice is written once** (from the same review as the entry below). No dialog, file
+  or log line of the application changes.
+  - The core: `dqe::resolveSettings` checks a sync word and a payload size for a DQM/DQE stream and a channel to strip,
+    with one set of messages (`dqestrip::ChannelRequest` holds its `dqe::Settings`). `ch10write` gains what the strip and
+    the DQE twin's generator each had: `readPacket`, `readTmats`, `swapBytePairs`, the two data types and `buildPacket`
+    from a channel-specific word and data. `Format1Stripper` is `ChannelStripper`: there is no Format 2 to tell it from.
+  - The app: the DQE rules' wording and the hint under Data Rate are `StreamRules`', and `UiPoster` carries a run's, a
+    strip's and an extraction's reports to the UI thread in place of three copies of it.
+  - **One case is stricter, for a host other than the application:** a run took any four characters that read as hex for
+    the DQE sync word, `0xFA` or a leading space among them, where the strip took four digits. Both now take four
+    digits, as the application's dialogs always have; the run's log line gives them in upper case.
+  - Docs: `docs/framesync_logic.md` said the skip through a locked frame was not implemented (it is, since #343), and
+    the future plans' index that nothing of version 4.0 was built.
+  - Checked: D17, D18, S10 and S32 re-anchored; `dqe-analysis` D41 and D42 and `dqe-strip` S28-S30 are new. The eight
+    lists over the code that moved ran as they expect (the 11 others that `mutants_affected.ps1` names were
+    not run: they are over other parts of the same files). The DQE twin made again with the shared reader is byte for
+    byte the one it was, and all 36 soak runs are `same`. Native baseline 641 test cases (ASan 636 passed / 5 skipped).
+
 - **Processing and Strip DQM/DQE Header are faster** (from a review of everything since v3.8.1). Times are before and
   after, pinned to the performance cores.
   - **The scan skips from a packet's 64th bit.** In lock it takes a frame's bits in one step, but a packet's first 64

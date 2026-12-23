@@ -81,14 +81,11 @@ public sealed class StripChannelRow : ObservableObject
         string channel = string.Create(CultureInfo.InvariantCulture, $"Channel {Channel.Id}: ");
         if (!StreamRules.IsDqeSyncWord(SyncWord))
         {
-            problems.Add(channel + string.Create(CultureInfo.InvariantCulture,
-                $"the DQE sync word must be {DqeDefaults.SyncHexDigits} hexadecimal digits (16 bits)."));
+            problems.Add(channel + "the " + StreamRules.DqeSyncWordRule);
         }
         if (PayloadBits is not { } bits || !StreamRules.IsDqePayloadBits(bits))
         {
-            problems.Add(channel + string.Create(CultureInfo.InvariantCulture,
-                $"Payload Size must be from {DqeDefaults.MinPayloadBits} to {DqeDefaults.MaxPayloadBits} bits, " +
-                $"in steps of {DqeDefaults.PayloadStepBits}."));
+            problems.Add(channel + StreamRules.DqePayloadRule);
         }
         return problems;
     }

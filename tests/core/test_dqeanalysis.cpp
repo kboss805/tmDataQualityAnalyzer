@@ -524,6 +524,8 @@ TEST_CASE("DQE analysis: a sync word or payload size outside the standard's is r
     CHECK(refused("FAC", 4096) == "Link: the DQE sync word must be four hex digits (16 bits), not 'FAC'.");
     CHECK(refused("FAC4C", 4096) == "Link: the DQE sync word must be four hex digits (16 bits), not 'FAC4C'.");
     CHECK(refused("FAXX", 4096) == "Link: the DQE sync word must be four hex digits (16 bits), not 'FAXX'.");
+    CHECK(refused("0xFA", 4096) == "Link: the DQE sync word must be four hex digits (16 bits), not '0xFA'.");
+    CHECK(refused(" FAC", 4096) == "Link: the DQE sync word must be four hex digits (16 bits), not ' FAC'.");
     CHECK(refused("FAC4", 1000) == "Link: the DQE payload size must be 1024 to 16384 bits in steps of 32, not 1000.");
     CHECK(refused("FAC4", 1040) == "Link: the DQE payload size must be 1024 to 16384 bits in steps of 32, not 1040.");
     CHECK(refused("FAC4", 16416) ==

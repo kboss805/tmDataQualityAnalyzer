@@ -7,7 +7,9 @@
 #include <cstdint>
 #include <cstring>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "ch10packetwriter.h"
@@ -154,4 +156,50 @@ TEST_CASE("ch10packetwriter: every packet of a real recording is built again byt
     }
     CHECK(packets > 1000);
     CHECK(differing == 0);
+}
+
+TEST_CASE("Ch10PacketWriter: packets are read back whole, one at a time, and a cut one as the bytes there are")
+{
+    const std::vector<std::uint8_t> spec{1, 2, 3, 4};
+    const std::vector<std::uint8_t> text{'G', ':', 'x', ';', '!'};
+    ch10write::PacketHeader header;
+    header.dataType = ch10write::kDataTypeTmats;
+    const std::vector<std::uint8_t> tmats = ch10write::buildPacket(header, spec, text);
+    CHECK(tmats == ch10write::buildPacket(header, std::vector<std::uint8_t>{1, 2, 3, 4, 'G', ':', 'x', ';', '!'}));
+    header.dataType  = ch10write::kDataTypePcmFormat1;
+    header.channelId = 7;
+    const std::vector<std::uint8_t> pcm = ch10write::buildPacket(header, spec, text);
+
+    std::string file(tmats.begin(), tmats.end());
+    file.append(pcm.begin(), pcm.end());
+    std::vector<std::uint8_t> packet;
+    ch10write::ParsedHeader parsed;
+    {
+        std::istringstream in(file);
+        CHECK(ch10write::readTmats(in, packet, parsed) == "G:x;!");
+        CHECK(packet == tmats);
+        CHECK(ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Whole);
+        CHECK(packet == pcm);
+        CHECK(parsed.header == header);
+        CHECK(ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::End);
+    }
+    // Cut in the second packet's data, then in its header: the bytes there are come back.
+    for (const std::size_t left : {pcm.size() - 1, ch10write::kHeaderBytes - 1})
+    {
+        std::istringstream in(file.substr(0, tmats.size() + left));
+        CHECK(ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Whole);
+        CHECK(ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Cut);
+        CHECK(packet == std::vector<std::uint8_t>(pcm.begin(), pcm.begin() + static_cast<std::ptrdiff_t>(left)));
+    }
+    std::istringstream notTmats(std::string(pcm.begin(), pcm.end()));
+    CHECK_THROWS_AS((void)ch10write::readTmats(notTmats, packet, parsed), std::runtime_error);
+    std::istringstream notPackets(std::string(64, 'x'));
+    CHECK_THROWS_AS((void)ch10write::readPacket(notPackets, packet, parsed), std::runtime_error);
+}
+
+TEST_CASE("Ch10PacketWriter: byte pairs are swapped, an odd last byte left where it is")
+{
+    std::vector<std::uint8_t> bytes{1, 2, 3, 4, 5};
+    ch10write::swapBytePairs(bytes);
+    CHECK(bytes == std::vector<std::uint8_t>{2, 1, 4, 3, 5});
 }

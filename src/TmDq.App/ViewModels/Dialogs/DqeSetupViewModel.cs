@@ -49,9 +49,7 @@ public sealed class DqeSetupViewModel : DialogViewModel
     public static IReadOnlyList<string> Periods => StreamSetupViewModel.Periods;
 
     /// <summary>What a data rate of 0 means for this stream, as in the Frame Sync Lock dialog.</summary>
-    public string DataRateHint => _start.TmatsDataRateMbps > 0
-        ? "0 = TMATS (" + _start.TmatsDataRateMbps.ToString("F3", CultureInfo.InvariantCulture) + " Mbps)"
-        : "0 = TMATS";
+    public string DataRateHint => StreamRules.DataRateHint(_start.TmatsDataRateMbps);
 
     /// <summary>Under Payload Size: its range.</summary>
     public static string PayloadSizeHint => string.Create(CultureInfo.InvariantCulture,

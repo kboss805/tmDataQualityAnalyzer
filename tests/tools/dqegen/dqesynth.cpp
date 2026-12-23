@@ -43,8 +43,6 @@ constexpr std::uint16_t kTimeChannel      = 1;
 constexpr std::uint8_t  kDataTypeVersion  = 0x0B;  // IRIG 106-22
 constexpr std::uint8_t  kFlagsChecksum16  = 0x02;
 constexpr std::uint8_t  kFlagsChecksum32  = 0x03;
-constexpr std::uint8_t  kDataTypeTmats    = 0x01;
-constexpr std::uint8_t  kDataTypePcmF1    = 0x09;
 constexpr std::uint8_t  kDataTypeTimeF1   = 0x11;
 constexpr std::uint32_t kPcmF1Throughput  = 0x0010'0000;  // the channel-specific word's throughput-mode bit
 constexpr std::uint64_t kNoiseStartBit    = 600'000;      // 1.2 s
@@ -333,14 +331,14 @@ void formatOne(const Channel& ch, std::vector<Pending>& packets, std::string& ro
         putLe32(data, kPcmF1Throughput);
         const auto from = bits.bytes().begin() + static_cast<std::ptrdiff_t>(k * packetBytes);
         data.insert(data.end(), from, from + static_cast<std::ptrdiff_t>(packetBytes));
-        swapBytePairs(std::span<std::uint8_t>(data).subspan(4));
+        ch10write::swapBytePairs(std::span<std::uint8_t>(data).subspan(ch10write::kChanSpecBytes));
 
         ch10write::PacketHeader header;
         header.channelId       = ch.id;
         header.dataTypeVersion = kDataTypeVersion;
         header.sequence        = sequence++;
         header.flags           = kFlagsChecksum32;
-        header.dataType        = kDataTypePcmF1;
+        header.dataType        = ch10write::kDataTypePcmFormat1;
         header.relativeTime    = kStartTicks + k * kF1PacketBits * kTicksPerSecond / kBitRate;
         packets.push_back({header.relativeTime, 1, ch.id, ch10write::buildPacket(header, data)});
     }
@@ -382,7 +380,7 @@ Recording buildSynthetic()
     ch10write::PacketHeader header;
     header.channelId       = 0;
     header.dataTypeVersion = kDataTypeVersion;
-    header.dataType        = kDataTypeTmats;
+    header.dataType        = ch10write::kDataTypeTmats;
     header.relativeTime    = kStartTicks;
     ch10write::appendPacket(recording.bytes, header, tmats);
     for (const Pending& p : packets)

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace ch10write {
 
@@ -131,6 +132,14 @@ std::vector<std::uint8_t> buildPacket(const PacketHeader& header, std::span<cons
     return out;
 }
 
+std::vector<std::uint8_t> buildPacket(const PacketHeader& header, std::span<const std::uint8_t> chanSpec,
+                                      std::span<const std::uint8_t> data)
+{
+    std::vector<std::uint8_t> body(chanSpec.begin(), chanSpec.end());
+    body.insert(body.end(), data.begin(), data.end());
+    return buildPacket(header, body);
+}
+
 std::optional<ParsedHeader> parseHeader(std::span<const std::uint8_t> bytes)
 {
     if (bytes.size() < kHeaderBytes)
@@ -158,6 +167,52 @@ std::optional<ParsedHeader> parseHeader(std::span<const std::uint8_t> bytes)
         return std::nullopt;
     }
     return parsed;
+}
+
+PacketRead readPacket(std::istream& in, std::vector<std::uint8_t>& packet, ParsedHeader& parsed)
+{
+    packet.resize(kHeaderBytes);
+    in.read(reinterpret_cast<char*>(packet.data()), static_cast<std::streamsize>(kHeaderBytes));
+    const auto got = static_cast<std::size_t>(in.gcount());
+    if (got < kHeaderBytes)
+    {
+        packet.resize(got);
+        return got == 0 ? PacketRead::End : PacketRead::Cut;
+    }
+    const auto header = parseHeader(packet);
+    if (!header)
+    {
+        throw std::runtime_error("a packet header does not parse: is this a Chapter 10 recording?");
+    }
+    parsed = *header;
+    packet.resize(parsed.packetLength);
+    const auto body = static_cast<std::streamsize>(parsed.packetLength - kHeaderBytes);
+    in.read(reinterpret_cast<char*>(packet.data() + kHeaderBytes), body);
+    if (in.gcount() != body)
+    {
+        packet.resize(kHeaderBytes + static_cast<std::size_t>(in.gcount()));
+        return PacketRead::Cut;
+    }
+    return PacketRead::Whole;
+}
+
+std::string readTmats(std::istream& in, std::vector<std::uint8_t>& packet, ParsedHeader& parsed)
+{
+    if (readPacket(in, packet, parsed) != PacketRead::Whole || parsed.header.dataType != kDataTypeTmats ||
+        parsed.dataLength < kChanSpecBytes)
+    {
+        throw std::runtime_error("the recording does not start with TMATS");
+    }
+    const auto text = packet.begin() + static_cast<std::ptrdiff_t>(kHeaderBytes + kChanSpecBytes);
+    return {text, text + static_cast<std::ptrdiff_t>(parsed.dataLength - kChanSpecBytes)};
+}
+
+void swapBytePairs(std::span<std::uint8_t> bytes)
+{
+    for (std::size_t i = 0; i + 1 < bytes.size(); i += 2)
+    {
+        std::swap(bytes[i], bytes[i + 1]);
+    }
 }
 
 } // namespace ch10write

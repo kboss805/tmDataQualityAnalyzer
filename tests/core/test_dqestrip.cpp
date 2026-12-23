@@ -1,6 +1,6 @@
 // Strip DQM/DQE Header (version 4.0's plan, phase 7): the headers cut and nothing else.
 //
-// The Format 1 engine is given streams built here, block by block, and must give back every payload bit: through
+// The strip of one channel is given streams built here, block by block, and must give back every payload bit: through
 // damaged headers (cut by spacing), a dropped header (the spacing moves), a stream not on a byte, inverted and byte
 // swapped. The committed synthetic recording is stripped and each channel's payload compared bit for bit with the PRN15
 // it was made of; the full PRN-AGC twin, when it is here, must strip back to the recording it was made from, byte for
@@ -78,14 +78,14 @@ Built build(std::uint32_t payloadBits, const std::vector<Kind>& blocks, unsigned
     return b;
 }
 
-/// The stream through a Format1Stripper in packets of @p packetBytes, swapped into the recorder's order when
+/// The stream through a ChannelStripper in packets of @p packetBytes, swapped into the recorder's order when
 /// @p swap; the packets' data comes back joined, in the stream's order.
-std::vector<std::uint8_t> stripStream(dqestrip::Format1Stripper& stripper, std::vector<std::uint8_t> bytes,
+std::vector<std::uint8_t> stripStream(dqestrip::ChannelStripper& stripper, std::vector<std::uint8_t> bytes,
                                       std::size_t packetBytes, bool swap)
 {
     if (swap)
     {
-        dqegen::swapBytePairs(bytes);
+        ch10write::swapBytePairs(bytes);
     }
     std::vector<std::uint8_t> out;
     const auto takeReady = [&]() {
@@ -95,7 +95,7 @@ std::vector<std::uint8_t> stripStream(dqestrip::Format1Stripper& stripper, std::
             CHECK(data.size() % 2 == 0);
             if (swap)
             {
-                dqegen::swapBytePairs(data);
+                ch10write::swapBytePairs(data);
             }
             out.insert(out.end(), data.begin(), data.end());
         }
@@ -163,11 +163,11 @@ ChannelPackets packetsOf(const std::string& file, int channel)
         const auto parsed = ch10write::parseHeader(std::span<const std::uint8_t>(
             reinterpret_cast<const std::uint8_t*>(file.data() + at), file.size() - at));
         REQUIRE(parsed.has_value());
-        if (parsed->header.channelId == channel && parsed->dataLength > dqestrip::kChanSpecBytes)
+        if (parsed->header.channelId == channel && parsed->dataLength > ch10write::kChanSpecBytes)
         {
             c.types.push_back(parsed->header.dataType);
-            const char* data = file.data() + at + ch10write::kHeaderBytes + dqestrip::kChanSpecBytes;
-            c.data.insert(c.data.end(), data, data + parsed->dataLength - dqestrip::kChanSpecBytes);
+            const char* data = file.data() + at + ch10write::kHeaderBytes + ch10write::kChanSpecBytes;
+            c.data.insert(c.data.end(), data, data + parsed->dataLength - ch10write::kChanSpecBytes);
             ++c.count;
         }
         at += parsed->packetLength;
@@ -225,14 +225,14 @@ TEST_CASE("Strip: the TMATS bit rate scales by N / (N + 48) and back to the bit 
     CHECK_FALSE(dqestrip::scaleTmatsBitRate(tmats, 13, 4096, 4144, oldRate, newRate));
 }
 
-TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cut")
+TEST_CASE("Strip: a stream gives back every payload bit, its headers cut")
 {
     const std::uint32_t n = 1024;
 
     SUBCASE("every header good")
     {
         const Built b = build(n, blocksOf(40));
-        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s({dqe::kSyncWord, n});
         const auto out = stripStream(s, b.stream.bytes(), 1000, false);
         CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
               "none");
@@ -250,7 +250,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
             damaged[k] = Kind::Damaged;
         }
         const Built b = build(n, blocksOf(60, damaged));
-        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s({dqe::kSyncWord, n});
         const auto out = stripStream(s, b.stream.bytes(), 1000, false);
         CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
               "none");
@@ -262,7 +262,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
     SUBCASE("a dropped header moves the spacing, and no payload bit is taken for it")
     {
         const Built b = build(n, blocksOf(40, {{10, Kind::Dropped}}));
-        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s({dqe::kSyncWord, n});
         const auto out = stripStream(s, b.stream.bytes(), 1000, false);
         CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
               "none");
@@ -274,7 +274,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
     SUBCASE("a stream that does not start on a byte: the bits before the first header kept, the last word filled")
     {
         const Built b = build(n, blocksOf(30), 13);
-        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s({dqe::kSyncWord, n});
         const auto out = stripStream(s, b.stream.bytes(), 998, false);
         CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
               "none");
@@ -288,7 +288,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
         // 5 bits before the first header: 30,725 payload bits and 3 of the stream's fill end 8 bits into a word, so 8
         // zero bits finish it and no bit is lost.
         const Built odd = build(n, blocksOf(30), 5);
-        dqestrip::Format1Stripper s5(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s5({dqe::kSyncWord, n});
         const auto out5 = stripStream(s5, odd.stream.bytes(), 998, false);
         CHECK(s5.report().padBits == 8);
         CHECK(out5.size() * 8 == odd.payload.size() + 3 + 8);
@@ -303,7 +303,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
         REQUIRE(b.stream.bytes().size() % 2 == 0);
         b.stream.invert();
         b.payload.invert();
-        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s({dqe::kSyncWord, n});
         const auto out = stripStream(s, b.stream.bytes(), 1000, true);
         CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
               "none");
@@ -330,7 +330,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
             {
                 b.stream.pushBit(false);
             }
-            dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+            dqestrip::ChannelStripper s({dqe::kSyncWord, n});
             const auto out = stripStream(s, b.stream.bytes(), 90, swap);
             CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
                   "none");
@@ -353,7 +353,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
                 to->pushBit(bit == '1');
             }
         }
-        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s({dqe::kSyncWord, n});
         const auto out = stripStream(s, b.stream.bytes(), 1000, false);
         CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
               "none");
@@ -368,7 +368,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
         {
             INFO("leading bits " << lead);
             const Built b = build(n, blocksOf(2), lead);
-            dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+            dqestrip::ChannelStripper s({dqe::kSyncWord, n});
             const auto out = stripStream(s, b.stream.bytes(), 90, false);
             CHECK(firstDifference(bitsOf(out, b.payload.size()), bitsOf(b.payload.bytes(), b.payload.size())) ==
                   "none");
@@ -384,7 +384,7 @@ TEST_CASE("Strip: a Format 1 stream gives back every payload bit, its headers cu
         {
             noise.pushBit(prn.next());
         }
-        dqestrip::Format1Stripper s(dqe::kSyncWord, n);
+        dqestrip::ChannelStripper s({dqe::kSyncWord, n});
         const auto out = stripStream(s, noise.bytes(), 1000, false);
         CHECK(out == noise.bytes());
         CHECK_FALSE(s.report().locked);
@@ -399,8 +399,8 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
     dqestrip::Request request;
     request.input  = recordingFile("dqe_synthetic.ch10");
     request.output = dir.path() / "stripped.ch10";
-    request.channels = {{2, dqe::kSyncWord, 4096}, {3, dqe::kSyncWord, 1024}, {4, dqe::kSyncWord, 16384},
-                        {5, dqe::kSyncWord, 4096}};
+    request.channels = {{2, {dqe::kSyncWord, 4096}}, {3, {dqe::kSyncWord, 1024}}, {4, {dqe::kSyncWord, 16384}},
+                        {5, {dqe::kSyncWord, 4096}}};
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
     std::atomic<bool> cancel{false};
@@ -439,7 +439,7 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
         ChannelPackets c = packetsOf(file, channel);
         REQUIRE(c.count > 0);
         CHECK(std::all_of(c.types.begin(), c.types.end(), [](std::uint8_t t) { return t == 0x09; }));
-        dqegen::swapBytePairs(c.data);   // the recorder's order
+        ch10write::swapBytePairs(c.data);   // the recorder's order
         Prn15 prn;
         dqegen::BitBuffer expected;
         for (std::size_t i = 0; i < c.data.size() * 8; ++i)
@@ -467,7 +467,7 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
     REQUIRE(reader.loadChannels(request.output));
     for (std::size_t i = 0; i < reports.size(); ++i)
     {
-        const double n = request.channels[i].payloadBits;
+        const double n = request.channels[i].settings.payloadBits;
         INFO("channel " << reports[i].channelId);
         CHECK(reports[i].oldRate != 0);
         CHECK(reports[i].newRate == static_cast<std::uint32_t>(std::llround(reports[i].oldRate * n / (n + 48))));
@@ -481,7 +481,7 @@ TEST_CASE("Strip: a channel with no DQE header is copied as it was, its TMATS ra
     dqestrip::Request request;
     request.input  = recordingFile("step_cal, example.ch10");
     request.output = dir.path() / "stripped.ch10";
-    request.channels = {{26, dqe::kSyncWord, 4096}};
+    request.channels = {{26, {dqe::kSyncWord, 4096}}};
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
     const std::atomic<bool> cancel{false};
@@ -522,7 +522,7 @@ TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording i
     dqestrip::Request request;
     request.input  = recordingFile("dqe_synthetic.ch10");
     request.output = dir.path() / "stripped.ch10";
-    request.channels = {{2, dqe::kSyncWord, 4096}};
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
     const auto quiet = [](int) {};
@@ -533,16 +533,16 @@ TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording i
     CHECK_FALSE(fs::exists(request.output));
 
     cancel = false;
-    request.channels = {{2, dqe::kSyncWord, 1000}};
+    request.channels = {{2, {dqe::kSyncWord, 1000}}};
     CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
-    CHECK(contains(error, "not one the standard allows"));
+    CHECK(contains(error, "the DQE payload size must be 1024 to 16384 bits in steps of 32, not 1000."));
     CHECK_FALSE(fs::exists(request.output));
 
     const fs::path copy = dir.path() / "copy.ch10";
     fs::copy_file(request.input, copy);
     request.input  = copy;
     request.output = copy;
-    request.channels = {{2, dqe::kSyncWord, 4096}};
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
     CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
     CHECK(contains(error, "cannot replace"));
     CHECK(fs::exists(copy));
@@ -557,8 +557,8 @@ TEST_CASE("Strip: the full PRN-AGC twin strips back to the recording it was made
     request.output = dir.path() / "stripped.ch10";
     // Channels 11 to 14 are its DQE streams (channel 26, the receivers' AGC, was copied); each header cut where its
     // sync word was damaged on purpose is one cut by spacing: the twin's side file counts them.
-    request.channels = {{11, dqe::kSyncWord, 4096}, {12, dqe::kSyncWord, 4096}, {13, dqe::kSyncWord, 4096},
-                        {14, dqe::kSyncWord, 4096}};
+    request.channels = {{11, {dqe::kSyncWord, 4096}}, {12, {dqe::kSyncWord, 4096}}, {13, {dqe::kSyncWord, 4096}},
+                        {14, {dqe::kSyncWord, 4096}}};
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
     std::atomic<bool> cancel{false};

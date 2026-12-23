@@ -61,7 +61,7 @@ bool matches(uint64_t candidate, uint64_t pattern, uint64_t mask, int max_errors
 
 ### Current Behavior — Acquire / Lock with off-phase rejection
 
-The scanner is a single-pass bit-serial loop, but it distinguishes two phases by tracking a running in-phase sync count (`sync_count`). It still reads every bit and maintains a sliding `test_word`, but it no longer blindly reacts to every pattern match.
+The scanner is a single-pass bit-serial loop, but it distinguishes two phases by tracking a running in-phase sync count (`sync_count`). It maintains a sliding `test_word`, but it no longer blindly reacts to every pattern match, and in lock it takes the bits between two frame boundaries in one step (§5).
 
 **Acquire phase** (`sync_count < min_syncs`): every sync-pattern match is honored. Each match resets the frame-bit counter (`minor_frame_bit_count`) and starts collecting a candidate frame. Matches that land exactly `bits_in_frame` apart are *in-phase* and increment `sync_count`.
 
@@ -73,7 +73,7 @@ The scanner is a single-pass bit-serial loop, but it distinguishes two phases by
 
 ### Target: Flywheel State Machine
 
-Off-phase rejection above is the first piece of a flywheel already in place. The remaining value of the full state machine below is the **multi-frame CHECK confirmation** before declaring lock and, most importantly, the **data-word skip** in LOCK state (§5) — neither of which is implemented yet; the current loop still reads every bit even when locked.
+Off-phase rejection above is the first piece of a flywheel already in place. The remaining value of the full state machine below is the **multi-frame CHECK confirmation** before declaring lock, which is not implemented. The **data-word skip** in LOCK state is, in a form that still counts every sync match (§5).
 
 The proposed optimization replaces the flat bit-serial loop with a three-state machine that avoids scanning data words once lock is established.
 
@@ -190,7 +190,9 @@ w = __builtin_bswap32(w);
 
 ### LOCK-State Data Skip
 
-**This is the largest single throughput gain available.** In LOCK state the sync position is known precisely. The scanner should:
+**Implemented, in part** (`FrameProcessor::scanBits`, PR #343 and #516). In lock, the bits between one frame boundary and the next are taken in one step: the counters move by their number, `countSyncMatches` counts the sync matches among them a byte at a time (the log reports every match, so the bytes are still read), and for Receiver SNR the frame's words are read straight from the packet. The boundary bit goes through the bit-serial loop, as do a packet's first 64 bits (the register before them is not in the packet) and any sync pattern wider than 57 bits.
+
+**The full form, not implemented,** would not read the data at all. In LOCK state the sync position is known precisely. The scanner should:
 
 1. Compute the byte/bit offset of the predicted sync word within the current packet.
 2. Load and check only those `sync_pattern_length` bits.
@@ -198,7 +200,7 @@ w = __builtin_bswap32(w);
 
 Data words between sync positions are **not read or touched at all** for Frame Sync Lock statistics. For Receiver SNR mode, data words are read after lock is confirmed as a separate pass.
 
-The current bit-serial loop reads every bit even when locked — the skip optimization reduces LOCK-state data touching from `bitsInMinorFrame` bits per frame to `sync_pattern_length` bits per frame. For a 2047-bit frame with a 32-bit sync word that is a ~64× reduction in bytes read per locked frame.
+It would reduce LOCK-state data touching from `bitsInMinorFrame` bits per frame to `sync_pattern_length` bits per frame. For a 2047-bit frame with a 32-bit sync word that is a ~64× reduction in bytes read per locked frame.
 
 ### Prefetch (SEARCH State Only)
 
