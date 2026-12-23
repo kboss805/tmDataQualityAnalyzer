@@ -50,9 +50,10 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   - The manual's two BEP figures show the 5 Mbps recording's fade, both channels.
   - US11.1's criterion on Frame Sync after a strip names the same link recorded without DQE, not the twin.
   - Checked: over `test_dqelab` alone, eight of nine bugs planted in the analysis and the strip are caught; the ninth is a
-    window with no bits, which the recordings do not have and `test_dqeanalysis` holds. All 36 soak runs are `same`, and
-    `dqegen` still makes the committed synthetic recording byte for byte. `dqe-test-data` (12 of 12 caught) loses Q12
-    to Q15, Q17 and Q18 with the code they changed. Native baseline 644 test cases (ASan 639 passed / 5 skipped).
+    window with no bits, which the recordings do not have and `test_dqeanalysis` holds. `dqe-test-data` loses Q12 to Q15,
+    Q17 and Q18 with the code they changed; it, `dqe-analysis`, `dqe-strip` and the four lists the change reaches are
+    caught whole. All 36 soak runs are `same`, and `dqegen` still makes the committed synthetic recording byte for byte.
+    Native baseline 644 test cases (ASan 639 passed / 5 skipped).
 
 - **What the DQM/DQE work had written twice is written once** (from the same review as the entry below). No dialog, file
   or log line of the application changes.
