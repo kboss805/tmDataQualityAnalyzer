@@ -12,6 +12,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Strip DQM/DQE Header no longer lowers a bit rate that never counted the headers.** The lab's recorder states the
+  telemetry's own rate for a DQE channel (5,000,000 for a stream that runs at 5,058,594 with its headers), so the strip's
+  N / (N + 48) made it wrong: 4,942,085. The stripped bits and the time tags were right; a bit's time inside a packet,
+  worked out from that rate, was up to 1.2% of a packet off.
+  - The strip measures each channel's real rate from its packets' time tags (`RateMeter`: a packet's bits over the time
+    to the next, gaps and clock jumps left out). When it is (N + 48) / N of the stated rate, within half the difference
+    between the two readings, the stated rate is kept (`rateLeavesHeadersOut`); otherwise it is scaled as before.
+  - The log says so: "bit rate 5000000 kept, the headers were not counted in it."
+  - Checked: both lab recordings, stripped, keep 5,000,000 and 20,000,000 (measured: 5,058,545 and 20,234,179 with the
+    headers), and the synthetic one's rates, which count them, are scaled as before. `dqe-strip` S31-S39 new, the whole
+    list caught. The strip's fuzz target ran for 60 s and found nothing. Native baseline 647 test cases (ASan 642 passed
+    / 5 skipped).
+
 - **A DQM/DQE stream's first window no longer reads falsely bad.** On the first lab recordings (PRN-15 at 5 and 20
   Mbps, 2026-12-22) a clean signal's first 1 s window read BEP 7e-4 and 1e-4, and the first 10 ms window 8e-2. A
   recording starts partway through a DQE block, and a header is believed only once the next one is found, so

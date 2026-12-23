@@ -472,6 +472,98 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
     }
 }
 
+TEST_CASE("Strip: a TMATS rate that never counted the headers is kept, whichever channels it is true of")
+{
+    // The synthetic recording runs at 500,000 bit/s with its headers and says so. Channel 3's rate is rewritten as the
+    // recorder in the lab states it, the payload's alone; channel 5's stays.
+    TempDir dir;
+    std::string bytes = readBytes(recordingFile("dqe_synthetic.ch10"));
+    const std::string stated = "P-2\\D2:500000;", payload = "P-2\\D2:477612;";
+    const std::size_t at = bytes.find(stated);
+    REQUIRE(at != std::string::npos);
+    bytes.replace(at, stated.size(), payload);
+    dqestrip::Request request;
+    request.input  = dir.path() / "recording.ch10";
+    request.output = dir.path() / "stripped.ch10";
+    std::ofstream(request.input, std::ios::binary) << bytes;
+    request.channels = {{3, {dqe::kSyncWord, 1024}}, {5, {dqe::kSyncWord, 4096}}};
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, [](int) {}), error);
+    REQUIRE(reports.size() == 2);
+    CHECK(reports[0].oldRate == 477612);
+    CHECK(reports[0].newRate == 477612);
+    CHECK(reports[0].headersCut > 0);
+    CHECK(reports[1].oldRate == 500000);
+    CHECK(reports[1].newRate == 494208);
+    const std::string file = readBytes(request.output);
+    CHECK(contains(file, payload));
+    CHECK(contains(file, "P-4\\D2:494208;"));
+    Chapter10Reader reader;
+    REQUIRE(reader.loadChannels(request.output));
+}
+
+TEST_CASE("Strip: a channel's rate is measured from its packets' times, a gap or a clock jump left out")
+{
+    // 5,000 bits every 1,000 us: 5 Mbit/s.
+    dqestrip::RateMeter meter;
+    std::uint64_t time = 123'456;
+    const auto packets = [&](int count) {
+        for (int i = 0; i < count; ++i)
+        {
+            meter.add(5000, time);
+            time += 10'000;
+        }
+    };
+    packets(static_cast<int>(dqestrip::RateMeter::kMinIntervals));
+    CHECK(meter.bitsPerSecond() == 0.0);   // one interval short
+    packets(1);
+    CHECK(meter.bitsPerSecond() == doctest::Approx(5e6));
+    time += 50'000'000;   // five seconds not recorded
+    packets(20);
+    time = 1000;          // the clock back at its start
+    packets(20);
+    CHECK(meter.bitsPerSecond() == doctest::Approx(5e6));
+
+    // Packets that grow: each has its own bits' time after it, not the next one's.
+    dqestrip::RateMeter uneven;
+    time = 0;
+    for (int i = 0; i < 21; ++i)
+    {
+        const std::uint64_t bits = 4000 + 100 * static_cast<std::uint64_t>(i);
+        uneven.add(bits, time);
+        time += 2 * bits;
+    }
+    CHECK(uneven.bitsPerSecond() == doctest::Approx(5e6));
+
+    // A clock gone back is no interval, so it does not make up the number needed.
+    dqestrip::RateMeter back;
+    for (std::uint64_t i = 0; i < dqestrip::RateMeter::kMinIntervals; ++i)
+    {
+        back.add(5000, 1'000'000 + 10'000 * i);
+    }
+    back.add(5000, 0);
+    CHECK(back.bitsPerSecond() == 0.0);
+}
+
+TEST_CASE("Strip: a stated rate leaves the headers out only when the measured one is clearly theirs and its own")
+{
+    for (const std::uint32_t n : {1024u, 4096u, 16384u})
+    {
+        INFO("payload " << n);
+        const double wrapped = 5e6 * (n + 48.0) / n;
+        CHECK(dqestrip::rateLeavesHeadersOut(5'000'000, wrapped, n));
+        CHECK(dqestrip::rateLeavesHeadersOut(5'000'000, wrapped * (1 + 1e-4), n));   // a receiver's clock 100 ppm off
+        CHECK(dqestrip::rateLeavesHeadersOut(5'000'000, wrapped * (1 - 1e-4), n));
+        CHECK_FALSE(dqestrip::rateLeavesHeadersOut(5'000'000, 5e6, n));
+        CHECK_FALSE(dqestrip::rateLeavesHeadersOut(5'000'000, 5e6 * (1 + 1e-4), n));
+        CHECK_FALSE(dqestrip::rateLeavesHeadersOut(5'000'000, 5e6 * (1 + 2 * 48.0 / n), n));   // neither reading
+        CHECK_FALSE(dqestrip::rateLeavesHeadersOut(5'000'000, 0.0, n));
+        CHECK_FALSE(dqestrip::rateLeavesHeadersOut(0, wrapped, n));
+    }
+}
+
 TEST_CASE("Strip: a channel with no DQE header is copied as it was, its TMATS rate kept")
 {
     // step_cal's PCM channel (26) has no DQE: stripping it finds nothing, so the file comes out as it went in.
@@ -506,6 +598,10 @@ TEST_CASE("Strip: the log line says what was cut, how, and the rate")
     r.newRate      = 488372;
     CHECK(dqestrip::reportLine(r) == "Channel 3: 12,345 headers cut (24 by spacing alone), 5,000 bits copied while "
                                      "unlocked (headers found with bytes swapped); bit rate 500000 -> 488372.");
+    r.newRate = r.oldRate;
+    CHECK(dqestrip::reportLine(r) == "Channel 3: 12,345 headers cut (24 by spacing alone), 5,000 bits copied while "
+                                     "unlocked (headers found with bytes swapped); bit rate 500000 kept, the headers "
+                                     "were not counted in it.");
     r.moves    = 2;
     r.inverted = true;
     r.oldRate  = 0;

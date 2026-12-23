@@ -457,7 +457,9 @@ because no sync word was read there (a damaged header), and how many bits were c
 was found near them. Then it names the file, and the app offers to open it.</p>
 <p>Every packet keeps its time tag and loses only the header bits it held, so the copy covers the same time as the
 original. A stripped channel is written as ordinary PCM (Format 1), its TMATS bit rate lowered by N / (N + 48) to
-match and its DQE marker removed; every other channel is copied as it is. Once the first header is found, every
+match; every other channel is copied as it is. Some recorders state the telemetry's own rate and leave the headers out
+of it: the app measures the real rate from the time tags, and a rate that never counted the headers is kept (the log
+says so). Once the first header is found, every
 block's header is cut where the payload size puts it, whether its sync word was read or not: the timing is kept. A
 payload that is still randomized stays so: check <strong>Derandomize</strong> when you process the copy.</p>
 

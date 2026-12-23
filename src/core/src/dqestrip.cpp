@@ -121,6 +121,57 @@ bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerato
     return true;
 }
 
+void RateMeter::add(std::uint64_t bits, std::uint64_t relativeTime)
+{
+    // A packet's tag is its first bit's time, so its own bits fill the time to the next packet.
+    if (m_any && relativeTime > m_time && m_bits != 0)
+    {
+        m_intervals.push_back({m_bits, relativeTime - m_time});
+    }
+    m_any  = true;
+    m_bits = bits;
+    m_time = relativeTime;
+}
+
+double RateMeter::bitsPerSecond() const
+{
+    if (m_intervals.size() < kMinIntervals)
+    {
+        return 0.0;
+    }
+    constexpr double kTicksPerSecond = 1e7;
+    const auto rateOf = [](const Interval& i) {
+        return static_cast<double>(i.bits) * kTicksPerSecond / static_cast<double>(i.ticks);
+    };
+    std::vector<double> rates(m_intervals.size());
+    std::transform(m_intervals.begin(), m_intervals.end(), rates.begin(), rateOf);
+    const auto middle = rates.begin() + static_cast<std::ptrdiff_t>(rates.size() / 2);
+    std::nth_element(rates.begin(), middle, rates.end());
+    const double median = *middle;
+    std::uint64_t bits = 0, ticks = 0;
+    for (const Interval& i : m_intervals)
+    {
+        if (std::abs(rateOf(i) - median) <= median / 2)
+        {
+            bits  += i.bits;
+            ticks += i.ticks;
+        }
+    }
+    return static_cast<double>(bits) * kTicksPerSecond / static_cast<double>(ticks);
+}
+
+bool rateLeavesHeadersOut(std::uint32_t statedRate, double measuredRate, std::uint32_t payloadBits)
+{
+    if (statedRate == 0 || payloadBits == 0)
+    {
+        return false;
+    }
+    // The headers' share of the payload: the two readings of a stated rate are this far apart, so half of it decides.
+    const double overhead = static_cast<double>(dqe::kHeaderBits) / payloadBits;
+    const double excess   = measuredRate / statedRate - 1.0;
+    return std::abs(excess - overhead) < overhead / 2;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // ChannelStripper
 
@@ -480,10 +531,10 @@ struct Entry
     ChanSpec                  spec{};
 };
 
-/// The TMATS text with every requested channel's rate scaled; channels in @p skip are
-/// left as they are.
+/// The TMATS text with every requested channel's rate scaled. The channels in @p skip (no header found) and in @p keep
+/// (a rate that never counted the headers) are left as they are; one in @p keep reports its rate, before and after.
 std::string strippedTmats(std::string tmats, const Request& request, std::vector<ChannelReport>& reports,
-                          const std::vector<int>& skip)
+                          const std::vector<int>& skip, const std::vector<int>& keep)
 {
     for (std::size_t i = 0; i < request.channels.size(); ++i)
     {
@@ -491,6 +542,11 @@ std::string strippedTmats(std::string tmats, const Request& request, std::vector
         if (std::find(skip.begin(), skip.end(), c.channelId) != skip.end())
         {
             reports[i].oldRate = reports[i].newRate = 0;
+            continue;
+        }
+        if (std::find(keep.begin(), keep.end(), c.channelId) != keep.end())
+        {
+            reports[i].newRate = reports[i].oldRate;
             continue;
         }
         if (!scaleTmatsBitRate(tmats, c.channelId, c.settings.payloadBits, c.settings.payloadBits + dqe::kHeaderBits,
@@ -533,6 +589,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     reports.assign(request.channels.size(), ChannelReport{});
     std::map<int, std::size_t> wanted;   // channel -> its request's index
     std::vector<std::unique_ptr<ChannelStripper>> strippers(request.channels.size());
+    std::vector<RateMeter> meters(request.channels.size());
     for (std::size_t i = 0; i < request.channels.size(); ++i)
     {
         const ChannelRequest& c = request.channels[i];
@@ -551,7 +608,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     const ch10write::PacketHeader tmatsHeader = parsed.header;
     const ChanSpec tmatsSpec = chanSpecOf(packet);
     const std::vector<std::uint8_t> firstTmats =
-        tmatsPacket(tmatsHeader, tmatsSpec, strippedTmats(originalTmats, request, reports, {}));
+        tmatsPacket(tmatsHeader, tmatsSpec, strippedTmats(originalTmats, request, reports, {}, {}));
     writeOrThrow(out, firstTmats);
 
     std::deque<Entry> queue;
@@ -607,6 +664,8 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
             ChannelStripper& stripper = *strippers[it->second];
             stripper.push(std::span<const std::uint8_t>(packet).subspan(
                 ch10write::kHeaderBytes + ch10write::kChanSpecBytes, parsed.dataLength - ch10write::kChanSpecBytes));
+            meters[it->second].add(8 * std::uint64_t{parsed.dataLength - ch10write::kChanSpecBytes},
+                                   parsed.header.relativeTime);
             queue.push_back(Entry{{}, &stripper, parsed.header, chanSpecOf(packet)});
         }
         flush();
@@ -628,6 +687,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     }
 
     std::vector<int> skip;
+    std::vector<int> keep;
     for (std::size_t i = 0; i < request.channels.size(); ++i)
     {
         // What the cutting counted, with the channel and the rates the TMATS gave.
@@ -640,13 +700,17 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         {
             skip.push_back(r.channelId);
         }
+        else if (rateLeavesHeadersOut(r.oldRate, meters[i].bitsPerSecond(), request.channels[i].settings.payloadBits))
+        {
+            keep.push_back(r.channelId);
+        }
     }
     out.flush();
-    if (!skip.empty())
+    if (!skip.empty() || !keep.empty())
     {
-        // A channel with no header found keeps its rate: the TMATS is written again with it.
+        // Known only now that the recording has been read: the TMATS is written again with the rates that stay.
         const std::vector<std::uint8_t> fixed =
-            tmatsPacket(tmatsHeader, tmatsSpec, strippedTmats(originalTmats, request, reports, skip));
+            tmatsPacket(tmatsHeader, tmatsSpec, strippedTmats(originalTmats, request, reports, skip, keep));
         if (fixed.size() == firstTmats.size())
         {
             out.seekp(0);
@@ -737,9 +801,15 @@ std::string reportLine(const ChannelReport& r)
         line += std::format(" (headers found{}{})", r.inverted ? " inverted" : "",
                             r.swapped ? (r.inverted ? ", bytes swapped" : " with bytes swapped") : "");
     }
-    line += r.oldRate != 0 ? std::format("; bit rate {} -> {}.", r.oldRate, r.newRate)
-                           : "; the TMATS gives no bit rate to change.";
-    return line;
+    if (r.oldRate == 0)
+    {
+        return line + "; the TMATS gives no bit rate to change.";
+    }
+    if (r.newRate == r.oldRate)
+    {
+        return line + std::format("; bit rate {} kept, the headers were not counted in it.", r.oldRate);
+    }
+    return line + std::format("; bit rate {} -> {}.", r.oldRate, r.newRate);
 }
 
 Stripper::~Stripper()
