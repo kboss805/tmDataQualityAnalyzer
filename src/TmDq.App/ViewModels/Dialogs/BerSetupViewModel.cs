@@ -8,10 +8,10 @@ namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
 /// A Bit Error Rate stream's setup dialog (version 4.0): the pattern the stream carries, which its bits are checked
-/// against, and Derandomize; the rest is <see cref="PlainSetupViewModel"/>'s. No sync pattern or frame length: the
+/// against, and Derandomize; the rest is <see cref="SetupDialogViewModel"/>'s. No sync pattern or frame length: the
 /// pattern is lined up on the data itself.
 /// </summary>
-public sealed class BerSetupViewModel : PlainSetupViewModel
+public sealed class BerSetupViewModel : SetupDialogViewModel
 {
     /// <summary>The patterns, in the Pattern list's order.</summary>
     private static readonly PrnPattern[] PatternOrder = { PrnPattern.Prn11, PrnPattern.Prn15 };

@@ -12,6 +12,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Folded what version 4 had written twice, in the core and the application** (no change in behavior). The second of
+  three PRs from the review.
+  - **Core.** `dqe::inLockShare` and `unlockedShare` hold the DQE bit weighting that `frameprocessor.cpp` had three
+    times. `buildStreamJob`'s three tails are one `assembleJob`, which sets inversion, data rate and byte order for every
+    mode. `dqestrip.cpp` uses `PCMConstants::k100NsPerSecond`, and names its temporary file and its write failure once.
+  - **Application.** `PlainSetupViewModel` is now `SetupDialogViewModel`, the base of all three setup dialogs (the
+    Frame Sync Lock Rate and Receiver SNR one had its own copy of it), and `ConfigureAsync` has one ending for the three.
+    The form's and the hints' styles moved to `App.axaml`. `BitErrorsViewAxisLabel` is the one rule for counted or
+    estimated; the chart reads `LeftAxisShowsErrorRate` once a paint, not once a series. Strip builds its request once.
+  - **Comments** that named the mode's old name or left metrics out.
+  - **Checked.** 21 mutants re-anchored in eight lists and seven added for the folds (J5 to J8, T20, P59, P60): all
+    caught. The soak's 39 exports are unchanged. ASan and two minutes of the `dqestrip` fuzz target found nothing.
+
 - **Five fixes from a review of everything version 4 added** (the review read the core, the application and the tests
   as one body of work; these are the ones a user could meet).
   - **Clear Plot forgot a limit set on lock % but kept one set on the error rates.** `PlotViewModel.Clear()` reset four

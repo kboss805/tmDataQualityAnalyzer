@@ -68,9 +68,10 @@ public sealed partial class MainWindowViewModel
         await _stripDialogs.ShowStripAsync(dialog);
         if (!dialog.Accepted || IsBusy) return;
         RememberFolderOf(FileDialog.Open, path);
-        StripResult? result = await RunStripAsync(dialog.ToRequest());
+        StripRequest request = dialog.ToRequest();
+        StripResult? result = await RunStripAsync(request);
         if (result is not { Succeeded: true }) return;
-        string output = dialog.ToRequest().Output;
+        string output = request.Output;
         Report("Wrote " + Path.GetFileName(output) + ".");
         if (await _stripDialogs.OfferOpenAsync(output)) await OpenPathAsync(output);
     }

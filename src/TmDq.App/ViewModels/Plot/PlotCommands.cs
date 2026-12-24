@@ -137,13 +137,9 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     public string ViewModeChipTip => _plot.NextView switch
     {
         LockAxisView.MissedFrames => "Switch the left axis to Accumulated Missed Frames",
-        LockAxisView.BitErrors => "Switch the left axis to " + BitErrorsLabel,
+        LockAxisView.BitErrors => "Switch the left axis to " + _plot.BitErrorsViewAxisLabel,
         _ => "Switch the left axis to " + _plot.LockViewAxisLabel,
     };
-
-    private string BitErrorsLabel => _plot.HasCountedBitErrorsSeries
-        ? PlotViewModel.BitErrorsAxisLabel
-        : PlotViewModel.EstimatedBitErrorsAxisLabel;
 
     /// <summary>Whether a CSV is being read for the plot (the "Loading..." overlay).</summary>
     public bool IsLoading => _plot.IsLoading;
@@ -335,7 +331,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     private string LeftAxisQuantity() => _plot.LockAxisView switch
     {
         LockAxisView.MissedFrames => "accumulated missed frames",
-        LockAxisView.BitErrors => BitErrorsLabel.ToLowerInvariant(),
+        LockAxisView.BitErrors => _plot.BitErrorsViewAxisLabel.ToLowerInvariant(),
         _ when _plot.LeftAxisShowsErrorRate => "% of the axis (0 is 0.5, 100 is 1e-12)",
         _ => "lock %",
     };

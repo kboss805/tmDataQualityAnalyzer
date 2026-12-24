@@ -31,6 +31,31 @@ bool samplePeriodOf(int index, double& seconds)
     }
 }
 
+/// What a job of any mode starts as: the run's parameters with this stream's channel, acquisition (applyAcquisition,
+/// which the calibration extraction shares), mode, label and averaging period, and a frame setup with nothing in it.
+/// False, with the reason in @p error, for an averaging period that is not one of the three.
+bool assembleJob(const StreamJobConfig& cfg, const ProcessingParams& base, Acquisition acquisition,
+                 const StreamJobContext& context, StreamMode mode, const std::string& streamDesc, StreamJob& outJob,
+                 std::string& error)
+{
+    acquisition.inverted     = cfg.inverted;
+    acquisition.dataRateMbps = cfg.dataRateMbps;
+    acquisition.swapBytes    = context.swapBytes;
+
+    outJob.params = base;
+    outJob.params.pcmChannelId = cfg.pcmChannelId;
+    applyAcquisition(outJob.params, acquisition);
+    outJob.params.mode        = mode;
+    outJob.params.streamLabel = streamDesc;
+    if (!samplePeriodOf(cfg.samplePeriodIndex, outJob.params.samplePeriodSec))
+    {
+        error = streamDesc + ": Sample period index is invalid.";
+        return false;
+    }
+    outJob.frameSetup = std::make_shared<FrameSetup>();
+    return true;
+}
+
 /// A DQM/DQE stream's job: the frame is the DQE block, its sync the DQE sync word (16 bits, every bit), its length the
 /// payload and the 48-bit header. Never derandomized: the header is outside any randomizing (Appendix 2-G), and the
 /// payload is not read. Inverted as asked, for a receiver that inverts the header with the data.
@@ -45,27 +70,16 @@ bool buildDqeJob(const StreamJobConfig& cfg, const ProcessingParams& base, const
         return false;
     }
 
-    constexpr int sync_bits = static_cast<int>(dqe::kSyncBits);
+    constexpr int kSyncBits = static_cast<int>(dqe::kSyncBits);
     Acquisition acquisition;
-    acquisition.sync             = {settings.syncWord, fullSyncMask(sync_bits), sync_bits};
+    acquisition.sync             = {settings.syncWord, fullSyncMask(kSyncBits), kSyncBits};
     acquisition.bitsInMinorFrame = static_cast<int>(settings.payloadBits + dqe::kHeaderBits);
     acquisition.randomized       = false;
-    acquisition.inverted         = cfg.inverted;
-    acquisition.dataRateMbps     = cfg.dataRateMbps;
-    acquisition.swapBytes        = context.swapBytes;
-
-    out_job.params = base;
-    out_job.params.pcmChannelId = cfg.pcmChannelId;
-    applyAcquisition(out_job.params, acquisition);
-    out_job.params.mode           = StreamMode::DqmDqe;
-    out_job.params.dqePayloadBits = settings.payloadBits;
-    out_job.params.streamLabel    = stream_desc;
-    if (!samplePeriodOf(cfg.samplePeriodIndex, out_job.params.samplePeriodSec))
+    if (!assembleJob(cfg, base, acquisition, context, StreamMode::DqmDqe, stream_desc, out_job, error))
     {
-        error = stream_desc + ": Sample period index is invalid.";
         return false;
     }
-    out_job.frameSetup = std::make_shared<FrameSetup>();
+    out_job.params.dqePayloadBits = settings.payloadBits;
     report.log.push_back("  " + stream_desc + std::format(": DQM/DQE, sync word {:04X}, {}-bit payload.",
                                                           settings.syncWord, settings.payloadBits));
     return true;
@@ -84,26 +98,15 @@ bool buildBerJob(const StreamJobConfig& cfg, const ProcessingParams& base, const
     }
 
     Acquisition acquisition;
-    constexpr int sync_bits = 32;
-    acquisition.sync             = {0, fullSyncMask(sync_bits), sync_bits};
+    constexpr int kSyncBits = 32;   // any: no sync is searched for
+    acquisition.sync             = {0, fullSyncMask(kSyncBits), kSyncBits};
     acquisition.bitsInMinorFrame = PCMConstants::kDefaultFrameSyncLockBits;
     acquisition.randomized       = cfg.randomized;
-    acquisition.inverted         = cfg.inverted;
-    acquisition.dataRateMbps     = cfg.dataRateMbps;
-    acquisition.swapBytes        = context.swapBytes;
-
-    out_job.params = base;
-    out_job.params.pcmChannelId = cfg.pcmChannelId;
-    applyAcquisition(out_job.params, acquisition);
-    out_job.params.mode        = StreamMode::BitErrorRate;
-    out_job.params.prnPattern  = static_cast<PrnPattern>(cfg.prnPattern);
-    out_job.params.streamLabel = stream_desc;
-    if (!samplePeriodOf(cfg.samplePeriodIndex, out_job.params.samplePeriodSec))
+    if (!assembleJob(cfg, base, acquisition, context, StreamMode::BitErrorRate, stream_desc, out_job, report.error))
     {
-        report.error = stream_desc + ": Sample period index is invalid.";
         return false;
     }
-    out_job.frameSetup = std::make_shared<FrameSetup>();
+    out_job.params.prnPattern = static_cast<PrnPattern>(cfg.prnPattern);
     report.log.push_back("  " + stream_desc + std::format(": Bit Error Rate, PRN{}.", cfg.prnPattern));
     return true;
 }
@@ -116,10 +119,6 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     std::string& error = report.error;
     const std::string stream_desc = cfg.label.empty() ? ("Ch " + std::to_string(cfg.pcmChannelId)) : cfg.label;
 
-    // ---- Validate and decode inline frame sync fields ----
-    // The decode and the assignment below are shared with the calibration extraction, which
-    // must read the same bitstream (framesync.h).
-    Acquisition acquisition;
     if (cfg.mode == StreamMode::DqmDqe)
     {
         return buildDqeJob(cfg, base, context, stream_desc, out_job, report);
@@ -128,6 +127,10 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     {
         return buildBerJob(cfg, base, context, stream_desc, out_job, report);
     }
+    // ---- Validate and decode inline frame sync fields ----
+    // The decode and the assignment below are shared with the calibration extraction, which
+    // must read the same bitstream (framesync.h).
+    Acquisition acquisition;
     switch (resolveFrameSync(cfg.syncPattern, cfg.syncMask, acquisition.sync))
     {
         case FrameSyncError::None:
@@ -154,26 +157,14 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
 
     acquisition.bitsInMinorFrame = bits_in_minor_frame;
     acquisition.randomized       = cfg.randomized;
-    acquisition.inverted         = cfg.inverted;
-    acquisition.dataRateMbps     = cfg.dataRateMbps;
-    acquisition.swapBytes        = context.swapBytes;
 
     // ---- Assemble the per-stream ProcessingParams ----
-    out_job.params = base;
-    out_job.params.pcmChannelId = cfg.pcmChannelId;
-    applyAcquisition(out_job.params, acquisition);
-    out_job.params.mode         = cfg.mode;
-    out_job.params.streamLabel  = stream_desc;
-
-    // Set per-stream sample period (samplePeriodOf).
-    if (!samplePeriodOf(cfg.samplePeriodIndex, out_job.params.samplePeriodSec))
+    if (!assembleJob(cfg, base, acquisition, context, cfg.mode, stream_desc, out_job, error))
     {
-        error = stream_desc + ": Sample period index is invalid.";
         return false;
     }
 
     // ---- Frame parameter table (word map + calibration) ----
-    out_job.frameSetup = std::make_shared<FrameSetup>();
     if (cfg.mode == StreamMode::FrameSyncLockStats)
     {
         // Lock-only: no receiver parameters needed.

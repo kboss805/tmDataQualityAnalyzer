@@ -29,6 +29,22 @@
     <Style Selector="MenuItem">
       <Setter Property="Margin" Value="4,0" />
     </Style>
+    <!-- A stream setup dialog's form (a Grid of class "form": the Frame Sync Lock Rate and Receiver SNR dialog, Bit
+         Error Rate's and DQM/DQE's). Only the form's own fields: an unscoped "TextBox" or "Grid > *" selector also
+         reaches the parts inside each control's template (a TextBox's template is a Grid; a ComboBox's holds a
+         TextBlock) and pushes the text off. -->
+    <Style Selector="Grid.form > TextBox, Grid.form > ComboBox">
+      <Setter Property="Width" Value="150" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Grid.form > :is(Control)">
+      <Setter Property="Margin" Value="0,0,12,4" />
+    </Style>
+    <!-- A note under a field: what a value means, or its range. -->
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource CaptionTextBlockFontSize}" />
+    </Style>
   </Application.Styles>
   <Application.Resources>
     <ResourceDictionary>

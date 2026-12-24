@@ -85,24 +85,24 @@
     {
       "id": "BD10",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
-      "old": "        if (row.Setup.Mode == StreamMode.BitErrorRate)",
-      "new": "        if (row.Setup.Mode == StreamMode.BitErrorRate && !row.Setup.Process)",
+      "old": "            case StreamMode.BitErrorRate:\n",
+      "new": "            case StreamMode.BitErrorRate when !row.Setup.Process:\n",
       "expect": "caught",
       "note": "a Bit Error Rate row's gear opens the Frame Sync dialog"
     },
     {
       "id": "BD11",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
-      "old": "ber.ToSetup(), ber.ApplyToAll);",
-      "new": "ber.ToSetup(), false);",
+      "old": "setup.ToSetup(), setup.ApplyToAll);",
+      "new": "setup.ToSetup(), false);",
       "expect": "caught",
       "note": "Apply to all ignored"
     },
     {
       "id": "BD12",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
-      "old": "            if (ber.Accepted) Keep",
-      "new": "            Keep",
+      "old": "        if (setup.Accepted) Keep",
+      "new": "        Keep",
       "expect": "caught",
       "note": "a canceled dialog configures the row"
     },
@@ -164,7 +164,7 @@
     },
     {
       "id": "BD20",
-      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
       "old": "        DataRateMbps = DataRateMbps ?? Start.DataRateMbps,",
       "new": "        DataRateMbps = Start.DataRateMbps,",
       "expect": "caught",
@@ -172,7 +172,7 @@
     },
     {
       "id": "BD21",
-      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
       "old": "        SamplePeriod = (SamplePeriod)PeriodIndex,\n",
       "new": "        SamplePeriod = (SamplePeriod)0,\n",
       "expect": "caught",
@@ -180,15 +180,15 @@
     },
     {
       "id": "BD22",
-      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
-      "old": "        StreamSetupViewModel.CheckNumber(problems, _dataRateText, \"Data Rate\");\n",
-      "new": "",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
+      "old": "=> CheckNumber(problems, _dataRateText, \"Data Rate\");",
+      "new": "=> _ = problems;",
       "expect": "caught",
       "note": "a data rate that is no number silently the old one"
     },
     {
       "id": "BD23",
-      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
       "old": "        OkCommand.NotifyCanExecuteChanged();\n",
       "new": "",
       "expect": "caught",

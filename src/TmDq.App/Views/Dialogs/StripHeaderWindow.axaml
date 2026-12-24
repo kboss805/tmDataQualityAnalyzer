@@ -11,12 +11,6 @@
         WindowStartupLocation="CenterOwner">
   <!-- Version 4.0, US11.1: the recording, a row per PCM channel (checked to strip, its sync word and payload size),
        the output file with Browse, then Strip and Cancel. -->
-  <Window.Styles>
-    <Style Selector="TextBlock.hint">
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-      <Setter Property="FontSize" Value="{DynamicResource CaptionTextBlockFontSize}" />
-    </Style>
-  </Window.Styles>
   <DockPanel>
     <c:DialogFooter DockPanel.Dock="Bottom">
       <Button x:Name="StripButton" Content="Strip" IsDefault="True" Command="{Binding StripCommand}" />

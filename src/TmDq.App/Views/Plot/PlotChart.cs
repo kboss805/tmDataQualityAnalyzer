@@ -19,10 +19,11 @@ using TmDq.Core;
 namespace TmDq.App.Views.Plot;
 
 /// <summary>
-/// The plot (plan step 4.3b, US4.0), drawn and driven as v2.x's was: one shared time axis and two Y axes
-/// (lock percentage or missed frames on the left, Receiver SNR on the right, each drawn only when something is
-/// on it); each series drawn from the core's geometry (its line, and above two samples a pixel column the band
-/// from each column's minimum to its maximum); ticks on round clock times; wheel zoom about the cursor, drag pan,
+/// The plot (plan step 4.3b, US4.0), drawn and driven as v2.x's was: one shared time axis and its Y axes
+/// (lock percentage, an error rate or a running total on the left, Receiver SNR on the right, and lock percentage
+/// on a scale beside it while an error rate has the left; each drawn only when something is on it); each series
+/// drawn from the core's geometry (its line, and above two samples a pixel column the band from each column's
+/// minimum to its maximum); ticks on round clock times; wheel zoom about the cursor, drag pan,
 /// a band dragged out with Ctrl or the middle button to zoom into it, double-click for the whole span; a crosshair
 /// and the readout of the nearest value.
 ///
@@ -520,10 +521,11 @@ public sealed class PlotChart : Control
         {
             using (dc.PushClip(area))
             {
-                foreach (PlotSeries s in vm!.Series)
+                bool errorRateOnLeft = vm!.LeftAxisShowsErrorRate;
+                foreach (PlotSeries s in vm.Series)
                 {
                     if (!vm.EffectiveVisible(s) || s.X.Length < 2) continue;
-                    ChartView view = vm.AxisOf(s) switch
+                    ChartView view = PlotViewModel.AxisOf(s, errorRateOnLeft) switch
                     {
                         PlotAxis.RightSnr => right,
                         PlotAxis.RightLock => rightLock,

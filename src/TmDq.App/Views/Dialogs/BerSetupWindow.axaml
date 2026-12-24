@@ -10,21 +10,7 @@
         CanResize="False"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
-  <Window.Styles>
-    <!-- The stream setup dialog's: only the form's own fields (see StreamSetupWindow). -->
-    <Style Selector="Grid.form > TextBox, Grid.form > ComboBox">
-      <Setter Property="Width" Value="150" />
-      <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-    <Style Selector="Grid.form > :is(Control)">
-      <Setter Property="Margin" Value="0,0,12,4" />
-    </Style>
-    <Style Selector="Grid.form > TextBlock.hint">
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-      <Setter Property="FontSize" Value="{DynamicResource CaptionTextBlockFontSize}" />
-    </Style>
-  </Window.Styles>
-
+  <!-- The form's and the hints' styles are the application's (App.axaml). -->
   <DockPanel>
     <c:DialogFooter DockPanel.Dock="Bottom">
       <c:DialogFooter.Leading>
@@ -49,7 +35,7 @@
       <TextBlock x:Name="DataRateHint" Grid.Row="5" Grid.Column="0" Classes="hint" Text="{Binding DataRateHint}" />
       <TextBlock Grid.Row="3" Grid.Column="1" Text="Average Period" />
       <ComboBox x:Name="Period" AutomationProperties.Name="Average Period" Grid.Row="4" Grid.Column="1"
-                ItemsSource="{x:Static vm:PlainSetupViewModel.Periods}"
+                ItemsSource="{x:Static vm:SetupDialogViewModel.Periods}"
                 SelectedIndex="{Binding PeriodIndex}"
                 ToolTip.Tip="Integration window for statistics. Shorter periods give finer time resolution; longer periods show lower error rates." />
     </Grid>

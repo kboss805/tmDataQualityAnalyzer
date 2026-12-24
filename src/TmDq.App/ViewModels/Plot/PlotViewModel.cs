@@ -145,10 +145,15 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public string LeftAxisLabel => _lockAxisView switch
     {
         LockAxisView.MissedFrames => MissedFramesAxisLabel,
-        LockAxisView.BitErrors => HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel,
+        LockAxisView.BitErrors => BitErrorsViewAxisLabel,
         _ when !LeftAxisShowsErrorRate => LockAxisLabel,
         _ => ErrorRateLabel(Draws(MetricType.Bep), Draws(MetricType.BitErrorRate)),
     };
+
+    /// <summary>What the bit errors view's left axis is titled: counted once a stream's are (Bit Error Rate),
+    /// estimated while every total is a DQM's.</summary>
+    public string BitErrorsViewAxisLabel =>
+        HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel;
 
     /// <summary>What the first view's left axis is titled with every stream shown: an error rate's title, or lock
     /// %'s.</summary>
@@ -198,6 +203,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>The scale <paramref name="s"/> is drawn on now.</summary>
     public PlotAxis AxisOf(PlotSeries s) => AxisWith(s, LeftAxisShowsErrorRate);
+
+    /// <summary><see cref="AxisOf(PlotSeries)"/> for one who asks of every series and read
+    /// <see cref="LeftAxisShowsErrorRate"/> once: it looks through them all.</summary>
+    public static PlotAxis AxisOf(PlotSeries s, bool errorRateOnLeft) => AxisWith(s, errorRateOnLeft);
 
     private static PlotAxis AxisWith(PlotSeries s, bool errorRateOnLeft) => s.Metric switch
     {

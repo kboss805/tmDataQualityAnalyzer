@@ -33,7 +33,7 @@ Decide two things first, because they gate which steps apply:
 3. **The rules** — `Models/Streams/StreamRules.cs`: accepting the dialog and **Apply to all** (US2.2) copy
    a row's settings through one of the lists, `WithShared` (every mode), `WithFrameSync` (Frame Sync Lock Rate and
    Receiver SNR), `WithReceiverSettings` (Receiver SNR only), `WithPrn` (Bit Error Rate) or `WithDqe` (DQM/DQE). Those
-   two have dialogs of their own (`BerSetupViewModel` and `DqeSetupViewModel`, over `PlainSetupViewModel`); a setting in none is copied by none, so one that should not fan
+   two have dialogs of their own (`BerSetupViewModel` and `DqeSetupViewModel`, over `SetupDialogViewModel`, which all three share); a setting in none is copied by none, so one that should not fan
    out says so in a comment. Then the conversion to the run's `StreamConfig`.
 4. **Templates** — `Models/Templates/TemplateFile.cs`: a template carries every row's settings, in the JSON
    v2.x wrote; read with a default when the key is missing (older templates), write it in the same

@@ -7,9 +7,9 @@ namespace TmDq.App.ViewModels.Dialogs;
 /// <summary>
 /// A DQM/DQE stream's setup dialog (version 4.0): only what that analysis needs. The DQE sync word and the payload
 /// size are entered (nothing is detected), starting from the standard's FAC4 and 4096 bits; the rest is
-/// <see cref="PlainSetupViewModel"/>'s. No Derandomize: the DQE header is never randomized.
+/// <see cref="SetupDialogViewModel"/>'s. No Derandomize: the DQE header is never randomized.
 /// </summary>
-public sealed class DqeSetupViewModel : PlainSetupViewModel
+public sealed class DqeSetupViewModel : SetupDialogViewModel
 {
     private string _syncWord;
     private string _payloadBitsText;
@@ -42,6 +42,9 @@ public sealed class DqeSetupViewModel : PlainSetupViewModel
         DqePayloadBits = PayloadBits ?? Start.DqePayloadBits,
     };
 
-    protected override void CheckOwnFields(List<string> problems) =>
-        StreamSetupViewModel.CheckInteger(problems, _payloadBitsText, "Payload Size");
+    protected override void CheckFields(List<string> problems)
+    {
+        CheckInteger(problems, _payloadBitsText, "Payload Size");
+        base.CheckFields(problems);
+    }
 }

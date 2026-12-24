@@ -106,25 +106,30 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     {
         int index = Rows.IndexOf(row);
         if (index < 0 || !row.Setup.Process || _dialogs is null) return;
-        if (row.Setup.Mode == StreamMode.BitErrorRate)
+        StreamSetup edited = StreamRules.ForEditing(row.Setup, _appRoot);
+        SetupDialogViewModel setup;
+        switch (row.Setup.Mode)
         {
-            var ber = new BerSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot));
-            await _dialogs.EditBerStreamAsync(ber);
-            if (ber.Accepted) Keep(row, index, ber.ToSetup(), ber.ApplyToAll);
-            return;
+            case StreamMode.BitErrorRate:
+                var ber = new BerSetupViewModel(edited);
+                await _dialogs.EditBerStreamAsync(ber);
+                setup = ber;
+                break;
+            case StreamMode.DqmDqe:
+                var dqe = new DqeSetupViewModel(edited);
+                await _dialogs.EditDqeStreamAsync(dqe);
+                setup = dqe;
+                break;
+            default:
+                // A calibration is extracted with the time channel selected here and the recording's byte order, as
+                // the run will read the data it calibrates (v2.x used the recording's first time channel whatever was
+                // chosen).
+                var frameSync = new StreamSetupViewModel(edited, _files, _appRoot, _folders, TimeChannelId,
+                                                         !LegacyChapter10, _dialogs, _calibrationFiles);
+                await _dialogs.EditStreamAsync(frameSync);
+                setup = frameSync;
+                break;
         }
-        if (row.Setup.Mode == StreamMode.DqmDqe)
-        {
-            var dqe = new DqeSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot));
-            await _dialogs.EditDqeStreamAsync(dqe);
-            if (dqe.Accepted) Keep(row, index, dqe.ToSetup(), dqe.ApplyToAll);
-            return;
-        }
-        // A calibration is extracted with the time channel selected here and the recording's byte order, as the run
-        // will read the data it calibrates (v2.x used the recording's first time channel whatever was chosen).
-        var setup = new StreamSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot), _files, _appRoot, _folders,
-                                             TimeChannelId, !LegacyChapter10, _dialogs, _calibrationFiles);
-        await _dialogs.EditStreamAsync(setup);
         if (setup.Accepted) Keep(row, index, setup.ToSetup(), setup.ApplyToAll);
     }
 

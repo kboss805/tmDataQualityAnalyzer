@@ -31,9 +31,9 @@
     },
     {
       "id": "D4",
-      "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "private void Ok() => AcceptIf(CanAccept);",
-      "new": "private void Ok() => Accept();",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
+      "old": "OkCommand = new RelayCommand(() => AcceptIf(CanAccept), () => CanAccept);",
+      "new": "OkCommand = new RelayCommand(Accept, () => CanAccept);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.StreamSetupViewModelTests"],
       "expect": "caught",
       "note": "OK accepts a setup with problems"

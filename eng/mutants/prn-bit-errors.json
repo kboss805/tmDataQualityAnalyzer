@@ -181,8 +181,8 @@
     {
       "id": "J1",
       "file": "src/core/src/streamjobbuilder.cpp",
-      "old": "out_job.params.prnPattern  = static_cast<PrnPattern>(cfg.prnPattern);",
-      "new": "out_job.params.prnPattern  = PrnPattern::Prn15;",
+      "old": "out_job.params.prnPattern = static_cast<PrnPattern>(cfg.prnPattern);",
+      "new": "out_job.params.prnPattern = PrnPattern::Prn15;",
       "expect": "caught",
       "note": "a PRN11 stream checked as PRN15"
     },
@@ -197,16 +197,16 @@
     {
       "id": "J3",
       "file": "src/core/src/streamjobbuilder.cpp",
-      "old": "    out_job.params.mode        = StreamMode::BitErrorRate;",
-      "new": "    out_job.params.mode        = StreamMode::BitErrorRate;\n    out_job.params.isInverted  = false;",
+      "old": "    out_job.params.prnPattern = static_cast<PrnPattern>(cfg.prnPattern);",
+      "new": "    out_job.params.prnPattern = static_cast<PrnPattern>(cfg.prnPattern);\n    out_job.params.isInverted = false;",
       "expect": "caught",
       "note": "Invert does not reach a Bit Error Rate job"
     },
     {
       "id": "J4",
       "file": "src/core/src/streamjobbuilder.cpp",
-      "old": "    out_job.params.mode        = StreamMode::BitErrorRate;",
-      "new": "    out_job.params.mode        = StreamMode::BitErrorRate;\n    out_job.params.isRandomized = false;",
+      "old": "    out_job.params.prnPattern = static_cast<PrnPattern>(cfg.prnPattern);",
+      "new": "    out_job.params.prnPattern = static_cast<PrnPattern>(cfg.prnPattern);\n    out_job.params.isRandomized = false;",
       "expect": "caught",
       "note": "Derandomize does not reach a Bit Error Rate job"
     },
@@ -233,6 +233,41 @@
       "new": "case StreamMode::BitErrorRate:        info.mode = TMDQ_MODE_FRAME_SYNC_LOCK; break;",
       "expect": "caught",
       "note": "a Bit Error Rate result names itself Frame Sync"
+    },
+    {
+      "id": "J5",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    acquisition.swapBytes    = context.swapBytes;",
+      "new": "    acquisition.swapBytes    = !context.swapBytes;",
+      "args": ["-tc=streamjob*"],
+      "expect": "caught",
+      "note": "the recording's byte order reaches no job, of any mode (assembleJob is every mode's)"
+    },
+    {
+      "id": "J6",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    acquisition.inverted     = cfg.inverted;",
+      "new": "",
+      "args": ["-tc=streamjob*"],
+      "expect": "caught",
+      "note": "Invert Data reaches no job"
+    },
+    {
+      "id": "J7",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    if (!samplePeriodOf(cfg.samplePeriodIndex, outJob.params.samplePeriodSec))",
+      "new": "    if (!samplePeriodOf(0, outJob.params.samplePeriodSec))",
+      "args": ["-tc=streamjob*"],
+      "expect": "caught",
+      "note": "every job averaged over 1 s, and a period that is none accepted"
+    },
+    {
+      "id": "J8",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    outJob.params.mode        = mode;",
+      "new": "    outJob.params.mode        = mode == StreamMode::BitErrorRate ? StreamMode::FrameSyncLockStats : mode;",
+      "expect": "caught",
+      "note": "a Bit Error Rate job run as Frame Sync"
     }
   ]
 }

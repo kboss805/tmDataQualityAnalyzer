@@ -144,7 +144,7 @@ public sealed class PlotSeries
 
     /// <summary>Whether the series is its stream's own (lock %, missed frames, an error rate or a total of bit errors),
     /// not a receiver's SNR: a stream's own series are kept together (named, colored, shown) as one. Which axis it is
-    /// drawn on is the plot's to say (<see cref="PlotViewModel.AxisOf"/>).</summary>
+    /// drawn on is the plot's to say (<see cref="PlotViewModel.AxisOf(PlotSeries)"/>).</summary>
     public bool IsStreamMetric => Metric != MetricType.Snr;
 
     /// <summary>The kind of stream a stream's own series is of: Frame Sync Lock (lock %, missed frames), DQM/DQE or Bit
