@@ -476,7 +476,7 @@ and one value per receive channel)
 
 **Acceptance Criteria:**
 
-- [x] Configure Streams' Mode offers Frame Sync, DQM/DQE and SNR.
+- [x] Configure Streams' Mode offers DQM/DQE.
 - [x] The DQM/DQE dialog starts from sync word `FAC4` and payload 4096 bits.
 - [x] Payload Size accepts 1024 to 16,384 bits in steps of 32; anything else is a problem listed in the dialog.
 - [x] Each block's DQM becomes BEP = LR / (1 + LR), LR = 10^(−12 × DQM / 65536).
@@ -509,6 +509,25 @@ and one value per receive channel)
 - [x] Frame Sync on a stripped channel reads what it reads on the same link recorded without DQE.
 - [x] A canceled run deletes its partial file.
 - [x] The log gives, per channel, headers cut, how many by spacing alone, and bits copied while unlocked.
+
+### US12.0: Measure the bit error rate of a PRN stream — Complete
+
+**As a** telemetry engineer or data analyst
+**I want to** check a stream that carries a PRN11 or PRN15 test pattern bit by bit
+**So that** I know the link's actual bit error rate, and can compare it with what the receiver estimated.
+
+**Acceptance Criteria:**
+
+- [x] Configure Streams' Mode offers Frame Sync Lock Rate, Bit Error Rate, DQM/DQE and Receiver SNR.
+- [x] The Bit Error Rate dialog takes a pattern (PRN11 or PRN15), and needs no sync pattern or frame length.
+- [x] A window's rate is its wrong bits over all its bits; a bit that cannot be checked counts as half wrong.
+- [x] Bits before the pattern first lines up count for nothing.
+- [x] A stream that never lines up fails, with a log line asking if it is inverted, randomized or another pattern.
+- [x] The rate shares the left axis with BEP, 0.5 at the bottom and 1e-12 at the top.
+- [x] A window with no errors is drawn at the lowest rate it could show, and the readout says so.
+- [x] View Mode switches to accumulated bit errors, on one scale with the receiver's estimate.
+- [x] Both series export to CSV and import back.
+- [x] A template saves and restores the mode and its settings.
 
 ## Tech Stack
 

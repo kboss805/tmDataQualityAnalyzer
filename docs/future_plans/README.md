@@ -34,7 +34,7 @@ prompt to invent work.
   Lock Rate; bits that cannot be compared counted half wrong; version 4.0 waits for it; BEP and BER on the left axis with Frame
   Sync Lock and SNR on the right), a proposed design and the
   phases. The core, the plot's side and the dialog are built (2026-12-23), with its
-  figure and soak runs; its user story is to come.
+  figure, its soak runs and its user story (US12.0).
 
 ---
 

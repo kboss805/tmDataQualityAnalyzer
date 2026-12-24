@@ -12,8 +12,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
-- **Bit Error Rate has soak runs and a figure in the manual** (phase 4 of `docs/future_plans/v4-prn-bit-errors.md`; its
-  user story is to come). No change to the application.
+- **Bit Error Rate has soak runs, a figure in the manual and a user story** (phase 4 of
+  `docs/future_plans/v4-prn-bit-errors.md`, its last). No change to the application.
+  - **US12.0** in `docs/guide.md` is the story, approved by the user; US11.0's first criterion no longer lists the modes.
   - **Three soak runs**, 36 to **39**: the committed PRN sample (PRN15 and PRN11), and both lab recordings with the link's
     counted bit errors beside the receiver's estimate. Pinned once each total equaled the count the native suite makes
     from the recording's bytes, and each window's rate its step of the total over its bits. At 5 Mbps 3,941,424 errors

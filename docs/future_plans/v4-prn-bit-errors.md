@@ -1,8 +1,8 @@
 # Version 4.0: bit errors counted on a PRN stream
 
 **Status:** phases 1 (Core), 2 (Results) and 3 (Dialog) are built (2026-12-23; as built, below): a stream can be run as
-Bit Error Rate from Configure Streams to the plot and the CSV. Of phase 4 the figure, the soak runs and the throughput
-guard are done (Phase 4 so far, below); the user story is to come, its text the user's. Planning
+Bit Error Rate from Configure Streams to the plot and the CSV. Phase 4 is the user story (US12.0), the figure, the soak
+runs and the throughput guard (Phase 4 as built, below). Planning
 started 2026-12-22 (the user: "Plan it for 4.0"), and a prototype measured what it costs and how well it counts. Every
 decision asked of the user is made (Decided, below).
 
@@ -162,8 +162,10 @@ What was left to settle when it was built is settled (Phase 2 as built, below).
   with a sequence continued from the recording's own first bits, with no bit left uncompared and one line-up.
 - **Left for later:** tuning. The cost has not been measured again since the prototype's +20%.
 
-## Phase 4 so far (2026-12-23)
+## Phase 4 as built (2026-12-24)
 
+- **The user story** is US12.0 in `docs/guide.md`, its text approved by the user. US11.0's first criterion, which listed
+  the modes, now says only that Mode offers DQM/DQE.
 - **Three soak runs** (39 in all): the committed PRN sample with a stream of each pattern, and both lab recordings with
   the link counted (channel 13) beside the receiver's estimate (channel 14). Pinned once each run's total equaled the
   native suite's own count from the recording's bytes and each window's rate its step of that total over its bits.
