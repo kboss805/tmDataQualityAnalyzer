@@ -958,7 +958,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
                      "these files take its " +
                      "place. Cancel during processing stops the batch; the files already processed stay.",
                      window.FindControl<TextBlock>("ClearsNote")!.Text);
-        Assert.Equal("Also export a CSV + plot images (Frame Sync Lock and Missed Frames) per file",
+        Assert.Equal("Also export a CSV + plot images per file",
                      window.FindControl<CheckBox>("ExportBox")!.Content);
         Assert.Equal("Reuse the template's saved series names and colors",
                      window.FindControl<CheckBox>("ReuseBox")!.Content);

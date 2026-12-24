@@ -520,7 +520,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         _snrMin = 0.0;
         _snrMax = 1.0;
         _lockAxisView = LockAxisView.LockPercent;
-        _leftMinOverride = _leftMaxOverride = _rightMinOverride = _rightMaxOverride = null;
+        ForgetOverrides();
         _readoutSeriesId = null;
         Title = DefaultTitle;
         Sources.Reset();
@@ -817,11 +817,17 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Clears every override: the axes scale to the data again.</summary>
-    public void ResetYRange()
+    /// <summary>Every limit the user set on an axis, the error rates' own among them.</summary>
+    private void ForgetOverrides()
     {
         _leftMinOverride = _leftMaxOverride = _rightMinOverride = _rightMaxOverride = null;
         _errorRateMinOverride = _errorRateMaxOverride = null;
+    }
+
+    /// <summary>Clears every override: the axes scale to the data again.</summary>
+    public void ResetYRange()
+    {
+        ForgetOverrides();
         ComputeSnrRange();
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }

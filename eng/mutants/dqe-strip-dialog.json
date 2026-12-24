@@ -84,6 +84,22 @@
       "new": "        public void OnLog(string message) { }",
       "expect": "caught",
       "note": "the strip's lines kept out of the log"
+    },
+    {
+      "id": "S33",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "            OutputExists = File.Exists(_outputPath.Trim());",
+      "new": "",
+      "expect": "caught",
+      "note": "a new output never checked for a file there already"
+    },
+    {
+      "id": "S34",
+      "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
+      "old": "        OnPropertyChanged(nameof(CanStrip));",
+      "new": "        OnPropertyChanged(nameof(CanStrip)); OutputExists = File.Exists(_outputPath.Trim());",
+      "expect": "caught",
+      "note": "the disk asked at each key typed in a channel's fields"
     }
   ]
 }

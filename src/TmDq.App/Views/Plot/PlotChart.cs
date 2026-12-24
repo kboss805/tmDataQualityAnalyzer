@@ -82,6 +82,7 @@ public sealed class PlotChart : Control
     private (FontFamily Family, double Scale, double TextHeight, double LabelWidth,
              double RateWidth)? _metrics;
     private readonly Dictionary<string, double> _labelWidths = new(StringComparer.Ordinal);
+    private double? _widestPlain;  // WidestPlainLabel's answer, until a range, the series or the font changes
     private PlotViewModel? _watched;
 
     private bool _moving;          // a gesture is moving the plot, and the plot is heavy enough to draft
@@ -186,6 +187,7 @@ public sealed class PlotChart : Control
             double rate = Math.Ceiling(Text("0.0e-00", Palette.Foreground).Width);
             _metrics = (family, scale, height, width, rate);
             _labelWidths.Clear();
+            _widestPlain = null;
             TextMeasurements++;
             return (height, width, rate);
         }
@@ -203,11 +205,21 @@ public sealed class PlotChart : Control
         return Math.Max(plain, vm is { LeftAxisShowsErrorRate: true } ? rate : WidestPlainLabel(vm));
     }
 
+    /// <summary>How many times the left axis's labels have been read through for the widest: once until a range, the
+    /// series or the font changes, however often the layout is asked for (each mouse move asks several times).
+    /// </summary>
+    public int LeftLabelScans { get; private set; }
+
     /// <summary>The width of the left axis's longest label where it is longer than <see cref="PlainLabel"/>, else 0:
-    /// measured by its shape (every digit a 0), once a shape until the font or the scaling changes.</summary>
-    private double WidestPlainLabel(PlotViewModel? vm)
+    /// measured by its shape (every digit a 0), once a shape until the font or the scaling changes. The answer is
+    /// kept until the plot says a range or its series changed: finding it takes the axis's ticks and each one's
+    /// label.</summary>
+    private double WidestPlainLabel(PlotViewModel? vm) => _widestPlain ??= ScanLeftLabels(vm);
+
+    private double ScanLeftLabels(PlotViewModel? vm)
     {
         if (vm is not { HasData: true, LeftAxisVisible: true }) return 0;
+        LeftLabelScans++;
         string longest = "";
         foreach (double t in vm.LeftTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount)))
         {
@@ -374,6 +386,7 @@ public sealed class PlotChart : Control
 
     private void OnRangesChanged(object? sender, EventArgs e)
     {
+        _widestPlain = null;   // other ticks
         _backingValid = false;
         InvalidateVisual();
     }
@@ -391,6 +404,7 @@ public sealed class PlotChart : Control
             _indexes.Remove(gone);
         }
         _backingValid = false;
+        _widestPlain = null;   // other series, so other labels
         ShowRestingCursor();
         InvalidateVisual();
     }

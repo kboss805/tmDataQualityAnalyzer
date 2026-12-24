@@ -608,7 +608,9 @@ The first view is lock % and the error rates; missed frames have a view of their
 (from BEP) and counted together, each on its own scale. V and the chip step through the views that have series
 (`AvailableViews`, `NextView`): two for one kind of stream, three with Frame Sync beside an error rate. In the plain
 views the left gutter fits `-000.0`, or the longest label drawn where it is wider (a running total of bit errors runs to
-millions): `PlotChart.WidestPlainLabel` measures each such shape once. The axis titles, the legends' titles (each lists
+millions): `PlotChart.WidestPlainLabel` measures each such shape once, and reads the labels through
+once until a range, the series or the font changes (the layout is asked for several times a mouse
+move). The axis titles, the legends' titles (each lists
 its side's axes), the menu's entries, the readout and a batch's image names (`ImageSuffix`) follow. A stream's color is
 by its channel and its kind (`PlotColors.Assign`), so one channel's lock and its bit error rate are two colors.
 

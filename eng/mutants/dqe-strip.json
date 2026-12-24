@@ -304,6 +304,22 @@
       "new": "        opened = false;",
       "expect": "caught",
       "note": "a failed strip never cleaning up"
+    },
+    {
+      "id": "S43",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "if (drop == 0 || drop < active().size() - drop)",
+      "new": "if (drop == 0)",
+      "expect": "caught",
+      "note": "the whole hold moved for every packet of a channel with no header"
+    },
+    {
+      "id": "S44",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "if (drop == 0 || drop < active().size() - drop)",
+      "new": "if (drop == 0 || drop < 8 * active().size())",
+      "expect": "caught",
+      "note": "a stream with no header never let go of: the whole channel held in memory"
     }
   ]
 }

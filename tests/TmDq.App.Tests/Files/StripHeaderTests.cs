@@ -120,6 +120,13 @@ public sealed class StripHeaderTests : IDisposable
         vm.OutputPath = Path.Combine(_dir, "new.ch10");
         Assert.True(vm.CanStrip);
         Assert.False(vm.OutputExists);
+        // The disk is asked when the output changes, not at each key typed in a channel's fields.
+        File.WriteAllBytes(vm.OutputPath, Array.Empty<byte>());
+        vm.Rows[0].SyncWord = "FAC5";
+        Assert.False(vm.OutputExists);
+        vm.OutputPath = Path.Combine(_dir, "other.ch10");
+        vm.OutputPath = Path.Combine(_dir, "new.ch10");
+        Assert.True(vm.OutputExists);
         // Strip run anyway (a key, a test) is held by the same rule.
         vm.OutputPath = "";
         vm.StripCommand.Execute(null);

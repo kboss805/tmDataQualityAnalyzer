@@ -223,6 +223,17 @@ public sealed class BepAxisTests
     }
 
     [AvaloniaFact]
+    public void ClearingForgetsALimitSetOnTheErrorRates()
+    {
+        PlotViewModel plot = EveryKindPlot();
+        Assert.True(plot.LeftAxisShowsErrorRate);
+        plot.SetLeftMinOverride(25);
+        Assert.True(plot.HasRangeOverride);
+        plot.Clear();
+        Assert.False(plot.HasRangeOverride);   // or the next plot opens under it, the Reset View chip showing
+    }
+
+    [AvaloniaFact]
     public async System.Threading.Tasks.Task LocksLimitsGoWithItToTheRightAndTheErrorRatesHaveTheirOwn()
     {
         PlotViewModel plot = EveryKindPlot();
@@ -385,6 +396,10 @@ public sealed class BepAxisTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(left, s.View.Chart.PlotArea.Left);
         Assert.Equal(measured, s.View.Chart.TextMeasurements);
+
+        // Another plot in the chart brings its own labels: the plain gutter again.
+        s.View.Chart.Plot = LockPlot();
+        Assert.Equal(plainLeft, s.View.Chart.PlotArea.Left);
     }
 
     [AvaloniaFact]

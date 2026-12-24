@@ -399,6 +399,45 @@ TEST_CASE("Strip: a stream gives back every payload bit, its headers cut")
     }
 }
 
+TEST_CASE("Strip: a stream with no header is let go of in a few large pieces, never a packet at a time")
+{
+    // Before the first header the strip holds kHoldBlocks of the stream, and letting go moves all of it: a packet
+    // at a time, that was the whole hold moved for every packet of a channel that never locks.
+    const std::size_t   hold     = static_cast<std::size_t>(dqestrip::kHoldBlocks * (1024 + dqe::kHeaderBits) / 8);
+    const std::size_t   packet   = 512;
+    Built b = build(1024, std::vector<Kind>(12 * dqestrip::kHoldBlocks, Kind::Dropped));
+    const std::vector<std::uint8_t> bytes = b.stream.bytes();
+
+    dqestrip::ChannelStripper stripper({dqe::kSyncWord, 1024});
+    std::vector<std::uint8_t> out;
+    std::size_t most = 0;
+    int         letGo = 0;
+    for (std::size_t at = 0; at < bytes.size(); at += packet)
+    {
+        const std::size_t n = std::min(packet, bytes.size() - at);
+        stripper.push(std::span<const std::uint8_t>(bytes.data() + at, n));
+        while (stripper.ready())
+        {
+            const std::size_t before = stripper.held();
+            const std::vector<std::uint8_t> data = stripper.take();
+            out.insert(out.end(), data.begin(), data.end());
+            letGo += stripper.held() < before ? 1 : 0;
+        }
+        most = std::max(most, stripper.held());
+    }
+    stripper.finish();
+    while (stripper.ready())
+    {
+        const std::vector<std::uint8_t> data = stripper.take();
+        out.insert(out.end(), data.begin(), data.end());
+    }
+    CHECK(out == bytes);
+    CHECK_FALSE(stripper.report().locked);
+    CHECK(letGo >= 5);                       // it is let go of
+    CHECK(letGo <= 40);                      // of some 800 packets
+    CHECK(most <= 2 * hold + 2 * packet);    // and never more than twice the hold is kept
+}
+
 TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN15 payloads, bit for bit")
 {
     TempDir dir;
