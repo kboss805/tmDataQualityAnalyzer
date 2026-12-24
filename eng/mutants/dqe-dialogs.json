@@ -174,7 +174,7 @@
       "id": "D23",
       "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
       "old": "        StreamSetupViewModel.CheckInteger(problems, _payloadBitsText, \"Payload Size\");\n",
-      "new": "",
+      "new": "        problems.Clear();\n",
       "expect": "caught",
       "note": "an empty payload size silently the old one"
     },

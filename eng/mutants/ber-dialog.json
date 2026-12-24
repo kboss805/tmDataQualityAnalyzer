@@ -174,7 +174,7 @@
       "id": "BD21",
       "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
       "old": "        SamplePeriod = (SamplePeriod)PeriodIndex,\n",
-      "new": "",
+      "new": "        SamplePeriod = (SamplePeriod)0,\n",
       "expect": "caught",
       "note": "the chosen period never kept"
     },

@@ -25,8 +25,12 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     the rendered dialog, and `StreamWindowsTests.EveryModesNameFitsItsBox` holds every name to its box.
   - Both manuals have the mode, its fields and what it plots, and the BEP plot's caption no longer describes the paired
     axis phase 2 replaced.
-  - **Checked:** the suites below.
-  - **Baseline:** app 1028 to **1042 passed**, 36 not run.
+  - **Checked:** `BerSetupTests` (the dialog's view model and window, a canceled dialog, Apply to all, and Open to the
+    plot on the PRN sample, a stream of each pattern), and new cases for the rules, templates and accessible names.
+    Mutation check: the 17 lists the change reaches, 469 mutants, 33 of them new (`eng\mutants\ber-dialog.json`), those
+    whose text moved re-anchored. The first run found one gap, the canceled dialog, closed; every mutant now has the
+    verdict its list expects. `check_aot.ps1` clean. The soak: 36 of 36 runs export as before.
+  - **Baseline:** app 1028 to **1043 passed**, 36 not run.
 - **US11.0's two criteria about the axis say what the plot now does** (`docs/guide.md`; the user approved the wording,
   2026-12-23): BEP on the left axis, 0.5 to 1e-12, and Frame Sync Lock on its own scale on the right while BEP is
   plotted. They described the paired "50 (1e-6)" axis, which phase 2 of Bit Error Rate replaced. No code changes.

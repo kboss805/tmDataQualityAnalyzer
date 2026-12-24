@@ -115,6 +115,28 @@ public sealed class BerSetupTests
     }
 
     [Fact]
+    public async Task ACanceledDialogLeavesTheRowAsItWas()
+    {
+        var dialogs = new FakeStreamDialogs
+        {
+            OnEditBer = d =>
+            {
+                d.PatternIndex = 0;
+                d.CancelCommand.Execute(null);
+                return Task.CompletedTask;
+            },
+        };
+        ConfigureStreamsViewModel vm = Configure(dialogs);
+        vm.Rows[0].Process = true;
+        vm.Rows[0].ModeIndex = 1;
+        StreamSetup before = vm.Rows[0].Setup;
+        await vm.Rows[0].ConfigureCommand.ExecuteAsync(null);
+        Assert.Single(dialogs.EditedBer);
+        Assert.Same(before, vm.Rows[0].Setup);
+        Assert.False(vm.Rows[0].IsReady);
+    }
+
+    [Fact]
     public async Task BitErrorRateStreamsRunFromConfigureStreamsToThePlot()
     {
         var dialogs = new FakeStreamDialogs();
