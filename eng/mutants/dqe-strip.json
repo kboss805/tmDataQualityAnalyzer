@@ -72,8 +72,8 @@
     {
       "id": "S13",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "        std::filesystem::remove(request.output, ignored);",
-      "new": "        (void)ignored;",
+      "old": "        removeOwnFile(request.output);",
+      "new": "        (void)request;",
       "expect": "caught",
       "note": "a canceled or failed strip leaves its partial file"
     },
@@ -280,6 +280,30 @@
       "new": "    if (false)",
       "expect": "caught",
       "note": "the log not saying the rate was kept"
+    },
+    {
+      "id": "S40",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "    constexpr int kTries = 50;",
+      "new": "    constexpr int kTries = 1;",
+      "expect": "caught",
+      "note": "a failed strip's file left behind when something holds it for a moment"
+    },
+    {
+      "id": "S41",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "    if (!ok && opened)",
+      "new": "    if (!ok)",
+      "expect": "caught",
+      "note": "a file the strip could not open deleted, though it never wrote it"
+    },
+    {
+      "id": "S42",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        opened = true;",
+      "new": "        opened = false;",
+      "expect": "caught",
+      "note": "a failed strip never cleaning up"
     }
   ]
 }
