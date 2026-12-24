@@ -12,6 +12,9 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **US11.0's two criteria about the axis say what the plot now does** (`docs/guide.md`; the user approved the wording,
+  2026-12-23): BEP on the left axis, 0.5 to 1e-12, and Frame Sync Lock on its own scale on the right while BEP is
+  plotted. They described the paired "50 (1e-6)" axis, which phase 2 of Bit Error Rate replaced. No code changes.
 - **Bit Error Rate results: the series, the axes and the CSV** (phase 2 of `docs/future_plans/v4-prn-bit-errors.md`; no
   dialog offers the mode yet). A Bit Error Rate stream has two series, its measured rate and its running total of bit
   errors (`MetricType` 5 and 6, **ABI revision 11**, `Library.MinimumRevision` 9 to 11), exported and imported as
