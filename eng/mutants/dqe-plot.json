@@ -383,6 +383,49 @@
       "new": "",
       "expect": "caught",
       "note": "one channel's lock and its bit error rate drawn in one color"
+    },
+    {
+      "id": "P54",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        _errorRateMinOverride = _errorRateMaxOverride = null;",
+      "new": "",
+      "expect": "caught",
+      "note": "Clear Plot (and Reset View) keeping a limit set on the error rates"
+    },
+    {
+      "id": "P55",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "=> _widestPlain ??= ScanLeftLabels(vm);",
+      "new": "=> (_widestPlain = ScanLeftLabels(vm)).Value;",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartViewTests"],
+      "expect": "caught",
+      "note": "the left axis's ticks and labels read through at every asking for the layout: several times a mouse move"
+    },
+    {
+      "id": "P56",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "        _widestPlain = null;   // other ticks",
+      "new": "",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartViewTests"],
+      "expect": "caught",
+      "note": "a range change keeping the gutter of the old labels"
+    },
+    {
+      "id": "P57",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "        _widestPlain = null;   // other series, so other labels",
+      "new": "",
+      "expect": "caught",
+      "note": "new series keeping the gutter of the old ones' labels"
+    },
+    {
+      "id": "P58",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            _widestPlain = null;",
+      "new": "",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartViewTests"],
+      "expect": "survived",
+      "note": "equivalent here: a font or scaling change keeping the width measured in the old one, and the tests have one font, as wide at any scaling"
     }
   ]
 }

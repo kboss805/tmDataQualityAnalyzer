@@ -12,6 +12,33 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Five fixes from a review of everything version 4 added** (the review read the core, the application and the tests
+  as one body of work; these are the ones a user could meet).
+  - **Clear Plot forgot a limit set on lock % but kept one set on the error rates.** `PlotViewModel.Clear()` reset four
+    of the six overrides, so the next BEP or BER plot opened under the old limit with the Reset View chip showing.
+    `Clear` and `ResetYRange` now share `ForgetOverrides`.
+  - **The batch dialog's check box named two images** ("Frame Sync Lock and Missed Frames"); a batch writes one of each
+    view. It reads "Also export a CSV + plot images per file", as the manual already did. Its figure is rendered
+    again, and the README's line says the same.
+  - **The plot read the left axis's ticks and labels through at every asking for its layout**, three or four times a
+    mouse move, on every Frame Sync Lock Rate and Receiver SNR plot: the check for a label wider than the plain gutter,
+    added with the bit-error totals. `PlotChart` keeps the answer until a range, the series or the font changes
+    (`LeftLabelScans` counts the readings, for the test).
+  - **Strip DQM/DQE Header moved everything it held for every packet.** Before the first header, and for a whole
+    recording on a channel that has none, `ChannelStripper::trim()` erased a packet's bytes from the front of
+    `kHoldBlocks` of stream (130 KB to 1 MB, in both byte orders). It now waits until no more stays than goes, so a
+    byte moves about once; at most twice the hold is kept. The output is unchanged.
+  - **The Strip dialog asked the disk whether the output exists at every key typed in any field**, on the UI thread.
+    It asks when the output changes.
+  - **A test that failed one run in a few** when run alone, on main too:
+    `AHeavyPlotIsDraftedWhileTheWheelMovesItAndDrawnInFullWhenItSettles` left the 150 ms settle delay running under
+    its checks. It settles by hand, as its neighbors do (0 of 20 since; main failed 2 of 15).
+  - **Checked.** Mutants P54 to P57 (`dqe-plot.json`), S33 and S34 (`dqe-strip-dialog.json`), S43 and S44
+    (`dqe-strip.json`): all caught; P58 (the width kept through a font change) is recorded as equivalent under the
+    tests' one font. C3 (`plot-zoom-and-legend.json`) re-anchored and still caught. The strip's cases under
+    AddressSanitizer, and three minutes of the `dqestrip` fuzz target, found nothing.
+  - **Baselines.** Native 676 to **677** test cases (ASan 675 passed), app 1044 to **1046** passed (`Total: 1085`;
+    1044 with 2 skipped without the lab recording).
 - **The fuzzer covers Bit Error Rate's counting** (`prncheck`, its eleventh target; no change to the application). No
   target ran it: `ch10` reads a recording's packets and stops there. The input describes a stream (stretches of PRN11 or
   PRN15, wrong bits, slips, inversion, noise, windows, how the bits are handed over), and every window's counts, the total

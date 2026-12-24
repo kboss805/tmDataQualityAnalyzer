@@ -108,8 +108,8 @@
     {
       "id": "C3",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "private void OnRangesChanged(object? sender, EventArgs e)\n    {\n        _backingValid = false;\n        InvalidateVisual();",
-      "new": "private void OnRangesChanged(object? sender, EventArgs e)\n    {\n        InvalidateVisual();",
+      "old": "private void OnRangesChanged(object? sender, EventArgs e)\n    {\n        _widestPlain = null;   // other ticks\n        _backingValid = false;\n        InvalidateVisual();",
+      "new": "private void OnRangesChanged(object? sender, EventArgs e)\n    {\n        _widestPlain = null;   // other ticks\n        InvalidateVisual();",
       "expect": "caught",
       "note": "a range change shows the cached layer"
     },

@@ -126,6 +126,7 @@ public sealed class StripHeaderViewModel : DialogViewModel
         Rows = rows;
         _dialogs = dialogs;
         _outputPath = DefaultOutput(recording);
+        OutputExists = File.Exists(_outputPath.Trim());
         foreach (StripChannelRow row in rows) row.Changed += (_, _) => Check();
         BrowseCommand = new AsyncRelayCommand(BrowseAsync, () => _dialogs is not null);
         StripCommand = new RelayCommand(Strip, () => CanStrip);
@@ -145,12 +146,15 @@ public sealed class StripHeaderViewModel : DialogViewModel
         get => _outputPath;
         set
         {
-            if (SetProperty(ref _outputPath, value ?? string.Empty)) Check();
+            if (!SetProperty(ref _outputPath, value ?? string.Empty)) return;
+            OutputExists = File.Exists(_outputPath.Trim());
+            Check();
         }
     }
 
-    /// <summary>Said under the output when the file is there already: it will be replaced.</summary>
-    public bool OutputExists => File.Exists(OutputPath.Trim());
+    /// <summary>Said under the output when the file is there already: it will be replaced. The disk is asked when
+    /// the output changes, not at each key typed in a channel's fields (the folder may be on a network).</summary>
+    public bool OutputExists { get; private set => SetProperty(ref field, value); }
 
     /// <summary>What stops Strip, in the order the dialog shows it.</summary>
     public IReadOnlyList<string> Problems { get; private set => SetProperty(ref field, value); }
@@ -203,7 +207,6 @@ public sealed class StripHeaderViewModel : DialogViewModel
         Problems = FindProblems();
         OnPropertyChanged(nameof(ProblemText));
         OnPropertyChanged(nameof(CanStrip));
-        OnPropertyChanged(nameof(OutputExists));
         StripCommand.NotifyCanExecuteChanged();
     }
 

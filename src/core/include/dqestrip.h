@@ -114,6 +114,8 @@ public:
     /// 16-bit words (bits that do not fill one go into the next packet; the last is filled with zeros).
     [[nodiscard]] std::vector<std::uint8_t> take();
     [[nodiscard]] std::size_t pending() const { return m_packets.size(); }
+    /// The bytes of the stream held now, in one order.
+    [[nodiscard]] std::size_t held() const { return active().size(); }
 
     /// What the cutting has counted so far: every field but the channel and the rates.
     [[nodiscard]] const ChannelReport& report() const { return m_report; }
@@ -143,7 +145,7 @@ private:
     std::uint64_t m_period;  ///< A block: payload and header.
 
     std::vector<std::uint8_t> m_stream[2];  ///< The stream as read, and with each pair of bytes swapped.
-    std::uint64_t             m_base = 0;   ///< The stream bit m_stream[x][0] holds.
+    std::uint64_t             m_base = 0;   ///< The stream bit m_stream[x][0] holds: up to half is let go of already.
     std::deque<Packet>        m_packets;
     std::deque<std::uint64_t> m_cuts;       ///< Where each header decided and not yet taken starts.
 

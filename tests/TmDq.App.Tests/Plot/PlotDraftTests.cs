@@ -92,6 +92,8 @@ public sealed class PlotDraftTests
         PlotViewModel plot = Dense();
         using ShownChart s = Show(plot);
         s.Chart.DraftThresholdMs = 0;   // every plot is heavy
+        // Only Settle below ends the gesture: the delay, left running, settled it under the checks one run in a few.
+        s.Chart.RefineDelay = TimeSpan.FromHours(1);
         int full = InkInArea(s, plot);
         Assert.False(s.Chart.DraftShown);
         double fullPaint = s.Chart.LastFullPaintMs;

@@ -526,6 +526,27 @@ public sealed class ChartViewTests
     }
 
     [AvaloniaFact]
+    public void TheLeftAxisLabelsAreReadForTheWidestOnceUntilARangeChanges()
+    {
+        PlotViewModel plot = LockPlot();
+        using Shown s = Show(plot);
+        PlotChart chart = s.View.Chart;
+        Frames.Capture(s.Window);
+        int scans = chart.LeftLabelScans;
+        Assert.True(scans > 0);
+
+        // A cursor move asks for the layout several times over, and each asking took the axis's ticks and labels.
+        for (int i = 0; i < 20; i++) s.Window.MouseMove(s.At(chart) + new Point(i, 0), RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        _ = chart.PlotArea;
+        Assert.Equal(scans, chart.LeftLabelScans);
+
+        plot.SetLeftMaxOverride(80);   // other ticks, so perhaps a wider label
+        _ = chart.PlotArea;
+        Assert.Equal(scans + 1, chart.LeftLabelScans);
+    }
+
+    [AvaloniaFact]
     public void ADenseLegendIsCappedAndScrollsWithoutCoveringALabel()
     {
         PlotViewModel plot = SnrOnly(48);

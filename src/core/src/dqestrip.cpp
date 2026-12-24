@@ -495,7 +495,9 @@ void ChannelStripper::trim()
     std::uint64_t keep = m_packets.empty() ? streamEnd() : m_packets.front().start;
     keep = std::min(keep, m_decided);
     const std::uint64_t drop = (keep - m_base) / 8;
-    if (drop == 0)
+    // Letting go moves every byte that stays, and before the first header that is kHoldBlocks of them (for a whole
+    // recording, on a channel with no header): so wait until no more stays than goes, and a byte moves once or so.
+    if (drop == 0 || drop < active().size() - drop)
     {
         return;
     }
