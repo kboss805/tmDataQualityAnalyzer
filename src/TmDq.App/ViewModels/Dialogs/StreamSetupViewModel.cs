@@ -14,9 +14,9 @@ using TmDq.Core;
 namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
-/// One stream's setup dialog (US1.0, US2.0, US2.1, US2.2): the Frame Sync Lock dialog, or the Receiver SNR one, which
-/// adds the receiver settings (a DQM/DQE stream has a dialog of its own, <see cref="DqeSetupViewModel"/>). It edits a
-/// copy of the row (<see cref="StreamRules.ForEditing"/>); OK is available only when
+/// One stream's setup dialog (US1.0, US2.0, US2.1, US2.2): the Frame Sync Lock Rate dialog, or the Receiver SNR one,
+/// which adds the receiver settings (Bit Error Rate and DQM/DQE have their own: <see cref="PlainSetupViewModel"/>). It
+/// edits a copy of the row (<see cref="StreamRules.ForEditing"/>); OK is available only when
 /// <see cref="StreamRules.Problems"/> finds nothing, and the problems are shown as they arise, so a value v2.x's
 /// validators would have refused, or a file would have slipped past them, is named instead.
 /// </summary>

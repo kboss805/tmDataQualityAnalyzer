@@ -53,6 +53,7 @@ public sealed class StreamRulesTests
         ClipEndSec = 9.5,
         DqeSyncWord = "1ACF",
         DqePayloadBits = 8192,
+        PrnPattern = PrnPattern.Prn11,
     };
 
     // --- readiness ---
@@ -261,11 +262,66 @@ public sealed class StreamRulesTests
     {
         StreamSetup target = Row("Ch 02", 2) with { Process = true, Mode = StreamMode.ReceiverChannelInfo };
         IReadOnlyList<StreamSetup> after = StreamRules.ApplyToAll(new[] { target, SnrSource() }, 1);
-        // Everything the Receiver SNR dialog holds; the DQE settings it does not show stay the row's.
+        // Everything the Receiver SNR dialog holds; the DQE and Bit Error Rate settings it does not show stay the
+        // row's.
         Assert.Equal(SnrSource() with
         {
             PcmChannelId = 2, Label = "Ch 02", DqeSyncWord = target.DqeSyncWord, DqePayloadBits = target.DqePayloadBits,
+            PrnPattern = target.PrnPattern,
         }, after[0]);
+    }
+
+    // --- Bit Error Rate (version 4.0) ---
+
+    private static StreamSetup BerSource() => SnrSource() with { Mode = StreamMode.BitErrorRate };
+
+    [Fact]
+    public void ApplyToAllFromBitErrorRateCopiesWhatItsDialogHoldsAndLeavesEachRowsFrameSync()
+    {
+        StreamSetup target = Row("Ch 02", 2) with
+        {
+            Process = true, Mode = StreamMode.BitErrorRate, SyncPattern = "11111111",
+            SettingsMode = StreamMode.FrameSyncLock,
+        };
+        IReadOnlyList<StreamSetup> after = StreamRules.ApplyToAll(new[] { BerSource(), target }, 0);
+        Assert.Equal(target with
+        {
+            Configured = true,
+            PrnPattern = PrnPattern.Prn11,
+            Randomized = true,
+            Inverted = true,
+            DataRateMbps = 2.5,
+            SamplePeriod = SamplePeriod.TenMilliseconds,
+        }, after[1]);
+    }
+
+    [Fact]
+    public void ABitErrorRateRowIsReadyOnceConfiguredWithNoFrameSyncPattern()
+    {
+        StreamSetup ber = Row() with { Process = true, Mode = StreamMode.BitErrorRate, SyncPattern = "" };
+        Assert.Equal(Readiness.NeedsConfiguration, StreamRules.ReadinessOf(ber));
+        Assert.Equal(Readiness.Ready, StreamRules.ReadinessOf(ber with { Configured = true }));
+    }
+
+    [Fact]
+    public void ABitErrorRateRowsOnlyProblemIsItsDataRate()
+    {
+        // Neither the frame sync nor the DQE settings, which its dialog does not show, are asked about.
+        StreamSetup ok = BerSource() with { SyncPattern = "", BitsInMinorFrame = 3, DqeSyncWord = "" };
+        Assert.Empty(StreamRules.Problems(ok));
+        Assert.Equal(new[] { "Data Rate must be from 0 (the TMATS rate) to 1000 Mbps." },
+                     StreamRules.Problems(ok with { DataRateMbps = 1001 }));
+    }
+
+    [Fact]
+    public void ABitErrorRateDialogOpensOnTheRowAndLeavesItsFrameSyncTheModeItWas()
+    {
+        StreamSetup row = BerSource() with { SettingsMode = StreamMode.ReceiverChannelInfo };
+        Assert.Same(row, StreamRules.ForEditing(row, appRoot: null));
+        StreamSetup edited = row with { PrnPattern = PrnPattern.Prn15, Randomized = false };
+        StreamSetup accepted = StreamRules.Accept(row with { Configured = false }, edited);
+        Assert.Equal(edited with { Configured = true }, accepted);
+        Assert.Equal(StreamMode.ReceiverChannelInfo, accepted.SettingsMode);
     }
 
     // --- DQM/DQE (version 4.0) ---
@@ -488,6 +544,7 @@ public sealed class StreamRulesTests
             Calibration = SomeCalibration,
             DqeSyncWord = "1ACF",
             DqePayloadBits = 8192,
+            PrnPattern = PrnPattern.Prn11,
         }, c);
     }
 

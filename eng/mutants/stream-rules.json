@@ -44,8 +44,8 @@
     {
       "id": "SR4",
       "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
-      "old": "        WithDqe(WithReceiverSettings(WithFrameSync(row, edited), edited), edited) with",
-      "new": "        WithDqe(WithFrameSync(row, edited), edited) with",
+      "old": "        WithDqe(WithPrn(WithReceiverSettings(WithFrameSync(row, edited), edited), edited), edited) with",
+      "new": "        WithDqe(WithPrn(WithFrameSync(row, edited), edited), edited) with",
       "args": [
         "-class",
         "TmDq.App.Tests.StreamRulesTests"
@@ -149,8 +149,8 @@
     {
       "id": "SR11",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
-      "old": "        StreamMode.FrameSyncLock => \"Frame Sync Lock\",\n        StreamMode.DqmDqe => \"DQM/DQE\",\n        _ => \"Receiver SNR\",",
-      "new": "        StreamMode.FrameSyncLock => \"Receiver SNR\",\n        StreamMode.DqmDqe => \"DQM/DQE\",\n        _ => \"Frame Sync Lock\",",
+      "old": "        StreamMode.FrameSyncLock => \"Frame Sync Lock Rate\",\n        StreamMode.BitErrorRate => \"Bit Error Rate\",\n        StreamMode.DqmDqe => \"DQM/DQE\",\n        _ => \"Receiver SNR\",",
+      "new": "        StreamMode.FrameSyncLock => \"Receiver SNR\",\n        StreamMode.BitErrorRate => \"Bit Error Rate\",\n        StreamMode.DqmDqe => \"DQM/DQE\",\n        _ => \"Frame Sync Lock Rate\",",
       "args": ["-class", "TmDq.App.Tests.ConfigureStreamsTests", "-class", "TmDq.App.Tests.StreamWindowsTests", "-class", "TmDq.App.Tests.StreamSetupViewModelTests"],
       "expect": "caught",
       "note": "the one place a mode is named, swapped: the Mode list and the stream's own dialog both read it"

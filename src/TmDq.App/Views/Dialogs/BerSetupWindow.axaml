@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TmDq.App.ViewModels.Dialogs"
+        xmlns:c="using:TmDq.App.Views.Controls"
+        xmlns:cv="using:TmDq.App.Views.Converters"
+        x:Class="TmDq.App.Views.Dialogs.BerSetupWindow"
+        x:DataType="vm:BerSetupViewModel"
+        Title="{Binding Title}"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- The stream setup dialog's: only the form's own fields (see StreamSetupWindow). -->
+    <Style Selector="Grid.form > TextBox, Grid.form > ComboBox">
+      <Setter Property="Width" Value="150" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Grid.form > :is(Control)">
+      <Setter Property="Margin" Value="0,0,12,4" />
+    </Style>
+    <Style Selector="Grid.form > TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource CaptionTextBlockFontSize}" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <c:DialogFooter DockPanel.Dock="Bottom">
+      <c:DialogFooter.Leading>
+        <CheckBox x:Name="ApplyToAll" Content="{Binding ApplyToAllText}"
+                  IsChecked="{Binding ApplyToAll}" ToolTip.Tip="{Binding ApplyToAllTip}" />
+      </c:DialogFooter.Leading>
+      <Button x:Name="OkButton" Content="OK" IsDefault="True" Command="{Binding OkCommand}" />
+      <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+    </c:DialogFooter>
+  <StackPanel Margin="{DynamicResource ContentDialogPadding}" Spacing="8" MinWidth="480">
+    <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,12,Auto,Auto,Auto" Classes="form">
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="Pattern" />
+      <ComboBox x:Name="Pattern" AutomationProperties.Name="Pattern" Grid.Row="1" Grid.Column="0"
+                ItemsSource="{x:Static vm:BerSetupViewModel.Patterns}"
+                SelectedIndex="{Binding PatternIndex}"
+                ToolTip.Tip="The pseudorandom pattern the stream carries. Every bit is checked against it, and the ones that differ are the bit errors." />
+
+      <TextBlock Grid.Row="3" Grid.Column="0" Text="Data Rate (Mbps)" />
+      <TextBox x:Name="DataRate" AutomationProperties.Name="Data Rate (Mbps)" Grid.Row="4" Grid.Column="0"
+               Text="{Binding DataRateText}"
+               ToolTip.Tip="Telemetry data rate in Mbps. Set to 0 (TMATS) to derive the rate from the file metadata." />
+      <TextBlock x:Name="DataRateHint" Grid.Row="5" Grid.Column="0" Classes="hint" Text="{Binding DataRateHint}" />
+      <TextBlock Grid.Row="3" Grid.Column="1" Text="Average Period" />
+      <ComboBox x:Name="Period" AutomationProperties.Name="Average Period" Grid.Row="4" Grid.Column="1"
+                ItemsSource="{x:Static vm:PlainSetupViewModel.Periods}"
+                SelectedIndex="{Binding PeriodIndex}"
+                ToolTip.Tip="Integration window for statistics. Shorter periods give finer time resolution; longer periods show lower error rates." />
+    </Grid>
+
+    <!-- The two on-or-off settings of the stream, side by side, as in the stream setup dialog. -->
+    <StackPanel Orientation="Horizontal" Spacing="32">
+      <ToggleSwitch x:Name="Derandomize" Content="Derandomize" IsChecked="{Binding Randomized}"
+                    ToolTip.Tip="Apply RNRZ-L self-synchronizing descrambler to the data stream. One wrong bit in the recording then reads as three." />
+      <ToggleSwitch x:Name="InvertData" Content="Invert Data" IsChecked="{Binding Inverted}"
+                    ToolTip.Tip="Invert every bit of the raw data stream before processing (use when the PCM signal polarity is inverted: inverted data never matches the pattern)." />
+    </StackPanel>
+
+    <TextBlock x:Name="Problems" Text="{Binding ProblemText}" TextWrapping="Wrap" MaxWidth="480"
+               HorizontalAlignment="Left" cv:StatusPaint.Level="Critical"
+               IsVisible="{Binding !CanAccept}" />
+  </StackPanel>
+  </DockPanel>
+</Window>

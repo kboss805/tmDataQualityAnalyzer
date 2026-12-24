@@ -110,6 +110,11 @@ after('<p>Each PCM channel row in the Configure Streams dialog has:</p>',
           'stream is fully configured before you press Process.',
           'Configure Streams dialog listing four PCM channels with Process, Mode, Configure and Ready columns'))
 
+after('Load and Save (a template keeps these settings).</p>',
+      fig('ber-setup-dialog.png',
+          'A Bit Error Rate stream’s dialog, on PRN15.',
+          'The Bit Error Rate setup dialog with Pattern PRN15, Data Rate, Average Period, Derandomize and Invert Data'))
+
 after('template keeps these settings). Nothing is detected: enter what the receiver was set to send.</p>',
       fig('dqe-setup-dialog.png',
           'A DQM/DQE stream’s dialog, on the standard’s sync word and payload size.',
@@ -152,11 +157,11 @@ after('stays flat at zero in the Missed Frames view.</p>',
 after('export writes BEP as the probability itself (<code>1.000000e-08</code>), and the import reads it back.</p>',
       fig('bep-plot-legend.png',
           'One link recorded both ways while its signal fades and comes back, one-second windows: CH-01 as Frame '
-          'Sync Lock, and CH-02, the same bits with the receiver\'s DQE headers, as DQM/DQE. The axis reads both: '
-          'lock&nbsp;% with the BEP in parentheses. CH-02\'s BEP worsens for most of a minute before CH-01 misses '
+          'Sync Lock, and CH-02, the same bits with the receiver\'s DQE headers, as DQM/DQE. BEP reads '
+          'on the left and lock&nbsp;% on the right. CH-02\'s BEP worsens for most of a minute before CH-01 misses '
           'its first frame, and at its worst is about one bit in twenty.',
           'Plot of one lock percentage stream and one BEP stream over a signal fade: the BEP falls from 1e-12 long '
-          'before the lock percentage drops from 100, on an axis labeled 0 (0.5) to 100 (1e-12)')
+          'before the lock percentage drops from 100, BEP on the left axis and lock percentage on the right')
     + fig('bit-errors-plot-legend.png',
           'The same fade in <strong>Estimated Bit Errors</strong> view (press <kbd>V</kbd>; with both kinds '
           'plotted it steps through three views): CH-02\'s running total of BEP times payload bits. It is flat '

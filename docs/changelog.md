@@ -12,6 +12,25 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Bit Error Rate is a mode in Configure Streams, and Frame Sync Lock is now named Frame Sync Lock Rate** (phase 3 of
+  `docs/future_plans/v4-prn-bit-errors.md`). The Mode list reads Frame Sync Lock Rate, Bit Error Rate, DQM/DQE, Receiver
+  SNR. A Bit Error Rate row's gear opens its own dialog (`BerSetupWindow`): Pattern (PRN11 or PRN15, which it starts
+  with), Data Rate, Average Period, Derandomize, Invert Data and Apply to all.
+  - `StreamSetup.PrnPattern` goes to the core through `StreamRules.ToStreamConfig`, and to a template on a Bit Error Rate
+    row alone (`"mode": "BitErrorRate"`, `"ber": {"prnPattern": 15}`). The renamed mode is still `FrameSyncLock` in a
+    template, so templates load both ways. The axis, the series and the CSV's columns keep their words.
+  - `PlainSetupViewModel` holds what this dialog and DQM/DQE's share; `StreamRules.UsesFrameSync` and `WithShared` say once
+    which modes hold a frame sync and which settings every dialog shows.
+  - **The Mode column is wider** (160 to 190): the box cut the last letter off Frame Sync Lock Rate, found by looking at
+    the rendered dialog, and `StreamWindowsTests.EveryModesNameFitsItsBox` holds every name to its box.
+  - Both manuals have the mode, its fields and what it plots, and the BEP plot's caption no longer describes the paired
+    axis phase 2 replaced.
+  - **Checked:** `BerSetupTests` (the dialog's view model and window, a canceled dialog, Apply to all, and Open to the
+    plot on the PRN sample, a stream of each pattern), and new cases for the rules, templates and accessible names.
+    Mutation check: the 17 lists the change reaches, 469 mutants, 33 of them new (`eng\mutants\ber-dialog.json`), those
+    whose text moved re-anchored. The first run found one gap, the canceled dialog, closed; every mutant now has the
+    verdict its list expects. `check_aot.ps1` clean. The soak: 36 of 36 runs export as before.
+  - **Baseline:** app 1028 to **1043 passed**, 36 not run.
 - **US11.0's two criteria about the axis say what the plot now does** (`docs/guide.md`; the user approved the wording,
   2026-12-23): BEP on the left axis, 0.5 to 1e-12, and Frame Sync Lock on its own scale on the right while BEP is
   plotted. They described the paired "50 (1e-6)" axis, which phase 2 of Bit Error Rate replaced. No code changes.

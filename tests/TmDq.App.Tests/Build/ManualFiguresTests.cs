@@ -753,7 +753,7 @@ public sealed class ManualFiguresTests : IDisposable
         var snr = new ConfigureStreamsViewModel(Repo.StepCal, step, new FakeStreamDialogs(), AppServices.Any, Repo.Root,
                                                 AppServices.Any);
         snr.Rows[0].Process = true;
-        snr.Rows[0].ModeIndex = 2;   // Receiver SNR
+        snr.Rows[0].ModeIndex = 3;   // Receiver SNR
         snr.Rows[0].Setup = StreamRules.ForEditing(snr.Rows[0].Setup, Repo.Root) with { Configured = true };
         Assert.Equal(Readiness.Ready, StreamRules.ReadinessOf(snr.Rows[0].Setup));
         window = Shown(new ConfigureStreamsWindow { DataContext = snr });
@@ -782,6 +782,15 @@ public sealed class ManualFiguresTests : IDisposable
                                                    true, new FakeStreamDialogs(), AppServices.Any)
         });
         Save("walk-snr-02-receiver-setup.png", window);
+        window.Close();
+
+        // The Bit Error Rate dialog on the PRN recording's first stream, switched to Bit Error Rate: PRN15.
+        StreamSetup berRow = StreamRules.WithMode(StreamDefaults.NewStream(prn.PcmChannels[0]), StreamMode.BitErrorRate)
+            with { Process = true };
+        var ber = new BerSetupViewModel(berRow);
+        Assert.Equal((1, true), (ber.PatternIndex, ber.CanAccept));
+        window = Shown(new BerSetupWindow { DataContext = ber });
+        Save("ber-setup-dialog.png", window);
         window.Close();
 
         // The DQM/DQE dialog on the synthetic DQE recording's first stream, switched to DQM/DQE: the standard's sync

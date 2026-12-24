@@ -43,12 +43,12 @@ public sealed class DqeSetupTests
     {
         var vm = new DqeSetupViewModel(Row());
         Assert.Equal("Configure DQM/DQE — Ch 06", vm.Title);
-        Assert.Equal("Apply to all DQM/DQE streams", DqeSetupViewModel.ApplyToAllText);
+        Assert.Equal("Apply to all DQM/DQE streams", vm.ApplyToAllText);
         Assert.Equal(("FAC4", "4096", "0.000", 0, false), (vm.SyncWord, vm.PayloadBitsText, vm.DataRateText,
                                                        vm.PeriodIndex, vm.Inverted));
         Assert.Equal("0 = TMATS (5.000 Mbps)", vm.DataRateHint);
         Assert.Equal("1024–16384, steps of 32", DqeSetupViewModel.PayloadSizeHint);
-        Assert.Equal(new[] { "1 s", "100 ms", "10 ms" }, DqeSetupViewModel.Periods);
+        Assert.Equal(new[] { "1 s", "100 ms", "10 ms" }, PlainSetupViewModel.Periods);
         Assert.True(vm.CanAccept);
         Assert.Empty(vm.Problems);
     }
@@ -104,17 +104,20 @@ public sealed class DqeSetupTests
     // --- Configure Streams ---
 
     [Fact]
-    public void TheModeListHasThreeEntriesAndEveryChannelStartsInFrameSyncLock()
+    public void TheModeListHasFourEntriesAndEveryChannelStartsInFrameSyncLockRate()
     {
-        Assert.Equal(new[] { "Frame Sync Lock", "DQM/DQE", "Receiver SNR" }, StreamRowViewModel.Modes);
+        Assert.Equal(new[] { "Frame Sync Lock Rate", "Bit Error Rate", "DQM/DQE", "Receiver SNR" },
+                     StreamRowViewModel.Modes);
         ConfigureStreamsViewModel vm = Configure(new FakeStreamDialogs());
         Assert.Equal(new[] { 2, 3, 4, 5 }, vm.Rows.Select(r => r.Setup.PcmChannelId));
         Assert.Equal(new[] { 0, 0, 0, 0 }, vm.Rows.Select(r => r.ModeIndex));
 
         StreamRowViewModel row = vm.Rows[0];
         row.ModeIndex = 1;
-        Assert.Equal(StreamMode.DqmDqe, row.Setup.Mode);
+        Assert.Equal(StreamMode.BitErrorRate, row.Setup.Mode);
         row.ModeIndex = 2;
+        Assert.Equal(StreamMode.DqmDqe, row.Setup.Mode);
+        row.ModeIndex = 3;
         Assert.Equal(StreamMode.ReceiverChannelInfo, row.Setup.Mode);
         row.ModeIndex = -1;   // the combo box between two lists: nothing changes
         Assert.Equal(StreamMode.ReceiverChannelInfo, row.Setup.Mode);
@@ -130,13 +133,13 @@ public sealed class DqeSetupTests
         };
         ConfigureStreamsViewModel vm = Configure(dialogs);
         foreach (StreamRowViewModel r in vm.Rows) r.Process = true;
-        vm.Rows[1].ModeIndex = 1;
-        vm.Rows[3].ModeIndex = 1;
+        vm.Rows[1].ModeIndex = 2;
+        vm.Rows[3].ModeIndex = 2;
         await vm.Rows[3].ConfigureCommand.ExecuteAsync(null);
 
         Assert.Empty(dialogs.Edited);
         Assert.Single(dialogs.EditedDqe);
-        // The DQM/DQE rows take it; the Frame Sync Lock rows do not.
+        // The DQM/DQE rows take it; the Frame Sync Lock Rate rows do not.
         Assert.Equal(new[] { "FAC4", "EB90", "FAC4", "EB90" }, vm.Rows.Select(r => r.Setup.DqeSyncWord));
         Assert.Equal(new[] { false, true, false, true }, vm.Rows.Select(r => r.Setup.Configured));
         Assert.Equal(new[] { false, true, false, true }, vm.Rows.Select(r => r.IsReady));
@@ -150,11 +153,11 @@ public sealed class DqeSetupTests
         {
             StreamRowViewModel two = c.Rows[0], three = c.Rows[1];
             two.Process = true;
-            two.ModeIndex = 1;
+            two.ModeIndex = 2;
             dialogs.OnEditDqe = FakeStreamDialogs.OkDqe();
             await two.ConfigureCommand.ExecuteAsync(null);
             three.Process = true;
-            three.ModeIndex = 1;
+            three.ModeIndex = 2;
             dialogs.OnEditDqe = FakeStreamDialogs.OkDqe(d => d.PayloadBitsText = "1024");   // its blocks' size
             await three.ConfigureCommand.ExecuteAsync(null);
             c.ProcessCommand.Execute(null);

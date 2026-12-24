@@ -1,0 +1,282 @@
+{
+  "suite": "app",
+  "args": [
+    "-stopOnFail",
+    "-class",
+    "TmDq.App.Tests.StreamRulesTests",
+    "-class",
+    "TmDq.App.Tests.BerSetupTests",
+    "-class",
+    "TmDq.App.Tests.TemplateTests"
+  ],
+  "mutants": [
+    {
+      "id": "BD1",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        if (!UsesFrameSync(s.Mode)) return Readiness.Ready;\n",
+      "new": "        if (s.Mode == StreamMode.DqmDqe) return Readiness.Ready;\n",
+      "expect": "caught",
+      "note": "a Bit Error Rate row with no frame sync pattern never ready"
+    },
+    {
+      "id": "BD2",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        if (s.Mode == s.SettingsMode || !UsesFrameSync(s.Mode)) return s;",
+      "new": "        if (s.Mode == s.SettingsMode || s.Mode == StreamMode.DqmDqe) return s;",
+      "expect": "caught",
+      "note": "the Bit Error Rate dialog opened on another mode's frame-sync defaults"
+    },
+    {
+      "id": "BD3",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "            SettingsMode = UsesFrameSync(row.Mode) ? row.Mode : row.SettingsMode,",
+      "new": "            SettingsMode = row.Mode == StreamMode.DqmDqe ? row.SettingsMode : row.Mode,",
+      "expect": "caught",
+      "note": "an accepted Bit Error Rate dialog claims the frame sync it never showed"
+    },
+    {
+      "id": "BD4",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        WithDqe(WithPrn(WithReceiverSettings(WithFrameSync(row, edited), edited), edited), edited) with",
+      "new": "        WithDqe(WithReceiverSettings(WithFrameSync(row, edited), edited), edited) with",
+      "expect": "caught",
+      "note": "OK drops the pattern"
+    },
+    {
+      "id": "BD5",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "WithPrn(WithShared(to, from), from) with { Randomized = from.Randomized },",
+      "new": "WithShared(to, from) with { Randomized = from.Randomized },",
+      "expect": "caught",
+      "note": "Apply to all leaves the pattern behind"
+    },
+    {
+      "id": "BD6",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "WithPrn(WithShared(to, from), from) with { Randomized = from.Randomized },",
+      "new": "WithPrn(WithShared(to, from), from),",
+      "expect": "caught",
+      "note": "Apply to all leaves Derandomize behind"
+    },
+    {
+      "id": "BD7",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "WithPrn(WithShared(to, from), from) with { Randomized = from.Randomized },",
+      "new": "WithPrn(WithFrameSync(to, from), from),",
+      "expect": "caught",
+      "note": "Apply to all from Bit Error Rate overwrites the other rows' frame sync"
+    },
+    {
+      "id": "BD8",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "            if (s.Mode == StreamMode.DqmDqe)\n            {",
+      "new": "            if (s.Mode != StreamMode.FrameSyncLock)\n            {",
+      "expect": "caught",
+      "note": "a Bit Error Rate row held to the DQE settings its dialog does not show"
+    },
+    {
+      "id": "BD9",
+      "file": "src/TmDq.App/Models/Streams/StreamRules.cs",
+      "old": "        PrnPattern = s.PrnPattern,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the pattern never reaches the core: PRN15 always"
+    },
+    {
+      "id": "BD10",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "        if (row.Setup.Mode == StreamMode.BitErrorRate)",
+      "new": "        if (row.Setup.Mode == StreamMode.BitErrorRate && !row.Setup.Process)",
+      "expect": "caught",
+      "note": "a Bit Error Rate row's gear opens the Frame Sync dialog"
+    },
+    {
+      "id": "BD11",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "ber.ToSetup(), ber.ApplyToAll);",
+      "new": "ber.ToSetup(), false);",
+      "expect": "caught",
+      "note": "Apply to all ignored"
+    },
+    {
+      "id": "BD12",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "            if (ber.Accepted) Keep",
+      "new": "            Keep",
+      "expect": "caught",
+      "note": "a canceled dialog configures the row"
+    },
+    {
+      "id": "BD13",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
+      "old": "        StreamMode.BitErrorRate => \"Bit Error Rate\",\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the mode misnamed"
+    },
+    {
+      "id": "BD14",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BerSetupViewModel.cs",
+      "old": "{ PrnPattern.Prn11, PrnPattern.Prn15 };",
+      "new": "{ PrnPattern.Prn15, PrnPattern.Prn11 };",
+      "expect": "caught",
+      "note": "the Pattern list in another order"
+    },
+    {
+      "id": "BD15",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BerSetupViewModel.cs",
+      "old": "            if (value >= 0 && value < PatternOrder.Length) Set",
+      "new": "            Set",
+      "expect": "caught",
+      "note": "the combo box's -1 throws"
+    },
+    {
+      "id": "BD16",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BerSetupViewModel.cs",
+      "old": "        PrnPattern = _pattern,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the chosen pattern never kept"
+    },
+    {
+      "id": "BD17",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BerSetupViewModel.cs",
+      "old": "        Randomized = Randomized,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "Derandomize never kept"
+    },
+    {
+      "id": "BD18",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BerSetupViewModel.cs",
+      "old": "        _randomized = edited.Randomized;\n",
+      "new": "",
+      "expect": "caught",
+      "note": "Derandomize shown off whatever the row holds"
+    },
+    {
+      "id": "BD19",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BerSetupViewModel.cs",
+      "old": "        _pattern = edited.PrnPattern;\n",
+      "new": "        _pattern = PrnPattern.Prn15;\n",
+      "expect": "caught",
+      "note": "the dialog opens on PRN15 whatever the row holds"
+    },
+    {
+      "id": "BD20",
+      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "old": "        DataRateMbps = DataRateMbps ?? Start.DataRateMbps,",
+      "new": "        DataRateMbps = Start.DataRateMbps,",
+      "expect": "caught",
+      "note": "a typed data rate never kept"
+    },
+    {
+      "id": "BD21",
+      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "old": "        SamplePeriod = (SamplePeriod)PeriodIndex,\n",
+      "new": "        SamplePeriod = (SamplePeriod)0,\n",
+      "expect": "caught",
+      "note": "the chosen period never kept"
+    },
+    {
+      "id": "BD22",
+      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "old": "        StreamSetupViewModel.CheckNumber(problems, _dataRateText, \"Data Rate\");\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a data rate that is no number silently the old one"
+    },
+    {
+      "id": "BD23",
+      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "old": "        OkCommand.NotifyCanExecuteChanged();\n",
+      "new": "",
+      "expect": "caught",
+      "note": "OK not told a problem came or went"
+    },
+    {
+      "id": "BD24",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            BerMode => StreamMode.BitErrorRate,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a template's Bit Error Rate row read as Receiver SNR"
+    },
+    {
+      "id": "BD25",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "                StreamMode.BitErrorRate => BerMode,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a Bit Error Rate row written as Receiver SNR"
+    },
+    {
+      "id": "BD26",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "        if (s.Mode == StreamMode.BitErrorRate)\n            o[\"ber\"]",
+      "new": "        if (s.Mode != StreamMode.DqmDqe)\n            o[\"ber\"]",
+      "expect": "caught",
+      "note": "a lock row written with a pattern: v2.14.2's form broken"
+    },
+    {
+      "id": "BD27",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            PrnPattern = prn,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a template's pattern not read"
+    },
+    {
+      "id": "BD28",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "== (int)PrnPattern.Prn11)",
+      "new": "!= (int)PrnPattern.Prn15)",
+      "expect": "caught",
+      "note": "a pattern there is none of read as PRN11"
+    },
+    {
+      "id": "BD29",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            SettingsMode = StreamRules.UsesFrameSync(mode) ? mode : StreamMode.FrameSyncLock,",
+      "new": "            SettingsMode = mode == StreamMode.DqmDqe ? StreamMode.FrameSyncLock : mode,",
+      "expect": "caught",
+      "note": "a template's Bit Error Rate row claims frame sync of its own mode"
+    },
+    {
+      "id": "BD30",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "LockMode = \"FrameSyncLock\"",
+      "new": "LockMode = \"FrameSyncLockRate\"",
+      "expect": "caught",
+      "note": "the mode's new name written to templates: older ones no longer load as it"
+    },
+    {
+      "id": "BD31",
+      "file": "src/TmDq.App/Platform/WindowStreamDialogs.cs",
+      "old": "SetupAsync(new BerSetupWindow(), vm);",
+      "new": "SetupAsync(new DqeSetupWindow(), vm);",
+      "expect": "caught",
+      "note": "the Bit Error Rate dialog shown in the DQM/DQE window"
+    },
+    {
+      "id": "BD32",
+      "file": "src/TmDq.App/Views/Dialogs/BerSetupWindow.axaml",
+      "old": "IsChecked=\"{Binding Randomized}\"",
+      "new": "IsChecked=\"{Binding Inverted}\"",
+      "expect": "caught",
+      "note": "the Derandomize switch turns the data over"
+    },
+    {
+      "id": "BD33",
+      "file": "src/TmDq.App/Views/Dialogs/ConfigureStreamsWindow.axaml",
+      "old": "<Grid ColumnDefinitions=\"70,260,12,190,80,60\" Height=\"40\">",
+      "new": "<Grid ColumnDefinitions=\"70,260,12,160,80,60\" Height=\"40\">",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.StreamWindowsTests"
+      ],
+      "expect": "caught",
+      "note": "the Mode box too narrow for Frame Sync Lock Rate"
+    }
+  ]
+}
