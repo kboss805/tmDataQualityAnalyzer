@@ -484,8 +484,8 @@ and one value per receive channel)
 - [x] A missed header, or a window with no bits, counts as BEP 0.5.
 - [x] A wrong payload size fails the stream with a log line asking whether the payload size is right.
 - [x] The stream's log line gives headers found against blocks expected.
-- [x] BEP is drawn on the lock % axis: 0% is BEP 0.5, 100% is 1e-12.
-- [x] With lock % and BEP both plotted, ticks read "50 (1e-6)"; with one kind, that kind's numbers alone.
+- [x] BEP is drawn on the left axis, 0.5 at the bottom and 1e-12 at the top.
+- [x] With BEP plotted, Frame Sync Lock moves to its own scale on the right; without it, lock stays on the left.
 - [x] View Mode switches BEP to accumulated estimated bit errors, a running total of BEP × payload bits.
 - [x] BEP series export to CSV and import back.
 - [x] A template saves and restores a DQM/DQE stream's mode and settings.
