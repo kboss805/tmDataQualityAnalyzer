@@ -32,8 +32,8 @@ namespace TmDq.App.Tests;
 /// times on that grid: all 34 runs were exported by the core before the change (each identical to v2.14.2's) and
 /// after it, every column compared value for value (40 files), and the hashes re-recorded from the new export.
 /// <para>
-/// A DQM/DQE run (version 4.0) has nothing of v2.14.2's to match: its <c>expected</c> block is this application's
-/// export, pinned once its values were checked another way, which the block's <c>source</c> names.
+/// A DQM/DQE or Bit Error Rate run (version 4.0) has nothing of v2.14.2's to match: its <c>expected</c> block is this
+/// application's export, pinned once its values were checked another way, which the block's <c>source</c> names.
 /// </para>
 /// <para>
 /// Explicit: most runs read recordings that are not committed (the full recordings, gigabytes, and the local ones
@@ -130,8 +130,9 @@ public sealed class SoakTests
         File.WriteAllText(Path.Combine(dir, "result.json"),
                           result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
-        // What v2.14.2 wrote for this run, file by file; or, for a run v2.14.2 could not make (DQM/DQE, version 4.0),
-        // the export this application made once its values were checked another way (the block's source says how).
+        // What v2.14.2 wrote for this run, file by file; or, for a run v2.14.2 could not make (DQM/DQE and Bit Error
+        // Rate, version 4.0), the export this application made once its values were checked another way (the block's
+        // source says how).
         bool fromQt = run["qt"] is not null;
         JsonObject? reference = (fromQt ? run["qt"] : run["expected"])?["files"]?.AsObject();
         Assert.True(reference is not null, $"{name}: the manifest holds no result for this run");
@@ -211,6 +212,11 @@ public sealed class SoakTests
             {
                 JsonObject s = node!.AsObject();
                 StreamRowViewModel row = dialog.Rows.Single(r => r.Setup.PcmChannelId == (int)s["channel"]!);
+                if ((string)s["mode"]! == "ber")
+                {
+                    row.Setup = BerSetup(row.Setup, s);
+                    continue;
+                }
                 if ((string)s["mode"]! == "dqe")
                 {
                     row.Setup = DqeSetup(row.Setup, s);
@@ -249,6 +255,22 @@ public sealed class SoakTests
             Clock = Stopwatch.StartNew();
             return new StreamsChoice(dialog.ToRunRequest(), dialog.Setups, dialog.TimeChannelIndex);
         }
+
+        /// <summary>A Bit Error Rate stream (version 4.0) as its dialog's OK leaves it: the mode, the pattern,
+        /// Derandomize, Invert Data, the data rate and the period; the row's frame sync as the recording gave
+        /// it.</summary>
+        private static StreamSetup BerSetup(StreamSetup row, JsonObject s) =>
+            row with
+            {
+                Process = true,
+                Mode = StreamMode.BitErrorRate,
+                Configured = true,
+                PrnPattern = (PrnPattern)(int)s["prnPattern"]!,
+                Randomized = (bool)s["randomized"]!,
+                Inverted = (bool)s["inverted"]!,
+                DataRateMbps = (double)s["dataRateMbps"]!,
+                SamplePeriod = Period((string)s["period"]!),
+            };
 
         /// <summary>A DQM/DQE stream (version 4.0) as its dialog's OK leaves it: the mode, the sync word, the payload
         /// size, Invert Data, the data rate and the period; the row's frame sync, and the mode it belongs to, as the

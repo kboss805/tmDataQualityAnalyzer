@@ -12,6 +12,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Bit Error Rate has soak runs, a figure in the manual and a user story** (phase 4 of
+  `docs/future_plans/v4-prn-bit-errors.md`, its last). No change to the application.
+  - **US12.0** in `docs/guide.md` is the story, approved by the user; US11.0's first criterion no longer lists the modes.
+  - **Three soak runs**, 36 to **39**: the committed PRN sample (PRN15 and PRN11), and both lab recordings with the link's
+    counted bit errors beside the receiver's estimate. Pinned once each total equaled the count the native suite makes
+    from the recording's bytes, and each window's rate its step of the total over its bits. At 5 Mbps 3,941,424 errors
+    were counted and 3,908,164 estimated.
+  - **The figure** (`ber-plot-legend.png`): the 5 Mbps link measured and estimated on one axis. `LabLink` sets it and
+    the BEP figures up, and the test holds the caption's "within 1%".
+  - **Speed:** the 20 Mbps recording's channel takes 0.37 s as Bit Error Rate, 0.92 s as Frame Sync Lock Rate (medians
+    of seven, pinned to the performance cores). The throughput guard passes at 1.00x the slowest stream.
+  - **Baseline:** app 1043 to **1044 passed**, and 36 to **39 not run**; without the 5 Mbps lab recording 1042 passed, 2
+    skipped.
 - **Bit Error Rate is a mode in Configure Streams, and Frame Sync Lock is now named Frame Sync Lock Rate** (phase 3 of
   `docs/future_plans/v4-prn-bit-errors.md`). The Mode list reads Frame Sync Lock Rate, Bit Error Rate, DQM/DQE, Receiver
   SNR. A Bit Error Rate row's gear opens its own dialog (`BerSetupWindow`): Pattern (PRN11 or PRN15, which it starts

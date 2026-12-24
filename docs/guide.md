@@ -476,7 +476,7 @@ and one value per receive channel)
 
 **Acceptance Criteria:**
 
-- [x] Configure Streams' Mode offers Frame Sync, DQM/DQE and SNR.
+- [x] Configure Streams' Mode offers DQM/DQE.
 - [x] The DQM/DQE dialog starts from sync word `FAC4` and payload 4096 bits.
 - [x] Payload Size accepts 1024 to 16,384 bits in steps of 32; anything else is a problem listed in the dialog.
 - [x] Each block's DQM becomes BEP = LR / (1 + LR), LR = 10^(−12 × DQM / 65536).
@@ -509,6 +509,25 @@ and one value per receive channel)
 - [x] Frame Sync on a stripped channel reads what it reads on the same link recorded without DQE.
 - [x] A canceled run deletes its partial file.
 - [x] The log gives, per channel, headers cut, how many by spacing alone, and bits copied while unlocked.
+
+### US12.0: Measure the bit error rate of a PRN stream — Complete
+
+**As a** telemetry engineer or data analyst
+**I want to** check a stream that carries a PRN11 or PRN15 test pattern bit by bit
+**So that** I know the link's actual bit error rate, and can compare it with what the receiver estimated.
+
+**Acceptance Criteria:**
+
+- [x] Configure Streams' Mode offers Frame Sync Lock Rate, Bit Error Rate, DQM/DQE and Receiver SNR.
+- [x] The Bit Error Rate dialog takes a pattern (PRN11 or PRN15), and needs no sync pattern or frame length.
+- [x] A window's rate is its wrong bits over all its bits; a bit that cannot be checked counts as half wrong.
+- [x] Bits before the pattern first lines up count for nothing.
+- [x] A stream that never lines up fails, with a log line asking if it is inverted, randomized or another pattern.
+- [x] The rate shares the left axis with BEP, 0.5 at the bottom and 1e-12 at the top.
+- [x] A window with no errors is drawn at the lowest rate it could show, and the readout says so.
+- [x] View Mode switches to accumulated bit errors, on one scale with the receiver's estimate.
+- [x] Both series export to CSV and import back.
+- [x] A template saves and restores the mode and its settings.
 
 ## Tech Stack
 
@@ -1487,14 +1506,16 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 The suites read the committed recordings under `tests/data` and the fixtures under `tests/fixtures`. Two
 more checks run by hand:
 
-- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 36 runs over every recording on the development
+- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 39 runs over every recording on the development
   machine, each CSV held byte for byte to the manifest's `qt` blocks (`Soak/soak.json`): v2.14.2's exported values,
   with their times moved onto each column's sample grid since the export rounds to it (PR #380). The four DQM/DQE runs
   (version 4.0, a stream's `mode` `dqe`) have nothing of v2.14.2's to match: each has an `expected` block instead, this
   application's export pinned once its values were checked another way (its `source` says how). The synthetic
   recording's two runs rest on the native suite, which holds its windows to its side file; the two on the
   DQE lab recordings (a PRN15 link as Frame Sync, and with the receiver's DQE as DQM/DQE) rest on `test_dqelab`, which
-  holds the core's windows and total to the recordings' own headers. The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
+  holds the core's windows and total to the recordings' own headers. The three Bit Error Rate runs (`mode` `ber`: the
+  committed PRN sample, and the two lab links counted beside the receiver's estimate) are pinned the same way, on
+  `test_prnbitcheck`, which holds each recording's total to a count of its own. The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
   test exe by `TMDQ_CORE_DLL` and named on the script's first line), never the copy the app's last build left beside
   the exe: with `-NoBuild` that copy stayed whatever core was there when the tests were built. Most recordings are not
   committed, so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one

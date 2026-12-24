@@ -572,24 +572,11 @@ public sealed class ManualFiguresTests : IDisposable
     [AvaloniaFact]
     public async Task TheBepPlotAndItsEstimatedBitErrors()
     {
-        Assert.SkipUnless(File.Exists(Repo.DqeLab), "the 5 Mbps DQE lab recording is not here");
-        MainWindowViewModel vm = WithServices(FakeConfigurator.Choosing((path, file) =>
-        {
-            StreamSetup Row(int id) => StreamDefaults.NewStream(file.PcmChannels.Single(p => p.Id == id)) with
-            {
-                Process = true, Configured = true, SamplePeriod = SamplePeriod.OneSecond,
-            };
-            List<StreamSetup> rows = new() { Row(13), Row(14) with { Mode = StreamMode.DqmDqe } };
-            RunRequest request = StreamRules.ToRunRequest(path, file.DefaultTimeChannel, rows, legacyChapter10: false,
-                                                          Repo.Root);
-            return new StreamsChoice(request, rows, 0);
-        }));
-        await vm.LoadAsync(Repo.DqeLab);
+        MainWindowViewModel vm = await LabLink(StreamMode.FrameSyncLock);
         // "BEP takes the left axis and Frame Sync Lock moves to the right"; three views with both kinds plotted.
         Assert.True(vm.Plot.LeftAxisShowsErrorRate && vm.Plot.LockAxisOnRight);
         Assert.Equal(new[] { LockAxisView.LockPercent, LockAxisView.MissedFrames, LockAxisView.BitErrors },
                      vm.Plot.AvailableViews);
-        vm.Plot.Title = "PRN-15, 5 Mbps";
         MainWindow w = MainWindowOf(vm);
         SKRectI chart = Bounds(PlotViewOf(w), w);
         Save("bep-plot-legend.png", w, chart);
@@ -597,6 +584,48 @@ public sealed class ManualFiguresTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Save("bit-errors-plot-legend.png", w, chart);
         w.Close();
+    }
+
+    /// <summary>
+    /// The same link measured and estimated: channel 13 as Bit Error Rate, its bits checked against PRN15, and channel
+    /// 14 as DQM/DQE, what the receiver estimated for them, on the one axis they share. It skips without the recording,
+    /// as the test above does.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task TheBitErrorRatePlotBesideTheReceiversEstimate()
+    {
+        MainWindowViewModel vm = await LabLink(StreamMode.BitErrorRate);
+        Assert.True(vm.Plot.HasBitErrorRateSeries && vm.Plot.HasBepSeries && !vm.Plot.HasLockSeries);
+        // The caption's "end within 1% of each other": the two running totals.
+        double Total(MetricType metric) => vm.Plot.Series.Single(s => s.Metric == metric).Y[^1];
+        double counted = Total(MetricType.CountedBitErrors);
+        Assert.InRange(Total(MetricType.AccumulatedBitErrors), 0.99 * counted, 1.01 * counted);
+        MainWindow w = MainWindowOf(vm);
+        Save("ber-plot-legend.png", w, Bounds(PlotViewOf(w), w));
+        w.Close();
+    }
+
+    /// <summary>The 5 Mbps lab recording's one link, processed in 1 s windows: channel 13, plain, in
+    /// <paramref name="plain"/>, and channel 14, with the receiver's DQE headers, as DQM/DQE. Skips the test where the
+    /// recording is not.</summary>
+    private static async Task<MainWindowViewModel> LabLink(StreamMode plain)
+    {
+        Assert.SkipUnless(File.Exists(Repo.DqeLab), "the 5 Mbps DQE lab recording is not here");
+        MainWindowViewModel vm = WithServices(FakeConfigurator.Choosing((path, file) =>
+        {
+            StreamSetup Row(int id, StreamMode mode) =>
+                StreamDefaults.NewStream(file.PcmChannels.Single(p => p.Id == id)) with
+                {
+                    Process = true, Configured = true, SamplePeriod = SamplePeriod.OneSecond, Mode = mode,
+                };
+            List<StreamSetup> rows = new() { Row(13, plain), Row(14, StreamMode.DqmDqe) };
+            RunRequest request = StreamRules.ToRunRequest(path, file.DefaultTimeChannel, rows, legacyChapter10: false,
+                                                          Repo.Root);
+            return new StreamsChoice(request, rows, 0);
+        }));
+        await vm.LoadAsync(Repo.DqeLab);
+        vm.Plot.Title = "PRN-15, 5 Mbps";
+        return vm;
     }
 
     [AvaloniaFact]
