@@ -30,6 +30,7 @@
 #include "packetqueue.h"
 #include "processedstreamdata.h"
 #include "streamjobbuilder.h"
+#include "test_run.h"
 #include "test_support.h"
 
 using namespace tmdq_test;
@@ -67,49 +68,19 @@ std::vector<Lab> labs()
     return here;
 }
 
-/// One PCM channel's bits, most significant first, and where each packet's begin and when.
-struct Stream
+/// A packet's time from the channel's first, in seconds by the recorder's 10 MHz clock.
+double secondsOf(const ChannelBits& s, std::size_t packet)
 {
-    struct Packet
-    {
-        std::uint64_t firstBit = 0;
-        double        seconds  = 0.0;   ///< From the channel's first packet, by the recorder's 10 MHz clock.
-    };
-    std::vector<std::uint8_t> bytes;
-    std::vector<Packet>       packets;
+    return static_cast<double>(s.packets[packet].relativeTime - s.packets.front().relativeTime) / 1e7;
+}
 
-    [[nodiscard]] std::uint64_t bits() const { return bytes.size() * 8; }
-    /// The 16 bits at @p at.
-    [[nodiscard]] std::uint16_t bits16(std::uint64_t at) const
-    {
-        const auto i = static_cast<std::size_t>(at / 8);
-        const std::uint32_t three = (std::uint32_t{bytes[i]} << 16) | (std::uint32_t{bytes[i + 1]} << 8) |
-                                    (i + 2 < bytes.size() ? bytes[i + 2] : 0u);
-        return static_cast<std::uint16_t>(three >> (8 - at % 8));
-    }
-};
-
-Stream streamOf(const fs::path& path, int channel)
+/// The 16 bits at @p at.
+std::uint16_t bits16(const ChannelBits& s, std::uint64_t at)
 {
-    Stream s;
-    std::ifstream in(path, std::ios::binary);
-    REQUIRE(in);
-    std::vector<std::uint8_t> packet;
-    ch10write::ParsedHeader parsed;
-    std::uint64_t first = 0;
-    while (ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Whole)
-    {
-        if (parsed.header.channelId != channel || parsed.header.dataType != ch10write::kDataTypePcmFormat1)
-        {
-            continue;
-        }
-        first = s.packets.empty() ? parsed.header.relativeTime : first;
-        s.packets.push_back({s.bits(), static_cast<double>(parsed.header.relativeTime - first) / 1e7});
-        s.bytes.insert(s.bytes.end(), packet.begin() + 28,
-                       packet.begin() + 24 + static_cast<std::ptrdiff_t>(parsed.dataLength));
-    }
-    ch10write::swapBytePairs(s.bytes);
-    return s;
+    const auto i = static_cast<std::size_t>(at / 8);
+    const std::uint32_t three = (std::uint32_t{s.bytes[i]} << 16) | (std::uint32_t{s.bytes[i + 1]} << 8) |
+                                (i + 2 < s.bytes.size() ? s.bytes[i + 2] : 0u);
+    return static_cast<std::uint16_t>(three >> (8 - at % 8));
 }
 
 /// A DQE block of the recording: its header's first bit, when, and the BEP its DQM gives.
@@ -122,13 +93,13 @@ struct LabBlock
 
 /// Every block of @p s, one each 4,144 bits from the first place four sync words stand that far apart. The recording
 /// has a good header at every one of them: anything else fails here.
-std::vector<LabBlock> blocksOf(const Stream& s, double bitRate)
+std::vector<LabBlock> blocksOf(const ChannelBits& s, double bitRate)
 {
     std::uint64_t first = 0;
     const auto starts = [&](std::uint64_t at) {
         for (std::uint64_t k = 0; k < 4; ++k)
         {
-            if (s.bits16(at + k * kBlock) != dqe::kSyncWord)
+            if (bits16(s, at + k * kBlock) != dqe::kSyncWord)
             {
                 return false;
             }
@@ -149,18 +120,18 @@ std::vector<LabBlock> blocksOf(const Stream& s, double bitRate)
         {
             ++packet;
         }
-        badSync += s.bits16(at) == dqe::kSyncWord ? 0u : 1u;
+        badSync += bits16(s, at) == dqe::kSyncWord ? 0u : 1u;
         blocks.push_back({at,
-                          s.packets[packet].seconds +
+                          secondsOf(s, packet) +
                               static_cast<double>(at - s.packets[packet].firstBit) / bitRate,
-                          dqe::bepFromDqm(s.bits16(at + 32))});
+                          dqe::bepFromDqm(bits16(s, at + 32))});
     }
     CHECK(badSync == 0);
     return blocks;
 }
 
 /// @p s without the headers of @p blocks. A header is six whole bytes, so each bit keeps its place in its byte.
-std::vector<std::uint8_t> withoutHeaders(const Stream& s, const std::vector<LabBlock>& blocks)
+std::vector<std::uint8_t> withoutHeaders(const ChannelBits& s, const std::vector<LabBlock>& blocks)
 {
     std::vector<std::uint8_t> out;
     out.reserve(s.bytes.size());
@@ -246,38 +217,9 @@ std::int64_t offsetInPlain(const std::vector<std::uint8_t>& payload, const std::
     return found.front();
 }
 
-bool anyLineHas(const Strings& lines, const std::string& text)
-{
-    return std::any_of(lines.begin(), lines.end(), [&](const std::string& l) { return contains(l, text); });
-}
-
-struct LabRun
-{
-    bool                ok = false;
-    ProcessedStreamData result;
-    Strings             logs;
-};
-
-class LogSink final : public ProcessingEvents
-{
-public:
-    explicit LogSink(Strings& logs) : m_logs(logs) {}
-    void logMessage(const std::string& m) override { m_logs.push_back(m); }
-    void errorOccurred(const std::string& m) override { m_logs.push_back(m); }
-    void processingFinished(bool) override {}
-
-private:
-    Strings& m_logs;
-};
-
 /// One channel through the app's reader and analysis: DQM/DQE, or Frame Sync on PRN15.
-LabRun runOf(const fs::path& path, int channel, StreamMode mode, int periodIndex)
+Ran runOf(const fs::path& path, int channel, StreamMode mode, int periodIndex)
 {
-    Chapter10Reader meta;
-    REQUIRE_MESSAGE(meta.loadChannels(path), meta.lastError());
-    ProcessingParams base;
-    base.filename      = path;
-    base.timeChannelId = meta.getFirstTimeChannelID();
     StreamJobConfig cfg;
     cfg.pcmChannelId      = channel;
     cfg.mode              = mode;
@@ -285,25 +227,7 @@ LabRun runOf(const fs::path& path, int channel, StreamMode mode, int periodIndex
     cfg.bitsInMinorFrame  = 32767;
     cfg.dqePayloadBits    = static_cast<int>(kPayload);
     cfg.samplePeriodIndex = periodIndex;
-    StreamJobContext context;
-    StreamJob job;
-    StreamJobReport report;
-    REQUIRE_MESSAGE(buildStreamJob(cfg, base, context, job, report), report.error);
-
-    PacketQueue queue;
-    job.params.packetQueue = &queue;
-    Ch10PacketReader reader;
-    std::vector<ProcessingParams*> list{&job.params};
-    std::string error;
-    REQUIRE_MESSAGE(reader.prepare(path, base.timeChannelId, list, error), error);
-    std::thread readerThread([&reader]() { reader.run(); });
-    FrameProcessor processor;
-    LabRun r;
-    processor.setEvents(std::make_shared<LogSink>(r.logs));
-    r.ok = processor.process(job.params, nullptr);
-    readerThread.join();
-    r.result = processor.takeResult();
-    return r;
+    return runStream(path, cfg);
 }
 
 } // namespace
@@ -313,10 +237,10 @@ TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what t
     for (const Lab& lab : labs())
     {
         INFO(std::string(lab.file));
-        const Stream s = streamOf(recordingFile(lab.file), kDqe);
+        const ChannelBits s = channelBits(recordingFile(lab.file), kDqe);
         const auto blocks = blocksOf(s, lab.bitsPerSecond);
         CHECK(blocks.size() == lab.headers);
-        const LabRun r = runOf(recordingFile(lab.file), kDqe, StreamMode::DqmDqe, 1);   // 100 ms windows
+        const Ran r = runOf(recordingFile(lab.file), kDqe, StreamMode::DqmDqe, 1);   // 100 ms windows
         REQUIRE(r.ok);
         CHECK(anyLineHas(r.logs, ", 0 blocks missed."));
 
@@ -375,7 +299,7 @@ TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate")
     for (const Lab& lab : labs())
     {
         INFO(std::string(lab.file));
-        const Stream s = streamOf(recordingFile(lab.file), kDqe);
+        const ChannelBits s = channelBits(recordingFile(lab.file), kDqe);
         const auto blocks = blocksOf(s, lab.bitsPerSecond);
         const auto payload = withoutHeaders(s, blocks);
         const auto best = std::min_element(blocks.begin(), blocks.end(), [](const LabBlock& a, const LabBlock& b) {
@@ -448,14 +372,14 @@ TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit
         CHECK(reports[0].newRate == reports[0].oldRate);
 
         // The headers cut here, without the strip, leave the same bytes.
-        const Stream wrapped  = streamOf(path, kDqe);
+        const ChannelBits wrapped  = channelBits(path, kDqe);
         const auto   blocks   = blocksOf(wrapped, lab.bitsPerSecond);
-        const Stream stripped = streamOf(request.output, kDqe);
+        const ChannelBits stripped = channelBits(request.output, kDqe);
         CHECK(stripped.bytes == withoutHeaders(wrapped, blocks));
 
         // The plain channel is untouched, and the receiver sent the two the same bits, errors and all.
-        const Stream plain = streamOf(path, kPlain);
-        CHECK(streamOf(request.output, kPlain).bytes == plain.bytes);
+        const ChannelBits plain = channelBits(path, kPlain);
+        CHECK(channelBits(request.output, kPlain).bytes == plain.bytes);
         const auto worst = std::max_element(blocks.begin() + kReach / kPayload + 1, blocks.end(),
                                             [](const LabBlock& a, const LabBlock& b) { return a.bep < b.bep; });
         const auto anchor = static_cast<std::uint64_t>(worst - blocks.begin()) * kPayload;
@@ -474,8 +398,8 @@ TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit
 
         // Frame Sync: the same missed frames, and each second's lock within two percent (the channels start a few
         // milliseconds apart, so a frame at a window's end can fall on either side).
-        const LabRun a = runOf(path, kPlain, StreamMode::FrameSyncLockStats, 0);
-        const LabRun b = runOf(request.output, kDqe, StreamMode::FrameSyncLockStats, 0);
+        const Ran a = runOf(path, kPlain, StreamMode::FrameSyncLockStats, 0);
+        const Ran b = runOf(request.output, kDqe, StreamMode::FrameSyncLockStats, 0);
         REQUIRE(a.ok);
         REQUIRE(b.ok);
         CHECK(a.result.accumulatedMissedFrames.back() == b.result.accumulatedMissedFrames.back());

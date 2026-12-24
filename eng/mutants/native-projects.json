@@ -46,6 +46,14 @@
       "new": "    <AssemblyName>TmDq.Core</AssemblyName>\n    <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>\n",
       "expect": "caught",
       "note": "a project sets the shared output-path setting itself again: a second home that can drift from the first (set to true it would move the build output, so no suite could run)"
+    },
+    {
+      "id": "N6",
+      "file": "eng/fuzz.ps1",
+      "old": "        'csvexport', 'dqestrip', 'prncheck'),",
+      "new": "        'csvexport', 'dqestrip'),",
+      "expect": "caught",
+      "note": "a fuzz target left out of the default run"
     }
   ]
 }

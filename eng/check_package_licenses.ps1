@@ -46,20 +46,11 @@ $Reviewed = @{
     }
 }
 
+. (Join-Path $PSScriptRoot 'common.ps1')
+
 function Fail([string]$message) {
     # MSBuild's Exec task turns the canonical "error CODE: text" form into a build error.
     Write-Output "error TMDQLIC: $message"
-}
-
-# Not Get-FileHash: under a build started from PowerShell 7, this Windows PowerShell 5.1 child inherits 7's
-# PSModulePath and cannot load the module Get-FileHash lives in.
-function Get-Sha256([string]$path) {
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        return (($sha.ComputeHash([System.IO.File]::ReadAllBytes($path)) |
-                 ForEach-Object { $_.ToString('X2') }) -join '')
-    }
-    finally { $sha.Dispose() }
 }
 
 function Test-Expression([string]$expression) {

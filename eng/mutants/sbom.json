@@ -73,6 +73,14 @@
       "new": "    $m = [regex]::Match('#define VERSION \"1.0.0\"', '#define\\s+VERSION\\s+\"([^\"]+)\"')",
       "expect": "caught",
       "note": "irig106 listed at a version that is not the one its header names"
+    },
+    {
+      "id": "B10",
+      "file": "eng/common.ps1",
+      "old": "$sha.ComputeHash($stream)) -replace",
+      "new": "$sha.ComputeHash([byte[]]@())) -replace",
+      "expect": "caught",
+      "note": "the shared file hash taken over nothing"
     }
   ]
 }

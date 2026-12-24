@@ -25,13 +25,12 @@
 #include "framesync.h"
 #include "irig106lock.h"
 #include "packetqueue.h"
+#include "test_run.h"
 #include "test_support.h"
 
 using namespace tmdq_test;
 
 namespace {
-
-constexpr double kSyntheticStart = 1797595200.0;  // 2026-12-18 12:00:00 UTC, as IRIG seconds
 
 std::vector<std::uint8_t> fileBytes(const fs::path& path)
 {
@@ -40,13 +39,7 @@ std::vector<std::uint8_t> fileBytes(const fs::path& path)
 }
 
 /// One stream of a recording through the app's reader and Frame Sync, 100 ms windows.
-struct LockRun
-{
-    bool                ok = false;
-    ProcessedStreamData result;
-};
-
-LockRun lockRun(const fs::path& path, int channel, const std::string& pattern, int bits, bool inverted)
+Ran lockRun(const fs::path& path, int channel, const std::string& pattern, int bits, bool inverted)
 {
     Chapter10Reader meta;
     REQUIRE_MESSAGE(meta.loadChannels(path), meta.lastError());
@@ -58,7 +51,6 @@ LockRun lockRun(const fs::path& path, int channel, const std::string& pattern, i
     acquisition.inverted         = inverted;
     acquisition.swapBytes        = true;
 
-    PacketQueue queue;
     ProcessingParams params;
     params.filename      = path;
     params.timeChannelId = timeChannel;
@@ -66,18 +58,13 @@ LockRun lockRun(const fs::path& path, int channel, const std::string& pattern, i
     applyAcquisition(params, acquisition);
     params.mode            = StreamMode::FrameSyncLockStats;
     params.samplePeriodSec = 0.1;
-    params.packetQueue     = &queue;
     params.streamLabel     = "Ch " + std::to_string(channel);
 
-    Ch10PacketReader reader;
-    std::vector<ProcessingParams*> list{&params};
-    std::string error;
-    REQUIRE_MESSAGE(reader.prepare(path, timeChannel, list, error), error);
-    std::thread readerThread([&reader]() { reader.run(); });
+    Ran run;
     FrameProcessor processor;
-    LockRun run;
-    run.ok = processor.process(params, nullptr);
-    readerThread.join();
+    bool prepared = false;
+    run.ok = runWithReader(processor, params, nullptr, &prepared);
+    REQUIRE(prepared);
     run.result = processor.takeResult();
     return run;
 }
@@ -111,17 +98,6 @@ std::vector<std::vector<std::uint8_t>> packetsOf(const fs::path& path)
         at += parsed->packetLength;
     }
     return packets;
-}
-
-std::vector<std::string> lines(const std::string& text)
-{
-    std::vector<std::string> out;
-    std::istringstream in(text);
-    for (std::string line; std::getline(in, line);)
-    {
-        out.push_back(line);
-    }
-    return out;
 }
 
 } // namespace
@@ -170,7 +146,7 @@ TEST_CASE("dqegen: Frame Sync locks on the synthetic DQE frames where the side f
 
     SUBCASE("channel 2, payload 4096")
     {
-        const LockRun run = lockRun(path, 2, "FAC4", 4096 + 48, false);
+        const Ran run = lockRun(path, 2, "FAC4", 4096 + 48, false);
         REQUIRE(run.ok);
         CHECK(run.result.timesSec.front() == doctest::Approx(kSyntheticStart));
         CHECK(windowLock(run.result, 1) < 100.0);   // block 17's header is corrupted (0.141 s)
@@ -182,7 +158,7 @@ TEST_CASE("dqegen: Frame Sync locks on the synthetic DQE frames where the side f
     }
     SUBCASE("channel 3, payload 1024 (the least)")
     {
-        const LockRun run = lockRun(path, 3, "FAC4", 1024 + 48, false);
+        const Ran run = lockRun(path, 3, "FAC4", 1024 + 48, false);
         REQUIRE(run.ok);
         for (int k = 1; k < 19; ++k)
         {
@@ -191,17 +167,17 @@ TEST_CASE("dqegen: Frame Sync locks on the synthetic DQE frames where the side f
     }
     SUBCASE("channel 4, payload 16384 (the most)")
     {
-        const LockRun run = lockRun(path, 4, "FAC4", 16384 + 48, false);
+        const Ran run = lockRun(path, 4, "FAC4", 16384 + 48, false);
         REQUIRE(run.ok);
         CHECK(windowLock(run.result, 1) == 100.0);
         CHECK(windowLock(run.result, 2) < 100.0);  // block 7's header is corrupted (0.230 s)
     }
     SUBCASE("channel 5, inverted: found with Invert, not without")
     {
-        const LockRun inverted = lockRun(path, 5, "FAC4", 4096 + 48, true);
+        const Ran inverted = lockRun(path, 5, "FAC4", 4096 + 48, true);
         REQUIRE(inverted.ok);
         CHECK(windowLock(inverted.result, 2) == 100.0);
-        const LockRun plain = lockRun(path, 5, "FAC4", 4096 + 48, false);
+        const Ran plain = lockRun(path, 5, "FAC4", 4096 + 48, false);
         CHECK_FALSE(plain.ok);  // no syncs: the header reads 053B
     }
 }
@@ -209,7 +185,7 @@ TEST_CASE("dqegen: Frame Sync locks on the synthetic DQE frames where the side f
 TEST_CASE("dqegen: the side file's times are the app's")
 {
     // The first block of channel 2 starts the recording; the app's first window starts there too (above).
-    const auto rows = lines(readBytes(recordingFile("dqe_synthetic.blocks.csv")));
+    const auto rows = split(readBytes(recordingFile("dqe_synthetic.blocks.csv")));
     REQUIRE(rows.size() > 1);
     CHECK(rows[0] == "channel,block,time_s,payload_bits,state,dqm,reserved,version");
     CHECK(rows[1] == "2,0,1797595200.0000000,4096,good,65535,0,1");

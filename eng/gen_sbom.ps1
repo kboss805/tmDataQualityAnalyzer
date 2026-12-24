@@ -46,14 +46,6 @@ if (-not (Test-Path -LiteralPath $AppDir -PathType Container)) { throw "no appli
 
 function ConvertTo-Hex([byte[]]$Bytes) { return ([BitConverter]::ToString($Bytes) -replace '-', '').ToLowerInvariant() }
 
-function Get-Sha256([string]$Path) {
-    $sha = [Security.Cryptography.SHA256]::Create()
-    try {
-        $stream = [IO.File]::OpenRead($Path)
-        try { return ConvertTo-Hex $sha.ComputeHash($stream) } finally { $stream.Dispose() }
-    } finally { $sha.Dispose() }
-}
-
 # The license a package's .nuspec declares: an SPDX expression, or the name of the file it ships its license in.
 function Get-NuspecLicense([string]$Dir, [string]$Id) {
     $nuspec = Join-Path $Dir ($Id.ToLowerInvariant() + '.nuspec')

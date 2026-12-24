@@ -61,18 +61,6 @@ std::int64_t startSeconds()
     return duration_cast<seconds>(day.time_since_epoch()).count() + 12 * 3600;
 }
 
-/// The PRN15 sequence (x^15 + x^14 + 1), from all ones.
-struct Prn15
-{
-    std::uint16_t state = 0x7FFF;
-    bool next()
-    {
-        const bool bit = (((state >> 14) ^ (state >> 13)) & 1u) != 0;
-        state = static_cast<std::uint16_t>(((state << 1) | (bit ? 1u : 0u)) & 0x7FFFu);
-        return bit;
-    }
-};
-
 struct Channel
 {
     std::uint16_t id;

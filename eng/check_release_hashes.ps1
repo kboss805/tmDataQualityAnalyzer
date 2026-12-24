@@ -57,6 +57,8 @@ if (-not $List) { $List = Join-Path $PSScriptRoot 'release-hashes.txt' }
 # Combine returns $List itself when it is rooted; .NET's own current directory is not PowerShell's.
 $List = [IO.Path]::GetFullPath([IO.Path]::Combine((Get-Location).Path, $List))
 
+. (Join-Path $PSScriptRoot 'common.ps1')
+
 function Exit-Usage([string]$Message) {
     Write-Host $Message -ForegroundColor Red
     Write-Host 'usage: check_release_hashes.ps1 [-Download [-Only <tag>,...]]   or   -Record <tag> [-LocalDir <dir>]'
@@ -69,18 +71,6 @@ if ($Only -and -not $Download) { Exit-Usage '-Only goes with -Download.' }
 if ($State -and ($Download -or $Record)) { Exit-Usage '-State replaces GitHub: nothing can be downloaded with it.' }
 if ($LocalDir -and -not (Test-Path -LiteralPath $LocalDir -PathType Container)) {
     Exit-Usage "-LocalDir: no such folder: $LocalDir"
-}
-
-# SHA-256 of a file, lower case. Not Get-FileHash: it is in a script module, which Windows PowerShell 5.1 cannot
-# load when it is started from PowerShell 7 (eng\check_package_licenses.ps1 met that).
-function Get-Sha256([string]$Path) {
-    $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $Path).ProviderPath)
-    try {
-        $sha = [Security.Cryptography.SHA256]::Create()
-        try { return ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant() }
-        finally { $sha.Dispose() }
-    }
-    finally { $stream.Dispose() }
 }
 
 # The list: "<tag> <commit>" starts a release, an indented "<sha256>  <file name>" is one of its files, and a line

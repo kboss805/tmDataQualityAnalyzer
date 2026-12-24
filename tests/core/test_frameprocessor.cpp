@@ -37,6 +37,7 @@
 #include "processedstreamdata.h"
 #include "stepdetector.h"
 #include "stepconfigfile.h"
+#include "test_run.h"
 #include "test_support.h"
 
 using namespace tmdq_test;
@@ -76,36 +77,6 @@ ProcessingParams makeTestParams(const fs::path& filename = {},
     return p;
 }
 
-/// Runs the processor through the whole reader-and-queue pipeline, as PipelineRunner does: the reader resolves
-/// the TMATS attributes in prepare(), then reads on its own thread while process() consumes on this one. @p prepared
-/// says whether prepare() succeeded, so a broken fixture is reported as itself rather than as a processing result.
-bool runWithReader(FrameProcessor& fp, ProcessingParams& p, FrameSetup* setup, bool* prepared = nullptr)
-{
-    PacketQueue queue;
-    p.packetQueue = &queue;
-
-    Ch10PacketReader reader;
-    std::vector<ProcessingParams*> params_list = {&p};
-    std::string error;
-    const bool ready = reader.prepare(p.filename, p.timeChannelId, params_list, error);
-    if (prepared != nullptr)
-    {
-        *prepared = ready;
-    }
-    if (!ready)
-    {
-        MESSAGE("prepare() failed: " << error);
-        return false;
-    }
-
-    std::thread read([&reader]() { reader.run(); });
-    const bool ok = fp.process(p, setup);
-    queue.close(); // a run that ended early must not leave the reader blocked on a full queue
-    read.join();
-    p.packetQueue = nullptr;
-    return ok;
-}
-
 /// Packs a string of '1' and '0' MSB first into bytes, for synthetic PCM streams.
 std::vector<uint8_t> packBitString(const std::string& bits)
 {
@@ -118,32 +89,6 @@ std::vector<uint8_t> packBitString(const std::string& bits)
         }
     }
     return data;
-}
-
-/// Everything a FrameProcessor reports, in order.
-struct Capture
-{
-    Strings           logs;
-    Strings           errors;
-    std::vector<bool> finished;
-};
-
-/// Records into a Capture, on the processing thread (the test thread in every case here).
-class CaptureSink final : public ProcessingEvents
-{
-public:
-    explicit CaptureSink(Capture& c) : m_c(c) {}
-    void logMessage(const std::string& m) override { m_c.logs.push_back(m); }
-    void errorOccurred(const std::string& m) override { m_c.errors.push_back(m); }
-    void processingFinished(bool ok) override { m_c.finished.push_back(ok); }
-
-private:
-    Capture& m_c;
-};
-
-void captureEvents(FrameProcessor& fp, Capture& c)
-{
-    fp.setEvents(std::make_shared<CaptureSink>(c));
 }
 
 std::string joined(const Strings& lines)
@@ -291,17 +236,6 @@ ProcessedStreamData runPackets(ProcessingParams p, const FrameSetup* setup, cons
         *ok = processed;
     }
     return fp.takeResult();
-}
-
-void checkSeries(const std::vector<double>& actual, const std::vector<double>& expected, const char* what)
-{
-    INFO(what);
-    REQUIRE(actual.size() == expected.size());
-    for (std::size_t i = 0; i < expected.size(); i++)
-    {
-        INFO("sample " << i);
-        CHECK(actual[i] == doctest::Approx(expected[i]).epsilon(1e-12));
-    }
 }
 
 /// One receiver word at index 0, slope 1 and offset 0, so a value is the averaged raw count.
