@@ -59,7 +59,8 @@ public static class TemplateFile
 {
     public const int CurrentSchemaVersion = 1;
     private const int MaxSamplePeriodIndex = 2;
-    private const string LockMode = "FrameSyncLock", ReceiverMode = "ReceiverChannelInfo", DqeMode = "DqmDqe";
+    private const string LockMode = "FrameSyncLock", ReceiverMode = "ReceiverChannelInfo", DqeMode = "DqmDqe",
+                         BerMode = "BitErrorRate";
     /// <summary>What a key a template lacks falls back to: a new row's value (the channel and label are required of a
     /// template's row, so the placeholders here are never read).</summary>
     private static readonly StreamSetup Fallback = new() { PcmChannelId = 0, Label = "" };
@@ -121,13 +122,19 @@ public static class TemplateFile
     {
         if (!json.TryGetProperty("pcmChannelId", out _) || !json.TryGetProperty("label", out _)) return null;
         StreamSetup d = Fallback;
-        // Any mode but the two named is Receiver SNR, as v2.x read it.
+        // Any mode but the three named is Receiver SNR, as v2.x read it.
         StreamMode mode = Str(json, "mode", LockMode) switch
         {
             LockMode => StreamMode.FrameSyncLock,
             DqeMode => StreamMode.DqmDqe,
+            BerMode => StreamMode.BitErrorRate,
             _ => StreamMode.ReceiverChannelInfo,
         };
+        // A Bit Error Rate row's pattern (version 4.0), by its number; PRN15 where a template has none, or no such one.
+        PrnPattern prn = d.PrnPattern;
+        if (json.TryGetProperty("ber", out JsonElement ber) && ber.ValueKind == JsonValueKind.Object &&
+            Int(ber, "prnPattern", (int)prn) == (int)PrnPattern.Prn11)
+            prn = PrnPattern.Prn11;
         // A DQM/DQE row's sync word and payload size (version 4.0); the standard's where a template has none.
         string dqeSync = DqeDefaults.SyncWord;
         int dqePayload = DqeDefaults.PayloadBits;
@@ -164,8 +171,8 @@ public static class TemplateFile
             Label = Str(json, "label", ""),
             Process = Bool(json, "process", false),
             Mode = mode,
-            // A DQM/DQE row's frame sync is Frame Sync Lock's, as a new row's is.
-            SettingsMode = mode == StreamMode.DqmDqe ? StreamMode.FrameSyncLock : mode,
+            // A Bit Error Rate or DQM/DQE row's frame sync is Frame Sync Lock Rate's, as a new row's is.
+            SettingsMode = StreamRules.UsesFrameSync(mode) ? mode : StreamMode.FrameSyncLock,
             Configured = true,
             SyncPattern = pattern,
             SyncMask = mask,
@@ -173,6 +180,7 @@ public static class TemplateFile
             Randomized = randomized,
             Inverted = inverted,
             DataRateMbps = rate,
+            PrnPattern = prn,
             DqeSyncWord = dqeSync,
             DqePayloadBits = dqePayload,
             // Indices a newer or hand-edited template could carry out of range are clamped, as v2.x clamped them.
@@ -303,6 +311,7 @@ public static class TemplateFile
             {
                 StreamMode.FrameSyncLock => LockMode,
                 StreamMode.DqmDqe => DqeMode,
+                StreamMode.BitErrorRate => BerMode,
                 _ => ReceiverMode,
             },
             ["sync"] = new SortedDictionary<string, object>(StringComparer.Ordinal)
@@ -323,7 +332,13 @@ public static class TemplateFile
             ["receiverChannels"] = s.ReceiverChannels,
             ["receiverParamsToml"] = s.ReceiverParamsToml,
         };
-        // A DQM/DQE row's own settings, and only on one: every other row is written as v2.14.2 wrote it.
+        // A Bit Error Rate or DQM/DQE row's own settings, and only on one: every other row is written as v2.14.2 wrote
+        // it.
+        if (s.Mode == StreamMode.BitErrorRate)
+            o["ber"] = new SortedDictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["prnPattern"] = (int)s.PrnPattern,
+            };
         if (s.Mode == StreamMode.DqmDqe)
             o["dqe"] = new SortedDictionary<string, object>(StringComparer.Ordinal)
             {

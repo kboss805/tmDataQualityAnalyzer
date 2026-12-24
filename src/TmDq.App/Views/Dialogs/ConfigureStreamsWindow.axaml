@@ -56,7 +56,7 @@
       </StackPanel>
     </DockPanel>
 
-    <Grid ColumnDefinitions="70,260,12,160,80,60" Margin="0,8,0,0">
+    <Grid ColumnDefinitions="70,260,12,190,80,60" Margin="0,8,0,0">
       <TextBlock Grid.Column="0" Classes="header" Text="Process" />
       <TextBlock Grid.Column="1" Classes="header" Text="Channel" />
       <TextBlock Grid.Column="3" Classes="header" Text="Mode" />
@@ -69,7 +69,7 @@
       <ItemsControl x:Name="Rows" ItemsSource="{Binding Rows}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:StreamRowViewModel">
-            <Grid ColumnDefinitions="70,260,12,160,80,60" Height="40">
+            <Grid ColumnDefinitions="70,260,12,190,80,60" Height="40">
               <CheckBox Grid.Column="0" HorizontalAlignment="Center" IsChecked="{Binding Process}"
                         AutomationProperties.Name="{Binding Label, StringFormat=Process {0}}" />
               <TextBlock Grid.Column="1" Text="{Binding Label}" ToolTip.Tip="{Binding Label}"
@@ -77,11 +77,11 @@
               <ComboBox Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                         AutomationProperties.Name="{Binding Label, StringFormat=Mode of {0}}"
                         ItemsSource="{x:Static vm:StreamRowViewModel.Modes}" SelectedIndex="{Binding ModeIndex}"
-                        ToolTip.Tip="Analysis mode: Receiver SNR measures channel signal quality; Frame Sync Lock measures synchronization stability." />
+                        ToolTip.Tip="Analysis mode: Frame Sync Lock Rate measures synchronization stability; Bit Error Rate counts the bits a PRN stream has wrong; DQM/DQE reads the quality the receiver reported; Receiver SNR measures channel signal quality." />
               <Button Grid.Column="4" Content="&#x2699;" FontSize="16" Padding="8,0"
                       AutomationProperties.Name="{Binding Label, StringFormat=Configure {0}}"
                       HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding ConfigureCommand}"
-                      ToolTip.Tip="Open configuration dialog for this stream's frame sync, data rate, and receiver parameters." />
+                      ToolTip.Tip="Open configuration dialog for this stream, for the settings its mode needs." />
               <TextBlock Grid.Column="5" Classes="ready" Text="{Binding ReadyGlyph}"
                          cv:StatusPaint.Level="{Binding Readiness, Converter={x:Static cv:StatusPaint.OfReadiness}}"
                          ToolTip.Tip="{Binding ReadyTip}" />

@@ -15,6 +15,10 @@ public interface IStreamDialogs
     /// how).</summary>
     Task EditStreamAsync(StreamSetupViewModel vm);
 
+    /// <summary>Shows a Bit Error Rate stream's setup dialog; returns when it closes
+    /// (<see cref="DialogViewModel.Accepted"/> says how).</summary>
+    Task EditBerStreamAsync(BerSetupViewModel vm);
+
     /// <summary>Shows a DQM/DQE stream's setup dialog; returns when it closes (<see cref="DialogViewModel.Accepted"/>
     /// says how).</summary>
     Task EditDqeStreamAsync(DqeSetupViewModel vm);

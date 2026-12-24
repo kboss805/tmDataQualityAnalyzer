@@ -1,8 +1,7 @@
 # Version 4.0: bit errors counted on a PRN stream
 
-**Status:** phases 1 (Core) and 2 (Results) are built (2026-12-23; as built, below): the native core counts bit errors,
-and the binding, the plot and the CSV have them, ABI revision 11. No dialog offers the mode yet, so the application
-cannot run one: phases 3 and 4 are to come. Planning
+**Status:** phases 1 (Core), 2 (Results) and 3 (Dialog) are built (2026-12-23; as built, below): a stream can be run as
+Bit Error Rate from Configure Streams to the plot and the CSV. Phase 4 (documents and guards) is to come. Planning
 started 2026-12-22 (the user: "Plan it for 4.0"), and a prototype measured what it costs and how well it counts. Every
 decision asked of the user is made (Decided, below).
 
@@ -120,9 +119,9 @@ What was left to settle when it was built is settled (Phase 2 as built, below).
    PRN channels turned out not to be clean. The binding's API is left to phase 2: only its struct layouts moved.
 2. **Results. Built 2026-12-23** (Phase 2 as built, below). Metric types, series, the axes and the views, CSV export
    and import, and the binding's API.
-3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist), and Frame
-   Sync's entry renamed.
-4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
+3. **Dialog. Built 2026-12-23** (Phase 3 as built, below). The Mode entry, its dialog, templates, Apply to all, Frame
+   Sync's entry renamed, and the manuals' text for them.
+4. **Documents and guards.** A user story (the user owns its text), a manual figure (measured bit errors
    beside BEP on the lab recording), soak runs, mutation lists, and the throughput guard run again.
 
 ## Phase 1 as built (2026-12-23)
@@ -161,6 +160,20 @@ What was left to settle when it was built is settled (Phase 2 as built, below).
 - **Checked on the lab recordings** (local): on channel 13 of both, the run's total equals a count made in the test
   with a sequence continued from the recording's own first bits, with no bit left uncompared and one line-up.
 - **Left for later:** tuning. The cost has not been measured again since the prototype's +20%.
+
+## Phase 3 as built (2026-12-23)
+
+- **The pieces:** `BerSetupViewModel` and `BerSetupWindow` (Pattern, Data Rate, Average Period, Derandomize, Invert Data,
+  Apply to all), sharing `PlainSetupViewModel` with DQM/DQE's dialog; `StreamSetup.PrnPattern`, PRN15 to start;
+  `StreamRules.UsesFrameSync`, false for the two modes that find their own place in a stream.
+- **Data Rate is in the dialog too**, which the proposal did not list: the core needs it for a window's length, and a
+  recording whose TMATS gives none could not be run without it.
+- **A template** calls the mode `BitErrorRate` and keeps the pattern's number (`"ber": {"prnPattern": 15}`), on such a
+  row alone. Frame Sync Lock Rate is still `FrameSyncLock` there, so templates load both ways. A template with a pattern
+  there is none of reads as PRN15.
+- **The rename** is the mode's: the Mode list, the setup dialog's title and Apply to all, and both manuals. What the mode
+  plots keeps its words (the axis `Frame Sync Lock (%)`, Customize View's Frame Sync Lock Streams tab, the CSV's column).
+- **The list's last entry reads Receiver SNR**, as it did.
 
 ## Phase 2 as built (2026-12-23)
 

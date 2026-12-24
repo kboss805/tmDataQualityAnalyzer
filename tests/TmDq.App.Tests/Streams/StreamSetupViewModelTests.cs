@@ -63,8 +63,8 @@ public sealed class StreamSetupViewModelTests : IDisposable
         Assert.Equal(("A345CA5C", "FFFF0000", 1600, 2.5, 2, true, true),
                      (vm.SyncPattern, vm.SyncMask, vm.BitsInMinorFrame, vm.DataRateMbps, vm.PeriodIndex,
                       vm.Randomized, vm.Inverted));
-        Assert.Equal("Configure Frame Sync Lock \u2014 CH-01 PRN 15 5M", vm.Title);
-        Assert.Equal("Apply to all Frame Sync Lock streams", vm.ApplyToAllText);
+        Assert.Equal("Configure Frame Sync Lock Rate \u2014 CH-01 PRN 15 5M", vm.Title);
+        Assert.Equal("Apply to all Frame Sync Lock Rate streams", vm.ApplyToAllText);
         Assert.False(vm.ApplyToAll);   // off until asked for, as in v2.14.2's dialog
         Assert.False(vm.IsReceiverSnr);
         Assert.Equal("e.g. A345CA5C", vm.SyncPlaceholder);

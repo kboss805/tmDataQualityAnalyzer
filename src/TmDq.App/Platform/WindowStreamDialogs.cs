@@ -28,24 +28,16 @@ public sealed class WindowStreamDialogs(Window owner) : IStreamDialogs
         }
     }
 
-    public async Task EditStreamAsync(StreamSetupViewModel vm)
-    {
-        var window = new StreamSetupWindow();
-        Window owner = Top;
-        _setup = window;
-        try
-        {
-            await Modal.ShowAsync(window, vm, owner);
-        }
-        finally
-        {
-            _setup = null;
-        }
-    }
+    public Task EditStreamAsync(StreamSetupViewModel vm) => SetupAsync(new StreamSetupWindow(), vm);
 
-    public async Task EditDqeStreamAsync(DqeSetupViewModel vm)
+    public Task EditBerStreamAsync(BerSetupViewModel vm) => SetupAsync(new BerSetupWindow(), vm);
+
+    public Task EditDqeStreamAsync(DqeSetupViewModel vm) => SetupAsync(new DqeSetupWindow(), vm);
+
+    /// <summary>A stream's setup dialog, whichever its mode has: over Configure Streams, and under what it opens
+    /// itself.</summary>
+    private async Task SetupAsync(Window window, DialogViewModel vm)
     {
-        var window = new DqeSetupWindow();
         Window owner = Top;
         _setup = window;
         try

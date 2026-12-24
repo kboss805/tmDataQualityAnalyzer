@@ -28,9 +28,9 @@ in Configure Streams. Which dialog opens depends on the row's <strong>Mode</stro
 these fields right is the difference between a meaningful plot and a confident-looking wrong
 one, so they are worth understanding before the walkthroughs that use them.</p>
 
-<h3>Configure Frame Sync Lock</h3>
+<h3>Configure Frame Sync Lock Rate</h3>
 
-{{FIG:walk-fs-03-framesync-setup.png|The frame sync setup dialog, configured for a PRN 15 stream - which is what a new stream starts on, so a PRN 15 recording needs no pattern file loaded. Load and Save keep the pattern, the mask, the frame length, Derandomize and Invert Data in a TOML file.|Configure Frame Sync Lock dialog showing frame sync pattern, mask, bits per frame, data rate and averaging period}}
+{{FIG:walk-fs-03-framesync-setup.png|The frame sync setup dialog, configured for a PRN 15 stream - which is what a new stream starts on, so a PRN 15 recording needs no pattern file loaded. Load and Save keep the pattern, the mask, the frame length, Derandomize and Invert Data in a TOML file.|Configure Frame Sync Lock Rate dialog showing frame sync pattern, mask, bits per frame, data rate and averaging period}}
 
 <table>
   <tr><th>Field</th><th>What it is</th><th>What a wrong value does</th></tr>
@@ -112,6 +112,14 @@ step calibration. Until you attach a profile it reads
 scale above and nothing else. The calibration walkthrough below covers what that costs
 and how to improve it.</p>
 
+<h3>Configure Bit Error Rate</h3>
+
+<p>For a stream that carries a PRN11 or PRN15 test pattern. Its dialog holds the pattern, beside the data rate, the
+averaging period, Derandomize and Invert Data: there is no frame sync to set, because the app checks every bit against
+the pattern itself. Its fields are described in <a href="#configure">Configuring streams</a>, and what it
+plots in <a href="#ber">the Bit Error Rate section</a>. The same recording can be processed as Frame Sync Lock Rate
+too, and the two opened on one plot.</p>
+
 <h3>Configure DQM/DQE</h3>
 
 <p>A DQM/DQE stream's dialog holds only the DQE sync word and payload size, beside the data
@@ -119,7 +127,7 @@ rate, the averaging period and Invert Data: there is no frame sync to set, becau
 reads the receiver's own data quality metric instead of locking on the frame. Its fields are
 described in <a href="#dqe">the DQM/DQE section</a>.</p>
 
-<p>Frame Sync Lock and Receiver SNR do not read through DQE headers. To run them on a DQE recording, first write a
+<p>The other modes do not read through DQE headers. To run them on a DQE recording, first write a
 copy without the headers with <strong>File &rarr; Strip DQM/DQE Header...</strong> (see
 <a href="#strip">a recording without its DQE headers</a>), then process the copy as any recording.</p>
 
@@ -156,7 +164,7 @@ channel of receiver 1 of channel 26.</div>
 {{FIG:walk-fs-02-configure-streams.png|Configure Streams, ready to run. CH-01 and CH-03 are switched on and configured, so each shows a green ✓; CH-02 and CH-04 are switched off, grayed out, and need nothing. This walkthrough follows those two streams, the ones in the sample recording that carry data, through the figures below.|Configure Streams dialog with four PCM channels, two switched on with green ready indicators and two switched off with gray ones, and Process available}}
 
 <p>For each stream you want to measure, switch <strong>Process</strong> on and leave
-<strong>Mode</strong> at <em>Frame Sync Lock</em>. Then open its gear dialog and fill in the
+<strong>Mode</strong> at <em>Frame Sync Lock Rate</em>. Then open its gear dialog and fill in the
 frame sync fields described in
 <a href="#walk-setup">Before you process</a>.</p>
 

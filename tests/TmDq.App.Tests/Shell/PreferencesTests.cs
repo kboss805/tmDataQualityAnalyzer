@@ -485,7 +485,7 @@ public sealed class PreferencesTests : IDisposable
         {
             StreamRowViewModel row = c.Rows[0];
             row.Process = true;
-            row.ModeIndex = 2;   // Receiver SNR
+            row.ModeIndex = 3;   // Receiver SNR
             await row.ConfigureCommand.ExecuteAsync(null);
         };
         extracting.OnEdit = async setup =>

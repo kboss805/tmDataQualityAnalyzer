@@ -61,7 +61,7 @@ public sealed class StreamWindowsTests
         Assert.Equal(4, rows.Count);
         Assert.Equal(new[] { "CH-01 PRN 15 5M", "CH-02 PRN 15 20M", "CH-03 PRN 11 1M", "CH-04 PRN 11 5M" },
                      rows.Select(r => InRow<TextBlock>(r, 1).Text));
-        Assert.All(rows, r => Assert.Equal("Frame Sync Lock", InRow<ComboBox>(r, 3).SelectedItem));
+        Assert.All(rows, r => Assert.Equal("Frame Sync Lock Rate", InRow<ComboBox>(r, 3).SelectedItem));
         Assert.All(rows, r => Assert.False(InRow<Button>(r, 4).IsEffectivelyEnabled));
 
         ComboBox time = w.FindControl<ComboBox>("TimeChannel")!;
@@ -70,6 +70,25 @@ public sealed class StreamWindowsTests
         Assert.False(w.FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
         Assert.True(w.FindControl<Button>("CancelButton")!.IsEffectivelyEnabled);
         Assert.Equal("Check at least one stream to process.", w.FindControl<TextBlock>("WhyNot")!.Text);
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void EveryModesNameFitsItsBox()
+    {
+        // "Frame Sync Lock Rate" lost its last letter in the box "Frame Sync Lock" had fitted.
+        var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
+        ComboBox mode = InRow<ComboBox>(RowGrids(w)[0], 3);
+        for (int i = 0; i < StreamRowViewModel.Modes.Count; i++)
+        {
+            mode.SelectedIndex = i;
+            Dispatcher.UIThread.RunJobs();
+            TextBlock text = mode.GetVisualDescendants().OfType<TextBlock>()
+                                 .Single(t => t.Text == StreamRowViewModel.Modes[i]);
+            double room = text.GetVisualAncestors().OfType<ContentPresenter>().First().Bounds.Width;
+            Assert.True(text.TextLayout.Width <= room,
+                        $"{text.Text} takes {text.TextLayout.Width} px of the {room} px its box has");
+        }
         w.Close();
     }
 
@@ -190,7 +209,7 @@ public sealed class StreamWindowsTests
         Assert.True(w.FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
         Assert.Equal("", w.FindControl<TextBlock>("WhyNot")!.Text);
 
-        InRow<ComboBox>(first, 3).SelectedIndex = 2;   // Receiver SNR
+        InRow<ComboBox>(first, 3).SelectedIndex = 3;   // Receiver SNR
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(StreamMode.ReceiverChannelInfo, vm.Rows[0].Setup.Mode);
         Assert.Equal(StatusLevel.Critical, StatusPaint.GetLevel(ready));
@@ -269,12 +288,12 @@ public sealed class StreamWindowsTests
     {
         var vm = new StreamSetupViewModel(Row(StreamMode.FrameSyncLock), new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
-        Assert.Equal("Configure Frame Sync Lock — CH-01 PRN 15 5M", w.Title);
+        Assert.Equal("Configure Frame Sync Lock Rate — CH-01 PRN 15 5M", w.Title);
         Assert.False(w.FindControl<Control>("ReceiverGroup")!.IsVisible);
         Assert.Equal("334AABBF", w.FindControl<TextBox>("SyncPattern")!.Text);
         Assert.Equal("32767", w.FindControl<TextBox>("BitsPerFrame")!.Text);
         Assert.Equal("1 s", w.FindControl<ComboBox>("Period")!.SelectedItem);
-        Assert.Equal("Apply to all Frame Sync Lock streams", w.FindControl<CheckBox>("ApplyToAll")!.Content);
+        Assert.Equal("Apply to all Frame Sync Lock Rate streams", w.FindControl<CheckBox>("ApplyToAll")!.Content);
         Assert.Equal("0 = TMATS (5.000 Mbps)", w.FindControl<TextBlock>("DataRateHint")!.Text);
         Assert.False(w.FindControl<TextBlock>("Problems")!.IsVisible);
         Assert.True(w.FindControl<Button>("OkButton")!.IsEffectivelyEnabled);

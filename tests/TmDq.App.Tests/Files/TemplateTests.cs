@@ -176,6 +176,52 @@ public sealed class TemplateTests : IDisposable
     }
 
     [Fact]
+    public void ABitErrorRateRowKeepsItsModeAndPatternAndNoOtherRowGainsThem()
+    {
+        StreamSetup ber = new()
+        {
+            PcmChannelId = 6, Label = "PRN", Process = true, Mode = StreamMode.BitErrorRate, Configured = true,
+            PrnPattern = PrnPattern.Prn11, Randomized = true, Inverted = true, DataRateMbps = 4.5,
+            SamplePeriod = SamplePeriod.HundredMilliseconds,
+        };
+        StreamSetup lockRow = new()
+        {
+            PcmChannelId = 7, Label = "PCM", Mode = StreamMode.FrameSyncLock, Configured = true,
+        };
+        string path = Path.Combine(_dir, "ber-row.json");
+        TemplateFile.Write(path, new ProcessingTemplate("v", "n", 0, true, new[]
+        {
+            new TemplateEntry(ber, Array.Empty<SeriesAppearance>()),
+            new TemplateEntry(lockRow, Array.Empty<SeriesAppearance>()),
+        }));
+
+        ProcessingTemplate t = Load(path);
+        Assert.Equal(ber with { SettingsMode = StreamMode.FrameSyncLock }, t.Entries[0].Config);
+        Assert.Equal(lockRow, t.Entries[1].Config);
+        string text = File.ReadAllText(path);
+        Assert.Contains("\"mode\": \"BitErrorRate\"", text);
+        Assert.Contains("\"prnPattern\": 11", text);
+        // The Mode list's name for it changed in version 4.0; what a template calls it did not.
+        Assert.Contains("\"mode\": \"FrameSyncLock\"", text);
+        Assert.Single(text.Split("\"ber\"").Skip(1));   // the Bit Error Rate row's alone
+    }
+
+    [Fact]
+    public void ABitErrorRateRowWithoutAPatternOrWithNoSuchOneHasPrn15()
+    {
+        ProcessingTemplate t = Parse("""
+            {"schemaVersion": 1, "entries": [
+              {"config": {"pcmChannelId": 6, "label": "PRN", "mode": "BitErrorRate"}},
+              {"config": {"pcmChannelId": 7, "label": "PRN", "mode": "BitErrorRate", "ber": {"prnPattern": "x"}}},
+              {"config": {"pcmChannelId": 8, "label": "PRN", "mode": "BitErrorRate", "ber": {"prnPattern": 23}}}
+            ]}
+            """);
+        Assert.Equal(3, t.Entries.Count);
+        Assert.All(t.Entries, e => Assert.Equal((StreamMode.BitErrorRate, PrnPattern.Prn15),
+                                                (e.Config.Mode, e.Config.PrnPattern)));
+    }
+
+    [Fact]
     public void ADqmDqeRowWithoutItsSettingsHasTheStandards()
     {
         ProcessingTemplate t = Parse("""

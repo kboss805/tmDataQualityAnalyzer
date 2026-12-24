@@ -29,6 +29,16 @@ internal sealed class FakeStreamDialogs : IStreamDialogs
         if (OnEdit is not null) await OnEdit(vm);
     }
 
+    public Func<BerSetupViewModel, Task>? OnEditBer { get; set; }
+
+    public List<BerSetupViewModel> EditedBer { get; } = new();
+
+    public async Task EditBerStreamAsync(BerSetupViewModel vm)
+    {
+        EditedBer.Add(vm);
+        if (OnEditBer is not null) await OnEditBer(vm);
+    }
+
     public Func<DqeSetupViewModel, Task>? OnEditDqe { get; set; }
 
     public List<DqeSetupViewModel> EditedDqe { get; } = new();
@@ -56,6 +66,15 @@ internal sealed class FakeStreamDialogs : IStreamDialogs
         Reports.Add((title, text));
         return Task.CompletedTask;
     }
+
+    /// <summary>A Bit Error Rate setup dialog answered by changing it with <paramref name="change"/> and pressing
+    /// OK.</summary>
+    public static Func<BerSetupViewModel, Task> OkBer(Action<BerSetupViewModel>? change = null) => vm =>
+    {
+        change?.Invoke(vm);
+        vm.OkCommand.Execute(null);
+        return Task.CompletedTask;
+    };
 
     /// <summary>A DQM/DQE setup dialog answered by changing it with <paramref name="change"/> and pressing
     /// OK.</summary>

@@ -31,12 +31,13 @@ public sealed record StreamSetup
     /// Unlike v2.x, a Mode change clears it: the row then holds the other mode's settings.</summary>
     public bool Configured { get; init; }
 
-    /// <summary>The mode the frame-sync settings below belong to: Frame Sync Lock or Receiver SNR, never DQM/DQE, whose
-    /// dialog leaves them alone. When the Frame Sync Lock or Receiver SNR dialog opens in the other mode, that mode's
-    /// defaults replace them first (<see cref="StreamRules.ForEditing"/>).</summary>
+    /// <summary>The mode the frame-sync settings below belong to: Frame Sync Lock Rate or Receiver SNR, never Bit Error
+    /// Rate or DQM/DQE, whose dialogs leave them alone. When the Frame Sync Lock Rate or Receiver SNR dialog opens in
+    /// the other mode, that mode's defaults replace them first (<see cref="StreamRules.ForEditing"/>).</summary>
     public StreamMode SettingsMode { get; init; } = StreamMode.FrameSyncLock;
 
-    // --- frame sync (Frame Sync Lock and Receiver SNR; DQM/DQE shares Invert Data, the data rate and the period) ---
+    // --- frame sync (Frame Sync Lock Rate and Receiver SNR; Bit Error Rate and DQM/DQE share Invert Data, the data
+    // rate and the period, and Bit Error Rate shares Derandomize) ---
 
     /// <summary>Hex, as typed; up to 16 characters (64 bits).</summary>
     public string SyncPattern { get; init; } = FrameSyncDefaults.Pattern;
@@ -57,6 +58,11 @@ public sealed record StreamSetup
 
     /// <summary>Average Period.</summary>
     public SamplePeriod SamplePeriod { get; init; } = FrameSyncDefaults.Period;
+
+    // --- Bit Error Rate (version 4.0) ---
+
+    /// <summary>The pattern the stream carries, which its bits are checked against.</summary>
+    public PrnPattern PrnPattern { get; init; } = PrnPattern.Prn15;
 
     // --- DQM/DQE (version 4.0) ---
 

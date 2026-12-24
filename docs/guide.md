@@ -626,7 +626,8 @@ profile, so a batch processes with the linear calibration.
   choice whose header is `-` is drawn as the menu's separator. A list is made again only when its entries change, so
   an open menu's item is never replaced under the pointer.
 - **Configure Streams** (`ConfigureStreamsViewModel` and its window) and the setup dialogs (`StreamSetupViewModel`, in
-  Frame Sync Lock or Receiver SNR mode, and `DqeSetupViewModel` for DQM/DQE), over the rules in `Models/Streams` (`StreamRules`, `StreamDefaults`, `StreamFiles`):
+  Frame Sync Lock Rate or Receiver SNR mode, `BerSetupViewModel` for Bit Error Rate and `DqeSetupViewModel` for DQM/DQE,
+  both over `PlainSetupViewModel`), over the rules in `Models/Streams` (`StreamRules`, `StreamDefaults`, `StreamFiles`):
   one row per PCM channel, each problem shown as it arises, OK and Process held until every checked row is ready,
   Apply to all (US2.2), the pattern and receiver-parameter files' Load and Save. The limits of the setup dialog's
   fields (bits per frame, data rate, scale, receivers, channels, hex digits) are `StreamRules`' constants and nothing
@@ -639,15 +640,20 @@ profile, so a batch processes with the linear calibration.
   and the row keeps the value the dialog opened with until the text is valid; a range is `StreamRules`' alone. An integer
   past `int` is clamped, so the range message names it. A number is shown to three decimals (`5.000`), or with the digits
   it needs when three would change it.
-  **The Mode list** (`StreamRowViewModel.Modes`) is Frame Sync Lock, DQM/DQE, Receiver SNR (version 4.0's order;
-  `ModeIndex` is a place in it, and the combo box's -1 changes nothing); every channel starts in Frame Sync Lock.
-  **A DQM/DQE row's gear opens its own dialog** (`DqeSetupViewModel` and `DqeSetupWindow`, through
-  `IStreamDialogs.EditDqeStreamAsync`): Sync Word, Payload Size, Data Rate, Average Period, Invert Data, Apply to all; it checks its
-  text fields as the setup dialog does (`StreamSetupViewModel.CheckInteger`, `CheckNumber`). In `StreamRules` a
-  DQM/DQE row is ready once configured, its problems are its own (`IsDqeSyncWord`, `IsDqePayloadBits`, the data
+  **The Mode list** (`StreamRowViewModel.Modes`) is Frame Sync Lock Rate, Bit Error Rate, DQM/DQE, Receiver SNR (version 4.0's order;
+  `ModeIndex` is a place in it, and the combo box's -1 changes nothing); every channel starts in Frame Sync Lock Rate.
+  The mode was named Frame Sync Lock before 4.0; a template calls it `FrameSyncLock` still, and the series it plots keep
+  the old words.
+  **A Bit Error Rate or DQM/DQE row's gear opens its own dialog** (`BerSetupWindow` through
+  `IStreamDialogs.EditBerStreamAsync`, `DqeSetupWindow` through `EditDqeStreamAsync`). Their view models share
+  `PlainSetupViewModel`: Data Rate, Average Period, Invert Data, Apply to all, the problems and OK. Bit Error Rate adds
+  Pattern (PRN11 or PRN15) and Derandomize; DQM/DQE adds Sync Word and Payload Size. They check their text fields as the
+  setup dialog does (`StreamSetupViewModel.CheckInteger`, `CheckNumber`). `StreamRules.UsesFrameSync` is false for the
+  two: such a row is ready once configured, its problems are its own (`IsDqeSyncWord`, `IsDqePayloadBits`, the data
   rate), `ForEditing` hands it over as it is, and `Accept` leaves `SettingsMode` (whose frame sync the row holds)
-  as it was: the DQM/DQE dialog never shows the frame sync, so a row switched back to Frame Sync Lock keeps its own.
-  Apply to all copies a third group, `WithDqe`, with Invert Data, the data rate and the period.
+  as it was: neither dialog shows the frame sync, so a row switched back to Frame Sync Lock Rate keeps its own.
+  Apply to all copies their own group (`WithPrn`, with Derandomize, or `WithDqe`) and `WithShared`: Invert Data, the data
+  rate and the period.
   The settings folders' names (`StreamFiles.SettingsFolder` and the three folders in it) are written once, there; `StreamFilesTests`
   holds them to `constants.h`' (`kSettingsDirName`, `kReceiverParamsDirName`, `kRcvrCalsDirName`) and to the shipped tree.
 - **No incrementers anywhere:** the application has no `NumericUpDown` or other up/down control (the user's decision of
@@ -1347,8 +1353,8 @@ The `add-stream-setting` skill is the checklist. In short:
 1. Add the field to the app's stream setup (`Models/Streams/StreamSetup`, its defaults and rules) and to `StreamConfig`
    (`src/TmDq.Core/RunTypes.cs`), and to the core's job input it travels in, through the ABI.
 2. Surface it in the setup dialog's view model, and in the template file. Accepting the dialog and Apply to all
-   copy a row's settings through three lists in `StreamRules`, `WithFrameSync` (Frame Sync Lock and Receiver SNR),
-   `WithReceiverSettings` (Receiver SNR) and `WithDqe` (DQM/DQE): put it in the one it belongs to, and set it in
+   copy a row's settings through the lists in `StreamRules`, `WithShared` (every mode), `WithFrameSync` (Frame Sync Lock
+   Rate and Receiver SNR), `WithReceiverSettings` (Receiver SNR), `WithPrn` (Bit Error Rate) and `WithDqe` (DQM/DQE): put it in the one it belongs to, and set it in
    `StreamRulesTests`'
    `SnrSource`, whose guard test fails until every setting there differs from a default row's.
 3. If it must round-trip to a TOML file, add it to the core's format (`framesyncfile` or the receiver-parameters file,
@@ -1755,7 +1761,9 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `ProcessingTests` (the log, the progress dialog and its Cancel, its token source released with the run, the run's lines in the order the core promises: the job lines,
   the summary, then each thread's own lines in order, the reader's and the streams' interleaving as they come; a report the observer could not handle, said and not dropped), `SeveralStreamsTests`.
 - **Configure Streams:** `StreamRulesTests` and `StreamFilesTests` (the rules and files without a window),
-  `StreamSetupViewModelTests`, `ConfigureStreamsTests`, `StreamWindowsTests`; `DqeSetupTests` (the DQM/DQE dialog as a
+  `StreamSetupViewModelTests`, `ConfigureStreamsTests`, `StreamWindowsTests`; `BerSetupTests` (the Bit Error Rate
+  dialog as a view model and a window, Apply to all among its rows, and the whole path on the PRN sample, a stream of each
+  pattern); `DqeSetupTests` (the DQM/DQE dialog as a
   view model and a window, the Mode list, Apply to all among DQM/DQE rows, and the whole path on the synthetic DQE
   recording, from Open to its BEP plotted); `CalibrationDialogTests` (Extract
   Calibration, Apply Calibration and the clips' text entry), `CalibrationChannelTests` (the calibration recording's own PCM and time channels: listed, started on the stream's, re-extracted on a change; one extraction at a time, the latest, a typed clip once the typing stops); `NoSpinnersTests` (no up/down control in any

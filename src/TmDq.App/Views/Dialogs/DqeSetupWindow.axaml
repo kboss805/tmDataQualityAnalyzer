@@ -28,8 +28,8 @@
   <DockPanel>
     <c:DialogFooter DockPanel.Dock="Bottom">
       <c:DialogFooter.Leading>
-        <CheckBox x:Name="ApplyToAll" Content="{x:Static vm:DqeSetupViewModel.ApplyToAllText}"
-                  IsChecked="{Binding ApplyToAll}" ToolTip.Tip="{x:Static vm:DqeSetupViewModel.ApplyToAllTip}" />
+        <CheckBox x:Name="ApplyToAll" Content="{Binding ApplyToAllText}"
+                  IsChecked="{Binding ApplyToAll}" ToolTip.Tip="{Binding ApplyToAllTip}" />
       </c:DialogFooter.Leading>
       <Button x:Name="OkButton" Content="OK" IsDefault="True" Command="{Binding OkCommand}" />
       <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
@@ -55,7 +55,7 @@
       <TextBlock x:Name="DataRateHint" Grid.Row="6" Grid.Column="0" Classes="hint" Text="{Binding DataRateHint}" />
       <TextBlock Grid.Row="4" Grid.Column="1" Text="Average Period" />
       <ComboBox x:Name="Period" AutomationProperties.Name="Average Period" Grid.Row="5" Grid.Column="1"
-                ItemsSource="{x:Static vm:DqeSetupViewModel.Periods}"
+                ItemsSource="{x:Static vm:PlainSetupViewModel.Periods}"
                 SelectedIndex="{Binding PeriodIndex}"
                 ToolTip.Tip="Integration window for statistics. Shorter periods give finer time resolution; longer periods smooth noise." />
     </Grid>

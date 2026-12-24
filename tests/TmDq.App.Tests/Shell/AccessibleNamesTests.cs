@@ -81,10 +81,10 @@ public sealed class AccessibleNamesTests
         var problems = new List<string>();
         foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
         {
-            // The stream setup dialog takes its words from its view model (the "Apply to all" box reads "Apply to all
-            // Frame Sync Lock streams"), so a window with none has a box with no text: the test below holds it, with
-            // one.
-            if (kind == typeof(StreamSetupWindow))
+            // The setup dialogs take their words from their view models (the "Apply to all" box reads "Apply to all
+            // Frame Sync Lock Rate streams"), so a window with none has a box with no text: the test below holds them,
+            // each with one.
+            if (kind == typeof(StreamSetupWindow) || kind == typeof(BerSetupWindow) || kind == typeof(DqeSetupWindow))
             {
                 window.Close();
                 continue;
@@ -152,6 +152,14 @@ public sealed class AccessibleNamesTests
         {
             DataContext = new StreamSetupViewModel(snrRow, null, Repo.Root, null, step.DefaultTimeChannel, true,
                                                    new FakeStreamDialogs(), null),
+        }));
+        problems.AddRange(ProblemsOfShown("BerSetupWindow", new BerSetupWindow
+        {
+            DataContext = new BerSetupViewModel(StreamRules.WithMode(lockRow, StreamMode.BitErrorRate)),
+        }));
+        problems.AddRange(ProblemsOfShown("DqeSetupWindow", new DqeSetupWindow
+        {
+            DataContext = new DqeSetupViewModel(StreamRules.WithMode(lockRow, StreamMode.DqmDqe)),
         }));
 
         Assert.True(problems.Count == 0, string.Join("\n", problems));

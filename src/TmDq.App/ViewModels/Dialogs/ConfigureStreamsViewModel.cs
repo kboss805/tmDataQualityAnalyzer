@@ -99,13 +99,20 @@ public sealed class ConfigureStreamsViewModel : DialogViewModel
     public RunRequest ToRunRequest() =>
         StreamRules.ToRunRequest(Recording, TimeChannelId, Setups, LegacyChapter10, _appRoot);
 
-    /// <summary>Opens <paramref name="row"/>'s setup dialog in its current mode (DQM/DQE's own, or the Frame Sync Lock
-    /// and Receiver SNR one), and keeps what OK gives it (and, with Apply to all, copies it to every other checked row
-    /// in the same mode).</summary>
+    /// <summary>Opens <paramref name="row"/>'s setup dialog in its current mode (Bit Error Rate's or DQM/DQE's own, or
+    /// the Frame Sync Lock Rate and Receiver SNR one), and keeps what OK gives it (and, with Apply to all, copies it to
+    /// every other checked row in the same mode).</summary>
     public async Task ConfigureAsync(StreamRowViewModel row)
     {
         int index = Rows.IndexOf(row);
         if (index < 0 || !row.Setup.Process || _dialogs is null) return;
+        if (row.Setup.Mode == StreamMode.BitErrorRate)
+        {
+            var ber = new BerSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot));
+            await _dialogs.EditBerStreamAsync(ber);
+            if (ber.Accepted) Keep(row, index, ber.ToSetup(), ber.ApplyToAll);
+            return;
+        }
         if (row.Setup.Mode == StreamMode.DqmDqe)
         {
             var dqe = new DqeSetupViewModel(StreamRules.ForEditing(row.Setup, _appRoot));
@@ -146,15 +153,16 @@ public sealed class StreamRowViewModel : ObservableObject
     /// <summary>Each mode's name, in the Mode list and in the stream's own dialog.</summary>
     public static string NameOf(StreamMode mode) => mode switch
     {
-        StreamMode.FrameSyncLock => "Frame Sync Lock",
+        StreamMode.FrameSyncLock => "Frame Sync Lock Rate",
+        StreamMode.BitErrorRate => "Bit Error Rate",
         StreamMode.DqmDqe => "DQM/DQE",
         _ => "Receiver SNR",
     };
 
-    /// <summary>The modes, in the Mode list's order (version 4.0's: Frame Sync Lock, DQM/DQE, Receiver SNR; v2.x listed
-    /// Receiver SNR first).</summary>
+    /// <summary>The modes, in the Mode list's order (version 4.0's: Frame Sync Lock Rate, Bit Error Rate, DQM/DQE,
+    /// Receiver SNR; v2.x listed Receiver SNR first).</summary>
     private static readonly StreamMode[] ModeOrder =
-        { StreamMode.FrameSyncLock, StreamMode.DqmDqe, StreamMode.ReceiverChannelInfo };
+        { StreamMode.FrameSyncLock, StreamMode.BitErrorRate, StreamMode.DqmDqe, StreamMode.ReceiverChannelInfo };
 
     /// <summary>The Mode list, in <see cref="ModeIndex"/>'s order.</summary>
     public static readonly IReadOnlyList<string> Modes = ModeOrder.Select(NameOf).ToList();
@@ -186,8 +194,8 @@ public sealed class StreamRowViewModel : ObservableObject
 
     public bool Process { get => Setup.Process; set => Setup = Setup with { Process = value }; }
 
-    /// <summary>The Mode list's index: 0 Frame Sync Lock, 1 DQM/DQE, 2 Receiver SNR. An index outside the list (the
-    /// combo box's -1 while it is rebuilt) changes nothing.</summary>
+    /// <summary>The Mode list's index: 0 Frame Sync Lock Rate, 1 Bit Error Rate, 2 DQM/DQE, 3 Receiver SNR. An index
+    /// outside the list (the combo box's -1 while it is rebuilt) changes nothing.</summary>
     public int ModeIndex
     {
         get => Array.IndexOf(ModeOrder, Setup.Mode);
