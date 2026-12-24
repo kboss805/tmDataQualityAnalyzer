@@ -213,9 +213,10 @@
     },
     {
       "id": "G12",
-      "file": "src/TmDq.App/Views/Plot/PlotView.axaml",
-      "old": "Title=\"SNR Series\"",
-      "new": "Title=\"SNR Legend\"",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "SnrLegendTitle = \"SNR Series\"",
+      "new": "SnrLegendTitle = \"SNR Legend\"",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.BepAxisTests"],
       "expect": "caught",
       "note": "the SNR legend is not titled \"SNR Series\""
     },

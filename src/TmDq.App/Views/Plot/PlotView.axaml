@@ -139,7 +139,7 @@
            missed frames, and a DQM/DQE stream's BEP and estimated bit errors, the title naming which) at the top left,
            Receiver SNR at the top right. -->
       <pv:PlotLegend x:Name="FrameSyncLegend" x:FieldModifier="public" Side="Left" />
-      <pv:PlotLegend x:Name="SnrLegend" x:FieldModifier="public" Title="SNR Series" Side="Right" />
+      <pv:PlotLegend x:Name="SnrLegend" x:FieldModifier="public" Side="Right" />
     </Canvas>
     <!-- While a CSV is read for the plot (plan step 4.5); it takes no input. -->
     <Border x:Name="LoadingLabel" x:FieldModifier="public" IsVisible="{Binding IsLoading, FallbackValue=False}"

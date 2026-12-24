@@ -299,7 +299,7 @@
       "id": "P43",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
       "old": "    private double SnrAxisAt(Rect area) => area.Right + (Plot?.LockAxisOnRight == true ? LockGutter(true) : 0);",
-      "new": "    private double SnrAxisAt(Rect area) => area.Right;",
+      "new": "    private double SnrAxisAt(Rect area) => area.Right + (Plot?.LockAxisOnRight == true ? 0 : 0);",
       "expect": "caught",
       "note": "SNR's scale drawn over lock's"
     },
@@ -347,7 +347,7 @@
       "id": "P49",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
       "old": "_plot.HasCountedBitErrorsSeries ? \"Bit Errors\" : \"Estimated Bit Errors\"",
-      "new": "\"Estimated Bit Errors\"",
+      "new": "_plot.HasCountedBitErrorsSeries ? \"Estimated Bit Errors\" : \"Estimated Bit Errors\"",
       "expect": "caught",
       "note": "the menu calls counted bit errors estimated"
     },

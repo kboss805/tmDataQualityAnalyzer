@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using TmDq.App.Models.Processing;
 using TmDq.App.ViewModels.Plot;
@@ -202,7 +204,7 @@ public sealed class BepAxisTests
         Assert.Equal(PlotViewModel.LockAxisLabel, plot.LeftAxisLabel);
         Assert.Equal("50.0", plot.LeftTickLabel(50));
         Assert.Equal(chart.PlotArea.Right, chart.SnrAxisX);
-        Assert.Equal(PlotViewModel.SnrLegendTitle, s.View.SnrLegend.Title);
+        Assert.Equal("SNR Series", s.View.SnrLegend.Title);
 
         // One error rate back: its own title, and lock to the right again.
         plot.SetSeriesVisibleQuiet(4, true);
@@ -276,6 +278,32 @@ public sealed class BepAxisTests
     }
 
     [AvaloniaFact]
+    public void LocksLineOnTheRightIsDrawnOnItsOwnScale()
+    {
+        // Lock flat at 99 % on a scale narrowed to 98 to 100 lies half way up; on the error rates' it would be at the
+        // top. The BEP is at the bottom, out of its way.
+        var plot = new PlotViewModel();
+        plot.SetSeries(new[]
+        {
+            PlotFixtures.Lock(0, "Ch 5", 5, 0, X3, new[] { 99.0, 99.0, 99.0 }), Bep(1, "DQE 6", 6, 1, 0.0, 0.0, 0.0),
+        });
+        using Shown s = Show(plot);
+        plot.SetLockMinOverride(98);
+        Dispatcher.UIThread.RunJobs();
+        PlotChart chart = s.View.Chart;
+        Avalonia.Rect area = chart.PlotArea;
+        Assert.Equal(area.Bottom, chart.LockToPixel(98), 6);
+        Assert.Equal(area.Center.Y, chart.LockToPixel(99), 6);
+
+        Avalonia.Point at = Frames.InWindow(chart, s.Window).Position;
+        var row = new Avalonia.Rect(at.X + area.Left + 5, at.Y + area.Center.Y - 3, area.Width - 10, 6);
+        using WriteableBitmap frame = Frames.Capture(s.Window);
+        using ILockedFramebuffer fb = frame.Lock();
+        int drawn = Frames.Near(fb, row, plot.SeriesById(0)!.Color);
+        Assert.True(drawn > area.Width / 2, $"{drawn} pixels of lock's color along the middle of {area.Width}");
+    }
+
+    [AvaloniaFact]
     public void AMeasuredRatesReadoutTellsNoErrorsFromOne()
     {
         PlotViewModel plot = BerPlot();
@@ -291,8 +319,8 @@ public sealed class BepAxisTests
         var other = new PlotViewModel();
         other.SetSeries(new[]
         {
-            Ber(0, "PRN", 13, 0, 50.0, 0.0, 50.0), Counted(1, "PRN", 13, 0, 0.0, 0.0, 1.0),
-            Counted(2, "Other", 14, 1, 5.0, 5.0, 5.0),   // another stream's total says nothing of this one
+            Counted(2, "Other", 14, 0, 5.0, 6.0, 6.0),   // another stream's total, first: it says nothing of this one
+            Ber(0, "PRN", 13, 1, 50.0, 0.0, 50.0), Counted(1, "PRN", 13, 1, 0.0, 0.0, 1.0),
         });
         plot = other;
         plot.SetSeriesVisibleQuiet(1, false);
