@@ -15,7 +15,7 @@ namespace TmDq.App.Views.Plot;
 /// <summary>
 /// The plot window's whole content (plan step 4.4), less the drawing (4.3b's
 /// <see cref="PlotChart"/>) and export (4.5): the chart, with nothing around it (US4.1), and over it the chip bar at
-/// the top left and the legends, Framesync Series at the top left and SNR Series at the top right, of the plot area.
+/// the top left and the legends, one for each side's axes, at the top left and the top right of the plot area.
 /// Every control is in the right-click menu or on a chip, and the most used have single keys: all of them declared in
 /// the AXAML and bound to the plot's <see cref="PlotCommands"/>, which this view makes for its plot with its
 /// <see cref="Prompts"/>.
@@ -141,9 +141,9 @@ public sealed partial class PlotView : UserControl
 
     private void OnSeriesChanged(object? sender, EventArgs e) => ShowLegend();
 
-    /// <summary>The legends for the plot as it is now: its Receiver SNR series in the SNR legend, the rest in the
-    /// Framesync one. A legend with nothing to list is not drawn, and the user's choice to hide the legend hides
-    /// both.</summary>
+    /// <summary>The legends for the plot as it is now, each listing the series of its side's axes: Receiver SNR on the
+    /// right, with Frame Sync Lock while an error rate has the left axis; the rest on the left. A legend with
+    /// nothing to list is not drawn, and the user's choice to hide the legend hides both.</summary>
     private void ShowLegend()
     {
         PlotViewModel? vm = Plot;
@@ -152,9 +152,10 @@ public sealed partial class PlotView : UserControl
         IReadOnlyList<LegendEntry> all = hasData ? vm!.LegendEntries() : Array.Empty<LegendEntry>();
         bool wanted = vm?.LegendVisible ?? true;
         FrameSyncLegend.Title = vm?.LeftLegendTitle ?? PlotViewModel.FrameSyncLegendTitle;
-        FrameSyncLegend.Show(all.Where(e => !e.IsSnr).ToList(), wanted, host, Chart.LegendLeftEdge(host),
+        FrameSyncLegend.Show(all.Where(e => !e.OnRight).ToList(), wanted, host, Chart.LegendLeftEdge(host),
                              Chart.LegendTop(host));
-        SnrLegend.Show(all.Where(e => e.IsSnr).ToList(), wanted, host, Chart.LegendRightEdge(host),
+        SnrLegend.Title = vm?.RightLegendTitle ?? PlotViewModel.SnrLegendTitle;
+        SnrLegend.Show(all.Where(e => e.OnRight).ToList(), wanted, host, Chart.LegendRightEdge(host),
                        Chart.LegendTop(host));
     }
 }

@@ -14,7 +14,7 @@ namespace TmDq.App.ViewModels.Plot;
 /// What the controls around the chart bind to (plan step 4.4, US4.0): the right-click menu, the chips and the keys.
 /// Each command does nothing without data, as in v2.x, and says so (its CanExecute), which disables its menu item
 /// and lets its key go on unhandled. The items that ask the user (Set Plot Title, Remove Files, Clear Plot, Set Time
-/// Window, the four axis limits, Customize View and Reset Colors) ask through <see cref="IPlotPrompts"/>. It follows
+/// Window, the axis limits, Customize View and Reset Colors) ask through <see cref="IPlotPrompts"/>. It follows
 /// the plot's notices until <see cref="Dispose"/>.
 /// </summary>
 public sealed class PlotCommands : ObservableObject, IDisposable
@@ -35,6 +35,8 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         SetTimeWindowCommand = new AsyncRelayCommand(SetTimeWindowAsync, hasData);
         SetLeftMinCommand = new AsyncRelayCommand(SetLeftMinAsync, hasData);
         SetLeftMaxCommand = new AsyncRelayCommand(SetLeftMaxAsync, hasData);
+        SetLockMinCommand = new AsyncRelayCommand(SetLockMinAsync, () => _plot.LockAxisOnRight);
+        SetLockMaxCommand = new AsyncRelayCommand(SetLockMaxAsync, () => _plot.LockAxisOnRight);
         SetRightMinCommand = new AsyncRelayCommand(SetRightMinAsync, hasData);
         SetRightMaxCommand = new AsyncRelayCommand(SetRightMaxAsync, hasData);
         ToggleLegendCommand = new RelayCommand(() => _plot.LegendVisible = !_plot.LegendVisible, hasData);
@@ -65,7 +67,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
             SetRightMinCommand, SetRightMaxCommand, ToggleLegendCommand, ToggleViewModeCommand, ShowLockPercentCommand,
             ShowMissedFramesCommand, ShowBitErrorsCommand, ZoomBackCommand, ResetSpanCommand, ResetYCommand,
             ResetViewCommand, PanEarlierCommand, PanLaterCommand, ZoomInCommand, ZoomOutCommand, RemoveFileCommand,
-            ClearPlotCommand, AutoColorCommand, ResetColorsCommand,
+            ClearPlotCommand, AutoColorCommand, ResetColorsCommand, SetLockMinCommand, SetLockMaxCommand,
         };
         SyncChoices();
         _plot.SeriesChanged += OnSeriesChanged;
@@ -95,15 +97,33 @@ public sealed class PlotCommands : ObservableObject, IDisposable
 
     public bool IsBitErrorsView => _plot.LockAxisView == LockAxisView.BitErrors;
 
-    /// <summary>Whether the menu offers the estimated bit errors view: a DQM/DQE stream is plotted.</summary>
+    /// <summary>Whether the menu offers the bit errors view: a DQM/DQE or a Bit Error Rate stream is plotted.</summary>
     public bool HasBitErrorsView => _plot.HasBitErrorsSeries;
+
+    /// <summary>The bit errors view's name in the menu: "Estimated Bit Errors", or "Bit Errors" once a stream's are
+    /// counted.</summary>
+    public string BitErrorsViewName => _plot.HasCountedBitErrorsSeries ? "Bit Errors" : "Estimated Bit Errors";
+
+    /// <summary>Whether lock % is on the right: the menu then offers its limits beside the left axis's and
+    /// SNR's.</summary>
+    public bool IsLockAxisOnRight => _plot.LockAxisOnRight;
 
     /// <summary>Whether the menu offers the missed frames view: a Frame Sync stream is plotted.</summary>
     public bool HasMissedFramesView => _plot.HasMissedFramesSeries;
 
-    /// <summary>The first view's name in the menu and on the chip: "Lock %", "BEP" or "Lock % / BEP", by which kinds
-    /// are plotted.</summary>
-    public string LockPercentViewName => _plot.HasBepSeries ? (_plot.HasLockSeries ? "Lock % / BEP" : "BEP") : "Lock %";
+    /// <summary>The first view's name in the menu and on the chip, by which kinds are plotted: "Lock %", "BEP", "BER",
+    /// or those of them there are, "Lock % / BEP / BER".</summary>
+    public string LockPercentViewName
+    {
+        get
+        {
+            var kinds = new List<string>(3);
+            if (_plot.HasLockSeries || !_plot.HasErrorRateSeries) kinds.Add("Lock %");
+            if (_plot.HasBepSeries) kinds.Add("BEP");
+            if (_plot.HasBitErrorRateSeries) kinds.Add("BER");
+            return string.Join(" / ", kinds);
+        }
+    }
 
     /// <summary>The View Mode chip is named for the view it switches TO
     /// (<see cref="PlotViewModel.NextView"/>).</summary>
@@ -117,9 +137,13 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     public string ViewModeChipTip => _plot.NextView switch
     {
         LockAxisView.MissedFrames => "Switch the left axis to Accumulated Missed Frames",
-        LockAxisView.BitErrors => "Switch the left axis to Accumulated Estimated Bit Errors",
+        LockAxisView.BitErrors => "Switch the left axis to " + BitErrorsLabel,
         _ => "Switch the left axis to " + _plot.LockViewAxisLabel,
     };
+
+    private string BitErrorsLabel => _plot.HasCountedBitErrorsSeries
+        ? PlotViewModel.BitErrorsAxisLabel
+        : PlotViewModel.EstimatedBitErrorsAxisLabel;
 
     /// <summary>Whether a CSV is being read for the plot (the "Loading..." overlay).</summary>
     public bool IsLoading => _plot.IsLoading;
@@ -144,6 +168,9 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     public IAsyncRelayCommand SetTimeWindowCommand { get; }
     public IAsyncRelayCommand SetLeftMinCommand { get; }
     public IAsyncRelayCommand SetLeftMaxCommand { get; }
+    /// <summary>Lock %'s limits while it is on the right (<see cref="IsLockAxisOnRight"/>).</summary>
+    public IAsyncRelayCommand SetLockMinCommand { get; }
+    public IAsyncRelayCommand SetLockMaxCommand { get; }
     public IAsyncRelayCommand SetRightMinCommand { get; }
     public IAsyncRelayCommand SetRightMaxCommand { get; }
 
@@ -287,8 +314,8 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         if (value is double v) _plot.SetLeftMinOverride(v);
     }
 
-    /// <summary>The left maximum: up to 100 for lock percentage (and BEP, drawn on its axis), which is a percentage;
-    /// far higher for missed frames, and higher still for estimated bit errors.</summary>
+    /// <summary>The left maximum: up to 100 for lock percentage, which is a percentage, and the error rates, whose axis
+    /// is set by its percentage; far higher for missed frames, and higher still for bit errors.</summary>
     public async Task SetLeftMaxAsync()
     {
         if (!_plot.HasData) return;
@@ -303,15 +330,32 @@ public sealed class PlotCommands : ObservableObject, IDisposable
         if (value is double v) _plot.SetLeftMaxOverride(v);
     }
 
-    /// <summary>What the left axis measures, as its prompts name it. With BEP shown the number is still the axis's
-    /// percentage (0 is BEP 0.5, 100 is 1e-12).</summary>
+    /// <summary>What the left axis measures, as its prompts name it. An error rate's limit is the axis's percentage (0
+    /// is 0.5, 100 is 1e-12).</summary>
     private string LeftAxisQuantity() => _plot.LockAxisView switch
     {
         LockAxisView.MissedFrames => "accumulated missed frames",
-        LockAxisView.BitErrors => "accumulated estimated bit errors",
-        _ when _plot.LeftAxisShowsBep => "% of the axis (0 is BEP 0.5, 100 is 1e-12)",
+        LockAxisView.BitErrors => BitErrorsLabel.ToLowerInvariant(),
+        _ when _plot.LeftAxisShowsErrorRate => "% of the axis (0 is 0.5, 100 is 1e-12)",
         _ => "lock %",
     };
+
+    /// <summary>Lock %'s minimum on the right, bounded as the left's.</summary>
+    public async Task SetLockMinAsync()
+    {
+        if (!_plot.LockAxisOnRight) return;
+        double? value = await _prompts.AskNumberAsync("Set Lock Y-Axis Minimum", "Minimum lock %:",
+            _plot.LockMin, PlotViewModel.LockAxisMin, _plot.LockMax - PlotViewModel.MinAxisSpan, 0);
+        if (value is double v) _plot.SetLockMinOverride(v);
+    }
+
+    public async Task SetLockMaxAsync()
+    {
+        if (!_plot.LockAxisOnRight) return;
+        double? value = await _prompts.AskNumberAsync("Set Lock Y-Axis Maximum", "Maximum lock %:",
+            _plot.LockMax, _plot.LockMin + PlotViewModel.MinAxisSpan, PlotViewModel.LockAxisMax, 0);
+        if (value is double v) _plot.SetLockMaxOverride(v);
+    }
 
     /// <summary>The right minimum: SNR is negative on a weak link, so it is not floored at zero.</summary>
     public async Task SetRightMinAsync()
@@ -382,6 +426,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
             nameof(HasData), nameof(CanSwitchViewMode), nameof(CanResetView), nameof(CanChoosePlotFile),
             nameof(LegendVisible), nameof(IsLockPercentView), nameof(IsMissedFramesView), nameof(IsBitErrorsView),
             nameof(HasBitErrorsView), nameof(HasMissedFramesView), nameof(LockPercentViewName),
+            nameof(BitErrorsViewName), nameof(IsLockAxisOnRight),
             nameof(ViewModeChipText), nameof(ViewModeChipTip), nameof(IsLoading),
         })
             OnPropertyChanged(name);

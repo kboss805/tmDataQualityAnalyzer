@@ -30,8 +30,9 @@ public sealed record SeriesSpec(
 
 /// <summary>
 /// A processed stream as series on the shared elapsed axis: lock %, then accumulated missed frames, then a DQM/DQE
-/// stream's BEP (its place on the lock % axis: <see cref="BepAxis"/>) and estimated bit errors, then one per receiver
-/// channel (a metric the stream has no data for is left out). The values are views of the stream's data
+/// stream's BEP (its place on the error-rate axis: <see cref="BepAxis"/>) and estimated bit errors, then a Bit Error
+/// Rate stream's measured rate (on the same axis) and counted bit errors, then one per receiver channel (a metric the
+/// stream has no data for is left out). The values are views of the stream's data
 /// (no copy), valid only until <see cref="Dispose"/>: a span still in use when another thread disposes the set reads
 /// freed memory, so dispose it only once no span is in use. The set keeps that data alive, so the
 /// <see cref="StreamResult"/> it was built from may be disposed first. The samples stay where the host keeps them:

@@ -72,27 +72,42 @@ StreamSeries buildStreamSeries(const ProcessedStreamData& data, double baseAbsSe
         built.series.push_back(std::move(errors));
     }
 
-    // A DQM/DQE stream's BEP, drawn on the lock % axis: its series holds each window's position there, not the BEP.
+    // A DQM/DQE stream's BEP, or a Bit Error Rate stream's measured rate (a stream is one or the other), drawn on the
+    // error-rate axis: the series holds each window's position there, not the rate.
+    const auto errorRate = [&](MetricType type, const std::vector<double>& rates, double least) {
+        built.errorRateAxis.reserve(rates.size());
+        for (const double rate : rates)
+        {
+            built.errorRateAxis.push_back(dqe::axisFromBep(rate == 0.0 ? least : rate));
+        }
+        SeriesSpec spec;
+        spec.name = data.streamLabel;
+        common(spec, type, built.errorRateAxis);
+        built.series.push_back(std::move(spec));
+    };
+    // Its running total of bit errors - the rate series' sibling in the third view.
+    const auto bitErrors = [&](MetricType type, const std::vector<double>& total) {
+        SeriesSpec spec;
+        spec.name = data.streamLabel;
+        common(spec, type, total);
+        built.series.push_back(std::move(spec));
+    };
     if (!data.bep.empty())
     {
-        built.bepAxis.reserve(data.bep.size());
-        for (const double bep : data.bep)
-        {
-            built.bepAxis.push_back(dqe::axisFromBep(bep));
-        }
-        SeriesSpec bep;
-        bep.name = data.streamLabel;
-        common(bep, MetricType::Bep, built.bepAxis);
-        built.series.push_back(std::move(bep));
+        errorRate(MetricType::Bep, data.bep, 0.0);
     }
-
-    // Its running total of estimated bit errors - the BEP series' sibling in the left axis's third view.
     if (!data.estimatedBitErrors.empty())
     {
-        SeriesSpec errors;
-        errors.name = data.streamLabel;
-        common(errors, MetricType::AccumulatedBitErrors, data.estimatedBitErrors);
-        built.series.push_back(std::move(errors));
+        bitErrors(MetricType::AccumulatedBitErrors, data.estimatedBitErrors);
+    }
+    if (!data.bitErrorRate.empty())
+    {
+        errorRate(MetricType::BitErrorRate, data.bitErrorRate,
+                  data.mostBitsCounted > 0.0 ? 1.0 / data.mostBitsCounted : 0.0);
+    }
+    if (!data.countedBitErrors.empty())
+    {
+        bitErrors(MetricType::CountedBitErrors, data.countedBitErrors);
     }
 
     // Receiver-channel (SNR) series - one per processed parameter word.

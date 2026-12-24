@@ -322,8 +322,8 @@
     {
       "id": "CV1",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "StreamsOf(s => s.IsLeftAxis, s => s.Stream)",
-      "new": "StreamsOf(s => s.IsLeftAxis, s => new PlotStream(new StreamId(0, s.StreamOrder), s.StreamLabel))",
+      "old": "StreamsOf(s => s.IsStreamMetric, s => s.Stream)",
+      "new": "StreamsOf(s => s.IsStreamMetric, s => new PlotStream(new StreamId(0, s.StreamOrder), s.StreamLabel))",
       "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
       "expect": "caught",
       "note": "two recordings' CH 5 are one Frame Sync Lock row, which renames and recolors the first recording's only"
@@ -340,8 +340,8 @@
     {
       "id": "CV6",
       "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
-      "old": "StreamsOf(s => s.IsLeftAxis, s => s.Stream)",
-      "new": "StreamsOf(s => s.IsLeftAxis, s => new PlotStream(s.StreamId, string.Empty))",
+      "old": "StreamsOf(s => s.IsStreamMetric, s => s.Stream)",
+      "new": "StreamsOf(s => s.IsStreamMetric, s => new PlotStream(s.StreamId, string.Empty))",
       "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
       "expect": "caught",
       "note": "a channel run twice under two labels is one Frame Sync Lock row, which renames both streams"
@@ -358,8 +358,8 @@
     {
       "id": "CV4",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[s.Stream] = s.Visible;",
-      "new": "if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[s.Stream with { Id = new StreamId(0, s.StreamOrder) }] = s.Visible;",
+      "old": "if (s.IsStreamMetric && ShownInView(s.Metric, old)) selected[s.Stream] = s.Visible;",
+      "new": "if (s.IsStreamMetric && ShownInView(s.Metric, old)) selected[s.Stream with { Id = new StreamId(0, s.StreamOrder) }] = s.Visible;",
       "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
       "expect": "caught",
       "note": "switching the view gives every recording's CH n the first recording's choice"
@@ -430,8 +430,8 @@
     {
       "id": "CH2",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))\n                return (m.TextHeight, m.LabelWidth, m.BepWidth, m.BothWidth);",
-      "new": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(-scale))\n                return (m.TextHeight, m.LabelWidth, m.BepWidth, m.BothWidth);",
+      "old": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))\n                return (m.TextHeight, m.LabelWidth, m.RateWidth);",
+      "new": "if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(-scale))\n                return (m.TextHeight, m.LabelWidth, m.RateWidth);",
       "args": [ "-method", "TmDq.App.Tests.ChartViewTests.TheTextTheLayoutIsMadeOfIsMeasuredOnceUntilTheThemeChanges" ],
       "expect": "caught",
       "note": "the layout's text measured again on every call, several to a mouse move"
@@ -886,8 +886,8 @@
     {
       "id": "SS3",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "candidate.IsLeftAxis && candidate.Stream == of.Stream;",
-      "new": "candidate.IsLeftAxis && candidate.StreamId == of.StreamId;",
+      "old": "candidate.IsStreamMetric && candidate.Stream == of.Stream;",
+      "new": "candidate.IsStreamMetric && candidate.StreamId == of.StreamId;",
       "args": [
         "-class",
         "TmDq.App.Tests.ChartPlotStateTests"
@@ -898,8 +898,8 @@
     {
       "id": "SS4",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "candidate.IsLeftAxis && candidate.Stream == of.Stream;",
-      "new": "candidate.IsLeftAxis && candidate.SourceId == of.SourceId && candidate.StreamLabel == of.StreamLabel;",
+      "old": "candidate.IsStreamMetric && candidate.Stream == of.Stream;",
+      "new": "candidate.IsStreamMetric && candidate.SourceId == of.SourceId && candidate.StreamLabel == of.StreamLabel;",
       "args": [
         "-class",
         "TmDq.App.Tests.ChartPlotStateTests"
@@ -910,8 +910,8 @@
     {
       "id": "SS5",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "candidate.IsLeftAxis && candidate.Stream == of.Stream;",
-      "new": "candidate.IsLeftAxis && candidate.StreamOrder == of.StreamOrder && candidate.StreamLabel == of.StreamLabel;",
+      "old": "candidate.IsStreamMetric && candidate.Stream == of.Stream;",
+      "new": "candidate.IsStreamMetric && candidate.StreamOrder == of.StreamOrder && candidate.StreamLabel == of.StreamLabel;",
       "args": [
         "-class",
         "TmDq.App.Tests.ChartPlotStateTests"

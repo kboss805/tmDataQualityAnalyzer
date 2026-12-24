@@ -79,8 +79,8 @@ public sealed class PlotChart : Control
     private readonly Dictionary<PlotSeries, SeriesIndex> _indexes = new();
     private RenderTargetBitmap? _backing;
     private bool _backingValid;
-    private (FontFamily Family, double Scale, double TextHeight, double LabelWidth, double BepWidth,
-             double BothWidth)? _metrics;
+    private (FontFamily Family, double Scale, double TextHeight, double LabelWidth,
+             double RateWidth)? _metrics;
     private readonly Dictionary<string, double> _labelWidths = new(StringComparer.Ordinal);
     private PlotViewModel? _watched;
 
@@ -171,25 +171,23 @@ public sealed class PlotChart : Control
 
     /// <summary>The height of a line of the chart's text and the width of the widest axis label, which the gutters
     /// are made of: measured once, and again only when the font family or the scaling changes, or the theme
-    /// (<see cref="PlotChart()"/>). The left axis's labels in BEP are wider ("1e-12", "100 (1e-12)"), so their widest
-    /// forms are measured with them: a label of two figures and a two-digit exponent, alone and after a lock %
-    /// (<see cref="LeftLabelWidth"/>).</summary>
-    private (double TextHeight, double LabelWidth, double BepWidth, double BothWidth) Metrics
+    /// (<see cref="PlotChart()"/>). An error rate's labels can be wider ("3.2e-5"), so their widest form is measured
+    /// with them: two figures and a two-digit exponent (<see cref="LeftLabelWidth"/>).</summary>
+    private (double TextHeight, double LabelWidth, double RateWidth) Metrics
     {
         get
         {
             FontFamily family = TextElement.GetFontFamily(this);
             double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
             if (_metrics is { } m && m.Family.Equals(family) && m.Scale.Equals(scale))
-                return (m.TextHeight, m.LabelWidth, m.BepWidth, m.BothWidth);
+                return (m.TextHeight, m.LabelWidth, m.RateWidth);
             double height = Math.Ceiling(Text("Xg", Palette.Foreground).Height);
             double width = Math.Ceiling(Text(PlainLabel, Palette.Foreground).Width);
-            double bep = Math.Ceiling(Text("0.0e-00", Palette.Foreground).Width);
-            double both = Math.Ceiling(Text("00.0 (0.0e-00)", Palette.Foreground).Width);
-            _metrics = (family, scale, height, width, bep, both);
+            double rate = Math.Ceiling(Text("0.0e-00", Palette.Foreground).Width);
+            _metrics = (family, scale, height, width, rate);
             _labelWidths.Clear();
             TextMeasurements++;
-            return (height, width, bep, both);
+            return (height, width, rate);
         }
     }
 
@@ -197,13 +195,12 @@ public sealed class PlotChart : Control
     private const string PlainLabel = "-000.0";
 
     /// <summary>The left gutter's label width: the plain one, or the longest label drawn where it is wider (a running
-    /// total of estimated bit errors runs to millions, "6000000.0"), or while the axis reads BEP, the widest BEP label
-    /// (after a lock % when both kinds are plotted).</summary>
+    /// total of bit errors runs to millions, "6000000.0"), or while the axis is the error rates', their widest
+    /// label.</summary>
     private double LeftLabelWidth(PlotViewModel? vm)
     {
-        (_, double plain, double bep, double both) = Metrics;
-        if (vm is not { LeftAxisShowsBep: true }) return Math.Max(plain, WidestPlainLabel(vm));
-        return Math.Max(plain, vm.HasLockSeries ? both : bep);
+        (_, double plain, double rate) = Metrics;
+        return Math.Max(plain, vm is { LeftAxisShowsErrorRate: true } ? rate : WidestPlainLabel(vm));
     }
 
     /// <summary>The width of the left axis's longest label where it is longer than <see cref="PlainLabel"/>, else 0:
@@ -239,23 +236,30 @@ public sealed class PlotChart : Control
     private List<(string Text, Rect Bounds)> _drawnXLabels = new();
 
     /// <summary>The values the left axis is ticked at (round ones: 0, 200, 400... for a range of 0 to 1155; while it
-    /// reads BEP, every 25, a whole power of ten of BEP: <see cref="PlotViewModel.LeftTicks"/>); none without data or
-    /// while the axis is hidden. The ticks need the core, which is loaded once there is data.</summary>
+    /// is the error rates', every 25, a whole power of ten: <see cref="PlotViewModel.LeftTicks"/>); none without data
+    /// or while the axis is hidden. The ticks need the core, which is loaded once there is data.</summary>
     public double[] LeftTicks =>
         Plot is { HasData: true, LeftAxisVisible: true } vm
             ? vm.LeftTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount))
             : Array.Empty<double>();
 
-    /// <summary>The values the right axis is ticked at, as <see cref="LeftTicks"/>.</summary>
+    /// <summary>The values lock % is ticked at while it is on the right (<see cref="PlotViewModel.LockTicks"/>); none
+    /// while it is not.</summary>
+    public double[] LockTicks =>
+        Plot is { LockAxisOnRight: true } vm
+            ? vm.LockTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount))
+            : Array.Empty<double>();
+
+    /// <summary>The values the right (SNR) axis is ticked at, as <see cref="LeftTicks"/>.</summary>
     public double[] RightTicks =>
         Plot is { HasData: true, RightAxisVisible: true } vm
             ? ChartGeometry.RoundTicks(vm.RightMin, vm.RightMax, YTickCount)
             : Array.Empty<double>();
 
     /// <summary>
-    /// Where the SNR legend's right edge may reach in a chart of <paramref name="size"/>: the plot area's, so that it
-    /// does not cover the right axis's labels and title. (That legend lists Receiver SNR, which is what shows the
-    /// right axis; a hidden axis reserves no gutter, so the area then reaches the chart's own edge less its margin.)
+    /// Where the right legend's right edge may reach in a chart of <paramref name="size"/>: the plot area's, so that it
+    /// does not cover the labels and titles of the axes on the right. (That legend lists what is drawn on them; a
+    /// hidden axis reserves no gutter, so the area then reaches the chart's own edge less its margin.)
     /// </summary>
     public double LegendRightEdge(Size size) => AreaFor(size).Right;
 
@@ -271,29 +275,50 @@ public sealed class PlotChart : Control
     {
         PlotViewModel? vm = Plot;
         bool leftVisible = vm?.LeftAxisVisible ?? true, rightVisible = vm?.RightAxisVisible ?? false;
-        (double textH, double labelW, _, _) = Metrics;
+        (double textH, double labelW, _) = Metrics;
         double left = OuterMargin;
         if (leftVisible) left += LeftLabelWidth(vm) + TickLength + textH + AxisLabelGap;
         double right = OuterMargin;
         if (rightVisible) right += labelW + TickLength + textH + AxisLabelGap;
+        if (vm?.LockAxisOnRight == true) right += LockGutter(rightVisible);
         double top = OuterMargin + TopInset + textH + AxisLabelGap;   // the title is always set
         double bottom = OuterMargin + textH + TickLength + textH + AxisLabelGap;
         return new Rect(left, top, Math.Max(1, size.Width - left - right), Math.Max(1, size.Height - top - bottom));
     }
 
-    private ChartView ViewFor(bool leftAxis, Rect area)
+    /// <summary>How far lock %'s scale on the right, beside the plot, moves what is outside it: its labels and its
+    /// title, and, before SNR's axis (<paramref name="beforeSnr"/>), the rest of the title's height and a
+    /// gap.</summary>
+    private double LockGutter(bool beforeSnr)
+    {
+        (double textH, double labelW, _) = Metrics;
+        return labelW + TickLength + textH + AxisLabelGap + (beforeSnr ? textH / 2 + AxisLabelGap : 0);
+    }
+
+    /// <summary>Where SNR's axis line is: the plot area's right edge, or past lock %'s scale while that is on the
+    /// right.</summary>
+    public double SnrAxisX => SnrAxisAt(PlotArea);
+
+    private double SnrAxisAt(Rect area) => area.Right + (Plot?.LockAxisOnRight == true ? LockGutter(true) : 0);
+
+    private ChartView ViewFor(PlotAxis axis, Rect area)
     {
         PlotViewModel? vm = Plot;
         double xLower = vm?.XViewMin ?? 0, xUpper = vm?.XViewMax ?? 1;
-        double yLower = leftAxis ? vm?.LeftMin ?? 0 : vm?.RightMin ?? 0;
-        double yUpper = leftAxis ? vm?.LeftMax ?? 100 : vm?.RightMax ?? 1;
+        (double yLower, double yUpper) = axis switch
+        {
+            PlotAxis.RightSnr => (vm?.RightMin ?? 0, vm?.RightMax ?? 1),
+            PlotAxis.RightLock => (vm?.LockMin ?? 0, vm?.LockMax ?? 100),
+            _ => (vm?.LeftMin ?? 0, vm?.LeftMax ?? 100),
+        };
         return new ChartView(xLower, xUpper, yLower, yUpper, area.X, area.Y, area.Width, area.Height);
     }
 
-    public double XToPixel(double x) => ChartGeometry.XToPixel(ViewFor(true, PlotArea), x);
-    public double PixelToX(double px) => ChartGeometry.PixelToX(ViewFor(true, PlotArea), px);
-    public double LeftToPixel(double y) => ChartGeometry.YToPixel(ViewFor(true, PlotArea), y);
-    public double RightToPixel(double y) => ChartGeometry.YToPixel(ViewFor(false, PlotArea), y);
+    public double XToPixel(double x) => ChartGeometry.XToPixel(ViewFor(PlotAxis.Left, PlotArea), x);
+    public double PixelToX(double px) => ChartGeometry.PixelToX(ViewFor(PlotAxis.Left, PlotArea), px);
+    public double LeftToPixel(double y) => ChartGeometry.YToPixel(ViewFor(PlotAxis.Left, PlotArea), y);
+    public double LockToPixel(double y) => ChartGeometry.YToPixel(ViewFor(PlotAxis.RightLock, PlotArea), y);
+    public double RightToPixel(double y) => ChartGeometry.YToPixel(ViewFor(PlotAxis.RightSnr, PlotArea), y);
 
     // ---- the model --------------------------------------------------------------------------------------------
 
@@ -459,7 +484,8 @@ public sealed class PlotChart : Control
             ? ChartGeometry.TimeTicks(vm!.XViewMin, vm.XViewMax, XTickCount, vm.TimeOrigin)
             : Array.Empty<double>();
         double[] leftTicks = LeftTicks, rightTicks = RightTicks;
-        ChartView left = ViewFor(true, area), right = ViewFor(false, area);
+        ChartView left = ViewFor(PlotAxis.Left, area), right = ViewFor(PlotAxis.RightSnr, area),
+                  rightLock = ViewFor(PlotAxis.RightLock, area);
 
         // The grid: dotted, at the X ticks and at the Y ticks of the axis drawn (the left when both are).
         var gridPen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Grid), 1,
@@ -483,12 +509,19 @@ public sealed class PlotChart : Control
                 foreach (PlotSeries s in vm!.Series)
                 {
                     if (!vm.EffectiveVisible(s) || s.X.Length < 2) continue;
-                    DrawSeries(dc, s, s.IsLeftAxis ? left : right, draftLine);
+                    ChartView view = vm.AxisOf(s) switch
+                    {
+                        PlotAxis.RightSnr => right,
+                        PlotAxis.RightLock => rightLock,
+                        _ => left,
+                    };
+                    DrawSeries(dc, s, view, draftLine);
                 }
             }
         }
 
-        DrawAxes(dc, size, area, vm, xTicks, leftTicks, rightTicks, left, right, leftVisible, rightVisible);
+        DrawAxes(dc, size, area, vm, xTicks, leftTicks, left, leftVisible);
+        DrawRightAxes(dc, size, area, vm, rightTicks, right, rightLock, rightVisible);
     }
 
     /// <summary>
@@ -635,16 +668,15 @@ public sealed class PlotChart : Control
     }
 
     private void DrawAxes(DrawingContext dc, Size size, Rect area, PlotViewModel? vm, double[] xTicks,
-                          double[] leftTicks, double[] rightTicks, ChartView left, ChartView right,
-                          bool leftVisible, bool rightVisible)
+                          double[] leftTicks, ChartView left, bool leftVisible)
     {
         var pen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Foreground), 1);
         double textH = TextHeight;
 
-        // Axis lines: the bottom always; left and right only when that axis is in use.
+        // Axis lines: the bottom always; the left only when that axis is in use, as those on the right
+        // (DrawRightAxes).
         if (leftVisible) dc.DrawLine(pen, area.BottomLeft, area.TopLeft);
         dc.DrawLine(pen, area.BottomLeft, area.BottomRight);
-        if (rightVisible) dc.DrawLine(pen, area.BottomRight, area.TopRight);
 
         // X ticks: every mark, and the labels XLabelPlaces picks.
         string[] texts = xTicks.Length > 0 ? vm!.XTickLabels(xTicks) : Array.Empty<string>();
@@ -673,13 +705,6 @@ public sealed class PlotChart : Control
             FormattedText label = Text(vm!.LeftTickLabel(t), Palette.Foreground);
             dc.DrawText(label, new Point(area.Left - TickLength - 2 - label.Width, py - label.Height / 2));
         }
-        foreach (double t in rightTicks)
-        {
-            double py = ChartGeometry.YToPixel(right, t);
-            dc.DrawLine(pen, new Point(area.Right, py), new Point(area.Right + TickLength, py));
-            FormattedText label = Text(t.ToString("F1", CultureInfo.InvariantCulture), Palette.Foreground);
-            dc.DrawText(label, new Point(area.Right + TickLength + 2, py - label.Height / 2));
-        }
 
         // The axis titles; the Y titles read bottom to top beside their axis.
         FormattedText xTitle = Text(PlotViewModel.XAxisLabel, Palette.Foreground);
@@ -688,8 +713,31 @@ public sealed class PlotChart : Control
         if (leftVisible)
             DrawVertical(dc, Text(vm?.LeftAxisLabel ?? PlotViewModel.LockAxisLabel, Palette.Foreground), OuterMargin,
                          area);
-        if (rightVisible)
-            DrawVertical(dc, Text(PlotViewModel.SnrAxisLabel, Palette.Foreground), size.Width - OuterMargin, area);
+    }
+
+    /// <summary>The scales on the right, each its line, ticks, labels and title: lock % beside the plot while an error
+    /// rate has the left axis, and SNR's outside it.</summary>
+    private void DrawRightAxes(DrawingContext dc, Size size, Rect area, PlotViewModel? vm, double[] snrTicks,
+                               ChartView snr, ChartView rightLock, bool snrVisible)
+    {
+        if (vm?.LockAxisOnRight == true)
+            DrawRight(area.Right, area.Right + LockGutter(false), LockTicks, rightLock, PlotViewModel.LockAxisLabel);
+        if (snrVisible)
+            DrawRight(SnrAxisAt(area), size.Width - OuterMargin, snrTicks, snr, PlotViewModel.SnrAxisLabel);
+
+        void DrawRight(double x, double titleX, double[] ticks, ChartView view, string title)
+        {
+            var pen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Foreground), 1);
+            dc.DrawLine(pen, new Point(x, area.Bottom), new Point(x, area.Top));
+            foreach (double t in ticks)
+            {
+                double py = ChartGeometry.YToPixel(view, t);
+                dc.DrawLine(pen, new Point(x, py), new Point(x + TickLength, py));
+                FormattedText label = Text(t.ToString("F1", CultureInfo.InvariantCulture), Palette.Foreground);
+                dc.DrawText(label, new Point(x + TickLength + 2, py - label.Height / 2));
+            }
+            DrawVertical(dc, Text(title, Palette.Foreground), titleX, area);
+        }
     }
 
     private static void DrawVertical(DrawingContext dc, FormattedText text, double centerX, Rect area)
@@ -705,7 +753,7 @@ public sealed class PlotChart : Control
     {
         if (Plot?.HasData != true) return;
         Rect area = AreaFor(size);
-        ChartView view = ViewFor(true, area);
+        ChartView view = ViewFor(PlotAxis.Left, area);
         if (_bandZooming)
         {
             double p0 = ChartGeometry.XToPixel(view, Math.Min(_bandFrom, _bandTo));

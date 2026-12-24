@@ -67,6 +67,9 @@ struct ProcessedStreamData
     /// Bit Error Rate only: the running total of bit errors counted (monotonic, parallel to timesSec; a bit that could
     /// not be compared adds a half, so it is not a whole number); empty in the other modes.
     std::vector<double> countedBitErrors;
+    /// Bit Error Rate only: the most bits any one window counted. One over it is the least rate a window can show,
+    /// which is where the plot puts a window with no bit errors; 0 in the other modes.
+    double mostBitsCounted = 0.0;
 
     /// @return true if at least one output sample was recorded.
     bool hasSamples() const { return !timesSec.empty(); }

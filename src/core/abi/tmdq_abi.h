@@ -70,7 +70,7 @@ extern "C" {
 ///   5  the DQM/DQE mode (version 4.0): TMDQ_MODE_DQM_DQE, a stream's DQE sync word and payload size
 ///      (tmdq_stream_config), and a finished stream's BEP and estimated bit errors (tmdq_stream_info).
 ///   6  withdrawn at revision 9 before any release (a channel's TMATS data type format, in tmdq_channel_info).
-///   7  a DQM/DQE stream's series: TMDQ_METRIC_BEP (its BEP as a position on the lock % axis; the CSV writes and
+///   7  a DQM/DQE stream's series: TMDQ_METRIC_BEP (its BEP as a position on the error-rate axis; the CSV writes and
 ///      reads the BEP itself) and TMDQ_METRIC_ACCUMULATED_BIT_ERRORS, in a stream's series, a CSV's columns and an
 ///      imported series.
 ///   8  Strip DQM/DQE Header (version 4.0): tmdq_strip_*.
@@ -78,7 +78,10 @@ extern "C" {
 ///      and tmdq_strip_channel_report has no format2 field (neither of revisions 6 and 8 was released).
 ///  10  the Bit Error Rate mode (version 4.0): TMDQ_MODE_BIT_ERROR_RATE, a stream's PRN pattern (tmdq_stream_config),
 ///      and a finished stream's measured bit error rate and counted bit errors (tmdq_stream_info).
-#define TMDQ_ABI_REVISION 10
+///  11  a Bit Error Rate stream's series: TMDQ_METRIC_BIT_ERROR_RATE (the rate as a position on the error-rate axis,
+///      as TMDQ_METRIC_BEP is; the CSV writes and reads the rate) and TMDQ_METRIC_COUNTED_BIT_ERRORS, in a stream's
+///      series, a CSV's columns and an imported series.
+#define TMDQ_ABI_REVISION 11
 
 typedef enum tmdq_status
 {
@@ -647,8 +650,10 @@ typedef enum tmdq_metric_type
     TMDQ_METRIC_SNR                      = 0,
     TMDQ_METRIC_FRAME_SYNC_LOCK          = 1,
     TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES = 2,
-    TMDQ_METRIC_BEP                      = 3,   ///< Revision 7: a BEP as its position on the lock % axis, 0 to 100.
-    TMDQ_METRIC_ACCUMULATED_BIT_ERRORS   = 4    ///< Revision 7: a running total of estimated bit errors.
+    TMDQ_METRIC_BEP                      = 3,   ///< Revision 7: a BEP's place on the error-rate axis, 0 to 100.
+    TMDQ_METRIC_ACCUMULATED_BIT_ERRORS   = 4,   ///< Revision 7: a running total of estimated bit errors.
+    TMDQ_METRIC_BIT_ERROR_RATE           = 5,   ///< Revision 11: a measured bit error rate, on the same axis.
+    TMDQ_METRIC_COUNTED_BIT_ERRORS       = 6    ///< Revision 11: a running total of the bit errors counted.
 } tmdq_metric_type;
 
 /// A parsed CSV as a whole.

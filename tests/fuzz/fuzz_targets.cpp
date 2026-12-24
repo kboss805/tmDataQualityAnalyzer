@@ -107,8 +107,9 @@ private:
 /// sample's gap after the last (whole milliseconds, 0 to 65.535 s) and value; last, the clock base (a day and an
 /// offset in milliseconds). An export that reads back but writes other bytes aborts, so libFuzzer keeps the input.
 /// What the format does not round-trip is left out (below): a line break in a name, a value that rounds to a
-/// negative zero, and an SNR name that ends in a left-axis metric's suffix. The metrics are all five (a DQM/DQE
-/// stream's BEP column holds the BEP in scientific notation, its series the BEP's place on the lock % axis).
+/// negative zero, and an SNR name that ends in a left-axis metric's suffix. The metrics are all seven (an error
+/// rate's column, a BEP's or a measured one's, holds the rate in scientific notation, its series the rate's place on
+/// the error-rate axis).
 void fuzzCsvExport(const std::filesystem::path& file)
 {
     std::vector<std::uint8_t> input;
@@ -129,8 +130,8 @@ void fuzzCsvExport(const std::filesystem::path& file)
     for (Column& c : columns)
     {
         const std::uint8_t kind = read.u8();
-        c.metric = static_cast<MetricType>(kind % 5);
-        c.source = (kind / 5) % 3;
+        c.metric = static_cast<MetricType>(kind % 7);
+        c.source = (kind / 7) % 3;
         const bool any_double = (kind & 0x80) != 0;
         for (int n = read.u8() % 20; n > 0; --n)
         {

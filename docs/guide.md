@@ -571,16 +571,27 @@ all share one elapsed-seconds X axis based at the earliest sample of any of them
 one processing run at a time: a batch is N runs into one accumulating plot. The plot's **Plot File** selector shows one
 recording or all (`PlotViewModel.SetVisibleSource`), orthogonal to per-series visibility and the View Mode.
 
-**The left axis's views** (`LockAxisView`; version 4.0, `docs/future_plans/v4-dqm-dqe.md`, phase 4): lock % and a
-DQM/DQE stream's BEP share the first, the BEP drawn at its place on the lock % axis (0 is BEP 0.5, 100 is 1e-12, each
-25 a power of ten of its likelihood ratio: the DQM over 655.36; the core's `dqe::axisFromBep`, the binding's
-`BepAxis`). While a DQM/DQE stream is plotted that view is ticked every 25 (`PlotViewModel.LeftTicks`) and labeled in
-BEP, `1e-6`, or beside lock % in both, `50 (1e-6)` (`LeftTickLabel`), and the chart's left gutter is measured for
-those labels. In the plain views the gutter fits `-000.0`, or the longest label drawn where it is wider (a running total
-of estimated bit errors runs to millions): `PlotChart.WidestPlainLabel` measures each such shape once. Missed frames and estimated bit errors each have a view and a scale of their own; V and the chip step
-through the views that have series (`AvailableViews`, `NextView`): two for one kind of stream, three for both (the
-user's decision of 2026-12-20). The title, the left legend's title, the menu's first entry, the readout (the BEP itself)
-and a batch's image names (`ImageSuffix`) follow.
+**The axes and the left axis's views** (`LockAxisView`; version 4.0, `docs/future_plans/v4-prn-bit-errors.md`, The
+axes). Two series are **error rates** (`PlotSeries.IsErrorRate`): a DQM/DQE stream's BEP and a Bit Error Rate stream's
+measured rate. Each is held at its place on the error-rate axis, 0 to 100 (0 is 0.5, 100 is 1e-12, each 25 a power of
+ten of its likelihood ratio, the DQM over 655.36; the core's `dqe::axisFromBep`, the binding's `BepAxis`). While one is
+drawn it has the left axis, ticked every 25 and labeled `1e-6` (`PlotViewModel.LeftTicks`, `LeftTickLabel`), and Frame
+Sync Lock moves to the right; with none drawn lock is on the left, as it always was. Receiver SNR is always on the
+right. There is nothing to choose: it follows what is plotted and what Customize View leaves shown (`AxisOf`,
+`LeftAxisShowsErrorRate`, `LockAxisOnRight`; the user's decision of 2026-12-22). With lock and SNR both on the right each
+has a scale and a title of its own, lock's beside the plot and SNR's outside it (`PlotChart.SnrAxisX`); the grid is the
+left axis's, and lock is ticked at the same steps, so its labels sit on it. Lock's limits go with it: Y Axes then offers
+Set Lock Min and Max beside the left's, which are the error rates' own. **A window with no bit errors** is drawn at the
+least rate its stream could show, one error in the most bits any window counted
+(`ProcessedStreamData::mostBitsCounted`); the readout tells it from a window with one error by the running total, which
+did not move, and says `BER < 2.00e-7 (no bit errors)`.
+The first view is lock % and the error rates; missed frames have a view of their own, and so do bit errors, estimated
+(from BEP) and counted together, each on its own scale. V and the chip step through the views that have series
+(`AvailableViews`, `NextView`): two for one kind of stream, three with Frame Sync beside an error rate. In the plain
+views the left gutter fits `-000.0`, or the longest label drawn where it is wider (a running total of bit errors runs to
+millions): `PlotChart.WidestPlainLabel` measures each such shape once. The axis titles, the legends' titles (each lists
+its side's axes), the menu's entries, the readout and a batch's image names (`ImageSuffix`) follow. A stream's color is
+by its channel and its kind (`PlotColors.Assign`), so one channel's lock and its bit error rate are two colors.
 
 **Processing templates** (US1.1, `docs/design/processing-template-design.md`): **File > Save Template...** captures one processed
 recording's rows of Configure Streams, its time channel's place and byte order, and each series' name and color
@@ -790,9 +801,9 @@ what it produced, with progress, log and cancel), `CalibrationRun` and `StepFile
 `StreamMode.DqmDqe` with `StreamResult.Bep` and `BitErrors`, revision 5; `MetricType.Bep` and `AccumulatedBitErrors`, a
 DQM/DQE stream's series, with `BepAxis` to read a BEP series' axis place, revision 7; `StripRun`, Strip DQM/DQE Header
 (a recording written again without its DQE headers, with progress, log, cancel and a report a channel), revision 8;
-revision 9 took PCM Format 2 out, and the binding needs it; revision 10 added the Bit Error Rate mode, which the
-binding does not offer yet: `NativeStructs` has the two structs' new fields and nothing reads them). The public types
-are in
+revision 9 took PCM Format 2 out; `StreamMode.BitErrorRate` with `StreamConfig.PrnPattern`, `StreamResult.BitErrorRate`
+and `CountedBitErrors`, revision 10; `MetricType.BitErrorRate` and `CountedBitErrors`, that stream's series, revision 11,
+which the binding needs). The public types are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
 call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list, or an array pinned for the library to read in place, `Pin`, which the CSV export's samples are; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
@@ -851,8 +862,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    `scanBits` keeps the state machine's registers in locals for a run and writes them back at its end, and in lock takes a
    frame's bits between boundaries in one step (`countSyncMatches` still counts every sync match in them), from a
    packet's 64th bit on in the frame the packet starts in.
-   **Bit Error Rate** (version 4.0; `docs/future_plans/v4-prn-bit-errors.md`, phase 1; in the core and the C ABI
-   only so far, with no entry in the application): no frame is searched for. Every bit, after the swap, Invert and
+   **Bit Error Rate** (version 4.0; `docs/future_plans/v4-prn-bit-errors.md`, phases 1 and 2; no
+   dialog offers it yet, so only a CSV brings its series to the application): no frame is searched for. Every bit, after the swap, Invert and
    Derandomize steps, goes to a `PrnBitCheck` (`prnbitcheck`): a copy of PRN11 or PRN15 lined up where 64 bits in a row
    obey the sequence's rule and compared bit for bit from there, lined up again where 64 clean bits say the stream
    slipped. A window's value is (errors + half the bits not compared) / (bits compared + not compared), beside a
@@ -917,16 +928,18 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     slots run in order, and sorts the whole export's samples when any column's slots step back or a time is not a
     number; **SeriesColumnSchema** (`seriescolumnschema`) is the single source of the column headers both use. A
     DQM/DQE stream's ` BEP` column holds the BEP itself in scientific notation (`textformat::appendScientific`), while
-    its series holds its place on the lock % axis: the writer converts with `dqe::bepFromAxis` and the parser with
-    `dqe::axisFromBep` (ABI revision 7); ` Accumulated Estimated Bit Errors` is its running total's column.
+    its series holds its place on the error-rate axis: the writer converts with `dqe::bepFromAxis` and the parser with
+    `dqe::axisFromBep` (ABI revision 7); ` Accumulated Estimated Bit Errors` is its running total's column. A Bit Error
+    Rate stream's two are ` Bit Error Rate`, written as BEP is, and ` Accumulated Bit Errors` (revision 11).
     **PhasedArrayLogParser** (`phasedarraylogparser`, US10.0) reads a third party's phased array antenna SNR log (ISO
     8601 UTC time, a unit name, HPol / VPol / Comb, one column a stream) into the same `CsvParseResult`, each stream
     three series H, V and C; both parsers read a file through `csvlines::LineSource` (`linesource`: UTF-8 or UTF-16 with
     a mark, any line end) and reach a host through one set of accessors (`tmdq_csv_*`; `tmdq_phased_array_parse`, ABI
     revision 4).
 14. **SeriesBuilder** (`seriesbuilder`, `seriesrange.h`) - a processed stream's plot series (lock %, missed frames, a
-    DQM/DQE stream's BEP as its place on the lock % axis, `StreamSeries::bepAxis`, and its estimated bit errors, then
-    each SNR channel; `MetricType::Bep` and `AccumulatedBitErrors`, revision 7), the shared time base
+    DQM/DQE stream's BEP or a Bit Error Rate stream's measured rate as its place on the error-rate axis,
+    `StreamSeries::errorRateAxis`, and its bit errors, estimated or counted, then each SNR channel; `MetricType::Bep` and
+    `AccumulatedBitErrors`, revision 7, `BitErrorRate` and `CountedBitErrors`, revision 11), the shared time base
     across sources, imported streams' order, and stream identity; **ChartGeometry** (`chartgeometry`) - the plot's
     envelope, culling, min-max band, transforms and time ticks (on round times of the clock: a ladder of seconds,
     minutes, hours and days, and under a second a tick round fractions of one down to 1 ms, which the plot labels to
@@ -1421,7 +1434,7 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   Time Format 1 packet, so no input is spent on a header, a checksum or a length, then reads the recording through the
   `ch10` target's steps - the decoder, the metadata reader's channel walk (`tmatswalk.h`), and the run's setup, which
   walks the tree again and builds each PCM source's attributes, `csvexport` (File > Export CSV: the input describes up to four columns, their
-  metric (all five, a DQM/DQE stream's BEP and estimated bit errors too), source, name, times and values, and the clock
+  metric (all seven, the error rates and their totals too), source, name, times and values, and the clock
   base; the export, read back through `CsvSeriesParser` and exported again, must be the same bytes; names carry no
   line break, no value rounds to a negative zero, and no name makes its header read back as another metric (an SNR
   name ending in ` BEP` or another left-axis suffix without the `NN - ` lead, or a left-axis name starting with it,
@@ -1444,7 +1457,7 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   the DQE synthetic recording, each of which loads and sets up, and `negative_word_length.txt`, the input whose
   `P-4\F1:-4` held one setup inside irig106's mask loop for 8 s; for `csvexport`, Lock and Missed Frames
   columns at 1 s, SNR columns of two sources at 100 ms, a mix of rates with a column of any doubles, a BEP and an
-  estimated bit errors column, and the SNR name ending in ` BEP` its first search found; for `dqestrip`, the synthetic
+  estimated bit errors column, a measured rate and its counted bit errors, and the SNR name ending in ` BEP` its first search found; for `dqestrip`, the synthetic
   recording's first packets of each channel, its TMATS with channel 2's packets around the dropped header, and the
   input its first search found) and the corpus
   earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in
@@ -1587,7 +1600,7 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   given).
 - **DQE, the packet writer and the DQE generator** (`test_dqe`, `test_ch10packetwriter`, `test_dqegen`) - the DQM's
   anchor points, its ends and every value back from its own BEP (to one count); the payload sizes; the header's bits.
-  A BEP's place on the lock % axis and
+  A BEP's place on the error-rate axis and
   back: the anchors, every 97th DQM at DQM / 655.36, the ends held, NaN, and the order kept.
   Packets for every checksum type and data size against irig106's own checksums and sizes, headers refused, and every
   packet of `step_cal` parsed and built again byte for byte. The synthetic recording built again and compared with the
@@ -1760,8 +1773,10 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   rebuilds them, the zoom rule, chips, menu, keys, the time axis's labels (to the millisecond on a 2 s view, none
   drawn over another, the last always drawn), read from the controls and from rendered frames) and
   `ChartPromptWindowTests` (each prompt's window: OK answers, Cancel does not), `BepAxisTests` (a DQM/DQE stream on the
-  plot: the BEP axis's ticks, labels, title and gutter, the three views and V through them, the readout, the legend's
-  title, a batch's image names and the CSV round trip), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove Files: a recording's series, name and CSV columns go and the others stay, several checked go in one redraw, the checklist's Select All, count, OK label and scrolling long list, what is refitted, the notice that keeps Save Template honest, the title that follows, what the dialog starts on, and elapsed zero moving up to the first sample left even when an imported time is not a number).
+  plot: the error-rate axis's ticks, labels, title and gutter, the views and V through them, the readout, the legends'
+  titles, a batch's image names and the CSV round trip; and, with a measured rate: lock on the right on its own scale
+  and limits, back on the left with the rates hidden, SNR's scale outside it, a window with no bit errors, and one
+  channel's lock and rate in two colors), `PlotSourcesTests` (the recordings' names, the one shown, the list and the next id, and what removing some does, on their own), and `RemoveFileTests` (Remove Files: a recording's series, name and CSV columns go and the others stay, several checked go in one redraw, the checklist's Select All, count, OK label and scrolling long list, what is refitted, the notice that keeps Save Template honest, the title that follows, what the dialog starts on, and elapsed zero moving up to the first sample left even when an imported time is not a number).
 - **Files:** `ExportImportTests` (seven runs' CSVs byte for byte against recorded exports, v2.14.2's cells on the sample grid, the image pixel by pixel, Import
   CSV, two exports stacked and a batch's several recordings added beside one already there), `PhasedArrayImportTests` (each layout recognized from the file with no question, a file of neither one error, an antenna's log as 90 series read H, V and C, and none of it exported),
   `TemplateTests` and `TemplateBatchTests` (v2.x's templates byte for byte, the batch and its exports, named apart and keeping each file's colors, Apply Template with the core missing),

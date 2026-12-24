@@ -784,9 +784,13 @@ public sealed class ChartViewTests
         Assert.Equal(new[] { "Set Time Window...", "Zoom Back", "Reset Span" }, Headers(Item(menu, "X Axis")));
         Assert.Equal(new[]
                      {
-                         "Set Left Min...", "Set Left Max...", "-", "Set Right Min...", "Set Right Max...", "-", "Reset"
+                         "Set Left Min...", "Set Left Max...", "-", "Set Lock Min...", "Set Lock Max...", "-",
+                         "Set Right Min...", "Set Right Max...", "-", "Reset"
                      },
                      Headers(Item(menu, "Y Axes")));
+        // Lock %'s limits are offered while an error rate has sent it to the right: here it is on the left.
+        Assert.Equal(new[] { true, true, false, false, false, true, true, true, true, true },
+                     Item(menu, "Y Axes").Items.OfType<Control>().Select(i => i.IsVisible));
         // A view for each running total; a Frame Sync plot offers its two, the DQM/DQE stream's is hidden.
         MenuItem viewMode = Item(menu, "View Mode  (V)");
         Assert.Equal(new[] { "Lock %", "Missed Frames", "Estimated Bit Errors" }, Headers(viewMode));

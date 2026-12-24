@@ -61,26 +61,26 @@
     {
       "id": "R7",
       "file": "src/core/src/seriesbuilder.cpp",
-      "old": "            built.bepAxis.push_back(dqe::axisFromBep(bep));",
-      "new": "            built.bepAxis.push_back(bep);",
+      "old": "built.errorRateAxis.push_back(dqe::axisFromBep(rate == 0.0 ? least : rate));",
+      "new": "built.errorRateAxis.push_back(rate == 0.0 ? least : rate);",
       "args": ["-tc=seriesbuild*"],
       "expect": "caught",
-      "note": "the BEP itself plotted on the lock % axis: every window near 0"
+      "note": "the rate itself plotted as its place on the axis: every window near 0"
     },
     {
       "id": "R8",
       "file": "src/core/src/seriesbuilder.cpp",
-      "old": "common(bep, MetricType::Bep, built.bepAxis);",
-      "new": "common(bep, MetricType::FrameSyncLock, built.bepAxis);",
+      "old": "common(spec, type, built.errorRateAxis);",
+      "new": "common(spec, type == MetricType::Bep ? MetricType::FrameSyncLock : type, built.errorRateAxis);",
       "args": ["-tc=seriesbuild*"],
       "expect": "caught",
-      "note": "a BEP series named a lock series: its CSV column and readout say lock %"
+      "note": "an error rate's series named a lock series: its CSV column and readout say lock %"
     },
     {
       "id": "R9",
       "file": "src/core/src/seriesbuilder.cpp",
-      "old": "common(errors, MetricType::AccumulatedBitErrors, data.estimatedBitErrors);",
-      "new": "common(errors, MetricType::AccumulatedMissedFrames, data.estimatedBitErrors);",
+      "old": "bitErrors(MetricType::AccumulatedBitErrors, data.estimatedBitErrors);",
+      "new": "bitErrors(MetricType::AccumulatedMissedFrames, data.estimatedBitErrors);",
       "args": ["-tc=seriesbuild*"],
       "expect": "caught",
       "note": "estimated bit errors shown as missed frames"
@@ -165,6 +165,78 @@
       "args": ["-tc=dqe*,csvseries*"],
       "expect": "caught",
       "note": "a CSV's empty BEP cell read as the worst BEP, and written back as 0.5"
+    },
+    {
+      "id": "R30",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "rate == 0.0 ? least : rate",
+      "new": "rate == 0.0 ? least * 0.0 : rate",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "a window with no bit errors drawn at 1e-12, better than was measured"
+    },
+    {
+      "id": "R31",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "data.mostBitsCounted > 0.0 ? 1.0 / data.mostBitsCounted : 0.0",
+      "new": "1.0 / data.mostBitsCounted",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "no window's bits known read as a rate of 0.5"
+    },
+    {
+      "id": "R32",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "bitErrors(MetricType::CountedBitErrors, data.countedBitErrors);",
+      "new": "bitErrors(MetricType::AccumulatedBitErrors, data.countedBitErrors);",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "counted bit errors named estimated"
+    },
+    {
+      "id": "R33",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "errorRate(MetricType::BitErrorRate, data.bitErrorRate,",
+      "new": "errorRate(MetricType::Bep, data.bitErrorRate,",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "a measured rate named a BEP"
+    },
+    {
+      "id": "R34",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "std::max(m_result.mostBitsCounted, static_cast<double>(window.counted()))",
+      "new": "static_cast<double>(window.counted())",
+      "args": ["-tc=Bit Error Rate*"],
+      "expect": "caught",
+      "note": "the last window's bits, a part window's, taken for a whole one's"
+    },
+    {
+      "id": "R35",
+      "file": "src/core/include/metrictype.h",
+      "old": "return metric == MetricType::Bep || metric == MetricType::BitErrorRate;",
+      "new": "return metric == MetricType::Bep;",
+      "args": ["-tc=csvseries*"],
+      "expect": "caught",
+      "note": "a measured rate's column holds its axis place"
+    },
+    {
+      "id": "R36",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "        {SeriesColumnSchema::kCountedBitErrorsSuffix, MetricType::CountedBitErrors},\n",
+      "new": "",
+      "args": ["-tc=SeriesColumnSchema*,csvseries*"],
+      "expect": "caught",
+      "note": "an exported total of counted bit errors read back as SNR"
+    },
+    {
+      "id": "R37",
+      "file": "src/core/abi/abi_internal.h",
+      "old": "        case TMDQ_METRIC_BIT_ERROR_RATE:            out = MetricType::BitErrorRate; return true;\n",
+      "new": "",
+      "args": ["-tc=Abi*"],
+      "expect": "caught",
+      "note": "an imported measured rate refused at the ABI"
     }
   ]
 }

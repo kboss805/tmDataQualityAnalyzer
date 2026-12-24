@@ -25,8 +25,9 @@ public static unsafe class Library
     // 1: the receiver-parameters file (plan step 4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased
     // array log (US10.0) and tmdq_chart_round_ticks; 5: the DQM/DQE mode (version 4.0); 7: a DQM/DQE stream's
     // series (MetricType.Bep and AccumulatedBitErrors); 8: Strip DQM/DQE Header (StripRun); 9: DQE frames read only as
-    // PCM Format 1 throughput (ChannelInfo and StripChannelReport lose what revisions 6 and 8 gave them)
-    public const int MinimumRevision = 9;
+    // PCM Format 1 throughput (ChannelInfo and StripChannelReport lose what revisions 6 and 8 gave them);
+    // 11: the Bit Error Rate mode (10) and its series (MetricType.BitErrorRate and CountedBitErrors)
+    public const int MinimumRevision = 11;
 
     private static readonly object s_lock = new();
     private static string? s_path;

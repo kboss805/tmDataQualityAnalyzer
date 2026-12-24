@@ -27,7 +27,7 @@ public class LayoutTests
         // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array
         // log; 5: the DQM/DQE mode; 6: withdrawn at 9; 7: a DQM/DQE stream's series; 8: Strip DQM/DQE Header; 9: DQE
         // frames read only as PCM Format 1 throughput; 10: the Bit Error Rate mode (the binding does not use it yet)
-        Assert.Equal(10, Library.AbiRevision);
+        Assert.Equal(11, Library.AbiRevision);
         Assert.True(Library.AbiRevision >= Library.MinimumRevision);
         Assert.Equal(Path.GetFullPath(Env.DllPath()), Library.LoadedPath, ignoreCase: true);
     }
@@ -275,6 +275,10 @@ public class LayoutTests
         Assert.Equal(0, (int)MetricType.Snr);
         Assert.Equal(1, (int)MetricType.FrameSyncLock);
         Assert.Equal(2, (int)MetricType.AccumulatedMissedFrames);
+        Assert.Equal(3, (int)MetricType.Bep);
+        Assert.Equal(4, (int)MetricType.AccumulatedBitErrors);
+        Assert.Equal(5, (int)MetricType.BitErrorRate);
+        Assert.Equal(6, (int)MetricType.CountedBitErrors);
     }
 
     [Fact]
@@ -292,6 +296,10 @@ public class LayoutTests
     {
         Assert.Equal(0, (int)StreamMode.ReceiverChannelInfo);
         Assert.Equal(1, (int)StreamMode.FrameSyncLock);
+        Assert.Equal(2, (int)StreamMode.DqmDqe);
+        Assert.Equal(3, (int)StreamMode.BitErrorRate);
+        Assert.Equal(11, (int)PrnPattern.Prn11);
+        Assert.Equal(15, (int)PrnPattern.Prn15);
         Assert.Equal(0, (int)SamplePeriod.OneSecond);
         Assert.Equal(1, (int)SamplePeriod.HundredMilliseconds);
         Assert.Equal(2, (int)SamplePeriod.TenMilliseconds);

@@ -22,7 +22,7 @@ prompt to invent work.
 - **Version 4.0: data quality from DQM/DQE** ([`v4-dqm-dqe.md`](v4-dqm-dqe.md)). A third kind of analysis beside Frame
   Sync and Receiver SNR: the bit error probability a receiver reports in IRIG 106 Data Quality Encapsulation frames
   (Chapter 2, Appendix 2-G), for links whose frame sync is not known. The plan holds what the standard defines, the
-  user's decisions (three Mode entries with a dialog each, BEP on the lock % axis with a running total of estimated
+  user's decisions (three Mode entries with a dialog each, BEP on an error-rate axis with a running total of estimated
   bit errors, a missed header counted as the worst value, the two kinds of test data, a File menu command that
   writes a recording without the DQE headers), the phases, and what the lab recordings show. All seven
   phases are built and on main, unreleased; the release waited for a lab recording to validate them (the user,
@@ -33,7 +33,7 @@ prompt to invent work.
   plan holds its findings, the user's decisions (its own Mode entry, Bit Error Rate; Frame Sync renamed Frame Sync
   Lock Rate; bits that cannot be compared counted half wrong; version 4.0 waits for it; BEP and BER on the left axis with Frame
   Sync Lock and SNR on the right), a proposed design and the
-  phases. Nothing is built.
+  phases. The core and the plot's side are built (2026-12-23); its dialog is not.
 
 ---
 

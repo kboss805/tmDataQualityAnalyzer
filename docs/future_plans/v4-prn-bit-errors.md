@@ -1,7 +1,8 @@
 # Version 4.0: bit errors counted on a PRN stream
 
-**Status:** phase 1 (Core) is built (2026-12-23; Phase 1 as built, below): the native core counts bit errors and
-hands them through the C ABI, revision 10. Nothing of it is in the application yet: phases 2 to 4 are to come. Planning
+**Status:** phases 1 (Core) and 2 (Results) are built (2026-12-23; as built, below): the native core counts bit errors,
+and the binding, the plot and the CSV have them, ABI revision 11. No dialog offers the mode yet, so the application
+cannot run one: phases 3 and 4 are to come. Planning
 started 2026-12-22 (the user: "Plan it for 4.0"), and a prototype measured what it costs and how well it counts. Every
 decision asked of the user is made (Decided, below).
 
@@ -109,12 +110,7 @@ lab recordings (N = 32; fitted 36 to 40), but lock cannot show a rate better tha
 **A measured rate's floor is acceptable** (the user): one bit error a window, 1 / bits in the window; 2e-7 at 5 Mbps
 and 1 s, 2e-5 at 10 ms. The receiver's BEP has none short of about 1e-12.
 
-To settle when it is built:
-
-- how a window with no bit errors is drawn (at its floor, or at the top of the axis);
-- the running totals' views: Accumulated Missed Frames as today, and whether Estimated Bit Errors (from BEP) and
-  Accumulated Bit Errors (counted) share one view;
-- where the second right-hand scale sits, and which of the two the readout and the grid follow.
+What was left to settle when it was built is settled (Phase 2 as built, below).
 
 ## Phases
 
@@ -122,8 +118,8 @@ To settle when it is built:
    that never lines up, the last part word), the mode in `FrameProcessor`, the job builder's refusals and the ABI's
    revision 10. Held to an independent count on the committed lab sample and on the committed PRN sample, whose two
    PRN channels turned out not to be clean. The binding's API is left to phase 2: only its struct layouts moved.
-2. **Results.** Metric types, series, the axis and the view, CSV export and import, with the axes as the user decides
-   them.
+2. **Results. Built 2026-12-23** (Phase 2 as built, below). Metric types, series, the axes and the views, CSV export
+   and import, and the binding's API.
 3. **Dialog.** The Mode entry, its dialog, templates, Apply to all (the `add-stream-setting` checklist), and Frame
    Sync's entry renamed.
 4. **Documents and guards.** A user story (the user owns its text), both manuals and a figure (measured bit errors
@@ -164,8 +160,26 @@ To settle when it is built:
   which it lines up a second time. The tests hold both to an independent count, as they do the lab recordings.
 - **Checked on the lab recordings** (local): on channel 13 of both, the run's total equals a count made in the test
   with a sequence continued from the recording's own first bits, with no bit left uncompared and one line-up.
-- **Left for phase 2:** the C# binding's API (`Library.MinimumRevision` is still 9, and the struct layouts alone
-  moved), and tuning: the cost has not been measured again since the prototype's +20%.
+- **Left for later:** tuning. The cost has not been measured again since the prototype's +20%.
+
+## Phase 2 as built (2026-12-23)
+
+- **The pieces:** `MetricType::BitErrorRate` and `CountedBitErrors` (ABI 5 and 6, revision 11, which the binding needs);
+  the columns ` Bit Error Rate`, in scientific notation as BEP is, and ` Accumulated Bit Errors`;
+  `StreamMode.BitErrorRate` and `StreamConfig.PrnPattern` in the binding; and in the plot the axes as decided above.
+- **A window with no bit errors is drawn at its floor**, one error in the most bits any one window of the stream counted
+  (2e-7 at 5 Mbps and 1 s), where a window with one error is. The top of the axis would claim 1e-12, which nothing
+  measured. The CSV writes that floor for it too, and its total, which does not move, tells the two apart; the readout
+  says `BER < 2.00e-7 (no bit errors)`. The core's own result still holds 0.
+- **Estimated and counted bit errors share a view, and a scale:** they are the same quantity, and side by side they are
+  the check of one on the other (on the lab recording they end within 1%). Missed frames keep their own.
+- **Lock's right-hand scale is beside the plot and SNR's is outside it.** The grid is the left axis's; lock is ticked at
+  the same steps of 25, so its labels sit on the grid too unless a limit is set. The readout is the nearest series, as
+  before.
+- **Limits go with the quantity, not the side:** a lock minimum of 98 set on the left still holds when lock moves to the
+  right, where Y Axes offers Set Lock Min and Max; the error rates have their own.
+- **Colors are by channel and kind.** By channel alone, one channel's lock and its bit error rate, both solid and now on
+  two axes, came out in one color.
 
 ## Open decisions
 

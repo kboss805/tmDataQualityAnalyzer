@@ -1060,6 +1060,7 @@ TEST_CASE("Bit Error Rate: each window is its own bit errors over its bits compa
     // The first window holds bits 0 to 1000, of which the first 79 line the copy up.
     checkDoubles(r.result.bitErrorRate, {1.0 / 922.0, 2.0 / 1000.0, 1.0 / 1000.0, 0.0, 0.0, 1.0 / 2.0});
     checkDoubles(r.result.countedBitErrors, {1.0, 3.0, 4.0, 4.0, 4.0, 5.0});
+    CHECK(r.result.mostBitsCounted == 1000.0);   // a whole window's, not the first's 922 or the last's 2
     CHECK(r.result.lockPercent.empty());
     CHECK(r.result.accumulatedMissedFrames.empty());
     CHECK(r.result.bep.empty());

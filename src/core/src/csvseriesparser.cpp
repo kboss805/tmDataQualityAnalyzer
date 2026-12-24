@@ -217,9 +217,9 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
             if (textparse::parseDouble(fields[static_cast<std::size_t>(i) + 1], value))
             {   // an empty cell (sparse series) parses as not-ok and is skipped
                 CsvSeries& s = series[static_cast<std::size_t>(i)];
-                if (s.metricType == MetricType::Bep)
+                if (isErrorRate(s.metricType))
                 {
-                    value = dqe::axisFromBep(value);   // the column holds the BEP; the series its axis position
+                    value = dqe::axisFromBep(value);   // the column holds the rate; the series its axis position
                 }
                 s.xValues.push_back(elapsed);
                 s.yValues.push_back(value);

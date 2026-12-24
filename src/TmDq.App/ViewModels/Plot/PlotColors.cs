@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Media;
+using TmDq.Core;
 
 namespace TmDq.App.ViewModels.Plot;
 
@@ -24,7 +25,7 @@ public static class PlotColors
 
     /// <summary>
     /// The 15 hues, each a saturated color so that its two lighter tints (an SNR stream's other channels, see
-    /// <see cref="Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>) stay different from it and from each
+    /// <see cref="Assign"/>) stay different from it and from each
     /// other. Frame Sync Lock streams take them in stream order from the first and SNR streams by receiver (or antenna
     /// channel) from the last, see <see cref="SnrHue"/>; the 16th stream of either takes its first hue again.
     /// </summary>
@@ -123,27 +124,28 @@ public static class PlotColors
     }
 
     /// <summary>
-    /// Colors <paramref name="series"/>, in order: the left-axis metrics share one color per stream (by its stream
-    /// order, the PCM channel), so a stream's lock and missed-frames curves match, and each new stream takes the next
-    /// of the hues, drawn solid; an SNR series takes its receiver's hue, lighter by its channel, drawn dotted. A whole
-    /// plot is colored by giving every series and an empty <paramref name="leftIndex"/>, the Frame Sync Lock color each
-    /// stream order has already been given: a stream order in it keeps its color, and one not in it takes the next and
-    /// is added. The plot keeps it between calls, so a recording or a stream added later is colored on its own and the
-    /// series already shown keep the colors they have (the user's, or a template's); coloring one recording's streams
-    /// one at a time, in job order, gives the colors coloring them together does.
+    /// Colors <paramref name="series"/>, in order: a stream's own metrics share one color per stream (by its stream
+    /// order, the PCM channel, and its kind), so a stream's lock and missed-frames curves match, one channel's lock and
+    /// its bit error rate, drawn on two axes, do not, and each new stream takes the next of the hues, drawn solid; an
+    /// SNR series takes its receiver's hue, lighter by its channel, drawn dotted. A whole plot is colored by giving
+    /// every series and an empty <paramref name="leftIndex"/>, the color each stream order has already been given: a
+    /// stream order in it keeps its color, and one not in it takes the next and is added. The plot keeps it between
+    /// calls, so a recording or a stream added later is colored on its own and the series already shown keep the colors
+    /// they have (the user's, or a template's); coloring one recording's streams one at a time, in job order, gives the
+    /// colors coloring them together does.
     /// </summary>
-    internal static void Assign(IEnumerable<PlotSeries> series, Dictionary<int, int> leftIndex)
+    internal static void Assign(IEnumerable<PlotSeries> series, Dictionary<(int Order, StreamMode Kind), int> leftIndex)
     {
         foreach (PlotSeries s in series)
         {
-            if (s.IsLeftAxis)
+            if (s.IsStreamMetric)
             {
-                if (!leftIndex.TryGetValue(s.StreamOrder, out int idx))
+                if (!leftIndex.TryGetValue((s.StreamOrder, s.StreamKind), out int idx))
                 {
                     idx = leftIndex.Count;
-                    leftIndex[s.StreamOrder] = idx;
+                    leftIndex[(s.StreamOrder, s.StreamKind)] = idx;
                 }
-                // A PCM channel's Frame Sync Lock and missed frames: solid, in the next hue, the 16th stream the
+                // A stream's own metrics, its rate and its total alike: solid, in the next hue, the 16th stream the
                 // first's again.
                 s.Color = StreamHues[idx % StreamHues.Count];
                 s.Dotted = false;

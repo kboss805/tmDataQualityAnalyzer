@@ -143,7 +143,7 @@ internal unsafe struct StreamConfigNative
     public int ReservedDqe;
     public byte* DqeSyncWordUtf8;
 
-    // Revision 10 (the Bit Error Rate mode). Mirrored for the struct's size; the binding does not set them yet.
+    // Revision 10 (the Bit Error Rate mode).
     public int PrnPattern;
     public int ReservedPrn;
 }
@@ -192,7 +192,7 @@ internal unsafe struct StreamInfoNative
     public double* Bep;
     public double* BitErrors;
 
-    // Revision 10 (the Bit Error Rate mode). Mirrored for the struct's size; the binding does not read them yet.
+    // Revision 10 (the Bit Error Rate mode).
     public double* BitErrorRate;
     public double* CountedBitErrors;
 }

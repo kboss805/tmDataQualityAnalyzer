@@ -145,7 +145,7 @@ internal sealed class BatchRunner(
                                        string folder)
     {
         LockAxisView original = _plot.LockAxisView;
-        // One image a left-axis view (Frame Sync's two keep the names they always had; a DQM/DQE stream adds its
+        // One image a left-axis view (Frame Sync's two keep the names they always had; an error rate adds its
         // own), or one image when there is none.
         IReadOnlyList<LockAxisView> views = _plot.AvailableViews;
         foreach (ProcessedSource source in sources)

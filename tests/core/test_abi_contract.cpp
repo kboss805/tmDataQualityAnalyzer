@@ -361,7 +361,7 @@ TEST_CASE("Abi: the version and revision are reported")
     // 4: a phased array log; 5: DQM/DQE; 6: withdrawn at 9; 7: DQM/DQE's series; 8: Strip DQM/DQE Header; 9: DQE
     // frames read only as PCM Format 1 throughput (tmdq_channel_info and tmdq_strip_channel_report lose a field);
     // 10: the Bit Error Rate mode
-    CHECK(tmdq_abi_revision() == 10);
+    CHECK(tmdq_abi_revision() == 11);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);

@@ -128,7 +128,7 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
         await vm.LoadAsync(Second);
 
-        Assert.All(vm.Plot.Series.Where(s => s.SourceId == firstId && s.IsLeftAxis),
+        Assert.All(vm.Plot.Series.Where(s => s.SourceId == firstId && s.IsStreamMetric),
                    s => Assert.Equal(Avalonia.Media.Colors.Teal, s.Color));
         Assert.Equal(alone.Plot.Series.Select(s => (s.Metric, s.Color, s.Dotted, s.Strong)),
                      vm.Plot.Series.Where(s => s.SourceId != firstId)

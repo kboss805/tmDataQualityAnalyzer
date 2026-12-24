@@ -564,6 +564,18 @@ TEST_CASE("SeriesColumnSchema: a DQM/DQE stream's BEP and estimated bit errors h
     CHECK(bep.streamLabel == "DQE 6");   // re-links the stream's pair
     const auto errors = parseHeader(formatHeader(MetricType::AccumulatedBitErrors, "DQE 6", 3));
     CHECK(errors.metricType == MetricType::AccumulatedBitErrors);
+
+    // A Bit Error Rate stream's two, whose total's suffix is not mistaken for the estimated one's or the reverse.
+    CHECK(std::string(SeriesColumnSchema::kBitErrorRateSuffix) == " Bit Error Rate");
+    CHECK(std::string(SeriesColumnSchema::kCountedBitErrorsSuffix) == " Accumulated Bit Errors");
+    const auto rate = parseHeader(formatHeader(MetricType::BitErrorRate, "PRN 13", 0));
+    CHECK(rate.metricType == MetricType::BitErrorRate);
+    CHECK(rate.name == "PRN 13");
+    const auto counted = parseHeader(formatHeader(MetricType::CountedBitErrors, "PRN 13", 2));
+    CHECK(counted.metricType == MetricType::CountedBitErrors);
+    CHECK(counted.name == "PRN 13");
+    CHECK(counted.streamLabel == "PRN 13");
+    CHECK(counted.sourceId == 2);
     CHECK(errors.name == "DQE 6");
     CHECK(errors.sourceId == 3);
     // An SNR name that happens to end so stays SNR.
