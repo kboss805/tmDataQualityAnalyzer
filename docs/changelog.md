@@ -24,7 +24,16 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     most bits a window counted, not at the axis's top; the readout says `BER < 2.00e-7 (no bit errors)`.
   - Estimated and counted bit errors share one view. A stream's color is by channel and kind: one channel's lock and its
     bit error rate came out in one color, found by looking at the lab recording's plot.
-  - **Checked:** @@CHECKED@@
+  - **Checked:** `BepAxisTests` (17 cases: the axes, limits, gutters, legends, colors, views, readout, and lock's line
+    read from a rendered frame), the CSV both ways, the ABI's metrics and an older DLL refused; the plot looked at on
+    the 5 Mbps lab recording, all three kinds and SNR together. The soak: 36 of 36 runs export as before. The
+    `csvexport` fuzz target writes all seven metrics (its seeds re-encoded, one added), 60 s, nothing found.
+    `check_aot.ps1` clean. Mutation check: the 40 lists the change reaches, 792 mutants; 36 added (`dqe-plot.json` P30
+    to P53, `dqe-results.json` R30 to R37, `dqe-binding.json` E20 to E23) and those whose text moved re-anchored. The
+    first run found four gaps (another stream's total asked by the readout, lock's line and ticks on the right with a
+    limit set, the SNR legend's title), closed; every mutant now has the verdict its list expects.
+  - **Baselines:** native 675 to **676** test cases (1 skipped); under ASan 673 to **674 passed**, 2 skipped; managed 545
+    to **549 passed**, 1 skipped; app 1020 to **1028 passed**, 36 not run.
 - **A failed Strip DQM/DQE Header cleans up after itself, and only after itself.** `dqestrip::strip` deleted its output
   once and ignored a failure, so a file that something else held for a moment stayed behind, empty or part
   written; the delete is now tried for up to a second. That is the likely cause of the managed suite's
