@@ -1487,14 +1487,16 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 The suites read the committed recordings under `tests/data` and the fixtures under `tests/fixtures`. Two
 more checks run by hand:
 
-- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 36 runs over every recording on the development
+- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 39 runs over every recording on the development
   machine, each CSV held byte for byte to the manifest's `qt` blocks (`Soak/soak.json`): v2.14.2's exported values,
   with their times moved onto each column's sample grid since the export rounds to it (PR #380). The four DQM/DQE runs
   (version 4.0, a stream's `mode` `dqe`) have nothing of v2.14.2's to match: each has an `expected` block instead, this
   application's export pinned once its values were checked another way (its `source` says how). The synthetic
   recording's two runs rest on the native suite, which holds its windows to its side file; the two on the
   DQE lab recordings (a PRN15 link as Frame Sync, and with the receiver's DQE as DQM/DQE) rest on `test_dqelab`, which
-  holds the core's windows and total to the recordings' own headers. The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
+  holds the core's windows and total to the recordings' own headers. The three Bit Error Rate runs (`mode` `ber`: the
+  committed PRN sample, and the two lab links counted beside the receiver's estimate) are pinned the same way, on
+  `test_prnbitcheck`, which holds each recording's total to a count of its own. The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
   test exe by `TMDQ_CORE_DLL` and named on the script's first line), never the copy the app's last build left beside
   the exe: with `-NoBuild` that copy stayed whatever core was there when the tests were built. Most recordings are not
   committed, so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one

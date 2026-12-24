@@ -1767,6 +1767,114 @@
           ]
         }
       }
+    },
+    {
+      "name": "prn-sample-ber-100ms",
+      "recording": "prn_testfile, sample.ch10",
+      "swapBytes": true,
+      "committed": true,
+      "note": "both patterns, PRN15 on channel 13 and PRN11 on channel 15, with bit errors and eight seconds missing from channel 13",
+      "streams": [
+        {
+          "channel": 13,
+          "mode": "ber",
+          "prnPattern": 15,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        },
+        {
+          "channel": 15,
+          "mode": "ber",
+          "prnPattern": 11,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        }
+      ],
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no Bit Error Rate), pinned: channel 15's total is the 7,771 errors, and channel 13's the 36,532 and half the bits of its 80 empty windows, that the native suite counts from the recording's bytes, and each window's rate is its step of the total over its bits (test_prnbitcheck.cpp)",
+        "files": {
+          "prn-sample-ber-100ms.csv": [
+            78635,
+            "53b7ebaf53f6503b9e4e21acc1ab1a7acf088fec1f1ab4d2ccd820e14c98efc8"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lab-ber-5m-1s",
+      "recording": "PRN-15, 5.0M DQE.ch10",
+      "swapBytes": true,
+      "committed": false,
+      "note": "the bit errors counted on a link (channel 13) beside what the receiver estimated for the same bits (channel 14), as the manual's figure shows them",
+      "streams": [
+        {
+          "channel": 13,
+          "mode": "ber",
+          "prnPattern": 15,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "1s"
+        },
+        {
+          "channel": 14,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "1s"
+        }
+      ],
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no Bit Error Rate), pinned: channel 13's total is the 3,941,424 errors the native suite counts from the recording's bytes; channel 14's is lab-dqe-5m-1s's, and each window's rate is its step of the total over its bits (test_prnbitcheck.cpp)",
+        "files": {
+          "lab-ber-5m-1s.csv": [
+            11615,
+            "72b79eefcca37fe03224b7f3de4d6848c2507d382e3a1181340fb5545cf0e352"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lab-ber-20m-100ms",
+      "recording": "PRN-15, 20.0M DQE.ch10",
+      "swapBytes": true,
+      "committed": false,
+      "note": "the bit errors counted on a link (channel 13) beside what the receiver estimated for the same bits (channel 14)",
+      "streams": [
+        {
+          "channel": 13,
+          "mode": "ber",
+          "prnPattern": 15,
+          "randomized": false,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        },
+        {
+          "channel": 14,
+          "mode": "dqe",
+          "syncWord": "FAC4",
+          "payloadBits": 4096,
+          "inverted": false,
+          "dataRateMbps": 0.0,
+          "period": "100ms"
+        }
+      ],
+      "expected": {
+        "source": "version 4.0's export (v2.14.2 has no Bit Error Rate), pinned: channel 13's total is the 719,968 errors the native suite counts from the recording's bytes; channel 14's is lab-dqe-20m-100ms's, and each window's rate is its step of the total over its bits (test_prnbitcheck.cpp)",
+        "files": {
+          "lab-ber-20m-100ms.csv": [
+            88277,
+            "512ae437079b616ef84a42c53705f4b1575d5a7fde4112b13b832186efaa4d0a"
+          ]
+        }
+      }
     }
   ]
 }

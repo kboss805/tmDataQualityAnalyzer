@@ -77,15 +77,15 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **1043 passed / 0 failed / 0 skipped**, and **36 not run**: the soak's explicit cases (xunit's `Total: 1079` counts them, so
-  passed is the total less 36). Without the 5 Mbps DQE lab recording, CI included, the BEP figures' test skips: 1042 / 1 skipped.
+  app suite. Green baseline **1044 passed / 0 failed / 0 skipped**, and **39 not run**: the soak's explicit cases (xunit's `Total: 1083` counts them, so
+  passed is the total less 39). Without the 5 Mbps DQE lab recording, CI included, the BEP and bit error rate figures' tests skip: 1042 / 2 skipped.
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
-  run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). The four DQM/DQE runs have an `expected` block instead (their own export, pinned once checked another way). Most
+  run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). The four DQM/DQE runs and the three Bit Error Rate runs have an `expected` block instead (their own export, pinned once checked another way). Most
   runs read the full and local recordings under `tests\data`, which are not committed, so CI never runs it, and a
   missing recording fails. Run it after a change to processing, the plot's series or the CSV writer. With
   `-SkipMissing` a run whose recordings are not here is listed MISSING and left out, and the script warns how many:
-  run it so on a machine without the full PRN-AGC recording and the DQE lab recordings (4 of 36 runs left out; the runs left still guard what
+  run it so on a machine without the full PRN-AGC recording and the DQE lab recordings (6 of 39 runs left out; the runs left still guard what
   they read). The full Safran recording, lost on 2026-12-09, is gone for good and its run was removed: the committed
   sample's runs hold Legacy Chapter 10.
   **The analyzers are on and every finding breaks the build:** `AnalysisLevel` `latest-recommended` plus the rules in

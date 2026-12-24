@@ -1,7 +1,8 @@
 # Version 4.0: bit errors counted on a PRN stream
 
 **Status:** phases 1 (Core), 2 (Results) and 3 (Dialog) are built (2026-12-23; as built, below): a stream can be run as
-Bit Error Rate from Configure Streams to the plot and the CSV. Phase 4 (documents and guards) is to come. Planning
+Bit Error Rate from Configure Streams to the plot and the CSV. Of phase 4 the figure, the soak runs and the throughput
+guard are done (Phase 4 so far, below); the user story is to come, its text the user's. Planning
 started 2026-12-22 (the user: "Plan it for 4.0"), and a prototype measured what it costs and how well it counts. Every
 decision asked of the user is made (Decided, below).
 
@@ -160,6 +161,19 @@ What was left to settle when it was built is settled (Phase 2 as built, below).
 - **Checked on the lab recordings** (local): on channel 13 of both, the run's total equals a count made in the test
   with a sequence continued from the recording's own first bits, with no bit left uncompared and one line-up.
 - **Left for later:** tuning. The cost has not been measured again since the prototype's +20%.
+
+## Phase 4 so far (2026-12-23)
+
+- **Three soak runs** (39 in all): the committed PRN sample with a stream of each pattern, and both lab recordings with
+  the link counted (channel 13) beside the receiver's estimate (channel 14). Pinned once each run's total equaled the
+  native suite's own count from the recording's bytes and each window's rate its step of that total over its bits.
+- **Counted against estimated:** 3,941,424 against 3,908,164 at 5 Mbps (0.8% apart), 719,968 against 731,211 at 20 Mbps
+  (1.6%).
+- **The manual's figure** is the 5 Mbps link measured and estimated on the one axis.
+- **The cost, measured:** the 20 Mbps recording's channel 13 takes 0.37 s as Bit Error Rate and 0.92 s as Frame Sync
+  Lock Rate (the median of seven runs each, taken in turn, pinned to the performance cores). The prototype's +20% was the
+  check beside a frame search; the mode has no frame search. The throughput guard passes: four Frame Sync streams at once
+  take 1.00x the slowest alone.
 
 ## Phase 3 as built (2026-12-23)
 

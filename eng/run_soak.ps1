@@ -144,7 +144,7 @@ $ranCount = $names.Count - $skipped.Count
 if ($ranCount -eq 0) { throw "no run was made: every run's recordings are missing (-SkipMissing)" }
 if ($failed.Count -gt 0) {
     throw "$($failed.Count) of $ranCount run(s) did not export the manifest's qt or expected block " +
-          "(v2.14.2's values on the sample grid, or a DQM/DQE run's pinned export): $($failed -join ', ')"
+          "(v2.14.2's values on the sample grid, or a version 4.0 mode's pinned export): $($failed -join ', ')"
 }
 Write-Host ("All $ranCount run(s) that were made exported the manifest's qt or expected block (v2.14.2's values " +
-            "on the sample grid, or a DQM/DQE run's pinned export).")
+            "on the sample grid, or a version 4.0 mode's pinned export).")

@@ -168,6 +168,16 @@ after('export writes BEP as the probability itself (<code>1.000000e-08</code>), 
           'while the link is clean and climbs steeply through the worst of the fade.',
           'Accumulated estimated bit errors plot, flat, then rising steeply to about four million, then flat'))
 
+after('CSV export writes both, and the import reads them back.</p>',
+      fig('ber-plot-legend.png',
+          'One link measured and estimated while its signal fades and comes back, one-second windows: CH-01 as Bit '
+          'Error Rate, every bit checked against PRN15, and CH-02, the same bits with the receiver\'s DQE headers, as '
+          'DQM/DQE. Through the fade the two lie together, and their running totals, about 3.9 million bit errors, end '
+          'within 1% of each other. Either side of it CH-01 lies flat at 2e-7, one error in a window\'s five million '
+          'bits: it had none, and could show no less, where the receiver\'s estimate goes on toward 1e-12.',
+          'Plot of a counted bit error rate and a receiver\'s BEP on one axis: the two overlie through a signal fade, '
+          'and outside it the counted rate is flat at 2e-7 while the BEP is near 1e-12'))
+
 after('picks another. Press <strong>Strip</strong>.</li>\n</ol>\n',
       fig('strip-dialog.png',
           'Strip DQM/DQE Header on a test recording: channel 3 checked, with its blocks\' payload size typed, and the '
