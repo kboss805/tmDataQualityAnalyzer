@@ -648,7 +648,7 @@ profile, so a batch processes with the linear calibration.
   an open menu's item is never replaced under the pointer.
 - **Configure Streams** (`ConfigureStreamsViewModel` and its window) and the setup dialogs (`StreamSetupViewModel`, in
   Frame Sync Lock Rate or Receiver SNR mode, `BerSetupViewModel` for Bit Error Rate and `DqeSetupViewModel` for DQM/DQE,
-  both over `PlainSetupViewModel`), over the rules in `Models/Streams` (`StreamRules`, `StreamDefaults`, `StreamFiles`):
+  all three over `SetupDialogViewModel`), over the rules in `Models/Streams` (`StreamRules`, `StreamDefaults`, `StreamFiles`):
   one row per PCM channel, each problem shown as it arises, OK and Process held until every checked row is ready,
   Apply to all (US2.2), the pattern and receiver-parameter files' Load and Save. The limits of the setup dialog's
   fields (bits per frame, data rate, scale, receivers, channels, hex digits) are `StreamRules`' constants and nothing
@@ -666,10 +666,11 @@ profile, so a batch processes with the linear calibration.
   The mode was named Frame Sync Lock before 4.0; a template calls it `FrameSyncLock` still, and the series it plots keep
   the old words.
   **A Bit Error Rate or DQM/DQE row's gear opens its own dialog** (`BerSetupWindow` through
-  `IStreamDialogs.EditBerStreamAsync`, `DqeSetupWindow` through `EditDqeStreamAsync`). Their view models share
-  `PlainSetupViewModel`: Data Rate, Average Period, Invert Data, Apply to all, the problems and OK. Bit Error Rate adds
-  Pattern (PRN11 or PRN15) and Derandomize; DQM/DQE adds Sync Word and Payload Size. They check their text fields as the
-  setup dialog does (`StreamSetupViewModel.CheckInteger`, `CheckNumber`). `StreamRules.UsesFrameSync` is false for the
+  `IStreamDialogs.EditBerStreamAsync`, `DqeSetupWindow` through `EditDqeStreamAsync`). All three setup view models share
+  `SetupDialogViewModel`: Data Rate, Average Period, Invert Data, Apply to all, the problems, OK, and the checks of a
+  text field (`CheckInteger`, `CheckNumber`). Bit Error Rate adds Pattern (PRN11 or PRN15) and Derandomize; DQM/DQE adds
+  Sync Word and Payload Size. The form's and the hints' styles are the application's (`App.axaml`).
+  `StreamRules.UsesFrameSync` is false for the
   two: such a row is ready once configured, its problems are its own (`IsDqeSyncWord`, `IsDqePayloadBits`, the data
   rate), `ForEditing` hands it over as it is, and `Accept` leaves `SettingsMode` (whose frame sync the row holds)
   as it was: neither dialog shows the frame sync, so a row switched back to Frame Sync Lock Rate keeps its own.

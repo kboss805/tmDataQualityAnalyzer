@@ -48,7 +48,7 @@ public sealed class DqeSetupTests
                                                        vm.PeriodIndex, vm.Inverted));
         Assert.Equal("0 = TMATS (5.000 Mbps)", vm.DataRateHint);
         Assert.Equal("1024–16384, steps of 32", DqeSetupViewModel.PayloadSizeHint);
-        Assert.Equal(new[] { "1 s", "100 ms", "10 ms" }, PlainSetupViewModel.Periods);
+        Assert.Equal(new[] { "1 s", "100 ms", "10 ms" }, SetupDialogViewModel.Periods);
         Assert.True(vm.CanAccept);
         Assert.Empty(vm.Problems);
     }

@@ -15,18 +15,15 @@ namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
 /// One stream's setup dialog (US1.0, US2.0, US2.1, US2.2): the Frame Sync Lock Rate dialog, or the Receiver SNR one,
-/// which adds the receiver settings (Bit Error Rate and DQM/DQE have their own: <see cref="PlainSetupViewModel"/>). It
-/// edits a copy of the row (<see cref="StreamRules.ForEditing"/>); OK is available only when
-/// <see cref="StreamRules.Problems"/> finds nothing, and the problems are shown as they arise, so a value v2.x's
-/// validators would have refused, or a file would have slipped past them, is named instead.
+/// which adds the receiver settings (Bit Error Rate and DQM/DQE have their own). What every setup dialog has is
+/// <see cref="SetupDialogViewModel"/>'s; this one adds the frame sync, Load and Save, and Apply Calibration. A value
+/// v2.x's validators would have refused, or a file would have slipped past them, is named as a problem instead.
 /// </summary>
-public sealed class StreamSetupViewModel : DialogViewModel
+public sealed class StreamSetupViewModel : SetupDialogViewModel
 {
-    public static readonly IReadOnlyList<string> Periods = new[] { "1 s", "100 ms", "10 ms" };
     public static readonly IReadOnlyList<string> Polarities = new[] { "Positive", "Negative" };
     public static readonly IReadOnlyList<string> Slopes = new[] { "±10 V", "±5 V", "0–10 V", "0–5 V" };
 
-    private readonly StreamSetup _start;
     private readonly ISettingsFilePicker? _files;
     private readonly string? _appRoot;
     private readonly DialogFolders _folders;
@@ -35,10 +32,7 @@ public sealed class StreamSetupViewModel : DialogViewModel
     private string _syncPattern;
     private string _syncMask;
     private string _bitsPerFrameText;
-    private string _dataRateText;
-    private int _periodIndex;
     private bool _randomized;
-    private bool _inverted;
     private int _polarityIndex;
     private int _slopeIndex;
     private string _scaleText;
@@ -65,8 +59,8 @@ public sealed class StreamSetupViewModel : DialogViewModel
     public StreamSetupViewModel(StreamSetup edited, ISettingsFilePicker? files, string? appRoot, DialogFolders? folders,
                                 int timeChannelId = -1, bool swapBytes = true, IStreamDialogs? dialogs = null,
                                 ICalibrationFilePicker? calibrationFiles = null)
+        : base(edited)
     {
-        _start = edited;
         _files = files;
         _appRoot = appRoot;
         _folders = folders ?? new DialogFolders();
@@ -84,10 +78,7 @@ public sealed class StreamSetupViewModel : DialogViewModel
         _syncPattern = edited.SyncPattern;
         _syncMask = edited.SyncMask;
         _bitsPerFrameText = NumberText.FormatInteger(edited.BitsInMinorFrame);
-        _dataRateText = NumberText.FormatNumber(edited.DataRateMbps);
-        _periodIndex = (int)edited.SamplePeriod;
         _randomized = edited.Randomized;
-        _inverted = edited.Inverted;
         _polarityIndex = edited.PolarityIndex;
         _slopeIndex = edited.SlopeIndex;
         _scaleText = NumberText.FormatNumber(edited.ScaleDdBPerV);
@@ -98,42 +89,27 @@ public sealed class StreamSetupViewModel : DialogViewModel
         SaveFrameSyncCommand = new AsyncRelayCommand(SaveFrameSyncAsync, () => _files is not null);
         LoadReceiverParamsCommand = new AsyncRelayCommand(LoadReceiverParamsAsync, () => _files is not null);
         SaveReceiverParamsCommand = new AsyncRelayCommand(SaveReceiverParamsAsync, () => _files is not null);
-        OkCommand = new RelayCommand(Ok, () => CanAccept);
         Recheck();
     }
 
-    public bool IsReceiverSnr => _start.Mode == StreamMode.ReceiverChannelInfo;
-
-    public string ModeName => StreamRowViewModel.NameOf(_start.Mode);
-
-    public string Title => $"Configure {ModeName} — {_start.Label}";
-
-    public string ApplyToAllText => $"Apply to all {ModeName} streams";
-
-    public string ApplyToAllTip =>
-        $"Copy these settings to every other selected stream currently set to {ModeName} mode.";
+    public bool IsReceiverSnr => Start.Mode == StreamMode.ReceiverChannelInfo;
 
     public string SyncPlaceholder => IsReceiverSnr ? "e.g. FE6B2840" : "e.g. A345CA5C";
-
-    /// <summary>What a data rate of 0 means for this stream: the rate TMATS declares, or "TMATS" when it declares
-    /// none.</summary>
-    public string DataRateHint => StreamRules.DataRateHint(_start.TmatsDataRateMbps);
 
     public string SyncPattern { get => _syncPattern; set => Set(ref _syncPattern, value); }
 
     public string SyncMask { get => _syncMask; set => Set(ref _syncMask, value); }
 
-    // The five number fields are plain text boxes (no up/down arrows): what is typed is what the dialog holds, and a
-    // value that is not an integer (Bits Per Frame, Num Rcvrs, Num Channels) or not a number (Data Rate, Scale) is a
-    // problem that holds OK, as an out-of-range one is. The parsed value is null until the text is one.
+    // The number fields (Data Rate is the base's) are plain text boxes (no up/down arrows): what is typed is what the
+    // dialog holds, and a value that is not an integer (Bits Per Frame, Num Rcvrs, Num Channels) or not a number
+    // (Data Rate, Scale) is a problem that holds OK, as an out-of-range one is. The parsed value is null until the
+    // text is one.
 
     public string BitsPerFrameText
     {
         get => _bitsPerFrameText;
         set => Set(ref _bitsPerFrameText, value ?? string.Empty);
     }
-
-    public string DataRateText { get => _dataRateText; set => Set(ref _dataRateText, value ?? string.Empty); }
 
     public string ScaleText { get => _scaleText; set => Set(ref _scaleText, value ?? string.Empty); }
 
@@ -151,25 +127,17 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     public int? BitsInMinorFrame => NumberText.ParseInteger(_bitsPerFrameText);
 
-    public double? DataRateMbps => NumberText.ParseNumber(_dataRateText);
-
     public double? ScaleDdBPerV => NumberText.ParseNumber(_scaleText);
 
     public int? NumReceivers => NumberText.ParseInteger(_numReceiversText);
 
     public int? ReceiverChannels => NumberText.ParseInteger(_receiverChannelsText);
 
-    public int PeriodIndex { get => _periodIndex; set => Set(ref _periodIndex, value); }
-
     public bool Randomized { get => _randomized; set => Set(ref _randomized, value); }
-
-    public bool Inverted { get => _inverted; set => Set(ref _inverted, value); }
 
     public int PolarityIndex { get => _polarityIndex; set => Set(ref _polarityIndex, value); }
 
     public int SlopeIndex { get => _slopeIndex; set => Set(ref _slopeIndex, value); }
-
-    public bool ApplyToAll { get; set => SetProperty(ref field, value); }
 
     /// <summary>The receiver-parameters file the word map comes from, as a file name; empty for the shipped
     /// default.</summary>
@@ -178,14 +146,6 @@ public sealed class StreamSetupViewModel : DialogViewModel
 
     /// <summary>What the last Load or Save did, or why it failed; empty before either.</summary>
     public string FileMessage { get; private set => SetProperty(ref field, value); } = string.Empty;
-
-    /// <summary>What stops OK, in the order <see cref="StreamRules.Problems"/> gives it.</summary>
-    public IReadOnlyList<string> Problems { get; private set => SetProperty(ref field, value); } =
-        Array.Empty<string>();
-
-    public string ProblemText => string.Join(Environment.NewLine, Problems);
-
-    public bool CanAccept => Problems.Count == 0;
 
     /// <summary>Where Load, Save and Extract Calibration's dialogs start, each its own.</summary>
     public DialogFolders Folders => _folders;
@@ -197,8 +157,6 @@ public sealed class StreamSetupViewModel : DialogViewModel
     public IAsyncRelayCommand LoadReceiverParamsCommand { get; }
 
     public IAsyncRelayCommand SaveReceiverParamsCommand { get; }
-
-    public IRelayCommand OkCommand { get; }
 
     // ---- non-linear step calibration (plan step 4.6, US5.3) ---------------------------------------------------------
 
@@ -263,22 +221,17 @@ public sealed class StreamSetupViewModel : DialogViewModel
                             $"Applied non-linear calibration to {_calibration.Count} channel(s)."));
     }
 
-    /// <summary>The row as the dialog holds it. A field left empty or not a number keeps the value it opened with;
-    /// <see cref="Problems"/> has already said so.</summary>
-    public StreamSetup ToSetup() => _start with
+    protected override StreamSetup WithOwnSettings(StreamSetup setup) => setup with
     {
         SyncPattern = SyncPattern ?? string.Empty,
         SyncMask = SyncMask ?? string.Empty,
-        BitsInMinorFrame = BitsInMinorFrame ?? _start.BitsInMinorFrame,
-        DataRateMbps = DataRateMbps ?? _start.DataRateMbps,
-        SamplePeriod = (SamplePeriod)PeriodIndex,
+        BitsInMinorFrame = BitsInMinorFrame ?? Start.BitsInMinorFrame,
         Randomized = Randomized,
-        Inverted = Inverted,
         PolarityIndex = PolarityIndex,
         SlopeIndex = SlopeIndex,
-        ScaleDdBPerV = ScaleDdBPerV ?? _start.ScaleDdBPerV,
-        NumReceivers = NumReceivers ?? _start.NumReceivers,
-        ReceiverChannels = ReceiverChannels ?? _start.ReceiverChannels,
+        ScaleDdBPerV = ScaleDdBPerV ?? Start.ScaleDdBPerV,
+        NumReceivers = NumReceivers ?? Start.NumReceivers,
+        ReceiverChannels = ReceiverChannels ?? Start.ReceiverChannels,
         ReceiverParamsToml = _receiverParamsToml,
         Calibration = _calibration,
         CalCh10Path = _calCh10Path,
@@ -287,48 +240,23 @@ public sealed class StreamSetupViewModel : DialogViewModel
         ClipEndSec = _clipEndSec,
     };
 
-    private void Set<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    protected override void CheckFields(List<string> problems)
     {
-        if (SetProperty(ref field, value, name)) Recheck();
+        CheckInteger(problems, _bitsPerFrameText, "Bits Per Frame");
+        base.CheckFields(problems);
+        if (!IsReceiverSnr) return;
+        CheckNumber(problems, _scaleText, "Scale (dB/V)");
+        CheckInteger(problems, _numReceiversText, "Num Rcvrs");
+        CheckInteger(problems, _receiverChannelsText, "Num Channels");
     }
 
-    private void Recheck()
+    /// <summary>Apply Calibration waits for settings with no problem.</summary>
+    protected override void OnRechecked()
     {
-        var problems = new List<string>();
-        CheckInteger(problems, _bitsPerFrameText, "Bits Per Frame");
-        CheckNumber(problems, _dataRateText, "Data Rate");
-        if (IsReceiverSnr)
-        {
-            CheckNumber(problems, _scaleText, "Scale (dB/V)");
-            CheckInteger(problems, _numReceiversText, "Num Rcvrs");
-            CheckInteger(problems, _receiverChannelsText, "Num Channels");
-        }
-        problems.AddRange(StreamRules.Problems(ToSetup()));
-        Problems = problems;
-        OnPropertyChanged(nameof(ProblemText));
-        OnPropertyChanged(nameof(CanAccept));
-        OkCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanApplyCal));
         OnPropertyChanged(nameof(ApplyCalTip));
         ApplyCalCommand.NotifyCanExecuteChanged();
     }
-
-    /// <summary>A text field that must hold a whole number: why it does not, if it does not. The DQM/DQE dialog checks
-    /// its fields the same way.</summary>
-    internal static void CheckInteger(List<string> problems, string text, string name)
-    {
-        if (text.Trim().Length == 0) problems.Add(name + " is empty.");
-        else if (NumberText.ParseInteger(text) is null) problems.Add(name + " must be a whole number.");
-    }
-
-    /// <summary>A text field that must hold a number: why it does not, if it does not.</summary>
-    internal static void CheckNumber(List<string> problems, string text, string name)
-    {
-        if (text.Trim().Length == 0) problems.Add(name + " is empty.");
-        else if (NumberText.ParseNumber(text) is null) problems.Add(name + " must be a number.");
-    }
-
-    private void Ok() => AcceptIf(CanAccept);
 
     /// <summary>Puts a row's fields back on the dialog (after a Load).</summary>
     private void Show(StreamSetup s)

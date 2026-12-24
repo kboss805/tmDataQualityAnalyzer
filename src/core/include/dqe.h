@@ -33,6 +33,18 @@ inline constexpr std::uint32_t kHeaderBits = 48;
 inline constexpr std::uint32_t kAfterSyncBits = kHeaderBits - kSyncBits;
 /// The header's length in bytes (48 bits is a whole number of them).
 inline constexpr std::uint32_t kHeaderBytes = kHeaderBits / 8;
+
+/// How much of a payload bit a bit in lock past a DQM stands for, N / (N + 16): a block's N + 16 such bits hold its
+/// N payload bits.
+[[nodiscard]] constexpr double inLockShare(std::uint32_t payloadBits)
+{
+    return static_cast<double>(payloadBits) / (payloadBits + kSyncBits);
+}
+/// How much of a payload bit a bit out of lock stands for, N / (N + 48): a block's every bit.
+[[nodiscard]] constexpr double unlockedShare(std::uint32_t payloadBits)
+{
+    return static_cast<double>(payloadBits) / (payloadBits + kHeaderBits);
+}
 /// The payload's limits and step, the standard's.
 inline constexpr std::uint32_t kMinPayloadBits = 1024;
 inline constexpr std::uint32_t kMaxPayloadBits = 16384;

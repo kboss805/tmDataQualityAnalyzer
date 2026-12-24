@@ -50,9 +50,9 @@
     },
     {
       "id": "D5",
-      "file": "src/core/src/frameprocessor.cpp",
-      "old": "const double in_lock_share = payload / (payload + dqe::kSyncBits);",
-      "new": "const double in_lock_share = payload / (payload + dqe::kHeaderBits);",
+      "file": "src/core/include/dqe.h",
+      "old": "return static_cast<double>(payloadBits) / (payloadBits + kSyncBits);",
+      "new": "return static_cast<double>(payloadBits) / (payloadBits + kHeaderBits);",
       "args": [
         "-tc=DQE analysis*"
       ],
@@ -106,8 +106,8 @@
     {
       "id": "D10",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "s.dqe_bit_errors += 0.5 * expected_bits * s.dqe_payload_bits /",
-      "new": "s.dqe_bit_errors += 0.25 * expected_bits * s.dqe_payload_bits /",
+      "old": "s.dqe_bit_errors += 0.5 * expected_bits * dqe::unlockedShare(s.dqe_payload_bits);",
+      "new": "s.dqe_bit_errors += 0.25 * expected_bits * dqe::unlockedShare(s.dqe_payload_bits);",
       "args": [
         "-tc=DQE analysis*"
       ],

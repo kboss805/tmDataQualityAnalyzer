@@ -426,6 +426,22 @@
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartViewTests"],
       "expect": "survived",
       "note": "equivalent here: a font or scaling change keeping the width measured in the old one, and the tests have one font, as wide at any scaling"
+    },
+    {
+      "id": "P59",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel;",
+      "new": "        HasCountedBitErrorsSeries ? EstimatedBitErrorsAxisLabel : BitErrorsAxisLabel;",
+      "expect": "caught",
+      "note": "counted bit errors titled estimated, on the axis and in the chip's tip (one rule for both)"
+    },
+    {
+      "id": "P60",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "bool errorRateOnLeft = vm!.LeftAxisShowsErrorRate;",
+      "new": "bool errorRateOnLeft = vm!.LeftAxisShowsErrorRate && false;",
+      "expect": "caught",
+      "note": "lock drawn on the left scale while an error rate has it"
     }
   ]
 }

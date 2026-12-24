@@ -19,6 +19,7 @@
 #include <utility>
 
 #include "ch10packetwriter.h"
+#include "constants.h"
 #include "processingevents.h"
 
 namespace dqestrip {
@@ -141,9 +142,8 @@ double RateMeter::bitsPerSecond() const
     {
         return 0.0;
     }
-    constexpr double kTicksPerSecond = 1e7;
     const auto rateOf = [](const Interval& i) {
-        return static_cast<double>(i.bits) * kTicksPerSecond / static_cast<double>(i.ticks);
+        return static_cast<double>(i.bits) * PCMConstants::k100NsPerSecond / static_cast<double>(i.ticks);
     };
     std::vector<double> rates(m_intervals.size());
     std::transform(m_intervals.begin(), m_intervals.end(), rates.begin(), rateOf);
@@ -159,7 +159,7 @@ double RateMeter::bitsPerSecond() const
             ticks += i.ticks;
         }
     }
-    return static_cast<double>(bits) * kTicksPerSecond / static_cast<double>(ticks);
+    return static_cast<double>(bits) * PCMConstants::k100NsPerSecond / static_cast<double>(ticks);
 }
 
 bool rateLeavesHeadersOut(std::uint32_t statedRate, double measuredRate, std::uint32_t payloadBits)
@@ -570,13 +570,27 @@ std::vector<std::uint8_t> tmatsPacket(const ch10write::PacketHeader& header, con
                                   {reinterpret_cast<const std::uint8_t*>(tmats.data()), tmats.size()});
 }
 
-void writeOrThrow(std::ofstream& out, std::span<const std::uint8_t> bytes)
+/// Thrown when a write to the output, or to the copy it is finished through, fails.
+void checkWritten(const std::ofstream& out)
 {
-    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     if (!out)
     {
         throw std::runtime_error("writing the stripped recording failed: is the disk full?");
     }
+}
+
+/// The file the output is copied through when its first TMATS changes length: beside it, and removed with it.
+std::filesystem::path tempPathOf(const std::filesystem::path& output)
+{
+    std::filesystem::path temp = output;
+    temp += ".tmp";
+    return temp;
+}
+
+void writeOrThrow(std::ofstream& out, std::span<const std::uint8_t> bytes)
+{
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    checkWritten(out);
 }
 
 /// The strip itself; throws on failure. False on a cancel.
@@ -723,18 +737,14 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         else
         {
             out.close();
-            std::filesystem::path temp = request.output;
-            temp += ".tmp";
+            const std::filesystem::path temp = tempPathOf(request.output);
             {
                 std::ifstream written(request.output, std::ios::binary);
                 std::ofstream copy(temp, std::ios::binary | std::ios::trunc);
                 writeOrThrow(copy, fixed);
                 written.seekg(static_cast<std::streamoff>(firstTmats.size()));
                 copy << written.rdbuf();
-                if (!copy)
-                {
-                    throw std::runtime_error("writing the stripped recording failed: is the disk full?");
-                }
+                checkWritten(copy);
             }
             std::filesystem::rename(temp, request.output);
         }
@@ -800,9 +810,7 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
     if (!ok && opened)
     {
         removeOwnFile(request.output);
-        std::filesystem::path temp = request.output;
-        temp += ".tmp";
-        removeOwnFile(temp);
+        removeOwnFile(tempPathOf(request.output));
     }
     return ok;
 }

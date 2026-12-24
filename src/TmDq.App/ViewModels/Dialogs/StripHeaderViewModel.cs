@@ -18,7 +18,6 @@ namespace TmDq.App.ViewModels.Dialogs;
 /// </summary>
 public sealed class StripChannelRow : ObservableObject
 {
-    private bool _checked;
     private string _syncWord;
     private string _payloadBitsText;
 
@@ -52,11 +51,7 @@ public sealed class StripChannelRow : ObservableObject
     /// </summary>
     public event EventHandler? Changed;
 
-    public bool IsChecked
-    {
-        get => _checked;
-        set => Set(ref _checked, value);
-    }
+    public bool IsChecked { get; set => Set(ref field, value); }
 
     public string SyncWord
     {

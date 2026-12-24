@@ -117,8 +117,8 @@
     {
       "id": "D16",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
-      "old": "        if (row.Setup.Mode == StreamMode.DqmDqe)\n        {\n            var dqe",
-      "new": "        if (row.Setup.Mode == StreamMode.ReceiverChannelInfo)\n        {\n            var dqe",
+      "old": "            case StreamMode.DqmDqe:\n",
+      "new": "            case StreamMode.ReceiverChannelInfo:\n",
       "expect": "caught",
       "note": "a DQM/DQE row's gear opens the Frame Sync dialog"
     },
@@ -164,7 +164,7 @@
     },
     {
       "id": "D22",
-      "file": "src/TmDq.App/ViewModels/Dialogs/PlainSetupViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
       "old": "        Inverted = Inverted,\n",
       "new": "",
       "expect": "caught",
@@ -173,7 +173,7 @@
     {
       "id": "D23",
       "file": "src/TmDq.App/ViewModels/Dialogs/DqeSetupViewModel.cs",
-      "old": "        StreamSetupViewModel.CheckInteger(problems, _payloadBitsText, \"Payload Size\");\n",
+      "old": "        CheckInteger(problems, _payloadBitsText, \"Payload Size\");\n",
       "new": "        problems.Clear();\n",
       "expect": "caught",
       "note": "an empty payload size silently the old one"

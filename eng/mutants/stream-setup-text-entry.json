@@ -48,16 +48,16 @@
     {
       "id": "T5",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "        CheckNumber(problems, _dataRateText, \"Data Rate\");\n",
-      "new": "",
+      "old": "        base.CheckFields(problems);\n        if (!IsReceiverSnr) return;",
+      "new": "        if (!IsReceiverSnr) return;",
       "expect": "caught",
       "note": "Data Rate is not checked for being a number"
     },
     {
       "id": "T6",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "        if (IsReceiverSnr)\n        {\n            CheckNumber(problems, _scaleText",
-      "new": "        if (IsReceiverSnr || !IsReceiverSnr)\n        {\n            CheckNumber(problems, _scaleText",
+      "old": "        if (!IsReceiverSnr) return;\n        CheckNumber(problems, _scaleText",
+      "new": "        CheckNumber(problems, _scaleText",
       "expect": "caught",
       "note": "the Receiver SNR fields are checked in the Frame Sync Lock dialog too"
     },
@@ -72,7 +72,7 @@
     {
       "id": "T8",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "BitsInMinorFrame = BitsInMinorFrame ?? _start.BitsInMinorFrame,",
+      "old": "BitsInMinorFrame = BitsInMinorFrame ?? Start.BitsInMinorFrame,",
       "new": "BitsInMinorFrame = BitsInMinorFrame ?? 0,",
       "expect": "caught",
       "note": "a bits-per-frame entry that is no number gives 0 rather than the value the dialog opened with"
@@ -87,7 +87,7 @@
     },
     {
       "id": "T10",
-      "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
       "old": "        if (text.Trim().Length == 0) problems.Add(name + \" is empty.\");\n        else if (NumberText.ParseNumber(text) is null)",
       "new": "        if (text.Length == 0) problems.Add(name + \" is empty.\");\n        else if (NumberText.ParseNumber(text) is null)",
       "expect": "caught",
@@ -212,6 +212,15 @@
       "new": "<NumericUpDown x:Name=\"BitsPerFrame\"",
       "expect": "caught",
       "note": "a spinner comes back to a dialog"
+    },
+    {
+      "id": "T20",
+      "file": "src/TmDq.App/ViewModels/Dialogs/SetupDialogViewModel.cs",
+      "old": "        OnRechecked();\n",
+      "new": "",
+      "args": ["-class", "TmDq.App.Tests.CalibrationDialogTests"],
+      "expect": "caught",
+      "note": "Apply Calibration not told a problem came or went"
     }
   ]
 }

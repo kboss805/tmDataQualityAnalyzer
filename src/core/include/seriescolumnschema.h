@@ -62,9 +62,9 @@ namespace SeriesColumnSchema
     std::string snrSeriesName(int pcmChannelId, const std::string& streamLabel,
                               const std::string& channelName);
 
-    /// The CSV column header for a series: its name, plus a metric suffix for the
-    /// left-axis metrics (Frame Sync Lock / Accumulated Missed Frames) whose bare
-    /// stream names would otherwise export as identical columns. SNR names already
+    /// The CSV column header for a series: its name, plus a metric suffix for a
+    /// stream's own metrics (lock, missed frames, an error rate, a total of bit errors),
+    /// whose bare stream names would otherwise export as identical columns. SNR names already
     /// carry the channel and are unique, so they pass through unchanged.
     ///
     /// Multi-file input (docs/design/multi-file-input-design.md §7): a series from source

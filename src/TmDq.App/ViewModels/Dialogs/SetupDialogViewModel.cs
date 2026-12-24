@@ -8,19 +8,21 @@ using TmDq.Core;
 namespace TmDq.App.ViewModels.Dialogs;
 
 /// <summary>
-/// What the setup dialogs without a frame sync have in common (Bit Error Rate's and DQM/DQE's, version 4.0): Data Rate,
-/// Average Period and Invert Data as the Frame Sync Lock Rate dialog has them, Apply to all, and OK. No Load or Save: a
-/// template keeps a stream's settings. Each edits a copy of the row; OK is available only when
+/// What every stream's setup dialog has (Frame Sync Lock Rate's and Receiver SNR's, Bit Error Rate's, DQM/DQE's): Data
+/// Rate, Average Period and Invert Data, Apply to all, and OK. Each edits a copy of the row; OK is available only when
 /// <see cref="StreamRules.Problems"/> finds nothing, and the problems are shown as they arise.
 /// </summary>
-public abstract class PlainSetupViewModel : DialogViewModel
+public abstract class SetupDialogViewModel : DialogViewModel
 {
+    /// <summary>The Average Period list.</summary>
+    public static readonly IReadOnlyList<string> Periods = new[] { "1 s", "100 ms", "10 ms" };
+
     private string _dataRateText;
     private int _periodIndex;
     private bool _inverted;
 
     /// <param name="edited">What the dialog opens with: <see cref="StreamRules.ForEditing"/> of the row.</param>
-    protected PlainSetupViewModel(StreamSetup edited)
+    protected SetupDialogViewModel(StreamSetup edited)
     {
         Start = edited;
         _dataRateText = NumberText.FormatNumber(edited.DataRateMbps);
@@ -32,7 +34,7 @@ public abstract class PlainSetupViewModel : DialogViewModel
     /// <summary>The row as the dialog opened on it.</summary>
     protected StreamSetup Start { get; }
 
-    private string ModeName => StreamRowViewModel.NameOf(Start.Mode);
+    public string ModeName => StreamRowViewModel.NameOf(Start.Mode);
 
     public string Title => $"Configure {ModeName} — {Start.Label}";
 
@@ -41,10 +43,8 @@ public abstract class PlainSetupViewModel : DialogViewModel
     public string ApplyToAllTip =>
         $"Copy these settings to every other selected stream currently set to {ModeName} mode.";
 
-    /// <summary>The Average Period list, the Frame Sync Lock Rate dialog's.</summary>
-    public static IReadOnlyList<string> Periods => StreamSetupViewModel.Periods;
-
-    /// <summary>What a data rate of 0 means for this stream, as in the Frame Sync Lock Rate dialog.</summary>
+    /// <summary>What a data rate of 0 means for this stream: the rate TMATS declares, or "TMATS" when it declares
+    /// none.</summary>
     public string DataRateHint => StreamRules.DataRateHint(Start.TmatsDataRateMbps);
 
     public string DataRateText { get => _dataRateText; set => Set(ref _dataRateText, value ?? string.Empty); }
@@ -80,9 +80,27 @@ public abstract class PlainSetupViewModel : DialogViewModel
     /// <summary><paramref name="setup"/> with what only this mode's dialog holds.</summary>
     protected abstract StreamSetup WithOwnSettings(StreamSetup setup);
 
-    /// <summary>Adds what is wrong with the text of this mode's own fields.</summary>
-    protected virtual void CheckOwnFields(List<string> problems)
+    /// <summary>Adds what is wrong with the text of the fields, in the order the dialog shows them: Data Rate's here,
+    /// and a dialog's own around it.</summary>
+    protected virtual void CheckFields(List<string> problems) => CheckNumber(problems, _dataRateText, "Data Rate");
+
+    /// <summary>The problems were found again: what else of the dialog depends on them.</summary>
+    protected virtual void OnRechecked()
     {
+    }
+
+    /// <summary>A text field that must hold a whole number: why it does not, if it does not.</summary>
+    protected static void CheckInteger(List<string> problems, string text, string name)
+    {
+        if (text.Trim().Length == 0) problems.Add(name + " is empty.");
+        else if (NumberText.ParseInteger(text) is null) problems.Add(name + " must be a whole number.");
+    }
+
+    /// <summary>A text field that must hold a number: why it does not, if it does not.</summary>
+    protected static void CheckNumber(List<string> problems, string text, string name)
+    {
+        if (text.Trim().Length == 0) problems.Add(name + " is empty.");
+        else if (NumberText.ParseNumber(text) is null) problems.Add(name + " must be a number.");
     }
 
     protected void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
@@ -95,12 +113,12 @@ public abstract class PlainSetupViewModel : DialogViewModel
     protected void Recheck()
     {
         var problems = new List<string>();
-        CheckOwnFields(problems);
-        StreamSetupViewModel.CheckNumber(problems, _dataRateText, "Data Rate");
+        CheckFields(problems);
         problems.AddRange(StreamRules.Problems(ToSetup()));
         Problems = problems;
         OnPropertyChanged(nameof(ProblemText));
         OnPropertyChanged(nameof(CanAccept));
         OkCommand.NotifyCanExecuteChanged();
+        OnRechecked();
     }
 }

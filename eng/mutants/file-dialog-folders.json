@@ -334,8 +334,8 @@
     {
       "id": "FD41",
       "file": "src/TmDq.App/ViewModels/Dialogs/ConfigureStreamsViewModel.cs",
-      "old": "_appRoot, _folders,\n",
-      "new": "_appRoot, null,\n",
+      "old": "_appRoot, _folders, TimeChannelId,\n",
+      "new": "_appRoot, null, TimeChannelId,\n",
       "expect": "caught",
       "note": "each setup dialog gets folders of its own: Configure Streams' preferences are never told"
     },

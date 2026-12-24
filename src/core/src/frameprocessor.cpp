@@ -545,8 +545,7 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
                 {
                     // Half the payload bits the window should have held: BEP 0.5, as a missed block's.
                     s.dqe_gap_blocks += extrapolated_frames;
-                    s.dqe_bit_errors += 0.5 * expected_bits * s.dqe_payload_bits /
-                                        (s.dqe_payload_bits + dqe::kHeaderBits);
+                    s.dqe_bit_errors += 0.5 * expected_bits * dqe::unlockedShare(s.dqe_payload_bits);
                 }
             }
 
@@ -917,9 +916,8 @@ void FrameProcessor::settleDqeStart(ScanState& s, uint64_t lock_bit, uint64_t wi
     // The block that made the lock has its header read, always: what a window with nothing but the part block reads.
     const double nearest = stretches.back().bep;
 
-    const double payload        = s.dqe_payload_bits;
-    const double in_lock_share  = payload / (payload + dqe::kSyncBits);
-    const double unlocked_share = payload / (payload + dqe::kHeaderBits);
+    const double in_lock_share  = dqe::inLockShare(s.dqe_payload_bits);
+    const double unlocked_share = dqe::unlockedShare(s.dqe_payload_bits);
 
     // The windows already recorded, their running total built again from the first.
     double   old_total = 0.0;
@@ -1008,11 +1006,9 @@ double FrameProcessor::readDqeHeader(ScanState& s, uint64_t sync_register)
 
 double FrameProcessor::closeDqeWindow(ScanState& s)
 {
-    // A bit in lock past a DQM stands for N / (N + 16) of a payload bit (a block's N + 16 such bits hold its N), and a
-    // bit out of lock for N / (N + 48) (a block's every bit).
-    const double payload = s.dqe_payload_bits;
-    const double in_lock_share = payload / (payload + dqe::kSyncBits);
-    const double unlocked_share = payload / (payload + dqe::kHeaderBits);
+    // A bit in lock past a DQM stands for part of a payload bit, and a bit out of lock for a smaller part (dqe.h).
+    const double in_lock_share = dqe::inLockShare(s.dqe_payload_bits);
+    const double unlocked_share = dqe::unlockedShare(s.dqe_payload_bits);
     const double unlocked_payload =
         static_cast<double>(s.total_bits_in_window - s.valid_bits_in_window) * unlocked_share;
     const double errors = s.dqe_bep_sum * in_lock_share + 0.5 * unlocked_payload;
