@@ -98,7 +98,7 @@
       "id": "P13",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
       "old": "        HasErrorRateSeries ? ErrorRateLabel(HasBepSeries, HasBitErrorRateSeries) : LockAxisLabel;",
-      "new": "        LockAxisLabel;",
+      "new": "        !HasErrorRateSeries ? ErrorRateLabel(HasBepSeries, HasBitErrorRateSeries) : LockAxisLabel;",
       "expect": "caught",
       "note": "the chip offers to switch to Frame Sync Lock on a plot of error rates"
     },

@@ -71,7 +71,7 @@
       "id": "R8",
       "file": "src/core/src/seriesbuilder.cpp",
       "old": "common(spec, type, built.errorRateAxis);",
-      "new": "common(spec, MetricType::FrameSyncLock, built.errorRateAxis);",
+      "new": "common(spec, type == MetricType::Bep ? MetricType::FrameSyncLock : type, built.errorRateAxis);",
       "args": ["-tc=seriesbuild*"],
       "expect": "caught",
       "note": "an error rate's series named a lock series: its CSV column and readout say lock %"
@@ -170,7 +170,7 @@
       "id": "R30",
       "file": "src/core/src/seriesbuilder.cpp",
       "old": "rate == 0.0 ? least : rate",
-      "new": "rate",
+      "new": "rate == 0.0 ? least * 0.0 : rate",
       "args": ["-tc=seriesbuild*"],
       "expect": "caught",
       "note": "a window with no bit errors drawn at 1e-12, better than was measured"

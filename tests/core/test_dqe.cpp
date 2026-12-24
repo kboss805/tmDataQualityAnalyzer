@@ -87,7 +87,7 @@ TEST_CASE("dqe: the header's 48 bits, most significant first")
     CHECK(narrow.sync == dqe::kSyncWord);
 }
 
-TEST_CASE("dqe: a BEP's place on the lock % axis is its DQM over 655.36, and back")
+TEST_CASE("dqe: a BEP's place on the error-rate axis is its DQM over 655.36, and back")
 {
     // The standard's anchors land on the axis's round steps: 0% is BEP 0.5, 50% is 1e-6 and 100% is 1e-12.
     CHECK(dqe::axisFromBep(0.5) == 0.0);

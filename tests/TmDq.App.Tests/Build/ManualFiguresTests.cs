@@ -564,8 +564,8 @@ public sealed class ManualFiguresTests : IDisposable
 
     /// <summary>
     /// A real link as DQM/DQE: the 5 Mbps lab recording, its channel 14 (a receiver's own DQE) as DQM/DQE and beside it
-    /// channel 13, the same link without DQE, as Frame Sync Lock; 1 s windows: BEP on the lock % axis read in both (the
-    /// manual's "50 (1e-6)"), and the Estimated Bit Errors view. A real link over the synthetic recording's made-up
+    /// channel 13, the same link without DQE, as Frame Sync Lock; 1 s windows: BEP on the left and lock % on the right,
+    /// and the Estimated Bit Errors view. A real link over the synthetic recording's made-up
     /// values is the user's decision of 2026-12-20. The recording is local and never committed, so this test skips
     /// without it, CI included; <c>eng\build_manual.ps1</c> renders these two figures only where it is.
     /// </summary>
@@ -585,7 +585,8 @@ public sealed class ManualFiguresTests : IDisposable
             return new StreamsChoice(request, rows, 0);
         }));
         await vm.LoadAsync(Repo.DqeLab);
-        // "beside Frame Sync Lock it reads both"; three views with both kinds plotted.
+        // "BEP takes the left axis and Frame Sync Lock moves to the right"; three views with both kinds plotted.
+        Assert.True(vm.Plot.LeftAxisShowsErrorRate && vm.Plot.LockAxisOnRight);
         Assert.Equal(new[] { LockAxisView.LockPercent, LockAxisView.MissedFrames, LockAxisView.BitErrors },
                      vm.Plot.AvailableViews);
         vm.Plot.Title = "PRN-15, 5 Mbps";

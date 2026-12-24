@@ -63,7 +63,7 @@
       "id": "E8",
       "file": "src/TmDq.Core/MetricType.cs",
       "old": "    Bep = 3,",
-      "new": "    Bep = 5,",
+      "new": "    Bep = 9,",
       "args": ["-method", "TmDq.Core.Tests.RunTests.ADqmDqeStreamsSeriesAreItsBepOnTheLockAxisAndItsEstimatedBitErrors"],
       "expect": "caught",
       "note": "the binding's BEP metric not the core's"

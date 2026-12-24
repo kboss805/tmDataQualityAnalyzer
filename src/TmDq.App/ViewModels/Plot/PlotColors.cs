@@ -126,12 +126,13 @@ public static class PlotColors
     /// <summary>
     /// Colors <paramref name="series"/>, in order: a stream's own metrics share one color per stream (by its stream
     /// order, the PCM channel, and its kind), so a stream's lock and missed-frames curves match, one channel's lock and
-    /// its bit error rate, drawn on two axes, do not, and each new stream takes the next of the hues, drawn solid; an SNR series takes its receiver's hue, lighter by its channel, drawn dotted. A whole
-    /// plot is colored by giving every series and an empty <paramref name="leftIndex"/>, the color each
-    /// stream order has already been given: a stream order in it keeps its color, and one not in it takes the next and
-    /// is added. The plot keeps it between calls, so a recording or a stream added later is colored on its own and the
-    /// series already shown keep the colors they have (the user's, or a template's); coloring one recording's streams
-    /// one at a time, in job order, gives the colors coloring them together does.
+    /// its bit error rate, drawn on two axes, do not, and each new stream takes the next of the hues, drawn solid; an
+    /// SNR series takes its receiver's hue, lighter by its channel, drawn dotted. A whole plot is colored by giving
+    /// every series and an empty <paramref name="leftIndex"/>, the color each stream order has already been given: a
+    /// stream order in it keeps its color, and one not in it takes the next and is added. The plot keeps it between
+    /// calls, so a recording or a stream added later is colored on its own and the series already shown keep the colors
+    /// they have (the user's, or a template's); coloring one recording's streams one at a time, in job order, gives the
+    /// colors coloring them together does.
     /// </summary>
     internal static void Assign(IEnumerable<PlotSeries> series, Dictionary<(int Order, StreamMode Kind), int> leftIndex)
     {
