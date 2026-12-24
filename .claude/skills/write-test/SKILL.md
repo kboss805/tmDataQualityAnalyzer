@@ -32,7 +32,8 @@ each suite has its house style and helpers. Build and run with the **build-and-t
   a suite that silently never runs. `NativeProjectTests` (the managed suite) fails until it is listed. (A new core
   or ABI source goes in `src/core/tmdq_native.props`, which the test project imports.)
 - **Files the tests read:** `recordingFile("<recording>")`, `repoFile("settings/...")`,
-  `repoFile("tests/fixtures/...")` (`test_support.h`, which also holds `asciiOnly`, `utf16le`, the generated tests'
+  `repoFile("tests/fixtures/...")` (`test_run.h` holds what running a stream takes: `runStream`, `runWithReader`,
+  `Capture`, `channelBits`, `checkSeries`, `split`, `anyLineHas`; `test_support.h`, which also holds `asciiOnly`, `utf16le`, the generated tests'
   `Rng`, the `step_cal` fixture `loadStepCalFixture()`, `formatG`, the `Fnv` hash, `LogGate` (park or fail the thread
   that logs a chosen line) with its `ReleaseOnExit`, and the receiver-params helpers; `test_abi_support.h` adds
   `sized<T>()` for a struct the host fills in): add a helper there when a second test file needs it, never a second
