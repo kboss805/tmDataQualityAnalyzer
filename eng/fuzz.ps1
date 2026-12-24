@@ -7,9 +7,10 @@
     phased-array SNR log (phasedarray), a Chapter 10 recording's channel list and run, irig106's packet reading and
     TMATS decoding included (ch10), a calibration recording's extraction (calibration), step detection over a series the
     input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), a recording's TMATS text, read by
-    both readers (tmats), the CSV export, read back and written again (csvexport), and Strip DQM/DQE Header on a
-    recording, the file it writes read back (dqestrip) - each get libFuzzer's inputs for
-    -Seconds, mutated toward the branches no input has reached yet. Every source is instrumented
+    both readers (tmats), the CSV export, read back and written again (csvexport), Strip DQM/DQE Header on a
+    recording, the file it writes read back (dqestrip), and Bit Error Rate's counting on a stream the input describes,
+    held to a reference (prncheck) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has
+    reached yet. Every source is instrumented
     (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a use after free, a double free, an
     exception that escapes, a hang (-Timeout) or a runaway allocation stops the target and fails the script.
 
@@ -30,7 +31,8 @@
 
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
-            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip]
+            [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip,
+                     prncheck]
                                                               [-Seconds 300 | -Replay] [-Configuration Debug|Release]
                                                               [-NoBuild]
         ... -Target    the targets to run, every one by default
@@ -41,9 +43,9 @@
 #>
 param(
     [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'csvexport', 'dqestrip')]
+        'csvexport', 'dqestrip', 'prncheck')]
     [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'csvexport', 'dqestrip'),
+        'csvexport', 'dqestrip', 'prncheck'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]

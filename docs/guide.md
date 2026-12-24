@@ -1463,9 +1463,13 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   base; the export, read back through `CsvSeriesParser` and exported again, must be the same bytes; names carry no
   line break, no value rounds to a negative zero, and no name makes its header read back as another metric (an SNR
   name ending in ` BEP` or another left-axis suffix without the `NN - ` lead, or a left-axis name starting with it,
-  as the schema's own `parseColumnHeader` reads it): the three things the format does not round-trip) and `dqestrip`
+  as the schema's own `parseColumnHeader` reads it): the three things the format does not round-trip), `dqestrip`
   (Strip DQM/DQE Header on a recording, channels 2 to 5 asked for as the synthetic recording holds them, and the file
-  it writes read back through the `ch10` target's steps). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  it writes read back through the `ch10` target's steps) and `prncheck` (Bit Error Rate's counting, `PrnBitCheck`: the
+  input is not a stream, which would never follow a PRN sequence once mutated, but the steps that make one - stretches
+  of PRN11 or PRN15, wrong bits, slips, inversion, noise, constant bits, where the windows end and how the bits are
+  handed over; every window's counts, the total and the line-ups must be those of `tests/core/prn_reference.h`, the
+  bit-by-bit reference the native tests use, and the bits lie in a buffer that ends with their last byte). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
   is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
@@ -1484,7 +1488,9 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   columns at 1 s, SNR columns of two sources at 100 ms, a mix of rates with a column of any doubles, a BEP and an
   estimated bit errors column, a measured rate and its counted bit errors, and the SNR name ending in ` BEP` its first search found; for `dqestrip`, the synthetic
   recording's first packets of each channel, its TMATS with channel 2's packets around the dropped header, and the
-  input its first search found) and the corpus
+  input its first search found; for `prncheck`, a stream of each pattern with errors, slips, an inverted stretch, noise,
+  constant bits, odd pieces, several times round the sequence, a block at the three-in-eight line, and a line-up just
+  where the checker's copy starts again) and the corpus
   earlier runs grew (`out\fuzz\corpus`, kept between runs); an input that broke one is kept in
   `out\fuzz\crashes\<target>` and the script fails, naming it and the command that replays it. `NativeProjectTests`
   holds the project to its targets, the DLL's sources and the instrumentation. CI runs every target over its committed

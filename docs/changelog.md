@@ -12,6 +12,15 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The fuzzer covers Bit Error Rate's counting** (`prncheck`, its eleventh target; no change to the application). No
+  target ran it: `ch10` reads a recording's packets and stops there. The input describes a stream (stretches of PRN11 or
+  PRN15, wrong bits, slips, inversion, noise, windows, how the bits are handed over), and every window's counts, the total
+  and the line-ups must be the bit-by-bit reference's, which moved out of `test_prnbitcheck.cpp` into
+  `tests/core/prn_reference.h` for both to use.
+  - **Checked** by planting bugs: the 13 mutants `prn-bit-errors.json` has in `prnbitcheck.cpp` and one that reads past
+    the last byte, each caught by the committed seeds alone, so CI's replay catches them. B13 (the copy wrapped one
+    place late) got through at first, and has a seed of its own for each pattern.
+    Four searches of five minutes each, 25,248 inputs, found nothing.
 - **Bit Error Rate has soak runs, a figure in the manual and a user story** (phase 4 of
   `docs/future_plans/v4-prn-bit-errors.md`, its last). No change to the application.
   - **US12.0** in `docs/guide.md` is the story, approved by the user; US11.0's first criterion no longer lists the modes.
