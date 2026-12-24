@@ -1602,7 +1602,8 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   of a byte in each order and polarity, three bits slipped in mid-stream, two blocks alone, and no header at
   all (every bit copied); the synthetic recording's DQE channels (the payload sizes at their limits, the inverted one)
   back as their PRN15 payloads bit for bit, their counts against its side file, the TMATS rewritten; a cancel,
-  a failure and the recording as its own output leaving no file. Through the ABI: the thread, the lines a
+  a failure and the recording as its own output leaving no file, one held for a moment by something else included, and
+  a file that would not open left alone. Through the ABI: the thread, the lines a
   channel and the reports, every argument the dialog could get wrong refused, and a failure deleting the output.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
   the blocks missed reading 0.25, a missed header costing its own block, the part block a recording starts in and the

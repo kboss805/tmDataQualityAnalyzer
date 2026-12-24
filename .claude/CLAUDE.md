@@ -29,10 +29,10 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **673 test cases** (1 skipped: the
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **675 test cases** (1 skipped: the
   benchmark below). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **671 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  **673 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is

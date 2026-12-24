@@ -7,13 +7,21 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <map>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
+
+#ifndef NOMINMAX
+#  define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include "ch10packetwriter.h"
 #include "chapter10reader.h"
@@ -640,4 +648,62 @@ TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording i
     CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
     CHECK(contains(error, "cannot replace"));
     CHECK(fs::exists(copy));
+}
+
+TEST_CASE("Strip: a failed strip's file is removed once whatever holds it lets go")
+{
+    // A virus scanner opens a new file for a moment without sharing its deletion. The hold here is the same, and is
+    // there before the strip starts: writing is shared, so the strip opens the file and fails on its payload size.
+    TempDir dir;
+    dqestrip::Request request;
+    request.input    = recordingFile("dqe_synthetic.ch10");
+    request.output   = dir.path() / "stripped.ch10";
+    request.channels = {{2, {dqe::kSyncWord, 1000}}};
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    const HANDLE hold = CreateFileW(request.output.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                                    CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    REQUIRE(hold != INVALID_HANDLE_VALUE);
+
+    SUBCASE("held for a moment: removed")
+    {
+        std::thread scanner([hold] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(150));
+            CloseHandle(hold);
+        });
+        const bool ok = dqestrip::strip(request, reports, error, cancel, [](int) {});
+        scanner.join();
+        CHECK_FALSE(ok);
+        CHECK_FALSE(fs::exists(request.output));
+    }
+    SUBCASE("held throughout: the strip gives up and still says why it failed")
+    {
+        const bool ok = dqestrip::strip(request, reports, error, cancel, [](int) {});
+        CloseHandle(hold);
+        CHECK_FALSE(ok);
+        CHECK(fs::exists(request.output));
+    }
+    CHECK(contains(error, "the DQE payload size must be"));
+}
+
+TEST_CASE("Strip: a file the strip could not open is not its own to remove")
+{
+    TempDir dir;
+    dqestrip::Request request;
+    request.input    = recordingFile("dqe_synthetic.ch10");
+    request.output   = dir.path() / "kept.ch10";
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
+    std::ofstream(request.output) << "someone's file";
+    // Read-only on Windows is every write bit gone, not the owner's alone.
+    const fs::perms write = fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write;
+    fs::permissions(request.output, write, fs::perm_options::remove);
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, [](int) {}));
+    CHECK(contains(error, "the output file would not open"));
+    REQUIRE(fs::exists(request.output));
+    CHECK(fs::file_size(request.output) == 14);
+    fs::permissions(request.output, write, fs::perm_options::add);
 }

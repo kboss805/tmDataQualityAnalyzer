@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <format>
@@ -14,6 +15,7 @@
 #include <map>
 #include <stdexcept>
 #include <system_error>
+#include <thread>
 #include <utility>
 
 #include "ch10packetwriter.h"
@@ -739,13 +741,32 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     return true;
 }
 
+/// Remove a file the strip made. Something else can hold a new file for a moment (a virus scanner reading it), and
+/// the delete fails while it does: tried again for up to a second, then left.
+void removeOwnFile(const std::filesystem::path& file)
+{
+    constexpr int kTries = 50;
+    constexpr std::chrono::milliseconds kWait{20};
+    std::error_code failed;
+    for (int i = 0; i < kTries; ++i)
+    {
+        std::filesystem::remove(file, failed);
+        if (!failed)
+        {
+            return;
+        }
+        std::this_thread::sleep_for(kWait);
+    }
+}
+
 } // namespace
 
 bool strip(const Request& request, std::vector<ChannelReport>& reports, std::string& error,
            const std::atomic<bool>& cancel, const std::function<void(int)>& progress)
 {
     error.clear();
-    bool ok = false;
+    bool ok     = false;
+    bool opened = false;
     try
     {
         if (std::filesystem::equivalent(request.input, request.output))
@@ -765,6 +786,7 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
         {
             throw std::runtime_error("the output file would not open");
         }
+        opened = true;
         ok = stripInto(request, reports, cancel, progress, out);
     }
     catch (const std::exception& e)
@@ -772,13 +794,13 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
         error = e.what();
         ok    = false;
     }
-    if (!ok)
+    // A file that would not open was never written: it is someone else's, and stays.
+    if (!ok && opened)
     {
-        std::error_code ignored;
-        std::filesystem::remove(request.output, ignored);
+        removeOwnFile(request.output);
         std::filesystem::path temp = request.output;
         temp += ".tmp";
-        std::filesystem::remove(temp, ignored);
+        removeOwnFile(temp);
     }
     return ok;
 }

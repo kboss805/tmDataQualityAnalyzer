@@ -12,6 +12,14 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **A failed Strip DQM/DQE Header cleans up after itself, and only after itself.** `dqestrip::strip` deleted its output
+  once and ignored a failure, so a file that something else held for a moment stayed behind, empty or part
+  written; the delete is now tried for up to a second. That is the likely cause of the managed suite's
+  `StripRunTests.AFailedStripSaysWhyAndLeavesNoFile` failing three times on a busy machine (what held the file was
+  never seen). And a strip whose output **would not open** deleted the file that was there: a read-only one was lost,
+  though nothing had been written to it. It is left alone now. Two native cases, both failing on the code before; three
+  mutants added to `dqe-strip.json` (S40 to S42; S13 re-anchored). Native baseline 673 to **675** test cases, under ASan 671 to **673**
+  passed.
 - **Bit errors counted on a PRN stream, in the core** (phase 1 of `docs/future_plans/v4-prn-bit-errors.md`; nothing of
   it in the application yet). A fourth `StreamMode`, `BitErrorRate`, searches for no frame: every bit, after the swap,
   Invert and Derandomize steps, goes to a `PrnBitCheck` (`src/core/include/prnbitcheck.h`), which lines a copy of PRN11
