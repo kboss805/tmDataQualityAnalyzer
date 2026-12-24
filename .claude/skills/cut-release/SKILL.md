@@ -164,7 +164,7 @@ times — and the script says so up front instead of letting the benchmark fail 
 
 CI leaves the benchmark off (the case is skipped there).
 
-Then fuzz every target for ten minutes (about 100 minutes; run it in the background):
+Then fuzz every target for ten minutes (about 110 minutes; run it in the background):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 600

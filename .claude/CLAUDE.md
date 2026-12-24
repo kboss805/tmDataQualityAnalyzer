@@ -46,11 +46,11 @@ themselves). Use the **PowerShell** tool.
   native suite and reports the benchmark SKIPPED: the pipeline's speed is then not guarded, and the release notes
   say so. **Every recording a test reads is directly in `tests\data`** (the `test files` folder under it is gone).
 - **Fuzzing the readers (libFuzzer + ASan):** `powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target
-  toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip] [-Seconds 300]` (two or more targets
+  toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip,prncheck] [-Seconds 300]` (two or more targets
   from `-Command`: `-File` passes them as one string) builds `tests/fuzz` (one exe, the target named by
   `TMDQ_FUZZ_TARGET`) and feeds each reader of a user's file inputs grown from `tests/fuzz/seeds/<target>`; a crash or
   hang fails it and keeps the input in `out\fuzz\crashes`. **Run it for minutes after changing a reader** (TOML, CSV
-  import, antenna log, Chapter 10 open and run, calibration extraction, step detection, the DQE header, TMATS, the CSV export's round trip, the DQE header strip); CI's `fuzz` job only replays the seeds (`-Replay`, seconds), and `cut-release`
+  import, antenna log, Chapter 10 open and run, calibration extraction, step detection, the DQE header, TMATS, the CSV export's round trip, the DQE header strip) or the bit error count; CI's `fuzz` job only replays the seeds (`-Replay`, seconds), and `cut-release`
   runs every target for 600 s. A new reader of user files gets a target there.
 - **Managed library and its tests (.NET 10):** `powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1
   [-Configuration Debug|Release] [-NoBuild] [-RepoFilesOnly]` builds `src/TmDq.Core` (the C# binding of the DLL's C ABI) and

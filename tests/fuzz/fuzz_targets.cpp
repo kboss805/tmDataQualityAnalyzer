@@ -5,7 +5,8 @@
 //
 // The calibration target reads a recording too, through the Extract Calibration run rather than the main one, and
 // stepdetect feeds that run's last stage, step detection, a series of its own; dqeheader holds the DQE header's
-// encoding and the DQM's conversions to their promises. Those two are the targets whose input is not a file.
+// encoding and the DQM's conversions to their promises, csvexport holds the CSV export to its round trip, and prncheck
+// holds the bit error count to a reference. Those are the targets whose input is not a file.
 //
 // The readers take a path, so each input is written to a file of this process's own first. The target is named by
 // TMDQ_FUZZ_TARGET, so one executable holds them all.
@@ -32,6 +33,7 @@
 #include <utility>
 #include <vector>
 
+#include "../core/prn_reference.h"
 #include "calibrationextractor.h"
 #include "calibrationprofile.h"
 #include "ch10packetreader.h"
@@ -47,6 +49,7 @@
 #include "framesyncfile.h"
 #include "packetqueue.h"
 #include "phasedarraylogparser.h"
+#include "prnbitcheck.h"
 #include "processingevents.h"
 #include "processingparams.h"
 #include "seriescolumnschema.h"
@@ -470,6 +473,158 @@ void fuzzDqeHeader(const std::filesystem::path& file)
     }
 }
 
+/// Bit Error Rate's counting (PrnBitCheck, version 4.0) on a stream the input describes, against the same rules written
+/// one bit at a time (prn_reference.h): random bytes almost never follow a PRN sequence, so a mutated recording would
+/// never line up. Byte 0's low bit is the pattern (0: PRN15). The rest are steps of three bytes, an operation (the
+/// first byte modulo 9) and its two arguments a and b, n being a + 256 b:
+///   0  the sequence for n modulo 8192 bits
+///   1  the sequence for 32 (b + 1) bits, those of a's set bits wrong, a repeated each 8 bits
+///   2  a slip: the sequence goes on n bits further along (a few back, near its length)
+///   3  the sequence inverted from here on, or no longer
+///   4  the next a modulo 64 bytes of the input, as they are
+///   5  n modulo 2048 bits all alike: zeros, or ones with b's top bit
+///   6  the window ends
+///   7  the bits so far are handed over, in pieces of a modulo 200 bits (0: at once); the next begin b modulo 8 bits
+///      into a byte
+///   8  one wrong bit
+/// Each window's counts, the total and the number of line-ups must be the reference's. The bits are handed over in a
+/// buffer that ends with their last byte, so a read past it stops the run too. A difference aborts, so libFuzzer keeps
+/// the input.
+void fuzzPrnCheck(const std::filesystem::path& file)
+{
+    std::ifstream in(file, std::ios::binary);
+    const std::vector<char> chars{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    if (chars.empty())
+    {
+        return;
+    }
+    auto byte = [&](std::size_t i) { return static_cast<std::uint8_t>(chars[i]); };
+    static const prn_reference::Sequence kPrn15 = prn_reference::sequenceOf(PrnPattern::Prn15);
+    static const prn_reference::Sequence kPrn11 = prn_reference::sequenceOf(PrnPattern::Prn11);
+    const bool prn11 = (byte(0) & 1) != 0;
+    const prn_reference::Sequence& sequence = prn11 ? kPrn11 : kPrn15;
+    PrnBitCheck check(prn11 ? PrnPattern::Prn11 : PrnPattern::Prn15);
+    prn_reference::Reference reference(sequence);
+
+    // Four times round PRN15: enough for any place in it, and little enough to keep an input to milliseconds.
+    constexpr std::size_t kMostBits = 1u << 17;
+    std::size_t   fed      = 0;
+    std::uint32_t place    = 0;
+    std::uint8_t  inverted = 0;
+    unsigned      lead     = 0;
+    prn_reference::Bits waiting;   // the bits since the last hand-over
+    auto add = [&](std::uint8_t bit)
+    {
+        if (fed + waiting.size() < kMostBits)
+        {
+            waiting.push_back(bit);
+        }
+    };
+    auto next = [&](std::uint8_t wrong)
+    {
+        add(static_cast<std::uint8_t>(sequence.bits[place] ^ inverted ^ wrong));
+        place = (place + 1) % sequence.period;
+    };
+    auto handOver = [&](std::size_t piece)
+    {
+        if (waiting.empty())
+        {
+            return;
+        }
+        std::vector<std::uint8_t> bytes((lead + waiting.size() + 7) / 8, 0);
+        for (std::size_t k = 0; k < waiting.size(); ++k)
+        {
+            const std::size_t at = lead + k;
+            bytes[at / 8] = static_cast<std::uint8_t>(bytes[at / 8] | (waiting[k] << (7 - at % 8)));
+            reference.bit(waiting[k]);
+        }
+        const std::size_t end = lead + waiting.size();
+        const std::size_t step = piece == 0 ? waiting.size() : piece;
+        for (std::size_t at = lead; at < end; at += step)
+        {
+            check.feed(bytes.data(), at, std::min(at + step, end));
+        }
+        fed += waiting.size();
+        waiting.clear();
+    };
+    PrnBitCheck::Counts sum;
+    auto endWindow = [&]()
+    {
+        handOver(0);
+        const PrnBitCheck::Counts got  = check.takeWindow();
+        const PrnBitCheck::Counts want = reference.take();
+        sum.errors += want.errors;
+        sum.compared += want.compared;
+        sum.notCompared += want.notCompared;
+        sum.beforeLineUp += want.beforeLineUp;
+        const PrnBitCheck::Counts all = check.totals();
+        auto same = [](const PrnBitCheck::Counts& a, const PrnBitCheck::Counts& b)
+        {
+            return a.errors == b.errors && a.compared == b.compared && a.notCompared == b.notCompared
+                   && a.beforeLineUp == b.beforeLineUp;
+        };
+        if (!same(got, want) || !same(all, sum) || check.lineUps() != reference.lineUps()
+            || all.counted() + all.beforeLineUp != fed)
+        {
+            std::abort();
+        }
+    };
+
+    for (std::size_t i = 1; i + 2 < chars.size(); i += 3)
+    {
+        const unsigned a = byte(i + 1);
+        const unsigned b = byte(i + 2);
+        const unsigned n = a + 256 * b;
+        switch (byte(i) % 9)
+        {
+        case 0:
+            for (unsigned k = 0; k < n % 8192; ++k)
+            {
+                next(0);
+            }
+            break;
+        case 1:
+            for (unsigned k = 0; k < 32 * (b + 1); ++k)
+            {
+                next(static_cast<std::uint8_t>((a >> (7 - k % 8)) & 1u));
+            }
+            break;
+        case 2:
+            place = (place + n) % sequence.period;
+            break;
+        case 3:
+            inverted ^= 1u;
+            break;
+        case 4:
+            for (std::size_t left = a % 64; left > 0 && i + 3 < chars.size(); --left, ++i)
+            {
+                for (int k = 7; k >= 0; --k)
+                {
+                    add(static_cast<std::uint8_t>((byte(i + 3) >> k) & 1u));
+                }
+            }
+            break;
+        case 5:
+            for (unsigned k = 0; k < n % 2048; ++k)
+            {
+                add(static_cast<std::uint8_t>(b >> 7));
+            }
+            break;
+        case 6:
+            endWindow();
+            break;
+        case 7:
+            handOver(a % 200);
+            lead = b % 8;
+            break;
+        default:
+            next(1);
+            break;
+        }
+    }
+    endWindow();
+}
+
 struct Target
 {
     std::string_view name;
@@ -488,6 +643,7 @@ constexpr Target kTargets[] = {
     {"tmats", ".ch10", fuzzTmats},
     {"csvexport", ".bin", fuzzCsvExport},
     {"dqestrip", ".ch10", fuzzDqeStrip},
+    {"prncheck", ".bin", fuzzPrnCheck},
 };
 
 const Target*         g_target = nullptr;
@@ -514,7 +670,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     if (g_target == nullptr)
     {
         std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect, "
-                   "dqeheader, tmats, csvexport or dqestrip\n",
+                   "dqeheader, tmats, csvexport, dqestrip or prncheck\n",
                    stderr);
         std::exit(2);
     }
