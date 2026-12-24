@@ -8,7 +8,7 @@
 // encoding and the DQM's conversions to their promises, csvexport holds the CSV export to its round trip, and prncheck
 // holds the bit error count to a reference. Those are the targets whose input is not a file.
 //
-// The readers take a path, so each input is written to a file of this process's own first. The target is named by
+// The readers take a path, so their input is written to a file of this process's own first. The target is named by
 // TMDQ_FUZZ_TARGET, so one executable holds them all.
 
 #include <process.h>
@@ -367,15 +367,13 @@ void fuzzCalibration(const std::filesystem::path& file)
 /// low bit their direction (set: falling); the rest are raw counts, 16-bit little-endian. A valid profile is then held
 /// to what interpolateCalibration() relies on and promises: points sorted by raw average, and a value that clamps to
 /// the profile's range, never extrapolates. A breach aborts, so libFuzzer keeps the input.
-void fuzzStepDetect(const std::filesystem::path& file)
+void fuzzStepDetect(std::span<const std::uint8_t> bytes)
 {
-    std::ifstream in(file, std::ios::binary);
-    const std::vector<char> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     if (bytes.size() < 3)
     {
         return;
     }
-    auto byte = [&](std::size_t i) { return static_cast<std::uint8_t>(bytes[i]); };
+    auto byte = [&](std::size_t i) { return bytes[i]; };
     const double period = 0.1 + (byte(0) % 101) / 1000.0;
     const int step_count = byte(1) % 16 + 1;
     const bool falling = (byte(2) & 1) != 0;
@@ -421,12 +419,8 @@ void fuzzStepDetect(const std::filesystem::path& file)
 /// bepFromDqm(d + 1) below it, to a part in a billion (exact boundaries round either way), unless the DQM is held at
 /// 0 or 65535. Every DQM's round trip is a unit test (test_dqe): these are the values that cannot be listed. A breach
 /// aborts, so libFuzzer keeps the input.
-void fuzzDqeHeader(const std::filesystem::path& file)
+void fuzzDqeHeader(std::span<const std::uint8_t> bytes)
 {
-    std::ifstream in(file, std::ios::binary);
-    const std::vector<char> chars{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    std::vector<std::uint8_t> bytes(chars.size());
-    std::memcpy(bytes.data(), chars.data(), chars.size());
     if (bytes.size() < dqe::kHeaderBytes)
     {
         return;
@@ -490,15 +484,13 @@ void fuzzDqeHeader(const std::filesystem::path& file)
 /// Each window's counts, the total and the number of line-ups must be the reference's. The bits are handed over in a
 /// buffer that ends with their last byte, so a read past it stops the run too. A difference aborts, so libFuzzer keeps
 /// the input.
-void fuzzPrnCheck(const std::filesystem::path& file)
+void fuzzPrnCheck(std::span<const std::uint8_t> chars)
 {
-    std::ifstream in(file, std::ios::binary);
-    const std::vector<char> chars{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     if (chars.empty())
     {
         return;
     }
-    auto byte = [&](std::size_t i) { return static_cast<std::uint8_t>(chars[i]); };
+    auto byte = [&](std::size_t i) { return chars[i]; };
     static const prn_reference::Sequence kPrn15 = prn_reference::sequenceOf(PrnPattern::Prn15);
     static const prn_reference::Sequence kPrn11 = prn_reference::sequenceOf(PrnPattern::Prn11);
     const bool prn11 = (byte(0) & 1) != 0;
@@ -628,8 +620,9 @@ void fuzzPrnCheck(const std::filesystem::path& file)
 struct Target
 {
     std::string_view name;
-    const char*      extension;
-    void (*run)(const std::filesystem::path&);
+    const char*      extension;                                   ///< Of the file the input is written to.
+    void (*run)(const std::filesystem::path&);                   ///< A reader of a file, or null.
+    void (*runBytes)(std::span<const std::uint8_t>) = nullptr;   ///< One that takes the input as it is.
 };
 
 constexpr Target kTargets[] = {
@@ -638,12 +631,12 @@ constexpr Target kTargets[] = {
     {"phasedarray", ".csv", fuzzPhasedArray},
     {"ch10", ".ch10", fuzzCh10},
     {"calibration", ".ch10", fuzzCalibration},
-    {"stepdetect", ".bin", fuzzStepDetect},
-    {"dqeheader", ".bin", fuzzDqeHeader},
+    {"stepdetect", nullptr, nullptr, fuzzStepDetect},
+    {"dqeheader", nullptr, nullptr, fuzzDqeHeader},
     {"tmats", ".ch10", fuzzTmats},
     {"csvexport", ".bin", fuzzCsvExport},
     {"dqestrip", ".ch10", fuzzDqeStrip},
-    {"prncheck", ".bin", fuzzPrnCheck},
+    {"prncheck", nullptr, nullptr, fuzzPrnCheck},
 };
 
 const Target*         g_target = nullptr;
@@ -669,19 +662,30 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/)
     }
     if (g_target == nullptr)
     {
-        std::fputs("TMDQ_FUZZ_TARGET must name a target: toml, csv, phasedarray, ch10, calibration, stepdetect, "
-                   "dqeheader, tmats, csvexport, dqestrip or prncheck\n",
-                   stderr);
+        std::string names;
+        for (const Target& t : kTargets)
+        {
+            names += " " + std::string(t.name);
+        }
+        std::fprintf(stderr, "TMDQ_FUZZ_TARGET must name a target:%s\n", names.c_str());
         std::exit(2);
     }
-    g_file = std::filesystem::temp_directory_path()
-             / ("tmdq_fuzz_" + std::to_string(_getpid()) + g_target->extension);
-    std::atexit(removeInputFile);
+    if (g_target->run != nullptr)
+    {
+        g_file = std::filesystem::temp_directory_path()
+                 / ("tmdq_fuzz_" + std::to_string(_getpid()) + g_target->extension);
+        std::atexit(removeInputFile);
+    }
     return 0;
 }
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size)
 {
+    if (g_target->runBytes != nullptr)
+    {
+        g_target->runBytes({data, size});
+        return 0;
+    }
     {
         std::ofstream out(g_file, std::ios::binary | std::ios::trunc);
         out.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(size));

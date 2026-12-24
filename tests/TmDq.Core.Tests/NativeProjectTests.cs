@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -122,6 +123,26 @@ public class NativeProjectTests
         Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase),
                      compiled.Where(p => !p.StartsWith(DqeGenFolder, StringComparison.OrdinalIgnoreCase))
                              .Order(StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void TheFuzzTargetsTheScriptRunsAreTheOnesTheFuzzerHasEachWithSeeds()
+    {
+        // Three lists by hand: the table in fuzz_targets.cpp, and eng\fuzz.ps1's allowed and default targets.
+        string fuzz = Path.Combine(Env.RepoRoot, "tests", "fuzz");
+        string source = File.ReadAllText(Path.Combine(fuzz, "fuzz_targets.cpp"));
+        string[] table = [.. Regex.Matches(source, @"^    \{""(\w+)"", ", RegexOptions.Multiline)
+            .Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal)];
+        Assert.NotEmpty(table);
+        string script = File.ReadAllText(Path.Combine(Env.RepoRoot, "eng", "fuzz.ps1"));
+        foreach (string list in new[] { @"ValidateSet\(('toml'[^)]*)\)", @"\$Target = @\(([^)]*)\)" })
+        {
+            string[] named = [.. Regex.Matches(Regex.Match(script, list).Groups[1].Value, @"'(\w+)'")
+                .Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal)];
+            Assert.Equal(table, named);
+        }
+        Assert.Equal(table, Directory.GetDirectories(Path.Combine(fuzz, "seeds"))
+            .Select(d => Path.GetFileName(d)).Order(StringComparer.Ordinal));
     }
 
     [Fact]

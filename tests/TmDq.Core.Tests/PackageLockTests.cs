@@ -19,10 +19,9 @@ public sealed class PackageLockTests : IDisposable
     private static readonly string HashB = new string('B', 86) + "==";
 
     private readonly string _root =
-        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "tmdq-lock-" + Guid.NewGuid().ToString("N")))
-            .FullName;
+        Directory.CreateDirectory(TempFiles.NewPath("lock")).FullName;
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() => TempFiles.TryDeleteDirectory(_root);
 
     private static string Package(string name, string version, string hash, string type = "Transitive") =>
         $"\"{name}\":{{\"type\":\"{type}\",\"resolved\":\"{version}\",\"contentHash\":\"{hash}\"}}";

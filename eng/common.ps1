@@ -12,6 +12,18 @@ $TargetFramework = 'net10.0'
 $ImportAllowList = '^(KERNEL32|WS2_32|USER32|VCRUNTIME140D?(_1D?)?|MSVCP140D?|ucrtbased|' +
                    'api-ms-win-crt-[a-z0-9-]+-l\d+-\d+-\d+)\.dll$'
 
+# A file's SHA-256 in lower-case hex. Not Get-FileHash: it comes from a script module, which Windows PowerShell 5.1
+# cannot load inside a build started from PowerShell 7.
+function Get-Sha256([string]$Path) {
+    $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $Path).ProviderPath)
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { return ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant() }
+        finally { $sha.Dispose() }
+    }
+    finally { $stream.Dispose() }
+}
+
 # The built test exe of a .NET test project ('TmDq.Core.Tests' or 'TmDq.App.Tests') in a configuration.
 function Get-TestExePath([string]$Root, [string]$Project, [string]$Configuration) {
     return Join-Path $Root "tests\$Project\bin\$Configuration\$TargetFramework\$Project.exe"

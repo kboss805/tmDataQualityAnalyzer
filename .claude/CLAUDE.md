@@ -30,9 +30,10 @@ themselves). Use the **PowerShell** tool.
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
   Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **677 test cases** (1 skipped: the
-  benchmark below). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
+  benchmark below; 2 without the full lab recordings, the Bit Error Rate case over them). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **675 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine).
+  **675 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine;
+  3 skipped without the full lab recordings).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
@@ -60,9 +61,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **549 passed / 0
+  prompt. Green baseline **550 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 548 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 549 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the

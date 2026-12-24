@@ -22,10 +22,9 @@ public sealed class ReleaseHashesTests : IDisposable
     private static readonly string Other = new('f', 64);
 
     private readonly string _folder =
-        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "tmdq-hashes-" + Guid.NewGuid().ToString("N")))
-            .FullName;
+        Directory.CreateDirectory(TempFiles.NewPath("hashes")).FullName;
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose() => TempFiles.TryDeleteDirectory(_folder);
 
     /// <summary>Two releases, three files: what the list says, and what GitHub has when nothing was touched.</summary>
     private static readonly string GoodList = string.Join("\r\n",

@@ -31,6 +31,7 @@
 #include "processedstreamdata.h"
 #include "processingparams.h"
 #include "streamjobbuilder.h"
+#include "test_run.h"
 #include "test_support.h"
 
 using namespace tmdq_test;
@@ -125,26 +126,6 @@ struct Packet
     double base = 0.0;
 };
 
-struct Ran
-{
-    bool                ok = false;
-    ProcessedStreamData result;
-    Strings             logs, errors;
-    std::vector<bool>   finished;
-};
-
-class Sink final : public ProcessingEvents
-{
-public:
-    explicit Sink(Ran& r) : m_r(r) {}
-    void logMessage(const std::string& m) override { m_r.logs.push_back(m); }
-    void errorOccurred(const std::string& m) override { m_r.errors.push_back(m); }
-    void processingFinished(bool ok) override { m_r.finished.push_back(ok); }
-
-private:
-    Ran& m_r;
-};
-
 /// A Bit Error Rate stream at one second a bit, in 1000 s windows: on the bit clock the first holds bits 0 to 1000
 /// and each one after it the next thousand.
 ProcessingParams berParams(PrnPattern pattern)
@@ -186,23 +167,13 @@ Ran runPackets(ProcessingParams p, const std::vector<Packet>& packets)
 
     Ran r;
     FrameProcessor fp;
-    fp.setEvents(std::make_shared<Sink>(r));
+    captureEvents(fp, r);
     r.ok     = fp.process(p, nullptr);
     r.result = fp.takeResult();
     return r;
 }
 
 Ran runBits(const ProcessingParams& p, const Bits& bits) { return runPackets(p, {{bits, 0.0}}); }
-
-void checkDoubles(const std::vector<double>& got, const std::vector<double>& want)
-{
-    REQUIRE(got.size() == want.size());
-    for (std::size_t k = 0; k < want.size(); ++k)
-    {
-        INFO("sample " << k);
-        CHECK(got[k] == doctest::Approx(want[k]).epsilon(1e-12));
-    }
-}
 
 /// IRIG 106's randomizer (as test_frameprocessor.cpp has it): stages 14 and 15 of what it has put out, into each bit.
 Bits randomized(const Bits& bits)
@@ -222,49 +193,24 @@ Bits randomized(const Bits& bits)
 // The mode, over recordings
 // ---------------------------------------------------------------------------
 
-/// One PCM channel's bits as the worker is handed them (every packet's payload in order, its byte pairs swapped), and
-/// the first bit after each place the recording stops for a second or more.
-struct Channel
+/// The first bit after each place a channel stops for a second or more.
+std::vector<std::uint64_t> resumesOf(const ChannelBits& c)
 {
-    std::vector<std::uint8_t>  bytes;
-    std::vector<std::uint64_t> resumes;
-
-    [[nodiscard]] std::uint64_t bits() const { return bytes.size() * 8; }
-    [[nodiscard]] std::uint8_t bit(std::uint64_t at) const
-    {
-        return static_cast<std::uint8_t>((bytes[static_cast<std::size_t>(at / 8)] >> (7 - at % 8)) & 1u);
-    }
-};
-
-Channel channelOf(const fs::path& path, int channel)
-{
-    Channel c;
-    std::ifstream in(path, std::ios::binary);
-    REQUIRE(in);
-    std::vector<std::uint8_t> packet;
-    ch10write::ParsedHeader parsed;
-    std::uint64_t last_time = 0;
     constexpr std::uint64_t kOneSecond = 10'000'000;   // the relative time counts 100 ns
-    while (ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Whole)
+    std::vector<std::uint64_t> resumes;
+    for (std::size_t k = 1; k < c.packets.size(); ++k)
     {
-        if (parsed.header.channelId == channel && parsed.header.dataType == ch10write::kDataTypePcmFormat1)
+        if (c.packets[k].relativeTime > c.packets[k - 1].relativeTime + kOneSecond)
         {
-            if (!c.bytes.empty() && parsed.header.relativeTime > last_time + kOneSecond)
-            {
-                c.resumes.push_back(c.bits());
-            }
-            last_time = parsed.header.relativeTime;
-            c.bytes.insert(c.bytes.end(), packet.begin() + 28,
-                           packet.begin() + 24 + static_cast<std::ptrdiff_t>(parsed.dataLength));
+            resumes.push_back(c.packets[k].firstBit);
         }
     }
-    ch10write::swapBytePairs(c.bytes);
-    return c;
+    return resumes;
 }
 
 /// The sequence as the stream has it from bit @p from on, by the stream's bit number (bit k is element k % period):
 /// run on by its rule from the first 4096 bits in a row there that obey it.
-Bits sequenceAlong(const Sequence& s, const Channel& c, std::uint64_t from)
+Bits sequenceAlong(const Sequence& s, const ChannelBits& c, std::uint64_t from)
 {
     std::uint64_t clean = 0;
     std::uint64_t in_a_row = 0;
@@ -286,7 +232,7 @@ Bits sequenceAlong(const Sequence& s, const Channel& c, std::uint64_t from)
 }
 
 /// How many of the stream's bits from @p from up to @p to differ from @p period laid along it.
-std::uint64_t differing(const Channel& c, const Bits& period, std::uint64_t from, std::uint64_t to)
+std::uint64_t differing(const ChannelBits& c, const Bits& period, std::uint64_t from, std::uint64_t to)
 {
     std::uint64_t errors = 0;
     auto place = static_cast<std::size_t>(from % period.size());
@@ -310,7 +256,7 @@ struct CountedHere
 /// its sequence, and the committed sample's last bits before it stops are of neither place: the 4096 bits each side
 /// of a resume are counted by the reference instead (which the cases on streams built here hold to counts worked out
 /// by hand), with a window closing at the resume as the run's does.
-CountedHere errorsCountedHere(const Sequence& s, const Channel& c)
+CountedHere errorsCountedHere(const Sequence& s, const ChannelBits& c)
 {
     constexpr std::uint64_t kAround = 4096;
     constexpr std::uint64_t kLeadIn = 1000;
@@ -319,7 +265,7 @@ CountedHere errorsCountedHere(const Sequence& s, const Channel& c)
     REQUIRE(differing(c, along, 0, start) == 0);   // the stream lines up on its very first bits
     CountedHere counted;
     std::uint64_t from = start;
-    for (const std::uint64_t resume : c.resumes)
+    for (const std::uint64_t resume : resumesOf(c))
     {
         REQUIRE(resume > from + kAround + kLeadIn);
         REQUIRE(resume + kAround + kAround < c.bits());
@@ -351,45 +297,16 @@ CountedHere errorsCountedHere(const Sequence& s, const Channel& c)
     return counted;
 }
 
-/// One channel of a recording through the job builder, the reader and the worker, as a run has it.
+/// One channel of a recording's bit errors, counted as a run has it.
 Ran runRecording(const fs::path& path, int channel, int pattern, int periodIndex, bool inverted = false)
 {
-    Chapter10Reader meta;
-    REQUIRE_MESSAGE(meta.loadChannels(path), meta.lastError());
-    ProcessingParams base;
-    base.filename      = path;
-    base.timeChannelId = meta.getFirstTimeChannelID();
     StreamJobConfig cfg;
     cfg.pcmChannelId      = channel;
     cfg.mode              = StreamMode::BitErrorRate;
     cfg.prnPattern        = pattern;
     cfg.inverted          = inverted;
     cfg.samplePeriodIndex = periodIndex;
-    StreamJobContext context;
-    StreamJob job;
-    StreamJobReport report;
-    REQUIRE_MESSAGE(buildStreamJob(cfg, base, context, job, report), report.error);
-
-    PacketQueue queue;
-    job.params.packetQueue = &queue;
-    Ch10PacketReader reader;
-    std::vector<ProcessingParams*> list{&job.params};
-    std::string error;
-    REQUIRE_MESSAGE(reader.prepare(path, base.timeChannelId, list, error), error);
-    std::thread readerThread([&reader]() { reader.run(); });
-    Ran r;
-    FrameProcessor processor;
-    processor.setEvents(std::make_shared<Sink>(r));
-    r.ok = processor.process(job.params, nullptr);
-    queue.close();
-    readerThread.join();
-    r.result = processor.takeResult();
-    return r;
-}
-
-bool anyLineHas(const Strings& lines, const std::string& text)
-{
-    return std::any_of(lines.begin(), lines.end(), [&](const std::string& l) { return contains(l, text); });
+    return runStream(path, cfg);
 }
 
 /// A recording's plain PRN channel: the run's bit errors are the count made here, every bit stays compared, and the
@@ -400,9 +317,9 @@ void checkRecording(const char* file, int channel, PrnPattern pattern, std::size
     INFO(std::string(file) << ", channel " << channel);
     const fs::path path = recordingFile(file);
     const Sequence s = sequenceOf(pattern);
-    const Channel c = channelOf(path, channel);
+    const ChannelBits c = channelBits(path, channel);
     REQUIRE(c.bytes.size() > 100000);
-    REQUIRE(c.resumes.size() == (gapWindows > 0 ? 1u : 0u));
+    REQUIRE(resumesOf(c).size() == (gapWindows > 0 ? 1u : 0u));
     const CountedHere here = errorsCountedHere(s, c);
     const std::uint64_t errors = here.errors;
     CHECK(errors > 1000);   // or it shows little
@@ -922,10 +839,10 @@ TEST_CASE("Bit Error Rate: each window is its own bit errors over its bits compa
     const Ran r = runBits(berParams(PrnPattern::Prn15), bits);
     REQUIRE(r.ok);
     CHECK(r.result.mode == StreamMode::BitErrorRate);
-    checkDoubles(r.result.timesSec, {0.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0});
+    checkSeries(r.result.timesSec, {0.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0});
     // The first window holds bits 0 to 1000, of which the first 79 line the copy up.
-    checkDoubles(r.result.bitErrorRate, {1.0 / 922.0, 2.0 / 1000.0, 1.0 / 1000.0, 0.0, 0.0, 1.0 / 2.0});
-    checkDoubles(r.result.countedBitErrors, {1.0, 3.0, 4.0, 4.0, 4.0, 5.0});
+    checkSeries(r.result.bitErrorRate, {1.0 / 922.0, 2.0 / 1000.0, 1.0 / 1000.0, 0.0, 0.0, 1.0 / 2.0});
+    checkSeries(r.result.countedBitErrors, {1.0, 3.0, 4.0, 4.0, 4.0, 5.0});
     CHECK(r.result.mostBitsCounted == 1000.0);   // a whole window's, not the first's 922 or the last's 2
     CHECK(r.result.lockPercent.empty());
     CHECK(r.result.accumulatedMissedFrames.empty());
@@ -948,8 +865,8 @@ TEST_CASE("Bit Error Rate: PRN11 is checked as PRN11, and the wrong pattern comp
     flip(bits, 2500);
     const Ran r = runBits(berParams(PrnPattern::Prn11), bits);
     REQUIRE(r.ok);
-    checkDoubles(r.result.bitErrorRate, {0.0, 0.0, 1.0 / 999.0});
-    checkDoubles(r.result.countedBitErrors, {0.0, 0.0, 1.0});
+    checkSeries(r.result.bitErrorRate, {0.0, 0.0, 1.0 / 999.0});
+    checkSeries(r.result.countedBitErrors, {0.0, 0.0, 1.0});
     CHECK(anyLineHas(r.logs, "1 bit errors in 2925 bits compared with PRN11, 0 bits not compared, lined up 1 "
                              "time(s)."));
 
@@ -979,7 +896,7 @@ TEST_CASE("Bit Error Rate: inverted data compares nothing until Invert is set, a
     inverted.isInverted = true;
     const Ran r = runBits(inverted, upside_down);
     REQUIRE(r.ok);
-    checkDoubles(r.result.bitErrorRate, {0.0, 0.0, 0.0, 0.0});
+    checkSeries(r.result.bitErrorRate, {0.0, 0.0, 0.0, 0.0});
     CHECK(anyLineHas(r.logs, "0 bit errors in 3921 bits compared with PRN15"));
 
     // Randomized: nothing lines up as it is, and all of it does once derandomized.
@@ -989,7 +906,7 @@ TEST_CASE("Bit Error Rate: inverted data compares nothing until Invert is set, a
     derandomize.isRandomized = true;
     const Ran d = runBits(derandomize, scrambled);
     REQUIRE(d.ok);
-    checkDoubles(d.result.countedBitErrors, {0.0, 0.0, 0.0, 0.0});
+    checkSeries(d.result.countedBitErrors, {0.0, 0.0, 0.0, 0.0});
     CHECK(anyLineHas(d.logs, "0 bit errors in 3921 bits compared with PRN15"));
 }
 
@@ -1003,9 +920,9 @@ TEST_CASE("Bit Error Rate: bits that cannot be compared count half wrong, in the
     const Ran r = runBits(berParams(PrnPattern::Prn15), bits);
     REQUIRE(r.ok);
     // Windows: bits 0-1000, 1001-2000, 2001-3000, 3001-4000 and so on. The inverted stretch starts at 2127.
-    checkDoubles(r.result.bitErrorRate,
+    checkSeries(r.result.bitErrorRate,
                  {0.0, 0.0, 874.0 / 1000.0, (150.0 + 0.5 * 850.0) / 1000.0, 0.5, 0.5, 0.5});
-    checkDoubles(r.result.countedBitErrors, {0.0, 0.0, 874.0, 1449.0, 1949.0, 2449.0, 2949.0});
+    checkSeries(r.result.countedBitErrors, {0.0, 0.0, 874.0, 1449.0, 1949.0, 2449.0, 2949.0});
     CHECK(anyLineHas(r.logs, "1024 bit errors in 3072 bits compared with PRN15, 3850 bits not compared, lined up 1 "
                              "time(s)."));
 }
@@ -1021,7 +938,7 @@ TEST_CASE("Bit Error Rate: a window with no bits reads a half, and adds half the
     const Bits second = run(s, 3000 + 6500, 2000);
     const Ran r = runPackets(p, {{first, 5000.0}, {second, 11500.0}});
     REQUIRE(r.ok);
-    checkDoubles(r.result.timesSec, {5000.0, 6000.0, 7000.0, 8000.0, 9000.0, 10000.0, 11000.0, 12000.0, 13000.0});
+    checkSeries(r.result.timesSec, {5000.0, 6000.0, 7000.0, 8000.0, 9000.0, 10000.0, 11000.0, 12000.0, 13000.0});
 
     // What the bits after the gap come to, by the reference: compared with the copy's old place until they have
     // lined up again. Their windows hold bits 0 to 500, 501 to 1500 and the rest.
@@ -1044,9 +961,9 @@ TEST_CASE("Bit Error Rate: a window with no bits reads a half, and adds half the
     REQUIRE(after[0].errors < 20);
     CHECK(reference.lineUps() == 2);
     const double e = static_cast<double>(after[0].errors);
-    checkDoubles(r.result.bitErrorRate, {0.0, 0.0, 0.0, 0.5, 0.5, 0.5, e / 501.0, 0.0, 0.0});
+    checkSeries(r.result.bitErrorRate, {0.0, 0.0, 0.0, 0.5, 0.5, 0.5, e / 501.0, 0.0, 0.0});
     // Each window with no bits: half of 1000 s at one bit a second.
-    checkDoubles(r.result.countedBitErrors, {0.0, 0.0, 0.0, 500.0, 1000.0, 1500.0, 1500.0 + e, 1500.0 + e,
+    checkSeries(r.result.countedBitErrors, {0.0, 0.0, 0.0, 500.0, 1000.0, 1500.0, 1500.0 + e, 1500.0 + e,
                                              1500.0 + e});
     CHECK(anyLineHas(r.logs, "lined up 2 time(s)."));
 
@@ -1061,9 +978,9 @@ TEST_CASE("Bit Error Rate: a window with no bits reads a half, and adds half the
     const Ran early = runPackets(p, {{run(s, 0, 50), 5000.0}, {second, 11500.0}});
     REQUIRE(early.ok);
     REQUIRE(early.result.bitErrorRate.size() == 9);
-    checkDoubles({early.result.bitErrorRate.begin(), early.result.bitErrorRate.begin() + 6},
+    checkSeries({early.result.bitErrorRate.begin(), early.result.bitErrorRate.begin() + 6},
                  {0.5, 0.5, 0.5, 0.5, 0.5, 0.5});
-    checkDoubles(early.result.countedBitErrors, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0});
+    checkSeries(early.result.countedBitErrors, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0});
     CHECK(early.result.bitErrorRate[6] == 0.0);   // 501 bits, the first of them the line-up and the rest compared
     Reference early_reference(s);
     for (std::uint64_t k = 0; k < 50 + second.size(); ++k)
@@ -1216,11 +1133,24 @@ TEST_CASE("Bit Error Rate: the committed lab sample's bit errors are the count m
     checkRecording("prn15_dqe_testfile, sample.ch10", 13, PrnPattern::Prn15, 0);
 }
 
-TEST_CASE("Bit Error Rate: the lab recordings' bit errors are the count made from their bytes, through the fade")
+namespace {
+
+/// The full lab recordings, which are not committed.
+constexpr const char* kLabRecordings[] = {"PRN-15, 5.0M DQE.ch10", "PRN-15, 20.0M DQE.ch10"};
+
+bool labRecordingHere(const char* file)
 {
-    for (const char* file : {"PRN-15, 5.0M DQE.ch10", "PRN-15, 20.0M DQE.ch10"})
+    return fs::exists(repoRoot() / "tests" / "data" / file);
+}
+
+} // namespace
+
+TEST_CASE("Bit Error Rate: the lab recordings' bit errors are the count made from their bytes, through the fade"
+          * doctest::skip(std::none_of(std::begin(kLabRecordings), std::end(kLabRecordings), labRecordingHere)))
+{
+    for (const char* file : kLabRecordings)
     {
-        if (!fs::exists(repoRoot() / "tests" / "data" / file))
+        if (!labRecordingHere(file))
         {
             MESSAGE("not here, so not checked: " << file);
             continue;

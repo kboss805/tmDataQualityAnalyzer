@@ -29,23 +29,12 @@
 #include "dqe.h"
 #include "dqegen.h"
 #include "dqestrip.h"
+#include "test_run.h"
 #include "test_support.h"
 
 using namespace tmdq_test;
 
 namespace {
-
-/// The PRN15 sequence (x^15 + x^14 + 1) from all ones, as the synthetic recording's payloads are.
-struct Prn15
-{
-    std::uint16_t state = 0x7FFF;
-    bool next()
-    {
-        const bool bit = (((state >> 14) ^ (state >> 13)) & 1u) != 0;
-        state = static_cast<std::uint16_t>(((state << 1) | (bit ? 1u : 0u)) & 0x7FFFu);
-        return bit;
-    }
-};
 
 enum class Kind { Good, Damaged, Dropped };
 
@@ -59,7 +48,7 @@ struct Built
 Built build(std::uint32_t payloadBits, const std::vector<Kind>& blocks, unsigned leadingBits = 0)
 {
     Built b;
-    Prn15 prn;
+    dqegen::Prn15 prn;
     for (unsigned i = 0; i < leadingBits; ++i)
     {
         const bool bit = prn.next();
@@ -181,30 +170,6 @@ ChannelPackets packetsOf(const std::string& file, int channel)
     }
     CHECK(at == file.size());
     return c;
-}
-
-/// A text's lines, and a line's comma-separated cells.
-std::vector<std::string> split(const std::string& text, char by)
-{
-    std::vector<std::string> parts;
-    std::string part;
-    for (const char c : text)
-    {
-        if (c == by)
-        {
-            parts.push_back(part);
-            part.clear();
-        }
-        else if (c != '\r')
-        {
-            part.push_back(c);
-        }
-    }
-    if (!part.empty())
-    {
-        parts.push_back(part);
-    }
-    return parts;
 }
 
 const char* const kTmats =
@@ -385,7 +350,7 @@ TEST_CASE("Strip: a stream gives back every payload bit, its headers cut")
     SUBCASE("no header anywhere: every bit copied as it came")
     {
         dqegen::BitBuffer noise;
-        Prn15 prn;
+        dqegen::Prn15 prn;
         for (int i = 0; i < 80000; ++i)
         {
             noise.pushBit(prn.next());
@@ -485,7 +450,7 @@ TEST_CASE("Strip: the synthetic recording's DQE channels come back as their PRN1
         REQUIRE(c.count > 0);
         CHECK(std::all_of(c.types.begin(), c.types.end(), [](std::uint8_t t) { return t == 0x09; }));
         ch10write::swapBytePairs(c.data);   // the recorder's order
-        Prn15 prn;
+        dqegen::Prn15 prn;
         dqegen::BitBuffer expected;
         for (std::size_t i = 0; i < c.data.size() * 8; ++i)
         {

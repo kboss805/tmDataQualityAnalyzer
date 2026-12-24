@@ -12,6 +12,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **Folded what version 4 had written twice, in the tests and scripts** (no change to the application). The last of
+  three PRs from the review.
+  - **Native tests.** `tests/core/test_run.h` holds what five suites each wrote: running a stream through the reader
+    and the processor, what it reported, a channel's bits and the series check. The strip test uses the generator's
+    own PRN15.
+  - **Fuzzer.** The three targets that read bytes take them without writing a file first, the usage message comes
+    from the target table, and a test holds `eng\fuzz.ps1`'s two lists and the seed folders to that table.
+  - **Scripts.** One `Get-Sha256`, in `eng\common.ps1`, for the three that had their own. Two managed tests make
+    their folders through `TempFiles`. The stale `-tce=*twin*` filters are out of `dqe-strip.json`.
+  - **Skipped, not passed.** The Bit Error Rate case over the full lab recordings reports skipped where they are
+    not, instead of passing with nothing checked.
+  - **Checked.** The five mutant lists the change reaches, 66 mutants with N6 and B10 added for the new test and the
+    shared hash: all caught. Every fuzz seed replays clean.
+
 - **Folded what version 4 had written twice, in the core and the application** (no change in behavior). The second of
   three PRs from the review.
   - **Core.** `dqe::inLockShare` and `unlockedShare` hold the DQE bit weighting that `frameprocessor.cpp` had three

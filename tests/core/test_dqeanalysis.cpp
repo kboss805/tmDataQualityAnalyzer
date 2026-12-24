@@ -23,62 +23,14 @@
 #include "packetqueue.h"
 #include "processedstreamdata.h"
 #include "streamjobbuilder.h"
+#include "test_run.h"
 #include "test_support.h"
 
 using namespace tmdq_test;
 
 namespace {
 
-constexpr double kSyntheticStart = 1797595200.0;  // the synthetic recording's first packet, as IRIG seconds
 constexpr double kSyntheticBitPeriod = 1.0 / 500000.0;
-
-/// What a FrameProcessor reported.
-struct Heard
-{
-    Strings logs;
-    Strings errors;
-};
-
-class HeardSink final : public ProcessingEvents
-{
-public:
-    explicit HeardSink(Heard& h) : m_h(h) {}
-    void logMessage(const std::string& m) override { m_h.logs.push_back(m); }
-    void errorOccurred(const std::string& m) override { m_h.errors.push_back(m); }
-    void processingFinished(bool) override {}
-
-private:
-    Heard& m_h;
-};
-
-/// The lines of @p text (LF or CR LF), the empty last one left out.
-std::vector<std::string> splitLines(const std::string& text)
-{
-    std::vector<std::string> out;
-    std::size_t at = 0;
-    while (at < text.size())
-    {
-        std::size_t end = text.find('\n', at);
-        if (end == std::string::npos)
-        {
-            end = text.size();
-        }
-        std::string line = text.substr(at, end - at);
-        if (!line.empty() && line.back() == '\r')
-        {
-            line.pop_back();
-        }
-        out.push_back(std::move(line));
-        at = end + 1;
-    }
-    return out;
-}
-
-bool anyContains(const Strings& lines, const std::string& text)
-{
-    return std::any_of(lines.begin(), lines.end(),
-                       [&](const std::string& l) { return l.find(text) != std::string::npos; });
-}
 
 // ---------------------------------------------------------------------------
 // In-memory streams: 1 Mbps (a bit a microsecond), packets of 8000 bits stamped with their first bit's time.
@@ -148,16 +100,9 @@ ProcessingParams memoryParams(std::uint32_t payload, double period)
     return p;
 }
 
-struct MemoryRun
-{
-    bool                ok = false;
-    ProcessedStreamData result;
-    Heard               heard;
-};
-
 /// Runs @p bits as packets of 8000 bits from time @p origin; a packet that starts at or after @p gapAt bits is stamped
 /// @p gapSeconds later (no bits in between).
-MemoryRun run(const ProcessingParams& params, const dqegen::BitBuffer& bits, double origin = 1000.0,
+Ran run(const ProcessingParams& params, const dqegen::BitBuffer& bits, double origin = 1000.0,
               std::uint64_t gapAt = UINT64_MAX, double gapSeconds = 0.0)
 {
     PacketQueue queue;
@@ -177,7 +122,7 @@ MemoryRun run(const ProcessingParams& params, const dqegen::BitBuffer& bits, dou
         item.baseAbsSeconds = origin + static_cast<double>(at) * 1e-6 + (at >= gapAt ? gapSeconds : 0.0);
         items.push_back(std::move(item));
     }
-    MemoryRun r;
+    Ran r;
     std::thread feeder([&] {
         for (PacketItem& item : items)
         {
@@ -188,7 +133,7 @@ MemoryRun run(const ProcessingParams& params, const dqegen::BitBuffer& bits, dou
         queue.enqueue(end);
     });
     FrameProcessor fp;
-    fp.setEvents(std::make_shared<HeardSink>(r.heard));
+    captureEvents(fp, r);
     r.ok = fp.process(p, nullptr);
     feeder.join();
     r.result = fp.takeResult();
@@ -203,46 +148,15 @@ double unlockedShare(double n) { return n / (n + dqe::kHeaderBits); }
 // A recording through the app's reader, as a DQM/DQE stream
 // ---------------------------------------------------------------------------
 
-struct FileRun
+Ran fileRun(const fs::path& path, int channel, int payload, bool inverted, int periodIndex = 1)
 {
-    bool                ok = false;
-    ProcessedStreamData result;
-    Heard               heard;
-};
-
-FileRun fileRun(const fs::path& path, int channel, int payload, bool inverted, int periodIndex = 1)
-{
-    Chapter10Reader meta;
-    REQUIRE_MESSAGE(meta.loadChannels(path), meta.lastError());
-
-    ProcessingParams base;
-    base.filename      = path;
-    base.timeChannelId = meta.getFirstTimeChannelID();
     StreamJobConfig cfg;
     cfg.pcmChannelId      = channel;
     cfg.mode              = StreamMode::DqmDqe;
     cfg.dqePayloadBits    = payload;
     cfg.inverted          = inverted;
     cfg.samplePeriodIndex = periodIndex;
-    StreamJobContext context;
-    StreamJob job;
-    StreamJobReport report;
-    REQUIRE_MESSAGE(buildStreamJob(cfg, base, context, job, report), report.error);
-
-    PacketQueue queue;
-    job.params.packetQueue = &queue;
-    Ch10PacketReader reader;
-    std::vector<ProcessingParams*> list{&job.params};
-    std::string error;
-    REQUIRE_MESSAGE(reader.prepare(path, base.timeChannelId, list, error), error);
-    std::thread readerThread([&reader]() { reader.run(); });
-    FrameProcessor processor;
-    FileRun r;
-    processor.setEvents(std::make_shared<HeardSink>(r.heard));
-    r.ok = processor.process(job.params, nullptr);
-    readerThread.join();
-    r.result = processor.takeResult();
-    return r;
+    return runStream(path, cfg);
 }
 
 /// Each window's BEP worked out from a side file's blocks alone, by the analysis's rule: a block whose header is good
@@ -302,7 +216,7 @@ std::vector<double> expectedWindows(const std::vector<SideBlock>& blocks, double
 std::vector<SideBlock> syntheticBlocks(int channel, double until)
 {
     std::vector<SideBlock> blocks;
-    for (const std::string& row : splitLines(readBytes(recordingFile("dqe_synthetic.blocks.csv"))))
+    for (const std::string& row : split(readBytes(recordingFile("dqe_synthetic.blocks.csv"))))
     {
         std::vector<std::string> f;
         std::size_t at = 0;
@@ -346,7 +260,7 @@ void checkWindows(const ProcessedStreamData& r, const std::vector<double>& expec
 TEST_CASE("DQE analysis: a stream of one DQM reads that DQM's BEP in every window, the first too")
 {
     const std::vector<Block> blocks(50, Block{43690});
-    const MemoryRun r = run(memoryParams(1024, 0.01), stream(blocks, 1024));
+    const Ran r = run(memoryParams(1024, 0.01), stream(blocks, 1024));
     REQUIRE(r.ok);
     REQUIRE(r.result.bep.size() >= 4);
     CHECK(r.result.lockPercent.empty());   // no DQE lock % series (decided)
@@ -361,14 +275,14 @@ TEST_CASE("DQE analysis: a stream of one DQM reads that DQM's BEP in every windo
     // Fifty blocks at 1e-8 over their payload, the last without the 16 bits of a next block's sync word.
     CHECK(r.result.estimatedBitErrors.back() ==
           doctest::Approx((50 * 1040 - 16) * inLockShare(1024) * dqe::bepFromDqm(43690)).epsilon(1e-9));
-    CHECK(anyContains(r.heard.logs, "50 DQE headers read in lock of 50 blocks the bits hold, 0 blocks missed."));
+    CHECK(anyLineHas(r.logs, "50 DQE headers read in lock of 50 blocks the bits hold, 0 blocks missed."));
 }
 
 TEST_CASE("DQE analysis: half the blocks good and half missed reads BEP 0.25, not the mean of their DQM")
 {
     // 20 good blocks and 20 blocks of nothing (less the 16 bits where the last good block looks for the next sync
     // word). The mean of the DQM would put it at half the axis, 1e-6.
-    const MemoryRun r = run(memoryParams(4096, 1e3), stream(std::vector<Block>(20), 4096, 20));
+    const Ran r = run(memoryParams(4096, 1e3), stream(std::vector<Block>(20), 4096, 20));
     REQUIRE(r.ok);
     REQUIRE(r.result.bep.size() == 1);
     const double lost = (20 * (4096 + 48) - 16) * unlockedShare(4096);
@@ -382,11 +296,11 @@ TEST_CASE("DQE analysis: a missed header costs its own block and no more")
     // The block grid holds through a missed header, so the next header, where the grid puts it, locks at once.
     std::vector<Block> blocks(40);
     blocks[20].sync = false;
-    const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
+    const Ran r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
     REQUIRE(r.ok);
     REQUIRE(r.result.estimatedBitErrors.size() == 1);
     CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(0.5 * 1024).epsilon(1e-6));
-    CHECK(anyContains(r.heard.logs, "39 DQE headers read in lock of 40 blocks the bits hold, 1 blocks missed."));
+    CHECK(anyLineHas(r.logs, "39 DQE headers read in lock of 40 blocks the bits hold, 1 blocks missed."));
 }
 
 TEST_CASE("DQE analysis: false syncs in the payloads of missed blocks do not move the block grid")
@@ -399,7 +313,7 @@ TEST_CASE("DQE analysis: false syncs in the payloads of missed blocks do not mov
     blocks[20].falseSyncWords = {10};
     blocks[21].sync = false;
     blocks[21].falseSyncWords = {30};
-    const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
+    const Ran r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
     REQUIRE(r.ok);
     REQUIRE(r.result.estimatedBitErrors.size() == 1);
     CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(2 * 0.5 * 1024).epsilon(1e-6));
@@ -416,12 +330,12 @@ TEST_CASE("DQE analysis: the part block a recording starts in is no measurement,
     for (const std::uint32_t start : {1u, 500u, 1055u, 1056u, 1057u, 1064u})
     {
         INFO("bits before the first header: " << start);
-        const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024, 0, start));
+        const Ran r = run(memoryParams(1024, 1e3), stream(blocks, 1024, 0, start));
         REQUIRE(r.ok);
         REQUIRE(r.result.bep.size() == 1);
         CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(expected).epsilon(1e-9));
         CHECK(r.result.bep[0] == doctest::Approx(expected / ((50 * 1040 - 16) * inLockShare(1024))).epsilon(1e-9));
-        CHECK(anyContains(r.heard.logs, "50 DQE headers read in lock of 50 blocks the bits hold, 0 blocks missed."));
+        CHECK(anyLineHas(r.logs, "50 DQE headers read in lock of 50 blocks the bits hold, 0 blocks missed."));
     }
 }
 
@@ -431,7 +345,7 @@ TEST_CASE("DQE analysis: windows that close before the first lock are given what
     std::vector<Block> blocks(10, Block{43690});
     blocks[0].dqm = 16384;
     const std::uint32_t n = 16384;
-    const MemoryRun r = run(memoryParams(n, 0.01), stream(blocks, n, 0, 12000));
+    const Ran r = run(memoryParams(n, 0.01), stream(blocks, n, 0, 12000));
     REQUIRE(r.ok);
     REQUIRE(r.result.bep.size() == 18);
     const double first = dqe::bepFromDqm(16384);
@@ -458,12 +372,12 @@ TEST_CASE("DQE analysis: the sync word by chance in the first payloads costs the
     blocks[0].dqm = 16384;
     blocks[0].falseSyncWords = {10, 11};
     blocks[1].falseSyncWords = {30};
-    const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024, 0, 300));
+    const Ran r = run(memoryParams(1024, 1e3), stream(blocks, 1024, 0, 300));
     REQUIRE(r.ok);
     const double expected = (1040 * dqe::bepFromDqm(16384) + (39 * 1040 - 16) * dqe::bepFromDqm(43690))
                           * inLockShare(1024);
     CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(expected).epsilon(1e-9));
-    CHECK(anyContains(r.heard.logs, "40 DQE headers read in lock of 40 blocks the bits hold, 0 blocks missed."));
+    CHECK(anyLineHas(r.logs, "40 DQE headers read in lock of 40 blocks the bits hold, 0 blocks missed."));
 }
 
 TEST_CASE("DQE analysis: whole blocks with no header before the first one are missed blocks")
@@ -472,11 +386,11 @@ TEST_CASE("DQE analysis: whole blocks with no header before the first one are mi
     for (const std::uint32_t dead : {3u, 40u})
     {
         INFO("dead blocks: " << dead);
-        const MemoryRun r = run(memoryParams(1024, 1e3), stream(std::vector<Block>(30), 1024, 0, dead * 1072 + 300));
+        const Ran r = run(memoryParams(1024, 1e3), stream(std::vector<Block>(30), 1024, 0, dead * 1072 + 300));
         REQUIRE(r.ok);
         CHECK(r.result.estimatedBitErrors[0] == doctest::Approx(0.5 * dead * 1024).epsilon(1e-6));
         // And in 10 ms windows the total comes to the same.
-        const MemoryRun w = run(memoryParams(1024, 0.01), stream(std::vector<Block>(30), 1024, 0, dead * 1072 + 300));
+        const Ran w = run(memoryParams(1024, 0.01), stream(std::vector<Block>(30), 1024, 0, dead * 1072 + 300));
         REQUIRE(w.ok);
         CHECK(w.result.estimatedBitErrors.back() == doctest::Approx(0.5 * dead * 1024).epsilon(1e-6));
         CHECK(w.result.bep.back() < 1e-11);
@@ -492,16 +406,16 @@ TEST_CASE("DQE analysis: the log never counts more headers than blocks")
     {
         cut.pushBits(whole.bytes()[static_cast<std::size_t>(i / 8)], 8);
     }
-    const MemoryRun r = run(memoryParams(1024, 1e3), cut);
+    const Ran r = run(memoryParams(1024, 1e3), cut);
     REQUIRE(r.ok);
-    CHECK(anyContains(r.heard.logs, "11 DQE headers read in lock of 11 blocks the bits hold, 0 blocks missed."));
+    CHECK(anyLineHas(r.logs, "11 DQE headers read in lock of 11 blocks the bits hold, 0 blocks missed."));
 }
 
 TEST_CASE("DQE analysis: a gap before the first lock stays a gap")
 {
     // The first packet is 8000 bits of a part block, then 50 ms with no packets, then the rest and the blocks.
     const std::uint32_t n = 16384;
-    const MemoryRun r = run(memoryParams(n, 0.01), stream(std::vector<Block>(8, Block{43690}), n, 0, 9000), 1000.0,
+    const Ran r = run(memoryParams(n, 0.01), stream(std::vector<Block>(8, Block{43690}), n, 0, 9000), 1000.0,
                             8000, 0.05);
     REQUIRE(r.ok);
     REQUIRE(r.result.bep.size() > 8);
@@ -522,16 +436,16 @@ TEST_CASE("DQE analysis: a lone sync word a block's length from the first bit is
 {
     // Nothing confirms it: no header follows. A lock here would read one header and call the stream good.
     std::vector<Block> one(1);
-    const MemoryRun r = run(memoryParams(1024, 0.01), stream(one, 1024, 20, 1072 - 16));
+    const Ran r = run(memoryParams(1024, 0.01), stream(one, 1024, 20, 1072 - 16));
     CHECK_FALSE(r.ok);
-    CHECK(anyContains(r.heard.errors, "no header read in lock"));
+    CHECK(anyLineHas(r.errors, "no header read in lock"));
 }
 
 TEST_CASE("DQE analysis: a last window with no header in it is still reported, at 0.5")
 {
     // 60 blocks of 1,072 bits at 1 Mbps, the last 20 with nothing in them: 64,320 bits fill six 10 ms windows and
     // leave 4,320 bits, all of them lost, for a seventh.
-    const MemoryRun r = run(memoryParams(1024, 0.01), stream(std::vector<Block>(40), 1024, 20));
+    const Ran r = run(memoryParams(1024, 0.01), stream(std::vector<Block>(40), 1024, 20));
     REQUIRE(r.ok);
     REQUIRE(r.result.bep.size() == 7);
     CHECK(r.result.bep.back() == 0.5);
@@ -539,10 +453,10 @@ TEST_CASE("DQE analysis: a last window with no header in it is still reported, a
 
 TEST_CASE("DQE analysis: with the wrong payload size no header is read, and every window reads 0.5")
 {
-    const MemoryRun r = run(memoryParams(2048, 0.01), stream(std::vector<Block>(40), 1024));
+    const Ran r = run(memoryParams(2048, 0.01), stream(std::vector<Block>(40), 1024));
     CHECK_FALSE(r.ok);
-    CHECK(anyContains(r.heard.errors, "DQE sync word found but no header read in lock"));
-    CHECK(anyContains(r.heard.errors, "2048-bit payload"));
+    CHECK(anyLineHas(r.errors, "DQE sync word found but no header read in lock"));
+    CHECK(anyLineHas(r.errors, "2048-bit payload"));
     REQUIRE(!r.result.bep.empty());
     for (double bep : r.result.bep)
     {
@@ -556,13 +470,13 @@ TEST_CASE("DQE analysis: an inverted stream is read with Invert, and not found w
     bits.invert();
     ProcessingParams p = memoryParams(1024, 0.01);
     p.isInverted = true;
-    const MemoryRun inverted = run(p, bits);
+    const Ran inverted = run(p, bits);
     REQUIRE(inverted.ok);
     CHECK(inverted.result.bep[1] == doctest::Approx(dqe::bepFromDqm(32767)).epsilon(1e-9));
 
-    const MemoryRun plain = run(memoryParams(1024, 0.01), bits);
+    const Ran plain = run(memoryParams(1024, 0.01), bits);
     CHECK_FALSE(plain.ok);
-    CHECK(anyContains(plain.heard.errors, "no DQE sync word found \xE2\x80\x94 sync word 0xFAC4, 1024-bit payload."));
+    CHECK(anyLineHas(plain.errors, "no DQE sync word found \xE2\x80\x94 sync word 0xFAC4, 1024-bit payload."));
 }
 
 TEST_CASE("DQE analysis: odd reserved and version fields are counted for the log and the DQM still read")
@@ -571,10 +485,10 @@ TEST_CASE("DQE analysis: odd reserved and version fields are counted for the log
     blocks[10].reserved = 0x123;
     blocks[11].version  = dqe::kVersion106_17;   // known
     blocks[12].version  = 7;                     // not known
-    const MemoryRun r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
+    const Ran r = run(memoryParams(1024, 1e3), stream(blocks, 1024));
     REQUIRE(r.ok);
-    CHECK(anyContains(r.heard.logs, "1 DQE headers with reserved bits set, 1 with a version this does not know."));
-    CHECK(anyContains(r.heard.logs, "30 DQE headers read in lock"));
+    CHECK(anyLineHas(r.logs, "1 DQE headers with reserved bits set, 1 with a version this does not know."));
+    CHECK(anyLineHas(r.logs, "30 DQE headers read in lock"));
 }
 
 TEST_CASE("DQE analysis: a window with no bits reads 0.5 and adds half the payload it should have held")
@@ -582,7 +496,7 @@ TEST_CASE("DQE analysis: a window with no bits reads 0.5 and adds half the paylo
     // 20 ms of blocks, 50 ms with no packets, 20 ms more; 10 ms windows at 1 Mbps.
     const std::uint32_t n = 1024;
     const dqegen::BitBuffer bits = stream(std::vector<Block>(38, Block{54613}), n);
-    const MemoryRun r = run(memoryParams(n, 0.01), bits, 1000.0, 8000 * 3, 0.05);
+    const Ran r = run(memoryParams(n, 0.01), bits, 1000.0, 8000 * 3, 0.05);
     REQUIRE(r.ok);
     int gapWindows = 0;
     for (std::size_t k = 1; k < r.result.bep.size(); ++k)
@@ -672,7 +586,7 @@ TEST_CASE("DQE analysis: the synthetic recording's windows are what its side fil
 
     SUBCASE("channel 2, payload 4096: a spread of DQM values, a corrupted header, odd header fields")
     {
-        const FileRun r = fileRun(path, 2, 4096, false);
+        const Ran r = fileRun(path, 2, 4096, false);
         REQUIRE(r.ok);
         CHECK(r.result.timesSec.front() == doctest::Approx(kSyntheticStart));
         // Up to block 100 (0.829 s), which has no header at all: the grid moves, and the stream is found again.
@@ -680,11 +594,11 @@ TEST_CASE("DQE analysis: the synthetic recording's windows are what its side fil
                                               kSyntheticStart, 0.1, 8);
         checkWindows(r.result, expected, 0);
         CHECK(r.result.bep[16] == 0.5);   // no packets from 1.504 s to 1.712 s
-        CHECK(anyContains(r.heard.logs, "1 DQE headers with reserved bits set, 1 with a version this does not know."));
+        CHECK(anyLineHas(r.logs, "1 DQE headers with reserved bits set, 1 with a version this does not know."));
     }
     SUBCASE("channel 3, payload 1024 (the least)")
     {
-        const FileRun r = fileRun(path, 3, 1024, false);
+        const Ran r = fileRun(path, 3, 1024, false);
         REQUIRE(r.ok);
         const auto expected = expectedWindows(syntheticBlocks(3, kSyntheticStart + 2.0), 1024, kSyntheticBitPeriod,
                                               kSyntheticStart, 0.1, 19);
@@ -692,7 +606,7 @@ TEST_CASE("DQE analysis: the synthetic recording's windows are what its side fil
     }
     SUBCASE("channel 4, payload 16384 (the most)")
     {
-        const FileRun r = fileRun(path, 4, 16384, false);
+        const Ran r = fileRun(path, 4, 16384, false);
         REQUIRE(r.ok);
         const auto expected = expectedWindows(syntheticBlocks(4, kSyntheticStart + 2.0), 16384, kSyntheticBitPeriod,
                                               kSyntheticStart, 0.1, 19);
@@ -700,7 +614,7 @@ TEST_CASE("DQE analysis: the synthetic recording's windows are what its side fil
     }
     SUBCASE("channel 5, inverted: read with Invert, not found without")
     {
-        const FileRun r = fileRun(path, 5, 4096, true);
+        const Ran r = fileRun(path, 5, 4096, true);
         REQUIRE(r.ok);
         const auto expected = expectedWindows(syntheticBlocks(5, kSyntheticStart + 2.0), 4096, kSyntheticBitPeriod,
                                               kSyntheticStart, 0.1, 19);
@@ -709,8 +623,8 @@ TEST_CASE("DQE analysis: the synthetic recording's windows are what its side fil
     }
     SUBCASE("channel 2 with the wrong payload size reads no header")
     {
-        const FileRun r = fileRun(path, 2, 1024, false);
+        const Ran r = fileRun(path, 2, 1024, false);
         CHECK_FALSE(r.ok);
-        CHECK(anyContains(r.heard.errors, "no header read in lock"));
+        CHECK(anyLineHas(r.errors, "no header read in lock"));
     }
 }

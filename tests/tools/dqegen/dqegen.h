@@ -43,6 +43,18 @@ private:
     std::uint64_t             m_bits = 0;
 };
 
+/// The PRN15 sequence (x^15 + x^14 + 1) from all ones, as the synthetic recording's payloads are.
+struct Prn15
+{
+    std::uint16_t state = 0x7FFF;
+    bool next()
+    {
+        const bool bit = (((state >> 14) ^ (state >> 13)) & 1u) != 0;
+        state = static_cast<std::uint16_t>(((state << 1) | (bit ? 1u : 0u)) & 0x7FFFu);
+        return bit;
+    }
+};
+
 /// A recording and the side file that lists its blocks.
 struct Recording
 {
