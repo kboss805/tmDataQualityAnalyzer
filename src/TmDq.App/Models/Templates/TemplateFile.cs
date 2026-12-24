@@ -199,6 +199,8 @@ public static class TemplateFile
             "AccumulatedMissedFrames" => MetricType.AccumulatedMissedFrames,
             "Bep" => MetricType.Bep,
             "AccumulatedBitErrors" => MetricType.AccumulatedBitErrors,
+            "BitErrorRate" => MetricType.BitErrorRate,
+            "CountedBitErrors" => MetricType.CountedBitErrors,
             _ => MetricType.Snr,
         };
         // A color is hex ("#aarrggbb", "#rrggbb") or a name; anything else reads as black, as v2.x read it.
@@ -273,6 +275,8 @@ public static class TemplateFile
                         MetricType.AccumulatedMissedFrames => "AccumulatedMissedFrames",
                         MetricType.Bep => "Bep",
                         MetricType.AccumulatedBitErrors => "AccumulatedBitErrors",
+                        MetricType.BitErrorRate => "BitErrorRate",
+                        MetricType.CountedBitErrors => "CountedBitErrors",
                         _ => "SNR",
                     },
                     ["receiverIndex"] = a.ReceiverIndex,

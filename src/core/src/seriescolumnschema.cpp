@@ -94,6 +94,12 @@ std::string SeriesColumnSchema::columnHeader(MetricType metricType, const std::s
     case MetricType::AccumulatedBitErrors:
         base = name + SeriesColumnSchema::kBitErrorsSuffix;
         break;
+    case MetricType::BitErrorRate:
+        base = name + SeriesColumnSchema::kBitErrorRateSuffix;
+        break;
+    case MetricType::CountedBitErrors:
+        base = name + SeriesColumnSchema::kCountedBitErrorsSuffix;
+        break;
     default: // SNR series names already carry the channel and are unique
         base = name;
         break;
@@ -133,6 +139,8 @@ SeriesColumnSchema::ParsedColumn SeriesColumnSchema::parseColumnHeader(const std
         {SeriesColumnSchema::kMissedFramesSuffix, MetricType::AccumulatedMissedFrames},
         {SeriesColumnSchema::kBepSuffix, MetricType::Bep},
         {SeriesColumnSchema::kBitErrorsSuffix, MetricType::AccumulatedBitErrors},
+        {SeriesColumnSchema::kBitErrorRateSuffix, MetricType::BitErrorRate},
+        {SeriesColumnSchema::kCountedBitErrorsSuffix, MetricType::CountedBitErrors},
     };
     for (const Suffixed& s : kSuffixed)
     {

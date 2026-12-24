@@ -138,9 +138,9 @@ public class RunTests
     }
 
     [Fact]
-    public void ADqmDqeStreamsSeriesAreItsBepOnTheLockAxisAndItsEstimatedBitErrors()
+    public void ADqmDqeStreamsSeriesAreItsBepOnTheErrorRateAxisAndItsEstimatedBitErrors()
     {
-        // Revision 7: the core builds a DQM/DQE stream's two series, the BEP as its place on the lock % axis (0 is BEP
+        // Revision 7: the core builds a DQM/DQE stream's two series, the BEP as its place on the error-rate axis (0 is
         // 0.5, 100 is 1e-12) and the running total as it is.
         using StreamResult result = KeepOneOf(Dqe(2), Env.Recording("dqe_synthetic.ch10"));
         using SeriesSet set = result.BuildSeries(0.0);
@@ -158,11 +158,74 @@ public class RunTests
     }
 
     [Fact]
-    public void TheOtherModesHaveNoBep()
+    public void TheOtherModesHaveNoErrorRate()
     {
         ProcessedStream s = Assert.Single(RunToTheEnd(Request(Env.StepCal, StepCal())).Results);
         Assert.Empty(s.Bep);
         Assert.Empty(s.BitErrors);
+        Assert.Empty(s.BitErrorRate);
+        Assert.Empty(s.CountedBitErrors);
+    }
+
+    // --- Bit Error Rate (version 4.0)
+
+    // The committed PRN sample carries PRN15 on channel 13 and PRN11 on channel 15.
+    private static StreamConfig Ber(int channel, PrnPattern pattern) => new()
+    {
+        PcmChannelId = channel, Label = "prn " + channel, Mode = StreamMode.BitErrorRate, SyncPattern = string.Empty,
+        PrnPattern = pattern, SamplePeriod = SamplePeriod.HundredMilliseconds,
+    };
+
+    [Fact]
+    public void ABitErrorRateStreamGivesItsRateAndTheRunningTotalOfBitErrorsCounted()
+    {
+        // Channel 13 holds 36,532 bit errors, and half of what eight missing seconds should have held besides (the
+        // native tests hold it to an independent count).
+        ProcessedStream s = Assert.Single(RunToTheEnd(Request(Env.Prn, Ber(13, PrnPattern.Prn15))).Results);
+        Assert.Equal(StreamMode.BitErrorRate, s.Mode);
+        Assert.Empty(s.LockPercent);
+        Assert.Empty(s.MissedFrames);
+        Assert.Empty(s.Bep);
+        Assert.Empty(s.BitErrors);
+        Assert.Equal(s.TimesSec.Length, s.BitErrorRate.Length);
+        Assert.Equal(s.TimesSec.Length, s.CountedBitErrors.Length);
+        Assert.All(s.BitErrorRate, r => Assert.InRange(r, 0.0, 0.5));
+        Assert.Contains(s.BitErrorRate, r => r is > 0.0 and < 0.1);
+        Assert.Contains(0.5, s.BitErrorRate);   // the missing seconds
+        Assert.True(s.CountedBitErrors[^1] > 36532.0);
+    }
+
+    [Fact]
+    public void ThePrnPatternReachesTheCore()
+    {
+        Collector wrong = RunToTheEnd(Request(Env.Prn, Ber(15, PrnPattern.Prn15)));
+        Assert.False(wrong.Success);
+        Assert.True(RunToTheEnd(Request(Env.Prn, Ber(13, PrnPattern.Prn15))).Success);
+    }
+
+    [Fact]
+    public void ABitErrorRateStreamsSeriesAreItsRateNoBetterThanAWindowCanShowAndItsTotal()
+    {
+        using StreamResult result = KeepOneOf(Ber(15, PrnPattern.Prn11), Env.Prn);
+        using SeriesSet set = result.BuildSeries(0.0);
+        Assert.Equal(new[] { MetricType.BitErrorRate, MetricType.CountedBitErrors }, set.Specs.Select(s => s.Metric));
+        Assert.All(set.Specs, s => Assert.Equal("prn 15", s.Name));
+        double[] axis = set.Values(0).ToArray(), rate = result.BitErrorRate.ToArray();
+        double least = axis.Max();   // one error in a window's bits
+        Assert.InRange(least, 25.0, 75.0);
+        bool none = false;
+        for (int i = 0; i < axis.Length; i++)
+        {
+            if (rate[i] == 0.0)
+            {
+                none = true;
+                Assert.Equal(least, axis[i]);
+                continue;
+            }
+            Assert.Equal(rate[i], BepAxis.BepFromAxis(axis[i]), 1e-9 * rate[i] + 1e-15);
+        }
+        Assert.True(none, "the sample has windows with no bit errors");
+        Assert.Equal(result.CountedBitErrors.ToArray(), set.Values(1).ToArray());
     }
 
     [Fact]
@@ -840,6 +903,7 @@ public class RunTests
         // DQM/DQE: the standard's payload size, and no sync word (the core's default, FAC4).
         Assert.Equal(4096, d.DqePayloadBits);
         Assert.Null(d.DqeSyncWord);
+        Assert.Equal(PrnPattern.Prn15, d.PrnPattern);
 
         var r = new RunRequest("f", 1, Array.Empty<StreamConfig>());
         Assert.True(r.SwapBytes);

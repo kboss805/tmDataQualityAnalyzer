@@ -258,9 +258,9 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
             out += ',';
         }
         out += ',';
-        // A BEP column holds the BEP, which the series holds as its lock % axis position, and in scientific notation:
+        // An error rate's column holds the rate, which the series holds as its axis position, in scientific notation:
         // six places would write 1e-8 as 0.000000.
-        if (columns[static_cast<std::size_t>(col)].metricType == MetricType::Bep)
+        if (isErrorRate(columns[static_cast<std::size_t>(col)].metricType))
         {
             textformat::appendScientific(out, dqe::bepFromAxis(value), 6);
         }

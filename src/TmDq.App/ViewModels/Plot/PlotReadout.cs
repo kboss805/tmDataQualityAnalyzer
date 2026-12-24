@@ -28,7 +28,7 @@ internal static class PlotReadout
                 if (series[i].Id == id) { pinnedIndex = i; break; }
         bool pinned = pinnedIndex >= 0;
         double bestDist = double.MaxValue, bestX = 0.0, bestY = 0.0;
-        int best = -1;
+        int best = -1, bestIndex = 0;
         for (int i = 0; i < series.Count; i++)
         {
             if (pinned && i != pinnedIndex) continue;
@@ -59,6 +59,7 @@ internal static class PlotReadout
                     bestX = series[which].X[index];
                     bestY = series[which].Y[index];
                     best = which;
+                    bestIndex = index;
                 }
             }
         }
@@ -70,12 +71,34 @@ internal static class PlotReadout
         {
             MetricType.FrameSyncLock => bestY.ToString("F2", CultureInfo.InvariantCulture) + "%",
             MetricType.AccumulatedMissedFrames => bestY.ToString("F2", CultureInfo.InvariantCulture) + " frames",
-            // A BEP series holds its place on the lock % axis: the readout gives the BEP itself.
-            MetricType.Bep => "BEP " + BepAxis.BepFromAxis(bestY).ToString("0.00e0", CultureInfo.InvariantCulture),
-            MetricType.AccumulatedBitErrors => bestY.ToString("F2", CultureInfo.InvariantCulture) + " bit errors",
+            // An error rate's series holds its place on the axis: the readout gives the rate itself.
+            MetricType.Bep => "BEP " + Rate(bestY),
+            MetricType.BitErrorRate when NoBitErrors(series, found, bestIndex) =>
+                "BER < " + Rate(bestY) + " (no bit errors)",
+            MetricType.BitErrorRate => "BER " + Rate(bestY),
+            MetricType.AccumulatedBitErrors or MetricType.CountedBitErrors =>
+                bestY.ToString("F2", CultureInfo.InvariantCulture) + " bit errors",
             _ => bestY.ToString("F2", CultureInfo.InvariantCulture) + " dB",
         };
         return $"{PlotViewModel.ReadoutName(found)}{(pinned ? "  (pinned)" : "")}\n{formatTime(bestX)}\n" + value;
+    }
+
+    private static string Rate(double place) =>
+        BepAxis.BepFromAxis(place).ToString("0.00e0", CultureInfo.InvariantCulture);
+
+    /// <summary>Whether sample <paramref name="index"/> of a measured bit error rate had no bit errors: it is drawn at
+    /// the least rate a window can show, as one with a single error is, and the stream's running total, which did not
+    /// move, tells them apart. A sample at the bottom of the axis compared nothing, which is not the same.</summary>
+    private static bool NoBitErrors(IReadOnlyList<PlotSeries> series, PlotSeries rate, int index)
+    {
+        if (!(rate.Y[index] > 0.0)) return false;
+        foreach (PlotSeries s in series)
+        {
+            if (s.Metric != MetricType.CountedBitErrors || s.Stream != rate.Stream || s.Y.Length != rate.Y.Length)
+                continue;
+            return s.Y[index] <= (index > 0 ? s.Y[index - 1] : 0.0);
+        }
+        return false;
     }
 
     /// <summary>The first index whose time is not before <paramref name="value"/>. Only for times that are sorted

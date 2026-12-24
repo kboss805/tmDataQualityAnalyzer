@@ -66,13 +66,13 @@
                emptied. -->
           <MenuItem Header="Clear Plot..." Command="{Binding ClearPlotCommand}" />
           <MenuItem Header="View Mode  (V)" IsEnabled="{Binding CanSwitchViewMode}">
-            <!-- "Lock %", "BEP" or "Lock % / BEP": BEP is drawn on the lock % axis (US11.0). Each running total is a
-                 view of its own, offered when its kind of stream is plotted. -->
+            <!-- "Lock %", "BEP", "BER" or those plotted, "Lock % / BEP" (US11.0). Each running total is a view of its
+                 own, offered when its kind of stream is plotted. -->
             <MenuItem Header="{Binding LockPercentViewName}" ToggleType="Radio"
                       IsChecked="{Binding IsLockPercentView, Mode=OneWay}" Command="{Binding ShowLockPercentCommand}" />
             <MenuItem Header="Missed Frames" ToggleType="Radio" IsChecked="{Binding IsMissedFramesView, Mode=OneWay}"
                       IsVisible="{Binding HasMissedFramesView}" Command="{Binding ShowMissedFramesCommand}" />
-            <MenuItem Header="Estimated Bit Errors" ToggleType="Radio"
+            <MenuItem Header="{Binding BitErrorsViewName}" ToggleType="Radio"
                       IsChecked="{Binding IsBitErrorsView, Mode=OneWay}" IsVisible="{Binding HasBitErrorsView}"
                       Command="{Binding ShowBitErrorsCommand}" />
           </MenuItem>
@@ -97,10 +97,16 @@
             <MenuItem Header="Zoom Back" InputGesture="Back" Command="{Binding ZoomBackCommand}" />
             <MenuItem Header="Reset Span" InputGesture="Home" Command="{Binding ResetSpanCommand}" />
           </MenuItem>
-          <!-- Each axis's two limits together, minimum first. -->
+          <!-- Each axis's two limits together, minimum first; lock %'s while an error rate has the left axis and it is
+               on the right. -->
           <MenuItem Header="Y Axes" IsEnabled="{Binding HasData}">
             <MenuItem Header="Set Left Min..." Command="{Binding SetLeftMinCommand}" />
             <MenuItem Header="Set Left Max..." Command="{Binding SetLeftMaxCommand}" />
+            <Separator IsVisible="{Binding IsLockAxisOnRight}" />
+            <MenuItem Header="Set Lock Min..." IsVisible="{Binding IsLockAxisOnRight}"
+                      Command="{Binding SetLockMinCommand}" />
+            <MenuItem Header="Set Lock Max..." IsVisible="{Binding IsLockAxisOnRight}"
+                      Command="{Binding SetLockMaxCommand}" />
             <Separator />
             <MenuItem Header="Set Right Min..." Command="{Binding SetRightMinCommand}" />
             <MenuItem Header="Set Right Max..." Command="{Binding SetRightMaxCommand}" />

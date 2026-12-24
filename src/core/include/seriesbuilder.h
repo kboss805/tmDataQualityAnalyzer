@@ -65,15 +65,18 @@ struct SeriesSpec
 struct StreamSeries
 {
     std::vector<double> elapsed;        ///< Seconds from the shared base to each sample; shared by every series.
-    /// A DQM/DQE stream's BEP as positions on the lock % axis (dqe::axisFromBep), which its BEP series views.
-    std::vector<double> bepAxis;
+    /// A DQM/DQE stream's BEP, or a Bit Error Rate stream's measured rate, as positions on the error-rate axis
+    /// (dqe::axisFromBep), which its series views. A window with no bit errors is at the least rate one can show, one
+    /// error in a window's bits: it was not measured to be any better.
+    std::vector<double> errorRateAxis;
     std::vector<SeriesSpec> series;     ///< Lock %, then accumulated missed frames, then BEP, then accumulated
-                                        ///< estimated bit errors, then one per receiver channel; a metric the stream
-                                        ///< has no data for is left out.
+                                        ///< estimated bit errors, then the measured bit error rate, then the bit
+                                        ///< errors counted, then one per receiver channel; a metric the stream has no
+                                        ///< data for is left out.
 };
 
-/// Builds the series of @p data against a time base at @p baseAbsSeconds. The frame-sync and DQM/DQE series exist
-/// only when their arrays do. Each receiver channel's number is the one after the last "_RCVR" in its name, or 0
+/// Builds the series of @p data against a time base at @p baseAbsSeconds. Every series but a receiver channel's exists
+/// only when its array does. Each receiver channel's number is the one after the last "_RCVR" in its name, or 0
 /// when there is none or it is not a number.
 StreamSeries buildStreamSeries(const ProcessedStreamData& data, double baseAbsSeconds);
 

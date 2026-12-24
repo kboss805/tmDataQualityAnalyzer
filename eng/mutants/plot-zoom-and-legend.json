@@ -124,7 +124,7 @@
     {
       "id": "G1",
       "file": "src/TmDq.App/Views/Plot/PlotView.axaml.cs",
-      "old": "all.Where(e => !e.IsSnr).ToList()",
+      "old": "all.Where(e => !e.OnRight).ToList()",
       "new": "all.ToList()",
       "expect": "caught",
       "note": "the Framesync legend lists the SNR series too"
@@ -132,7 +132,7 @@
     {
       "id": "G2",
       "file": "src/TmDq.App/Views/Plot/PlotView.axaml.cs",
-      "old": "all.Where(e => e.IsSnr).ToList()",
+      "old": "all.Where(e => e.OnRight).ToList()",
       "new": "all.ToList()",
       "expect": "caught",
       "note": "the SNR legend lists the Framesync series too"
@@ -140,7 +140,7 @@
     {
       "id": "G3",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Strong,\n                                        s.Metric == MetricType.Snr));",
+      "old": "s.Strong,\n                                        AxisWith(s, errorRateOnLeft) != PlotAxis.Left));",
       "new": "s.Strong,\n                                        false));",
       "expect": "caught",
       "note": "no entry is marked SNR: every series is in the Framesync legend"

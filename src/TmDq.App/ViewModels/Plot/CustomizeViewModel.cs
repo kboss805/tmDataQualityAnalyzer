@@ -23,11 +23,16 @@ public sealed class CustomizeViewModel : ObservableObject
     public const string LockAndDqeDescription =
         "Select the streams to display Frame Sync Lock and DQM/DQE data for.\n" +
         "(This toggles each stream's Lock % or BEP plot and its running total)";
+    public const string EveryKindDescription =
+        "Select the streams to display Frame Sync Lock, bit error rate and DQM/DQE data for.\n" +
+        "(This toggles each stream's Lock %, bit error rate or BEP plot and its running total)";
 
-    /// <summary>The Frame Sync Lock section's line: as it always read, or naming DQM/DQE when a DQM/DQE stream is
-    /// plotted.</summary>
+    /// <summary>The Frame Sync Lock section's line: as it always read, or naming the error rates when a stream with
+    /// one is plotted.</summary>
     public string LockSectionDescription =>
-        _plot.HasBepSeries || _plot.HasBitErrorsSeries ? LockAndDqeDescription : LockDescription;
+        _plot.HasBitErrorRateSeries || _plot.HasCountedBitErrorsSeries ? EveryKindDescription
+        : _plot.HasBepSeries || _plot.HasBitErrorsSeries ? LockAndDqeDescription
+        : LockDescription;
 
     private readonly PlotViewModel _plot;
     private IPlotPrompts _prompts;
@@ -66,7 +71,7 @@ public sealed class CustomizeViewModel : ObservableObject
 
         // A Frame Sync Lock row is a stream (PlotSeries.Stream), the label included, as the plot renames and colors
         // one: a channel run twice under two labels is two rows.
-        foreach (IGrouping<PlotStream, PlotSeries> stream in StreamsOf(s => s.IsLeftAxis, s => s.Stream))
+        foreach (IGrouping<PlotStream, PlotSeries> stream in StreamsOf(s => s.IsStreamMetric, s => s.Stream))
         {
             PlotSeries first = stream.First();
             LockRows.Add(new LockStreamRow(this, first.StreamOrder, stream.Select(s => s.Id).ToList(),

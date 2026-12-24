@@ -1030,6 +1030,7 @@ double FrameProcessor::closeBerWindow(ScanState& s)
 {
     const PrnBitCheck::Counts window = s.prn->takeWindow();
     s.ber_bit_errors += window.bitErrors();
+    m_result.mostBitsCounted = std::max(m_result.mostBitsCounted, static_cast<double>(window.counted()));
     return window.errorRate();
 }
 

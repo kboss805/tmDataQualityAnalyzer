@@ -141,9 +141,9 @@ public sealed partial class PlotView : UserControl
 
     private void OnSeriesChanged(object? sender, EventArgs e) => ShowLegend();
 
-    /// <summary>The legends for the plot as it is now: its Receiver SNR series in the SNR legend, the rest in the
-    /// Framesync one. A legend with nothing to list is not drawn, and the user's choice to hide the legend hides
-    /// both.</summary>
+    /// <summary>The legends for the plot as it is now, each listing the series of its side's axes: Receiver SNR on the
+    /// right, with Frame Sync Lock while an error rate has the left axis; the rest on the left. A legend with
+    /// nothing to list is not drawn, and the user's choice to hide the legend hides both.</summary>
     private void ShowLegend()
     {
         PlotViewModel? vm = Plot;
@@ -152,9 +152,10 @@ public sealed partial class PlotView : UserControl
         IReadOnlyList<LegendEntry> all = hasData ? vm!.LegendEntries() : Array.Empty<LegendEntry>();
         bool wanted = vm?.LegendVisible ?? true;
         FrameSyncLegend.Title = vm?.LeftLegendTitle ?? PlotViewModel.FrameSyncLegendTitle;
-        FrameSyncLegend.Show(all.Where(e => !e.IsSnr).ToList(), wanted, host, Chart.LegendLeftEdge(host),
+        FrameSyncLegend.Show(all.Where(e => !e.OnRight).ToList(), wanted, host, Chart.LegendLeftEdge(host),
                              Chart.LegendTop(host));
-        SnrLegend.Show(all.Where(e => e.IsSnr).ToList(), wanted, host, Chart.LegendRightEdge(host),
+        SnrLegend.Title = vm?.RightLegendTitle ?? PlotViewModel.SnrLegendTitle;
+        SnrLegend.Show(all.Where(e => e.OnRight).ToList(), wanted, host, Chart.LegendRightEdge(host),
                        Chart.LegendTop(host));
     }
 }

@@ -127,6 +127,8 @@ public sealed class TemplateTests : IDisposable
         var looks = new[]
         {
             new SeriesAppearance(MetricType.Bep, 0, 0, "Link A", Colors.Teal),
+            new SeriesAppearance(MetricType.BitErrorRate, 0, 0, "Link B", Colors.Olive),
+            new SeriesAppearance(MetricType.CountedBitErrors, 0, 0, "Link B", Colors.Olive),
             new SeriesAppearance(MetricType.AccumulatedBitErrors, 0, 0, "Link A", Colors.Teal),
         };
         string path = Path.Combine(_dir, "dqe.json");

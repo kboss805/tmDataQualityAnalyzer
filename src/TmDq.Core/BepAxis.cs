@@ -4,10 +4,11 @@ using System.Globalization;
 namespace TmDq.Core;
 
 /// <summary>
-/// A BEP's place on the lock % axis, and the axis's labels in BEP (version 4.0). The axis's 0 is BEP 0.5 and its 100 is
-/// a likelihood ratio of 1e-12; between them a BEP sits at -log10(BEP / (1 - BEP)) / 12 of the axis, which is the DQM
-/// it stands for over 655.36. A <see cref="MetricType.Bep"/> series holds these positions (the core makes them:
-/// dqe::axisFromBep); this is the core's dqe::bepFromAxis, for the readout and the tick labels.
+/// The error-rate axis (version 4.0): the place of a BEP, or of a measured bit error rate, on it, and its labels. The
+/// axis's 0 is a rate of 0.5 and its 100 is a likelihood ratio of 1e-12; between them a BEP sits at
+/// -log10(BEP / (1 - BEP)) / 12 of the axis, which is the DQM it stands for over 655.36. A <see cref="MetricType.Bep"/>
+/// or <see cref="MetricType.BitErrorRate"/> series holds these positions (the core makes them: dqe::axisFromBep); this
+/// is the core's dqe::bepFromAxis, for the readout and the tick labels.
 /// </summary>
 public static class BepAxis
 {

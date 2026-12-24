@@ -52,16 +52,16 @@ inline constexpr std::uint8_t kVersion106_22 = 1;
 /// number) is 0; one of 0 or less is 65535.
 [[nodiscard]] std::uint16_t dqmFromBep(double bep);
 
-/// The decades of likelihood ratio the lock % axis spans: 0% is BEP 0.5 (LR 1), 100% is LR 1e-12.
+/// The decades of likelihood ratio the error-rate axis spans: 0 is BEP 0.5 (LR 1), 100 is LR 1e-12.
 inline constexpr double kAxisDecades = 12.0;
 
-/// A BEP's position on the lock % axis, 0 to 100: -log10(BEP / (1 - BEP)) / 12 of the axis, which is the DQM it
+/// A BEP's position on the error-rate axis, 0 to 100: -log10(BEP / (1 - BEP)) / 12 of the axis, which is the DQM it
 /// stands for over 655.36 without the DQM's rounding. 0.5 or worse is 0; 0 or anything better than 1e-12 is 100. Not a
 /// number stays one: a CSV's empty cell (`nan`) is a gap, not the worst BEP.
 [[nodiscard]] double axisFromBep(double bep);
 
-/// The BEP at a position on the lock % axis: the inverse of axisFromBep. A position at or below 0 is 0.5, at or above
-/// 100 is the BEP of LR 1e-12; not a number stays one.
+/// The BEP at a position on the error-rate axis: the inverse of axisFromBep. A position at or below 0 is 0.5, at or
+/// above 100 is the BEP of LR 1e-12; not a number stays one.
 [[nodiscard]] double bepFromAxis(double percent);
 
 /// Whether @p bits is a payload size the standard allows: 1024 to 16,384, a multiple of 32.

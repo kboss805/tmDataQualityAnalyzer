@@ -37,6 +37,9 @@ namespace SeriesColumnSchema
     /// the parser convert, dqe::bepFromAxis and dqe::axisFromBep).
     inline constexpr const char* kBepSuffix           = " BEP";
     inline constexpr const char* kBitErrorsSuffix     = " Accumulated Estimated Bit Errors";
+    /// A Bit Error Rate stream's measured rate (the rate itself, as BEP's column) and its bit errors counted.
+    inline constexpr const char* kBitErrorRateSuffix     = " Bit Error Rate";
+    inline constexpr const char* kCountedBitErrorsSuffix = " Accumulated Bit Errors";
 
     /// Identity fields recovered from a data-column header. `channelIndex` is NOT
     /// here: it is a per-(stream, receiver) running count the parser assigns while

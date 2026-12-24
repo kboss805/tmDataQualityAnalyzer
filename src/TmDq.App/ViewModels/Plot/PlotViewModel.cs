@@ -10,8 +10,8 @@ using TmDq.Core;
 
 namespace TmDq.App.ViewModels.Plot;
 
-/// <summary>Which metrics the left axis shows: lock percentage and BEP (one axis, US11.0), accumulated missed frames
-/// (US3.1) or accumulated estimated bit errors (US11.0).</summary>
+/// <summary>Which of the streams' own metrics the plot shows: lock percentage and the error rates (BEP, US11.0, and the
+/// measured bit error rate), accumulated missed frames (US3.1) or accumulated bit errors (US11.0).</summary>
 public enum LockAxisView
 {
     LockPercent,
@@ -19,9 +19,19 @@ public enum LockAxisView
     BitErrors,
 }
 
+/// <summary>The scale a series is drawn on: the left axis, or one of the two on the right.</summary>
+public enum PlotAxis
+{
+    Left,
+    /// <summary>Frame Sync Lock on the right, beside the plot: while an error rate has the left axis.</summary>
+    RightLock,
+    /// <summary>Receiver SNR.</summary>
+    RightSnr,
+}
+
 /// <summary>
 /// The plot's state, held in C# (plan decision D3): the series, built by the core from each processed stream on one
-/// shared time axis; both Y axes' ranges and overrides; which metric the left axis shows; the recordings and the Plot
+/// shared time axis; the Y axes' ranges and overrides; which metric the left axis shows; the recordings and the Plot
 /// File selector; the readout's pin; and what the legend, the chips, the menu, the keys and Customize View act on
 /// (plan step 4.4). The chart (<c>PlotChart</c>) draws it and reports the user's gestures back; <c>PlotView</c> holds
 /// the controls around it. Used on the UI thread.
@@ -35,14 +45,17 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public const string XAxisLabel = "Time (DDD:HH:MM:SS)";
     public const string LockAxisLabel = "Frame Sync Lock (%)";
     public const string MissedFramesAxisLabel = "Accumulated Missed Frames";
-    public const string BepAxisLabel = "BEP";
-    public const string LockAndBepAxisLabel = "Frame Sync Lock (%) / BEP";
-    public const string BitErrorsAxisLabel = "Accumulated Estimated Bit Errors";
+    public const string BepAxisLabel = "BEP", BitErrorRateAxisLabel = "Bit Error Rate",
+                        BothErrorRatesAxisLabel = "BEP / Bit Error Rate";
+    public const string EstimatedBitErrorsAxisLabel = "Accumulated Estimated Bit Errors",
+                        BitErrorsAxisLabel = "Accumulated Bit Errors";
     public const string FrameSyncLegendTitle = "Framesync Series", DqeLegendTitle = "DQM/DQE Series",
-                        BothLegendTitle = "Framesync / DQM/DQE Series";
-    /// <summary>The step the left axis is ticked at while it shows BEP: every 25 % of the axis is a whole power of
-    /// ten of BEP's likelihood ratio (0.5, 1e-3, 1e-6, 1e-9, 1e-12).</summary>
-    public const double BepTickStep = 25.0;
+                        BitErrorRateLegendTitle = "Bit Error Rate Series", BitErrorsLegendTitle = "Bit Error Series",
+                        SnrLegendTitle = "SNR Series", FrameSyncAndSnrLegendTitle = "Framesync / SNR Series";
+    /// <summary>The step the error-rate axis is ticked at: every 25 % of it is a whole power of ten of the likelihood
+    /// ratio (0.5, 1e-3, 1e-6, 1e-9, 1e-12). Lock % on the right is ticked at it too, so that both read on one
+    /// grid.</summary>
+    public const double ErrorRateTickStep = 25.0;
     public const string SnrAxisLabel = "Receiver SNR (dB)";
     public const double LockAxisMin = 0.0, LockAxisMax = 100.0;
     public const double AxisMarginFactor = 0.05, MinAxisSpan = 1.0;
@@ -50,7 +63,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public const double MinZoomSpanSeconds = 1e-6;
     public const double KeyPanFraction = 0.10, KeyZoomFactor = 0.80, WheelZoomFactor = 0.85;
     public const double MissedFramesOverrideMax = 10000000.0, SnrOverrideLimit = 999.0;
-    /// <summary>The largest left maximum the estimated bit errors view takes: a pass of gigabytes counts
+    /// <summary>The largest left maximum the bit errors view takes: a pass of gigabytes counts
     /// millions.</summary>
     public const double BitErrorsOverrideMax = 1e15;
 
@@ -63,9 +76,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     private static readonly string[] PolarizationPrefixes = { "H", "V", "C" };
 
     private readonly List<PlotSeries> _series = new();
-    // The Frame Sync Lock color each stream order was given (PlotColors.Assign): kept until the plot starts again, so
-    // a stream added later takes the next color and never recolors the series already shown.
-    private readonly Dictionary<int, int> _lockColors = new();
+    // The color each stream order's streams of a kind were given (PlotColors.Assign): kept until the plot starts again,
+    // so a stream added later takes the next color and never recolors the series already shown.
+    private readonly Dictionary<(int Order, StreamMode Kind), int> _lockColors = new();
     private readonly PlotTimeWindow _window;
     // Made with the first stream: the core is loaded only once a recording has been opened.
     private TimeBase? _timeBase;
@@ -76,7 +89,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     private bool _clockOnly;
     private int _nextId;
     private double _snrMin, _snrMax = 1.0;
+    // The limits the user set. An error rate's are its own: lock %'s go with it to the right when an error rate takes
+    // the left axis, and a minimum of 98 % is never read as one of the error-rate axis.
     private double? _leftMinOverride, _leftMaxOverride, _rightMinOverride, _rightMaxOverride;
+    private double? _errorRateMinOverride, _errorRateMaxOverride;
     private LockAxisView _lockAxisView = LockAxisView.LockPercent;
     private int? _readoutSeriesId;
 
@@ -125,52 +141,93 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public LockAxisView LockAxisView => _lockAxisView;
 
-    /// <summary>The left axis's title: in the first view, lock %, BEP or both, by which kinds are plotted.</summary>
+    /// <summary>The left axis's title, by what is drawn on it.</summary>
     public string LeftAxisLabel => _lockAxisView switch
     {
         LockAxisView.MissedFrames => MissedFramesAxisLabel,
-        LockAxisView.BitErrors => BitErrorsAxisLabel,
-        _ => LockViewAxisLabel,
+        LockAxisView.BitErrors => HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel,
+        _ when !LeftAxisShowsErrorRate => LockAxisLabel,
+        _ => ErrorRateLabel(Draws(MetricType.Bep), Draws(MetricType.BitErrorRate)),
     };
 
-    /// <summary>The first view's title: lock %, BEP, or both when Frame Sync and DQM/DQE streams are plotted.</summary>
+    /// <summary>What the first view's left axis is titled with every stream shown: an error rate's title, or lock
+    /// %'s.</summary>
     public string LockViewAxisLabel =>
-        HasBepSeries ? (HasLockSeries ? LockAndBepAxisLabel : BepAxisLabel) : LockAxisLabel;
+        HasErrorRateSeries ? ErrorRateLabel(HasBepSeries, HasBitErrorRateSeries) : LockAxisLabel;
 
-    /// <summary>The left legend's title, by which kinds of stream are plotted: Frame Sync, DQM/DQE or both.</summary>
-    public string LeftLegendTitle => HasBepSeries || HasBitErrorsSeries
-        ? (HasLockSeries || HasMissedFramesSeries ? BothLegendTitle : DqeLegendTitle)
-        : FrameSyncLegendTitle;
-
-    /// <summary>Whether the left axis's labels read BEP: the first view, with a DQM/DQE stream plotted.</summary>
-    public bool LeftAxisShowsBep => _lockAxisView == LockAxisView.LockPercent && HasBepSeries;
-
-    /// <summary>The values the left axis is ticked at: while it shows BEP, the steps of 25 within its range (whole
-    /// powers of ten of BEP), unless fewer than two fit (a range the user narrowed); else <paramref name="round"/>'s
-    /// round values.</summary>
-    public double[] LeftTicks(Func<double, double, double[]> round)
+    // With neither drawn (every stream hidden), by which kinds the plot holds.
+    private string ErrorRateLabel(bool bep, bool measured)
     {
-        if (LeftAxisShowsBep)
+        if (!bep && !measured) (bep, measured) = (HasBepSeries, HasBitErrorRateSeries);
+        return bep && measured ? BothErrorRatesAxisLabel : measured ? BitErrorRateAxisLabel : BepAxisLabel;
+    }
+
+    /// <summary>The left legend's title, by the kinds of series it lists.</summary>
+    public string LeftLegendTitle
+    {
+        get
         {
-            var steps = new List<double>();
-            for (double t = Math.Ceiling(LeftMin / BepTickStep - 1e-9) * BepTickStep; t <= LeftMax + 1e-9;
-                 t += BepTickStep)
-                steps.Add(t + 0.0);   // the first may be -0 (the ceiling of a hair below 0), which reads "-0"
-            if (steps.Count >= 2) return steps.ToArray();
+            bool dqe = Draws(MetricType.Bep) || Draws(MetricType.AccumulatedBitErrors);
+            bool measured = Draws(MetricType.BitErrorRate) || Draws(MetricType.CountedBitErrors);
+            return dqe && measured ? BitErrorsLegendTitle
+                : dqe ? DqeLegendTitle
+                : measured ? BitErrorRateLegendTitle
+                : FrameSyncLegendTitle;
         }
-        return round(LeftMin, LeftMax);
     }
 
-    /// <summary>A left tick's label: with lock % and BEP both plotted, "50 (1e-6)"; with BEP alone, "1e-6"; else the
-    /// value as it always was, "50.0".</summary>
-    public string LeftTickLabel(double value)
+    /// <summary>The right legend's title: SNR's, Frame Sync's while lock % is on the right, or both.</summary>
+    public string RightLegendTitle =>
+        !LockAxisOnRight ? SnrLegendTitle : RightAxisVisible ? FrameSyncAndSnrLegendTitle : FrameSyncLegendTitle;
+
+    private bool Draws(MetricType metric) => _series.Any(s => s.Metric == metric && EffectiveVisible(s));
+
+    /// <summary>
+    /// Whether the left axis is the error rates' (0.5 at the bottom, 1e-12 at the top): in the first view, while a BEP
+    /// or a measured bit error rate is drawn. Lock % is then on the right, on a scale of its own
+    /// (<see cref="LockAxisOnRight"/>); with no error rate drawn it is on the left, as it has always been. Nothing to
+    /// choose (the user's decision of 2026-12-22): it follows what is plotted and what Customize View leaves shown.
+    /// With neither drawn, it is the kind the plot holds.
+    /// </summary>
+    public bool LeftAxisShowsErrorRate =>
+        _lockAxisView == LockAxisView.LockPercent && HasErrorRateSeries &&
+        (_series.Any(s => s.IsErrorRate && EffectiveVisible(s)) || !Draws(MetricType.FrameSyncLock));
+
+    /// <summary>Whether lock % is drawn on the right, on the scale beside the plot.</summary>
+    public bool LockAxisOnRight => LeftAxisShowsErrorRate && Draws(MetricType.FrameSyncLock);
+
+    /// <summary>The scale <paramref name="s"/> is drawn on now.</summary>
+    public PlotAxis AxisOf(PlotSeries s) => AxisWith(s, LeftAxisShowsErrorRate);
+
+    private static PlotAxis AxisWith(PlotSeries s, bool errorRateOnLeft) => s.Metric switch
     {
-        if (!LeftAxisShowsBep) return value.ToString("F1", CultureInfo.InvariantCulture);
-        string bep = BepAxis.Label(value);
-        return HasLockSeries
-            ? string.Create(CultureInfo.InvariantCulture, $"{value:0.#} ({bep})")
-            : bep;
+        MetricType.Snr => PlotAxis.RightSnr,
+        MetricType.FrameSyncLock when errorRateOnLeft => PlotAxis.RightLock,
+        _ => PlotAxis.Left,
+    };
+
+    /// <summary>The values the left axis is ticked at: the steps of an error rate (<see cref="ErrorRateTickStep"/>), or
+    /// <paramref name="round"/>'s round values.</summary>
+    public double[] LeftTicks(Func<double, double, double[]> round) =>
+        LeftAxisShowsErrorRate ? StepTicks(LeftMin, LeftMax, round) : round(LeftMin, LeftMax);
+
+    /// <summary>The values lock % on the right is ticked at: the error rates' steps, the grid's lines while neither
+    /// axis has a limit set.</summary>
+    public double[] LockTicks(Func<double, double, double[]> round) => StepTicks(LockMin, LockMax, round);
+
+    // The steps within a range, unless fewer than two fit (a range the user narrowed): then the round values.
+    private static double[] StepTicks(double min, double max, Func<double, double, double[]> round)
+    {
+        var steps = new List<double>();
+        for (double t = Math.Ceiling(min / ErrorRateTickStep - 1e-9) * ErrorRateTickStep; t <= max + 1e-9;
+             t += ErrorRateTickStep)
+            steps.Add(t + 0.0);   // the first may be -0 (the ceiling of a hair below 0), which reads "-0"
+        return steps.Count >= 2 ? steps.ToArray() : round(min, max);
     }
+
+    /// <summary>A left tick's label: "1e-6" while the axis is the error rates', else the value, "50.0".</summary>
+    public string LeftTickLabel(double value) =>
+        LeftAxisShowsErrorRate ? BepAxis.Label(value) : value.ToString("F1", CultureInfo.InvariantCulture);
 
     // ---- the series ---------------------------------------------------------------------------------------------
 
@@ -629,14 +686,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Whether a series of <paramref name="metric"/> belongs to <paramref name="view"/>: the left-axis metrics
-    /// are shown one at a time, by the view (when a series arrives, in the legend, in Customize View and when the view
-    /// is switched), and a Receiver SNR series, which is on the right axis, belongs to every view.</summary>
+    /// <summary>Whether a series of <paramref name="metric"/> belongs to <paramref name="view"/>: the streams' own
+    /// metrics are shown by the view (when a series arrives, in the legend, in Customize View and when the view is
+    /// switched), and a Receiver SNR series belongs to every view.</summary>
     internal static bool ShownInView(MetricType metric, LockAxisView view) => metric switch
     {
-        MetricType.FrameSyncLock or MetricType.Bep => view == LockAxisView.LockPercent,
+        MetricType.FrameSyncLock or MetricType.Bep or MetricType.BitErrorRate => view == LockAxisView.LockPercent,
         MetricType.AccumulatedMissedFrames => view == LockAxisView.MissedFrames,
-        MetricType.AccumulatedBitErrors => view == LockAxisView.BitErrors,
+        MetricType.AccumulatedBitErrors or MetricType.CountedBitErrors => view == LockAxisView.BitErrors,
         _ => true,
     };
 
@@ -669,36 +726,44 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     // ---- the axes -----------------------------------------------------------------------------------------------
 
     /// <summary>The left axis is drawn when something is on it, or when nothing is plotted at all (so an empty chart
-    /// still reads as a chart); the right only when something is on it.</summary>
-    public bool LeftAxisVisible => HasVisible(left: true) || !HasVisible(left: false);
+    /// still reads as a chart); SNR's, on the right, only when something is on it, and lock %'s on the right when it is
+    /// there (<see cref="LockAxisOnRight"/>).</summary>
+    public bool LeftAxisVisible => _series.Any(s => s.IsStreamMetric && EffectiveVisible(s)) || !RightAxisVisible;
 
-    public bool RightAxisVisible => HasVisible(left: false);
-
-    private bool HasVisible(bool left) => _series.Any(s => s.IsLeftAxis == left && EffectiveVisible(s));
+    /// <summary>Whether SNR's axis is drawn.</summary>
+    public bool RightAxisVisible => Draws(MetricType.Snr);
 
     public double XMax => _window.XMax;
     public double XViewMin => _window.ViewMin;
     public double XViewMax => _window.ViewMax;
 
     /// <summary>The left axis's lower end: the override, else 0.</summary>
-    public double LeftMin => _leftMinOverride ?? LockAxisMin;
+    public double LeftMin => (LeftAxisShowsErrorRate ? _errorRateMinOverride : _leftMinOverride) ?? LockAxisMin;
 
-    /// <summary>The left axis's upper end: the override; else 100 for lock percentage and BEP, or the largest visible
-    /// running total (missed frames, or estimated bit errors) with a 5 % margin; never closer to the lower end than
-    /// <see cref="MinAxisSpan"/>.</summary>
+    /// <summary>The left axis's upper end: the override; else 100 for lock percentage and the error rates, or the
+    /// largest visible running total (missed frames, or bit errors) with a 5 % margin; never closer to the lower end
+    /// than <see cref="MinAxisSpan"/>.</summary>
     public double LeftMax
     {
         get
         {
-            double max = _leftMaxOverride ?? (_lockAxisView switch
+            double max = (LeftAxisShowsErrorRate ? _errorRateMaxOverride : _leftMaxOverride) ?? (_lockAxisView switch
             {
-                LockAxisView.MissedFrames => TotalMax(MetricType.AccumulatedMissedFrames) * (1.0 + AxisMarginFactor),
-                LockAxisView.BitErrors => TotalMax(MetricType.AccumulatedBitErrors) * (1.0 + AxisMarginFactor),
+                LockAxisView.MissedFrames => TotalMax(s => s.Metric == MetricType.AccumulatedMissedFrames)
+                                             * (1.0 + AxisMarginFactor),
+                LockAxisView.BitErrors => TotalMax(s => s.IsBitErrors) * (1.0 + AxisMarginFactor),
                 _ => LockAxisMax,
             });
             return Math.Max(max, LeftMin + MinAxisSpan);
         }
     }
+
+    /// <summary>The lower end of lock %'s scale on the right: the limit set for lock %, wherever it was drawn then,
+    /// else 0.</summary>
+    public double LockMin => _leftMinOverride ?? LockAxisMin;
+
+    /// <summary>The upper end of lock %'s scale on the right: the limit set for lock %, else 100.</summary>
+    public double LockMax => Math.Max(_leftMaxOverride ?? LockAxisMax, LockMin + MinAxisSpan);
 
     /// <summary>The right (SNR) axis's lower end: the override, else the visible SNR data's minimum rounded down to
     /// 5 dB, not below 0.</summary>
@@ -709,15 +774,32 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public double RightMax => Math.Max(_rightMaxOverride ?? _snrMax, RightMin + MinAxisSpan);
 
     public bool HasRangeOverride => _leftMinOverride.HasValue || _leftMaxOverride.HasValue ||
-                                    _rightMinOverride.HasValue || _rightMaxOverride.HasValue;
+                                    _rightMinOverride.HasValue || _rightMaxOverride.HasValue ||
+                                    _errorRateMinOverride.HasValue || _errorRateMaxOverride.HasValue;
 
     public void SetLeftMinOverride(double? value)
+    {
+        if (LeftAxisShowsErrorRate) _errorRateMinOverride = value;
+        else _leftMinOverride = value;
+        RangesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetLeftMaxOverride(double? value)
+    {
+        if (LeftAxisShowsErrorRate) _errorRateMaxOverride = value;
+        else _leftMaxOverride = value;
+        RangesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Sets the lower end of lock %'s scale on the right.</summary>
+    public void SetLockMinOverride(double? value)
     {
         _leftMinOverride = value;
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void SetLeftMaxOverride(double? value)
+    /// <summary>Sets the upper end of lock %'s scale on the right.</summary>
+    public void SetLockMaxOverride(double? value)
     {
         _leftMaxOverride = value;
         RangesChanged?.Invoke(this, EventArgs.Empty);
@@ -735,21 +817,22 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Clears all four overrides: both axes scale to the data again.</summary>
+    /// <summary>Clears every override: the axes scale to the data again.</summary>
     public void ResetYRange()
     {
         _leftMinOverride = _leftMaxOverride = _rightMinOverride = _rightMaxOverride = null;
+        _errorRateMinOverride = _errorRateMaxOverride = null;
         ComputeSnrRange();
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The largest visible value of a running total (<paramref name="metric"/>), or 10.</summary>
-    private double TotalMax(MetricType metric)
+    /// <summary>The largest visible value of the running totals <paramref name="of"/> names, or 10.</summary>
+    private double TotalMax(Func<PlotSeries, bool> of)
     {
         double max = 0.0;
         foreach (PlotSeries s in _series)
-            if (s.Metric == metric && EffectiveVisible(s)) max = Math.Max(max, s.YMax);
-        // A stream with no missed frames (or no estimated errors) still needs a scale.
+            if (of(s) && EffectiveVisible(s)) max = Math.Max(max, s.YMax);
+        // A stream with no missed frames (or no bit errors) still needs a scale.
         return max <= 0.0 ? 10.0 : max;
     }
 
@@ -759,7 +842,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         bool any = false;
         foreach (PlotSeries s in _series)
         {
-            if (!EffectiveVisible(s) || s.Y.Length == 0 || s.IsLeftAxis) continue;
+            if (!EffectiveVisible(s) || s.Y.Length == 0 || s.IsStreamMetric) continue;
             any = true;
             min = Math.Min(min, s.YMin);
             max = Math.Max(max, s.YMax);
@@ -776,27 +859,27 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         if (_snrMax <= _snrMin) _snrMax = _snrMin + step;
     }
 
-    /// <summary>Switches the left axis's view (lock % and BEP, missed frames, estimated bit errors). The streams shown
-    /// carry over: a
-    /// stream whose metric was hidden stays hidden in the other. A left maximum the user set is dropped, since it
-    /// belonged to the other metric.</summary>
+    /// <summary>Switches the view (lock % and the error rates, missed frames, bit errors). The streams shown carry
+    /// over: a stream whose metric was hidden stays hidden in the other. A left maximum the user set is dropped,
+    /// since it belonged to the other metric.</summary>
     public void SetLockAxisView(LockAxisView view)
     {
         if (_lockAxisView == view) return;
         LockAxisView old = _lockAxisView;
         _lockAxisView = view;
-        _leftMaxOverride = null;
+        _leftMaxOverride = _errorRateMaxOverride = null;
         // By stream: two recordings' CH 1 are two streams, each shown or hidden on its own.
         var selected = new Dictionary<PlotStream, bool>();
         foreach (PlotSeries s in _series)
-            if (s.IsLeftAxis && ShownInView(s.Metric, old)) selected[s.Stream] = s.Visible;
+            if (s.IsStreamMetric && ShownInView(s.Metric, old)) selected[s.Stream] = s.Visible;
         foreach (PlotSeries s in _series)
-            if (s.IsLeftAxis) s.Visible = ShownInView(s.Metric, view) && selected.GetValueOrDefault(s.Stream, true);
+            if (s.IsStreamMetric)
+                s.Visible = ShownInView(s.Metric, view) && selected.GetValueOrDefault(s.Stream, true);
         SeriesChanged?.Invoke(this, EventArgs.Empty);
         RangesChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(LockAxisView));
         OnPropertyChanged(nameof(LeftAxisLabel));
-        OnPropertyChanged(nameof(LeftAxisShowsBep));
+        OnPropertyChanged(nameof(LeftAxisShowsErrorRate));
     }
 
     // ---- the time window ----------------------------------------------------------------------------------------
@@ -886,17 +969,26 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     public bool HasBepSeries => _series.Any(s => s.Metric == MetricType.Bep);
 
-    public bool HasBitErrorsSeries => _series.Any(s => s.Metric == MetricType.AccumulatedBitErrors);
+    public bool HasBitErrorRateSeries => _series.Any(s => s.Metric == MetricType.BitErrorRate);
 
-    /// <summary>The left axis's views that have a series, in the order V steps through them: lock % and BEP, missed
-    /// frames, estimated bit errors. Two when one kind of stream is plotted, three when Frame Sync and DQM/DQE are
-    /// (the user's decision of 2026-12-20: each running total on its own scale).</summary>
+    public bool HasErrorRateSeries => _series.Any(s => s.IsErrorRate);
+
+    /// <summary>Whether a running total of bit errors is plotted, estimated (DQM/DQE) or counted (Bit Error
+    /// Rate).</summary>
+    public bool HasBitErrorsSeries => _series.Any(s => s.IsBitErrors);
+
+    public bool HasCountedBitErrorsSeries => _series.Any(s => s.Metric == MetricType.CountedBitErrors);
+
+    /// <summary>The views that have a series, in the order V steps through them: lock % and the error rates, missed
+    /// frames, bit errors (estimated and counted on one scale, to be compared). Two when one kind of stream is plotted,
+    /// three when Frame Sync and another are (the user's decision of 2026-12-20: missed frames and bit errors are each
+    /// on their own scale).</summary>
     public IReadOnlyList<LockAxisView> AvailableViews
     {
         get
         {
             var views = new List<LockAxisView>(3);
-            if (HasLockSeries || HasBepSeries) views.Add(LockAxisView.LockPercent);
+            if (HasLockSeries || HasErrorRateSeries) views.Add(LockAxisView.LockPercent);
             if (HasMissedFramesSeries) views.Add(LockAxisView.MissedFrames);
             if (HasBitErrorsSeries) views.Add(LockAxisView.BitErrors);
             return views;
@@ -945,15 +1037,15 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>What a batch's image of the left axis's <paramref name="view"/> is named with, after its file's name:
-    /// Frame Sync's two keep the names they always had ("_framesync_lock", "_missed_frames"); the first view with a
-    /// DQM/DQE stream is "_bep", or "_lock_bep" beside a Frame Sync one, and the estimated bit errors' view
-    /// "_bit_errors".</summary>
+    /// Frame Sync's two keep the names they always had ("_framesync_lock", "_missed_frames"); the first view with an
+    /// error rate is named for the kinds plotted ("_bep", "_ber", "_lock_bep", "_lock_bep_ber"), and the bit errors'
+    /// view "_bit_errors".</summary>
     public string ImageSuffix(LockAxisView view) => view switch
     {
         LockAxisView.MissedFrames => "_missed_frames",
         LockAxisView.BitErrors => "_bit_errors",
-        _ when !HasBepSeries => "_framesync_lock",
-        _ => HasLockSeries ? "_lock_bep" : "_bep",
+        _ when !HasErrorRateSeries => "_framesync_lock",
+        _ => (HasLockSeries ? "_lock" : "") + (HasBepSeries ? "_bep" : "") + (HasBitErrorRateSeries ? "_ber" : ""),
     };
 
     /// <summary>Switches the left axis to the next view (<see cref="NextView"/>); nothing unless there are
@@ -996,18 +1088,18 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         return entered - (Clock.BaseDay * 86400.0 + Clock.BaseTimeOffset);
     }
 
-    /// <summary>The rows the legends list: each series shown, of the left-axis metric in view, in plot order. A
-    /// Receiver SNR series is marked <see cref="LegendEntry.IsSnr"/>: the view lists it in the SNR legend, and the rest
-    /// in the Framesync one.</summary>
+    /// <summary>The rows the legends list: each series shown, of the view's metrics, in plot order. One drawn on the
+    /// right is marked <see cref="LegendEntry.OnRight"/>: each legend lists the series of its side's axes.</summary>
     public IReadOnlyList<LegendEntry> LegendEntries()
     {
         var entries = new List<LegendEntry>();
+        bool errorRateOnLeft = LeftAxisShowsErrorRate;
         foreach (PlotSeries s in _series)
         {
             if (!EffectiveVisible(s)) continue;
             if (!ShownInView(s.Metric, _lockAxisView)) continue;
             entries.Add(new LegendEntry(s.Id, LegendLabel(s), s.Name, s.Color, s.Dotted, s.Strong,
-                                        s.Metric == MetricType.Snr));
+                                        AxisWith(s, errorRateOnLeft) != PlotAxis.Left));
         }
         return entries;
     }
@@ -1110,7 +1202,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         PlotSeries? s = _series.Find(x => x.Id == id);
         if (s is null) return;
         s.Name = trimmed;
-        if (s.IsLeftAxis)
+        if (s.IsStreamMetric)
             foreach (PlotSeries sibling in _series)
                 if (IsSibling(s, sibling)) sibling.Name = trimmed;
     }
@@ -1176,7 +1268,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         PlotSeries? s = _series.Find(x => x.Id == id);
         if (s is null) return;
         s.Color = color;
-        if (s.IsLeftAxis)
+        if (s.IsStreamMetric)
             foreach (PlotSeries sibling in _series)
                 if (IsSibling(s, sibling)) sibling.Color = color;
     }
@@ -1199,7 +1291,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
         foreach (PlotSeries s in _series)
         {
             // A Frame Sync Lock stream by its stream; a receiver by its recording's channel and its index.
-            var key = s.IsLeftAxis
+            var key = s.IsStreamMetric
                 ? (true, s.Stream, 0)
                 : (false, new PlotStream(s.StreamId, string.Empty), s.ReceiverIndex);
             if (!units.TryGetValue(key, out List<PlotSeries>? unit))
@@ -1216,14 +1308,14 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
             if (!unit.Any(EffectiveVisible)) continue;
             Color hue = PlotColors.AutoHue(next++);
             foreach (PlotSeries s in unit)
-                s.Color = s.IsLeftAxis ? hue : PlotColors.ChannelColor(hue, s.ChannelIndex);
+                s.Color = s.IsStreamMetric ? hue : PlotColors.ChannelColor(hue, s.ChannelIndex);
         }
         if (next > 0) CommitAppearance();
     }
 
     /// <summary>
     /// Reset Colors: every series, shown or not, takes the color a plot of these series is first given
-    /// (<see cref="PlotColors.Assign(IEnumerable{PlotSeries}, Dictionary{int, int})"/>, in plot order), whatever the
+    /// (<see cref="PlotColors.Assign"/>, in plot order), whatever the
     /// user, Customize View, a template or Auto Color gave it; a stream added after takes the next color from there.
     /// One refresh.
     /// </summary>
@@ -1279,7 +1371,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     private static bool IsSibling(PlotSeries of, PlotSeries candidate) =>
-        candidate.IsLeftAxis && candidate.Stream == of.Stream;
+        candidate.IsStreamMetric && candidate.Stream == of.Stream;
 
     public void Dispose() => _timeBase?.Dispose();
 }
@@ -1295,7 +1387,7 @@ public enum CsvLoad
     Dropped,
 }
 
-/// <summary>One legend row: the series it stands for, its label, its full name (the row's tooltip) and its
-/// color.</summary>
+/// <summary>One legend row: the series it stands for, its label, its full name (the row's tooltip), its color, and
+/// whether it is read on the right.</summary>
 public sealed record LegendEntry(int Id, string Label, string FullName, Color Color, bool Dotted = false,
-                                 bool Strong = false, bool IsSnr = false);
+                                 bool Strong = false, bool OnRight = false);

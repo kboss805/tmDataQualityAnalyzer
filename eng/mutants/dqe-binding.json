@@ -10,10 +10,7 @@
       "file": "src/TmDq.Core/ProcessingRun.cs",
       "old": "DqePayloadBits = s.DqePayloadBits,",
       "new": "DqePayloadBits = 0,",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.RunTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.RunTests"],
       "expect": "caught",
       "note": "the payload size not passed to the core"
     },
@@ -22,22 +19,16 @@
       "file": "src/TmDq.Core/StreamResult.cs",
       "old": "            Bep = Bep.ToArray(),",
       "new": "            Bep = [],",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.RunTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.RunTests"],
       "expect": "caught",
       "note": "a kept stream's BEP dropped"
     },
     {
       "id": "E3",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 9;",
+      "old": "public const int MinimumRevision = 11;",
       "new": "public const int MinimumRevision = 4;",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.LibraryTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",
       "note": "a DLL without DQM/DQE accepted"
     },
@@ -46,29 +37,23 @@
       "file": "src/TmDq.Core/ProcessingRun.cs",
       "old": "DqeSyncWordUtf8 = arena.Utf8(s.DqeSyncWord),",
       "new": "DqeSyncWordUtf8 = arena.Utf8(null),",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.RunTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.RunTests"],
       "expect": "caught",
       "note": "the sync word not passed to the core"
     },
     {
       "id": "E6",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 9;",
+      "old": "public const int MinimumRevision = 11;",
       "new": "public const int MinimumRevision = 8;",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.LibraryTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",
       "note": "a revision 8 DLL accepted: its strip report has format2 before the flags"
     },
     {
       "id": "E7",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 9;",
+      "old": "public const int MinimumRevision = 11;",
       "new": "public const int MinimumRevision = 6;",
       "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",
@@ -109,6 +94,39 @@
       "args": ["-class", "TmDq.Core.Tests.BepAxisTests"],
       "expect": "caught",
       "note": "the likelihood ratio read as the BEP: 1.0 at the bottom"
+    },
+    {
+      "id": "E20",
+      "file": "src/TmDq.Core/Library.cs",
+      "old": "public const int MinimumRevision = 11;",
+      "new": "public const int MinimumRevision = 10;",
+      "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
+      "expect": "caught",
+      "note": "a DLL that builds no Bit Error Rate series accepted"
+    },
+    {
+      "id": "E21",
+      "file": "src/TmDq.Core/ProcessingRun.cs",
+      "old": "            PrnPattern = (int)s.PrnPattern,",
+      "new": "            PrnPattern = 15,",
+      "expect": "caught",
+      "note": "a PRN11 stream checked against PRN15"
+    },
+    {
+      "id": "E22",
+      "file": "src/TmDq.Core/StreamResult.cs",
+      "old": "new ReadOnlySpan<double>(_info.CountedBitErrors, _info.SampleCount)",
+      "new": "new ReadOnlySpan<double>(_info.BitErrorRate, _info.SampleCount)",
+      "expect": "caught",
+      "note": "the rate given as the running total"
+    },
+    {
+      "id": "E23",
+      "file": "src/TmDq.Core/StreamResult.cs",
+      "old": "            BitErrorRate = BitErrorRate.ToArray(),\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a managed copy without its measured rate"
     }
   ]
 }

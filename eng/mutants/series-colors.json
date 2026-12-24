@@ -95,8 +95,8 @@
     {
       "id": "C11",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Color, s.Dotted, s.Strong,\n                                        s.Metric == MetricType.Snr));",
-      "new": "s.Color, false, false,\n                                        s.Metric == MetricType.Snr));",
+      "old": "s.Color, s.Dotted, s.Strong,\n                                        AxisWith(s, errorRateOnLeft) != PlotAxis.Left));",
+      "new": "s.Color, false, false,\n                                        AxisWith(s, errorRateOnLeft) != PlotAxis.Left));",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ChartViewTests"],
       "expect": "caught",
       "note": "the legend is never told a series is dotted or strong"
@@ -212,7 +212,7 @@
     {
       "id": "A8",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "s.Color = s.IsLeftAxis ? hue : PlotColors.ChannelColor(hue, s.ChannelIndex);",
+      "old": "s.Color = s.IsStreamMetric ? hue : PlotColors.ChannelColor(hue, s.ChannelIndex);",
       "new": "s.Color = hue;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
       "expect": "caught",

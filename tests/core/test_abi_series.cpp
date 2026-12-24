@@ -346,4 +346,13 @@ TEST_CASE("Abi: imported stream orders are assigned like the core")
     REQUIRE(tmdq_assign_imported_stream_orders(dqe, 3) == int(TMDQ_OK));
     CHECK(bep.stream_order == errors.stream_order);
     CHECK(other.stream_order != bep.stream_order);
+
+    // Revision 11: a Bit Error Rate stream's two likewise.
+    tmdq_imported_series rate = one, counted = one;
+    rate.metric_type    = TMDQ_METRIC_BIT_ERROR_RATE;
+    counted.metric_type = TMDQ_METRIC_COUNTED_BIT_ERRORS;
+    tmdq_imported_series* ber[] = { &rate, &counted, &other };
+    REQUIRE(tmdq_assign_imported_stream_orders(ber, 3) == int(TMDQ_OK));
+    CHECK(rate.stream_order == counted.stream_order);
+    CHECK(other.stream_order != rate.stream_order);
 }

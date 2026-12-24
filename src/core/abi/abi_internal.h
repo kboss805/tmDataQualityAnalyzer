@@ -29,6 +29,8 @@ static_assert(static_cast<int>(MetricType::FrameSyncLock) == TMDQ_METRIC_FRAME_S
 static_assert(static_cast<int>(MetricType::AccumulatedMissedFrames) == TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES);
 static_assert(static_cast<int>(MetricType::Bep) == TMDQ_METRIC_BEP);
 static_assert(static_cast<int>(MetricType::AccumulatedBitErrors) == TMDQ_METRIC_ACCUMULATED_BIT_ERRORS);
+static_assert(static_cast<int>(MetricType::BitErrorRate) == TMDQ_METRIC_BIT_ERROR_RATE);
+static_assert(static_cast<int>(MetricType::CountedBitErrors) == TMDQ_METRIC_COUNTED_BIT_ERRORS);
 
 /// A wire metric as the core's, or false for a number that is none.
 inline bool toMetricType(int32_t value, MetricType& out)
@@ -40,6 +42,8 @@ inline bool toMetricType(int32_t value, MetricType& out)
         case TMDQ_METRIC_ACCUMULATED_MISSED_FRAMES: out = MetricType::AccumulatedMissedFrames; return true;
         case TMDQ_METRIC_BEP:                       out = MetricType::Bep; return true;
         case TMDQ_METRIC_ACCUMULATED_BIT_ERRORS:    out = MetricType::AccumulatedBitErrors; return true;
+        case TMDQ_METRIC_BIT_ERROR_RATE:            out = MetricType::BitErrorRate; return true;
+        case TMDQ_METRIC_COUNTED_BIT_ERRORS:        out = MetricType::CountedBitErrors; return true;
         default:                                    return false;
     }
 }

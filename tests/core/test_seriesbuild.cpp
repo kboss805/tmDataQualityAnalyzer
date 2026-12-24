@@ -1471,7 +1471,7 @@ TEST_CASE("seriesbuild: the time base reports how far the series must shift")
     CHECK(base.baseAbsSeconds() == 0.0);
 }
 
-TEST_CASE("seriesbuild: a DQM/DQE stream gives its BEP, on the lock % axis, and its running total of estimated errors")
+TEST_CASE("seriesbuild: a DQM/DQE stream gives its BEP, on the error-rate axis, and its running total of estimated errors")
 {
     ProcessedStreamData d;
     d.mode          = StreamMode::DqmDqe;
@@ -1491,10 +1491,10 @@ TEST_CASE("seriesbuild: a DQM/DQE stream gives its BEP, on the lock % axis, and 
     CHECK(bep.streamOrder == 6);
     CHECK(bep.streamSequence == 2);
     REQUIRE(bep.yValues.size() == 3);
-    CHECK(bep.yValues[0] == 0.0);                                   // BEP 0.5: the bottom, where 0% lock is
+    CHECK(bep.yValues[0] == 0.0);                                   // BEP 0.5: the bottom
     CHECK(bep.yValues[1] == doctest::Approx(50.0).epsilon(1e-12));  // 1e-6: half way
     CHECK(bep.yValues[2] == 100.0);                                 // nothing better than the top
-    CHECK(bep.yValues.data() == built.bepAxis.data());
+    CHECK(bep.yValues.data() == built.errorRateAxis.data());
     CHECK(bep.yMin == 0.0);
     CHECK(bep.yMax == 100.0);
 
@@ -1511,4 +1511,45 @@ TEST_CASE("seriesbuild: a DQM/DQE stream gives its BEP, on the lock % axis, and 
         CHECK(s.metricType != MetricType::Bep);
         CHECK(s.metricType != MetricType::AccumulatedBitErrors);
     }
+}
+
+TEST_CASE("seriesbuild: a Bit Error Rate stream gives its measured rate, no better than a window can show, and its total")
+{
+    ProcessedStreamData d;
+    d.mode         = StreamMode::BitErrorRate;
+    d.streamLabel  = "PRN";
+    d.pcmChannelId = 13;
+    d.jobIndex     = 1;
+    d.timesSec     = { kT0, kT0 + 1, kT0 + 2, kT0 + 3, kT0 + 4 };
+    // Windows of a million bits, the last a part of one: 0.5 (not compared), one error, none, none in the part window.
+    d.bitErrorRate     = { 0.5, 1e-3 / (1.0 + 1e-3), 1e-6, 0.0, 0.0 };
+    d.countedBitErrors = { 5e5, 501000.0, 501001.0, 501001.0, 501001.0 };
+    d.mostBitsCounted  = 1e6;
+    const StreamSeries built = buildStreamSeries(d, kT0);
+    REQUIRE(built.series.size() == 2);
+
+    const SeriesSpec& rate = built.series[0];
+    CHECK(rate.metricType == MetricType::BitErrorRate);
+    CHECK(rate.name == "PRN");
+    CHECK(rate.streamLabel == "PRN");
+    CHECK(rate.streamOrder == 13);
+    CHECK(rate.streamSequence == 1);
+    REQUIRE(rate.yValues.size() == 5);
+    CHECK(rate.yValues.data() == built.errorRateAxis.data());
+    CHECK(rate.yValues[0] == 0.0);
+    CHECK(rate.yValues[1] == doctest::Approx(25.0).epsilon(1e-12));
+    CHECK(rate.yValues[2] == doctest::Approx(50.0).epsilon(1e-6));
+    // No bit errors: not shown to be better than one in a whole window's bits, in a part window as in any other.
+    CHECK(rate.yValues[3] == rate.yValues[2]);
+    CHECK(rate.yValues[4] == rate.yValues[2]);
+    CHECK(rate.yMax == rate.yValues[2]);
+
+    const SeriesSpec& errors = built.series[1];
+    CHECK(errors.metricType == MetricType::CountedBitErrors);
+    CHECK(errors.name == "PRN");
+    CHECK(errors.yValues.data() == d.countedBitErrors.data());
+
+    // With no window's bits known, none is the top of the axis.
+    d.mostBitsCounted = 0.0;
+    CHECK(buildStreamSeries(d, kT0).series[0].yValues[3] == 100.0);
 }

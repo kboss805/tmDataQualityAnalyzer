@@ -16,6 +16,21 @@ public enum StreamMode
     /// Each window's bit error probability, from the DQM of the stream's DQE headers (ABI revision 5).
     /// </summary>
     DqmDqe = 2,
+
+    /// <summary>
+    /// Each window's measured bit error rate, every bit compared with a PRN sequence; no frame sync (ABI revision 10).
+    /// </summary>
+    BitErrorRate = 3,
+}
+
+/// <summary>The sequence a Bit Error Rate stream carries, numbered by its order (tmdq_prn_pattern).</summary>
+public enum PrnPattern
+{
+    /// <summary>x^11 + x^9 + 1: 2,047 bits a period.</summary>
+    Prn11 = 11,
+
+    /// <summary>x^15 + x^14 + 1: 32,767 bits a period.</summary>
+    Prn15 = 15,
 }
 
 /// <summary>The sample periods the application offers, as the index the core takes.</summary>
@@ -87,6 +102,9 @@ public sealed record StreamConfig
 
     /// <summary>DQM/DQE only: the payload bits of a block, 1024 to 16,384 in steps of 32.</summary>
     public int DqePayloadBits { get; init; } = DefaultDqePayloadBits;
+
+    /// <summary>Bit Error Rate only: the sequence the stream carries.</summary>
+    public PrnPattern PrnPattern { get; init; } = PrnPattern.Prn15;
 }
 
 /// <summary>One run: a recording and the streams to process over it, concurrently, with one read of the file.</summary>

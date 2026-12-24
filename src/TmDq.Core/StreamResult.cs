@@ -23,6 +23,12 @@ public sealed record ProcessedStream(
 
     /// <summary>DQM/DQE: cumulative estimated bit errors per sample; empty for the other modes.</summary>
     public double[] BitErrors { get; init; } = [];
+
+    /// <summary>Bit Error Rate: each sample's measured bit error rate; empty for the other modes.</summary>
+    public double[] BitErrorRate { get; init; } = [];
+
+    /// <summary>Bit Error Rate: cumulative bit errors counted per sample; empty for the other modes.</summary>
+    public double[] CountedBitErrors { get; init; } = [];
 }
 
 /// <summary>
@@ -130,6 +136,32 @@ public sealed unsafe class StreamResult : IDisposable
         }
     }
 
+    /// <summary>Bit Error Rate: each sample's measured bit error rate, 0 for one with no bit errors; empty for the
+    /// other modes.</summary>
+    public ReadOnlySpan<double> BitErrorRate
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return _info.BitErrorRate is null
+                ? default
+                : new ReadOnlySpan<double>(_info.BitErrorRate, _info.SampleCount);
+        }
+    }
+
+    /// <summary>Bit Error Rate: cumulative bit errors counted per sample, monotonic (a bit that could not be compared
+    /// adds a half); empty for the other modes.</summary>
+    public ReadOnlySpan<double> CountedBitErrors
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return _info.CountedBitErrors is null
+                ? default
+                : new ReadOnlySpan<double>(_info.CountedBitErrors, _info.SampleCount);
+        }
+    }
+
     /// <summary>The name of the <paramref name="index"/>'th receiver series, e.g. "L_RCVR1".</summary>
     public string ChannelName(int index)
     {
@@ -161,6 +193,8 @@ public sealed unsafe class StreamResult : IDisposable
         {
             Bep = Bep.ToArray(),
             BitErrors = BitErrors.ToArray(),
+            BitErrorRate = BitErrorRate.ToArray(),
+            CountedBitErrors = CountedBitErrors.ToArray(),
         };
     }
 

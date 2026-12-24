@@ -188,10 +188,10 @@ private:
     /// Bit Error Rate: this window's measured bit error rate, what the checker counted since the last window closed
     /// (a bit that could not be compared as half an error, and 0.5 for a window with no bit that counts). Adds the
     /// window's bit errors to the run's total.
-    static double closeBerWindow(ScanState& s);
+    double closeBerWindow(ScanState& s);
 
     /// Closes the window's error rate by the stream's mode (closeDqeWindow, closeBerWindow); 0 for a mode with none.
-    static double windowErrorRate(ScanState& s);
+    double windowErrorRate(ScanState& s);
 
     /// DQM/DQE: notes a sync word found before the first lock, whose last bit was the stream's bit @p bits_seen, or
     /// gives the last ones noted the header fields that have followed them.

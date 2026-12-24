@@ -359,7 +359,7 @@ public sealed class CustomizeViewStateTests
                                                    System.StringComparison.Ordinal));
 
         Assert.Equal(ids, plot.Series.Select(s => s.Id));
-        List<LegendEntry> legend = plot.LegendEntries().Where(e => e.IsSnr).ToList();
+        List<LegendEntry> legend = plot.LegendEntries().Where(e => e.OnRight).ToList();
         Assert.Equal(legend.Select(e => e.Id).OrderBy(id => System.Array.IndexOf(ids, id)), legend.Select(e => e.Id));
         Assert.Equal("Zulu C_RCVR1", legend[0].Label);
         Assert.Equal("Alpha L_RCVR1", legend[^1].Label);

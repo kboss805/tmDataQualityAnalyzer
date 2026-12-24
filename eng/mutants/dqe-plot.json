@@ -9,31 +9,31 @@
     {
       "id": "P1",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        MetricType.FrameSyncLock or MetricType.Bep => view == LockAxisView.LockPercent,",
-      "new": "        MetricType.FrameSyncLock => view == LockAxisView.LockPercent,",
+      "old": "MetricType.FrameSyncLock or MetricType.Bep or MetricType.BitErrorRate => view",
+      "new": "MetricType.FrameSyncLock or MetricType.BitErrorRate => view",
       "expect": "caught",
       "note": "BEP shown in every view, over the running totals' scales"
     },
     {
       "id": "P2",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        MetricType.AccumulatedBitErrors => view == LockAxisView.BitErrors,",
-      "new": "        MetricType.AccumulatedBitErrors => view == LockAxisView.MissedFrames,",
+      "old": "        MetricType.AccumulatedBitErrors or MetricType.CountedBitErrors => view == LockAxisView.BitErrors,",
+      "new": "        MetricType.AccumulatedBitErrors or MetricType.CountedBitErrors => view == LockAxisView.MissedFrames,",
       "expect": "caught",
-      "note": "estimated bit errors drawn with missed frames, on one scale"
+      "note": "bit errors drawn with missed frames, on one scale"
     },
     {
       "id": "P3",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
-      "old": "                                     or MetricType.Bep or MetricType.AccumulatedBitErrors;",
-      "new": "                                     or MetricType.AccumulatedBitErrors;",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        MetricType.Snr => PlotAxis.RightSnr,",
+      "new": "        MetricType.Snr or MetricType.Bep => PlotAxis.RightSnr,",
       "expect": "caught",
       "note": "BEP drawn on the SNR axis"
     },
     {
       "id": "P4",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "            if (HasLockSeries || HasBepSeries) views.Add(LockAxisView.LockPercent);",
+      "old": "            if (HasLockSeries || HasErrorRateSeries) views.Add(LockAxisView.LockPercent);",
       "new": "            if (HasLockSeries) views.Add(LockAxisView.LockPercent);",
       "expect": "caught",
       "note": "a DQM/DQE plot's BEP view never offered"
@@ -57,58 +57,58 @@
     {
       "id": "P7",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "                LockAxisView.BitErrors => TotalMax(MetricType.AccumulatedBitErrors) * (1.0 + AxisMarginFactor),",
-      "new": "                LockAxisView.BitErrors => TotalMax(MetricType.AccumulatedMissedFrames) * (1.0 + AxisMarginFactor),",
+      "old": "TotalMax(s => s.IsBitErrors)",
+      "new": "TotalMax(s => s.Metric == MetricType.AccumulatedMissedFrames)",
       "expect": "caught",
-      "note": "estimated bit errors scaled to the missed frames: off the top"
+      "note": "bit errors scaled to the missed frames: off the top"
     },
     {
       "id": "P8",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "            if (steps.Count >= 2) return steps.ToArray();",
-      "new": "            if (steps.Count >= 0) return steps.ToArray();",
+      "old": "        return steps.Count >= 2 ? steps.ToArray() : round(min, max);",
+      "new": "        return steps.Count >= 0 ? steps.ToArray() : round(min, max);",
       "expect": "caught",
-      "note": "a narrowed BEP axis left with one tick, or none"
+      "note": "a narrowed error-rate axis left with one tick, or none"
     },
     {
       "id": "P9",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "    public const double BepTickStep = 25.0;",
-      "new": "    public const double BepTickStep = 20.0;",
+      "old": "    public const double ErrorRateTickStep = 25.0;",
+      "new": "    public const double ErrorRateTickStep = 20.0;",
       "expect": "caught",
-      "note": "BEP ticked where its labels are not powers of ten"
+      "note": "the error rates ticked where their labels are not powers of ten"
     },
     {
       "id": "P10",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        if (LeftAxisShowsBep)\n        {",
-      "new": "        if (LeftAxisShowsBep && LeftMin < 0)\n        {",
+      "old": "        LeftAxisShowsErrorRate ? StepTicks(LeftMin, LeftMax, round) : round(LeftMin, LeftMax);",
+      "new": "        round(LeftMin, LeftMax);",
       "expect": "caught",
-      "note": "BEP ticked at the round steps of 20"
+      "note": "the error rates ticked at the round steps of 20"
     },
     {
       "id": "P11",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        return HasLockSeries\n            ? string.Create(",
-      "new": "        return !HasLockSeries\n            ? string.Create(",
+      "old": "        LeftAxisShowsErrorRate ? BepAxis.Label(value) : value",
+      "new": "        HasErrorRateSeries ? BepAxis.Label(value) : value",
       "expect": "caught",
-      "note": "lock % and BEP plotted with labels that read only one"
+      "note": "a running total labeled as an error rate"
     },
     {
       "id": "P13",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        HasBepSeries ? (HasLockSeries ? LockAndBepAxisLabel : BepAxisLabel) : LockAxisLabel;",
-      "new": "        HasBepSeries ? (HasLockSeries ? LockAndBepAxisLabel : LockAxisLabel) : LockAxisLabel;",
+      "old": "        HasErrorRateSeries ? ErrorRateLabel(HasBepSeries, HasBitErrorRateSeries) : LockAxisLabel;",
+      "new": "        LockAxisLabel;",
       "expect": "caught",
-      "note": "a BEP axis titled Frame Sync Lock (%)"
+      "note": "the chip offers to switch to Frame Sync Lock on a plot of error rates"
     },
     {
       "id": "P14",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "        return Math.Max(plain, vm.HasLockSeries ? both : bep);",
-      "new": "        return Math.Max(plain, bep);",
-      "expect": "caught",
-      "note": "\"100 (1e-12)\" drawn past the chart's left edge"
+      "old": "vm is { LeftAxisShowsErrorRate: true } ? rate : WidestPlainLabel(vm)",
+      "new": "WidestPlainLabel(vm)",
+      "expect": "survived",
+      "note": "the gutter measured by each error-rate label drawn, not their widest shape: kept as a record, the plain label is as wide"
     },
     {
       "id": "P15",
@@ -121,34 +121,34 @@
     {
       "id": "P16",
       "file": "src/TmDq.App/ViewModels/Plot/PlotReadout.cs",
-      "old": "            MetricType.Bep => \"BEP \" + BepAxis.BepFromAxis(bestY).ToString(",
-      "new": "            MetricType.Bep => \"BEP \" + bestY.ToString(",
+      "old": "        BepAxis.BepFromAxis(place).ToString(",
+      "new": "        place.ToString(",
       "expect": "caught",
-      "note": "the readout gives the axis place as a BEP"
+      "note": "the readout gives the axis place as an error rate"
     },
     {
       "id": "P17",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        _ => HasLockSeries ? \"_lock_bep\" : \"_bep\",",
-      "new": "        _ => \"_bep\",",
+      "old": "(HasLockSeries ? \"_lock\" : \"\") + ",
+      "new": "",
       "expect": "caught",
       "note": "a batch's lock and BEP image named for BEP alone"
     },
     {
       "id": "P18",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        ? (HasLockSeries || HasMissedFramesSeries ? BothLegendTitle : DqeLegendTitle)",
-      "new": "        ? DqeLegendTitle",
+      "old": "            return dqe && measured ? BitErrorsLegendTitle\n                : dqe",
+      "new": "            return dqe",
       "expect": "caught",
-      "note": "a legend of Frame Sync and DQM/DQE streams titled for DQM/DQE alone"
+      "note": "a legend of BEP and measured rates titled for DQM/DQE alone"
     },
     {
       "id": "P19",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
-      "old": "    public string LockPercentViewName => _plot.HasBepSeries ? (_plot.HasLockSeries ? \"Lock % / BEP\" : \"BEP\") : \"Lock %\";",
-      "new": "    public string LockPercentViewName => _plot.HasBepSeries ? (_plot.HasLockSeries ? \"Lock % / BEP\" : \"Lock %\") : \"Lock %\";",
+      "old": "            if (_plot.HasBepSeries) kinds.Add(\"BEP\");\n",
+      "new": "",
       "expect": "caught",
-      "note": "the first view's menu item and chip say Lock % on a BEP plot"
+      "note": "the first view's menu item and chip do not say BEP on a BEP plot"
     },
     {
       "id": "P20",
@@ -162,10 +162,10 @@
     {
       "id": "P21",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "        if (vm is not { LeftAxisShowsBep: true }) return Math.Max(plain, WidestPlainLabel(vm));",
-      "new": "        if (vm is not { LeftAxisShowsBep: true }) return plain;",
+      "old": "vm is { LeftAxisShowsErrorRate: true } ? rate : WidestPlainLabel(vm)",
+      "new": "rate",
       "expect": "caught",
-      "note": "the plain gutter fixed at -000.0 again: a running total in the millions drawn over the axis title"
+      "note": "the plain gutter fixed: a running total in the millions drawn over the axis title"
     },
     {
       "id": "P22",
@@ -190,6 +190,199 @@
       "new": "",
       "expect": "survived",
       "note": "kept as a record: the cache is cleared when the font or the scaling changes, and the suite has no test that changes the font between two layouts of a wide label; a stale width there is a gutter a few pixels off until the next label shape"
+    },
+    {
+      "id": "P30",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        MetricType.FrameSyncLock when errorRateOnLeft => PlotAxis.RightLock,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "lock % drawn on the error rates' axis"
+    },
+    {
+      "id": "P31",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        (_series.Any(s => s.IsErrorRate && EffectiveVisible(s)) || !Draws(MetricType.FrameSyncLock));",
+      "new": "        true;",
+      "expect": "caught",
+      "note": "the error rates keep the left axis with none shown, and lock stays on the right"
+    },
+    {
+      "id": "P32",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "(_series.Any(s => s.IsErrorRate && EffectiveVisible(s)) || !Draws(MetricType.FrameSyncLock));",
+      "new": "_series.Any(s => s.IsErrorRate && EffectiveVisible(s));",
+      "expect": "caught",
+      "note": "a hidden BEP leaves an axis titled for a lock that is not there"
+    },
+    {
+      "id": "P33",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "    public double LeftMin => (LeftAxisShowsErrorRate ? _errorRateMinOverride : _leftMinOverride) ?? LockAxisMin;",
+      "new": "    public double LeftMin => _leftMinOverride ?? LockAxisMin;",
+      "expect": "caught",
+      "note": "lock's minimum of 98 % read as one of the error rates"
+    },
+    {
+      "id": "P34",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        if (LeftAxisShowsErrorRate) _errorRateMaxOverride = value;\n        else _leftMaxOverride = value;",
+      "new": "        _leftMaxOverride = value;",
+      "expect": "caught",
+      "note": "the error rates' maximum set on lock's scale"
+    },
+    {
+      "id": "P35",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        _errorRateMinOverride = _errorRateMaxOverride = null;\n",
+      "new": "",
+      "expect": "caught",
+      "note": "Reset leaves the error rates' limits"
+    },
+    {
+      "id": "P36",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": " ||\n                                    _errorRateMinOverride.HasValue || _errorRateMaxOverride.HasValue;",
+      "new": ";",
+      "expect": "caught",
+      "note": "no Reset View chip for an error rate's limit"
+    },
+    {
+      "id": "P37",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "_leftMaxOverride = _errorRateMaxOverride = null;",
+      "new": "_leftMaxOverride = null;",
+      "expect": "caught",
+      "note": "the error rates' maximum kept through a switch of the view"
+    },
+    {
+      "id": "P38",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "    public bool LockAxisOnRight => LeftAxisShowsErrorRate && Draws(MetricType.FrameSyncLock);",
+      "new": "    public bool LockAxisOnRight => LeftAxisShowsErrorRate && HasLockSeries;",
+      "expect": "caught",
+      "note": "lock's scale left on the right with every lock series hidden"
+    },
+    {
+      "id": "P39",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "!LockAxisOnRight ? SnrLegendTitle : RightAxisVisible ? FrameSyncAndSnrLegendTitle : FrameSyncLegendTitle",
+      "new": "!LockAxisOnRight ? SnrLegendTitle : FrameSyncAndSnrLegendTitle",
+      "expect": "caught",
+      "note": "the right legend says SNR with none listed"
+    },
+    {
+      "id": "P40",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotReadout.cs",
+      "old": "            return s.Y[index] <= (index > 0 ? s.Y[index - 1] : 0.0);",
+      "new": "            return s.Y[index] <= 0.0;",
+      "expect": "caught",
+      "note": "a window with no errors after one with some reads as one error"
+    },
+    {
+      "id": "P41",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotReadout.cs",
+      "old": "s.Stream != rate.Stream || ",
+      "new": "",
+      "expect": "caught",
+      "note": "another stream's total asked whether this one had errors"
+    },
+    {
+      "id": "P42",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotReadout.cs",
+      "old": "        if (!(rate.Y[index] > 0.0)) return false;\n",
+      "new": "",
+      "expect": "caught",
+      "note": "a window that compared nothing says it had no bit errors"
+    },
+    {
+      "id": "P43",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "    private double SnrAxisAt(Rect area) => area.Right + (Plot?.LockAxisOnRight == true ? LockGutter(true) : 0);",
+      "new": "    private double SnrAxisAt(Rect area) => area.Right;",
+      "expect": "caught",
+      "note": "SNR's scale drawn over lock's"
+    },
+    {
+      "id": "P44",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "        if (vm?.LockAxisOnRight == true) right += LockGutter(rightVisible);\n",
+      "new": "",
+      "expect": "caught",
+      "note": "no room kept for lock's scale on the right"
+    },
+    {
+      "id": "P45",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "                        PlotAxis.RightLock => rightLock,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "lock's line drawn against the error rates' limits"
+    },
+    {
+      "id": "P46",
+      "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
+      "old": "            PlotAxis.RightLock => (vm?.LockMin ?? 0, vm?.LockMax ?? 100),\n",
+      "new": "",
+      "expect": "caught",
+      "note": "lock's ticks placed by the error rates' limits"
+    },
+    {
+      "id": "P47",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "() => _plot.LockAxisOnRight);\n        SetLockMaxCommand",
+      "new": "hasData);\n        SetLockMaxCommand",
+      "expect": "caught",
+      "note": "Set Lock Min offered while lock is on the left"
+    },
+    {
+      "id": "P48",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel",
+      "new": "EstimatedBitErrorsAxisLabel",
+      "expect": "caught",
+      "note": "counted bit errors titled estimated"
+    },
+    {
+      "id": "P49",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "_plot.HasCountedBitErrorsSeries ? \"Bit Errors\" : \"Estimated Bit Errors\"",
+      "new": "\"Estimated Bit Errors\"",
+      "expect": "caught",
+      "note": "the menu calls counted bit errors estimated"
+    },
+    {
+      "id": "P50",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "            \"BitErrorRate\" => MetricType.BitErrorRate,\n",
+      "new": "",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateTests"],
+      "expect": "caught",
+      "note": "a template's measured rate read back as SNR"
+    },
+    {
+      "id": "P51",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "(HasBitErrorRateSeries ? \"_ber\" : \"\")",
+      "new": "\"\"",
+      "expect": "caught",
+      "note": "a batch's image of a measured rate not named for it"
+    },
+    {
+      "id": "P52",
+      "file": "src/TmDq.App/ViewModels/Plot/CustomizeViewModel.cs",
+      "old": "_plot.HasBitErrorRateSeries || _plot.HasCountedBitErrorsSeries ? EveryKindDescription\n        : ",
+      "new": "",
+      "expect": "caught",
+      "note": "Customize View does not say it holds bit error rates"
+    },
+    {
+      "id": "P53",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotSeries.cs",
+      "old": "        MetricType.BitErrorRate or MetricType.CountedBitErrors => StreamMode.BitErrorRate,\n",
+      "new": "",
+      "expect": "caught",
+      "note": "one channel's lock and its bit error rate drawn in one color"
     }
   ]
 }

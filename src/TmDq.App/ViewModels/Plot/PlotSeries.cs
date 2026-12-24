@@ -142,10 +142,26 @@ public sealed class PlotSeries
     /// <summary>Bumped when the samples move, so a drawing made from them is not reused.</summary>
     public int Version { get; internal set; }
 
-    /// <summary>Whether the series is on the left axis: lock %, missed frames, BEP (drawn on the lock % axis) or
-    /// estimated bit errors; a stream's left-axis series are kept together (named, colored, shown) as one.</summary>
-    public bool IsLeftAxis => Metric is MetricType.FrameSyncLock or MetricType.AccumulatedMissedFrames
-                                     or MetricType.Bep or MetricType.AccumulatedBitErrors;
+    /// <summary>Whether the series is its stream's own (lock %, missed frames, an error rate or a total of bit errors),
+    /// not a receiver's SNR: a stream's own series are kept together (named, colored, shown) as one. Which axis it is
+    /// drawn on is the plot's to say (<see cref="PlotViewModel.AxisOf"/>).</summary>
+    public bool IsStreamMetric => Metric != MetricType.Snr;
+
+    /// <summary>The kind of stream a stream's own series is of: Frame Sync Lock (lock %, missed frames), DQM/DQE or Bit
+    /// Error Rate, a rate and its total alike.</summary>
+    internal StreamMode StreamKind => Metric switch
+    {
+        MetricType.Bep or MetricType.AccumulatedBitErrors => StreamMode.DqmDqe,
+        MetricType.BitErrorRate or MetricType.CountedBitErrors => StreamMode.BitErrorRate,
+        _ => StreamMode.FrameSyncLock,
+    };
+
+    /// <summary>Whether the series is an error rate, a BEP or a measured bit error rate: it holds its places on the
+    /// error-rate axis (<see cref="BepAxis"/>), not the rates.</summary>
+    public bool IsErrorRate => Metric is MetricType.Bep or MetricType.BitErrorRate;
+
+    /// <summary>Whether the series is a running total of bit errors, estimated or counted.</summary>
+    public bool IsBitErrors => Metric is MetricType.AccumulatedBitErrors or MetricType.CountedBitErrors;
 }
 
 /// <summary>A recording's channel on the plot (<see cref="PlotSeries.StreamId"/>): its source id and its stream order.
