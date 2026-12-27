@@ -3,6 +3,12 @@
 # fails on any difference. Newest first. Never edit an entry by hand: after a release is published, add it with
 #     powershell -ExecutionPolicy Bypass -File eng\check_release_hashes.ps1 -Record vX.Y.Z -LocalDir deploy
 # A change to an existing entry in a pull request is a release being rewritten: refuse it unless you know why.
+v4.0.0 77c02360c952b61b936f3c29b960f6ca7e07f6e5
+  41a756224b231151a1d96cd9297157c22907df5afb2198a18781843dbf617ccc  tmDataQualityAnalyzer-v4.0.0_portable.zip
+  101b45e8bed00709575f3d99441121f3d8ce9dd26e45ee5480e9bb32e1556d07  tmDataQualityAnalyzer-v4.0.0_sbom.cdx.json
+  fdc367c6974f120d59cfb814f46116624512ff6b1ea997df47fc1d5a604d1daf  tmDataQualityAnalyzer-v4.0.0_setup.msi
+  06a5d066309d313619e005b215d7421f161a1de1d2040b33586c66078a5d8914  tmDataQualityAnalyzer-v4.0.0_symbols.zip
+
 v3.8.1 da80d704ae235afe7caeae0d693df82daf9c6285
   c5c8b24765ba6a9446a2ad645167b8f924884cb54fa7d3a9e531d8cc0e63fdb9  tmDataQualityAnalyzer-v3.8.1_portable.zip
   758e598b24e2c7bf67e69374e3e0e933f23c49d28d8cb3b0fad7dc7bbf704e78  tmDataQualityAnalyzer-v3.8.1_setup.msi
