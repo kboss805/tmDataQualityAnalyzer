@@ -1,4 +1,4 @@
-// The DQM/DQE analysis (version 4.0, phase 2; docs/future_plans/v4-dqm-dqe.md): a stream's DQE headers found by the
+// The DQM/DQE analysis (version 4.0): a stream's DQE headers found by the
 // Frame Sync scan, each block's DQM read in lock and turned into a bit error probability, each window the mean of its
 // blocks' BEP (a missed block, a bit out of lock and a window with no bits all 0.5), and the running total of
 // estimated bit errors. In-memory streams with answers known beforehand, the committed synthetic recording against

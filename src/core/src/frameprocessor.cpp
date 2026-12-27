@@ -289,7 +289,7 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     if (state.dqe)
     {
         // A DQE header found by search is taken only once the next is found a block's length on: with a wrong payload
-        // size none ever is, and the stream reads BEP 0.5 (docs/future_plans/v4-dqm-dqe.md), where a single sync would
+        // size none ever is, and the stream reads BEP 0.5, where a single sync would
         // lock on every header the search stumbles on. What was read before the first lock is settled at it
         // (settleDqeStart).
         state.min_syncs = std::max(state.min_syncs, kDqeMinSyncs);
@@ -1143,7 +1143,7 @@ bool FrameProcessor::reportDqeCompletion(const std::string& tag, const ScanState
                                          double elapsed_sec)
 {
     // Headers read against the blocks the bits could hold: with a wrong payload size no second header is where one is
-    // expected, the whole stream reads BEP 0.5, and nothing but this line says why (docs/future_plans/v4-dqm-dqe.md).
+    // expected, the whole stream reads BEP 0.5, and nothing but this line says why.
     // The bits may end in a part block whose header was read: it is a block of theirs too.
     const uint64_t blocks_expected =
         std::max(total_bytes_processed * 8 / (d.dqe_payload_bits + dqe::kHeaderBits), d.dqe_headers);

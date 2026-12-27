@@ -9,7 +9,7 @@
  * 65535 is 1e-12 or better.
  *
  * Version 4.0's DQM/DQE analysis reads these frames; the test-data generator (tests/tools/dqegen) writes them, and the
- * Strip DQM/DQE Header command removes them. The plan is docs/future_plans/v4-dqm-dqe.md.
+ * Strip DQM/DQE Header command removes them.
  */
 
 #ifndef DQE_H

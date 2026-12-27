@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  dqegen.exe - the DQE test-data generator (dqegen.h; version 4.0's plan, docs/future_plans/v4-dqm-dqe.md, phase 1).
+  dqegen.exe - the DQE test-data generator (dqegen.h; version 4.0).
   The core, the C ABI and irig106 come from src\core\tmdq_native.props with the DLL's compiler switches. Its sources
   other than main.cpp are compiled into the native tests too (tests\core\tmdq_core_tests.vcxproj). Build it with
   MSBuild after a change to the synthetic recording (docs/guide.md, "The DQE test data").

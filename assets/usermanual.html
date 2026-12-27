@@ -186,7 +186,7 @@ template keeps these settings). Nothing is detected: enter what the receiver was
           <code>FAC4</code>, which the dialog starts with.</td></tr>
   <tr><td><strong>Payload Size (bits)</strong></td>
       <td>The data bits between two headers: 1024 to 16384, in steps of 32. The standard's default is 4096. A wrong
-          size finds no header where one should be: the run stops with &ldquo;no header read in lock&rdquo;.</td></tr>
+          size finds no header where one should be: the stream fails with &ldquo;no header read in lock&rdquo;.</td></tr>
   <tr><td><strong>Data Rate</strong>, <strong>Average Period</strong>, <strong>Invert Data</strong></td>
       <td>As for Frame Sync Lock Rate. The data rate counts the headers too.</td></tr>
 </table>
@@ -312,8 +312,10 @@ amount of space shows data.</p>
   <li><strong>Customize View</strong> — a submenu of three ways to change how the series look:
     <ul>
   <li><strong>Manual Override...</strong> — the Customize View dialog: rename streams, change their colors, and show or hide
-      individual series. Colors are given automatically from one set of 15 hues: Frame Sync Lock (and a stream's
-      missed frames) is drawn as a <em>solid</em> line, Receiver SNR as a <em>dotted</em> one, so the two are told
+      individual series. The <em>Frame Sync Lock Streams</em> tab lists every stream that is not Receiver SNR, Bit Error
+      Rate and DQM/DQE streams too: a row shows or hides the stream's rate and its running total together. Colors are
+      given automatically from one set of 15 hues: Frame Sync Lock, Bit Error Rate and DQM/DQE (and their running
+      totals) are drawn as <em>solid</em> lines, Receiver SNR as a <em>dotted</em> one, so the two are told
       apart even where they share a hue; a receiver's L and R are lighter tints of its C. A receiver's swatch sets
       its color, and its L and R follow as tints of it. On the Receiver SNR Streams tab, choose a stream in
       <em>Telemetry Stream Group</em>: each of its receivers has a name box beside its color, for its L, R and C together:
@@ -323,7 +325,7 @@ amount of space shows data.</p>
       same way, each in the box beside its color on the same tab: <code>Stream 1</code> renamed <code>Pod A</code> draws as <code>Pod A H</code>, <code>Pod A V</code> and
       <code>Pod A C</code>.</li>
   <li><strong>Auto Color</strong> — recolors what is on the plot now so its streams are as easy to tell
-      apart as the 15 hues allow: each stream shown (a Frame Sync Lock stream, or a Receiver SNR receiver) takes the next
+      apart as the 15 hues allow: each stream shown (a Frame Sync Lock, Bit Error Rate or DQM/DQE stream, or a Receiver SNR receiver) takes the next
       of the hues that differ most from those already given, so a plot of a few streams gets clearly different colors.
       Solid and dotted lines stay as they are, a receiver's L and R stay tints of its C, and series that are hidden keep
       their colors. Every hue it gives reads on both the light and the dark theme. Run it again after showing other series
@@ -348,13 +350,13 @@ amount of space shows data.</p>
       mouse wheel. <strong>Reset Span</strong> is the same idea taken to its limit — it returns
       to the full time range and forgets the levels.</li>
   <li><strong>Y Axes → Set Left Min... / Set Left Max... / Set Right Min... / Set Right
-      Max...</strong> — pin either end of the left (lock&nbsp;% or BEP, missed frames or estimated bit errors) or right
+      Max...</strong> — pin either end of the left (lock&nbsp;%, BEP or BER, missed frames or bit errors) or right
       (SNR&nbsp;dB) axis. Pinning a minimum is how you separate healthy streams that all sit
       in the top few percent of the lock axis: set the left minimum to 98 and the difference
       between 98.4&nbsp;% and 99.7&nbsp;% fills the plot. A limit you do not set keeps scaling
       automatically, and a minimum you raise past the maximum pushes the maximum up rather
-      than inverting the axis. With BEP on the left, lock&nbsp;% is on the right and has two entries of its own,
-      <strong>Set Lock Min...</strong> and <strong>Set Lock Max...</strong>; BEP's limits are then given as a percentage
+      than inverting the axis. With BEP or BER on the left, lock&nbsp;% is on the right and has two entries of its own,
+      <strong>Set Lock Min...</strong> and <strong>Set Lock Max...</strong>; the error rate's limits are given as a percentage
       of its axis (0 is 0.5, 50 is 1e-6, 100 is 1e-12). <strong>Reset</strong> clears them all back to automatic.</li>
   <li><strong>Reset View</strong> <kbd>R</kbd> — restores the full time span <em>and</em>
       automatic axis scaling in one action, exactly as the on-chart <em>Reset View</em> chip
@@ -380,12 +382,14 @@ appear and disappear with the state of the plot, so nothing sits there unused.</
 </figure>
   <li><strong>View Mode chip</strong> — one click moves the left axis to its next view, as <kbd>V</kbd> does. The chip
       is labeled with the view it will switch <em>to</em>, and only appears when there are two views or more.</li>
-  <li><strong>Reset View chip</strong> — appears only once you have zoomed in or pinned an axis
-      maximum; clicking it restores the full time span and automatic scaling.</li>
+  <li><strong>Reset View chip</strong> — appears only once you have zoomed in or set a limit on an
+      axis; clicking it restores the full time span and automatic scaling.</li>
   <li><strong>Legends</strong> — there are two, each under its title. <strong>Framesync Series</strong>, for
-      Frame Sync Lock and missed frames (<strong>DQM/DQE Series</strong> for DQM/DQE data, <strong>Bit Error Rate
-      Series</strong> for Bit Error Rate data, and the kinds' names together for a mix), starts at the top left of the plot area, and <strong>SNR Series</strong>,
-      for Receiver SNR, at the top right (beside the right axis's labels, not over them). Each lists one row per
+      Frame Sync Lock and missed frames, starts at the top left of the plot area, and <strong>SNR Series</strong>,
+      for Receiver SNR, at the top right (beside the right axis's labels, not over them). An error rate takes the left
+      legend as it takes the left axis: it is then <strong>DQM/DQE Series</strong>, <strong>Bit Error Rate
+      Series</strong>, or <strong>Bit Error Series</strong> with both kinds plotted, and the lock&nbsp;% streams are in the
+      right one, <strong>Framesync Series</strong>, or <strong>Framesync / SNR Series</strong> with Receiver SNR. Each lists one row per
       visible series, can be dragged anywhere inside the chart to keep it clear of the data, and is not drawn
       when it has nothing to list.</li>
 </ul>
@@ -536,7 +540,8 @@ to the nearest calibrated step rather than extrapolating.</p>
 
 <h2 id="templates">5. Templates &amp; batch processing</h2>
 <p>A <strong>processing template</strong> captures one configured file's complete per-stream setup —
-modes, frame-sync settings, SNR layout, plus each series' custom name and color — independent of any
+modes, frame-sync settings, a Bit Error Rate stream's pattern, a DQM/DQE stream's sync word and payload size, SNR
+layout, plus each series' custom name and color — independent of any
 file path.</p>
 <h3>Save Template...</h3>
 <p>After processing a file, choose <strong>File → Save Template...</strong> from the menu to write the
@@ -764,18 +769,19 @@ shows the key next to each command as a reminder.</p>
   <tr><td><kbd>Backspace</kbd></td>
       <td>Zoom back: step out to the view before the last zoom, one level at a time</td></tr>
   <tr><td><kbd>Home</kbd></td>
-      <td>Back to the full time span, keeping any Y&nbsp;axis maximum you set</td></tr>
+      <td>Back to the full time span, keeping any Y&nbsp;axis limit you set</td></tr>
   <tr><td><kbd>R</kbd></td>
       <td>Reset the view — full time span <em>and</em> automatic Y&nbsp;axes</td></tr>
   <tr><td><kbd>V</kbd></td>
-      <td>Switch the left axis to its next view: Lock&nbsp;% or BEP, Missed Frames, Estimated Bit Errors</td></tr>
+      <td>Switch the left axis to its next view: Lock&nbsp;%, BEP or BER (those plotted), Missed Frames, bit errors</td></tr>
   <tr><td><kbd>L</kbd></td>
       <td>Show or hide the legend</td></tr>
 </table>
 
 
 <h2 id="no-sync">9. When a stream will not sync</h2>
-<p>A stream that finds no frame sync produces no curve on the plot. The log says which stream
+<p>A stream that finds no frame sync produces no curve on the plot, and neither does a Bit Error Rate stream that never
+matches its pattern or a DQM/DQE stream with no headers. The log says which stream
 and what it was looking for, on one line per stream. Streams are processed at the same time, so
 their messages interleave &mdash; each one is prefixed with its Chapter 10 channel ID and its
 name, for example <code>[CH 13 CH-01 PRN 15 5M]</code>.</p>
@@ -792,6 +798,15 @@ name, for example <code>[CH 13 CH-01 PRN 15 5M]</code>.</p>
       <td>The pattern appeared, but never at the expected frame spacing. The line reports how many
           matches were found and how many were <em>boundary-aligned</em>; when that second number
           is zero, the matches were coincidence rather than a frame structure.</td></tr>
+  <tr><td><code>no stretch of the stream follows PRN15</code></td>
+      <td>Bit Error Rate: the test pattern never lined up, so no bit was compared. Check <em>Pattern</em>,
+          <em>Invert Data</em> and <em>Derandomize</em>.</td></tr>
+  <tr><td><code>no DQE sync word found</code></td>
+      <td>DQM/DQE: the sync word never appeared. Check <em>Sync Word</em> and <em>Invert Data</em>, and that the
+          channel carries data.</td></tr>
+  <tr><td><code>DQE sync word found but no header read in lock</code></td>
+      <td>DQM/DQE: the sync word appeared, but never one block apart. <em>Payload Size</em> is probably wrong (the
+          line gives the one used), or the stream carries no DQE headers and the matches were coincidence.</td></tr>
   <tr><td><code>the recording's time jumps ahead by &hellip;</code></td>
       <td>The recording's time channel leapt forward by more than a million averaging windows (about
           eleven days at the 1&nbsp;s window) between two packets. That is a corrupt time stamp, not a
@@ -800,7 +815,7 @@ name, for example <code>[CH 13 CH-01 PRN 15 5M]</code>.</p>
           packet it happened at. Other streams of the file are not affected.</td></tr>
 </table>
 
-<h3>What to check</h3>
+<h3>What to check for frame sync</h3>
 <ol>
   <li><strong>The sync pattern and bits per frame.</strong> These belong together &mdash; a pattern
       with the wrong frame length can never lock. Both are printed in the failure line. Note that

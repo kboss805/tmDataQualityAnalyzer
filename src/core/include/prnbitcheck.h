@@ -6,7 +6,7 @@
  * so a stretch of the stream that obeys the rule names its own place in the sequence. The checker keeps a copy of the
  * sequence, lines it up where 64 received bits in a row obey the rule, and from there compares the stream with it bit
  * for bit. Checking each bit against its own two earlier bits instead, with no copy, reads 33% low on a link whose
- * errors come in adjacent pairs (docs/future_plans/v4-prn-bit-errors.md), so that is only how the copy is lined up.
+ * errors come in adjacent pairs, as the lab recordings' do, so that is only how the copy is lined up.
  *
  * What a bit counts as:
  *  - **before the first line-up:** nothing. A recording starts wherever it starts, and its first window is not bad

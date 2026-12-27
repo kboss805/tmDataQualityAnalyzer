@@ -2,7 +2,7 @@
  * @file dqestrip.h
  * @brief Strip DQM/DQE Header: a recording written again without its DQE headers (version 4.0, phase 7).
  *
- * The plan is docs/future_plans/v4-dqm-dqe.md, "A recording without the headers". The inverse of the test-data
+ * The inverse of the test-data
  * generator's wrapping (tests/tools/dqegen): every packet keeps its own time tag and loses only the 48-bit headers it
  * held, so every bit left keeps its time. The TMATS bit rate falls by N / (N + 48) to match, unless it never counted
  * the headers (rateLeavesHeadersOut), when it is already the stripped stream's. Nothing is analyzed.

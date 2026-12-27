@@ -1,4 +1,4 @@
-// Bit Error Rate (version 4.0, docs/future_plans/v4-prn-bit-errors.md): PrnBitCheck, which lines a copy of PRN11 or
+// Bit Error Rate (version 4.0): PrnBitCheck, which lines a copy of PRN11 or
 // PRN15 up on a stream and compares it bit for bit, and the stream mode that runs it with no frame search.
 //
 // The checker is held three ways: to counts worked out by hand on streams built here from the sequences' own rule; to

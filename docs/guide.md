@@ -472,7 +472,6 @@ and one value per receive channel)
 - Its own dialog: Sync Word, Payload Size, Data Rate, Average Period, Invert, Apply to all.
 - Finds each DQE frame in the telemetry data by searching for its sync word.
 - Two views: BEP over time, and accumulated estimated bit errors.
-- Design: `docs/future_plans/v4-dqm-dqe.md`.
 
 **Acceptance Criteria:**
 
@@ -590,9 +589,8 @@ all share one elapsed-seconds X axis based at the earliest sample of any of them
 one processing run at a time: a batch is N runs into one accumulating plot. The plot's **Plot File** selector shows one
 recording or all (`PlotViewModel.SetVisibleSource`), orthogonal to per-series visibility and the View Mode.
 
-**The axes and the left axis's views** (`LockAxisView`; version 4.0, `docs/future_plans/v4-prn-bit-errors.md`, The
-axes). Two series are **error rates** (`PlotSeries.IsErrorRate`): a DQM/DQE stream's BEP and a Bit Error Rate stream's
-measured rate. Each is held at its place on the error-rate axis, 0 to 100 (0 is 0.5, 100 is 1e-12, each 25 a power of
+**The axes and the left axis's views** (`LockAxisView`; version 4.0). Two series are **error rates**
+(`PlotSeries.IsErrorRate`): a DQM/DQE stream's BEP and a Bit Error Rate stream's measured rate. Each is held at its place on the error-rate axis, 0 to 100 (0 is 0.5, 100 is 1e-12, each 25 a power of
 ten of its likelihood ratio, the DQM over 655.36; the core's `dqe::axisFromBep`, the binding's `BepAxis`). While one is
 drawn it has the left axis, ticked every 25 and labeled `1e-6` (`PlotViewModel.LeftTicks`, `LeftTickLabel`), and Frame
 Sync Lock moves to the right; with none drawn lock is on the left, as it always was. Receiver SNR is always on the
@@ -890,8 +888,7 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    `scanBits` keeps the state machine's registers in locals for a run and writes them back at its end, and in lock takes a
    frame's bits between boundaries in one step (`countSyncMatches` still counts every sync match in them), from a
    packet's 64th bit on in the frame the packet starts in.
-   **Bit Error Rate** (version 4.0; `docs/future_plans/v4-prn-bit-errors.md`, phases 1 and 2; no
-   dialog offers it yet, so only a CSV brings its series to the application): no frame is searched for. Every bit, after the swap, Invert and
+   **Bit Error Rate** (version 4.0): no frame is searched for. Every bit, after the swap, Invert and
    Derandomize steps, goes to a `PrnBitCheck` (`prnbitcheck`): a copy of PRN11 or PRN15 lined up where 64 bits in a row
    obey the sequence's rule and compared bit for bit from there, lined up again where 64 clean bits say the stream
    slipped. A window's value is (errors + half the bits not compared) / (bits compared + not compared), beside a
@@ -899,7 +896,7 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    eight or more wrong, and are compared again once a block reads better or the stream lines up; the bits before the
    first line-up count for nothing; a window with no bits reads 0.5 and adds half the bits it should have held; a
    stream that never lines up fails and says so. The job (`buildBerJob`) needs a pattern and asks for no sync pattern.
-   **DQM/DQE** (version 4.0; `docs/future_plans/v4-dqm-dqe.md`, phase 2): the job builder makes the DQE block a frame
+   **DQM/DQE** (version 4.0): the job builder makes the DQE block a frame
    (sync word, default `FAC4`, mask `FFFF`, payload + 48 bits, Derandomize off); in lock the scan reads the header
    where its DQM ends (frame position 32) and gives each later bit of the frame the block's BEP, weighted
    N / (N + 16), and each bit out of lock BEP 0.5, weighted N / (N + 48) (`closeDqeWindow`), so a window of whole
@@ -977,7 +974,7 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 15. **TemplateMatcher** (`templatematcher`) - a file's PCM channel ids against a template's, exact-set.
 16. **IRIG 106 Library** (`third_party/irig106/`) - the third-party C library for the Chapter 10 format (see Protected Files).
     Its setup is serialized (`irig106lock.h`).
-17. **DQE and the packet writer** (`dqe`, `ch10packetwriter`; version 4.0, `docs/future_plans/v4-dqm-dqe.md`) - the
+17. **DQE and the packet writer** (`dqe`, `ch10packetwriter`; version 4.0) - the
     IRIG 106 Data Quality Encapsulation header (Chapter 2, Appendix 2-G: the sync word `FAC4`, the reserved and version
     fields, the DQM) encoded and decoded, the DQM's conversion to and from a bit error probability, the payload sizes
     the standard allows, and a host's sync word and payload size checked (`resolveSettings`, one set of rules and

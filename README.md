@@ -1,13 +1,15 @@
 # TM Data Quality Analyzer (tmDataQualityAnalyzer)
 
-A desktop application for analyzing the data quality of IRIG 106 Chapter 10 PCM telemetry streams and receiver Automatic Gain Control (AGC) samples contained in telemetry streams. It measures per-stream **frame sync lock** statistics and extracts multiplexed receiver **AGC** samples, plotting both against time. Multiple PCM streams can be configured and processed concurrently.
+A desktop application for analyzing the data quality of IRIG 106 Chapter 10 PCM telemetry streams and receiver Automatic Gain Control (AGC) samples contained in telemetry streams. It measures per-stream **frame sync lock** statistics, counts the **bit errors** of a PRN test stream, reads the **bit error probability** a receiver reports in DQM/DQE headers and extracts multiplexed receiver **AGC** samples, plotting them all against time. Multiple PCM streams can be configured and processed concurrently.
 
 ## Overview
 
-This application reads IRIG 106 Chapter 10 (.ch10) files and processes one or more PCM streams, each independently configured for one of two modes:
+This application reads IRIG 106 Chapter 10 (.ch10) files and processes one or more PCM streams, each independently configured for one of four modes:
 
-- **Frame Sync Lock** — measures how reliably the frame sync pattern locks across the recording, reported as a lock percentage over time. No receiver/calibration parameters are required.
-- **Receiver AGC (SNR)** — extracts calibrated receiver-channel AGC values from the minor frame using a Receiver Parameters configuration (word map + calibration), with voltage-to-dB conversion.
+- **Frame Sync Lock Rate** — measures how reliably the frame sync pattern locks across the recording, reported as a lock percentage over time. No receiver/calibration parameters are required.
+- **Bit Error Rate** — compares a stream that carries a PRN11 or PRN15 test pattern with the pattern bit by bit, for a measured bit error rate over time and a running total of the errors.
+- **DQM/DQE** — reads the bit error probability (BEP) a receiver wrote into the stream's IRIG 106 Data Quality Encapsulation headers, and keeps a running total of the bit errors it implies. No frame sync pattern is needed.
+- **Receiver SNR** — extracts calibrated receiver-channel AGC values from the minor frame using a Receiver Parameters configuration (word map + calibration), with voltage-to-dB conversion.
 
 Results are plotted in an interactive chart. The UI allows the user to configure each stream, including channel selection, frame sync parameters and the averaging window.
 
@@ -29,6 +31,13 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 - **Bit-Span Lock Metric**: Lock % is the share of the bits actually scanned in a window that lay in a locked stretch, counted bit by bit; time is used only to delimit the averaging window, so the figure does not depend on an exact data rate
 - **Configurable Frame Parameters**: Frame sync pattern (hex), sync mask (hex), bits per frame, RNRZ-L randomization on/off, data rate (Mbps, or Auto from TMATS), and average period (1 s, 100 ms or 10 ms)
 
+### Bit Error Rate and DQM/DQE
+
+- **Counted Bit Errors**: The PRN11 or PRN15 pattern is lined up on the stream and every bit checked against it; a bit that cannot be checked counts as half wrong
+- **Receiver-Estimated BEP**: Each DQE header's DQM becomes a bit error probability; a window is the mean of its blocks, a missed header counting as 0.5
+- **One Error-Rate Axis**: BEP and the measured rate share the left axis, 0.5 at the bottom and 1e-12 at the top, so an estimate and a count of the same link can be laid over each other; Frame Sync Lock then moves to the right
+- **Strip DQM/DQE Header**: Writes a copy of a recording with the DQE headers cut out (☰ menu > File > **Strip DQM/DQE Header...**), so that the other modes can run on it
+
 ### Receiver AGC (SNR) Processing
 
 - **Average Period**: 1 s, 100 ms or 10 ms output sample periods
@@ -39,7 +48,7 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 
 ### Multi-Stream Processing
 
-- **Per-Stream Configuration**: One row per PCM channel in the Configure Streams dialog, each independently set to Frame Sync Lock or Receiver SNR mode with its own setup
+- **Per-Stream Configuration**: One row per PCM channel in the Configure Streams dialog, each independently set to Frame Sync Lock Rate, Bit Error Rate, DQM/DQE or Receiver SNR mode with its own setup
 - **Concurrent Processing**: A single reader thread reads the file once and routes packets to per-stream queues; each stream is processed on its own worker thread in parallel
 - **Single-Pass I/O**: The Chapter 10 file is read exactly once regardless of how many streams are selected
 - **Accumulating Plot**: Each stream's results are added to the plot when the run ends
@@ -47,7 +56,7 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 
 ### Batch Processing & Templates
 
-- **Processing Templates**: Save one configured file's complete per-stream setup — modes, frame-sync/SNR parameters, calibration references, plus each series' custom name and color — as a file-path-independent template (☰ menu > File > **Save Template...**)
+- **Processing Templates**: Save one configured file's complete per-stream setup — modes, frame-sync, PRN pattern, DQE and SNR parameters, calibration references, plus each series' custom name and color — as a file-path-independent template (☰ menu > File > **Save Template...**)
 - **Apply Template to Many Files**: Run a saved template against any number of `.ch10` files in one action (☰ menu > File > **Process Multiple Files...**). The plot is cleared first: a batch is the one action that does not stack. Each file's PCM channel-ID set must exactly match the template's; non-matching files are flagged (with the missing/extra channels) and skipped
 - **Retain-All + Plot File Selector**: Every processed file stays in memory; the plot's **Plot File** selector switches between any single file's results and an "All files (overlaid)" comparison view
 - **Optional Per-File Export**: A batch run can auto-write, per file, a CSV plus a plot image of each view to a chosen folder
@@ -59,20 +68,20 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 
 ### Plot & Visualization
 
-- **Interactive Plot Window**: Plot showing frame sync lock (%) and/or receiver AGC (dB) series with mouse wheel zoom, click-drag pan (a hand cursor over the data), auto-scale axes, per-series visibility toggles, and an auto-assigned color palette
-- **Color Coding**: one palette of 15 hues for both metrics, told apart by the line: Frame Sync Lock series (and a stream's missed frames) are solid, one hue per PCM channel, and Receiver SNR series are dotted, one hue per receiver (or per channel of a phased array antenna) taken from the palette's other end, so receiver 1 is not the color of PCM channel 1, with the combined channel the strongest and a little thicker and the other two lighter tints of the same hue, so related series stay grouped; a 16th stream of either takes the first hue again
-- **Customize View Dialog**: A tabbed dialog selects which series are visible — a Frame Sync Lock Streams tab (one toggle per stream) and a Receiver SNR Streams tab that presents each stream as a collapsible tree of receivers with L/R/C channel checkboxes, tri-state group toggles, and Expand/Collapse All; streams with many receivers split across two columns
+- **Interactive Plot Window**: Plot showing frame sync lock (%), error rate and/or receiver AGC (dB) series with mouse wheel zoom, click-drag pan (a hand cursor over the data), auto-scale axes, per-series visibility toggles, and an auto-assigned color palette
+- **Color Coding**: one palette of 15 hues for every metric, told apart by the line: Frame Sync Lock, Bit Error Rate and DQM/DQE series (and their running totals) are solid, one hue per stream, and Receiver SNR series are dotted, one hue per receiver (or per channel of a phased array antenna) taken from the palette's other end, so receiver 1 is not the color of PCM channel 1, with the combined channel the strongest and a little thicker and the other two lighter tints of the same hue, so related series stay grouped; a 16th stream of either takes the first hue again
+- **Customize View Dialog**: A tabbed dialog selects which series are visible — a Frame Sync Lock Streams tab (one toggle per stream, Bit Error Rate and DQM/DQE streams included) and a Receiver SNR Streams tab that presents each stream as a collapsible tree of receivers with L/R/C channel checkboxes, tri-state group toggles, and Expand/Collapse All; streams with many receivers split across two columns
 - **Distraction-Free Plot**: The chart fills the entire plot area - there are no control rows around it. Every control lives in a **right-click context menu** on the chart (Set Plot Title, Plot File, Remove Files, Clear Plot, View Mode, Customize View - Manual Override, Auto Color, Reset Colors - Show Legend, Readout, X Axis, Y Axes, Reset View), in a single on-chart chip bar, or on a key while the chart has focus
 - **On-Chart Chip Bar**: A compact overlay at the chart's top-left holding a one-click **View Mode** chip (labeled with the view it switches to) and a **Reset View** chip that appears only once the view is zoomed or an axis limit is set - so nothing sits there unused
 - **Quick Plot Gestures**: Ctrl+drag or middle-drag rubber-bands a time range to zoom into it, double-click restores the full span, and a dashed crosshair follows the cursor for comparing series at the same instant
-- **View Mode**: The context menu switches the left axis between Frame Sync Lock (%) and Accumulated Missed Frames; the per-stream visibility selection is preserved across the switch
+- **View Mode**: The context menu switches the left axis between the rate (Lock %, BEP or BER) and the running totals (missed frames, bit errors); the per-stream visibility selection is preserved across the switch
 - **Plot File Selector**: Whenever the plot holds more than one recording (a batch run, a second Open or import), the context menu's **Plot File** submenu selects which processed file to view, or overlays them all (disabled when only one file is loaded)
 - **Remove Files**: The context menu's **Remove Files...** lists every recording, batch file and imported CSV on the plot with a checkbox each (a long list scrolls; **Select All** checks them all) and removes every series of those checked from the plot and from the next CSV export, keeping the others; process the recordings again to bring them back
 - **Opening Stacks**: **File > Open...** (and a dropped `.ch10`, or a Recent Files entry) processes a recording and adds it beside everything already on the plot (the recordings processed before and any imported CSV data), each recording its own entry in **Plot File** and **Remove Files**; nothing replaces the plot, so **Clear Plot...** on the right-click menu is how it is emptied, after asking
-- **Movable On-Plot Legends**: Two translucent legends float inside the chart, **Framesync Series** at the top left and **SNR Series** at the top right of the plot area (reset each session), and can be dragged clear of the data; each scrolls for dense plots (e.g. 48+ SNR channels) and both are composited into exported images at their placed positions. **Show Legend** on the right-click menu (or **L**) shows or hides both, and the choice persists between sessions
+- **Movable On-Plot Legends**: Two translucent legends float inside the chart, **Framesync Series** (or the error rates' own) at the top left and **SNR Series** at the top right of the plot area (reset each session), and can be dragged clear of the data; each scrolls for dense plots (e.g. 48+ SNR channels) and both are composited into exported images at their placed positions. **Show Legend** on the right-click menu (or **L**) shows or hides both, and the choice persists between sessions
 - **X-Axis Time Display**: Actual file time (DDD:HH:MM:SS) on the X axis instead of elapsed seconds
 - **Export**: Export the current plot and its data from the ☰ menu (**Export...**) — choose any combination of CSV data (every series), a plot image (PNG/SVG/PDF, exactly what the chart shows, with the legends that are shown), and the log window contents (text)
-- **Hover Tooltip**: Shows series name, time (DDD:HH:MM:SS), and value (lock % or dB) on mouse hover
+- **Hover Tooltip**: Shows series name, time (DDD:HH:MM:SS), and value (lock %, error rate or dB) on mouse hover
 
 ### Logging & Feedback
 

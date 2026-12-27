@@ -12,6 +12,26 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+- **The manual deep dive before version 4.0** (no change to the application). Every figure rendered fresh and looked at
+  beside its text, and each statement checked against the code.
+  - **The "Processing under way" figure could show a finished run.** Its scene drew the live window from inside the run's
+    progress report; drawing runs the dispatcher, so on a fast run the queued end of the run arrived first and the
+    finished plot was drawn behind the progress dialog. The scene now notes the log and the status inside the run and
+    draws them after it, in a window the run never reports to, and checks that nothing is plotted and that the log ends
+    at the last percentage. `Capture` no longer has its way out of settling.
+  - **What version 4 had left out of the manuals:** Bit Error Rate in the `V` key, Y Axes and the walkthrough's batch
+    images; the legends' titles and sides with an error rate plotted; which tab of Customize View holds Bit Error Rate and
+    DQM/DQE streams, and that they are solid lines; their failure lines in the log; what a template keeps of them. The
+    walkthrough's link for the DQM/DQE fields went to the results.
+  - **Older mistakes:** a stream with no sync draws no curve (not "a flat zero"); switching the mode resets the pattern,
+    mask and frame length only; the Reset View chip appears for a minimum too.
+  - **The README** describes the four modes.
+  - **The two version 4 plans are deleted**, as `docs/future_plans/README.md` asks once an initiative is built; its table
+    says how to read them in git. Comments and the guide no longer point at them.
+  - **Checked.** The figure's scene drawn repeatedly, up to four processes at once: the same image each time, the committed
+    one. All 37 figures rendered; the two that differed did by 8 and 4 pixels, the known noise, and were put back. The
+    three suites pass, and no link in the full manual is broken. No mutants: only a test, comments and prose changed.
+
 - **Folded what version 4 had written twice, in the tests and scripts** (no change to the application). The last of
   three PRs from the review.
   - **Native tests.** `tests/core/test_run.h` holds what five suites each wrote: running a stream through the reader

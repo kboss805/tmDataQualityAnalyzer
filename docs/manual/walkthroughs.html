@@ -36,8 +36,8 @@ one, so they are worth understanding before the walkthroughs that use them.</p>
   <tr><th>Field</th><th>What it is</th><th>What a wrong value does</th></tr>
   <tr><td><strong>Frame Sync</strong></td>
       <td>The synchronization pattern in hex, up to 64 bits.</td>
-      <td>No frames are found at all. The log says the pattern was not located and the
-          stream plots as a flat zero.</td></tr>
+      <td>No frames are found at all. The log says no frame sync was found, and the stream draws
+          no curve.</td></tr>
   <tr><td><strong>Frame Sync Mask</strong></td>
       <td>Which bits of the pattern must match. <code>FFFFFFFF</code> means all of them.</td>
       <td>Too permissive a mask matches noise, so lock&nbsp;% reads high on a stream that is
@@ -125,7 +125,8 @@ too, and the two opened on one plot.</p>
 <p>A DQM/DQE stream's dialog holds only the DQE sync word and payload size, beside the data
 rate, the averaging period and Invert Data: there is no frame sync to set, because the app
 reads the receiver's own data quality metric instead of locking on the frame. Its fields are
-described in <a href="#dqe">the DQM/DQE section</a>.</p>
+described in <a href="#configure">Configuring streams</a>, and what it plots in
+<a href="#dqe">the DQM/DQE section</a>.</p>
 
 <p>The other modes do not read through DQE headers. To run them on a DQE recording, first write a
 copy without the headers with <strong>File &rarr; Strip DQM/DQE Header...</strong> (see
@@ -251,9 +252,10 @@ the AGC stream and change its <strong>Mode</strong> to <em>Receiver SNR</em>.</p
 
 {{FIG:walk-snr-01-mode-select.png|A stream switched to Receiver SNR. Mode decides which setup dialog the gear button opens, so change it before configuring the stream rather than after.|Configure Streams dialog with one row set to Receiver SNR mode and a green ready indicator}}
 
-<div class="note">Mode decides <em>which dialog the gear opens</em>. Change it first: settings
-entered in the frame sync dialog do not carry over to the receiver dialog, so configuring a
-stream and then switching its mode means configuring it again.</div>
+<div class="note">Mode decides <em>which dialog the gear opens</em>. Change it first: a stream whose mode you
+switch is not ready until you open its gear dialog again and press OK. Between Frame Sync Lock Rate and Receiver
+SNR the sync pattern, mask and frame length also go back to the new mode's defaults; the data rate, the averaging
+period, Derandomize and Invert Data are kept.</div>
 
 <h3>Step 2 &mdash; Describe the receiver layout</h3>
 
@@ -640,8 +642,9 @@ mislabeled result you cannot.</div>
       recording, a CSV plus an image of each view of the left axis, named after the source file:
       <code>&hellip;_framesync_lock.png</code> and <code>&hellip;_missed_frames.png</code>, and with
       DQM/DQE streams <code>&hellip;_bep.png</code> (<code>&hellip;_lock_bep.png</code> beside Frame
-      Sync Lock) and <code>&hellip;_bit_errors.png</code> (one image, <code>&hellip;.png</code>, for a
-      recording with neither).
+      Sync Lock) and <code>&hellip;_bit_errors.png</code>; Bit Error Rate streams have the same two, with
+      <code>_ber</code> for <code>_bep</code> (one image, <code>&hellip;.png</code>, for a recording of
+      Receiver SNR alone).
       This is the option that turns a batch run into a folder of results you can hand to
       someone else.</li>
 </ul>
