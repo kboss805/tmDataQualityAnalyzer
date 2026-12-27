@@ -10,7 +10,19 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v4.0.0 — Bit errors: DQM/DQE and Bit Error Rate
+
+A major release: two new ways to judge a link, beside Frame Sync Lock (now named Frame Sync Lock Rate) and Receiver SNR.
+**DQM/DQE** (US11.0) plots the bit error probability a receiver writes in its DQE headers, and **Bit Error Rate** (US12.0)
+counts the wrong bits of a PRN11 or PRN15 stream; the two share an error-rate axis, so an estimate and a count of one
+link can be laid over each other. **Strip DQM/DQE Header** (US11.1) writes a recording without the headers. The release
+is compiled with Native AOT, comes with a software bill of materials, and its readers of a user's files are fuzzed.
+Both modes were checked on two lab recordings of a receiver's own DQE.
+**Verified for the release:** the three suites (native 676 passed / 1 skipped, managed 549 / 2 with no Debug core in the
+worktree, app 1046 passed / 39 not run); the soak, all 39 runs `same`; the throughput guard (four streams in parallel in
+0.66x the all-sequential time, 1.03x the slowest solo run, pinned to the performance cores); and the eleven fuzz targets
+for 600 s each, which found nothing.
+
 
 - **The manual deep dive before version 4.0** (no change to the application). Every figure rendered fresh and looked at
   beside its text, and each statement checked against the code.

@@ -1,3 +1,60 @@
+tmDataQualityAnalyzer v4.0.0 - What's New
+=================================
+
+  Installing over v3.8.1 (or v3.5.x and later) replaces it and keeps your
+  settings files and window preferences. Choose the same "for all users"
+  or "only for me" as you did before, so that it is replaced rather than
+  installed beside. If you have a version older than v3.5.0 installed with
+  its setup.exe, please read the v3.5.0 notes below.
+
+  New:
+
+  - Bit Error Rate: a new Mode in Configure Streams for a stream that
+    carries a PRN11 or PRN15 test pattern. Every bit is compared with the
+    pattern, and the plot shows the measured bit error rate over time and
+    a running total of the errors. It needs no sync pattern or frame
+    length. A bit that cannot be checked counts as half wrong.
+  - DQM/DQE: a new Mode for a stream whose receiver adds IRIG 106 Data
+    Quality Encapsulation headers. The plot shows the bit error
+    probability (BEP) the receiver reported over time and a running total
+    of the bit errors it implies. It needs only the sync word and payload
+    size, which start at the usual FAC4 and 4096 bits.
+  - Both error rates share the left axis, from 0.5 at the bottom to 1e-12
+    at the top, so you can lay the receiver's estimate over the errors
+    counted on the same link. Frame Sync Lock moves to a scale of its own
+    on the right while an error rate is plotted.
+  - Both export to CSV and import back, and templates and Process Multiple
+    Files carry them.
+  - File > Strip DQM/DQE Header... writes a copy of a recording with the
+    DQE headers cut out of the channels you choose, so that the other
+    modes, and other software, can read the stream. Your recording is not
+    changed.
+  - Remove Files (right-click the plot) takes several files off the plot
+    at once, from a checklist. It replaces Remove File.
+
+  Improved:
+
+  - The Frame Sync Lock mode is now named Frame Sync Lock Rate. It works
+    as before, and the templates you have still load.
+  - The application starts in a little over half the time and uses less
+    memory, and the download is about a third of the size.
+  - Recordings with long frames are processed faster: up to twice as fast
+    for one stream, and about a fifth less time for four together.
+  - On a view a few seconds wide the time axis reads to the millisecond,
+    and its labels no longer run into each other.
+
+  Fixed:
+
+  - A stream name with a comma or a quotation mark in it, or a space at
+    either end, now comes back whole when an exported CSV is imported.
+  - Some recordings with damaged or unusual setup or time information
+    could close the application, or hold it for many seconds, when opened
+    or processed. They no longer do; a time packet that cannot be right is
+    skipped, and the log says how many were.
+
+  Everything else is as in v3.8.1, below.
+
+
 tmDataQualityAnalyzer v3.8.1 - What's New
 =================================
 
