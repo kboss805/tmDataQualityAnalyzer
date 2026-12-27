@@ -19,7 +19,7 @@ using static TmDq.App.Tests.Frames;
 namespace TmDq.App.Tests;
 
 /// <summary>
-/// A Bit Error Rate stream in Configure Streams (version 4.0, docs/future_plans/v4-prn-bit-errors.md, phase 3): its own
+/// A Bit Error Rate stream in Configure Streams (version 4.0): its own
 /// setup dialog (the view model, then the window), Apply to all among Bit Error Rate rows, and the whole path from Open
 /// to the plot on the committed PRN sample, whose channel 13 carries PRN15 and channel 15 PRN11. The Mode list is
 /// DqeSetupTests'; the rules behind it all are StreamRulesTests'.
@@ -161,7 +161,7 @@ public sealed class BerSetupTests
         Assert.Empty(PlotFixtures.Locks(vm));
         Assert.Equal(new[] { 13, 15 }, vm.Plot.Series.Where(s => s.Metric == MetricType.BitErrorRate)
                                                      .Select(s => s.StreamOrder).Order());
-        // The totals the native suite holds to an independent count (docs/future_plans/v4-prn-bit-errors.md) are less
+        // The totals the native suite holds to an independent count are less
         // the bits not compared, which each add half: no total is under its count.
         Assert.Equal(2, vm.Plot.Series.Count(s => s.Metric == MetricType.CountedBitErrors));
         Assert.All(vm.Plot.Series.Where(s => s.Metric == MetricType.CountedBitErrors),

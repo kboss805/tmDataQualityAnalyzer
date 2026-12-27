@@ -286,8 +286,7 @@ public sealed class ManualFiguresTests : IDisposable
     /// <summary>An expander's chevron is created turned over (180 degrees) and turns to its rest at the first render
     /// ticks, over a few tens of milliseconds of the clock: a window drawn before, or between the ticks that carry it
     /// there, shows a chevron half turned, which is how the receiver tree's figure came out differently from one
-    /// capture to the next. Not run for every window: the progress dialog's capture is taken inside a run's report,
-    /// where the jobs it runs would be the run's.</summary>
+    /// capture to the next.</summary>
     private static T AtRest<T>(T window) where T : Window
     {
         for (int tick = 0; tick < 3; tick++)
@@ -305,14 +304,12 @@ public sealed class ManualFiguresTests : IDisposable
     /// <summary>What <paramref name="window"/> draws once every animation in it has run to its end: a chevron caught
     /// half turned, or a check box between two colors, would make the figure differ from one capture to the next.
     /// It is drawn again, time and frames apart (so it holds however the headless platform's animation clock counts),
-    /// until two drawings in a row are the same. Not when <paramref name="settle"/> is false: the processing figure is
-    /// captured from inside a run's progress report, where a wait would let the run finish (and the test go on)
-    /// underneath the capture; nothing in it is animated.</summary>
-    private static SKBitmap Capture(Window window, bool settle = true)
+    /// until two drawings in a row are the same.</summary>
+    private static SKBitmap Capture(Window window)
     {
         if (window.DataContext is MainWindowViewModel vm) SteadyLog(vm);
         SKBitmap shot = Draw(window);
-        for (int round = 0; settle && round < SettleRounds; round++)
+        for (int round = 0; round < SettleRounds; round++)
         {
             System.Threading.Thread.Sleep(SettleMs);
             AvaloniaHeadlessPlatform.ForceRenderTimerTick(SettleFrames);
@@ -322,8 +319,7 @@ public sealed class ManualFiguresTests : IDisposable
             shot = next;
             if (still && round > 0) return shot;
         }
-        Assert.False(settle, "the window was still moving after " + SettleRounds + " drawings");
-        return shot;
+        throw new Xunit.Sdk.XunitException("the window was still moving after " + SettleRounds + " drawings");
     }
 
     /// <summary>The two wordings in a run's log that differ from one run to the next, as the core words them: a
@@ -715,31 +711,39 @@ public sealed class ManualFiguresTests : IDisposable
         w.Close();
 
         // Processing under way, caught in a real run: the progress dialog over the window, the log filling in beside
-        // it.
-        MainWindow? main = null;
-        // Awaited, not read: drawing the capture runs the dispatcher, which can finish the run (its last report and its
-        // end are already queued once the read is quick) and so resume this test inside the capture, before it ends.
-        var caught = new TaskCompletionSource();
-        var dialog = new CapturingDialog(p =>
-        {
-            using SKBitmap window = Capture(main!, settle: false);
-            // Drawn from a copy the run never reports to: drawing runs the dispatcher, and on a fast machine the run's
-            // queued reports reached the live one first and the bar came out full. Its bar is where the log says the
-            // read is, so the two agree.
-            using var frozen = new ProcessingViewModel(p.Text) { Progress = LastRead(main!) };
-            Window progress = Shown(new ProcessingWindow { DataContext = frozen });
-            using (SKBitmap box = Capture(progress, settle: false))
-                Save("walk-fs-04-processing.png", window,
-                     new[]
-                     {
-                         (box, new SKPointI((window.Width - box.Width) / 2 + 200, (window.Height - box.Height) / 2))
-                     });
-            progress.Close();
-            caught.SetResult();
-        });
-        MainWindowViewModel vm = await PrnProcessed(progress: dialog, before: v => main = MainWindowOf(v));
-        Assert.True(await Task.WhenAny(caught.Task, Task.Delay(TimeSpan.FromSeconds(30))) == caught.Task,
-                    "the run never reported 70 %");
+        // it. Only noted inside the run, and drawn after it in a window the run never reports to: drawing runs the
+        // dispatcher, and on a fast machine the run's queued reports, its end among them, reached the live window
+        // first, so that the figure showed the finished plot behind the dialog.
+        MainWindowViewModel? live = null;
+        var caught = new TaskCompletionSource<(string Text, string Status, List<Models.Logging.LogEntry> Log)>();
+        var dialog = new CapturingDialog(p => caught.SetResult(
+            (p.Text, live!.Status,
+             live.Log.Entries.TakeWhile(e => !e.Text.Contains("bytes processed", StringComparison.Ordinal)).ToList())));
+        MainWindowViewModel vm = await PrnProcessed(progress: dialog, before: v => live = v);
+        (string text, string status, List<Models.Logging.LogEntry> lines) =
+            await caught.Task.WaitAsync(TimeSpan.FromSeconds(30));   // or the run never reported 70 %
+
+        MainWindowViewModel under = WithServices(FakeConfigurator.Choosing((_, _) => null!));
+        under.Log.Entries.Clear();
+        foreach (Models.Logging.LogEntry line in Steady(lines)) under.Log.Entries.Add(line);
+        typeof(MainWindowViewModel).GetProperty(nameof(MainWindowViewModel.Status))!.SetValue(under, status);
+        MainWindow main = MainWindowOf(under);
+        // What the caption says: the file still being read, and nothing plotted yet. The bar is where the log says the
+        // read is, so the two agree.
+        Assert.False(under.Plot.HasData);
+        Assert.Equal("Processing prn_testfile, sample.ch10...", under.Status);
+        Assert.Equal(CanonicalPercents[^1], under.Log.Entries[^1].Text);
+        using var reading = new ProcessingViewModel(text) { Progress = LastRead(main) };
+        Window progress = Shown(new ProcessingWindow { DataContext = reading });
+        using (SKBitmap window = Capture(main))
+        using (SKBitmap box = Capture(progress))
+            Save("walk-fs-04-processing.png", window,
+                 new[]
+                 {
+                     (box, new SKPointI((window.Width - box.Width) / 2 + 200, (window.Height - box.Height) / 2))
+                 });
+        progress.Close();
+        main.Close();
 
         // Set Time Window, opened on the window shown.
         Window time = Shown(new TimeWindowPromptWindow(vm.Plot.FormatTime(vm.Plot.XViewMin),
@@ -752,7 +756,6 @@ public sealed class ManualFiguresTests : IDisposable
         Window export = Shown(new ExportWindow { DataContext = new ExportViewModel(image, data, log) });
         Save("export-dialog.png", export);
         export.Close();
-        main!.Close();
     }
 
     [AvaloniaFact]

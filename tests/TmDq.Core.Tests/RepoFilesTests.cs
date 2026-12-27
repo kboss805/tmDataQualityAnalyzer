@@ -403,7 +403,7 @@ public class RepoFilesTests
     [Theory]
     [InlineData("docs/guide.md", true)]
     [InlineData("docs/changelog.md", true)]
-    [InlineData("docs/future_plans/v4-dqm-dqe.md", true)]
+    [InlineData("docs/future_plans/README.md", true)]
     [InlineData(".claude/CLAUDE.md", true)]
     [InlineData(".claude/skills/cut-release/SKILL.md", true)]
     [InlineData("README.md", true)]

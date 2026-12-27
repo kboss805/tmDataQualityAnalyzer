@@ -1,4 +1,4 @@
-// dqegen: the DQE test-data generator (version 4.0, phase 1; docs/future_plans/v4-dqm-dqe.md).
+// dqegen: the DQE test-data generator (version 4.0).
 //
 // buildSynthetic(): a small recording, committed as tests/data/dqe_synthetic.ch10, whose every DQE block is known
 // beforehand: a spread of DQM values, chosen headers corrupted or dropped, a stretch with no headers, a gap with no

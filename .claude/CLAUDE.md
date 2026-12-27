@@ -194,7 +194,7 @@ MSVC 14.51 and left two compilers' objects in one tree. Override with `TMDQ_VS_R
   opposite of SNR's rule. Only this mode waits for a second header before it locks and holds the block grid through
   a missed one, and the part block a recording starts in counts for nothing (`settleDqeStart`). **The receiver makes
   the DQE header, so it is there with no signal too** (the user, 2026-12-22): RF loss reads as a low DQM, and a missed
-  header means bits lost after the receiver. Frame Sync's locking is unchanged (`docs/future_plans/v4-dqm-dqe.md`, phase 2). DQE frames are
+  header means bits lost after the receiver. Frame Sync's locking is unchanged. DQE frames are
   read only as PCM Format 1 throughput, found by the sync search (the user, 2026-12-21: no PCM Format 2).
 - **SNR:** average raw counts first, calibrate once per window. Out-of-range interpolation **clamps**,
   never extrapolates. The calibration extractor must mirror the main run's word map + raw-affecting

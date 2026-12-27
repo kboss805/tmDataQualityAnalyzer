@@ -19,22 +19,7 @@ Add an entry here when something is scoped and not yet started, and give it its 
 once it needs more than a paragraph. An empty list is the normal resting state, not a
 prompt to invent work.
 
-- **Version 4.0: data quality from DQM/DQE** ([`v4-dqm-dqe.md`](v4-dqm-dqe.md)). A third kind of analysis beside Frame
-  Sync and Receiver SNR: the bit error probability a receiver reports in IRIG 106 Data Quality Encapsulation frames
-  (Chapter 2, Appendix 2-G), for links whose frame sync is not known. The plan holds what the standard defines, the
-  user's decisions (three Mode entries with a dialog each, BEP on an error-rate axis with a running total of estimated
-  bit errors, a missed header counted as the worst value, the two kinds of test data, a File menu command that
-  writes a recording without the DQE headers), the phases, and what the lab recordings show. All seven
-  phases are built and on main, unreleased; the release waited for a lab recording to validate them (the user,
-  2026-12-21), and the first two (2026-12-22) read as they should.
-- **Version 4.0: bit errors counted on a PRN stream** ([`v4-prn-bit-errors.md`](v4-prn-bit-errors.md)). A stream that
-  carries PRN11 or PRN15 compared bit for bit with the sequence, for a measured bit error rate beside Frame Sync Lock
-  and the receiver's BEP. A prototype counted the lab recordings' errors exactly at about 20% more processing time; the
-  plan holds its findings, the user's decisions (its own Mode entry, Bit Error Rate; Frame Sync renamed Frame Sync
-  Lock Rate; bits that cannot be compared counted half wrong; version 4.0 waits for it; BEP and BER on the left axis with Frame
-  Sync Lock and SNR on the right), a proposed design and the
-  phases. The core, the plot's side and the dialog are built (2026-12-23), with its
-  figure, its soak runs and its user story (US12.0).
+None.
 
 ---
 
@@ -47,6 +32,7 @@ were deleted in v3.
 
 | Initiative | Landed in | Documented in |
 | --- | --- | --- |
+| Version 4.0: DQM/DQE (BEP from a receiver's headers, and Strip DQM/DQE Header) and Bit Error Rate (a PRN stream compared bit for bit) | PRs #487-#532; unreleased | `docs/guide.md` (US11.0, US11.1, US12.0, the architecture's items on them), `docs/changelog.md` (each phase, its findings and checks). Both plans, with every decision the user made and what the lab recordings showed, are in git: `git show 04852b5:docs/future_plans/v4-dqm-dqe.md` and `v4-prn-bit-errors.md` |
 | Version 3.8: the handoff for a session on the Windows machine (PR #450's verdicts, the sweep's open candidates, the release steps) | PRs #450-#460; released in v3.8.0 | `docs/changelog.md` (v3.8.0: each PR's findings, the user's decisions, verdicts and baselines). The handoff file was deleted in the release PR |
 | One rule for "the same stream" on the plot (`PlotSeries.Stream`, `StreamId`), and an antenna stream's own name worked out once (`PlotViewModel.GroupOwnName`) | PR #450; released in v3.8.0 | `docs/changelog.md` (v3.8.0), `docs/guide.md` (US4.0, US10.0, the architecture's Customize View), `src/TmDq.App/ViewModels/Plot/PlotSeries.cs`, `eng/mutants/plot-sources.json`, `series-colors.json`, `phased-array-import.json`. Both open choices were answered from the code: the label stays in the identity (one run can process a channel twice under two labels), and an antenna log names its streams in its header |
 | The file dialogs' folders, the rest of #446: Configure Streams' four dialogs in `FileDialogFolders`, every folder remembered only once its file was used, Save Template and the batch's template following each other, the batch's output folder given in full | PR #450; released in v3.8.0 | `docs/changelog.md` (v3.8.0), `docs/guide.md` (US1.0, US1.1, Preferences), `src/TmDq.App/Models/Settings/DialogFolders.cs`, `eng/mutants/file-dialog-folders.json`. The user chose the four answers the plan left open (each kind of file its own folder, Load in the shipped folder until used, on success, the templates following each other) |

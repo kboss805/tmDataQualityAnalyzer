@@ -1,5 +1,5 @@
-// The lab recordings: a receiver's own DQE, made on 2026-12-22 for version 4.0's plan
-// (docs/future_plans/v4-dqm-dqe.md). In each, channel 13 is a PRN15 link as it is and channel 14 the same link in
+// The lab recordings: a receiver's own DQE, made on 2026-12-22 for version 4.0. In each,
+// channel 13 is a PRN15 link as it is and channel 14 the same link in
 // 4096-bit DQE blocks, the signal faded down and back up. Two are local and never committed (tests/data/PRN-15, 5.0M
 // DQE.ch10 and PRN-15, 20.0M DQE.ch10), read where they are; the third is three seconds of the first, its signal coming
 // back from the fade, committed (tests/data/prn15_dqe_testfile, sample.ch10), so CI reads a receiver's DQE too.
