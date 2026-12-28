@@ -327,6 +327,22 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     }
 
     [Fact]
+    public async Task ABatchThatKeptNoFileDoesNotSayItsOutputWasWritten()
+    {
+        string output = Path.Combine(_dir, "out"), missing = Path.Combine(_dir, "gone.ch10");
+        Directory.CreateDirectory(output);
+        var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
+        await vm.RunBatchAsync(PrnTemplate(), new[] { missing, Repo.StepCal }, output, reuseAppearance: false);
+
+        // Every file skipped: nothing was exported, so nothing failed to be, and the folder is empty.
+        Assert.Empty(Directory.GetFiles(output));
+        Assert.Equal("Batch complete: 0 processed, 2 skipped. No output was written to " + output +
+                     ": no file was processed.", vm.Log.Entries[^1].Text);
+        Assert.Equal(("Batch complete: 0 processed, 2 skipped.", Models.Logging.LogLevel.Warning),
+                     (vm.Status, vm.StatusLevel));
+    }
+
+    [Fact]
     public async Task ABatchSomeOfWhoseExportsFailedSaysHowManyAndIsNotGreen()
     {
         string one = Copy("flight 1.ch10"), two = Copy("flight 2.ch10"), output = Path.Combine(_dir, "out");

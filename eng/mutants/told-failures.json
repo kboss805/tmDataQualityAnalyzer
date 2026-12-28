@@ -15,6 +15,18 @@
       ]
     },
     {
+      "id": "T17",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "        if (exports == 0) return",
+      "new": "        if (exports < 0) return",
+      "expect": "caught",
+      "note": "a batch whose every file was skipped ends saying its output was written",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.TemplateBatchTests"
+      ]
+    },
+    {
       "id": "T2",
       "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
       "old": "        return failed == exports\n",

@@ -18,7 +18,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   - **A batch whose exports failed no longer ends "Output written to ..." in green.** `BatchRunner` threw each export's
     result away. It now counts them (`BatchResult.FailedExports`): the last line says "Output written to <folder>, but 1
     of 6 export(s) failed. See the log." or "No output was written to <folder>: ...", as a warning, and the status bar
-    adds "Some exports failed. See the log." and is not green. An output folder that is not there is still not created
+    adds "Some exports failed. See the log." and is not green. A batch that kept no file (every one skipped) ends
+    "No output was written to <folder>: no file was processed." An output folder that is not there is still not created
     (every export then fails, each saying why).
   - **A batch file that failed gives its reason**, as Open does: "Batch file failed to process: flight 2: <reason>"
     (a run in which nothing completed has logged the core's own reasons line by line, and keeps the name alone).
@@ -44,8 +45,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
     on them ended in "Wrote ...". The app's strip run also says a report its observer could not handle, and a result
     the core could not give, as a processing run does, where either went unseen or to the crash report.
   - **Checked.** Native 675 passed / 2 skipped (no full recordings in this worktree), managed 549 passed / 2 skipped (no Debug core here), app
-    1046 passed / 2 skipped / 39 not run (two new cases: the baseline is **1048** with the lab recording, `Total: 1087`).
-    Mutation check, `eng/mutants/told-failures.json` (app) and `told-failures-core.json` (native): 15 of 15 and
+    1047 passed / 2 skipped / 39 not run (three new cases: the baseline is **1049** with the lab recording, `Total: 1088`).
+    Mutation check, `eng/mutants/told-failures.json` (app) and `told-failures-core.json` (native): 16 of 16 and
     6 of 7 CAUGHT; the seventh (N5, `errno` not reset before the open) SURVIVED as expected, an equivalent where the
     C runtime sets `errno` itself.
     Four kept mutants were re-anchored where their text moved (`antenna-overlay` O26 and O27, `apply-template-busy` B10,

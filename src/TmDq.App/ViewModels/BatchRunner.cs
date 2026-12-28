@@ -143,10 +143,11 @@ internal sealed class BatchRunner(
     }
 
     /// <summary>What the summary says of the output folder: where the output went, and how many of the exports
-    /// (the log has a line for each) could not be written, so that a batch whose every export failed does not end
-    /// saying its output was written.</summary>
+    /// (the log has a line for each) could not be written, so that a batch whose every export failed, or that kept
+    /// no file to export, does not end saying its output was written.</summary>
     internal static string OutputText(string folder, int exports, int failed)
     {
+        if (exports == 0) return " No output was written to " + folder + ": no file was processed.";
         if (failed == 0) return " Output written to " + folder + ".";
         string count = string.Create(CultureInfo.InvariantCulture, $"{failed} of {exports} export(s) failed");
         return failed == exports
