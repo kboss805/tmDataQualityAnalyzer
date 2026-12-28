@@ -59,8 +59,10 @@ struct CsvTimeBase
 class CsvSeriesWriter
 {
 public:
-    /// @return false if there are no columns or the file cannot be created or fully written.
-    static bool write(const std::filesystem::path& path, std::span<const CsvColumn> columns, const CsvTimeBase& base);
+    /// @return false if there are no columns or the file cannot be created or fully written, with which, and the
+    ///         system's reason (`textfile::lastFileError`), in @p reason when one is given.
+    static bool write(const std::filesystem::path& path, std::span<const CsvColumn> columns, const CsvTimeBase& base,
+                      std::string* reason = nullptr);
 };
 
 #endif // CSVSERIESWRITER_H

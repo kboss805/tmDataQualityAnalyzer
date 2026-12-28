@@ -723,7 +723,9 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
             keep.push_back(r.channelId);
         }
     }
+    // The last packets are in the stream's buffer until here: a disk that filled on them is seen now or never.
     out.flush();
+    checkWritten(out);
     if (!skip.empty() || !keep.empty())
     {
         // Known only now that the recording has been read: the TMATS is written again with the rates that stay.
@@ -737,6 +739,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         else
         {
             out.close();
+            checkWritten(out);
             const std::filesystem::path temp = tempPathOf(request.output);
             {
                 std::ifstream written(request.output, std::ios::binary);
@@ -800,6 +803,13 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
         }
         opened = true;
         ok = stripInto(request, reports, cancel, progress, out);
+        // Closed here and checked, not left to the destructor: a TMATS written again over the first is flushed by
+        // the close, and a close that fails is a recording that is not whole.
+        if (ok && out.is_open())
+        {
+            out.close();
+            checkWritten(out);
+        }
     }
     catch (const std::exception& e)
     {

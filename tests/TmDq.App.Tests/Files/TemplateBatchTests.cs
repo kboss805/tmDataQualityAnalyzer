@@ -131,10 +131,15 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         public readonly List<(string Path, LockAxisView View, int Source)> Asked = new();
         public PlotViewModel? Plot;
 
-        public Task<(string Path, ImageFormat Format)?> ExportAsync(string path)
+        /// <summary>Whether an image whose file name contains this text cannot be written.</summary>
+        public string? FailOn;
+
+        public Task<(string Path, ImageFormat Format, WriteResult Written)> ExportAsync(string path)
         {
             Asked.Add((path, Plot!.LockAxisView, Plot.VisibleSource));
-            return Task.FromResult<(string, ImageFormat)?>(ImageFiles.Resolve(path));
+            (string file, ImageFormat format) = ImageFiles.Resolve(path);
+            bool fails = FailOn is not null && Path.GetFileName(file).Contains(FailOn, StringComparison.Ordinal);
+            return Task.FromResult((file, format, fails ? new WriteResult("The disk is full.") : WriteResult.Written));
         }
     }
 
@@ -305,12 +310,59 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal(shown, plain.Plot.Series);
         Assert.False(plain.IsBusy);
 
-        // A CSV that cannot be written is said so.
+        // A CSV that cannot be written is said so, with why; and a batch whose every export failed does not end
+        // saying its output was written, in green.
         string nowhere = Path.Combine(_dir, "nowhere");
         await plain.RunBatchAsync(PrnTemplate(), new[] { one }, nowhere, false);
         Assert.Contains((Models.Logging.LogLevel.Error,
-                         "Failed to export CSV: " + Path.Combine(nowhere, "flight 1.csv")),
+                         "Failed to export CSV: " + Path.Combine(nowhere, "flight 1.csv") +
+                         " (the file could not be created: no such file or directory)"),
                         plain.Log.Entries.Select(e => (e.Level, e.Text)));
+        Assert.Equal((Models.Logging.LogLevel.Warning,
+                      "Batch complete: 1 processed, 0 skipped. No output was written to " + nowhere +
+                      ": 1 of 1 export(s) failed. See the log."),
+                     (plain.Log.Entries[^1].Level, plain.Log.Entries[^1].Text));
+        Assert.Equal(("Batch complete: 1 processed, 0 skipped. Some exports failed. See the log.",
+                      Models.Logging.LogLevel.Warning), (plain.Status, plain.StatusLevel));
+    }
+
+    [Fact]
+    public async Task ABatchThatKeptNoFileDoesNotSayItsOutputWasWritten()
+    {
+        string output = Path.Combine(_dir, "out"), missing = Path.Combine(_dir, "gone.ch10");
+        Directory.CreateDirectory(output);
+        var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
+        await vm.RunBatchAsync(PrnTemplate(), new[] { missing, Repo.StepCal }, output, reuseAppearance: false);
+
+        // Every file skipped: nothing was exported, so nothing failed to be, and the folder is empty.
+        Assert.Empty(Directory.GetFiles(output));
+        Assert.Equal("Batch complete: 0 processed, 2 skipped. No output was written to " + output +
+                     ": no file was processed.", vm.Log.Entries[^1].Text);
+        Assert.Equal(("Batch complete: 0 processed, 2 skipped.", Models.Logging.LogLevel.Warning),
+                     (vm.Status, vm.StatusLevel));
+    }
+
+    [Fact]
+    public async Task ABatchSomeOfWhoseExportsFailedSaysHowManyAndIsNotGreen()
+    {
+        string one = Copy("flight 1.ch10"), two = Copy("flight 2.ch10"), output = Path.Combine(_dir, "out");
+        Directory.CreateDirectory(output);
+        var images = new FakeImages { FailOn = "flight 2_missed" };
+        var vm = new MainWindowViewModel(new MainWindowServices { ImageExporter = images, AppRoot = Repo.Root });
+        images.Plot = vm.Plot;
+        await vm.RunBatchAsync(PrnTemplate(), new[] { one, two }, output, reuseAppearance: false);
+
+        // Two files, a CSV and two images each: six exports, one of which failed, said with its reason.
+        Assert.Contains((Models.Logging.LogLevel.Error,
+                         "Error: Failed to export plot to " + Path.Combine(output, "flight 2_missed_frames.png") +
+                         " (The disk is full)"),
+                        vm.Log.Entries.Select(e => (e.Level, e.Text)));
+        Assert.Equal((Models.Logging.LogLevel.Warning,
+                      "Batch complete: 2 processed, 0 skipped. Output written to " + output +
+                      ", but 1 of 6 export(s) failed. See the log."),
+                     (vm.Log.Entries[^1].Level, vm.Log.Entries[^1].Text));
+        Assert.Equal(("Batch complete: 2 processed, 0 skipped. Some exports failed. See the log.",
+                      Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
     }
 
     [Fact]
@@ -331,8 +383,12 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         // and Plot File lists the files kept
         Assert.Equal(new[] { (0, "flight 1"), (2, "flight 3") }, vm.Plot.SourceList());
         Assert.Equal(new[] { one, three }, vm.Sources.Select(s => s.FilePath));
-        Assert.Contains((Models.Logging.LogLevel.Error, "Batch file failed to process: flight 2"),
-                        vm.Log.Entries.Select(e => (e.Level, e.Text)));
+        // with the core's reason after the name, as Open gives it
+        Models.Logging.LogEntry failed = Assert.Single(
+            vm.Log.Entries, e => e.Text.StartsWith("Batch file failed to process: ", StringComparison.Ordinal));
+        Assert.Equal(Models.Logging.LogLevel.Error, failed.Level);
+        Assert.StartsWith("Batch file failed to process: flight 2: ", failed.Text);
+        Assert.EndsWith("stand-in refusal", failed.Text);
         Assert.Equal(("Batch complete: 2 processed, 1 skipped.", Models.Logging.LogLevel.Warning),
                      (vm.Status, vm.StatusLevel));
         Assert.Equal("flight 1", vm.Plot.Title);
@@ -822,8 +878,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Assert.Equal(batchFolder, vm.FolderFor(FileDialog.BatchTemplate));
         string nowhere = Path.Combine(_dir, "missing", "t.json");
         Assert.False(vm.SaveTemplate(vm.Sources[0], nowhere));
-        Assert.Equal((Models.Logging.LogLevel.Error, "Could not write template file: " + nowhere),
-                     (vm.Log.Entries[^1].Level, vm.Log.Entries[^1].Text));
+        Assert.Equal(Models.Logging.LogLevel.Error, vm.Log.Entries[^1].Level);
+        Assert.StartsWith("Could not write template file: " + nowhere + " (", vm.Log.Entries[^1].Text);
+        Assert.Contains("Could not find a part of the path", vm.Log.Entries[^1].Text);   // why, after the path
         Assert.Equal(("Could not save the template. See the log.", Models.Logging.LogLevel.Error),
                      (vm.Status, vm.StatusLevel));
     }

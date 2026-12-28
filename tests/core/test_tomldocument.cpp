@@ -457,6 +457,14 @@ TEST_CASE("TomlDocument: a missing file is not ok and an unwritable path does no
     TomlDocument doc;
     doc.setValue("A/B", 1);
     CHECK(!doc.save(tmp.file("no/such/dir/out.toml")));
+
+    // And says why when asked: that the file could not be created, with the system's reason. A save that works
+    // leaves the reason alone.
+    std::string reason = "untouched";
+    CHECK(doc.save(tmp.file("fine.toml"), &reason));
+    CHECK(reason == "untouched");
+    CHECK(!doc.save(tmp.file("no/such/dir/out.toml"), &reason));
+    CHECK(reason == "the file could not be created: no such file or directory");
 }
 
 // --- cases added in the port: each closes a gap its mutation check found (plan step 2.4)

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using TmDq.App.Models.Export;
 
 namespace TmDq.App.Models.Logging;
 
@@ -66,21 +67,21 @@ public sealed class SessionLog
     public string PlainText => string.Join("\n", Entries.Select(e => e.Line));
 
     /// <summary>Writes the log to <paramref name="path"/> as v2.14.2's export did (US6.2): each line as the sidebar
-    /// shows it, CR LF line ends, UTF-8 without a byte-order mark, ending with a line end. False when the file cannot
-    /// be written.</summary>
-    public bool WriteTo(string path)
+    /// shows it, CR LF line ends, UTF-8 without a byte-order mark, ending with a line end. Not written, with the
+    /// reason, when the file cannot be written.</summary>
+    public WriteResult WriteTo(string path)
     {
         string text = PlainText.Replace("\n", "\r\n", StringComparison.Ordinal);
         if (!text.EndsWith("\r\n", StringComparison.Ordinal)) text += "\r\n";
         try
         {
             File.WriteAllText(path, text, new UTF8Encoding(false));
-            return true;
+            return WriteResult.Written;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
                                       or NotSupportedException)
         {
-            return false;
+            return new WriteResult(e.Message);
         }
     }
 }

@@ -7,17 +7,21 @@
 #include "csvserieswriter.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <limits>
 #include <span>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "clocktime.h"
 #include "dqe.h"
 #include "seriescolumnschema.h"
+#include "textfile.h"
 #include "textformat.h"
 #include "textparse.h"
 
@@ -174,17 +178,25 @@ std::int64_t samplePeriodMs(std::span<const double> xs, double baseOffset)
 } // namespace
 
 bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const CsvColumn> columns,
-                            const CsvTimeBase& base)
+                            const CsvTimeBase& base, std::string* reason)
 {
+    const auto because = [reason](std::string why) {
+        if (reason)
+        {
+            *reason = std::move(why);
+        }
+        return false;
+    };
     if (columns.empty())
     {
-        return false;
+        return because("there is nothing to write");
     }
 
+    errno = 0;
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     if (!file)
     {
-        return false;
+        return because("the file could not be created: " + textfile::lastFileError());
     }
 
     constexpr const char* kLineEnd = "\r\n";
@@ -366,5 +378,5 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
 
     file.write(out.data(), static_cast<std::streamsize>(out.size()));
     file.flush();
-    return static_cast<bool>(file);
+    return file ? true : because("the file could not be fully written: " + textfile::lastFileError());
 }

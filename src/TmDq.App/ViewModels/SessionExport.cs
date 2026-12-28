@@ -51,10 +51,10 @@ internal sealed class SessionExport(PlotViewModel plot, SessionLog log, IPlotIma
         if (choice.ExportImage) Note(await ImageAsync(choice.ImagePath), "plot image", choice.ImagePath);
         if (choice.ExportLog)
         {
-            bool ok = _log.WriteTo(choice.LogPath);
-            if (ok) _log.Success("Log exported to " + choice.LogPath);
-            else _log.Error("Error: Failed to export log to " + choice.LogPath);
-            Note(ok, "log file", choice.LogPath);
+            WriteResult written = _log.WriteTo(choice.LogPath);
+            if (written.Ok) _log.Success("Log exported to " + choice.LogPath);
+            else _log.Error("Error: Failed to export log to " + choice.LogPath + written.Suffix);
+            Note(written.Ok, "log file", choice.LogPath);
         }
         // One sentence for the status bar (the log has each path): what was written, and what was not.
         if (failed.Count == 0) _report("Exported " + Sentence(done) + ".", LogLevel.Success);
@@ -73,21 +73,26 @@ internal sealed class SessionExport(PlotViewModel plot, SessionLog log, IPlotIma
     public Task<bool> SourceCsvAsync(string path, int sourceId) =>
         CsvAsync(path, sourceId, "Exported: ", "Failed to export CSV: ");
 
-    /// <summary>The plot as an image at <paramref name="path"/> (its format by its suffix), and the log told
-    /// which.</summary>
+    /// <summary>The plot as an image at <paramref name="path"/> (its format by its suffix), and the log told which,
+    /// or that it failed and why.</summary>
     public async Task<bool> ImageAsync(string path)
     {
-        (string Path, ImageFormat Format)? written = _images is null ? null : await _images.ExportAsync(path);
-        if (written is { } w) _log.Success($"Plot exported as {w.Format.ToString().ToUpperInvariant()} to {w.Path}");
-        else _log.Error("Error: Failed to export plot to " + ImageFiles.Resolve(path).Path);
-        return written is not null;
+        if (_images is null)
+        {
+            _log.Error("Error: Failed to export plot to " + ImageFiles.Resolve(path).Path);
+            return false;
+        }
+        (string file, ImageFormat format, WriteResult written) = await _images.ExportAsync(path);
+        if (written.Ok) _log.Success($"Plot exported as {format.ToString().ToUpperInvariant()} to {file}");
+        else _log.Error("Error: Failed to export plot to " + file + written.Suffix);
+        return written.Ok;
     }
 
     private async Task<bool> CsvAsync(string path, int sourceId, string done, string failed)
     {
-        bool ok = await _plot.ExportCsvAsync(path, sourceId);
-        if (ok) _log.Success(done + path);
-        else _log.Error(failed + path);
-        return ok;
+        WriteResult written = await _plot.ExportCsvAsync(path, sourceId);
+        if (written.Ok) _log.Success(done + path);
+        else _log.Error(failed + path + written.Suffix);
+        return written.Ok;
     }
 }

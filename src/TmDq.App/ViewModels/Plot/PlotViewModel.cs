@@ -347,7 +347,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     {
         (List<CsvColumn> columns, TimeBaseInfo clock) = CsvSnapshot(sourceId);
         // No columns at all is the writer's to refuse, and it writes no file.
-        return PlotCsv.Write(path, columns, clock);
+        return PlotCsv.Write(path, columns, clock).Ok;
     }
 
     /// <summary>
@@ -358,8 +358,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// recording that starts earlier, <see cref="AddStream"/> and <see cref="ShowCsv"/>), which the main window, busy
     /// while it writes an export, does not start meanwhile; Remove Files, which the plot's menu offers during an
     /// export, gives the series it moves new arrays (<see cref="AdvanceTimeBase"/>) and leaves these as they were.
+    /// A file that was not written comes with the reason.
     /// </summary>
-    public Task<bool> ExportCsvAsync(string path, int sourceId = -1)
+    public Task<WriteResult> ExportCsvAsync(string path, int sourceId = -1)
     {
         (List<CsvColumn> columns, TimeBaseInfo clock) = CsvSnapshot(sourceId);
         return Task.Run(() => PlotCsv.Write(path, columns, clock));

@@ -107,8 +107,8 @@
     {
       "id": "B10",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "            if (result.Canceled) Log.Warning(result.Summary);",
-      "new": "            if (result.Canceled && false) Log.Warning(result.Summary);",
+      "old": "            if (result.Canceled || result.FailedExports > 0) Log.Warning(result.Summary);",
+      "new": "            if (result.FailedExports > 0) Log.Warning(result.Summary);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "caught",
       "note": "a canceled batch is logged as a success"

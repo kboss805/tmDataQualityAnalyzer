@@ -45,8 +45,9 @@ struct FrameSyncFile
 FrameSyncFile readFrameSyncFile(const std::filesystem::path& path);
 
 /// Writes a pattern file: the pattern and mask as given, the frame length and the two flags. Data Rate
-/// and Sample Rate are deliberately not written. @return false if the file could not be written.
+/// and Sample Rate are deliberately not written. @return false if the file could not be written, with why in
+/// @p reason when one is given (`TomlDocument::save`).
 bool writeFrameSyncFile(const std::filesystem::path& path, const std::string& pattern, const std::string& mask,
-                        int bitsPerFrame, bool inverted, bool randomized);
+                        int bitsPerFrame, bool inverted, bool randomized, std::string* reason = nullptr);
 
 #endif // FRAMESYNCFILE_H

@@ -456,6 +456,7 @@ public sealed class ProcessingTests
         int completed = lines.IndexOf("  CH-01 PRN 15 5M: 116 samples");
         Assert.True(completed > 12, "the stream's line is missing or out of place");
         Assert.Equal("Processing complete — results plotted from memory.", lines[^1]);
+        Assert.Equal(MainWindowViewModel.ProcessingComplete, lines[^1]);
         Assert.Equal(LogLevel.Success, vm.Log.Entries[^1].Level);
         Assert.All(vm.Log.Entries.Take(12), e => Assert.Equal(LogLevel.Info, e.Level));
         Assert.All(vm.Log.Entries, e => Assert.Equal(Clock, e.Time));

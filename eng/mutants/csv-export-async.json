@@ -56,8 +56,8 @@
     {
       "id": "C7",
       "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
-      "old": "            await _export.SourceCsvAsync(Path.Combine(folder, baseName + \".csv\"), source.SourceId);",
-      "new": "            _ = _export.SourceCsvAsync(Path.Combine(folder, baseName + \".csv\"), source.SourceId);",
+      "old": "            Count(await _export.SourceCsvAsync(Path.Combine(folder, baseName + \".csv\"), source.SourceId));",
+      "new": "            Count(true);\n            _ = _export.SourceCsvAsync(Path.Combine(folder, baseName + \".csv\"), source.SourceId);",
       "expect": "caught",
       "note": "the batch does not wait for a recording's CSV, so the next one's view change races the write",
       "args": [
