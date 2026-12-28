@@ -23,10 +23,12 @@ internal interface IRunHost
 }
 
 /// <summary>
-/// What a batch did: the recordings it kept, the summary for the status line, and whether Cancel stopped it.
+/// What a batch did: the recordings it kept, the summary for the log (the headline, and what became of the output),
+/// the headline for the status line, how many files it skipped, how many of its exports (a CSV or an image each) could
+/// not be written, and whether Cancel stopped it.
 /// </summary>
 internal sealed record BatchResult(IReadOnlyList<ProcessedSource> Sources, string Summary, string Headline, int Skipped,
-                                   bool Canceled);
+                                   int FailedExports, bool Canceled);
 
 /// <summary>
 /// Apply Template's batch (US1.1), as v2.x's ran it: the template over several recordings, one after another, each
@@ -118,11 +120,16 @@ internal sealed class BatchRunner(
                 // kept and nothing of this one.
                 skipped++;
                 _plot.RemoveSource(sourceId);
-                _log.Error("Batch file failed to process: " + baseName);
+                // With the reason, as Open gives it. A run in which nothing completed has logged the core's own
+                // reasons already, line by line.
+                _log.Error("Batch file failed to process: " + baseName +
+                           (e is NothingProcessedException ? "" : ": " + e.Message));
             }
         }
 
-        if (outputFolder is not null) await ExportEachAsync(sources, names, outputFolder);
+        (int exports, int failedExports) = outputFolder is null
+            ? (0, 0)
+            : await ExportEachAsync(sources, names, outputFolder);
 
         // The plot opens on the first file; "All files (overlaid)" is in the Plot File selector.
         if (sources.Count > 1) _plot.SetVisibleSource(sources[0].SourceId);
@@ -131,8 +138,20 @@ internal sealed class BatchRunner(
         string headline = string.Create(
             CultureInfo.InvariantCulture,
             $"Batch {(canceled ? "canceled" : "complete")}: {processed} processed, {skipped} skipped.");
-        string summary = headline + (outputFolder is null ? "" : " Output written to " + outputFolder + ".");
-        return new BatchResult(sources, summary, headline, skipped, canceled);
+        string summary = headline + (outputFolder is null ? "" : OutputText(outputFolder, exports, failedExports));
+        return new BatchResult(sources, summary, headline, skipped, failedExports, canceled);
+    }
+
+    /// <summary>What the summary says of the output folder: where the output went, and how many of the exports
+    /// (the log has a line for each) could not be written, so that a batch whose every export failed does not end
+    /// saying its output was written.</summary>
+    internal static string OutputText(string folder, int exports, int failed)
+    {
+        if (failed == 0) return " Output written to " + folder + ".";
+        string count = string.Create(CultureInfo.InvariantCulture, $"{failed} of {exports} export(s) failed");
+        return failed == exports
+            ? " No output was written to " + folder + ": " + count + ". See the log."
+            : " Output written to " + folder + ", but " + count + ". See the log.";
     }
 
     /// <summary>
@@ -141,9 +160,16 @@ internal sealed class BatchRunner(
     /// Each file's are named with its name in Plot File (<paramref name="names"/>), which no other file of the batch
     /// has.
     /// </summary>
-    private async Task ExportEachAsync(IReadOnlyList<ProcessedSource> sources, Dictionary<int, string> names,
-                                       string folder)
+    /// <returns>How many files it set out to write, and how many of them could not be written.</returns>
+    private async Task<(int Exports, int Failed)> ExportEachAsync(
+        IReadOnlyList<ProcessedSource> sources, Dictionary<int, string> names, string folder)
     {
+        int exports = 0, failed = 0;
+        void Count(bool written)
+        {
+            exports++;
+            if (!written) failed++;
+        }
         LockAxisView original = _plot.LockAxisView;
         // One image a left-axis view (Frame Sync's two keep the names they always had; an error rate adds its
         // own), or one image when there is none.
@@ -152,21 +178,22 @@ internal sealed class BatchRunner(
         {
             string baseName = names[source.SourceId];
             _plot.SetVisibleSource(source.SourceId);
-            await _export.SourceCsvAsync(Path.Combine(folder, baseName + ".csv"), source.SourceId);
+            Count(await _export.SourceCsvAsync(Path.Combine(folder, baseName + ".csv"), source.SourceId));
 
             if (!_export.CanWriteImages) continue;
             if (views.Count == 0)
             {
-                await _export.ImageAsync(Path.Combine(folder, baseName + ".png"));
+                Count(await _export.ImageAsync(Path.Combine(folder, baseName + ".png")));
                 continue;
             }
             foreach (LockAxisView view in views)
             {
                 _plot.SetLockAxisView(view);
-                await _export.ImageAsync(Path.Combine(folder, baseName + _plot.ImageSuffix(view) + ".png"));
+                Count(await _export.ImageAsync(Path.Combine(folder, baseName + _plot.ImageSuffix(view) + ".png")));
             }
         }
         _plot.SetLockAxisView(original);
+        return (exports, failed);
     }
 
 }

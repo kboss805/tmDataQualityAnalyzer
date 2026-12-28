@@ -5,8 +5,10 @@
 
 #include "textfile.h"
 
+#include <cerrno>
 #include <fstream>
 #include <iterator>
+#include <system_error>
 
 namespace {
 
@@ -129,6 +131,12 @@ std::string utf8FileName(const std::filesystem::path& path)
 {
     const auto name = path.filename().u8string();
     return std::string(name.begin(), name.end());
+}
+
+std::string lastFileError()
+{
+    const int code = errno;
+    return code == 0 ? std::string("the system gave no reason") : std::generic_category().message(code);
 }
 
 std::filesystem::path pathFromUtf8(const std::string& utf8)

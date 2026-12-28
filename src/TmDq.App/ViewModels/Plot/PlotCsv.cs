@@ -29,18 +29,18 @@ internal static class PlotCsv
         return columns;
     }
 
-    /// <summary>Writes <paramref name="columns"/> with the clock <paramref name="clock"/>: false when the file cannot
-    /// be written, and when there is nothing to write (no file then).</summary>
-    public static bool Write(string path, List<CsvColumn> columns, TimeBaseInfo clock)
+    /// <summary>Writes <paramref name="columns"/> with the clock <paramref name="clock"/>: not written, with the
+    /// core's reason, when the file cannot be written, and when there is nothing to write (no file then).</summary>
+    public static WriteResult Write(string path, List<CsvColumn> columns, TimeBaseInfo clock)
     {
         try
         {
             CsvFile.Write(path, columns, clock.BaseDay, clock.BaseTimeOffset);
-            return true;
+            return WriteResult.Written;
         }
-        catch (TmdqException)
+        catch (TmdqException e)
         {
-            return false;
+            return new WriteResult(e.Message);
         }
     }
 

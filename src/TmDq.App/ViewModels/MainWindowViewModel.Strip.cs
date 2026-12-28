@@ -114,7 +114,19 @@ public sealed partial class MainWindowViewModel
                 {
                     _processingDialog?.Close();
                 }
-                result = run.GetResult();
+                // A report the core made that the observer could not handle was caught at the boundary and kept:
+                // said here, as a run's is, or a line of the strip's would be missing with no reason.
+                if (run.ObserverException is { } failure) Log.Error(StreamsRun.UnhandledReport + failure.Message);
+                try
+                {
+                    result = run.GetResult();
+                }
+                catch (TmdqException e)
+                {
+                    // The core could not give the result: said, not thrown out of the command to the crash report.
+                    ReportError("ERROR: Strip DQM/DQE Header: " + e.Message);
+                    return null;
+                }
             }
             // The core's own lines (a channel each and the file, or why it stopped) are in the log already.
             if (result.Canceled) Report("Strip canceled; the partial file was deleted.", LogLevel.Warning);

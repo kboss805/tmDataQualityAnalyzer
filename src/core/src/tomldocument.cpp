@@ -10,6 +10,7 @@
 #include "tomldocument.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <charconv>
 #include <fstream>
 #include <sstream>
@@ -348,15 +349,20 @@ void TomlDocument::setValue(const std::string& key, bool value)
     setValue(key, std::string(value ? "true" : "false"));
 }
 
-bool TomlDocument::save(const std::filesystem::path& path) const
+bool TomlDocument::save(const std::filesystem::path& path, std::string* reason) const
 {
     // Truncate rather than merge, or an old word map would survive beside the new one.
     //
     // Text mode on purpose: the CRT writes each '\n' as CRLF, which is what the
     // shipped files use.
+    errno = 0;
     std::ofstream out(path, std::ios::out | std::ios::trunc);
     if (!out.is_open())
     {
+        if (reason)
+        {
+            *reason = "the file could not be created: " + textfile::lastFileError();
+        }
         return false;
     }
 
@@ -399,5 +405,13 @@ bool TomlDocument::save(const std::filesystem::path& path) const
     }
 
     out.close();
-    return !out.fail();
+    if (out.fail())
+    {
+        if (reason)
+        {
+            *reason = "the file could not be fully written: " + textfile::lastFileError();
+        }
+        return false;
+    }
+    return true;
 }

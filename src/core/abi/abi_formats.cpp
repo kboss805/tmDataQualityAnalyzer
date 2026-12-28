@@ -104,10 +104,11 @@ int32_t tmdq_frame_sync_file_write(const char* path_utf8, const char* pattern_ut
         return tmdq::fail(TMDQ_ERR_BADARG, "null path");
     }
     return tmdq::guarded("tmdq_frame_sync_file_write", [&]() -> int32_t {
+        std::string reason;
         if (!writeFrameSyncFile(tmdq::pathFromUtf8(path_utf8), tmdq::textOf(pattern_utf8), tmdq::textOf(mask_utf8),
-                                bits_per_frame, inverted != 0, randomized != 0))
+                                bits_per_frame, inverted != 0, randomized != 0, &reason))
         {
-            return tmdq::fail(TMDQ_ERR_IO, "the pattern file could not be written");
+            return tmdq::fail(TMDQ_ERR_IO, reason);
         }
         return TMDQ_OK;
     });
@@ -374,9 +375,10 @@ int32_t tmdq_csv_write(const char* path_utf8, const tmdq_csv_column* const* colu
             list.push_back(std::move(column));
         }
         const CsvTimeBase base{base_day, base_time_offset};
-        if (!CsvSeriesWriter::write(tmdq::pathFromUtf8(path_utf8), list, base))
+        std::string reason;
+        if (!CsvSeriesWriter::write(tmdq::pathFromUtf8(path_utf8), list, base, &reason))
         {
-            return tmdq::fail(TMDQ_ERR_IO, "the CSV file could not be created or fully written");
+            return tmdq::fail(TMDQ_ERR_IO, reason);
         }
         return TMDQ_OK;
     });

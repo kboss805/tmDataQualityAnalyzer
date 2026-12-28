@@ -309,6 +309,10 @@ public sealed class ConfigureStreamsTests
              LogLevel.Warning),
             (vm.Status, vm.StatusLevel));
         Assert.Contains(vm.Log.Entries, e => e.Text.Contains("CH-04", StringComparison.Ordinal));
+        // And the log's last line is marked as the bar is: a run that lost a stream does not end in green.
+        Assert.Equal((MainWindowViewModel.ProcessingCompleteWithErrors, LogLevel.Warning),
+                     (vm.Log.Entries[^1].Text, vm.Log.Entries[^1].Level));
+        Assert.DoesNotContain(vm.Log.Entries, e => e.Text == MainWindowViewModel.ProcessingComplete);
     }
 
     [Fact]

@@ -19,9 +19,11 @@ namespace TmDq.App.Views.Plot;
 /// </summary>
 public static class PlotImageExport
 {
-    /// <summary>Writes the plot in <paramref name="view"/> to <paramref name="path"/>; the file written and its format,
-    /// or null when it could not be written.</summary>
-    public static async Task<(string Path, ImageFormat Format)?> ExportAsync(PlotView view, string path)
+    /// <summary>Writes the plot in <paramref name="view"/> to <paramref name="path"/>: the file it goes to, its
+    /// format, and whether it was written (with the reason when not). The image is drawn in memory and the file made
+    /// only once it is whole, so a drawing that fails leaves a file already there as it was.</summary>
+    public static async Task<(string Path, ImageFormat Format, WriteResult Written)> ExportAsync(PlotView view,
+                                                                                               string path)
     {
         (string file, ImageFormat format) = ImageFiles.Resolve(path);
         // The view may have just changed (a batch's export switches the recording and the metric shown before each
@@ -31,7 +33,7 @@ public static class PlotImageExport
         int width = Math.Max(1, (int)Math.Round(size.Width)), height = Math.Max(1, (int)Math.Round(size.Height));
         try
         {
-            using FileStream stream = File.Create(file);
+            using var stream = new MemoryStream();
             switch (format)
             {
                 case ImageFormat.Png:
@@ -65,11 +67,16 @@ public static class PlotImageExport
                     break;
                 }
             }
-            return (file, format);
+            using (FileStream target = File.Create(file))
+            {
+                stream.Position = 0;
+                await stream.CopyToAsync(target);
+            }
+            return (file, format, WriteResult.Written);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return null;
+            return (file, format, new WriteResult(e.Message));
         }
     }
 

@@ -215,7 +215,7 @@
     },
     {
       "id": "O26",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/Models/Export/FileRead.cs",
       "old": "            return e.Message.TrimEnd();",
       "new": "            return null;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests"],
@@ -224,7 +224,7 @@
     },
     {
       "id": "O27",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/Models/Export/FileRead.cs",
       "old": "            return \"the file is not there.\";",
       "new": "            return null;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests"],

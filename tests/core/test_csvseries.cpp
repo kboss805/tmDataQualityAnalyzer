@@ -1414,6 +1414,16 @@ TEST_CASE("csvseries: writing nothing writes no file, and an unwritable path fai
     CHECK_FALSE(CsvSeriesWriter::write(dir.file("no_such_folder_for_tmdq") / "out.csv", one,
                                        CsvTimeBase{ 3, 25689.0 }));
     CHECK_FALSE(fs::exists(dir.file("no_such_folder_for_tmdq")));
+
+    // Each refusal says which it was when asked, and a write that succeeds leaves the reason alone.
+    std::string reason = "untouched";
+    CHECK(CsvSeriesWriter::write(dir.file("fine.csv"), one, CsvTimeBase{ 3, 25689.0 }, &reason));
+    CHECK(reason == "untouched");
+    CHECK_FALSE(CsvSeriesWriter::write(none, {}, CsvTimeBase{ 3, 25689.0 }, &reason));
+    CHECK(reason == "there is nothing to write");
+    CHECK_FALSE(CsvSeriesWriter::write(dir.file("no_such_folder_for_tmdq") / "out.csv", one,
+                                       CsvTimeBase{ 3, 25689.0 }, &reason));
+    CHECK(reason == "the file could not be created: no such file or directory");
 }
 
 TEST_CASE("csvseries: export, import and export again is byte for byte the same")

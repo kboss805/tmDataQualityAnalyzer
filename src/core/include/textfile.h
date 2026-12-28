@@ -46,6 +46,12 @@ std::string decodeText(const std::string& bytes);
 /// The file-name part of @p path as UTF-8, for messages.
 std::string utf8FileName(const std::filesystem::path& path);
 
+/// Why the C runtime last refused a file, as text ("permission denied", "no such file or directory", "no space
+/// left on device"): its `errno`, for the message about a file that would not open or take a write, so that a file
+/// open in another program does not read as a full disk. Set `errno` to 0 before the open and ask at once after the
+/// failure. "the system gave no reason" when the runtime set none.
+std::string lastFileError();
+
 /// A path from UTF-8 text, losslessly. `std::filesystem::path(std::string)` would read
 /// the bytes in the ANSI code page on Windows.
 std::filesystem::path pathFromUtf8(const std::string& utf8);

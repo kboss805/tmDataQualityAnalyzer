@@ -618,7 +618,9 @@ recording's rows of Configure Streams, its time channel's place and byte order, 
 against the template's (the core's `TemplateMatcher`, exact-set match), then runs every match in turn (`BatchRunner`),
 optionally exporting a CSV and the plot images per file. It is the one action that clears the plot first, and the
 confirmation says so (`BatchApplyViewModel.ClearsThePlot`); Cancel in the progress dialog stops the batch, the files after it
-skipped and the ones processed kept, and a file the core or the disk cannot finish is skipped like one that fails, with nothing of it left on the plot (its streams already drawn are removed, as a failed open's are). A template stores only a calibration's inputs, never its
+skipped and the ones processed kept, and a file the core or the disk cannot finish is skipped like one that fails, with nothing of it left on the plot (its streams already drawn are removed, as a failed open's are) and its reason in the log.
+The batch counts the exports that could not be written (`BatchResult.FailedExports`): its last line then says how many of
+how many failed, or that no output was written, as a warning, and the status bar is not green. A template stores only a calibration's inputs, never its
 profile, so a batch processes with the linear calibration.
 
 ### Core Components
@@ -789,8 +791,10 @@ profile, so a batch processes with the linear calibration.
     swatch alike; the color saved and shown in Customize View stays the one given.
 - **Export and import** (`ExportViewModel`, `PlotImageExport`; `Models/Export`: `ImageFiles`, an image export's format
   from its file name, and `ExportKind`): the CSV through the core's writer (every series), the
-  image through one Skia renderer for PNG, SVG and PDF (exactly what the chart shows), the log as text; Import CSV
-  through the core's parser. An import is read as what the file is, with no question (`PlotCsv.Parse`: this application's export first, then
+  image through one Skia renderer for PNG, SVG and PDF (exactly what the chart shows; drawn in memory, the file made only
+  once the image is whole), the log as text; Import CSV
+  through the core's parser. A file that could not be written comes back as a `WriteResult` with the reason (the core's for a
+  CSV, `textfile::lastFileError` behind it; the system's for an image or the log), which the log gives in brackets after the path. An import is read as what the file is, with no question (`PlotCsv.Parse`: this application's export first, then
   an AV phased array antenna's log, each reader refusing the other's at the first line; `CsvKind` in `Models/Export`, US10.0); a `PlotSeries` read from an antenna log is `IsPhasedArray`, which
   Customize View reads by its log's stream name with H, V and C and which `PlotCsv.Columns` never exports.
 - **Templates** (`Models/Templates`): `TemplateFile` (the JSON), `TemplateBatch` (matching, a file's run), and

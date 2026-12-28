@@ -107,7 +107,11 @@ TEST_CASE("Abi: a frame sync file is written like the core")
 
     const std::string dirPath = dir.path();   // a directory is not a file
     CHECK(tmdq_frame_sync_file_write(dirPath.c_str(), "AB", "", 800, 0, 0) == int(TMDQ_ERR_IO));
-    REQUIRE(!std::string(tmdq_last_error()).empty());
+    // The reason is the writer's own, with the system's: a file open elsewhere does not read as a full disk.
+    CHECK(std::string(tmdq_last_error()) == "the file could not be created: permission denied");
+    const std::string noFolder = dir.filePath("no_such_folder/p.toml");
+    CHECK(tmdq_frame_sync_file_write(noFolder.c_str(), "AB", "", 800, 0, 0) == int(TMDQ_ERR_IO));
+    CHECK(std::string(tmdq_last_error()) == "the file could not be created: no such file or directory");
     CHECK(tmdq_frame_sync_file_write(nullptr, "AB", "", 800, 0, 0) == int(TMDQ_ERR_BADARG));
 }
 
@@ -403,7 +407,11 @@ TEST_CASE("Abi: a CSV is written like the core")
     // A path that cannot be created is an I/O error.
     const std::string dirPath = dir.path();
     CHECK(tmdq_csv_write(dirPath.c_str(), cols.pointers.data(), 1, 0, 0.0) == int(TMDQ_ERR_IO));
-    REQUIRE(!std::string(tmdq_last_error()).empty());
+    // With why, as the writer gives it: the host's log repeats it after the path.
+    CHECK(std::string(tmdq_last_error()) == "the file could not be created: permission denied");
+    const std::string noFolder = dir.filePath("no_such_folder/out.csv");
+    CHECK(tmdq_csv_write(noFolder.c_str(), cols.pointers.data(), 1, 0, 0.0) == int(TMDQ_ERR_IO));
+    CHECK(std::string(tmdq_last_error()) == "the file could not be created: no such file or directory");
 }
 
 TEST_CASE("Abi: clock stamps agree with the core")

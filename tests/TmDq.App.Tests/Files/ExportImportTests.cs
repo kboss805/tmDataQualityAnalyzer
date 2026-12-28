@@ -183,8 +183,7 @@ public sealed class ExportImportTests
     {
         string path = TempPath(".png");
         using var temp = new TempScope(path);
-        (string Path, ImageFormat Format)? written = await PlotImageExport.ExportAsync(view, path);
-        Assert.Equal((path, ImageFormat.Png), written);
+        Assert.Equal((path, ImageFormat.Png, WriteResult.Written), await PlotImageExport.ExportAsync(view, path));
         return SKBitmap.Decode(path);
     }
 
@@ -328,29 +327,46 @@ public sealed class ExportImportTests
         string svg = TempPath(".svg"), pdf = TempPath(".PDF"), other = TempPath(".bogus");
         using var closing = new Closing(window);
         using var temp = new TempScope(svg, pdf, other + ".pdf");
-        Assert.Equal((svg, ImageFormat.Svg), await PlotImageExport.ExportAsync(view, svg));
+        Assert.Equal((svg, ImageFormat.Svg, WriteResult.Written), await PlotImageExport.ExportAsync(view, svg));
         XElement root = XDocument.Load(svg).Root!;
         Assert.Equal("svg", root.Name.LocalName);
         Assert.Equal(("600", "400"), ((string?)root.Attribute("width"), (string?)root.Attribute("height")));
 
-        Assert.Equal((pdf, ImageFormat.Pdf), await PlotImageExport.ExportAsync(view, pdf));
+        Assert.Equal((pdf, ImageFormat.Pdf, WriteResult.Written), await PlotImageExport.ExportAsync(view, pdf));
         string text = Encoding.Latin1.GetString(TempFiles.ReadAllBytes(pdf));
         Assert.StartsWith("%PDF-", text);
         Assert.Contains("/MediaBox [0 0 600 400]", text);   // the chart's size, in points
         Assert.Contains("/Title (Pass 3)", text);            // the plot's title, as the document's
         Assert.Contains("/Creator (tmDataQualityAnalyzer)", text);
 
-        Assert.Equal((other + ".pdf", ImageFormat.Pdf), await PlotImageExport.ExportAsync(view, other));
+        Assert.Equal((other + ".pdf", ImageFormat.Pdf, WriteResult.Written),
+                     await PlotImageExport.ExportAsync(view, other));
         Assert.StartsWith("%PDF-", Encoding.Latin1.GetString(TempFiles.ReadAllBytes(other + ".pdf")));
         Assert.False(File.Exists(other));
     }
 
     [AvaloniaFact]
-    public async Task AnImageThatCannotBeWrittenIsAFailure()
+    public async Task AnImageThatCannotBeWrittenIsAFailureWithItsReasonAndLeavesTheFileThereAsItWas()
     {
         (PlotView view, Window window) = Show(LowLine());
-        Assert.Null(await PlotImageExport.ExportAsync(view, Path.Combine(TempPath(""), "no-such-folder", "plot.png")));
-        window.Close();
+        using var closing = new Closing(window);
+        string missing = Path.Combine(TempPath(""), "no-such-folder", "plot.png");
+        (string file, ImageFormat format, WriteResult written) = await PlotImageExport.ExportAsync(view, missing);
+        Assert.Equal((missing, ImageFormat.Png, false), (file, format, written.Ok));
+        Assert.Contains("no-such-folder", written.Error);   // the system's own words, which name what is not there
+
+        // A file another program holds is not written, says why, and keeps what it held: the image is drawn in memory
+        // first, so nothing is opened (and emptied) until there is an image to put in it.
+        string held = TempPath(".png");
+        using var temp = new TempScope(held);
+        File.WriteAllText(held, "the image that was there");
+        using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            written = (await PlotImageExport.ExportAsync(view, held)).Written;
+            Assert.False(written.Ok);
+            Assert.False(string.IsNullOrWhiteSpace(written.Error));
+        }
+        Assert.Equal("the image that was there", File.ReadAllText(held));
     }
 
     [Theory]
@@ -749,13 +765,13 @@ public sealed class ExportImportTests
         public readonly List<string> Asked = new();
         public bool Fail;
 
-        public Task<(string Path, ImageFormat Format)?> ExportAsync(string path)
+        public Task<(string Path, ImageFormat Format, WriteResult Written)> ExportAsync(string path)
         {
             Asked.Add(path);
             (string file, ImageFormat format) = ImageFiles.Resolve(path);
-            if (Fail) return Task.FromResult<(string, ImageFormat)?>(null);
+            if (Fail) return Task.FromResult((file, format, new WriteResult("The disk is full.")));
             File.WriteAllText(file, "image");
-            return Task.FromResult<(string, ImageFormat)?>((file, format));
+            return Task.FromResult((file, format, WriteResult.Written));
         }
     }
 
@@ -1165,17 +1181,22 @@ public sealed class ExportImportTests
 
         // Not written when the call returns (it would be, on the calling thread), and what is written is what
         // the plot held when it was asked, not what is left of it after: the plot is replaced before the await.
-        Task<bool> writing = plot.ExportCsvAsync(viaTask);
+        Task<WriteResult> writing = plot.ExportCsvAsync(viaTask);
         Assert.False(writing.IsCompleted);
         plot.SetSeries(new[] { PlotFixtures.Lock(0, "other", 1, 0, new[] { 0.0 }, new[] { 1.0 }) });
-        Assert.True(await writing);
+        Assert.Equal(WriteResult.Written, await writing);
         Assert.Equal(ReadWhenReleased(sync), ReadWhenReleased(viaTask));
 
-        // A refusal is the same one: no columns, no file, false.
+        // A refusal is the same one: no columns, no file, not written; and each comes with the core's reason, so
+        // that a folder that is not there does not read as a full disk.
         string none = TempPath(".csv");
-        Assert.False(await new PlotViewModel().ExportCsvAsync(none));
+        Assert.Equal(new WriteResult("no columns to write"), await new PlotViewModel().ExportCsvAsync(none));
         Assert.False(File.Exists(none));
-        Assert.False(await plot.ExportCsvAsync(Path.Combine(TempPath(""), "no-such-folder", "x.csv")));
+        WriteResult nowhere = await plot.ExportCsvAsync(Path.Combine(TempPath(""), "no-such-folder", "x.csv"));
+        Assert.Equal("the file could not be created: no such file or directory", nowhere.Error);
+        Assert.Equal(" (the file could not be created: no such file or directory)", nowhere.Suffix);
+        Assert.Equal("", WriteResult.Written.Suffix);
+        Assert.Equal(" (The disk is full)", new WriteResult("The disk is full. ").Suffix);
     }
 
     [Fact]
@@ -1225,8 +1246,10 @@ public sealed class ExportImportTests
         await vm.ExportAsync(choice);
         Assert.Equal(new[]
         {
-            "Error Error: Failed to export data to " + nowhere + ".csv",
-            "Error Error: Failed to export plot to " + nowhere + ".bogus.pdf",
+            // Each with its reason after the path: the core's for the data, the image writer's for the plot.
+            "Error Error: Failed to export data to " + nowhere + ".csv" +
+                " (the file could not be created: no such file or directory)",
+            "Error Error: Failed to export plot to " + nowhere + ".bogus.pdf (The disk is full)",
             "Success Log exported to " + Path.Combine(folder, "log.txt"),
         }, LinesOf(vm, before));
         // One sentence for the bar: what was written, what was not, and where the reasons are.
@@ -1236,7 +1259,9 @@ public sealed class ExportImportTests
         choice = new ExportViewModel("a.png", "a.csv", nowhere + ".txt") { ExportImage = false, ExportLog = true };
         before = vm.Log.Entries.Count;
         await vm.ExportAsync(choice);
-        Assert.Equal(new[] { "Error Error: Failed to export log to " + nowhere + ".txt" }, LinesOf(vm, before));
+        string logLine = Assert.Single(LinesOf(vm, before));
+        Assert.StartsWith("Error Error: Failed to export log to " + nowhere + ".txt (", logLine);
+        Assert.Contains("Could not find a part of the path", logLine);   // the system's reason, after the path
         Assert.Equal(("Could not export log file. See the log.", LogLevel.Error), (vm.Status, vm.StatusLevel));
 
         // With nothing to draw the image, it is a failure, not a success.

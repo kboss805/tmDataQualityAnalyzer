@@ -78,8 +78,8 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **1046 passed / 0 failed / 0 skipped**, and **39 not run**: the soak's explicit cases (xunit's `Total: 1085` counts them, so
-  passed is the total less 39). Without the 5 Mbps DQE lab recording, CI included, the BEP and bit error rate figures' tests skip: 1044 / 2 skipped.
+  app suite. Green baseline **1048 passed / 0 failed / 0 skipped**, and **39 not run**: the soak's explicit cases (xunit's `Total: 1087` counts them, so
+  passed is the total less 39). Without the 5 Mbps DQE lab recording, CI included, the BEP and bit error rate figures' tests skip: 1046 / 2 skipped.
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
   run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). The four DQM/DQE runs and the three Bit Error Rate runs have an `expected` block instead (their own export, pinned once checked another way). Most

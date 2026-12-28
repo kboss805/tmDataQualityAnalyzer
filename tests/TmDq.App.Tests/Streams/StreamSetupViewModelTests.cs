@@ -415,6 +415,36 @@ public sealed class StreamSetupViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task AFileThatCannotBeReadSaysWhyAndChangesNothing()
+    {
+        // The core's readers take a file that will not open for one that says nothing. For a pattern file that
+        // unchecked Invert Data under "Loaded"; for a receiver-parameters file it made the file the row's word map.
+        string gone = Path.Combine(_dir, "gone.toml"), held = Path.Combine(_dir, "held.toml");
+        File.Copy(Repo.RasaToml, held);
+        StreamSetup shown = Row(StreamMode.ReceiverChannelInfo) with { Inverted = true };
+        StreamSetupViewModel vm = Dialog(shown, new FakeFilePicker(gone, gone, held));
+
+        await vm.LoadFrameSyncCommand.ExecuteAsync(null);
+        Assert.Equal("Could not load gone.toml: the file is not there.", vm.FileMessage);
+        Assert.True(vm.Inverted);
+
+        await vm.LoadReceiverParamsCommand.ExecuteAsync(null);
+        Assert.Equal("Could not load gone.toml: the file is not there.", vm.FileMessage);
+
+        // A file another program holds: the system's reason, and the file that could be read a moment later is not
+        // taken for one that says nothing.
+        using (new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await vm.LoadReceiverParamsCommand.ExecuteAsync(null);
+        }
+        Assert.StartsWith("Could not load held.toml: ", vm.FileMessage);
+        Assert.Contains("being used by another process", vm.FileMessage);
+
+        Assert.Equal(shown, vm.ToSetup());   // nothing on the dialog moved, the word map included
+        Assert.Equal(((string?)null, (string?)null), FoldersOf(vm));   // and no folder is remembered for a file unread
+    }
+
+    [Fact]
     public async Task SavingAPatternFileWritesWhatIsShown()
     {
         string target = Path.Combine(_dir, "mine");

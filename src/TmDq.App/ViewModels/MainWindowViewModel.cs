@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TmDq.App.Models.Export;
 using TmDq.App.Models.Logging;
 using TmDq.App.Models.Processing;
 using TmDq.App.Models.Settings;
@@ -286,6 +287,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
     /// US6.2). Available once there is data.</summary>
     public IAsyncRelayCommand ExportCommand { get; }
 
+    /// <summary>The log's last line of a run, in v2.14.2's words.</summary>
+    public const string ProcessingComplete = "Processing complete — results plotted from memory.";
+
+    /// <summary>That line when a stream failed (its reason is in the log above): the streams that completed are
+    /// plotted, and the line is a warning.</summary>
+    public const string ProcessingCompleteWithErrors =
+        "Processing complete, with errors — the streams that completed are plotted from memory.";
+
     private static readonly CompositeFormat NotARecognizedCsv = CompositeFormat.Parse(
         "ERROR: '{0}' is not a recognized CSV: neither an export of this application " +
         "(a 'Time (DOY:HH:MM:SS.mmm)' column) nor an AV Phased Array Antenna log " +
@@ -293,25 +302,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
 
     private static readonly CompositeFormat CsvNotReadable = CompositeFormat.Parse(
         "ERROR: '{0}' could not be read: {1} Nothing was imported.");
-
-    /// <summary>Why a file cannot be read (it is not there, or another program holds it), or null if it can: so that a
-    /// stale Recent Files entry or a file open elsewhere is not reported as a CSV of the wrong layout.</summary>
-    private static string? UnreadableBecause(string path)
-    {
-        try
-        {
-            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return null;
-        }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return "the file is not there.";
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return e.Message.TrimEnd();
-        }
-    }
 
     private async Task OpenAsync()
     {
@@ -340,7 +330,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
         try
         {
             Log.Add("Importing CSV: " + name);
-            if (UnreadableBecause(path) is { } why)
+            if (FileRead.UnreadableBecause(path) is { } why)
             {
                 string unreadable = string.Format(CultureInfo.InvariantCulture, CsvNotReadable, name, why);
                 ReportError(unreadable);
@@ -447,7 +437,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
                                       NotSupportedException)
         {
             Report("Could not save the template. See the log.", LogLevel.Error);
-            Log.Error("Could not write template file: " + path);
+            Log.Error("Could not write template file: " + path + new WriteResult(e.Message).Suffix);
             return false;
         }
         RememberFolderOf(FileDialog.SaveTemplate, path);
@@ -559,9 +549,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
             ClearRun();
             BatchResult result = await _batch.RunAsync(template, files, outputFolder, reuseAppearance);
             SetSources(result.Sources);
-            // The bar says how many; the log also says where the output went.
-            Report(result.Headline, result.Skipped > 0 ? LogLevel.Warning : LogLevel.Success);
-            if (result.Canceled) Log.Warning(result.Summary);
+            // The bar says how many; the log also says where the output went. Neither is green when a file was
+            // skipped or an export could not be written.
+            bool incomplete = result.Skipped > 0 || result.FailedExports > 0;
+            Report(result.FailedExports > 0 ? result.Headline + " Some exports failed. See the log." : result.Headline,
+                   incomplete ? LogLevel.Warning : LogLevel.Success);
+            if (result.Canceled || result.FailedExports > 0) Log.Warning(result.Summary);
             else Log.Success(result.Summary);
         }
         catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
@@ -635,8 +628,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
                                                 choice.Rows);
             SetSources(keep ? _sources.Append(processed).ToList() : new[] { processed });
             Plot.SetSourceLabel(request.SourceId, SourceLabelFor(name, keep));
-            Report(Describe(name, outcome), outcome.Errors.Count == 0 ? LogLevel.Success : LogLevel.Warning);
-            Log.Success("Processing complete — results plotted from memory.");
+            // The log's last line is marked as the status bar is: not green when a stream failed.
+            if (outcome.Errors.Count == 0)
+            {
+                Report(Describe(name, outcome), LogLevel.Success);
+                Log.Success(ProcessingComplete);
+            }
+            else
+            {
+                Report(Describe(name, outcome), LogLevel.Warning);
+                Log.Warning(ProcessingCompleteWithErrors);
+            }
         }
         catch (OperationCanceledException)
         {

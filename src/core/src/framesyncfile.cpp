@@ -62,7 +62,7 @@ FrameSyncFile readFrameSyncFile(const std::filesystem::path& path)
 }
 
 bool writeFrameSyncFile(const std::filesystem::path& path, const std::string& pattern, const std::string& mask,
-                        int bitsPerFrame, bool inverted, bool randomized)
+                        int bitsPerFrame, bool inverted, bool randomized, std::string* reason)
 {
     TomlDocument cfg;
     cfg.setValue(kPatternKey,    pattern);
@@ -70,5 +70,5 @@ bool writeFrameSyncFile(const std::filesystem::path& path, const std::string& pa
     cfg.setValue(kBitsKey,       bitsPerFrame);
     cfg.setValue(kInvertedKey,   inverted);
     cfg.setValue(kRandomizedKey, randomized);
-    return cfg.save(path);
+    return cfg.save(path, reason);
 }

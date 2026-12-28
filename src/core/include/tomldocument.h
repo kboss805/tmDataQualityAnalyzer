@@ -133,7 +133,10 @@ public:
     /// Sections are emitted in the order they were first set, and keys in the order
     /// they were set within each section, so a file this writes reads back in the same
     /// order it was built, not alphabetically.
-    bool save(const std::filesystem::path& path) const;
+    ///
+    /// @param reason When given and the file is not written, why: that it could not be created, or not fully
+    ///               written, with the system's reason (`textfile::lastFileError`).
+    bool save(const std::filesystem::path& path, std::string* reason = nullptr) const;
 
 private:
     /// Splits "Section/Key" into its parts; an unqualified key has an empty section.

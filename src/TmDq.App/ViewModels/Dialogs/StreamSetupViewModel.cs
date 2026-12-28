@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using TmDq.App.Models.Export;
 using TmDq.App.Models.Processing;
 using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
@@ -292,15 +293,21 @@ public sealed class StreamSetupViewModel : SetupDialogViewModel
 
     /// <summary>The two Load buttons' shared body: ask for a file (opening where that kind was last loaded or saved,
     /// else in the shipped settings subfolder), put what it holds on the dialog, and say so; or, when it set nothing
-    /// the dialog did not already hold (a file that is empty, unreadable or of other settings, or one that says what is
-    /// shown), say that instead. The file's folder is remembered once it was read. A file that cannot be read is the
-    /// caller's to see.</summary>
+    /// the dialog did not already hold (a file that is empty or of other settings, or one that says what is shown),
+    /// say that instead. A file that cannot be read (gone, or held by another program) is said so with the reason and
+    /// changes nothing: the core's readers take one for a file that says nothing, which unchecked Invert Data and made
+    /// the file the row's word map under "Loaded". The file's folder is remembered once it was read.</summary>
     private async Task LoadAsync(string title, string folder, FileDialog dialog,
                                  Func<StreamSetup, string, StreamSetup> load)
     {
         string? path = await _files!.OpenAsync(title,
                                                StreamFiles.LoadFolder(_appRoot, folder, _folders.FolderFor(dialog)));
         if (path is null) return;
+        if (FileRead.UnreadableBecause(path) is { } why)
+        {
+            FileMessage = "Could not load " + Path.GetFileName(path) + ": " + why;
+            return;
+        }
         StreamSetup shown = ToSetup(), loaded = load(shown, path);
         _folders.RememberFolderOf(dialog, path);
         Show(loaded);

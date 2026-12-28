@@ -6,6 +6,7 @@ namespace TmDq.App.Services;
 /// <summary>Writes the plot as an image file.</summary>
 public interface IPlotImageExporter
 {
-    /// <summary>The file written and its format, or null when it could not be written.</summary>
-    Task<(string Path, ImageFormat Format)?> ExportAsync(string path);
+    /// <summary>The file the image goes to and its format, and whether it was written (with the reason when
+    /// not).</summary>
+    Task<(string Path, ImageFormat Format, WriteResult Written)> ExportAsync(string path);
 }

@@ -1,0 +1,64 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=Abi: a frame sync file is written*,Abi: a CSV is written*,csvseries: writing nothing*,TomlDocument: a missing file*"
+  ],
+  "mutants": [
+    {
+      "id": "N1",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "        return because(\"the file could not be created: \" + textfile::lastFileError());",
+      "new": "        return because(\"the file could not be fully written: \" + textfile::lastFileError());",
+      "expect": "caught",
+      "note": "a CSV that could not be created is said to be one that was cut short"
+    },
+    {
+      "id": "N2",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "        return because(\"there is nothing to write\");",
+      "new": "        return false;",
+      "expect": "caught",
+      "note": "a refusal with no columns leaves the last reason standing"
+    },
+    {
+      "id": "N3",
+      "file": "src/core/src/tomldocument.cpp",
+      "old": "            *reason = \"the file could not be created: \" + textfile::lastFileError();",
+      "new": "            *reason = \"the file could not be created\";",
+      "expect": "caught",
+      "note": "a settings file that could not be created loses the system's reason"
+    },
+    {
+      "id": "N4",
+      "file": "src/core/src/textfile.cpp",
+      "old": "    return code == 0 ? std::string(\"the system gave no reason\") : std::generic_category().message(code);",
+      "new": "    return code == 0 ? std::string(\"the system gave no reason\") : std::string(\"the system gave no reason\");",
+      "expect": "caught",
+      "note": "every refused file reads the same, whatever the system said"
+    },
+    {
+      "id": "N5",
+      "file": "src/core/src/tomldocument.cpp",
+      "old": "    errno = 0;\n    std::ofstream out(path, std::ios::out | std::ios::trunc);",
+      "new": "    errno = EEXIST;\n    std::ofstream out(path, std::ios::out | std::ios::trunc);",
+      "expect": "survived",
+      "note": "equivalent where the open fails: the C runtime sets errno itself, so what it held before is never read; the reset matters only for a runtime that sets none"
+    },
+    {
+      "id": "N6",
+      "file": "src/core/abi/abi_formats.cpp",
+      "old": "                                bits_per_frame, inverted != 0, randomized != 0, &reason))",
+      "new": "                                bits_per_frame, inverted != 0, randomized != 0, nullptr))",
+      "expect": "caught",
+      "note": "the pattern file's write failure reaches the host with no reason"
+    },
+    {
+      "id": "N7",
+      "file": "src/core/abi/abi_formats.cpp",
+      "old": "        if (!CsvSeriesWriter::write(tmdq::pathFromUtf8(path_utf8), list, base, &reason))",
+      "new": "        if (!CsvSeriesWriter::write(tmdq::pathFromUtf8(path_utf8), list, base, nullptr))",
+      "expect": "caught",
+      "note": "the CSV's write failure reaches the host with no reason"
+    }
+  ]
+}

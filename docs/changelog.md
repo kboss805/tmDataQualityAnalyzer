@@ -10,6 +10,54 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+- **What the user is told when something fails** (the whole-project deep dive's first set of findings: failures that
+  read as success, or that lost their reason on the way to the log). No result changes; the words in the log and the
+  status bar do.
+  - **A batch whose exports failed no longer ends "Output written to ..." in green.** `BatchRunner` threw each export's
+    result away. It now counts them (`BatchResult.FailedExports`): the last line says "Output written to <folder>, but 1
+    of 6 export(s) failed. See the log." or "No output was written to <folder>: ...", as a warning, and the status bar
+    adds "Some exports failed. See the log." and is not green. An output folder that is not there is still not created
+    (every export then fails, each saying why).
+  - **A batch file that failed gives its reason**, as Open does: "Batch file failed to process: flight 2: <reason>"
+    (a run in which nothing completed has logged the core's own reasons line by line, and keeps the name alone).
+  - **"Processing complete" is not green when a stream failed.** The status bar was a warning and the log's last line a
+    success; the line is now "Processing complete, with errors — the streams that completed are plotted from memory.",
+    a warning (`MainWindowViewModel.ProcessingCompleteWithErrors`).
+  - **A failed export says why, after the path, in brackets.** The CSV's reason is the core's: `CsvSeriesWriter::write`,
+    `TomlDocument::save` and `writeFrameSyncFile` take an optional reason and say whether the file could not be created
+    or could not be fully written, with the system's own reason (`textfile::lastFileError`, the C runtime's `errno` as
+    text: "permission denied" for a file open in a spreadsheet, "no such file or directory", "no space left on
+    device"), and the ABI passes it on where it gave one fixed sentence. The log's and the image's reasons are the
+    system's; a template that could not be saved gets its reason too. In the app a write comes back as a `WriteResult`
+    (`Models/Export`). No ABI revision: the functions and structs are as they were, only `tmdq_last_error`'s text
+    differs.
+  - **A plot image is drawn in memory and its file made only once the image is whole** (`PlotImageExport`): the file
+    was created first, so a drawing that failed left an image already there empty.
+  - **The setup dialogs' Load says when a file cannot be read**, and changes nothing: "Could not load x.toml: <reason>".
+    The core's readers take a file that will not open for one that says nothing, which for a pattern file unchecked
+    Invert Data under "Loaded x.toml." and for a receiver-parameters file made it the row's word map. The check is the
+    one Import CSV already made, moved to `Models/Export/FileRead`.
+  - **Strip DQM/DQE Header checks its last flush and its close** (`dqestrip.cpp`): the last packets sat in the stream's
+    buffer, and on the path where the TMATS needs no rewrite nothing looked at the stream again, so a disk that filled
+    on them ended in "Wrote ...". The app's strip run also says a report its observer could not handle, and a result
+    the core could not give, as a processing run does, where either went unseen or to the crash report.
+  - **Checked.** Native 675 passed / 2 skipped (no full recordings in this worktree), managed 549 passed / 2 skipped (no Debug core here), app
+    1046 passed / 2 skipped / 39 not run (two new cases: the baseline is **1048** with the lab recording, `Total: 1087`).
+    Mutation check, `eng/mutants/told-failures.json` (app) and `told-failures-core.json` (native): 15 of 15 and
+    6 of 7 CAUGHT; the seventh (N5, `errno` not reset before the open) SURVIVED as expected, an equivalent where the
+    C runtime sets `errno` itself.
+    Four kept mutants were re-anchored where their text moved (`antenna-overlay` O26 and O27, `apply-template-busy` B10,
+    `csv-export-async` C7). **Not covered by a test:** the strip's flush and close checks (a test cannot fill a disk)
+    and the strip run's two new messages (no stand-in makes the core withhold a result).
+  - **Left out, each for a reason:** a count of CSV cells that are not numbers (it needs a field in `tmdq_csv_info`,
+    so an ABI revision); the calibration log's "MISMATCH" marker (a test pins it as meaning exactly "the plateaus found
+    are not the steps expected", so changing it is a decision, not a fix); a cancel that arrives after one stream
+    has reported and before another has (real, read in `PipelineRunner::runStream` and `StreamsRun.Run`: the run comes
+    back with the streams that made it and no word of the cancel; narrow, since the streams of a run end together, and
+    `StreamsRun` has no seam a test could hold the race open through).
+
 ### v4.0.0 — Bit errors: DQM/DQE and Bit Error Rate
 
 A major release: two new ways to judge a link, beside Frame Sync Lock (now named Frame Sync Lock Rate) and Receiver SNR.
