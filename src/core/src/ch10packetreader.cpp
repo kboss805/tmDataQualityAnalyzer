@@ -129,8 +129,7 @@ EnI106Status Ch10PacketReader::assembleAttributesFromTMATS(SuTmatsInfo* tmats_in
             // The decoder leaves a field the TMATS does not carry NULL, and Chapter10Reader lists such a channel
             // (a missing CHE-n counts as enabled), so the data type is checked before it is compared. A source with
             // none is not taken for PCM: it gets no attributes, and a stream asked of it is refused in prepare().
-            if (data_source.szChannelDataType != nullptr &&
-                strcasecmp(data_source.szChannelDataType, PCMConstants::kChannelTypePcm) == 0)
+            if (tmatswalk::isPcmType(data_source.szChannelDataType))
             {
                 // Zeroed, as the decoder expects; a refusal to allocate is a status, not an exception.
                 info.pcm.reset(new (std::nothrow) SuPcmF1_Attributes());

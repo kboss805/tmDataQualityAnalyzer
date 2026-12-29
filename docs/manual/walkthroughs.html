@@ -75,7 +75,8 @@ frame format and how it was recorded, so a pattern file carries all five. <em>Da
 Period</em> are deliberately treated as per-session choices and are not saved, and neither is
 <strong>Legacy Chapter 10</strong> &mdash; which is not in this dialog at all, because it
 describes the recording rather than the stream. This is intended, not an
-oversight: a pattern file describes a <em>frame format</em>, which is a property of the
+oversight (a file that says nothing of <em>Derandomize</em> or <em>Invert Data</em> leaves that box as
+it was): a pattern file describes a <em>frame format</em>, which is a property of the
 telemetry, while the others describe how you happen to be looking at it today. If you reload a
 file and those toggles are back at their defaults, nothing was lost.</div>
 
@@ -373,7 +374,8 @@ db = 12.0
 db = 60.0</pre>
   <figcaption>A step configuration file: the start and the end of <code>TRC.toml</code>, the one the application ships in
   <code>settings\rcvr_cals</code>. Each <code>[[Step]]</code> gives one level in dB, in the order the calibration recording
-  steps through them; this file describes eleven steps from 0 to 60 dB in 6 dB increments. Any text editor will do.</figcaption>
+  steps through them; this file describes eleven steps from 0 to 60 dB in 6 dB increments. Every step needs a number,
+  and the levels go one way, up or down; a file that does not is refused. Any text editor will do.</figcaption>
 </figure>
 
 <div class="note">The step file describes <em>what was injected</em>, not how long each level was
@@ -604,8 +606,9 @@ for the same channels, and a receiver you named keeps its name.</p>
 <p>Choose <strong>&equiv; &rarr; File &rarr; Save Template...</strong>.</p>
 
 <p>A template is a small <code>.json</code> file holding the per-stream configuration and,
-optionally, each series' name and color. It contains <strong>no file paths</strong>, so it is
-not tied to the recording it was built from &mdash; it describes a <em>setup</em>, and can be
+optionally, each series' name and color. It does <strong>not name the recording</strong> it was built
+from &mdash; it describes a <em>setup</em>. It does keep the paths of the receiver parameters file, the
+step file and the calibration recording the settings used. It can be
 kept alongside the receiver parameters files for the same installation.</p>
 
 <h3>Step 3 &mdash; Apply it to a set of recordings</h3>

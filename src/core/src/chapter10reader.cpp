@@ -184,7 +184,7 @@ void Chapter10Reader::applyTmatsNames()
                 const std::string cdt = textparse::trimmed(data_source.szChannelDataType);
                 if (cdt == "11" || cdt == PCMConstants::kChannelTypeTime) {
                     channel.setChannelType(PCMConstants::kChannelTypeTime);
-                } else if (cdt == "01" || cdt == "09" || cdt == PCMConstants::kChannelTypePcm) {
+                } else if (tmatswalk::isPcmType(data_source.szChannelDataType)) {
                     channel.setChannelType(PCMConstants::kChannelTypePcm);
                 } else {
                     channel.setChannelType(cdt);

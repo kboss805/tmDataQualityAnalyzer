@@ -15,7 +15,7 @@ Names below such as `mainviewmodel.cpp`, `PlotWidget` and the `tst_*` suites are
 
 Users want to configure the per-stream processing once and run it against many
 different `.ch10` files without re-entering everything per file. A **template**
-stores the *settings* (no file paths), so it can be applied to arbitrary future
+stores the *settings* (not the recording they were made on), so it can be applied to arbitrary future
 files whose channel layout matches.
 
 ## 2. What a template is
@@ -30,8 +30,8 @@ Serialized by `ProcessingTemplateSchema`,
 which **delegates each entry's config to `StreamConfigSchema`** so the ~15-field
 `StreamConfig` list is never hand-mapped twice. As with `StreamConfigSchema`,
 `calibrationByWord` is never serialized — only the calibration *input references*
-(`calCh10Path`/`stepTomlPath`/`clipStartSec`/`clipEndSec`). No file paths appear
-anywhere in a template.
+(`calCh10Path`/`stepTomlPath`/`clipStartSec`/`clipEndSec`). Those references and
+the receiver parameters file are file paths, and a template keeps them as written.
 
 ## 3. Matching — exact channel-ID set (decided)
 

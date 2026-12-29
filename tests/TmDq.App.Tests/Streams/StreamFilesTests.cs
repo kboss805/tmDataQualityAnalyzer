@@ -178,7 +178,7 @@ public sealed class StreamFilesTests : IDisposable
     }
 
     [Fact]
-    public void AnOlderPatternFileLeavesDerandomizeAloneAndClearsInvert()
+    public void AnOlderPatternFileLeavesDerandomizeAndInvertAlone()
     {
         string legacy = Write("legacy.toml", "[Frame]\nFrameSync = \"334AABBF\"\nBitsPerFrame = 32767\n");
         StreamSetup shown = Row() with
@@ -186,7 +186,7 @@ public sealed class StreamFilesTests : IDisposable
             SyncPattern = "FE6B2840", BitsInMinorFrame = 800, Randomized = true, Inverted = true
         };
         StreamSetup loaded = StreamFiles.LoadFrameSync(shown, legacy);
-        Assert.Equal(("334AABBF", 32767, true, false),
+        Assert.Equal(("334AABBF", 32767, true, true),
                      (loaded.SyncPattern, loaded.BitsInMinorFrame, loaded.Randomized, loaded.Inverted));
     }
 
@@ -208,11 +208,10 @@ public sealed class StreamFilesTests : IDisposable
     }
 
     [Fact]
-    public void AMissingPatternFileClearsOnlyInvert()
+    public void AMissingPatternFileChangesNothing()
     {
         StreamSetup shown = Row() with { SyncPattern = "FE6B2840", Inverted = true, Randomized = true };
-        Assert.Equal(shown with { Inverted = false },
-                     StreamFiles.LoadFrameSync(shown, Path.Combine(_dir, "nowhere.toml")));
+        Assert.Equal(shown, StreamFiles.LoadFrameSync(shown, Path.Combine(_dir, "nowhere.toml")));
     }
 
     [Fact]

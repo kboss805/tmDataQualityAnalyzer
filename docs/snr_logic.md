@@ -209,7 +209,9 @@ Operating on the per-channel raw-count series:
    out by then), paired with that step's `trueDb`.
 7. **Sort** ascending by `rawAvg` so `interpolateCalibration()` can binary-walk it.
 8. **Monotonicity guard** — a real receiver response is monotonic in one direction
-   (dB strictly rises or falls with raw count); it does not zigzag. If sorting by
+   (dB strictly rises or falls with raw count); it does not zigzag. A step file whose
+   own levels turn back, or with a step that has no dB number, is refused when it is
+   loaded. If sorting by
    `rawAvg` does *not* also yield a monotonic dB sequence, the positional pairing
    aligned the wrong plateaus with the wrong steps — the profile is rejected (→ linear
    fallback) rather than handing the interpolator two near-identical raw values

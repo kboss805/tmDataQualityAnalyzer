@@ -7,8 +7,8 @@
     {
       "id": "C1",
       "file": "src/core/src/stepconfigfile.cpp",
-      "old": "            if (textparse::asciiLower(key) == \"db\" && textparse::parseDouble(value, num))",
-      "new": "            if (key == \"db\" && textparse::parseDouble(value, num))",
+      "old": "            if (textparse::asciiLower(key) == \"db\" && textparse::parseDouble(value, num) && std::isfinite(num))",
+      "new": "            if (key == \"db\" && textparse::parseDouble(value, num) && std::isfinite(num))",
       "expect": "caught",
       "note": "the key is matched with its case: `DB = 6` is not a level"
     },

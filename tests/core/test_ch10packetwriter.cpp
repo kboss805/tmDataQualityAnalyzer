@@ -203,3 +203,29 @@ TEST_CASE("Ch10PacketWriter: byte pairs are swapped, an odd last byte left where
     ch10write::swapBytePairs(bytes);
     CHECK(bytes == std::vector<std::uint8_t>{2, 1, 4, 3, 5});
 }
+
+TEST_CASE("Ch10PacketWriter: a packet that says it is longer than 100 MB is refused, not allocated")
+{
+    ch10write::PacketHeader header;
+    header.dataType = ch10write::kDataTypePcmFormat1;
+    const std::vector<std::uint8_t> spec{1, 2, 3, 4};
+    std::vector<std::uint8_t> bytes = ch10write::buildPacket(header, spec, spec);
+    // Packet length is the four bytes from offset 4; make it 200 MB and keep the header checksum true.
+    const std::uint32_t length = 200u * 1024u * 1024u;
+    for (int i = 0; i < 4; ++i)
+    {
+        bytes[4 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(length >> (8 * i));
+    }
+    std::uint16_t sum = 0;
+    for (std::size_t i = 0; i < 22; i += 2)
+    {
+        sum = static_cast<std::uint16_t>(sum + (bytes[i] | (bytes[i + 1] << 8)));
+    }
+    bytes[22] = static_cast<std::uint8_t>(sum);
+    bytes[23] = static_cast<std::uint8_t>(sum >> 8);
+    std::istringstream in(std::string(bytes.begin(), bytes.end()));
+    std::vector<std::uint8_t> packet;
+    ch10write::ParsedHeader parsed;
+    CHECK_THROWS_WITH_AS((void)ch10write::readPacket(in, packet, parsed),
+                         "a packet says it is longer than 100 MB: the recording is damaged", std::runtime_error);
+}

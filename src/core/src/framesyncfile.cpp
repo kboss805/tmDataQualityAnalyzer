@@ -53,7 +53,10 @@ FrameSyncFile readFrameSyncFile(const std::filesystem::path& path)
         file.bitsFromLegacyKey = false;
     }
 
-    file.inverted = cfg.boolean(kInvertedKey, false);
+    if (cfg.contains(kInvertedKey))
+    {
+        file.inverted = cfg.boolean(kInvertedKey);
+    }
     if (cfg.contains(kRandomizedKey))
     {
         file.randomized = cfg.boolean(kRandomizedKey);

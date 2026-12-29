@@ -7,6 +7,7 @@
 #include "csvseriesparser.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <string>
 #include <string_view>
@@ -269,7 +270,10 @@ bool CsvSeriesParser::parseCombinedTimestamp(std::string_view stamp, int& out_da
     if (!textparse::parseInteger(parts[0], day) ||
         !textparse::parseInteger(parts[1], hours) ||
         !textparse::parseInteger(parts[2], minutes) ||
-        !textparse::parseDouble(parts[3], seconds))
+        !textparse::parseDouble(parts[3], seconds) ||
+        // A number, and no more than a day of seconds: "nan", "inf" and "1e300" read as doubles too, and one such
+        // stamp first in a file made every time in it not a number. A NaN fails the comparison.
+        !(std::abs(seconds) <= TimeConstants::kSecondsPerDay))
     {
         return false;
     }

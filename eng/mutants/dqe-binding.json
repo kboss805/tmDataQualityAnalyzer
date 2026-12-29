@@ -26,7 +26,7 @@
     {
       "id": "E3",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 11;",
+      "old": "public const int MinimumRevision = 12;",
       "new": "public const int MinimumRevision = 4;",
       "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",
@@ -44,7 +44,7 @@
     {
       "id": "E6",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 11;",
+      "old": "public const int MinimumRevision = 12;",
       "new": "public const int MinimumRevision = 8;",
       "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",
@@ -53,7 +53,7 @@
     {
       "id": "E7",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 11;",
+      "old": "public const int MinimumRevision = 12;",
       "new": "public const int MinimumRevision = 6;",
       "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",
@@ -98,7 +98,7 @@
     {
       "id": "E20",
       "file": "src/TmDq.Core/Library.cs",
-      "old": "public const int MinimumRevision = 11;",
+      "old": "public const int MinimumRevision = 12;",
       "new": "public const int MinimumRevision = 10;",
       "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
       "expect": "caught",
@@ -127,6 +127,11 @@
       "new": "",
       "expect": "caught",
       "note": "a managed copy without its measured rate"
-    }
+    },
+    { "id": "E30", "file": "src/TmDq.Core/Library.cs",
+      "old": "public const int MinimumRevision = 12;",
+      "new": "public const int MinimumRevision = 11;",
+      "args": ["-class", "TmDq.Core.Tests.LibraryTests"],
+      "expect": "caught", "note": "a DLL that says nothing of a pattern file's Inverted accepted" }
   ]
 }

@@ -27,7 +27,7 @@ public class LayoutTests
         // 1: the receiver-parameters file (4.1a); 2: the chart's geometry (4.3a); 3: a series' index; 4: a phased array
         // log; 5: the DQM/DQE mode; 6: withdrawn at 9; 7: a DQM/DQE stream's series; 8: Strip DQM/DQE Header; 9: DQE
         // frames read only as PCM Format 1 throughput; 10: the Bit Error Rate mode (the binding does not use it yet)
-        Assert.Equal(11, Library.AbiRevision);
+        Assert.Equal(12, Library.AbiRevision);
         Assert.True(Library.AbiRevision >= Library.MinimumRevision);
         Assert.Equal(Path.GetFullPath(Env.DllPath()), Library.LoadedPath, ignoreCase: true);
     }

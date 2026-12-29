@@ -135,7 +135,7 @@ TEST_CASE("TomlDocument: a malformed array header opens an entry no name matches
 {
     TempDir tmp;
     const fs::path path = tmp.file("malformed.toml");
-    writeBytes(path, "[[Step]] # the first one\nk = 1\n"
+    writeBytes(path, "[[Step]] the first one\nk = 1\n"
                      "[[Step\nk = 2\n"
                      "[[\nk = 3\n"
                      "[[Step]]\nk = 4\n");
@@ -667,3 +667,12 @@ TEST_CASE("TomlDocument: a loaded file saves back in its own order, empty sectio
                             "M = true\r\n");
 }
 
+
+TEST_CASE("TomlDocument: an escaped quote does not end the string a comment is looked for outside")
+{
+    TempDir tmp;
+    const fs::path path = tmp.file("escaped.toml");
+    writeBytes(path, "K = \"a \\\" # b\"   # trailing\n");
+    const TomlDocument doc = loadDoc(path);
+    CHECK(doc.string("K") == "a \" # b");
+}

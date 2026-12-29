@@ -36,7 +36,11 @@ std::string stripInlineComment(const std::string& value)
     bool in_quote = false;
     for (std::size_t i = 0; i < value.size(); ++i)
     {
-        if (value[i] == '"')
+        if (in_quote && value[i] == '\\')
+        {
+            ++i;   // an escaped character, a quote among them, ends nothing
+        }
+        else if (value[i] == '"')
         {
             in_quote = !in_quote;
         }
@@ -176,15 +180,16 @@ TomlDocument TomlDocument::load(const std::filesystem::path& path)
         }
 
         // `[[...]]` opens an entry of an array of tables, well formed or not. The name is what
-        // lies between the brackets, as written, and only when the line is nothing else: a line
-        // with a comment after it, or a missing bracket, still opens an entry (so the keys under
+        // lies between the brackets, as written, and only when the line is nothing else but a
+        // trailing comment: one with a missing bracket still opens an entry (so the keys under
         // it are not read as the previous entry's) but one no name matches.
         if (line.compare(0, 2, "[[") == 0)
         {
             Table table;
-            if (line.size() >= 4 && line.compare(line.size() - 2, 2, "]]") == 0)
+            const std::string header = stripInlineComment(line);
+            if (header.size() >= 4 && header.compare(header.size() - 2, 2, "]]") == 0)
             {
-                table.name = line.substr(2, line.size() - 4);
+                table.name = header.substr(2, header.size() - 4);
             }
             doc.m_tables.push_back(std::move(table));
             in_table = true;

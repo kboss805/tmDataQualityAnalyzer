@@ -10,6 +10,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "constants.h"
+
 namespace ch10write {
 
 namespace {
@@ -185,6 +187,11 @@ PacketRead readPacket(std::istream& in, std::vector<std::uint8_t>& packet, Parse
         throw std::runtime_error("a packet header does not parse: is this a Chapter 10 recording?");
     }
     parsed = *header;
+    // The analysis's cap (ch10setup::readPacketData): a damaged length is not an allocation of up to 4 GB.
+    if (parsed.packetLength > static_cast<std::uint32_t>(PCMConstants::kMaxPacketBufferSize))
+    {
+        throw std::runtime_error("a packet says it is longer than 100 MB: the recording is damaged");
+    }
     packet.resize(parsed.packetLength);
     const auto body = static_cast<std::streamsize>(parsed.packetLength - kHeaderBytes);
     in.read(reinterpret_cast<char*>(packet.data() + kHeaderBytes), body);

@@ -123,6 +123,7 @@ namespace ReceiverConstants {
 
     inline constexpr int kDefaultSlopeIndex    = 3; ///< Default voltage slope index (0-5V range).
     inline constexpr int kDefaultPolarityIndex = 0; ///< Default polarity value (0 = Positive).
+    inline constexpr int kMaxPolarityIndex = 1;     ///< 1 = Negative; nothing else is a polarity.
 }
 
 /// @brief The settings folder and what it holds, named relative to the application's root.

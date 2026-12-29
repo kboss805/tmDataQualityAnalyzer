@@ -85,7 +85,8 @@ int32_t tmdq_frame_sync_file_info_get(const tmdq_frame_sync_file* file, tmdq_fra
     info.has_bits_per_frame   = f.bitsPerFrame.has_value() ? 1 : 0;
     info.bits_per_frame       = f.bitsPerFrame.value_or(0);
     info.bits_from_legacy_key = f.bitsFromLegacyKey ? 1 : 0;
-    info.inverted             = f.inverted ? 1 : 0;
+    info.has_inverted         = f.inverted.has_value() ? 1 : 0;
+    info.inverted             = f.inverted.value_or(false) ? 1 : 0;
     info.has_randomized       = f.randomized.has_value() ? 1 : 0;
     info.randomized           = f.randomized.value_or(false) ? 1 : 0;
     info.pattern_utf8         = f.pattern.c_str();

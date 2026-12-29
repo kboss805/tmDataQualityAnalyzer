@@ -42,6 +42,23 @@ void forEachDataSource(const Irig106::SuTmatsInfo& info, Visit&& visit)
 }
 
 /**
+ * @brief Whether a data source's data type (R-x\\CDT-n) says it is PCM.
+ *
+ * "PCMIN" in any case, or the older numbers "01" and "09", with surrounding white space ignored. The list of channels
+ * and the packet reader both ask here, so a channel the dialog offers is one the run can read. A source that names no
+ * type is not PCM.
+ */
+[[nodiscard]] inline bool isPcmType(const char* type)
+{
+    if (type == nullptr)
+    {
+        return false;
+    }
+    const std::string text = textparse::trimmed(type);
+    return text == "01" || text == "09" || textparse::asciiLower(text) == "pcmin";
+}
+
+/**
  * @brief The channel a data source is recorded on (its TMATS track number), or no value if it names none.
  *
  * A data source with no track number names none, and neither does one that is not a whole decimal number (empty, text,

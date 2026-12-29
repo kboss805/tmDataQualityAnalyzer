@@ -3,6 +3,7 @@
 // was a second TOML parser of its own; `referenceParseStepConfig` below is what it was, kept as an oracle.
 
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <random>
@@ -43,8 +44,9 @@ bool parseBytes(const TempDir& dir, const std::string& name, const std::string& 
 // The original hand-written step-file parser, kept as an oracle.
 //
 // parseStepConfig was a second TOML parser of its own; it now reads through TomlDocument. This is the code
-// it had before, copied here unchanged, so the two can be run side by side over files nobody wrote by hand. It is a
-// test fixture: nothing else calls it.
+// it had before, so the two can be run side by side over files nobody wrote by hand, with the rules added since: a
+// header may carry a comment, every step needs a level and the levels go one way. It is a test fixture: nothing else
+// calls it.
 // ---------------------------------------------------------------------------
 
 std::string referenceStripComment(const std::string& value)
@@ -79,13 +81,20 @@ bool referenceParseStepConfig(const std::filesystem::path& path, std::vector<Ste
     std::istringstream in(text);
     bool in_step = false;
     StepDefinition current;
+    bool has_db = false;
+    std::size_t first_without = 0;   // the 1-based step with no level
 
     auto flush = [&]() {
         if (in_step)
         {
             out.push_back(current);
+            if (!has_db && first_without == 0)
+            {
+                first_without = out.size();
+            }
         }
         current = StepDefinition{};
+        has_db = false;
     };
 
     std::string raw_line;
@@ -99,7 +108,7 @@ bool referenceParseStepConfig(const std::filesystem::path& path, std::vector<Ste
         if (line.compare(0, 2, "[[") == 0)
         {
             flush();
-            in_step = referenceLower(line) == "[[step]]";
+            in_step = referenceLower(referenceStripComment(line)) == "[[step]]";
             continue;
         }
         if (line.front() == '[')
@@ -122,13 +131,14 @@ bool referenceParseStepConfig(const std::filesystem::path& path, std::vector<Ste
         const std::string val = referenceStripComment(line.substr(eq + 1));
 
         double num = 0.0;
-        if (!textparse::parseDouble(val, num))
+        if (!textparse::parseDouble(val, num) || !std::isfinite(num))
         {
             continue;
         }
         if (key == "db")
         {
             current.db = num;
+            has_db = true;
         }
     }
     flush();
@@ -137,6 +147,26 @@ bool referenceParseStepConfig(const std::filesystem::path& path, std::vector<Ste
     {
         error = "No [[Step]] entries found in '" + textfile::utf8FileName(path) + "'.";
         return false;
+    }
+    if (first_without != 0)
+    {
+        error = "Step " + std::to_string(first_without) + " in '" + textfile::utf8FileName(path) +
+                "' has no db value that reads as a number.";
+        out.clear();
+        return false;
+    }
+    int way = 0;
+    for (std::size_t i = 1; i < out.size(); ++i)
+    {
+        const int now = out[i].db > out[i - 1].db ? 1 : out[i].db < out[i - 1].db ? -1 : 0;
+        if (now * way < 0)
+        {
+            error = "Step " + std::to_string(i + 1) + " in '" + textfile::utf8FileName(path) +
+                    "' turns the dB levels back: they must go one way, up or down.";
+            out.clear();
+            return false;
+        }
+        way = now != 0 ? now : way;
     }
     return true;
 }
@@ -169,21 +199,19 @@ TEST_CASE("StepConfigFile: parseStepConfig matches are case-insensitive")
     CHECK(dbs(steps) == std::vector<double>{3.5, 7.0});
 }
 
-TEST_CASE("StepConfigFile: parseStepConfig header must be exactly [[Step]] to count")
+TEST_CASE("StepConfigFile: parseStepConfig header is [[Step]], with or without a trailing comment")
 {
-    // The header comparison is against the whole trimmed line, so decoration on it means it is NOT a step header: a
-    // trailing comment, inner spaces, a longer name. Whatever follows then sits in no step and is ignored. Pinned as
-    // the current behavior - a header with a comment silently losing its step deserves its own decision, not to be
-    // changed as a side effect of a port.
+    // The header comparison is against the whole line less its comment, so other decoration on it means it is NOT a
+    // step header: inner spaces, a longer name. Whatever follows then sits in no step and is ignored.
     TempDir dir;
     std::vector<StepDefinition> steps;
     std::string error;
     REQUIRE_MESSAGE(parseBytes(dir, "headers.toml",
                                "[[Step]] # the first one\ndb = 1\n[[ Step ]]\ndb = 2\n[[Steps]]\ndb = 3\n"
-                               "[[Step]]\ndb = 4\n",
+                               "[[Step]]#glued\ndb = 4\n",
                                steps, error),
                     error);
-    CHECK(dbs(steps) == std::vector<double>{4.0});
+    CHECK(dbs(steps) == std::vector<double>{1.0, 4.0});
 }
 
 TEST_CASE("StepConfigFile: parseStepConfig ignores keys outside a step and other sections")
@@ -200,28 +228,23 @@ TEST_CASE("StepConfigFile: parseStepConfig ignores keys outside a step and other
                                "[Other]\n"                 // ends the step context...
                                "db = 97\n"                 // ...so this is not step 1's
                                "[[Step]]\n"
-                               "label = nothing\n"         // a step with no db keeps the default 0
+                               "db = 7\n"
                                "[[Unrelated]]\n"           // another array-of-tables ends the step too
                                "db = 96\n",
                                steps, error),
                     error);
-    CHECK(dbs(steps) == std::vector<double>{5.0, 0.0});
+    CHECK(dbs(steps) == std::vector<double>{5.0, 7.0});
 }
 
 TEST_CASE("StepConfigFile: parseStepConfig value rules")
 {
     // textparse::parseDouble's rules (surrounding whitespace ignored, one optional sign, decimal or exponent form, the
-    // whole text a number), on the text after '=' with a trailing '#' comment removed. A value that does not parse
-    // is skipped, leaving the step at its default of 0 - the step itself still exists.
+    // whole text a number), on the text after '=' with a trailing '#' comment removed.
     struct Row { const char* name; const char* text; double expected; };
     const Row rows[] = {
         {"integer", "6", 6.0},          {"negative", "-3.5", -3.5},    {"plus", "+6", 6.0},
         {"exponent", "1e1", 10.0},      {"leading-dot", ".5", 0.5},    {"trailing-dot", "5.", 5.0},
         {"comment", "6 # six", 6.0},    {"comment-glued", "6# six", 6.0},
-        {"quoted", "\"6\"", 0.0},       // quotes are NOT stripped here
-        {"words", "abc", 0.0},          {"trailing-junk", "6x", 0.0},  {"comma", "1,5", 0.0},
-        {"hex", "0x10", 0.0},           {"overflow", "1e999", 0.0},    {"double-sign", "+-6", 0.0},
-        {"empty", "", 0.0},
     };
     TempDir dir;
     for (const Row& row : rows)
@@ -236,15 +259,63 @@ TEST_CASE("StepConfigFile: parseStepConfig value rules")
     }
 }
 
+TEST_CASE("StepConfigFile: a step with no db value that reads as a number refuses the file")
+{
+    // Read as 0 dB, as it was, the file calibrated to a level nobody gave. Quotes are not stripped, and "nan" and
+    // "inf" are not levels.
+    const char* values[] = {"\"6\"", "abc", "6x", "1,5", "0x10", "1e999", "+-6", "", "nan", "inf"};
+    TempDir dir;
+    for (const char* value : values)
+    {
+        INFO(value);
+        std::vector<StepDefinition> steps = {{1.0}};
+        std::string error;
+        CHECK(!parseBytes(dir, "bad.toml", std::string("[[Step]]\ndb = 1\n[[Step]]\ndb = ") + value + "\n", steps,
+                          error));
+        CHECK(steps.empty());
+        CHECK(error == "Step 2 in 'bad.toml' has no db value that reads as a number.");
+    }
+    std::vector<StepDefinition> steps;
+    std::string error;
+    CHECK(!parseBytes(dir, "nokey.toml", "[[Step]]\nlabel = nothing\n", steps, error));
+    CHECK(error == "Step 1 in 'nokey.toml' has no db value that reads as a number.");
+    // A later value that does not read leaves the good one standing.
+    REQUIRE_MESSAGE(parseBytes(dir, "later.toml", "[[Step]]\ndb = 3\ndb = abc\n", steps, error), error);
+    CHECK(dbs(steps) == std::vector<double>{3.0});
+}
+
+TEST_CASE("StepConfigFile: levels that go up and then down refuse the file")
+{
+    TempDir dir;
+    std::vector<StepDefinition> steps;
+    std::string error;
+    auto file = [](std::initializer_list<int> levels) {
+        std::string text;
+        for (const int level : levels)
+        {
+            text += "[[Step]]\ndb = " + std::to_string(level) + "\n";
+        }
+        return text;
+    };
+    CHECK(!parseBytes(dir, "zig.toml", file({0, 6, 3}), steps, error));
+    CHECK(steps.empty());
+    CHECK(error == "Step 3 in 'zig.toml' turns the dB levels back: they must go one way, up or down.");
+    CHECK(!parseBytes(dir, "zag.toml", file({12, 6, 6, 9}), steps, error));
+    CHECK(error == "Step 4 in 'zag.toml' turns the dB levels back: they must go one way, up or down.");
+    // All down, and a level repeated, are one way.
+    REQUIRE_MESSAGE(parseBytes(dir, "down.toml", file({30, 20, 20, -6}), steps, error), error);
+    CHECK(dbs(steps) == std::vector<double>{30.0, 20.0, 20.0, -6.0});
+}
+
 TEST_CASE("StepConfigFile: parseStepConfig keeps file order and the last db wins")
 {
     TempDir dir;
     std::vector<StepDefinition> steps;
     std::string error;
     REQUIRE_MESSAGE(parseBytes(dir, "order.toml",
-                               "[[Step]]\ndb = 30\n[[Step]]\ndb = 10\n[[Step]]\ndb = 20\ndb = 21\n", steps, error),
+                               "[[Step]]\ndb = 30\n[[Step]]\ndb = 10\n[[Step]]\ndb = 8\ndb = 9\n", steps, error),
                     error);
-    CHECK(dbs(steps) == std::vector<double>{30.0, 10.0, 21.0});
+    CHECK(dbs(steps) == std::vector<double>{30.0, 10.0, 9.0});
 }
 
 TEST_CASE("StepConfigFile: parseStepConfig clears its output first")
@@ -346,6 +417,8 @@ TEST_CASE("StepConfigFile: parseStepConfig agrees with the original hand-written
         "[[Step]] # the first one", "[[ Step ]]", "[[Steps]]", "[[Unrelated]]", "[[Step", "[[", "[[]]",
         "[Meta]", "[Other]", "[Meta] # note", "[Meta", "[]", "]", "[[Step]] db = 3", "[Meta] x = 1",
         // keys
+        "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6",
+        "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6", "db = 6",
         "db = 6", "db = 6", "db=7", "DB = 8", "  db  =  9  ", "Db = 10", "db = \"6\"", "db = 6 # c",
         "db = 6# c", "db = abc", "db = ", "db", "db = +3", "db = -2.5", "db = 1e1", "db = 0x10",
         "db = .5", "db = 5.", "db = 1e999", "db = +-6", "db = nan", "db = inf", "db = 1,5",
@@ -386,7 +459,7 @@ TEST_CASE("StepConfigFile: parseStepConfig agrees with the original hand-written
         (want_ok ? agreed_ok : agreed_fail)++;
     }
     // The generator must reach both outcomes in volume, or the comparison proves little.
-    CHECK(agreed_ok > 1000);
+    CHECK(agreed_ok > 700);
     CHECK(agreed_fail > 300);
 }
 

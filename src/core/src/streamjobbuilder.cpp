@@ -192,6 +192,12 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
         return false;
     }
 
+    if (cfg.polarityIndex < 0 || cfg.polarityIndex > ReceiverConstants::kMaxPolarityIndex)
+    {
+        error = stream_desc + ": Polarity index is invalid.";
+        return false;
+    }
+
     // The linear voltage->dB math lives in FrameSetup so it is single-sourced and unit-testable.
     out_job.frameSetup->applyLinearCalibration(cfg.polarityIndex, cfg.slopeIndex, cfg.scaleDdBPerV);
 

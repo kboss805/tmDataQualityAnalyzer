@@ -243,10 +243,9 @@ const std::vector<Case>& cases()
             " [L_RCVR1 w=0 slope=-0.00190737773708705 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=-0.00190737773708705 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=-0.00190737773708705 scale=-32767.5 profile=0]" },
-        { "any-other-polarity-reads-as-positive",
+        { "any-other-polarity-is-refused",
           Adj([](StreamJobConfig& c, const Fixtures&) { c.polarityIndex = 5; }), DefaultFile::None, true,
-            LINEAR_OK BASE_JOB
-            DEFAULT_SETUP_3 },
+            "rejected error='Rcvr: Polarity index is invalid.' log=[]" },
         { "every-valid-slope-index-0",
           Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 0; }), DefaultFile::None, true,
             LINEAR_OK BASE_JOB
@@ -808,6 +807,12 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
         error = stream_desc + ": Slope index is invalid.";
         return false;
     }
+    // Added since: a polarity is 0 or 1.
+    if (polarity_idx < 0 || polarity_idx > ReceiverConstants::kMaxPolarityIndex)
+    {
+        error = stream_desc + ": Polarity index is invalid.";
+        return false;
+    }
 
     out_job.frameSetup->applyLinearCalibration(polarity_idx, slope_idx, scale_dB_per_V);
 
@@ -871,7 +876,7 @@ TEST_CASE("streamjob: the builder makes every generated job as the code it repla
         cfg.dataRateMbps = rng.chance(50) ? 0.0 : rng.below(100) / 8.0;
         // an unknown index is refused, so it is rare
         cfg.samplePeriodIndex = rng.below(12) == 0 ? rng.below(6) + 3 : rng.below(3);
-        cfg.polarityIndex = rng.below(4) - 1;
+        cfg.polarityIndex = rng.below(10) == 0 ? (rng.below(2) == 0 ? -1 : 2) : rng.below(2);
         cfg.slopeIndex = rng.chance(80) ? rng.below(4) : rng.below(8) - 2;
         cfg.scaleDdBPerV = rng.chance(70) ? 10.0 : rng.pick(scales);
         cfg.numReceivers = rng.pick(counts);

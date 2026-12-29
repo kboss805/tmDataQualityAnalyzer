@@ -1874,3 +1874,26 @@ TEST_CASE("csvseries: an error rate's column holds the rate itself, in scientifi
     CHECK(r.series[3].metricType == MetricType::CountedBitErrors);
     CHECK(r.series[3].yValues == errors);
 }
+
+TEST_CASE("csvseries: a stamp whose seconds are not a number of them is a row skipped, not a time")
+{
+    // First in a file, "nan" made every time in it not a number.
+    TempDir dir;
+    const fs::path path = dir.file("stamp.csv");
+    for (const char* seconds : {"nan", "inf", "-inf", "1e300", "86400.5", "-86400.5"})
+    {
+        INFO(seconds);
+        writeBytes(path, kTimeHeader + ",A Lock (%)\n1:00:00:" + seconds +
+                             ",50\n1:00:00:01.000,60\n1:00:00:02.000,70\n");
+        const CsvParseResult result = CsvSeriesParser::parse(path);
+        REQUIRE(result.success);
+        CHECK(result.skippedRows == 1);
+        REQUIRE(result.series.size() == 1);
+        CHECK(result.series[0].xValues == std::vector<double>{0.0, 1.0});
+    }
+    // A whole day of seconds, and a negative count, are still numbers of seconds.
+    writeBytes(path, kTimeHeader + ",A Lock (%)\n1:00:00:-1.5,50\n1:00:00:86400,60\n");
+    const CsvParseResult result = CsvSeriesParser::parse(path);
+    REQUIRE(result.success);
+    CHECK(result.skippedRows == 0);
+}

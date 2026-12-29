@@ -717,16 +717,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>A series' earliest and latest time: its ends when its times are in order, else found by a pass (an
-    /// imported CSV's rows need not be), NaN skipped. (<see cref="double.MaxValue"/>,
-    /// <see cref="double.MinValue"/>) when it has none. In order does not say the first is a number (the core's
-    /// check starts at the second time), so a NaN first time is found by the pass too.</summary>
+    /// imported CSV's rows need not be).</summary>
     private static (double First, double Last) Extent(PlotSeries s)
     {
-        if (s.SortedX && !double.IsNaN(s.X[0])) return (s.X[0], s.X[^1]);
+        if (s.SortedX) return (s.X[0], s.X[^1]);
         double first = double.MaxValue, last = double.MinValue;
         foreach (double x in s.X)
         {
-            if (double.IsNaN(x)) continue;
             if (x < first) first = x;
             if (x > last) last = x;
         }
