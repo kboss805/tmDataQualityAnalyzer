@@ -791,7 +791,9 @@ public class RunTests
     [Fact]
     public void ProgressIsTheReadersOwnPercentageNotAConstant()
     {
-        Collector c = RunToTheEnd(Request(Env.Prn, Prn()));
+        // A pattern that is never found has every bit of the recording read one at a time, so the reader waits on the
+        // stream and reports on its way; a locked stream's sample is read before the first report is due.
+        Collector c = RunToTheEnd(Request(Env.Prn, Prn() with { SyncPattern = "DEADBEEF" }));
         Assert.Equal(100, c.Progress[^1]);
         Assert.Contains(c.Progress, p => p < 100);
     }

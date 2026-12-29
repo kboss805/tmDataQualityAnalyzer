@@ -890,7 +890,7 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    and never changes it: the window's running sums of raw counts are the scan's own (`ScanState::channel_sums`).
    A packet is scanned in runs of bits that cannot close a window (`firstBitPastWindow` finds each run's end once per window);
    `scanBits` keeps the state machine's registers in locals for a run and writes them back at its end, and in lock takes a
-   frame's bits between boundaries in one step (`countSyncMatches` still counts every sync match in them), from a
+   frame's bits between boundaries in one step (a match in them is off phase: ignored, and not a sync found), from a
    packet's 64th bit on in the frame the packet starts in.
    **Bit Error Rate** (version 4.0): no frame is searched for. Every bit, after the swap, Invert and
    Derandomize steps, goes to a `PrnBitCheck` (`prnbitcheck`): a copy of PRN11 or PRN15 lined up where 64 bits in a row

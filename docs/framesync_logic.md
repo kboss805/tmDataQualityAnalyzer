@@ -65,7 +65,7 @@ The scanner is a single-pass bit-serial loop, but it distinguishes two phases by
 
 **Acquire phase** (`sync_count < min_syncs`): every sync-pattern match is honored. Each match resets the frame-bit counter (`minor_frame_bit_count`) and starts collecting a candidate frame. Matches that land exactly `bits_in_frame` apart are *in-phase* and increment `sync_count`.
 
-**Lock phase** (`sync_count >= min_syncs`): the frame boundary is known, so the scanner only honors a sync match that lands exactly `bits_in_frame` after the previous one (`minor_frame_bit_count == bits_in_frame`). Any *off-phase* match — a false positive produced by data that coincidentally equals the sync pattern, which is common on PRN/randomized streams — is tallied in `total_syncs_found` for diagnostics but otherwise **ignored**: the frame-collection state is left completely intact, and its bit is an ordinary data bit of the word being read (it used to be left out of the word count, which read the rest of that frame's words one bit late).
+**Lock phase** (`sync_count >= min_syncs`): the frame boundary is known, so the scanner only honors a sync match that lands exactly `bits_in_frame` after the previous one (`minor_frame_bit_count == bits_in_frame`). Any *off-phase* match — a false positive produced by data that coincidentally equals the sync pattern, which is common on PRN/randomized streams — is **ignored**, and is not one of the log's "syncs found" (`total_syncs_found` counts every match of the search, and in lock the ones on their boundary): the frame-collection state is left completely intact, and its bit is an ordinary data bit of the word being read (it used to be left out of the word count, which read the rest of that frame's words one bit late).
 
 **Lock loss**: if, while locked, a sync match arrives *after* the expected boundary (`minor_frame_bit_count > bits_in_frame`), the genuine sync at the boundary was missed. The scanner drops lock (`sync_count = 0`) and re-enters the acquire phase, where it will re-confirm `min_syncs` in-phase syncs before locking again.
 
@@ -73,7 +73,7 @@ The scanner is a single-pass bit-serial loop, but it distinguishes two phases by
 
 ### Target: Flywheel State Machine
 
-Off-phase rejection above is the first piece of a flywheel already in place. The remaining value of the full state machine below is the **multi-frame CHECK confirmation** before declaring lock, which is not implemented. The **data-word skip** in LOCK state is, in a form that still counts every sync match (§5).
+Off-phase rejection above is the first piece of a flywheel already in place. The remaining value of the full state machine below is the **multi-frame CHECK confirmation** before declaring lock, which is not implemented. The **data-word skip** in LOCK state is (§5).
 
 The proposed optimization replaces the flat bit-serial loop with a three-state machine that avoids scanning data words once lock is established.
 
@@ -190,7 +190,7 @@ w = __builtin_bswap32(w);
 
 ### LOCK-State Data Skip
 
-**Implemented, in part** (`FrameProcessor::scanBits`, PR #343 and #516). In lock, the bits between one frame boundary and the next are taken in one step: the counters move by their number, `countSyncMatches` counts the sync matches among them a byte at a time (the log reports every match, so the bytes are still read), and for Receiver SNR the frame's words are read straight from the packet. The boundary bit goes through the bit-serial loop, as do a packet's first 64 bits (the register before them is not in the packet) and any sync pattern wider than 57 bits.
+**Implemented, in part** (`FrameProcessor::scanBits`, PR #343 and #516). In lock, the bits between one frame boundary and the next are taken in one step: the counters move by their number, their bytes are not read for Frame Sync Lock (a match among them would be ignored), and for Receiver SNR the frame's words are read straight from the packet. The boundary bit goes through the bit-serial loop, as do a packet's first 64 bits (the register before them is not in the packet).
 
 **The full form, not implemented,** would not read the data at all. In LOCK state the sync position is known precisely. The scanner should:
 

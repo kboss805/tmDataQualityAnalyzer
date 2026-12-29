@@ -107,45 +107,6 @@ uint64_t bitsBefore(const uint8_t* data, uint64_t end)
     return v;
 }
 
-/// How many of the @p count bits from @p from on complete a sync match: a bit does when the register as it stands after
-/// that bit, masked, equals @p pat. That is the test the scan makes on every bit, made here a byte at a time on the
-/// register's eight positions across it. Needs @p from >= 64 and @p mask below 2^57 (so that a window is entirely in
-/// the 64 bits kept: seven for the byte, fifty-seven for the match).
-uint64_t countSyncMatches(const uint8_t* data, uint64_t from, uint64_t count, uint64_t pat, uint64_t mask)
-{
-    const uint64_t end = from + count;
-    uint64_t pos = from;
-    uint64_t w = bitsBefore(data, from);
-    uint64_t found = 0;
-
-    const auto one_bit = [&] {
-        w = (w << 1) | bitAt(data, pos);
-        found += (w & mask) == pat ? 1 : 0;
-    };
-
-    for (; pos < end && (pos & kLastBitOfByte) != 0; pos++)
-    {
-        one_bit();
-    }
-    for (; pos + 8 <= end; pos += 8)
-    {
-        w = (w << 8) | data[pos >> 3];
-        found += ((w & mask) == pat ? 1u : 0u)
-               + (((w >> 1) & mask) == pat ? 1u : 0u)
-               + (((w >> 2) & mask) == pat ? 1u : 0u)
-               + (((w >> 3) & mask) == pat ? 1u : 0u)
-               + (((w >> 4) & mask) == pat ? 1u : 0u)
-               + (((w >> 5) & mask) == pat ? 1u : 0u)
-               + (((w >> 6) & mask) == pat ? 1u : 0u)
-               + (((w >> 7) & mask) == pat ? 1u : 0u);
-    }
-    for (; pos < end; pos++)
-    {
-        one_bit();
-    }
-    return found;
-}
-
 } // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -616,8 +577,8 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     uint64_t first_lock_bit           = 0;   // the stream's bit that made its first DQE lock, when these bits hold it
     constexpr uint32_t kDqmEnd        = dqe::kAfterSyncBits;   // where in a frame the DQM's last bit is
 
-    // Skipping through a frame is done for sync registers the byte-wise match count handles (see countSyncMatches).
-    const bool can_skip = (sync_mask >> 57) == 0 && word_len >= 1 && word_len <= 64;
+    // Skipping through a frame is done for words the 64-bit register holds whole.
+    const bool can_skip = word_len >= 1 && word_len <= 64;
     // A frame's words are read only for the parameters taken from them (Receiver SNR). With none (Frame Sync Lock) the
     // words are counted as ever, since the count drives the frame's state, and not stored.
     const bool keep_words = !enabled_params.empty();
@@ -626,14 +587,13 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     uint64_t pos = from;
     while (pos < to)
     {
-        // In lock, a frame's bits between one boundary and the next change nothing a bit at a time would: the match
-        // test is not acted on (an off-phase match in lock is ignored) and no lock decision falls there, so each such
-        // bit only counts (as in lock, as a bit, as a sync found when it matches), moves the frame position, and
-        // shifts into the register, from which the frame's words are taken as they complete. Everything but the last
-        // bit before the boundary is done here at once, from the bits themselves. The boundary bit and what follows
-        // it go through the loop below as ever. At a run's start the frame is wherever it was, and at a packet's too:
-        // its first 64 bits go through the loop, since the register before them is not in this data, and the frame
-        // they are in is skipped from there.
+        // In lock, a frame's bits between one boundary and the next change nothing a bit at a time would: a match
+        // there is off phase, so it is ignored and not counted as a sync found, and no lock decision falls there. Each
+        // such bit only counts (as in lock, as a bit), moves the frame position, and shifts into the register, from
+        // which the frame's words are taken as they complete. Everything but the last bit before the boundary is done
+        // here at once, from the bits themselves. The boundary bit and what follows it go through the loop below as
+        // ever. At a run's start the frame is wherever it was, and at a packet's too: its first 64 bits go through the
+        // loop, since the register before them is not in this data, and the frame they are in is skipped from there.
         if (can_skip && (minor_frame_bit_count == 0 || pos == from || pos == 64)
             && pos >= 64 && sync_count != kNoLock
             && sync_count >= min_syncs && bits_loaded >= sync_pat_len && minor_frame_bit_count + 1 < bits_in_frame
@@ -643,7 +603,6 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
             const uint64_t n = std::min<uint64_t>(bits_in_frame - 1 - minor_frame_bit_count, to - pos);
             if (n >= kSmallestSkip)
             {
-                s.total_syncs_found += countSyncMatches(data, pos, n, sync_pat, sync_mask);
                 valid_bits += n;
                 bits_loaded += n;
 
@@ -734,10 +693,6 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
 
         // Check for sync word
         const bool sync_match = bits_loaded >= sync_pat_len && (test_word & sync_mask) == sync_pat;
-        if (sync_match)
-        {
-            s.total_syncs_found++;
-        }
         if (dqe && !grid_valid)
         {
             noteDqeCandidate(s, bits_loaded, test_word, sync_match);
@@ -753,6 +708,8 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
                                   (uint64_t{minor_frame_bit_count} + grid_offset) % bits_in_frame == 0;
         if (sync_match && (!in_lock || at_boundary))
         {
+            // Every match of the search, and in lock the ones on their frame boundary.
+            s.total_syncs_found++;
             if (on_held_grid)
             {
                 sync_count  = min_syncs;

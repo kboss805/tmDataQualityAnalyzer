@@ -24,6 +24,10 @@ numbers change on purpose, each change approved by the user one by one; all thre
 - The log says when the recording's time goes back, and when a PCM channel is in packed or unpacked mode. Neither
   changes a number.
 - The scan's lock and word states have names (`kNoLock`, `FrameFill`).
+- The log's "syncs found" no longer counts the matches inside a locked frame (data that looks like the sync, which the
+  scan ignores anyway; v2.14.2 counted them): it is every match while searching, and in lock the ones on their frame
+  boundary. A locked frame's bits are no longer read for them, which was most of a Frame Sync Lock scan's time. No plot
+  or export value changes.
 - The manual's figures are re-rendered from the new numbers.
 
 Checked: native 682 passed / 1 skipped (683 cases; six new), 681 / 2 skipped under AddressSanitizer; managed and app

@@ -161,7 +161,7 @@ private:
         double ber_bit_errors = 0.0;    ///< Monotonic across the run: the bit errors counted.
         /// The running total of bit errors a window records: counted (Bit Error Rate) or estimated (DQM/DQE).
         double bitErrors() const { return prn ? ber_bit_errors : dqe_bit_errors; }
-        // Run totals / diagnostics.
+        // Run totals / diagnostics. A sync found is a match while searching, or in lock on its frame boundary.
         uint64_t total_syncs_found = 0, total_frames_extracted = 0, rows_written = 0;
         uint64_t boundary_syncs = 0;
     };
