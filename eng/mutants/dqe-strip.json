@@ -316,6 +316,54 @@
       "new": "if (drop == 0 || drop < 8 * active().size())",
       "expect": "caught",
       "note": "a stream with no header never let go of: the whole channel held in memory"
+    },
+    {
+      "id": "A1",
+      "file": "src/core/abi/abi_strip.cpp",
+      "old": "        strip->stripper.cancel();\n",
+      "new": "        (void)strip;\n",
+      "expect": "caught",
+      "note": "the ABI's cancel does nothing"
+    },
+    {
+      "id": "A2",
+      "file": "src/core/abi/abi_strip.cpp",
+      "old": "return tmdq::fail(TMDQ_ERR_STATE, \"the strip is still running\");\n    }\n    return tmdq::guarded(\"tmdq_strip_result\"",
+      "new": "}\n    {\n    }\n    return tmdq::guarded(\"tmdq_strip_result\"",
+      "expect": "caught",
+      "note": "results handed out while the strip runs"
+    },
+    {
+      "id": "A3",
+      "file": "src/core/abi/abi_strip.cpp",
+      "old": "tmdq::setError(\"tmdq_strip_free was called from one of the strip's own callbacks: the strip was not released\");\n        return;",
+      "new": "tmdq::setError(\"tmdq_strip_free was called from one of the strip's own callbacks: the strip was not released\");",
+      "expect": "caught",
+      "note": "the strip deletes itself from its own callback"
+    },
+    {
+      "id": "A4",
+      "file": "src/core/abi/abi_strip.cpp",
+      "old": "result.moves         = static_cast<int64_t>(r.moves);",
+      "new": "result.moves         = static_cast<int64_t>(r.padBits);",
+      "expect": "caught",
+      "note": "moves and pad bits crossed"
+    },
+    {
+      "id": "A5",
+      "file": "src/core/abi/abi_strip.cpp",
+      "old": "result.unlocked_bits = static_cast<int64_t>(r.unlockedBits);",
+      "new": "result.unlocked_bits = 0;",
+      "expect": "caught",
+      "note": "unlocked bits not handed out"
+    },
+    {
+      "id": "A6",
+      "file": "src/core/abi/abi_strip.cpp",
+      "old": "info.canceled      = strip->stripper.canceled() ? 1 : 0;",
+      "new": "info.canceled      = 0;",
+      "expect": "caught",
+      "note": "a canceled strip reported as merely failed"
     }
   ]
 }

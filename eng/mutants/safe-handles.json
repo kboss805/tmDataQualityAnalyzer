@@ -10,10 +10,7 @@
       "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": "=> Native.tmdq_series_index_free(native);",
       "new": "=> _ = native;   // tmdq_series_index_free dropped",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.HandleTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.ProcessMemoryTests", "-class", "TmDq.Core.Tests.HandleTests"],
       "expect": "caught",
       "note": "an index is never freed"
     },
@@ -34,10 +31,7 @@
       "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": "    protected override void Free(IntPtr native) => Native.tmdq_run_free(native);",
       "new": "    protected override void Free(IntPtr native) => _ = native;",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.RunTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.ProcessMemoryTests", "-class", "TmDq.Core.Tests.RunTests"],
       "expect": "caught",
       "note": "a run is never freed, so never canceled or waited for"
     },
@@ -58,10 +52,7 @@
       "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": "=> Native.tmdq_stream_result_free(native);",
       "new": "=> _ = native;   // tmdq_stream_result_free dropped",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.RunTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.ProcessMemoryTests", "-class", "TmDq.Core.Tests.RunTests"],
       "expect": "caught",
       "note": "a result is never freed"
     },
@@ -70,10 +61,7 @@
       "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": "=> Native.tmdq_series_set_free(native);",
       "new": "=> _ = native;   // tmdq_series_set_free dropped",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.RunTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.ProcessMemoryTests", "-class", "TmDq.Core.Tests.RunTests"],
       "expect": "caught",
       "note": "a series set is never freed (it pins its stream's data)"
     },
@@ -94,10 +82,7 @@
       "file": "src/TmDq.Core/Interop/Handles.cs",
       "old": ": base(ownsHandle: true)",
       "new": ": base(ownsHandle: false)",
-      "args": [
-        "-class",
-        "TmDq.Core.Tests.HandleTests"
-      ],
+      "args": ["-class", "TmDq.Core.Tests.ProcessMemoryTests", "-class", "TmDq.Core.Tests.HandleTests"],
       "expect": "caught",
       "note": "no handle is owned, so none is ever released"
     },

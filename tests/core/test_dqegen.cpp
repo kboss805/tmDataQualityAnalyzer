@@ -104,8 +104,20 @@ std::vector<std::vector<std::uint8_t>> packetsOf(const fs::path& path)
 
 TEST_CASE("dqegen: the committed synthetic recording is what the generator makes")
 {
-    // A change to the generator that changes the recording has to commit the new one with it (dqegen synth).
+    // A change to the generator that changes the recording has to commit the new one with it: set
+    // TMDQ_WRITE_DQE_SYNTHETIC to a folder and this case writes both files there.
     const dqegen::Recording r = dqegen::buildSynthetic();
+    char* folder = nullptr;
+    std::size_t length = 0;
+    if (_dupenv_s(&folder, &length, "TMDQ_WRITE_DQE_SYNTHETIC") == 0 && folder != nullptr)
+    {
+        const fs::path out(folder);
+        std::free(folder);
+        std::ofstream(out / "dqe_synthetic.ch10", std::ios::binary)
+            .write(reinterpret_cast<const char*>(r.bytes.data()), static_cast<std::streamsize>(r.bytes.size()));
+        std::ofstream(out / "dqe_synthetic.blocks.csv", std::ios::binary) << r.blocks;
+        FAIL("wrote the synthetic recording to " << out.string() << "; unset TMDQ_WRITE_DQE_SYNTHETIC to check it");
+    }
     CHECK(r.bytes == fileBytes(recordingFile("dqe_synthetic.ch10")));
     CHECK(r.blocks == readBytes(recordingFile("dqe_synthetic.blocks.csv")));
     // Made the same way twice.

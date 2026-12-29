@@ -23,7 +23,8 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     [switch]$NoBuild,
-    [switch]$RepoFilesOnly
+    [switch]$RepoFilesOnly,
+    [int]$MaxSkipped = -1
 )
 $ErrorActionPreference = 'Stop'
 
@@ -58,9 +59,10 @@ if (-not (Test-Path $exe)) { throw "the test executable was not produced: $exe" 
 
 Write-Host "Running $exe ..."
 $testArguments = if ($RepoFilesOnly) { @('-class', 'TmDq.Core.Tests.RepoFilesTests') } else { @() }
-try { & $exe @testArguments; $code = $LASTEXITCODE }
+try { & $exe @testArguments | Tee-Object -Variable output; $code = $LASTEXITCODE }
 finally {
     if ($setDllVariable) { Remove-Item Env:TMDQ_CORE_DLL -ErrorAction SilentlyContinue }   # not the caller's session
 }
 if ($code -ne 0) { throw "the managed tests failed (exit $code)" }
+Assert-MaxSkipped $output $MaxSkipped
 Write-Host 'Managed tests passed.'

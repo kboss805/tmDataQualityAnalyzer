@@ -1425,15 +1425,14 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   allow-list. The suite takes about 1.7 times as long. One case skips under it (`__SANITIZE_ADDRESS__`): "a reader gives
   its decoded TMATS back" measures private memory, which ASan's quarantine of freed blocks grows with nothing leaked.
   Its first run found a test reading freed memory (a range-for over a temporary's member, in `test_chartgeometry.cpp`).
-- **The DQE test data** (version 4.0, phase 1): `tests/tools/dqegen` (`dqegen.vcxproj`, outside `tmdq.sln` like the fuzzer, built from the
-  DLL's own sources; its sources but `main.cpp` are compiled into the native tests too) makes the synthetic
-  recording for the DQM/DQE analysis. `dqegen synth <recording.ch10> <blocks.csv>` writes the committed
+- **The DQE test data** (version 4.0, phase 1): the generator in `tests/tools/dqegen` (compiled into the native tests, from the DLL's own packet writer and header)
+  makes the synthetic recording for the DQM/DQE analysis: the committed
   `tests/data/dqe_synthetic.ch10` (493 KB) and its side file `dqe_synthetic.blocks.csv` (a row a block: channel, time,
   payload size, state, header fields): four DQE channels in PCM Format 1 throughput, payloads 1024, 4096 and 16,384,
   one inverted, with a spread of DQM values, corrupted and dropped headers, a
   stretch with no headers and a window with no packets; the native tests build it again and compare it byte for byte,
-  so a change to the generator commits the recording it makes. Build the tool with
-  `msbuild tests\tools\dqegen\dqegen.vcxproj -p:Configuration=Release -p:Platform=x64` (into `out\Release`).
+  so a change to the generator commits the recording it makes: run the native tests with
+  `TMDQ_WRITE_DQE_SYNTHETIC=<folder>` set and that case writes both files there.
 - **The DQE lab recordings** (`tests/data/PRN-15, 5.0M DQE.ch10` and `PRN-15, 20.0M DQE.ch10`, 209 and 653 MB, local, never
   committed): a receiver's own DQE, made on 2026-12-22. Channel 13 is a PRN15 link as it is, channel 14 the same bits in
   4096-bit DQE blocks, the signal faded down and back up. `test_dqelab` reads them; they replaced a 4.9 GB twin of the
@@ -1476,7 +1475,8 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   input is not a stream, which would never follow a PRN sequence once mutated, but the steps that make one - stretches
   of PRN11 or PRN15, wrong bits, slips, inversion, noise, constant bits, where the windows end and how the bits are
   handed over; every window's counts, the total and the line-ups must be those of `tests/core/prn_reference.h`, the
-  bit-by-bit reference the native tests use, and the bits lie in a buffer that ends with their last byte). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  bit-by-bit reference the native tests use, and the bits lie in a buffer that ends with their last byte), and `dqe` and `ber` (the `ch10` target's steps with the stream in DQM/DQE or Bit Error
+  Rate; every one of the three runs the stream's worker over what was read). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
   is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad
@@ -1519,7 +1519,7 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
 The suites read the committed recordings under `tests/data` and the fixtures under `tests/fixtures`. Two
 more checks run by hand:
 
-- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 39 runs over every recording on the development
+- **The side-by-side soak** (`eng\run_soak.ps1`, `SoakTests`): 36 runs over every recording on the development
   machine, each CSV held byte for byte to the manifest's `qt` blocks (`Soak/soak.json`): v2.14.2's exported values,
   with their times moved onto each column's sample grid since the export rounds to it (PR #380). The four DQM/DQE runs
   (version 4.0, a stream's `mode` `dqe`) have nothing of v2.14.2's to match: each has an `expected` block instead, this
@@ -1531,7 +1531,8 @@ more checks run by hand:
   `test_prnbitcheck`, which holds each recording's total to a count of its own. The runs load the configuration's own core (`out\<Configuration>\tmdq_core.dll`, handed to the
   test exe by `TMDQ_CORE_DLL` and named on the script's first line), never the copy the app's last build left beside
   the exe: with `-NoBuild` that copy stayed whatever core was there when the tests were built. Most recordings are not
-  committed, so CI never runs it. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
+  committed, so CI runs only the 23 runs that read committed ones (`-Committed`; the manifest's `committed` key, which
+  `RepoFilesTests` holds to `git ls-files`). `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
   recording under other names (v2.14.2 exported a CSV per file, named after it): the copies are not kept, and the
   run's `aliases` name the recording each stands for, which `SoakTests` hard-links under that name in a scratch
   folder for the run. A missing recording fails a run;
@@ -1779,8 +1780,8 @@ quotes, byte order mark and every other byte kept), and on the repository's own 
 returned; a Dispose while another thread waits on a run, and a run disposed from its own callback, which still reports its end and is
 released afterwards), `ObserverBridgeTests` (which thread is inside a callback, nested and after a throw); and `TempFilesTests`, the
 helper every test cleans up and reads back through, which waits out a virus scanner's moment's hold.
-The five managed tests that read the process's private memory before and after a loop (`ArenaTests`, `FormatsTests`, `HandleTests`
-and `RunTests` hold them) share `ProcessMemoryCollection`, which runs alone: the number is the whole process's, so another test
+The managed tests that read the process's private memory before and after a loop are all in `ProcessMemoryTests`, whose
+`ProcessMemoryCollection` runs alone: the number is the whole process's, so another test
 allocating beside one (xunit runs classes in parallel) is counted as its leak.
 
 **The application** (`tests/TmDq.App.Tests`, on the headless platform with Skia drawing). The files are in folders by area:

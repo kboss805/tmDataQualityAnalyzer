@@ -7,7 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using TmDq.App.Models.Processing;
-using TmDq.App.Services;
 using TmDq.App.ViewModels.Dialogs;
 using TmDq.App.Views.Dialogs;
 using TmDq.Core;
@@ -269,23 +268,13 @@ public sealed class CalibrationChannelTests
         }
     }
 
-    /// <summary>The progress dialog, counting how many are up at once.</summary>
-    private sealed class CountingProgress : IProcessingDialog
-    {
-        public int Open, MostOpen, Shown;
-        public void Show(ProcessingViewModel vm)
-        {
-            Shown++;
-            MostOpen = Math.Max(MostOpen, ++Open);
-        }
-        public void Close() => Open--;
-    }
-
     [AvaloniaFact]
     public async Task AnExtractionAskedForWhileOneRunsCancelsItDropsItsResultAndStartsOnceItHasStopped()
     {
         var runner = new HeldRunner();
-        var progress = new CountingProgress();
+        var progress = new FakeProgressDialog();
+        int mostOpen = 0;   // how many are up at once
+        progress.OnShow = _ => mostOpen = Math.Max(mostOpen, progress.Shown.Count - progress.Closed);
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null)
         {
             Runner = runner, ProgressDialog = progress, ReadChannels = _ => Channels(1, new[] { 1, 2 }, 26, 27),
@@ -313,7 +302,7 @@ public sealed class CalibrationChannelTests
         Assert.Equal((CalibrationStatusKind.Fail, "✗ the result of run 1"), (vm.CalKind, vm.CalStatus));
         Assert.Equal(1, runner.MostAtOnce);          // the second started once the first had stopped
         // one progress dialog at a time, each closed
-        Assert.Equal((2, 1, 0), (progress.Shown, progress.MostOpen, progress.Open));
+        Assert.Equal((2, 1, 2), (progress.Shown.Count, mostOpen, progress.Closed));
     }
 
     [AvaloniaFact]

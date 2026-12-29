@@ -63,8 +63,17 @@ constexpr std::uint64_t kReach   = 1'000'000;   ///< Bits: the most the two chan
 std::vector<Lab> labs()
 {
     std::vector<Lab> here{kSample};
-    std::copy_if(std::begin(kFull), std::end(kFull), std::back_inserter(here),
-                 [](const Lab& lab) { return fs::exists(repoRoot() / "tests" / "data" / lab.file); });
+    for (const Lab& lab : kFull)
+    {
+        if (fs::exists(repoRoot() / "tests" / "data" / lab.file))
+        {
+            here.push_back(lab);
+        }
+        else
+        {
+            MESSAGE("not here, so not checked: " << std::string(lab.file));
+        }
+    }
     return here;
 }
 

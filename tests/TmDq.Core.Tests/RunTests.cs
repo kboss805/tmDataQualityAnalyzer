@@ -16,7 +16,6 @@ namespace TmDq.Core.Tests;
 /// from the core run directly (PipelineRunner, the code behind both applications) with a digest that is
 /// recomputed here in the same order, so equal inputs give equal floating-point results.
 /// </summary>
-[Collection(ProcessMemoryCollection.Name)]
 public class RunTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
@@ -35,7 +34,7 @@ public class RunTests
         SamplePeriod = period,
     };
 
-    private static StreamConfig StepCal(StreamMode mode = StreamMode.FrameSyncLock, string label = "step") => new()
+    internal static StreamConfig StepCal(StreamMode mode = StreamMode.FrameSyncLock, string label = "step") => new()
     {
         PcmChannelId = 26, Label = label, Mode = mode, SyncPattern = "FE6B2840", BitsInMinorFrame = 800,
     };
@@ -819,7 +818,7 @@ public class RunTests
         Assert.Equal(Status.BadArgument, e.Status);
     }
 
-    private static StreamResult KeepOneOf(StreamConfig config, string? recording = null)
+    internal static StreamResult KeepOneOf(StreamConfig config, string? recording = null)
     {
         StreamResult? one = null;
         var observer = new KeepFirst(r => one = r);
@@ -827,35 +826,6 @@ public class RunTests
         Assert.True(observer.Done.Wait(Timeout, TestContext.Current.CancellationToken));
         run.Wait();
         return one!;
-    }
-
-    [Fact]
-    public void DisposedResultsGiveTheirNativeMemoryBack()
-    {
-        // A receiver stream at 10 ms is 48 series of about 6,500 doubles: some 2.5 MB of native memory per result.
-        // Thirty results left undisposed would be 75 MB more than thirty that were freed.
-        StreamConfig big = StepCal(StreamMode.ReceiverChannelInfo) with { SamplePeriod = SamplePeriod.TenMilliseconds };
-        using (StreamResult warm = KeepOneOf(big))
-        {
-            Assert.True(warm.SampleCount > 6000);
-        }
-
-        long before = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
-        for (int i = 0; i < 30; i++)
-        {
-            using StreamResult result = KeepOneOf(big);
-            Assert.True(result.TimesSec.Length > 6000);
-
-            // A series set pins the stream's data until it is disposed: one never disposed would keep it alive past
-            // the result.
-            using (SeriesSet set = result.BuildSeries(0.0))
-            {
-                Assert.Equal(result.ChannelCount, set.Count);
-            }
-        }
-        long grown = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        Assert.True(grown < 40L * 1024 * 1024,
-                    $"private memory grew by {grown / (1024 * 1024)} MiB over thirty disposed results");
     }
 
     [Fact]

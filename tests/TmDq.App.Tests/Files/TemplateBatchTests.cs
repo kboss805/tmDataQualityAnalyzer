@@ -146,18 +146,14 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     /// <summary>
     /// The progress dialog, pressing its Cancel the <paramref name="at"/>'th time it is shown (1 for the first).
     /// </summary>
-    private sealed class CancelAt(int at) : IProcessingDialog
+    private static FakeProgressDialog CancelAt(int at)
     {
-        public int Shown;
-
-        public void Show(ProcessingViewModel vm)
+        var dialog = new FakeProgressDialog();
+        dialog.OnShow = vm =>
         {
-            if (++Shown == at) vm.CancelCommand.Execute(null);
-        }
-
-        public void Close()
-        {
-        }
+            if (dialog.Shown.Count == at) vm.CancelCommand.Execute(null);
+        };
+        return dialog;
     }
 
     /// <summary>The progress dialog, noting the main window's status line each time it is shown.</summary>
@@ -272,14 +268,14 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     public async Task ATemplatesNamesAndColorsGoOnEveryFileWhenAskedAndCancelStopsTheBatchKeepingWhatWasDone()
     {
         string one = Copy("flight 1.ch10"), two = Copy("flight 2.ch10"), three = Copy("flight 3.ch10");
-        var dialog = new CancelAt(2);
+        var dialog = CancelAt(2);
         var vm = new MainWindowViewModel(new MainWindowServices { ProcessingDialog = dialog, AppRoot = Repo.Root });
         int before = vm.Log.Entries.Count;
         await vm.RunBatchAsync(PrnTemplate(), new[] { one, two, three }, null, reuseAppearance: true);
         string[] lines = Lines(vm, before);
         // Cancel at the second file stops the batch: the third is never run (the dialog is not shown again), the first
         // stays.
-        Assert.Equal(2, dialog.Shown);
+        Assert.Equal(2, dialog.Shown.Count);
         Assert.Contains("Warning Batch canceled at flight 2: the files after it were not processed.", lines);
         Assert.Equal("Warning Batch canceled: 1 processed, 2 skipped.", lines[^1]);
         Assert.Equal(("Batch canceled: 1 processed, 2 skipped.", Models.Logging.LogLevel.Warning),

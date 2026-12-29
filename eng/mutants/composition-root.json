@@ -114,24 +114,24 @@
       "file": "src/TmDq.App/App.axaml.cs",
       "old": "            ImageExporter = new PlotViewImageExporter(window.PlotView),\n",
       "new": "",
-      "expect": "survived",
-      "note": "an image export has no exporter: NOT held (it needs a shown plot and a file dialog's answer)"
+      "expect": "caught",
+      "note": "an image export has no exporter"
     },
     {
       "id": "C15",
       "file": "src/TmDq.App/App.axaml.cs",
       "old": "            ProcessingDialog = new WindowProcessingDialog(window),\n",
       "new": "",
-      "expect": "survived",
-      "note": "no progress dialog: NOT held (a run does not need it, and the smoke run must not wait on one)"
+      "expect": "caught",
+      "note": "no progress dialog"
     },
     {
       "id": "C16",
       "file": "src/TmDq.App/App.axaml.cs",
       "old": "            AppRoot = appRoot,\n",
       "new": "",
-      "expect": "survived",
-      "note": "the batch's settings folder is the executable's, not the one given: NOT held"
+      "expect": "caught",
+      "note": "the batch's settings folder is the executable's, not the one given"
     }
   ]
 }

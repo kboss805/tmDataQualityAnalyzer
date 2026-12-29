@@ -2,7 +2,7 @@
   "suite": "managed",
   "args": [
     "-class",
-    "TmDq.Core.Tests.FormatsTests"
+    "TmDq.Core.Tests.ProcessMemoryTests"
   ],
   "mutants": [
     {

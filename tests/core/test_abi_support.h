@@ -111,14 +111,12 @@ struct StepCal
 
 inline StepCal loadStepCal()
 {
+    const StepCalFixture fixture = loadStepCalFixture();
     StepCal f;
-    f.path = recording("step_cal, example.ch10");
-    Chapter10Reader reader;
-    REQUIRE(reader.loadChannels(textfile::pathFromUtf8(f.path)));
-    f.timeId = reader.getFirstTimeChannelID();
-    f.pcmId  = reader.getFirstPCMChannelID();
-    f.ok     = f.timeId >= 0 && f.pcmId >= 0;
-    REQUIRE(f.ok);
+    f.path   = recording("step_cal, example.ch10");
+    f.timeId = fixture.time_id;
+    f.pcmId  = fixture.pcm_id;
+    f.ok     = true;
     return f;
 }
 

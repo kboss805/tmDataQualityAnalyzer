@@ -236,3 +236,16 @@ function Find-PackageDirectory([object]$Package, [string[]]$Folders) {
     }
     return $dir
 }
+
+# Throws when a test run skipped more than -Max tests (-1: not checked), or when its output has no count: a skip that
+# grows without anyone deciding it is a test that stopped running. Reads doctest's and xunit's summary lines.
+function Assert-MaxSkipped($Output, [int]$Max) {
+    if ($Max -lt 0) { return }
+    $summary = @($Output | Where-Object { "$_" -match 'test cases:|Total: ' }) | Select-Object -Last 1
+    if ("$summary" -match '(\d+) skipped' -or "$summary" -match 'Skipped: (\d+)') {
+        $skipped = [int]$Matches[1]
+        if ($skipped -gt $Max) { throw "$skipped tests were skipped, more than the $Max allowed (-MaxSkipped)" }
+        return
+    }
+    throw 'no count of skipped tests was found in the output (-MaxSkipped)'
+}

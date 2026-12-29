@@ -4,6 +4,7 @@
   "mutants": [
     {
       "id": "D1",
+      "args": ["-class", "TmDq.Core.Tests.ChartGeometryTests"],
       "file": "src/TmDq.Core/Chart.cs",
       "old": "public int Count => Native.tmdq_series_index_count(Handle);",
       "new": "public int Count => Native.tmdq_series_index_count(Handle) * 0;",
@@ -12,6 +13,7 @@
     },
     {
       "id": "D2",
+      "args": ["-class", "TmDq.Core.Tests.ChartGeometryTests"],
       "file": "src/TmDq.Core/Chart.cs",
       "old": "index is not null && index.Count == count ? index.Handle",
       "new": "index is not null ? index.Handle",
@@ -20,6 +22,7 @@
     },
     {
       "id": "D3",
+      "args": ["-class", "TmDq.Core.Tests.ChartGeometryTests"],
       "file": "src/TmDq.Core/Chart.cs",
       "old": "index is not null && index.Count == count ? index.Handle",
       "new": "index is not null && index.Count != count ? index.Handle",

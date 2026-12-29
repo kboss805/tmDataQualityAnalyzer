@@ -10,6 +10,8 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "ch10packetreader.h"
@@ -57,6 +59,46 @@ struct Ran : Capture
     bool                ok = false;
     ProcessedStreamData result;
 };
+
+/// Runs the worker over @p packets as one stream, all queued before it starts, the end marker after them.
+inline Ran runQueued(ProcessingParams p, const FrameSetup* setup, std::vector<PacketItem> packets)
+{
+    PacketQueue queue(static_cast<int>(packets.size()) + 1);
+    p.packetQueue = &queue;
+    for (PacketItem& item : packets)
+    {
+        REQUIRE(queue.enqueue(std::move(item)));
+    }
+    PacketItem end;
+    end.endOfStream = true;
+    REQUIRE(queue.enqueue(end));
+
+    Ran r;
+    FrameProcessor processor;
+    captureEvents(processor, r);
+    r.ok     = processor.process(p, setup);
+    r.result = processor.takeResult();
+    return r;
+}
+
+/// IRIG 106's randomizer, written independently of the processor's derandomizer: a 15-stage register whose stages 14
+/// and 15 are XORed into each bit, fed with what it OUTPUTS (the derandomizer is fed with what it receives). @p bits
+/// is a sequence of 0 and 1, or of the characters '0' and '1', and comes back as it was given.
+template <class Sequence>
+Sequence irigRandomized(const Sequence& bits)
+{
+    constexpr bool kText = std::is_same_v<typename Sequence::value_type, char>;
+    unsigned reg = 0;
+    Sequence out;
+    for (const auto c : bits)
+    {
+        const unsigned in = kText ? (c == '1' ? 1u : 0u) : static_cast<unsigned>(c);
+        const unsigned o = in ^ ((reg >> 13) & 1u) ^ ((reg >> 14) & 1u);
+        reg = ((reg << 1) | o) & 0x7FFFu;
+        out.push_back(static_cast<typename Sequence::value_type>(kText ? '0' + o : o));
+    }
+    return out;
+}
 
 inline bool anyLineHas(const Strings& lines, const std::string& text)
 {

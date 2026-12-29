@@ -9,7 +9,7 @@
 // The lab recordings (tests/data/PRN-15, ... DQE.ch10, local) are the real data; they have one payload size, no
 // damaged header and no gap, which is what this one adds.
 //
-// Compiled into the native tests as well as into dqegen.exe (tests/tools/dqegen/dqegen.vcxproj).
+// Compiled into the native tests (test_dqegen.cpp).
 
 #ifndef DQEGEN_H
 #define DQEGEN_H

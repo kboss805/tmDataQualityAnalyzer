@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -463,7 +464,7 @@ public class RepoFilesTests
         inWorkflow = inWorkflow.Distinct().ToList();
 
         const string localStep =
-            @"(?m)^Invoke-CiStep '[^']+' 'eng\\(\w+)\.ps1'(?: '-Configuration (\w+)( -Sanitize)?')?";
+            @"(?m)^Invoke-CiStep '[^']+' 'eng\\(\w+)\.ps1'(?: '-Configuration (\w+)( -Sanitize)?[^']*')?";
         var inLocal = Regex.Matches(local, localStep)
                            .Select(m => (m.Groups[2].Length == 0
                                              ? m.Groups[1].Value
@@ -637,6 +638,118 @@ public class RepoFilesTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems) + Environment.NewLine
             + @"A mutant whose text was only re-indented is re-anchored by eng\mutants_reanchor.ps1 -Apply; "
             + @"the rest are yours.");
+    }
+
+    [Fact]
+    public void EveryClassFilterOfAKeptManagedOrAppMutantListNamesATestClassOrMethodThatIsThere()
+    {
+        // A filter that matches nothing runs no test, so a renamed or split class leaves its list checking nothing
+        // until a release finds it. Native lists have the same guard below.
+        var problems = new List<string>();
+        int filters = 0;
+        foreach (string list in Directory.GetFiles(Path.Combine(RepoPaths.Root, "eng", "mutants"), "*.json"))
+        {
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(list));
+            JsonElement root = document.RootElement;
+            string suite = root.GetProperty("suite").GetString()!;
+            if (suite == "native") continue;
+            string folder = suite == "app" ? "TmDq.App.Tests" : "TmDq.Core.Tests";
+            var argSets = new List<JsonElement>();
+            if (root.TryGetProperty("args", out JsonElement top)) argSets.Add(top);
+            foreach (JsonElement mutant in root.GetProperty("mutants").EnumerateArray())
+            {
+                if (mutant.TryGetProperty("args", out JsonElement own)) argSets.Add(own);
+            }
+
+            foreach (string[] args in argSets.Select(a => a.EnumerateArray().Select(x => x.GetString()!).ToArray()))
+            {
+                for (int i = 0; i + 1 < args.Length; i++)
+                {
+                    if (args[i] is not ("-class" or "-class-" or "-method" or "-method-")) continue;
+                    filters++;
+                    bool method = args[i].StartsWith("-method", StringComparison.Ordinal);
+                    if (!TestIsThere(folder, args[i + 1], method))
+                    {
+                        problems.Add($"{Path.GetFileName(list)}: {args[i]} {args[i + 1]}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(filters >= 100, $"only {filters} filters were read");
+        Assert.True(problems.Count == 0, "names no test: " + string.Join(" | ", problems.Distinct()));
+    }
+
+    /// <summary>Whether <paramref name="name"/> (a full class name, or class and method; xunit's '*' allowed) is in
+    /// the sources of <paramref name="folder"/>.</summary>
+    private static bool TestIsThere(string folder, string name, bool method)
+    {
+        string[] parts = name.Split('.');
+        string type = method ? parts[^2] : parts[^1];
+        string pattern = "^" + Regex.Escape(type).Replace(@"\*", ".*") + "$";
+        foreach (string file in Files(Path.Combine("tests", folder), "*.cs"))
+        {
+            string text = File.ReadAllText(file);
+            bool declares = Regex.Matches(text, @"\bclass\s+(\w+)")
+                                 .Any(m => Regex.IsMatch(m.Groups[1].Value, pattern));
+            if (!declares) continue;
+            if (!method || parts[^1].Contains('*') ||
+                Regex.IsMatch(text, @"\b" + Regex.Escape(parts[^1]) + @"\s*[<(]"))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [Fact]
+    public void EveryRunTheSoakMarksCommittedReadsOnlyCommittedRecordingsAndNoOtherDoes()
+    {
+        // eng\run_soak.ps1 -Committed is CI's export comparison: a run marked wrongly would be left out of it
+        // unnoticed, or fail the job for a recording only one machine has.
+        var tracked = new HashSet<string>(StringComparer.Ordinal);
+        using (var git = Process.Start(new ProcessStartInfo("git", "ls-files tests/data")
+        {
+            WorkingDirectory = RepoPaths.Root,
+            RedirectStandardOutput = true,
+        })!)
+        {
+            while (git.StandardOutput.ReadLine() is { } line) tracked.Add(line["tests/data/".Length..]);
+            git.WaitForExit();
+            Assert.Equal(0, git.ExitCode);
+        }
+
+        Assert.NotEmpty(tracked);
+        using JsonDocument manifest = JsonDocument.Parse(
+            File.ReadAllText(RepoPaths.File(Path.Combine("tests", "TmDq.App.Tests", "Soak", "soak.json"))));
+        var problems = new List<string>();
+        int committed = 0;
+        foreach (JsonElement run in manifest.RootElement.GetProperty("runs").EnumerateArray())
+        {
+            var aliases = run.TryGetProperty("aliases", out JsonElement a)
+                ? a.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!)
+                : new Dictionary<string, string>();
+            bool here = Recordings(run).All(r => tracked.Contains(aliases.GetValueOrDefault(r, r)));
+            bool marked = run.GetProperty("committed").GetBoolean();
+            if (marked) committed++;
+            if (here != marked) problems.Add($"{run.GetProperty("name").GetString()}: committed should be {here}");
+        }
+
+        Assert.True(committed >= 20, $"only {committed} runs are committed");
+        Assert.True(problems.Count == 0, string.Join(" | ", problems));
+    }
+
+    private static IEnumerable<string> Recordings(JsonElement node)
+    {
+        if (node.ValueKind == JsonValueKind.Array) return node.EnumerateArray().SelectMany(Recordings);
+        if (node.ValueKind != JsonValueKind.Object) return [];
+        return node.EnumerateObject().SelectMany(p => p.Name switch
+        {
+            "recording" => [p.Value.GetString()!],
+            "recordings" => p.Value.EnumerateArray().Select(x => x.GetString()!),
+            _ => Recordings(p.Value),
+        });
     }
 
     [Fact]

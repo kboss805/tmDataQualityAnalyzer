@@ -1,0 +1,181 @@
+{
+  "suite": "native",
+  "mutants": [
+    {
+      "id": "D1",
+      "file": "src/core/include/calibrationprofile.h",
+      "old": "return pts[0].trueDb;                            // clamp below",
+      "new": "return segmentValue(0, 1, raw);                  // clamp below",
+      "args": [
+        "-tc=Calibration*,StepDetector*,FrameProcessor*"
+      ],
+      "expect": "caught",
+      "note": "a count below the calibrated range extrapolated, not clamped"
+    },
+    {
+      "id": "D2",
+      "file": "src/core/include/calibrationprofile.h",
+      "old": "return pts[n - 1].trueDb;                        // clamp above",
+      "new": "return segmentValue(n - 2, n - 1, raw);          // clamp above",
+      "args": [
+        "-tc=Calibration*,StepDetector*,FrameProcessor*"
+      ],
+      "expect": "caught",
+      "note": "a count above the calibrated range extrapolated, not clamped"
+    },
+    {
+      "id": "D3",
+      "file": "src/core/include/calibrationprofile.h",
+      "old": "        return raw;\n    }\n    if (n == 1)",
+      "new": "        return 0.0;\n    }\n    if (n == 1)",
+      "args": [
+        "-tc=Calibration*,StepDetector*,FrameProcessor*"
+      ],
+      "expect": "caught",
+      "note": "no profile points turned the count into zero"
+    },
+    {
+      "id": "D4",
+      "file": "src/core/include/framesync.h",
+      "old": "    params.frameSyncMask     = acquisition.sync.mask;\n",
+      "new": "",
+      "args": [
+        "-tc=Calibration*,FrameProcessor*,StreamJob*,Abi: *"
+      ],
+      "expect": "caught",
+      "note": "the sync mask not carried to the job"
+    },
+    {
+      "id": "D5",
+      "file": "src/core/include/framesync.h",
+      "old": "    params.isRandomized      = acquisition.randomized;\n",
+      "new": "",
+      "args": [
+        "-tc=Calibration*,FrameProcessor*,StreamJob*,Abi: *"
+      ],
+      "expect": "caught",
+      "note": "the Randomized flag not carried to the job"
+    },
+    {
+      "id": "D6",
+      "file": "src/core/include/framesync.h",
+      "old": "    params.isInverted        = acquisition.inverted;\n",
+      "new": "",
+      "args": [
+        "-tc=Calibration*,FrameProcessor*,StreamJob*,Abi: *"
+      ],
+      "expect": "caught",
+      "note": "the Inverted flag not carried to the job"
+    },
+    {
+      "id": "D7",
+      "file": "src/core/include/framesync.h",
+      "old": "    params.swapBytes         = acquisition.swapBytes;\n",
+      "new": "",
+      "args": [
+        "-tc=Calibration*,FrameProcessor*,StreamJob*,Abi: *"
+      ],
+      "expect": "caught",
+      "note": "the byte order not carried to the job"
+    },
+    {
+      "id": "D8",
+      "file": "src/core/src/calibrationreport.cpp",
+      "old": "return \"No receiver channels were extracted.\";",
+      "new": "return \"\";",
+      "args": [
+        "-tc=Calibration*"
+      ],
+      "expect": "caught",
+      "note": "an extraction with no channels says nothing"
+    },
+    {
+      "id": "D9",
+      "file": "src/core/src/calibrationreport.cpp",
+      "old": "if (r.sweepLevels - expectedSteps > CalibrationConstants::kMaxLeadInLevels)",
+      "new": "if (r.sweepLevels > expectedSteps)",
+      "args": [
+        "-tc=Calibration*"
+      ],
+      "expect": "caught",
+      "note": "a lead-in level or two read as a longer sweep"
+    },
+    {
+      "id": "D10",
+      "file": "src/core/src/calibrationreport.cpp",
+      "old": "g.topDb = std::max(g.topDb, topResolvedDb(r.profile));",
+      "new": "g.topDb = topResolvedDb(r.profile);",
+      "args": [
+        "-tc=Calibration*"
+      ],
+      "expect": "caught",
+      "note": "the top dB of a receiver is the last saturated channel's"
+    },
+    {
+      "id": "D11",
+      "file": "src/core/src/calibrationreport.cpp",
+      "old": "if (r.hadData && (g.minPlateaus < 0 || r.detectedPlateaus < g.minPlateaus))",
+      "new": "if (r.hadData && (g.minPlateaus < 0 || r.detectedPlateaus > g.minPlateaus))",
+      "args": [
+        "-tc=Calibration*"
+      ],
+      "expect": "caught",
+      "note": "the most plateaus seen reported as the fewest"
+    },
+    {
+      "id": "D12",
+      "file": "src/core/src/templatematcher.cpp",
+      "old": "    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());\n",
+      "new": "",
+      "args": [
+        "-tc=TemplateMatcher*"
+      ],
+      "expect": "caught",
+      "note": "a channel listed twice counted twice"
+    },
+    {
+      "id": "D13",
+      "file": "src/core/src/templatematcher.cpp",
+      "old": "result.ok = result.missing.empty() && result.extra.empty();",
+      "new": "result.ok = result.missing.empty();",
+      "args": [
+        "-tc=TemplateMatcher*"
+      ],
+      "expect": "caught",
+      "note": "a file with extra channels accepted"
+    },
+    {
+      "id": "D14",
+      "file": "src/core/abi/abi_file.cpp",
+      "old": "if (static_cast<std::size_t>(index) >= list.size())",
+      "new": "if (static_cast<std::size_t>(index) > list.size())",
+      "args": [
+        "-tc=Abi: *file*"
+      ],
+      "expect": "caught",
+      "note": "one past the last channel read"
+    },
+    {
+      "id": "D15",
+      "file": "src/core/abi/abi_file.cpp",
+      "old": "file->defaultTimeChannel = reader.getFirstTimeChannelID();",
+      "new": "file->defaultTimeChannel = -1;",
+      "args": [
+        "-tc=Abi: *file*"
+      ],
+      "expect": "caught",
+      "note": "no default time channel handed out"
+    },
+    {
+      "id": "D16",
+      "file": "src/core/abi/abi_file.cpp",
+      "old": "file->pcmChannels.push_back({id, name, reader.getTmatsDataRateBps(id)});",
+      "new": "file->pcmChannels.push_back({id, name, 0.0});",
+      "args": [
+        "-tc=Abi: *file*"
+      ],
+      "expect": "caught",
+      "note": "the TMATS bit rate not handed out"
+    }
+  ]
+}

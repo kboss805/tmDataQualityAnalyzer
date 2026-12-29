@@ -1164,3 +1164,8 @@ TEST_CASE("CalibrationProfile: the top resolved level of a list wholly below zer
     CHECK(topResolvedDb(profile) == -6.0);
     CHECK(topResolvedDb(CalibrationProfile{}) == 0.0);
 }
+
+TEST_CASE("CalibrationProfile: a profile with no points hands the raw count through")
+{
+    CHECK(interpolateCalibration(1234.0, CalibrationProfile{}) == 1234.0);
+}

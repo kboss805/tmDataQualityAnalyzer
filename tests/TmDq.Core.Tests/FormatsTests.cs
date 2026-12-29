@@ -15,7 +15,6 @@ namespace TmDq.Core.Tests;
 /// a corpus that reaches the odd inputs: byte-order marks, UTF-16, legacy keys, padding, signs, overflow,
 /// malformed rows and times.
 /// </summary>
-[Collection(ProcessMemoryCollection.Name)]
 public class FormatsTests
 {
     public FormatsTests()
@@ -344,44 +343,6 @@ public class FormatsTests
         Assert.Contains(series, f => f[6] != "0");                     // a channel index above 0
         Assert.Contains(series, f => f[5] != "0");                     // a receiver
         Assert.Contains(series, f => f[12].Contains("nan"));           // a value that is not a number
-    }
-
-    [Fact]
-    public void ParsedCsvsGiveTheirNativeMemoryBack()
-    {
-        // 100,000 rows of four series is about 6 MB of native arrays per parse: thirty parses never freed would be
-        // some 190 MB more than thirty that were. The process's private memory also holds the managed copies each parse
-        // makes (as many bytes again, on the large object heap), which the collector keeps committed for as long as it
-        // likes - 15 MB on one machine and 116 MB on the CI runner (the test failed there, with nothing leaked) - so
-        // what is measured is what the private memory grew by that the managed heap's own commitment does not account
-        // for.
-        string path = TempFiles.NewPath("bigcsv", ".csv");
-        using var temp = new TempScope(path);
-        double[] x = Enumerable.Range(0, 100_000).Select(i => i * 0.01).ToArray();
-        double[] y = Enumerable.Range(0, 100_000).Select(i => (double)(i % 100)).ToArray();
-        CsvFile.Write(path,
-                      Enumerable.Range(0, 4)
-                                .Select(i => new CsvColumn(MetricType.FrameSyncLock, "S" + i, 0, x, y)).ToList(),
-                      1, 0);
-        Assert.Equal(4, CsvFile.Parse(path).Series.Count);
-
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        long before = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
-        long managedBefore = GC.GetGCMemoryInfo(GCKind.FullBlocking).TotalCommittedBytes;
-        for (int i = 0; i < 30; i++)
-        {
-            Assert.Equal(100_000, CsvFile.Parse(path).Series[0].X.Length);
-        }
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        long grown = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        long managed = Math.Max(0, GC.GetGCMemoryInfo(GCKind.FullBlocking).TotalCommittedBytes - managedBefore);
-        long native = grown - managed;
-        Assert.True(native < 100L * 1024 * 1024,
-                    $"private memory grew by {grown / (1024 * 1024)} MiB over thirty parses, " +
-                    $"{managed / (1024 * 1024)} MiB of it the managed heap's commitment, " +
-                    $"leaving {native / (1024 * 1024)} MiB");
     }
 
     [Fact]

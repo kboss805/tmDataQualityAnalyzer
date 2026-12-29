@@ -76,6 +76,7 @@
     },
     {
       "id": "O4",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
       "old": "        Report(error, LogLevel.Error);\n        Log.Error(error);",
       "new": "        Log.Error(error);",

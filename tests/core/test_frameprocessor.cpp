@@ -127,14 +127,20 @@ void syntheticParams(ProcessingParams& p, PacketQueue& queue)
     p.resolvedAttrs.resolved     = true;
 }
 
-/// Queues one packet carrying @p bits, MSB first.
-void enqueueBits(PacketQueue& queue, const std::string& bits, double base_abs_seconds = 0.0)
+/// One packet carrying @p bits, MSB first.
+PacketItem packetOf(const std::string& bits, double base_abs_seconds = 0.0)
 {
     PacketItem item;
     item.payload        = std::make_shared<const std::vector<uint8_t>>(packBitString(bits));
     item.baseAbsSeconds = base_abs_seconds;
     item.packetBits     = bits.size();
-    REQUIRE(queue.enqueue(item));
+    return item;
+}
+
+/// Queues one packet carrying @p bits, MSB first.
+void enqueueBits(PacketQueue& queue, const std::string& bits, double base_abs_seconds = 0.0)
+{
+    REQUIRE(queue.enqueue(packetOf(bits, base_abs_seconds)));
 }
 
 void enqueueEndOfStream(PacketQueue& queue)
@@ -165,21 +171,6 @@ std::string stream(std::initializer_list<int> w0s)
         bits += frame(w0);
     }
     return bits;
-}
-
-/// IRIG 106's randomizer, written independently of the processor's derandomizer: a 15-stage register whose stages
-/// 14 and 15 are XORed into each bit, fed with what it OUTPUTS (the derandomizer is fed with what it receives).
-std::string scramble(const std::string& bits)
-{
-    unsigned reg = 0;
-    std::string out;
-    for (char c : bits)
-    {
-        const unsigned o = (c == '1' ? 1u : 0u) ^ ((reg >> 13) & 1u) ^ ((reg >> 14) & 1u);
-        reg = ((reg << 1) | o) & 0x7FFFu;
-        out += o != 0 ? '1' : '0';
-    }
-    return out;
 }
 
 struct Packet
@@ -217,25 +208,21 @@ ProcessingParams timedParams(StreamMode mode, bool rate_clock)
 ProcessedStreamData runPackets(ProcessingParams p, const FrameSetup* setup, const std::vector<Packet>& packets,
                                Capture* events = nullptr, bool* ok = nullptr)
 {
-    PacketQueue queue;
-    p.packetQueue = &queue;
+    std::vector<PacketItem> items;
     for (const Packet& packet : packets)
     {
-        enqueueBits(queue, packet.bits, packet.base);
+        items.push_back(packetOf(packet.bits, packet.base));
     }
-    enqueueEndOfStream(queue);
-
-    FrameProcessor fp;
+    Ran r = runQueued(std::move(p), setup, std::move(items));
     if (events != nullptr)
     {
-        captureEvents(fp, *events);
+        static_cast<Capture&>(*events) = r;
     }
-    const bool processed = fp.process(p, setup);
     if (ok != nullptr)
     {
-        *ok = processed;
+        *ok = r.ok;
     }
-    return fp.takeResult();
+    return std::move(r.result);
 }
 
 /// One receiver word at index 0, slope 1 and offset 0, so a value is the averaged raw count.
@@ -597,7 +584,7 @@ TEST_CASE("FrameProcessor: derandomize undoes the IRIG 106 randomizer, in pieces
         plain += (gen() & 1u) != 0 ? '1' : '0';
     }
     const std::vector<uint8_t> original = packBitString(plain);
-    std::vector<uint8_t> data = packBitString(scramble(plain));
+    std::vector<uint8_t> data = packBitString(irigRandomized(plain));
     REQUIRE(data != original);
 
     uint16_t lfsr = 0;
@@ -612,7 +599,7 @@ TEST_CASE("FrameProcessor: derandomize undoes the IRIG 106 randomizer, in pieces
 
     // The descrambler is self-synchronizing: started in the wrong state, it is right again once its 15 stages hold
     // received bits, and from then on.
-    std::vector<uint8_t> late = packBitString(scramble(plain));
+    std::vector<uint8_t> late = packBitString(irigRandomized(plain));
     uint16_t wrong = 0x5A5A;
     FrameProcessorTestAccess::derandomize(late.data(), 8 * late.size(), wrong);
     for (std::size_t i = 15; i < plain.size(); i++)
@@ -1516,7 +1503,7 @@ TEST_CASE("FrameProcessor: a randomized stream decodes across packet boundaries"
     // the padding of its last byte): the stream of the windows case, randomized, in 7-bit packets, gives the same
     // values as the plain stream.
     const std::string bits = stream({1, 4, 5, 6, 7, 15});
-    const std::string randomized = scramble(bits);
+    const std::string randomized = irigRandomized(bits);
     REQUIRE(randomized != bits);
 
     ProcessingParams p = timedParams(StreamMode::ReceiverChannelInfo, true);
