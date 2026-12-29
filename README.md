@@ -78,7 +78,7 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 - **Plot File Selector**: Whenever the plot holds more than one recording (a batch run, a second Open or import), the context menu's **Plot File** submenu selects which processed file to view, or overlays them all (disabled when only one file is loaded)
 - **Remove Files**: The context menu's **Remove Files...** lists every recording, batch file and imported CSV on the plot with a checkbox each (a long list scrolls; **Select All** checks them all) and removes every series of those checked from the plot and from the next CSV export, keeping the others; process the recordings again to bring them back
 - **Opening Stacks**: **File > Open...** (and a dropped `.ch10`, or a Recent Files entry) processes a recording and adds it beside everything already on the plot (the recordings processed before and any imported CSV data), each recording its own entry in **Plot File** and **Remove Files**; nothing replaces the plot, so **Clear Plot...** on the right-click menu is how it is emptied, after asking
-- **Movable On-Plot Legends**: Two translucent legends float inside the chart, **Framesync Series** (or the error rates' own) at the top left and **SNR Series** at the top right of the plot area (reset each session), and can be dragged clear of the data; each scrolls for dense plots (e.g. 48+ SNR channels) and both are composited into exported images at their placed positions. **Show Legend** on the right-click menu (or **L**) shows or hides both, and the choice persists between sessions
+- **Movable On-Plot Legends**: Two translucent legends float inside the chart, **Frame Sync Series** (or the error rates' own) at the top left and **SNR Series** at the top right of the plot area (reset each session), and can be dragged clear of the data; each scrolls for dense plots (e.g. 48+ SNR channels) and both are composited into exported images at their placed positions. **Show Legend** on the right-click menu (or **L**) shows or hides both, and the choice persists between sessions
 - **X-Axis Time Display**: Actual file time (DDD:HH:MM:SS) on the X axis instead of elapsed seconds
 - **Export**: Export the current plot and its data from the ☰ menu (**Export...**) — choose any combination of CSV data (every series), a plot image (PNG/SVG/PDF, exactly what the chart shows, with the legends that are shown), and the log window contents (text)
 - **Hover Tooltip**: Shows series name, time (DDD:HH:MM:SS), and value (lock %, error rate or dB) on mouse hover
@@ -156,10 +156,12 @@ test baselines and the release process.
 
 3. **Configure Each Stream**
    - For each PCM channel you want to analyze, check **Process**
-   - Choose its **Mode**: *Frame Sync Lock* or *Receiver SNR*
+   - Choose its **Mode**: *Frame Sync Lock Rate*, *Bit Error Rate*, *DQM/DQE* or *Receiver SNR*
    - Click the **gear** icon to open that stream's setup:
-     - **Frame Sync Lock**: set the frame sync pattern, sync mask, bits per frame, randomized (RNRZ-L) on/off, data rate (or leave on Auto/TMATS), and the averaging window
+     - **Frame Sync Lock Rate**: set the frame sync pattern, sync mask, bits per frame, randomized (RNRZ-L) on/off, data rate (or leave on Auto/TMATS), and the averaging window
      - **Receiver SNR**: set the same frame parameters plus polarity, slope, scale (dB/V), receiver count and channels, and load a Receiver Parameters TOML
+     - **Bit Error Rate**: pick the PRN pattern (PRN 11 or PRN 15), the data rate and the averaging window
+     - **DQM/DQE**: set the DQE sync word, the payload size, the data rate and the averaging window
    - Use the **Load/Save** buttons in the setup dialogs to reuse TOML configurations
    - The **Ready** indicator turns green when a stream is fully configured
    - The entire file is processed; output resolution is set per stream via the **averaging window** (1 s / 100 ms / 10 ms)

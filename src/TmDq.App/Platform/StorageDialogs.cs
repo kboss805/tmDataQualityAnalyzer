@@ -20,11 +20,17 @@ public static class StorageDialogs
     };
 
     /// <summary>The folder a dialog opens at: <paramref name="folder"/> when it exists, else the platform's own
-    /// choice.</summary>
-    public static async Task<IStorageFolder?> StartFolderAsync(IStorageProvider storage, string? folder) =>
-        string.IsNullOrEmpty(folder) || !Directory.Exists(folder)
-            ? null
-            : await storage.TryGetFolderFromPathAsync(new Uri(Path.GetFullPath(folder)));
+    /// choice. Looked for off the UI thread, and given up on after <see cref="FolderWait"/>: a folder on a network
+    /// share that cannot be reached would hold the window for as long as Windows waits for it.</summary>
+    public static async Task<IStorageFolder?> StartFolderAsync(IStorageProvider storage, string? folder)
+    {
+        if (string.IsNullOrEmpty(folder)) return null;
+        Task<bool> exists = Task.Run(() => Directory.Exists(folder));
+        if (await Task.WhenAny(exists, Task.Delay(FolderWait)) != exists || !await exists) return null;
+        return await storage.TryGetFolderFromPathAsync(new Uri(Path.GetFullPath(folder)));
+    }
+
+    private static readonly TimeSpan FolderWait = TimeSpan.FromSeconds(2);
 
     /// <summary>The local path of the first item chosen, or null when nothing was.</summary>
     public static string? FirstPath(IReadOnlyList<IStorageItem> chosen) =>

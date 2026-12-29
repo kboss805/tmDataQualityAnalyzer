@@ -12,6 +12,22 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**The plot and the dialogs** (the whole-project deep dive's E-1, C-8, C-10 to C-13 and E-7). The behavior and wording
+choices were the user's.
+
+- Each view of the left axis keeps the limits set for it (lock %, error rates, missed frames, bit errors). A switch
+  used to keep the minimum and drop the maximum, so a minimum of 98 % read as 98 missed frames.
+- Zooming out of the whole span does nothing (it logged two clamp warnings and added a Zoom Back step), and a drag
+  that cannot move the window repaints nothing.
+- The left legend moves with the plot's left edge when a set limit widens the axis labels.
+- Tab starts in a dialog's body and reaches the footer after it, its left-hand control before the buttons.
+- A remembered folder on a share that cannot be reached no longer holds the window: it is looked for off the UI
+  thread and given up after two seconds.
+- "Framesync" is "Frame Sync" in the plot's default title and legend titles; so a default export is named
+  `Frame Sync_SNR Plot`. About names all four modes; the README's usage lists them; the two DQE tooltips are one.
+
+Checked: tests for each but the folder wait; the mutation list `plot-and-dialogs` (9, all caught) and the re-anchored mutants. Baseline: app 1050.
+
 **Files the app reads** (the whole-project deep dive's L-16, L-17, L-18, L-20, C-1, C-2 and C-5). The three behavior
 choices were the user's.
 

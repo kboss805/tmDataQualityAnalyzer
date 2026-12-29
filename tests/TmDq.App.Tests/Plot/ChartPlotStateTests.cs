@@ -172,6 +172,24 @@ public sealed class ChartPlotStateTests
     }
 
     [Fact]
+    public void ZoomingOrDraggingTheWholeSpanDoesNothingAtAll()
+    {
+        PlotViewModel plot = LockPlot();
+        var warnings = new List<string>();
+        int changes = 0;
+        plot.Warning += (_, m) => warnings.Add(m);
+        plot.RangesChanged += (_, _) => changes++;
+
+        plot.ZoomWindow(1.0 / PlotViewModel.KeyZoomFactor);
+        plot.SetXViewByUser(0.5, 2.5);    // a drag later than the end
+        plot.SetXViewByUser(-0.5, 1.5);   // and earlier than the start
+        Assert.Empty(warnings);
+        Assert.False(plot.CanZoomBack);
+        Assert.Equal(0, changes);
+        Assert.Equal((0.0, 2.0), (plot.XViewMin, plot.XViewMax));
+    }
+
+    [Fact]
     public void AZoomAboutAnAnchorKeepsTheAnchorWhereItIsAndBothGesturesRefuseTheSameNarrowWindow()
     {
         // One rule for the wheel (the anchor is the pointer's time) and the keys (the window's center): the view

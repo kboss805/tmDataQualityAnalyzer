@@ -858,7 +858,9 @@ public sealed class PlotChart : Control
         {
             // Keep the time grabbed under the cursor.
             double shift = _panAnchorX - PixelToX(pos.X);
-            if (shift != 0.0)
+            // A draft is only for a window that moves: none for a drag of the whole span or against an end.
+            bool left = shift < 0.0 && vm.XViewMin > 0.0, right = shift > 0.0 && vm.XViewMax < vm.XMax;
+            if (left || right)
             {
                 Moving();
                 vm.SetXViewByUser(vm.XViewMin + shift, vm.XViewMax + shift);
