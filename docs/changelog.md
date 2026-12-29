@@ -12,6 +12,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Frame processor results** (the whole-project deep dive's L-1 to L-5 and Y-1). Frame Sync Lock and Receiver SNR
+numbers change on purpose, each change approved by the user one by one; all three were v2.14.2's behavior too.
+
+- After a missed sync, the next on-time sync puts the stream back in lock at once (it took a second one). Lock reads
+  higher after a dropout and SNR averages one frame more; missed frames are unchanged by this. The missed frame now
+  restarts word collection, so the frame accepted is read with its own words.
+- A recording gap's missed frames carry the part of a frame from one window to the next (each window rounded down on
+  its own, so short windows lost most of a long frame). A frame the gap cut in two is not sampled.
+- A recording that ends out of lock keeps its last window's row, with the missed frames counted in it.
+- The log says when the recording's time goes back, and when a PCM channel is in packed or unpacked mode. Neither
+  changes a number.
+- The scan's lock and word states have names (`kNoLock`, `FrameFill`).
+
 - **What the user is told when something fails** (the whole-project deep dive's first set of findings: failures that
   read as success, or that lost their reason on the way to the log). No result changes; the words in the log and the
   status bar do.

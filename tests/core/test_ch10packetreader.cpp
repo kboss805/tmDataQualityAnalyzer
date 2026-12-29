@@ -1241,6 +1241,89 @@ TEST_CASE("Ch10PacketReader: a time packet whose day irig106 cannot look up is s
                      "WARNING: 1 time packet(s) whose day of year is not a day were skipped.") == 1);
 }
 
+/// What one stream's read of @p bytes, a patched step_cal, logs.
+static Strings logsOfRead(const StepCalFixture& fx, const std::string& bytes)
+{
+    TempDir dir;
+    const fs::path path = dir.file("patched.ch10");
+    writeBytes(path, bytes);
+    PacketQueue q;
+    ProcessingParams p = paramsFor(fx, &q);
+    std::vector<ProcessingParams*> list{&p};
+    Ch10PacketReader r;
+    Events e;
+    listen(r, e);
+    std::string error;
+    REQUIRE_MESSAGE(r.prepare(path, fx.time_id, list, error), error);
+    Drain drain(q);
+    r.run();
+    drain.join();
+    REQUIRE_MESSAGE(!drain.m_timed_out, "the reader never posted its end marker");
+    CHECK(e.errors.empty());
+    CHECK(drain.m_packets.load() == kFixturePackets);
+    return e.logs;
+}
+
+TEST_CASE("Ch10PacketReader: a time that goes back is said once, with how often")
+{
+    const StepCalFixture fx = loadStepCalFixture();
+    std::string bytes = readBytes(fx.path);
+    std::vector<PacketAt> times;
+    for (const PacketAt& pk : walkPackets(bytes))
+    {
+        if (pk.dataType == kDataTypeIrigTime && pk.channel == fx.time_id)
+        {
+            times.push_back(pk);
+        }
+    }
+    REQUIRE(times.size() > 3);
+    const std::string_view said = "WARNING: the recording's time goes back";
+    const auto steps = [&](const Strings& logs) {
+        return std::count_if(logs.begin(), logs.end(),
+                             [&](const std::string& line) { return line.starts_with(said); });
+    };
+    CHECK(steps(logsOfRead(fx, bytes)) == 0);
+
+    // The third time packet carries the first one's time again.
+    bytes.replace(static_cast<std::size_t>(times[2].offset + kHeaderBytes), times[0].length - kHeaderBytes,
+                  bytes.substr(static_cast<std::size_t>(times[0].offset + kHeaderBytes),
+                               times[0].length - kHeaderBytes));
+    const Strings logs = logsOfRead(fx, bytes);
+    CHECK(steps(logs) == 1);
+    CHECK(std::count(logs.begin(), logs.end(),
+                     "WARNING: the recording's time goes back 1 time(s): the data after a step back is averaged into "
+                     "one window until the time passes where it was.") == 1);
+}
+
+TEST_CASE("Ch10PacketReader: a PCM channel in packed or unpacked mode is said once")
+{
+    const StepCalFixture fx = loadStepCalFixture();
+    const std::string original = readBytes(fx.path);
+    const auto patched = [&](unsigned set, unsigned clear) {
+        std::string bytes = original;
+        for (const PacketAt& pk : walkPackets(original))
+        {
+            if (pk.channel == fx.pcm_id)
+            {
+                // Bits 16 to 23 of the channel-specific word: 0x04 unpacked, 0x08 packed, 0x10 throughput.
+                char& mode = bytes[static_cast<std::size_t>(pk.offset + kHeaderBytes) + 2];
+                mode = static_cast<char>((static_cast<unsigned char>(mode) & ~clear) | set);
+            }
+        }
+        return bytes;
+    };
+    const auto said = [&](const Strings& logs, std::string_view mode) {
+        return std::count(logs.begin(), logs.end(),
+                          std::format("WARNING: PCM channel {} is recorded in {} mode, and is read as throughput: its "
+                                      "results may be wrong.", fx.pcm_id, mode));
+    };
+    const Strings thru = logsOfRead(fx, original);
+    CHECK(said(thru, "packed") + said(thru, "unpacked") == 0);
+    CHECK(said(logsOfRead(fx, patched(0x08, 0x10)), "packed") == 1);
+    CHECK(said(logsOfRead(fx, patched(0x04, 0x10)), "unpacked") == 1);
+    CHECK(said(logsOfRead(fx, patched(0x08, 0x00)), "packed") == 0);
+}
+
 TEST_CASE("Ch10PacketReader: a P record with a parity transfer order and no parity type sets up and runs")
 {
     // irig106's Set_Attributes_PcmF1 reads P-x\F3 whenever P-x\F4 is there, unchecked: with F4 alone it handed the

@@ -69,7 +69,7 @@
     {
       "id": "S9",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "    s.save_data                 = save_data;\n",
+      "old": "    s.fill                      = fill;\n",
       "new": "",
       "expect": "caught",
       "note": "the word being collected is forgotten at the end of every run"

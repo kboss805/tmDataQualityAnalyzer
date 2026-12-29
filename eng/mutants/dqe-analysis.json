@@ -18,8 +18,8 @@
     {
       "id": "D2",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "? (grid_valid ? min_syncs : 1) : sync_count + 1;",
-      "new": "? 1 : sync_count + 1;",
+      "old": "(dqe && grid_valid ? min_syncs : 1);",
+      "new": "1;",
       "args": [
         "-tc=DQE analysis*"
       ],
@@ -128,7 +128,7 @@
     {
       "id": "D12",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "if (state.n_samples > 0 || ((state.dqe || state.prn) && state.total_bits_in_window > 0))",
+      "old": "if (state.total_bits_in_window > 0)",
       "new": "if (state.n_samples > 0)",
       "args": [
         "-tc=DQE analysis*"
@@ -276,8 +276,8 @@
     {
       "id": "D44",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "? (grid_valid ? min_syncs : 1) : sync_count + 1;",
-      "new": "? min_syncs : sync_count + 1;",
+      "old": "(dqe && grid_valid ? min_syncs : 1);",
+      "new": "(dqe ? min_syncs : 1);",
       "args": [
         "-tc=DQE analysis*"
       ],

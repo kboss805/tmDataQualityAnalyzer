@@ -103,7 +103,7 @@
     {
       "id": "K13",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "pos >= 64 && sync_count != UINT64_MAX",
+      "old": "pos >= 64 && sync_count != kNoLock",
       "new": "pos >= 64",
       "expect": "caught",
       "note": "a stretch is skipped after lock is lost, where UINT64_MAX passes the lock test"

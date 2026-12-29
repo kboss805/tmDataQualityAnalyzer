@@ -1,0 +1,96 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=FrameProcessor*,Ch10PacketReader: a time*,Ch10PacketReader: a PCM channel*"
+  ],
+  "mutants": [
+    {
+      "id": "L1",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "(dqe && grid_valid ? min_syncs : 1);",
+      "new": "(dqe && grid_valid ? min_syncs : 0);",
+      "expect": "caught",
+      "note": "the sync after a missed one counts from nothing again"
+    },
+    {
+      "id": "L2",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "            if (fill != FrameFill::Waiting)\n            {\n                fill ",
+      "new": "            if (false)\n            {\n                fill ",
+      "expect": "caught",
+      "note": "a missed frame leaves the word collection where it was, so stale words are sampled"
+    },
+    {
+      "id": "L3",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "if (s.minor_frame_bit_count > 0)",
+      "new": "if (false)",
+      "expect": "caught",
+      "note": "a frame a gap cut in two is sampled"
+    },
+    {
+      "id": "L4",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "const double due = s.gap_frame_fraction + expected_bits / s.bits_in_frame;",
+      "new": "const double due = expected_bits / s.bits_in_frame;",
+      "expect": "caught",
+      "note": "each gap window rounds down on its own"
+    },
+    {
+      "id": "L5",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "s.gap_frame_fraction = 0.0;",
+      "new": "",
+      "expect": "caught",
+      "note": "a gap inherits the last gap's part frame"
+    },
+    {
+      "id": "L6",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "static_cast<uint64_t>(due + 1e-6)",
+      "new": "static_cast<uint64_t>(due)",
+      "expect": "caught",
+      "note": "ten tenths of a frame fall short of one"
+    },
+    {
+      "id": "L7",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "if (state.total_bits_in_window > 0)",
+      "new": "if (state.n_samples > 0)",
+      "expect": "caught",
+      "note": "a recording that ends out of lock loses its last window"
+    },
+    {
+      "id": "L8",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "else if (gap < 0.0)",
+      "new": "else if (gap < -1e18)",
+      "expect": "caught",
+      "note": "a time that goes back is not said"
+    },
+    {
+      "id": "L9",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "(chan_spec.bPackedMode || chan_spec.bUnpackedMode) && !chan_spec.bThruMode",
+      "new": "chan_spec.bPackedMode && !chan_spec.bThruMode",
+      "expect": "caught",
+      "note": "unpacked mode is not said"
+    },
+    {
+      "id": "L10",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "&& packed_channels_reported.insert(m_header.uChID).second",
+      "new": "",
+      "expect": "caught",
+      "note": "packed mode is said once a packet"
+    },
+    {
+      "id": "L11",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "&& !chan_spec.bThruMode",
+      "new": "",
+      "expect": "caught",
+      "note": "a throughput channel with a packed bit is warned about"
+    }
+  ]
+}

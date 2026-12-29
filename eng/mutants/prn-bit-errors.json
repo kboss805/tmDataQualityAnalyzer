@@ -165,8 +165,8 @@
     {
       "id": "F6",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "((state.dqe || state.prn) && state.total_bits_in_window > 0)",
-      "new": "(state.dqe && state.total_bits_in_window > 0)",
+      "old": "if (state.total_bits_in_window > 0)",
+      "new": "if (state.total_bits_in_window > 0 && !state.prn)",
       "expect": "caught",
       "note": "the stream's last, part window is dropped"
     },
