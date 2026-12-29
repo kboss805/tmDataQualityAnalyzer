@@ -909,7 +909,7 @@ TEST_CASE("PipelineRunner: a sink that throws at the end does not take the proce
 // application's processing coordinator, was inert three ways: it asserted nothing, nothing set the variable
 // that enabled it, and it read a recording that could not satisfy it. See eng\run_throughput_bench.ps1.
 //
-// It walks a ~640 MB recording nine times (four channel probes, four solo runs, one parallel run) and takes minutes,
+// It walks a ~640 MB recording eleven times (six channel probes, four solo runs, one parallel run) and takes minutes,
 // so it is opt-in: set TMDQA_RUN_HEAVY_BENCH=1 (the release script does) and it runs; unset, it is skipped and listed
 // as skipped. Once asked for it can no longer skip quietly: a recording that cannot satisfy it is a FAILURE, because a
 // guard that passes by not running is the failure this exists to close.

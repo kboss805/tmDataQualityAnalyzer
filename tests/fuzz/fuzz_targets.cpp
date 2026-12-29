@@ -47,6 +47,8 @@
 #include "metrictype.h"
 #include "framesync.h"
 #include "framesyncfile.h"
+#include "frameprocessor.h"
+#include "streamjobbuilder.h"
 #include "packetqueue.h"
 #include "phasedarraylogparser.h"
 #include "prnbitcheck.h"
@@ -219,10 +221,11 @@ void fuzzPhasedArray(const std::filesystem::path& file)
     (void)PhasedArrayLogParser::parse(file);
 }
 
-/// A Chapter 10 recording opened, then read through: irig106 reads its packets and decodes the TMATS, the metadata
-/// reader lists its channels, and the run (Ch10PacketReader) reads every packet after the TMATS - the time packets it
-/// decodes and each PCM packet it hands a stream - as the app does once the streams are configured.
-void fuzzCh10(const std::filesystem::path& file)
+/// A Chapter 10 recording opened, then read through and analyzed: irig106 reads its packets and decodes the TMATS,
+/// the metadata reader lists its channels, the run (Ch10PacketReader) reads every packet after the TMATS - the time
+/// packets it decodes and each PCM packet it hands a stream - and the worker analyzes what it was handed, as the app
+/// does once the streams are configured. One stream, on the first PCM channel, in @p mode.
+void analyzeCh10(const std::filesystem::path& file, StreamMode mode)
 {
     Chapter10Reader meta;
     if (!meta.loadChannels(file))
@@ -230,33 +233,61 @@ void fuzzCh10(const std::filesystem::path& file)
         return;
     }
 
-    // One stream on the first PCM channel, if there is one: step_cal's frame shape, and a Data Rate so a TMATS with no
-    // bit rate still reaches the run. With no PCM channel the run still walks the packets and their time.
+    // step_cal's frame shape for Frame Sync, and a Data Rate so a TMATS with no bit rate still reaches the run. With
+    // no PCM channel the run still walks the packets and their time.
     // The queue holds everything the run hands it: an input is at most 64 KiB, so the run never waits on a full queue
-    // and needs no worker thread to drain it.
+    // and the worker can drain it afterwards, on this thread.
     PacketQueue queue(1 << 20);
-    ProcessingParams stream;
+    StreamJob job;
     std::vector<ProcessingParams*> streams;
     if (meta.getFirstPCMChannelID() >= 0)
     {
-        stream.filename          = file;
-        stream.timeChannelId     = meta.getFirstTimeChannelID();
-        stream.pcmChannelId      = meta.getFirstPCMChannelID();
-        stream.frameSync         = 0xFE6B2840;
-        stream.syncPatternLength = 32;
-        stream.wordsInMinorFrame = 50;
-        stream.bitsInMinorFrame  = 800;
-        stream.dataRateBps       = 1.0e6;
-        stream.mode              = StreamMode::FrameSyncLockStats;
-        stream.packetQueue       = &queue;
-        streams.push_back(&stream);
+        StreamJobConfig cfg;
+        cfg.pcmChannelId     = meta.getFirstPCMChannelID();
+        cfg.mode             = mode;
+        cfg.syncPattern      = "FE6B2840";
+        cfg.bitsInMinorFrame = 800;
+        cfg.dataRateMbps     = 1.0;
+        cfg.prnPattern       = 15;
+        ProcessingParams base;
+        base.filename      = file;
+        base.timeChannelId = meta.getFirstTimeChannelID();
+        StreamJobReport report;
+        if (!buildStreamJob(cfg, base, {}, job, report))
+        {
+            std::abort();   // the settings above are the target's own: refusing them is a bug
+        }
+        job.params.packetQueue = &queue;
+        streams.push_back(&job.params);
     }
     Ch10PacketReader reader;
     std::string error;
     if (reader.prepare(file, meta.getFirstTimeChannelID(), streams, error))
     {
         reader.run();
+        if (!streams.empty())
+        {
+            FrameProcessor worker;
+            (void)worker.process(job.params, job.frameSetup.get());
+        }
     }
+}
+
+void fuzzCh10(const std::filesystem::path& file)
+{
+    analyzeCh10(file, StreamMode::FrameSyncLockStats);
+}
+
+/// The same, as a DQM/DQE stream: the DQE header search, the block grid and the window BEP over a recording's bytes.
+void fuzzDqe(const std::filesystem::path& file)
+{
+    analyzeCh10(file, StreamMode::DqmDqe);
+}
+
+/// The same, as a Bit Error Rate stream: every bit compared with PRN15.
+void fuzzBer(const std::filesystem::path& file)
+{
+    analyzeCh10(file, StreamMode::BitErrorRate);
 }
 
 /// A TMATS text, as a recording's first packet carries it: the text is the input, and the framing is made here - a
@@ -637,6 +668,8 @@ constexpr Target kTargets[] = {
     {"csvexport", ".bin", fuzzCsvExport},
     {"dqestrip", ".ch10", fuzzDqeStrip},
     {"prncheck", nullptr, nullptr, fuzzPrnCheck},
+    {"dqe", ".ch10", fuzzDqe},
+    {"ber", ".ch10", fuzzBer},
 };
 
 const Target*         g_target = nullptr;

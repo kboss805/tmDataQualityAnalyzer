@@ -135,7 +135,7 @@ jobs:
           # The core's own tests: doctest, built by MSBuild. The script requires zero compiler
           # warnings and only allowed imports, then runs them.
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -MaxSkipped 2
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed" }
 
       - name: Build logs (on failure)
@@ -213,7 +213,7 @@ jobs:
           # above. The script builds with warnings as errors and merges the UTF-8 code-page manifest
           # into the test exe (mt.exe).
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1 -Configuration Release
+          powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1 -Configuration Release -MaxSkipped 1
           if ($LASTEXITCODE -ne 0) { throw "the managed tests failed" }
 
       - name: Build logs (on failure)
@@ -260,8 +260,16 @@ jobs:
           # The Avalonia application (src/TmDq.App) and its tests on the headless platform, which needs
           # no window system; the script prints the account and session it runs as, so the log records it.
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 -Configuration Release
+          powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 -Configuration Release -MaxSkipped 2
           if ($LASTEXITCODE -ne 0) { throw "the app tests failed" }
+
+      - name: Export comparison over the committed recordings
+        shell: powershell
+        run: |
+          # The soak's runs whose recordings are in the repository: each CSV export byte for byte the pinned one.
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 -NoBuild -Committed
+          if ($LASTEXITCODE -ne 0) { throw "an export changed" }
 
       - name: Native AOT analysis
         shell: powershell
@@ -374,7 +382,7 @@ jobs:
           # The same script and suite as the Release step above, with the Debug runtime: assertions, no optimizer. The
           # script loads Visual Studio 2022's tools itself (eng\env.ps1) and refuses any other.
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Debug
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Debug -MaxSkipped 2
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed (Debug)" }
 
       - name: Build logs (on failure)
@@ -407,7 +415,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize -MaxSkipped 3
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed (AddressSanitizer)" }
 
       - name: Build logs (on failure)

@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -13,7 +12,6 @@ namespace TmDq.Core.Tests;
 /// returned, so a call that races a Dispose never reaches a freed handle and a call after it is refused. What each
 /// wrapper does after its Dispose (throw, or do nothing) is held by the suites of the types themselves.
 /// </summary>
-[Collection(ProcessMemoryCollection.Name)]
 public class HandleTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
@@ -82,48 +80,6 @@ public class HandleTests
         Assert.False(index.Handle.IsClosed);       // a lease gives back only its own hold
         Assert.Equal(values.Length, index.Count);
     }
-
-    [Fact]
-    public void ADisposedIndexGivesItsNativeMemoryBack()
-    {
-        // An index is about 1.5 bytes a value: forty over two million values is some 120 MB, if none were released.
-        double[] values = Enumerable.Range(0, 2_000_000).Select(i => Math.Sin(i * 0.001)).ToArray();
-        using (new SeriesIndex(values))
-        {
-        }
-
-        long before = Process.GetCurrentProcess().PrivateMemorySize64;
-        for (int i = 0; i < 40; i++)
-        {
-            using var index = new SeriesIndex(values);
-            Assert.Equal(values.Length, index.Count);
-        }
-        long grown = Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        Assert.True(grown < 60L * 1024 * 1024,
-                    $"private memory grew by {grown / (1024 * 1024)} MiB over forty disposed indexes");
-    }
-
-    [Fact]
-    public void AnIndexNobodyDisposedIsReleasedByItsHandlesFinalizer()
-    {
-        double[] values = Enumerable.Range(0, 2_000_000).Select(i => Math.Sin(i * 0.001)).ToArray();
-        using (new SeriesIndex(values))
-        {
-        }
-
-        long before = Process.GetCurrentProcess().PrivateMemorySize64;
-        for (int i = 0; i < 40; i++)
-        {
-            Abandon(values);
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-        }
-        long grown = Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        Assert.True(grown < 60L * 1024 * 1024,
-                    $"private memory grew by {grown / (1024 * 1024)} MiB over forty abandoned indexes");
-    }
-
-    private static void Abandon(double[] values) => _ = new SeriesIndex(values).Count;
 
     [Fact]
     public async Task DisposingARunWhileAnotherThreadWaitsOnItCancelsItInsteadOfWaitingForItsEnd()

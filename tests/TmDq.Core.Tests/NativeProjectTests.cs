@@ -24,8 +24,7 @@ public class NativeProjectTests
 
     private static string TestsFolder => Path.Combine(Env.RepoRoot, "tests", "core");
 
-    /// <summary>The DQE test-data generator (version 4.0, phase 1): a tool of its own whose sources but main.cpp the
-    /// native tests compile too.</summary>
+    /// <summary>The DQE test-data generator's sources, which the native tests compile.</summary>
     private static string DqeGenFolder => Path.Combine(Env.RepoRoot, "tests", "tools", "dqegen");
 
     /// <summary>The full paths a project compiles, from its <c>ClCompile</c> items and those of the files it imports
@@ -110,19 +109,7 @@ public class NativeProjectTests
                      Tests.Where(p => !p.StartsWith(tests, StringComparison.OrdinalIgnoreCase)
                                       && !p.StartsWith(DqeGenFolder, StringComparison.OrdinalIgnoreCase))
                           .Order(StringComparer.OrdinalIgnoreCase));
-        Assert.Equal(OnDisk(DqeGenFolder, "*.cpp").Where(f => f != "main.cpp"), Under(DqeGenFolder, Tests));
-    }
-
-    [Fact]
-    public void TheDqeGeneratorCompilesItsSourcesAndTheDllsOwn()
-    {
-        // tests/tools/dqegen/dqegen.vcxproj: every source of its folder, and the sources the DLL is made of (the packet
-        // writer and the header are the core's).
-        string[] compiled = Compiled(Path.Combine(DqeGenFolder, "dqegen.vcxproj"));
-        Assert.Equal(OnDisk(DqeGenFolder, "*.cpp"), Under(DqeGenFolder, compiled));
-        Assert.Equal(Core.Order(StringComparer.OrdinalIgnoreCase),
-                     compiled.Where(p => !p.StartsWith(DqeGenFolder, StringComparison.OrdinalIgnoreCase))
-                             .Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(OnDisk(DqeGenFolder, "*.cpp"), Under(DqeGenFolder, Tests));
     }
 
     [Fact]

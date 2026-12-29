@@ -32,7 +32,7 @@
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
             [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip,
-                     prncheck]
+                     prncheck,dqe,ber]
                                                               [-Seconds 300 | -Replay] [-Configuration Debug|Release]
                                                               [-NoBuild]
         ... -Target    the targets to run, every one by default
@@ -43,9 +43,9 @@
 #>
 param(
     [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'csvexport', 'dqestrip', 'prncheck')]
+        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber')]
     [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'csvexport', 'dqestrip', 'prncheck'),
+        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]
@@ -80,7 +80,7 @@ foreach ($t in $Target) {
     New-Item -ItemType Directory -Force $corpus, $crashes | Out-Null
     # A recording's packets are larger than a text file's lines: the ch10 and calibration seeds are the first 32 to 64
     # KiB of recordings, and the tmats seeds are whole TMATS texts of up to 16 KiB.
-    $maxLen = if ($t -in 'ch10', 'calibration', 'tmats', 'dqestrip') { 65536 } else { 8192 }
+    $maxLen = if ($t -in 'ch10', 'calibration', 'tmats', 'dqestrip', 'dqe', 'ber') { 65536 } else { 8192 }
     $before = @(Get-ChildItem $crashes -File).Count
 
     Write-Host ''

@@ -50,8 +50,8 @@
     {
       "id": "N6",
       "file": "eng/fuzz.ps1",
-      "old": "        'csvexport', 'dqestrip', 'prncheck'),",
-      "new": "        'csvexport', 'dqestrip'),",
+      "old": "        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber'),",
+      "new": "        'csvexport', 'dqestrip', 'prncheck', 'dqe'),",
       "expect": "caught",
       "note": "a fuzz target left out of the default run"
     }

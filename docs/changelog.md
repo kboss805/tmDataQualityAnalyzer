@@ -12,6 +12,30 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Tests, fuzz and guards** (the whole-project deep dive's L-21 to L-28, E-4 to E-6, E-8, K-6 and K-7's test folds; no
+change in behavior). The choices were the user's.
+
+- CI runs the soak's 23 runs that read only committed recordings (`eng\run_soak.ps1 -Committed`). Three runs that had
+  become copies of others are removed (36 runs).
+- CI fails when a suite skips more tests than it should (`-MaxSkipped` on the three test scripts).
+- A renamed test class or method can no longer leave a managed or app mutant list running nothing, and a soak run
+  marked committed must read only committed recordings (two `RepoFilesTests`).
+- Two fuzz targets, `dqe` and `ber`, run the DQM/DQE and Bit Error Rate workers over a fuzzed recording, and `ch10`
+  now runs the Frame Sync worker too.
+- The strip's C interface has tests for cancel, freeing in flight, calls from its own callback and its report's
+  counts. `test_dqelab` says which lab recordings it did not check.
+- A new mutant list `domain-invariants` (calibration clamps, what a job is built with, the calibration report, template
+  matching, the file interface), with the test it found missing; three composition-root wirings that were "not held"
+  now are.
+- The six tests that measure process memory are a class of their own: the managed suite takes 9 s instead of 13.
+- `dqegen.exe` and its project are gone (nothing built them); `TMDQ_WRITE_DQE_SYNTHETIC` writes the synthetic
+  recording from the native test. Some duplicate test helpers are one.
+
+The figure tests still render every figure (the user's choice). Not changed: a C# mutant still builds the core (an
+incremental build with nothing to do).
+
+Baselines: native 695, ASan 694, managed 552, app 1051 with 36 not run.
+
 **The plot and the dialogs** (the whole-project deep dive's E-1, C-8, C-10 to C-13 and E-7). The behavior and wording
 choices were the user's.
 

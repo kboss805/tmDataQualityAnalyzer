@@ -24,7 +24,8 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     [switch]$NoBuild,
-    [switch]$BuildOnly
+    [switch]$BuildOnly,
+    [int]$MaxSkipped = -1
 )
 $ErrorActionPreference = 'Stop'
 if ($NoBuild -and $BuildOnly) { throw '-NoBuild and -BuildOnly ask for nothing to be done' }
@@ -64,7 +65,8 @@ Write-Host ("Running as {0}, Windows session {1}, interactive: {2}" -f $account,
             [Environment]::UserInteractive)
 
 Write-Host "Running $exe ..."
-& $exe
+& $exe | Tee-Object -Variable output
 $code = $LASTEXITCODE
 if ($code -ne 0) { throw "the app tests failed (exit $code)" }
+Assert-MaxSkipped $output $MaxSkipped
 Write-Host 'App tests passed.'

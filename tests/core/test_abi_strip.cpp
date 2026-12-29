@@ -1,11 +1,18 @@
 // Strip DQM/DQE Header through the C ABI (revision 8): the request checked, the strip run on the library's thread and
-// reported through the host's callbacks, its reports handed back.
+// reported through the host's callbacks, its reports handed back, canceled and freed.
 
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "doctest.h"
+#include "dqe.h"
+#include "dqestrip.h"
 #include "test_abi_support.h"
 
 namespace {
@@ -39,6 +46,71 @@ struct StripRequest
         req.output_utf8   = output.c_str();
         req.channels      = pointers.data();
         req.channel_count = static_cast<int32_t>(pointers.size());
+    }
+};
+
+/// Callbacks that hold the strip at its first progress report until released, and, when told to, call the functions a
+/// callback must not (wait, free) from `finished`.
+struct Gate
+{
+    std::mutex              mutex;
+    std::condition_variable cv;
+    bool                    parked = false;
+    bool                    released = false;
+    std::atomic<tmdq_strip*> strip{nullptr};
+    bool                    waitAndFreeFromFinished = false;
+    std::string             waitError;
+    std::string             freeError;
+    int                     finishedSuccess = -1;
+
+    static void onProgress(void* u, int32_t)
+    {
+        Gate& g = *static_cast<Gate*>(u);
+        std::unique_lock<std::mutex> l(g.mutex);
+        if (g.parked)
+        {
+            return;
+        }
+        g.parked = true;
+        g.cv.notify_all();
+        g.cv.wait_for(l, std::chrono::seconds(30), [&] { return g.released; });
+    }
+    static void onFinished(void* u, int32_t ok)
+    {
+        Gate& g = *static_cast<Gate*>(u);
+        g.finishedSuccess = ok;
+        if (g.waitAndFreeFromFinished)
+        {
+            for (int i = 0; i < 1000 && g.strip.load() == nullptr; ++i)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            tmdq_strip_wait(g.strip.load());
+            g.waitError = tmdq_last_error();
+            tmdq_strip_free(g.strip.load());
+            g.freeError = tmdq_last_error();
+        }
+    }
+
+    tmdq_callbacks callbacks()
+    {
+        auto c = sized<tmdq_callbacks>();
+        c.user     = this;
+        c.progress = &onProgress;
+        c.finished = &onFinished;
+        return c;
+    }
+
+    bool waitUntilParked()
+    {
+        std::unique_lock<std::mutex> l(mutex);
+        return cv.wait_for(l, std::chrono::seconds(30), [&] { return parked; });
+    }
+    void release()
+    {
+        std::lock_guard<std::mutex> l(mutex);
+        released = true;
+        cv.notify_all();
     }
 };
 
@@ -134,4 +206,121 @@ TEST_CASE("Abi: a strip request that cannot run is refused, and a failure delete
     CHECK_FALSE(fs::exists(textfile::pathFromUtf8(output)));
     tmdq_strip_free(strip);
     tmdq_strip_free(nullptr);
+}
+
+TEST_CASE("Abi: a strip canceled while it runs ends unsuccessfully and leaves no file")
+{
+    Scratch scratch;
+    const std::string output = scratch.filePath("canceled.ch10");
+    StripRequest r(recording("dqe_synthetic.ch10"), output, {{2, 4096}});
+    Gate gate;
+    const tmdq_callbacks callbacks = gate.callbacks();
+    tmdq_strip* strip = nullptr;
+    REQUIRE(tmdq_strip_start(&r.req, &callbacks, &strip) == TMDQ_OK);
+    REQUIRE(gate.waitUntilParked());
+
+    // While it runs there are no results to hand out.
+    CHECK(tmdq_strip_running(strip) == 1);
+    auto info = sized<tmdq_strip_info>();
+    CHECK(tmdq_strip_result(strip, &info) == TMDQ_ERR_STATE);
+    auto one = sized<tmdq_strip_channel_report>();
+    CHECK(tmdq_strip_channel_result(strip, 0, &one) == TMDQ_ERR_STATE);
+
+    tmdq_strip_cancel(strip);
+    gate.release();
+    tmdq_strip_wait(strip);
+    REQUIRE(tmdq_strip_result(strip, &info) == TMDQ_OK);
+    CHECK(info.succeeded == 0);
+    CHECK(info.canceled == 1);
+    CHECK(std::string(info.error_utf8).empty());
+    CHECK(gate.finishedSuccess == 0);
+    CHECK_FALSE(fs::exists(textfile::pathFromUtf8(output)));
+    tmdq_strip_free(strip);
+}
+
+TEST_CASE("Abi: a strip freed while it runs is canceled and waited for")
+{
+    Scratch scratch;
+    const std::string output = scratch.filePath("freed.ch10");
+    StripRequest r(recording("dqe_synthetic.ch10"), output, {{2, 4096}});
+    Gate gate;
+    const tmdq_callbacks callbacks = gate.callbacks();
+    tmdq_strip* strip = nullptr;
+    REQUIRE(tmdq_strip_start(&r.req, &callbacks, &strip) == TMDQ_OK);
+    REQUIRE(gate.waitUntilParked());
+
+    std::thread freeing([&] { tmdq_strip_free(strip); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));   // free cancels, then waits for the parked thread
+    gate.release();
+    freeing.join();
+    CHECK(gate.finishedSuccess == 0);
+    CHECK_FALSE(fs::exists(textfile::pathFromUtf8(output)));
+}
+
+TEST_CASE("Abi: a strip cannot be waited for or freed from its own callback")
+{
+    Scratch scratch;
+    StripRequest r(recording("dqe_synthetic.ch10"), scratch.filePath("own.ch10"), {{2, 4096}});
+    Gate gate;
+    gate.released = true;
+    gate.waitAndFreeFromFinished = true;
+    const tmdq_callbacks callbacks = gate.callbacks();
+    tmdq_strip* strip = nullptr;
+    REQUIRE(tmdq_strip_start(&r.req, &callbacks, &strip) == TMDQ_OK);
+    gate.strip = strip;
+    tmdq_strip_wait(strip);
+    CHECK(gate.finishedSuccess == 1);
+    CHECK(contains(gate.waitError.c_str(), "did not wait"));
+    CHECK(contains(gate.freeError.c_str(), "was not released"));
+    auto info = sized<tmdq_strip_info>();
+    CHECK(tmdq_strip_result(strip, &info) == TMDQ_OK);   // still there
+    tmdq_strip_free(strip);
+}
+
+TEST_CASE("Abi: a strip's report carries the core's counts field by field")
+{
+    Scratch scratch;
+    StripRequest r(recording("dqe_synthetic.ch10"), scratch.filePath("abi.ch10"), {{2, 4096}});
+    tmdq_strip* strip = nullptr;
+    REQUIRE(tmdq_strip_start(&r.req, nullptr, &strip) == TMDQ_OK);
+    tmdq_strip_wait(strip);
+    auto abi = sized<tmdq_strip_channel_report>();
+    REQUIRE(tmdq_strip_channel_result(strip, 0, &abi) == TMDQ_OK);
+    tmdq_strip_free(strip);
+
+    dqe::Settings settings;
+    std::string error;
+    REQUIRE(dqe::resolveSettings("", 4096, settings, error));
+    dqestrip::Request request;
+    request.input  = textfile::pathFromUtf8(recording("dqe_synthetic.ch10"));
+    request.output = textfile::pathFromUtf8(scratch.filePath("core.ch10"));
+    request.channels.push_back({2, settings});
+    std::vector<dqestrip::ChannelReport> reports;
+    const std::atomic<bool> cancel{false};
+    REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, [](int) {}), error);
+    REQUIRE(reports.size() == 1);
+    const dqestrip::ChannelReport& core = reports[0];
+    CHECK(core.moves >= 2);   // the case means nothing with every count zero
+    CHECK(abi.moves == static_cast<std::int64_t>(core.moves));
+    CHECK(abi.unlocked_bits == static_cast<std::int64_t>(core.unlockedBits));
+    CHECK(abi.pad_bits == static_cast<std::int64_t>(core.padBits));
+    CHECK(abi.headers_cut == static_cast<std::int64_t>(core.headersCut));
+    CHECK(abi.by_spacing == static_cast<std::int64_t>(core.bySpacing));
+    CHECK(abi.old_rate == core.oldRate);
+    CHECK(abi.new_rate == core.newRate);
+}
+
+TEST_CASE("Abi: a strip's report says how many bits it could not lock on")
+{
+    // step_cal's PCM channel (26) has no DQE, so every one of its bits is unlocked.
+    Scratch scratch;
+    StripRequest r(recording("step_cal, example.ch10"), scratch.filePath("plain.ch10"), {{26, 4096}});
+    tmdq_strip* strip = nullptr;
+    REQUIRE(tmdq_strip_start(&r.req, nullptr, &strip) == TMDQ_OK);
+    tmdq_strip_wait(strip);
+    auto abi = sized<tmdq_strip_channel_report>();
+    REQUIRE(tmdq_strip_channel_result(strip, 0, &abi) == TMDQ_OK);
+    CHECK(abi.locked == 0);
+    CHECK(abi.unlocked_bits > 0);
+    tmdq_strip_free(strip);
 }

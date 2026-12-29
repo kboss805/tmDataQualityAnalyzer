@@ -29,15 +29,15 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **689 test cases** (1 skipped: the
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **695 test cases** (1 skipped: the
   benchmark below; 2 without the full lab recordings, the Bit Error Rate case over them). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **688 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine;
+  **694 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine;
   3 skipped without the full lab recordings).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is
-  skipped unless `TMDQA_RUN_HEAVY_BENCH=1`, because it walks a 640 MB recording nine times. At release
+  skipped unless `TMDQA_RUN_HEAVY_BENCH=1`, because it walks a 640 MB recording eleven times. At release
   `eng\run_throughput_bench.ps1` builds the native tests in Release, runs them all, then runs that case **pinned to
   the performance cores** (absolute times were bimodal ~1.9x on this hybrid CPU) and **asserts** the parallel-vs-solo
   ratios: the decommutation pipeline's only performance guard. It needs `tests/data/prn_testfile,
@@ -47,11 +47,11 @@ themselves). Use the **PowerShell** tool.
   native suite and reports the benchmark SKIPPED: the pipeline's speed is then not guarded, and the release notes
   say so. **Every recording a test reads is directly in `tests\data`** (the `test files` folder under it is gone).
 - **Fuzzing the readers (libFuzzer + ASan):** `powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 [-Target
-  toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip,prncheck] [-Seconds 300]` (two or more targets
+  toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip,prncheck,dqe,ber] [-Seconds 300]` (two or more targets
   from `-Command`: `-File` passes them as one string) builds `tests/fuzz` (one exe, the target named by
   `TMDQ_FUZZ_TARGET`) and feeds each reader of a user's file inputs grown from `tests/fuzz/seeds/<target>`; a crash or
   hang fails it and keeps the input in `out\fuzz\crashes`. **Run it for minutes after changing a reader** (TOML, CSV
-  import, antenna log, Chapter 10 open and run, calibration extraction, step detection, the DQE header, TMATS, the CSV export's round trip, the DQE header strip) or the bit error count; CI's `fuzz` job only replays the seeds (`-Replay`, seconds), and `cut-release`
+  import, antenna log, Chapter 10 open and run, calibration extraction, step detection, the DQE header, TMATS, the CSV export's round trip, the DQE header strip) or the bit error count (`dqe` and `ber` run the two workers over a recording); CI's `fuzz` job only replays the seeds (`-Replay`, seconds), and `cut-release`
   runs every target for 600 s. A new reader of user files gets a target there.
 - **Managed library and its tests (.NET 10):** `powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1
   [-Configuration Debug|Release] [-NoBuild] [-RepoFilesOnly]` builds `src/TmDq.Core` (the C# binding of the DLL's C ABI) and
@@ -61,9 +61,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **551 passed / 0
+  prompt. Green baseline **552 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 550 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 551 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the
@@ -78,15 +78,15 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **1050 passed / 0 failed / 0 skipped**, and **39 not run**: the soak's explicit cases (xunit's `Total: 1089` counts them, so
-  passed is the total less 39). Without the 5 Mbps DQE lab recording, CI included, the BEP and bit error rate figures' tests skip: 1048 / 2 skipped.
+  app suite. Green baseline **1051 passed / 0 failed / 0 skipped**, and **36 not run**: the soak's explicit cases (xunit's `Total: 1087` counts them, so
+  passed is the total less 36). Without the 5 Mbps DQE lab recording, CI included, the BEP and bit error rate figures' tests skip: 1049 / 2 skipped.
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
   run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). The four DQM/DQE runs and the three Bit Error Rate runs have an `expected` block instead (their own export, pinned once checked another way). Most
-  runs read the full and local recordings under `tests\data`, which are not committed, so CI never runs it, and a
-  missing recording fails. Run it after a change to processing, the plot's series or the CSV writer. With
+  runs read the full and local recordings under `tests\data`, which are not committed, so CI runs only the others, and a
+  missing recording fails. CI runs the runs whose recordings are committed (`-Committed`, 23 of the 36). Run it after a change to processing, the plot's series or the CSV writer. With
   `-SkipMissing` a run whose recordings are not here is listed MISSING and left out, and the script warns how many:
-  run it so on a machine without the full PRN-AGC recording and the DQE lab recordings (6 of 39 runs left out; the runs left still guard what
+  run it so on a machine without the full PRN-AGC recording and the DQE lab recordings (6 of 36 runs left out; the runs left still guard what
   they read). The full Safran recording, lost on 2026-12-09, is gone for good and its run was removed: the committed
   sample's runs hold Legacy Chapter 10.
   **The analyzers are on and every finding breaks the build:** `AnalysisLevel` `latest-recommended` plus the rules in

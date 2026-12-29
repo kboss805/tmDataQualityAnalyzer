@@ -151,43 +151,19 @@ ProcessingParams berParams(PrnPattern pattern)
 
 Ran runPackets(ProcessingParams p, const std::vector<Packet>& packets)
 {
-    PacketQueue queue(static_cast<int>(packets.size()) + 1);   // every packet and the end, queued before the run
-    p.packetQueue = &queue;
+    std::vector<PacketItem> items;
     for (const Packet& packet : packets)
     {
         PacketItem item;
         item.payload        = std::make_shared<const std::vector<std::uint8_t>>(packed(packet.bits));
         item.baseAbsSeconds = packet.base;
         item.packetBits     = packet.bits.size();
-        REQUIRE(queue.enqueue(item));
+        items.push_back(std::move(item));
     }
-    PacketItem eos;
-    eos.endOfStream = true;
-    REQUIRE(queue.enqueue(eos));
-
-    Ran r;
-    FrameProcessor fp;
-    captureEvents(fp, r);
-    r.ok     = fp.process(p, nullptr);
-    r.result = fp.takeResult();
-    return r;
+    return runQueued(std::move(p), nullptr, std::move(items));
 }
 
 Ran runBits(const ProcessingParams& p, const Bits& bits) { return runPackets(p, {{bits, 0.0}}); }
-
-/// IRIG 106's randomizer (as test_frameprocessor.cpp has it): stages 14 and 15 of what it has put out, into each bit.
-Bits randomized(const Bits& bits)
-{
-    unsigned reg = 0;
-    Bits out;
-    for (const std::uint8_t b : bits)
-    {
-        const unsigned o = b ^ ((reg >> 13) & 1u) ^ ((reg >> 14) & 1u);
-        reg = ((reg << 1) | o) & 0x7FFFu;
-        out.push_back(static_cast<std::uint8_t>(o));
-    }
-    return out;
-}
 
 // ---------------------------------------------------------------------------
 // The mode, over recordings
@@ -900,7 +876,7 @@ TEST_CASE("Bit Error Rate: inverted data compares nothing until Invert is set, a
     CHECK(anyLineHas(r.logs, "0 bit errors in 3921 bits compared with PRN15"));
 
     // Randomized: nothing lines up as it is, and all of it does once derandomized.
-    const Bits scrambled = randomized(clean);
+    const Bits scrambled = irigRandomized(clean);
     CHECK(!runBits(berParams(PrnPattern::Prn15), scrambled).ok);
     ProcessingParams derandomize = berParams(PrnPattern::Prn15);
     derandomize.isRandomized = true;

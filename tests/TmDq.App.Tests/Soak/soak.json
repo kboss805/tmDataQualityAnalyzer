@@ -1,5 +1,5 @@
 {
-  "comment": "The side-by-side soak (plan step 5.2): each run processed by both applications, CSV exports compared byte for byte, plots by eye. Read by SoakTests (explicit) and, until step 6.1, the Qt harness that recorded each 'qt' block. A run whose numbers have since changed on purpose holds an 'expected' block instead, with its 'source'. Recordings are relative to tests/data, settings to settings/, templates to this folder.",
+  "comment": "The side-by-side soak: each run processed by this application, its CSV export compared byte for byte with the run's block: qt (v2.14.2's cells, on the 3.4.0 sample grid) or expected (this application's export, pinned once checked another way). committed: every recording the run reads is in the repository, so CI runs it (eng\\run_soak.ps1 -Committed). Read by SoakTests (explicit).",
   "runs": [
     {
       "name": "prn-sample",
@@ -1106,40 +1106,6 @@
       }
     },
     {
-      "name": "stepcal1-rasa-1s",
-      "recording": "agc_nzl_rasa_testfile.ch10",
-      "swapBytes": true,
-      "committed": false,
-      "note": "",
-      "streams": [
-        {
-          "channel": 26,
-          "mode": "snr",
-          "pattern": "FE6B2840",
-          "mask": "FFFFFFFF",
-          "bits": 800,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 1,
-          "slope": 2,
-          "scale": 10.0,
-          "receivers": 12,
-          "channels": 3,
-          "receiverParams": "receiver_params/RASA.toml"
-        }
-      ],
-      "qt": {
-        "files": {
-          "stepcal1-rasa-1s.csv": [
-            43697,
-            "75485dfffb681a9137116ccfd00b55bca7b22586bf17b252cad21dc72babd006"
-          ]
-        }
-      }
-    },
-    {
       "name": "stepcal2-rasa-100ms",
       "recording": "STEPCAL 2 (NRZ-L).ch10",
       "swapBytes": true,
@@ -1177,7 +1143,7 @@
       "name": "nrz-l-rasa-100ms",
       "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
-      "committed": false,
+      "committed": true,
       "note": "",
       "streams": [
         {
@@ -1208,44 +1174,10 @@
       }
     },
     {
-      "name": "nrz-l_cal-rasa-1s",
-      "recording": "agc_nzl_rasa_testfile.ch10",
-      "swapBytes": true,
-      "committed": false,
-      "note": "",
-      "streams": [
-        {
-          "channel": 26,
-          "mode": "snr",
-          "pattern": "FE6B2840",
-          "mask": "FFFFFFFF",
-          "bits": 800,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 1,
-          "slope": 2,
-          "scale": 10.0,
-          "receivers": 12,
-          "channels": 3,
-          "receiverParams": "receiver_params/RASA.toml"
-        }
-      ],
-      "qt": {
-        "files": {
-          "nrz-l_cal-rasa-1s.csv": [
-            43697,
-            "75485dfffb681a9137116ccfd00b55bca7b22586bf17b252cad21dc72babd006"
-          ]
-        }
-      }
-    },
-    {
       "name": "nrz-l-rasa-calibrated",
       "recording": "agc_nzl_rasa_testfile.ch10",
       "swapBytes": true,
-      "committed": false,
+      "committed": true,
       "note": "calibrated from its own calibration recording with the RASA step file",
       "streams": [
         {
@@ -1275,46 +1207,6 @@
       "qt": {
         "files": {
           "nrz-l-rasa-calibrated.csv": [
-            43597,
-            "9d6e79906df0ca7498761225100f371ac1e2891e6a9db94cd8c381341c33cc03"
-          ]
-        }
-      }
-    },
-    {
-      "name": "rasa-calibrated-from-stepcal1",
-      "recording": "agc_nzl_rasa_testfile.ch10",
-      "swapBytes": true,
-      "committed": false,
-      "note": "",
-      "streams": [
-        {
-          "channel": 26,
-          "mode": "snr",
-          "pattern": "FE6B2840",
-          "mask": "FFFFFFFF",
-          "bits": 800,
-          "randomized": false,
-          "inverted": false,
-          "dataRateMbps": 0.0,
-          "period": "1s",
-          "polarity": 1,
-          "slope": 2,
-          "scale": 10.0,
-          "receivers": 12,
-          "channels": 3,
-          "receiverParams": "receiver_params/RASA.toml",
-          "calibration": {
-            "recording": "agc_nzl_rasa_testfile.ch10",
-            "steps": "rcvr_cals/RASA.toml",
-            "clipStart": 0.0,
-            "clipEnd": 0.0
-          }
-        }
-      ],
-      "qt": {
-        "files": {
-          "rasa-calibrated-from-stepcal1.csv": [
             43597,
             "9d6e79906df0ca7498761225100f371ac1e2891e6a9db94cd8c381341c33cc03"
           ]
@@ -1439,7 +1331,7 @@
       "name": "rnrz-l-trc-snr-1s",
       "recording": "agc_rnrz-l_trc_testfile.ch10",
       "swapBytes": true,
-      "committed": false,
+      "committed": true,
       "note": "",
       "streams": [
         {
@@ -1473,7 +1365,7 @@
       "name": "rnrz-l-trc-calibrated",
       "recording": "agc_rnrz-l_trc_testfile.ch10",
       "swapBytes": true,
-      "committed": false,
+      "committed": true,
       "note": "",
       "streams": [
         {

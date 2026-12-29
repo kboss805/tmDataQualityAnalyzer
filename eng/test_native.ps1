@@ -35,6 +35,7 @@ param(
     [switch]$Rebuild,
     [switch]$NoBuild,
     [switch]$Sanitize,
+    [int]$MaxSkipped = -1,
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$DoctestArgs
 )
@@ -67,8 +68,9 @@ if (-not (Test-Path $exe)) { throw "the test executable is not there: $exe (buil
 Write-Host "Running $exe ..."
 $prev = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-& $exe @DoctestArgs
+& $exe @DoctestArgs | Tee-Object -Variable output
 $code = $LASTEXITCODE
 $ErrorActionPreference = $prev
 if ($code -ne 0) { throw "the native tests failed (exit $code)" }
+Assert-MaxSkipped $output $MaxSkipped
 Write-Host 'Native tests passed.'

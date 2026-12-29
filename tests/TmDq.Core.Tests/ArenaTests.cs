@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using Xunit;
 
 namespace TmDq.Core.Tests;
 
-[Collection(ProcessMemoryCollection.Name)]
 public unsafe class ArenaTests
 {
     public ArenaTests()
@@ -266,20 +264,5 @@ public unsafe class ArenaTests
         TmdqException second = Assert.Throws<TmdqException>(
             () => Text.Snprintf((buffer, capacity) => ++call == 1 ? 3 : -1));
         Assert.Equal(Status.BadArgument, second.Status);
-    }
-
-    [Fact]
-    public void DisposingGivesTheMemoryBack()
-    {
-        // 32 arenas of 16 MiB each would be 512 MiB of private memory if they were never freed.
-        long before = Process.GetCurrentProcess().PrivateMemorySize64;
-        for (int i = 0; i < 32; i++)
-        {
-            using var arena = new Arena();
-            arena.Alloc(16u * 1024 * 1024);
-            arena.Alloc(16u * 1024 * 1024);
-        }
-        long grown = Process.GetCurrentProcess().PrivateMemorySize64 - before;
-        Assert.True(grown < 256L * 1024 * 1024, $"private memory grew by {grown / (1024 * 1024)} MiB");
     }
 }

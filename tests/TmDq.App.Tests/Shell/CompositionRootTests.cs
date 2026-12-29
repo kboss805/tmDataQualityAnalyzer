@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
@@ -76,6 +77,26 @@ public class CompositionRootTests : IDisposable
         await vm.ImportCsvAsync(csv);
         Assert.Empty(window.OwnedWindows);
         Assert.True(vm.ExportCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public void TheServicesNoMenuEntryShowsAreWiredToo()
+    {
+        // The progress dialog, the image exporter and the batch's settings folder change no command's availability,
+        // and reaching them through the app would take a shown plot and a dialog's answer: they are read where the
+        // view model keeps them.
+        MainWindowViewModel vm = _app.Compose(new MainWindow(), null, _root, _appData);
+
+        Assert.IsType<WindowProcessingDialog>(Kept(vm, "_processingDialog"));
+        Assert.IsType<PlotViewImageExporter>(Kept(Kept(vm, "_export")!, "_images"));
+        Assert.Equal(_root, Kept(vm, "_appRoot"));
+    }
+
+    private static object? Kept(object owner, string field)
+    {
+        FieldInfo? found = owner.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(found);
+        return found.GetValue(owner);
     }
 
     [AvaloniaFact]

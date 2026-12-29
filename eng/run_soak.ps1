@@ -28,7 +28,10 @@
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-Configuration Debug|Release] [-NoBuild]
                                                                       [-Only <run>[,<run>...]] [-Out <folder>]
-                                                                      [-SkipMissing]
+                                                                      [-SkipMissing] [-Committed]
+
+    -Committed runs the runs whose recordings are all in the repository (the manifest's "committed" key), which CI
+    does on every pull request. Every one of them must be there: a missing recording fails, whatever -SkipMissing says.
 #>
 param(
     [ValidateSet('Debug', 'Release')]
@@ -36,7 +39,8 @@ param(
     [switch]$NoBuild,
     [string[]]$Only,
     [string]$Out = (Join-Path ([System.IO.Path]::GetTempPath()) 'tmdq-soak'),
-    [switch]$SkipMissing
+    [switch]$SkipMissing,
+    [switch]$Committed
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,6 +70,11 @@ if (-not $NoBuild) {
 if (-not (Test-Path $exe)) { throw "the test executable was not produced: $exe" }
 
 $runs = @((Get-Content $manifest -Raw | ConvertFrom-Json).runs)
+if ($Committed) {
+    $runs = @($runs | Where-Object { $_.committed })
+    if ($runs.Count -eq 0) { throw 'no run in the manifest is marked committed' }
+    $SkipMissing = $false
+}
 $names = @($runs | ForEach-Object { $_.name })
 if ($Only) {
     $wanted = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
