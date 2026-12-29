@@ -376,8 +376,11 @@ public sealed class ManualFiguresTests : IDisposable
             while (j < steady.Count && Place(steady[j]) is not null) j++;
             List<Models.Logging.LogEntry> run = steady.GetRange(i, j - i);
             // Which tenths the reader logs depends on when its time-gated check fell (21, 41, 61 and 81 % one run; 21,
-            // 51 and 81 % the next): a figure shows one set, whatever this run logged.
-            if (run.FindIndex(IsPercent) is int first and >= 0)
+            // 51 and 81 % the next), and the sample can be read before the first check, logging none: a figure
+            // shows one set, whatever this run logged.
+            int first = run.FindIndex(IsPercent);
+            if (first < 0) first = run.FindIndex(e => e.Text == "Reading Chapter 10 file...");
+            if (first >= 0)
             {
                 Models.Logging.LogEntry like = run[first];
                 run.RemoveAll(IsPercent);

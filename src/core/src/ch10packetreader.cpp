@@ -14,6 +14,7 @@
 #include <memory>
 #include <new>
 #include <optional>
+#include <set>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -376,6 +377,8 @@ void Ch10PacketReader::run()
     IntervalGate progress_gate{std::chrono::milliseconds(PCMConstants::kProgressReportIntervalMs)};
     double prev_time_seconds = -1.0;
     int  time_gaps_detected = 0;
+    int  time_steps_back = 0;
+    std::set<int> packed_channels_reported;
     int  time_packets_skipped = 0;
 
     while (true)
@@ -446,6 +449,10 @@ void Ch10PacketReader::run()
                 {
                     time_gaps_detected++;
                 }
+                else if (gap < 0.0)
+                {
+                    time_steps_back++;
+                }
             }
             prev_time_seconds = pkt_time;
             continue;
@@ -471,6 +478,16 @@ void Ch10PacketReader::run()
             {
                 continue;
             }
+            SuPcmF1_ChanSpec chan_spec{};
+            std::memcpy(&chan_spec, m_buffer.data(), sizeof chan_spec);
+            if ((chan_spec.bPackedMode || chan_spec.bUnpackedMode) && !chan_spec.bThruMode
+                && packed_channels_reported.insert(m_header.uChID).second)
+            {
+                m_report.log(std::format("WARNING: PCM channel {} is recorded in {} mode, and is read as throughput: "
+                                         "its results may be wrong.",
+                                         m_header.uChID, chan_spec.bPackedMode ? "packed" : "unpacked"));
+            }
+
             const uint8_t* raw_data = m_buffer.data() + data_offset;
             uint32_t raw_len = m_header.ulDataLen - data_offset;
 
@@ -492,6 +509,11 @@ void Ch10PacketReader::run()
     if (time_gaps_detected > 0)
     {
         m_report.log(std::format("WARNING: {} time gap(s) detected in recording.", time_gaps_detected));
+    }
+    if (time_steps_back > 0)
+    {
+        m_report.log(std::format("WARNING: the recording's time goes back {} time(s): the data after a step back is "
+                                 "averaged into one window until the time passes where it was.", time_steps_back));
     }
     if (time_packets_skipped > 0)
     {

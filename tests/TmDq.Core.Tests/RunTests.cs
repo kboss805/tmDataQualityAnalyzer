@@ -11,7 +11,8 @@ namespace TmDq.Core.Tests;
 /// <summary>
 /// Runs of the committed recordings through the managed library. The numbers are the ones v2.14.2's own
 /// pipeline produced: the PRN figures are what the interop spike recorded before the pipeline moved into the core
-/// (116 samples and 1,100 missed frames at one second, 11,554 and 838 at ten milliseconds), and the rest were taken
+/// (116 samples at one second and 11,554 at ten milliseconds; their lock and missed-frame figures are this
+/// application's since the frame processor results changes of 2026-12-28), and the rest were taken
 /// from the core run directly (PipelineRunner, the code behind both applications) with a digest that is
 /// recomputed here in the same order, so equal inputs give equal floating-point results.
 /// </summary>
@@ -252,7 +253,7 @@ public class RunTests
         Collector c = RunToTheEnd(Request(Env.Prn, Prn()));
         Assert.True(c.Success);
         ProcessedStream s = Assert.Single(c.Results);
-        AssertLock(s, 116, 93.531893, 0.0, 100.0, 1100.0, 115.0);
+        AssertLock(s, 116, 93.735278, 0.0, 100.0, 1104.0, 115.0);
         Assert.Equal(13, s.PcmChannelId);
         Assert.Equal("Ch 13", s.Label);
         Assert.Equal(StreamMode.FrameSyncLock, s.Mode);
@@ -262,7 +263,7 @@ public class RunTests
     public void PrnChannel13AtTenMillisecondsMatchesTheInteropSpikesRecordedNumbers()
     {
         Collector c = RunToTheEnd(Request(Env.Prn, Prn(period: SamplePeriod.TenMilliseconds)));
-        AssertLock(Assert.Single(c.Results), 11554, 92.643059, 0.0, 100.0, 838.0, 115.530);
+        AssertLock(Assert.Single(c.Results), 11554, 92.847253, 0.0, 100.0, 1259.0, 115.530);
     }
 
     [Fact]
@@ -790,7 +791,9 @@ public class RunTests
     [Fact]
     public void ProgressIsTheReadersOwnPercentageNotAConstant()
     {
-        Collector c = RunToTheEnd(Request(Env.Prn, Prn()));
+        // A pattern that is never found has every bit of the recording read one at a time, so the reader waits on the
+        // stream and reports on its way; a locked stream's sample is read before the first report is due.
+        Collector c = RunToTheEnd(Request(Env.Prn, Prn() with { SyncPattern = "DEADBEEF" }));
         Assert.Equal(100, c.Progress[^1]);
         Assert.Contains(c.Progress, p => p < 100);
     }

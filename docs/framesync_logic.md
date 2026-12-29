@@ -65,7 +65,7 @@ The scanner is a single-pass bit-serial loop, but it distinguishes two phases by
 
 **Acquire phase** (`sync_count < min_syncs`): every sync-pattern match is honored. Each match resets the frame-bit counter (`minor_frame_bit_count`) and starts collecting a candidate frame. Matches that land exactly `bits_in_frame` apart are *in-phase* and increment `sync_count`.
 
-**Lock phase** (`sync_count >= min_syncs`): the frame boundary is known, so the scanner only honors a sync match that lands exactly `bits_in_frame` after the previous one (`minor_frame_bit_count == bits_in_frame`). Any *off-phase* match — a false positive produced by data that coincidentally equals the sync pattern, which is common on PRN/randomized streams — is tallied in `total_syncs_found` for diagnostics but otherwise **ignored**: the frame-collection state is left completely intact, and its bit is an ordinary data bit of the word being read (it used to be left out of the word count, which read the rest of that frame's words one bit late).
+**Lock phase** (`sync_count >= min_syncs`): the frame boundary is known, so the scanner only honors a sync match that lands exactly `bits_in_frame` after the previous one (`minor_frame_bit_count == bits_in_frame`). Any *off-phase* match — a false positive produced by data that coincidentally equals the sync pattern, which is common on PRN/randomized streams — is **ignored**, and is not one of the log's "syncs found" (`total_syncs_found` counts every match of the search, and in lock the ones on their boundary): the frame-collection state is left completely intact, and its bit is an ordinary data bit of the word being read (it used to be left out of the word count, which read the rest of that frame's words one bit late).
 
 **Lock loss**: if, while locked, a sync match arrives *after* the expected boundary (`minor_frame_bit_count > bits_in_frame`), the genuine sync at the boundary was missed. The scanner drops lock (`sync_count = 0`) and re-enters the acquire phase, where it will re-confirm `min_syncs` in-phase syncs before locking again.
 
@@ -73,7 +73,7 @@ The scanner is a single-pass bit-serial loop, but it distinguishes two phases by
 
 ### Target: Flywheel State Machine
 
-Off-phase rejection above is the first piece of a flywheel already in place. The remaining value of the full state machine below is the **multi-frame CHECK confirmation** before declaring lock, which is not implemented. The **data-word skip** in LOCK state is, in a form that still counts every sync match (§5).
+Off-phase rejection above is the first piece of a flywheel already in place. The remaining value of the full state machine below is the **multi-frame CHECK confirmation** before declaring lock, which is not implemented. The **data-word skip** in LOCK state is (§5).
 
 The proposed optimization replaces the flat bit-serial loop with a three-state machine that avoids scanning data words once lock is established.
 
@@ -190,7 +190,7 @@ w = __builtin_bswap32(w);
 
 ### LOCK-State Data Skip
 
-**Implemented, in part** (`FrameProcessor::scanBits`, PR #343 and #516). In lock, the bits between one frame boundary and the next are taken in one step: the counters move by their number, `countSyncMatches` counts the sync matches among them a byte at a time (the log reports every match, so the bytes are still read), and for Receiver SNR the frame's words are read straight from the packet. The boundary bit goes through the bit-serial loop, as do a packet's first 64 bits (the register before them is not in the packet) and any sync pattern wider than 57 bits.
+**Implemented, in part** (`FrameProcessor::scanBits`, PR #343 and #516). In lock, the bits between one frame boundary and the next are taken in one step: the counters move by their number, their bytes are not read for Frame Sync Lock (a match among them would be ignored), and for Receiver SNR the frame's words are read straight from the packet. The boundary bit goes through the bit-serial loop, as do a packet's first 64 bits (the register before them is not in the packet).
 
 **The full form, not implemented,** would not read the data at all. In LOCK state the sync position is known precisely. The scanner should:
 
@@ -245,14 +245,15 @@ Design points as built:
 lock_pct = (valid_bits_in_window / total_bits_in_window) × 100
 ```
 
-It is a pure **bit-domain** quantity, counted in `FrameProcessor::scanBits()` while the stream is scanned (bit by bit, except that in lock the bits of a frame between its boundaries are taken in one step and counted together: they are all in lock, so the figure is the same). Every bit scanned increments `total_bits_in_window`; a bit that arrives while the scanner is in lock (`sync_count >= min_syncs`) also increments `valid_bits_in_window`. So the lock figure is the share of the window's bits that lay in a locked stretch, whatever the frame length: it is not a count of frames, and it does not depend on a bit rate. `valid_bits_in_window` is only incremented together with `total_bits_in_window`, so it can never exceed it and the result is bounded at 100 without a clamp.
+It is a pure **bit-domain** quantity, counted in `FrameProcessor::scanBits()` while the stream is scanned (bit by bit, except that in lock the bits of a frame between its boundaries are taken in one step and counted together: they are all in lock, so the figure is the same). Every bit scanned increments `total_bits_in_window`; a bit that arrives while the scanner is in lock (`sync_count >= min_syncs`) also increments `valid_bits_in_window`. A missed frame boundary drops lock; the next sync, on the boundary or off it, counts as the first again, so a stream that needs one sync (the usual case) is in lock at once. The frame that sync ends is read from the missed boundary on, never with the words collected before it. So the lock figure is the share of the window's bits that lay in a locked stretch, whatever the frame length: it is not a count of frames, and it does not depend on a bit rate. `valid_bits_in_window` is only incremented together with `total_bits_in_window`, so it can never exceed it and the result is bounded at 100 without a clamp.
 
 **Per output window (`samplePeriodSec`):** `closeElapsedWindows()` closes every window the current bit's time has passed, in order. (`process()` does not ask this of every bit: it scans a packet in runs of bits that cannot close a window, each ending at the first bit whose time is past the window's end, which `firstBitPastWindow` finds once per window and settles by asking the same time function the per-bit check used. A bit exactly at the end is still in the window.)
 
 - A window that saw bits records `lock_pct` as above, with `n_samples` (the frames locked in it) and the accumulated missed frames so far. A window with bits but no lock records 0.0 here, and its missed frames were already counted by the in-stream rollover in `scanBits()`, so nothing is extrapolated for it.
-- A window that saw **no bits at all** is a genuine recording gap: it records 0.0 and adds the frames the data rate says were lost (`samplePeriodSec × bit rate / bits_in_frame`); this is the only place the data rate enters, and only for missed frames, never for the lock percentage.
+- A window that saw **no bits at all** is a genuine recording gap: it records 0.0 and adds the frames the data rate says were lost (`samplePeriodSec × bit rate / bits_in_frame`, the part of a frame left over carried to the gap's next window, so a gap's total does not depend on how many windows it covers); a frame the gap cut in two is not read. This is the only place the data rate enters, and only for missed frames, never for the lock percentage.
 - **A jump of the clock is bounded.** Every window is a row of the result, so one jump that would close more than `PCMConstants::kMaxWindowsPerTimeJump` windows (1,000,000: eleven days at 1 s, sixteen minutes at 1 ms) is not a gap but a corrupt time stamp: `closeElapsedWindows()` refuses it before closing any, and `process()` ends the stream with an error naming the jump and the packet (no success, no further rows; the rows before it are kept). An infinite time is refused the same way (it once ran until memory did).
-- The counters reset and the window advances by one `samplePeriodSec`; the last, partly filled window is flushed when the stream ends.
+- The counters reset and the window advances by one `samplePeriodSec`; the last, partly filled window is flushed when the stream ends, in lock or out of it.
+- The reader says when the recording's time goes back (once, with how often), and when a PCM channel is recorded in packed or unpacked mode, which is read as throughput all the same.
 
 Time only delimits the averaging window (every bit of the recording is scanned); it does not enter the numerator or the denominator.
 

@@ -107,45 +107,6 @@ uint64_t bitsBefore(const uint8_t* data, uint64_t end)
     return v;
 }
 
-/// How many of the @p count bits from @p from on complete a sync match: a bit does when the register as it stands after
-/// that bit, masked, equals @p pat. That is the test the scan makes on every bit, made here a byte at a time on the
-/// register's eight positions across it. Needs @p from >= 64 and @p mask below 2^57 (so that a window is entirely in
-/// the 64 bits kept: seven for the byte, fifty-seven for the match).
-uint64_t countSyncMatches(const uint8_t* data, uint64_t from, uint64_t count, uint64_t pat, uint64_t mask)
-{
-    const uint64_t end = from + count;
-    uint64_t pos = from;
-    uint64_t w = bitsBefore(data, from);
-    uint64_t found = 0;
-
-    const auto one_bit = [&] {
-        w = (w << 1) | bitAt(data, pos);
-        found += (w & mask) == pat ? 1 : 0;
-    };
-
-    for (; pos < end && (pos & kLastBitOfByte) != 0; pos++)
-    {
-        one_bit();
-    }
-    for (; pos + 8 <= end; pos += 8)
-    {
-        w = (w << 8) | data[pos >> 3];
-        found += ((w & mask) == pat ? 1u : 0u)
-               + (((w >> 1) & mask) == pat ? 1u : 0u)
-               + (((w >> 2) & mask) == pat ? 1u : 0u)
-               + (((w >> 3) & mask) == pat ? 1u : 0u)
-               + (((w >> 4) & mask) == pat ? 1u : 0u)
-               + (((w >> 5) & mask) == pat ? 1u : 0u)
-               + (((w >> 6) & mask) == pat ? 1u : 0u)
-               + (((w >> 7) & mask) == pat ? 1u : 0u);
-    }
-    for (; pos < end; pos++)
-    {
-        one_bit();
-    }
-    return found;
-}
-
 } // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -469,7 +430,7 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     }
 
     // Flush the last set of accumulated samples.
-    if (state.n_samples > 0 || ((state.dqe || state.prn) && state.total_bits_in_window > 0))
+    if (state.total_bits_in_window > 0)
     {
         const double error_rate = windowErrorRate(state);
         recordTimeSample(state.current_time_sample, state.n_samples, state.lockPercent(),
@@ -510,6 +471,7 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
             // data-present dropouts double-counts and biases long-frame streams,
             // whose windows more often contain zero locked frames than short-frame
             // streams with many more frames per window.
+            s.gap_frame_fraction = 0.0;
             const double error_rate = windowErrorRate(s);
             recordTimeSample(s.current_time_sample, s.n_samples, s.lockPercent(),
                              static_cast<double>(s.accumulated_missed_frames), error_rate, s.bitErrors(),
@@ -538,9 +500,18 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
             else if (bit_rate > 0.0)
             {
                 double expected_bits = s.sample_period * bit_rate;
-                uint64_t extrapolated_frames = static_cast<uint64_t>(expected_bits / s.bits_in_frame);
+                // The part of a frame a window leaves over goes to the gap's next one, so a gap's total does not
+                // depend on the window length. The tolerance keeps a sum such as ten tenths from falling short.
+                const double due = s.gap_frame_fraction + expected_bits / s.bits_in_frame;
+                const uint64_t extrapolated_frames = static_cast<uint64_t>(due + 1e-6);
+                s.gap_frame_fraction = due - static_cast<double>(extrapolated_frames);
                 s.accumulated_missed_frames += extrapolated_frames;
-                s.sync_count = UINT64_MAX; // Ensure lock is dropped during gap
+                s.sync_count = kNoLock; // Ensure lock is dropped during gap
+                // A frame the gap cut in two is not sampled.
+                if (s.minor_frame_bit_count > 0)
+                {
+                    s.fill = FrameFill::Waiting;
+                }
                 if (s.dqe)
                 {
                     // Half the payload bits the window should have held: BEP 0.5, as a missed block's.
@@ -593,7 +564,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     uint32_t minor_frame_bit_count    = s.minor_frame_bit_count;
     uint32_t minor_frame_word_count   = s.minor_frame_word_count;
     uint32_t data_word_bit_count      = s.data_word_bit_count;
-    int32_t  save_data                = s.save_data;
+    FrameFill fill                    = s.fill;
     uint64_t sync_count               = s.sync_count;
     uint64_t accumulated_missed       = s.accumulated_missed_frames;
     uint64_t valid_bits               = s.valid_bits_in_window;
@@ -606,8 +577,8 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     uint64_t first_lock_bit           = 0;   // the stream's bit that made its first DQE lock, when these bits hold it
     constexpr uint32_t kDqmEnd        = dqe::kAfterSyncBits;   // where in a frame the DQM's last bit is
 
-    // Skipping through a frame is done for sync registers the byte-wise match count handles (see countSyncMatches).
-    const bool can_skip = (sync_mask >> 57) == 0 && word_len >= 1 && word_len <= 64;
+    // Skipping through a frame is done for words the 64-bit register holds whole.
+    const bool can_skip = word_len >= 1 && word_len <= 64;
     // A frame's words are read only for the parameters taken from them (Receiver SNR). With none (Frame Sync Lock) the
     // words are counted as ever, since the count drives the frame's state, and not stored.
     const bool keep_words = !enabled_params.empty();
@@ -616,27 +587,26 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     uint64_t pos = from;
     while (pos < to)
     {
-        // In lock, a frame's bits between one boundary and the next change nothing a bit at a time would: the match
-        // test is not acted on (an off-phase match in lock is ignored) and no lock decision falls there, so each such
-        // bit only counts (as in lock, as a bit, as a sync found when it matches), moves the frame position, and
-        // shifts into the register, from which the frame's words are taken as they complete. Everything but the last
-        // bit before the boundary is done here at once, from the bits themselves. The boundary bit and what follows
-        // it go through the loop below as ever. At a run's start the frame is wherever it was, and at a packet's too:
-        // its first 64 bits go through the loop, since the register before them is not in this data, and the frame
-        // they are in is skipped from there.
+        // In lock, a frame's bits between one boundary and the next change nothing a bit at a time would: a match
+        // there is off phase, so it is ignored and not counted as a sync found, and no lock decision falls there. Each
+        // such bit only counts (as in lock, as a bit), moves the frame position, and shifts into the register, from
+        // which the frame's words are taken as they complete. Everything but the last bit before the boundary is done
+        // here at once, from the bits themselves. The boundary bit and what follows it go through the loop below as
+        // ever. At a run's start the frame is wherever it was, and at a packet's too: its first 64 bits go through the
+        // loop, since the register before them is not in this data, and the frame they are in is skipped from there.
         if (can_skip && (minor_frame_bit_count == 0 || pos == from || pos == 64)
-            && pos >= 64 && sync_count != UINT64_MAX
+            && pos >= 64 && sync_count != kNoLock
             && sync_count >= min_syncs && bits_loaded >= sync_pat_len && minor_frame_bit_count + 1 < bits_in_frame
-            && data_word_bit_count < word_len && (save_data != 1 || minor_frame_word_count < words_in_frame))
+            && data_word_bit_count < word_len
+            && (fill != FrameFill::Collecting || minor_frame_word_count < words_in_frame))
         {
             const uint64_t n = std::min<uint64_t>(bits_in_frame - 1 - minor_frame_bit_count, to - pos);
             if (n >= kSmallestSkip)
             {
-                s.total_syncs_found += countSyncMatches(data, pos, n, sync_pat, sync_mask);
                 valid_bits += n;
                 bits_loaded += n;
 
-                if (save_data == 1)
+                if (fill == FrameFill::Collecting)
                 {
                     // Words complete every word_len bits until the frame has them all (then collecting stops).
                     const uint64_t words_left = words_in_frame - minor_frame_word_count;
@@ -651,7 +621,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
                     {
                         minor_frame_word_count = words_in_frame;
                         data_word_bit_count    = 0;
-                        save_data              = 2;
+                        fill                   = FrameFill::Complete;
                     }
                     else
                     {
@@ -693,11 +663,19 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
         if (minor_frame_bit_count > bits_in_frame)
         {
             accumulated_missed++;
-            sync_count = UINT64_MAX; // Loss of lock
+            sync_count = kNoLock; // Loss of lock
             minor_frame_bit_count = 1; // Roll over to continuously track missed frames
+            // The words are collected afresh from here: the sync that ends this frame may lock at once, and its
+            // words must be its own, not the ones read before the sync that was missed.
+            if (fill != FrameFill::Waiting)
+            {
+                fill                   = FrameFill::Collecting;
+                minor_frame_word_count = 1;
+                data_word_bit_count    = 0;
+            }
         }
 
-        const bool in_lock = (sync_count != UINT64_MAX) && (sync_count >= min_syncs);
+        const bool in_lock = (sync_count != kNoLock) && (sync_count >= min_syncs);
 
         // DQM/DQE: in lock, the header is read where its DQM ends, and every later bit of the frame is its block's.
         if (dqe && in_lock)
@@ -715,10 +693,6 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
 
         // Check for sync word
         const bool sync_match = bits_loaded >= sync_pat_len && (test_word & sync_mask) == sync_pat;
-        if (sync_match)
-        {
-            s.total_syncs_found++;
-        }
         if (dqe && !grid_valid)
         {
             noteDqeCandidate(s, bits_loaded, test_word, sync_match);
@@ -734,6 +708,8 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
                                   (uint64_t{minor_frame_bit_count} + grid_offset) % bits_in_frame == 0;
         if (sync_match && (!in_lock || at_boundary))
         {
+            // Every match of the search, and in lock the ones on their frame boundary.
+            s.total_syncs_found++;
             if (on_held_grid)
             {
                 sync_count  = min_syncs;
@@ -743,10 +719,11 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
             else if (at_boundary)
             {
                 // DQE blocks are all one length, so a header where the last lost one's spacing puts the next is as
-                // good as confirmed: it locks at once, and a missed header costs its own block alone. (A frame sync
-                // counts from nothing there, as it always has.) Before the first lock there is no spacing to go by,
-                // only a count from the stream's first bit: there it is a first header, to be confirmed.
-                sync_count = (dqe && sync_count == UINT64_MAX) ? (grid_valid ? min_syncs : 1) : sync_count + 1;
+                // good as confirmed: it locks at once, and a missed header costs its own block alone. Otherwise the
+                // first sync after a loss counts as one, as an off-phase one does, so a stream that needs one is in
+                // lock again at once. Before the first DQE lock there is no spacing to go by, only a count from the
+                // stream's first bit: there it is a first header, to be confirmed.
+                sync_count = sync_count != kNoLock ? sync_count + 1 : (dqe && grid_valid ? min_syncs : 1);
                 s.boundary_syncs++;
                 if (dqe && sync_count >= min_syncs)
                 {
@@ -776,7 +753,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
             // Only extract a sample once the sync match is boundary-aligned; an
             // off-phase match (re-acquiring lock) must not be treated as a confirmed
             // frame, or PRN data can be sampled as if it were locked.
-            if (at_boundary && sync_count >= min_syncs && save_data > 1)
+            if (at_boundary && sync_count >= min_syncs && fill == FrameFill::Complete)
             {
                 for (std::size_t i = 0; i < enabled_params.size(); i++)
                 {
@@ -803,14 +780,14 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
             minor_frame_bit_count = 0;
             minor_frame_word_count = 1;
             data_word_bit_count = 0;
-            save_data = 1;
+            fill = FrameFill::Collecting;
         }
         else
         {
             // Accumulate data word bits between sync patterns. A match ignored in lock is one of them: it is data that
             // happens to look like the sync, and its bit belongs to the word being read. Leaving it out (as this did)
             // read every later word of the frame one bit late.
-            if (save_data == 1)
+            if (fill == FrameFill::Collecting)
             {
                 data_word_bit_count++;
                 if (data_word_bit_count >= word_len)
@@ -825,7 +802,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
 
                 if (minor_frame_word_count >= words_in_frame)
                 {
-                    save_data = 2;
+                    fill = FrameFill::Complete;
                 }
             }
         }
@@ -841,7 +818,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     s.minor_frame_bit_count     = minor_frame_bit_count;
     s.minor_frame_word_count    = minor_frame_word_count;
     s.data_word_bit_count       = data_word_bit_count;
-    s.save_data                 = save_data;
+    s.fill                      = fill;
     s.sync_count                = sync_count;
     s.accumulated_missed_frames = accumulated_missed;
     s.valid_bits_in_window      = valid_bits;

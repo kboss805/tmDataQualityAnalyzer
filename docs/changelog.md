@@ -12,6 +12,40 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Frame processor results** (the whole-project deep dive's L-1 to L-5 and Y-1). Frame Sync Lock and Receiver SNR
+numbers change on purpose, each change approved by the user one by one; all three were v2.14.2's behavior too.
+
+- After a missed sync, the next on-time sync puts the stream back in lock at once (it took a second one). Lock reads
+  higher after a dropout and SNR averages one frame more; missed frames are unchanged by this. The missed frame now
+  restarts word collection, so the frame accepted is read with its own words.
+- A recording gap's missed frames carry the part of a frame from one window to the next (each window rounded down on
+  its own, so short windows lost most of a long frame). A frame the gap cut in two is not sampled.
+- A recording that ends out of lock keeps its last window's row, with the missed frames counted in it.
+- The log says when the recording's time goes back, and when a PCM channel is in packed or unpacked mode. Neither
+  changes a number.
+- The scan's lock and word states have names (`kNoLock`, `FrameFill`).
+- The log's "syncs found" no longer counts the matches inside a locked frame (data that looks like the sync, which the
+  scan ignores anyway; v2.14.2 counted them): it is every match while searching, and in lock the ones on their frame
+  boundary. A locked frame's bits are no longer read for them, which was most of a Frame Sync Lock scan's time. No plot
+  or export value changes.
+- The manual's figures are re-rendered from the new numbers.
+
+Checked: native 682 passed / 1 skipped (683 cases; six new), 681 / 2 skipped under AddressSanitizer; managed and app
+suites green; a new mutant list (`eng/mutants/lock-and-gaps.json`, 11 of 11 caught) and the six re-anchored mutants
+caught. The soak: 14 of 39 runs moved and were re-pinned as `expected` blocks, with 7 tests' pinned numbers, after the
+same runs all matched with the core before this change; lock %, missed frames and the Receiver values that follow from
+the accepted frames differ. The other 25 runs are byte for byte as before. The throughput guard passed.
+
+The "syncs found" change: the scan's 122 pinned scenarios are identical with the count masked out (re-pinned, with two
+log lines), all 39 soak runs match, and `scan-skip` (its five byte-count mutants removed with the code),
+`off-phase-sync-word` (one added), `scan-runs`, `lock-and-gaps` and `lock-percent` behave as expected. The full PRN
+recording's four streams take 212 to 216 ms (1,079 ms before), the slowest alone 144 to 147 ms (1,066). The guard's
+parallel-to-slowest ratio read 1.45, 1.50 and 1.46 against its limit of 1.50 (1.01 before), and 1.52 in an earlier trial.
+The limit is now 1.75 (the user's decision): the run is so short that reading and passing packets is a much larger share
+of it, and streams run one after another would still read about 2.7 or more. A later run read 1.51, which the old limit would have failed.
+Three tests saw a mid-file progress report only while the scan held the reader back on the 77 MB sample; two now look
+for a pattern that is not there, and the figure test adds the percentages itself.
+
 - **What the user is told when something fails** (the whole-project deep dive's first set of findings: failures that
   read as success, or that lost their reason on the way to the log). No result changes; the words in the log and the
   status bar do.

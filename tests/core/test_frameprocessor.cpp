@@ -427,7 +427,7 @@ TEST_CASE("FrameProcessor: reports exactly these messages")
          {tag + "processing...",
           tag + "warning: byte swap skipped on 1 of 2 packets (odd length) — mixed byte order, "
                 "sync may be unreliable.",
-          tag + "5 bytes processed, 4 syncs found, 1 frames extracted.",
+          tag + "5 bytes processed, 3 syncs found, 1 frames extracted.",
           tag + "complete — 1 samples extracted, elapsed N.Ns."},
          {}},
     };
@@ -1153,6 +1153,76 @@ TEST_CASE("FrameProcessor: each window averages its own frames, on either clock"
     }
 }
 
+TEST_CASE("FrameProcessor: the on-time sync after a missed one locks at once, and reads its own frame's words")
+{
+    // Frames 1, 4, 5 and 6, with frame 4's sync broken. One bit a second in one window that holds them all.
+    std::string bits = stream({1, 4, 5, 6});
+    bits.replace(4 + 12 + 8, 4, "0000");
+    FrameSetup setup;
+    addWord0(setup);
+    ProcessingParams p = timedParams(StreamMode::ReceiverChannelInfo, true);
+    p.samplePeriodSec = 1e9;
+
+    const ProcessedStreamData receiver = runPackets(p, &setup, {{bits}});
+
+    // Frames 1, 5 and 6: the sync that ends frame 5 is taken at once, with frame 5's word and not frame 4's.
+    REQUIRE(receiver.channels.size() == 1);
+    checkSeries(receiver.channels[0].values, {4.0}, "the mean of 1, 5 and 6");
+
+    // And it is in lock from that sync on: out of lock only until the first sync (4 bits) and for frame 5 (12 bits).
+    p.mode = StreamMode::FrameSyncLockStats;
+    FrameSetup none;
+    const ProcessedStreamData locked = runPackets(p, &none, {{bits}});
+    checkSeries(locked.accumulatedMissedFrames, {1}, "missed frames");
+    checkSeries(locked.lockPercent, {100.0 * 36.0 / 52.0}, "lock percent");
+}
+
+TEST_CASE("FrameProcessor: a frame a recording gap cut in two is not sampled")
+{
+    // The gap falls between frame 2's words and its sync; the sync after it is on time.
+    const std::string bits = stream({1, 4, 5});
+    FrameSetup setup;
+    addWord0(setup);
+    ProcessingParams p = timedParams(StreamMode::ReceiverChannelInfo, false);
+
+    const ProcessedStreamData receiver =
+        runPackets(p, &setup, {{bits.substr(0, 24), 1000.0}, {bits.substr(24), 1100.0}});
+
+    REQUIRE(receiver.channels.size() == 1);
+    REQUIRE(receiver.channels[0].values.size() > 2);
+    CHECK(receiver.channels[0].values.front() == 1.0);
+    CHECK(receiver.channels[0].values.back() == 5.0);
+}
+
+TEST_CASE("FrameProcessor: a gap's missed frames add up across its windows, and each gap counts from nothing")
+{
+    // Three packets; each gap is three whole 15 s windows of 15 bits, three and three quarters 12-bit frames.
+    FrameSetup none;
+    const ProcessedStreamData two = runPackets(timedParams(StreamMode::FrameSyncLockStats, false), &none,
+                                               {{stream({1}), 1000.0}, {frame(4), 1065.0}, {frame(5), 1140.0}});
+    REQUIRE_FALSE(two.accumulatedMissedFrames.empty());
+    CHECK(two.accumulatedMissedFrames.back() == 6.0);
+
+    // A tenth of a frame a window: ten windows of gap carry one frame, though ten tenths sum to less than one.
+    ProcessingParams slow = timedParams(StreamMode::FrameSyncLockStats, false);
+    slow.dataRateBps = 0.08;
+    const ProcessedStreamData ten =
+        runPackets(slow, &none, {{stream({1}), 1000.0}, {frame(4), 1000.0 + 12 * 15.0}});
+    REQUIRE_FALSE(ten.accumulatedMissedFrames.empty());
+    CHECK(ten.accumulatedMissedFrames.back() == 1.0);
+}
+
+TEST_CASE("FrameProcessor: a recording that ends out of lock keeps its last window")
+{
+    // One frame, then 36 bits with no sync: windows of 15 bits, and the last holds 7 bits and no frame.
+    FrameSetup none;
+    const ProcessedStreamData locked = runPackets(timedParams(StreamMode::FrameSyncLockStats, true), &none,
+                                                  {{stream({1}) + std::string(36, '0')}});
+    REQUIRE(locked.timesSec.size() == 4);
+    CHECK(locked.lockPercent.back() == 0.0);
+    CHECK(locked.accumulatedMissedFrames.back() == 2.0);
+}
+
 TEST_CASE("FrameProcessor: a lost lock counts missed frames and leaves windows with no frames at zero")
 {
     // Two frames, 30 bits with no sync, then a sync off the frame boundary and two more frames. Bits: frames end at 15
@@ -1202,8 +1272,8 @@ TEST_CASE("FrameProcessor: a recording gap extrapolates the missed frames from t
     // all - a gap in the recording - and each is recorded with no lock and the frames it would have carried at the
     // bit rate; 1090..1105, 1105..1120 and 1120..1135 hold the second packet.
     //
-    // The gap drops lock, and the frame counter carries on across it, so the second packet's first frame boundary
-    // only starts the count again (it is not extracted) and its first locked bit is the one after its second.
+    // The gap drops lock, and the frame counter carries on across it: the second packet's first frame boundary is the
+    // first sync after the loss, which locks at once, so its frame is read and its later bits are in lock.
     const std::vector<Packet> packets = {{stream({1, 4}), 1000.0}, {frame(5) + frame(6) + frame(7), 1100.0}};
     const std::vector<double> times = {1000, 1015, 1030, 1045, 1060, 1075, 1090, 1105, 1120};
 
@@ -1213,16 +1283,16 @@ TEST_CASE("FrameProcessor: a recording gap extrapolates the missed frames from t
         runPackets(timedParams(StreamMode::ReceiverChannelInfo, false), &setup, packets);
     checkSeries(receiver.timesSec, times, "receiver times");
     REQUIRE(receiver.channels.size() == 1);
-    checkSeries(receiver.channels[0].values, {1, 4, 0, 0, 0, 0, 0, 0, 6.5}, "receiver values");
+    checkSeries(receiver.channels[0].values, {1, 4, 0, 0, 0, 0, 0, 5, 6.5}, "receiver values");
 
-    const std::vector<double> lock = {75, 100, 0, 0, 0, 0, 0, 0, 80};
+    const std::vector<double> lock = {75, 100, 0, 0, 0, 0, 0, 60, 100};
     FrameSetup none;
-    // No operator rate: the bit period gives 1 bit/s, so a 15 s gap window would have carried 15 bits, one whole
-    // 12-bit frame.
+    // No operator rate: the bit period gives 1 bit/s, so a 15 s gap window would have carried 15 bits, one and a
+    // quarter 12-bit frames. The quarters add up across the gap: its four windows carry five frames.
     const ProcessedStreamData tmats = runPackets(timedParams(StreamMode::FrameSyncLockStats, false), &none, packets);
     checkSeries(tmats.timesSec, times, "lock times");
     checkSeries(tmats.lockPercent, lock, "lock percent");
-    checkSeries(tmats.accumulatedMissedFrames, {0, 0, 1, 2, 3, 4, 4, 4, 4}, "missed frames at the bit period's rate");
+    checkSeries(tmats.accumulatedMissedFrames, {0, 0, 1, 2, 3, 5, 5, 5, 5}, "missed frames at the bit period's rate");
 
     // An operator's data rate wins over the bit period: 12 bit/s is fifteen frames per gap window.
     ProcessingParams rated = timedParams(StreamMode::FrameSyncLockStats, false);
@@ -1351,8 +1421,8 @@ TEST_CASE("FrameProcessor: an off-phase sync while locked leaves the frame's wor
         addWord0(setup);
         Capture events;
         const ProcessedStreamData r = runPackets(p, &setup, {{bits}}, &events);
-        // The match is counted as found (the leading sync, three boundary syncs and it) and costs no frame.
-        CHECK(joined(events.logs).find("5 syncs found, 3 frames extracted.") != std::string::npos);
+        // The match costs no frame and is not a sync found: the leading sync and three boundary syncs are.
+        CHECK(joined(events.logs).find("4 syncs found, 3 frames extracted.") != std::string::npos);
         if (mode == StreamMode::ReceiverChannelInfo)
         {
             REQUIRE(r.channels.size() == 1);
@@ -1891,66 +1961,66 @@ TEST_CASE("FrameProcessor: the scan's output on random synthetic streams is what
     // the environment variable TMDQ_PRINT_SCAN_PINS set, this case prints a new kPinned list in place of checking
     // against this one.
     constexpr uint64_t kPinned[] = {
-        0xAF3E2E5F53E3ACBBull,
-        0xCE19E4A19C34C217ull,
-        0x53A0C4D2ABF39263ull,
-        0x43DDDC7A1FF7E418ull,
-        0x0531A3DCB11782EFull,
-        0xF39A6FC9EF621349ull,
-        0x746882E97E6DB6EDull,
-        0x4226D46A92DF52E2ull,
-        0x12DB2155EAF6717Dull,
-        0x87916AEC63C1CB25ull,
-        0x66669E7129A1B895ull,
-        0xECC44E3A188D7728ull,
-        0x06FB27021C480EE5ull,
-        0x75B36ACCBB21D927ull,
-        0xA1AA17428FD0ED14ull,
-        0xAB24C3C5B5D47C7Bull,
-        0x8DB651C0B780EE70ull,
-        0x613AA30ECD4B0D24ull,
-        0xA41A4438D29717B3ull,
-        0xB98B346E34927A73ull,
-        0xD745BE175A75FFF6ull,
-        0xE85B744DF099EAF7ull,
-        0xCC4275D6248110AAull,
-        0xD234111B0FEF506Eull,
-        0xEB2BD4F93F2246E9ull,
-        0xCA366D6C59F8B021ull,
-        0x67BF19C21157E81Dull,
-        0xF73180AFF5E81AACull,
-        0x2AA2C3D15520ACB4ull,
-        0xC4919758963D3185ull,
-        0x8D3D3499871DA3D8ull,
-        0xEDF64C6771021A7Eull,
-        0x41E5F626BA1B9A85ull,
-        0x1F1E82B46B86AB73ull,
-        0x57B83DA707CA9E16ull,
-        0x93A1E01829DA0641ull,
-        0x70BADA74E73A29E9ull,
-        0x72202F9D0028E0C4ull,
-        0xD2164F0376C262C1ull,
-        0x5A161A65B0B38B91ull,
-        0x41DD76AC5BFF7B95ull,
-        0x415404155D811295ull,
-        0x69A233597911C2A4ull,
-        0x7CA9D885DE169B9Dull,
-        0x6178E6134A99A605ull,
-        0xA8482F70BF57A575ull,
-        0xF6EC27EE883C988Cull,
-        0xA6A41E5114EBC303ull,
-        0xD6B4C5DD388E7B9Full,
-        0xDADF24B88D04B5D1ull,
-        0x34610ADC814AB510ull,
-        0x6FAAFF7A60E5F91Cull,
-        0xF54291803246DB15ull,
-        0x6193CC391231BAEAull,
-        0x9EAD14F6CC1CFB26ull,
-        0x039A75659A3EE841ull,
-        0x45574DB87D7B8B81ull,
-        0xBFC4C75EE0CB5DA0ull,
-        0x651BC2F8377D92CDull,
-        0x9C664DE7251A39C4ull,
+        0xA25FC2FDAF463E11ull,
+        0x47E3D2D3B8A0F279ull,
+        0xF234E7B1C7699EF1ull,
+        0xBF96F99DDB2D1D59ull,
+        0xE8FC42425A5EEA51ull,
+        0xDB4B151FC8634494ull,
+        0x0A7C8C8BE74F16EDull,
+        0x5F3834BDD43DF62Bull,
+        0xFA3EB627A3918B7Dull,
+        0xBE641A9FEBBEF2C7ull,
+        0xF931E87EAA5D305Cull,
+        0xAD4232A21524B8DEull,
+        0x6F2D173A93F01086ull,
+        0x0BE39FF89A05984Dull,
+        0x9009C5CC315F6249ull,
+        0xBF8601FE1FFAB5ADull,
+        0xF292D643BAF2A7C1ull,
+        0x5EC8B9F8784266D1ull,
+        0x4A596D926B626392ull,
+        0x37B7BE078868112Dull,
+        0xE1E12EA77A17D666ull,
+        0x2050534C25B5B51Dull,
+        0x1B505D7E7F554C2Bull,
+        0x6C9E428CD5A5A751ull,
+        0xB1CBE96ED69B83A9ull,
+        0x6D484E13E92D30D7ull,
+        0x6B1B8E5D9ECCF3C6ull,
+        0x57D4D2246AE2A516ull,
+        0xBA9CBCB182687AFCull,
+        0x01B1FCB62958D4C9ull,
+        0xA1F885C7DE5B96AAull,
+        0xD1435808768AFCD1ull,
+        0xF7724079A8419A02ull,
+        0xABE0B3CE95770EC1ull,
+        0xAC26ABEC6B1FFD40ull,
+        0xDD3F93F45B2B8CA9ull,
+        0x2DFBCFBA2D29DADCull,
+        0x9FADBB62FF992D69ull,
+        0xEB19EC7C250F7515ull,
+        0xC2247631D10148A0ull,
+        0x28679324F68010E6ull,
+        0x11BDD0D2C4C97C71ull,
+        0xE7330CAAC702B02Cull,
+        0x4FD09F32843FE159ull,
+        0xA5986D4A9AF05F84ull,
+        0x0225B8659B45983Bull,
+        0xF1D94515395C9A09ull,
+        0xD2A05971F3E1D47Aull,
+        0x3745B5959571BC61ull,
+        0x2959A75AD6A6EE61ull,
+        0x5D88046E540CF0AFull,
+        0x34D047C7C8E0FE9Aull,
+        0x8F5BC9FAEBEEBADDull,
+        0x392FC80EA866473Full,
+        0x4BFCF05C19209CDEull,
+        0xD9B210CFE4EF4834ull,
+        0x95220F3F73E62F66ull,
+        0x6D71EEE0CA2E83C2ull,
+        0xE0E3B50BC0569CB0ull,
+        0x0E0D32E0D6F50046ull,
     };
     constexpr std::size_t kScenarios = sizeof kPinned / sizeof kPinned[0];
 
@@ -1985,68 +2055,68 @@ TEST_CASE("FrameProcessor: the scan's output on long synthetic streams is what i
     // the scan before it learned to skip. TMDQ_PRINT_SCAN_PINS prints a new list in place of checking, as for the
     // case above.
     constexpr uint64_t kPinned[] = {
-        0xE1EEEDDB3E0CAFD5ull,
-        0xE699F3635F4E0619ull,
-        0x7EF774480DAC9192ull,
-        0xF36A8270C4A5A2D9ull,
-        0x8EE693BCDA32CB65ull,
-        0xEA82176711276D73ull,
-        0x8DF9996E607F8066ull,
-        0xD71AA0605042CB96ull,
-        0x80CF6CFAD7BA3DBAull,
-        0xCC24D293E7CED140ull,
-        0xB6B2FAE9BE440EA2ull,
-        0x25EA973242DB7C14ull,
-        0xBC6AADF61AF7B718ull,
-        0xED1A9BEFE03A2770ull,
-        0x4B618B000D4DEC9Aull,
-        0x41E0AB7BD5950D84ull,
-        0x8D746D084836C72Eull,
-        0x2C2BEE5223734FE8ull,
-        0x475C0FD95EEF014Full,
-        0x08AE000F351B524Full,
-        0xFD2D23C78B601769ull,
-        0xD86A8DDD2D8AA078ull,
-        0x8D08B66F3DA1FCF7ull,
-        0xF73E089AF0184C36ull,
-        0x3E3E8ACBF0BFFE1Dull,
-        0xB603154A463E0996ull,
-        0x718ECE477438AD2Eull,
-        0x43813D23EBB923D0ull,
-        0x4184F41E998701E3ull,
-        0xDD54390C60492EC2ull,
-        0xFCAFB9F3E51A8311ull,
-        0xED5E931F8FB672DFull,
-        0xE1DE46C26925564Dull,
-        0x03E0F4A6FAF29719ull,
-        0x4B07644A4FEF766Full,
-        0x3A83361531AA722Aull,
-        0x0F63A24057C18E7Eull,
-        0x5BC713A118D9324Cull,
-        0x8651653DF96BD9BDull,
-        0x9EEEA7BE395B9572ull,
-        0xAD1ABB6DDDDE9DD3ull,
-        0x6C3E2E17932AEF14ull,
-        0x3E892F0E6C091C8Aull,
-        0xC328DCB561500F33ull,
-        0xE0EFA4AD0A66EA8Dull,
-        0x6137214AE9705E24ull,
-        0x1EB272B19CBB168Full,
-        0x15446386B8BD7FD5ull,
-        0x7991DE6841E3183Cull,
-        0x45E148C7E6773998ull,
-        0x56A8D7089E39A70Full,
-        0x83E7A28AFD52D5FCull,
-        0x97EE88CD0D5B0910ull,
-        0xD5C2667739DD95D3ull,
-        0x14E9FB51E6A9A174ull,
-        0xC156A9E6319D7A71ull,
-        0xFB4BA2110F08DDC0ull,
-        0x3A56C7B56E2D9096ull,
-        0x0747D254B5B4AB31ull,
-        0xFB1B836966601BF7ull,
-        0x6163C5D30954B487ull,
-        0xA5F85BD00652C8C0ull,
+        0xDC45C514A1FA850Cull,
+        0x0EFB0244EE906674ull,
+        0x4E94BE41A6FF1D75ull,
+        0x4AD12E0C29235B29ull,
+        0x57FFFF61D9A799D3ull,
+        0xF9DA135055EF290Eull,
+        0x123396B64EAFBE40ull,
+        0xF493C9FF79EEE53Aull,
+        0x3B90AEB67004E860ull,
+        0xA2A35B16F2489F30ull,
+        0x61334F45B1B68E76ull,
+        0x9AC93131614BE197ull,
+        0x9E7EE9A0A801D50Eull,
+        0xC701586211DAB542ull,
+        0x1D3FDA9FAD4C4C31ull,
+        0xAEF6FD653CE8131Cull,
+        0x6DA8F608D08E38AEull,
+        0x4534139F6111E98Aull,
+        0xA0657FF9E40631D3ull,
+        0x09A257E1EB6FCFF2ull,
+        0x99744256575FE165ull,
+        0x16094E11552E1858ull,
+        0x36D33835B8804E2Dull,
+        0xB5EA5FE5D298AF07ull,
+        0x112F96030FBC38BAull,
+        0xEA818B79F62C875Bull,
+        0x64EA1209CEC8A358ull,
+        0xA5AD6B5237FAC24Cull,
+        0x54A8CFF47B7BCB4Aull,
+        0x1CFCA5EFF47EBE5Aull,
+        0x538C4E6B7515C2FBull,
+        0x1C44A27FA293A98Cull,
+        0x56D99906B76EAF4Eull,
+        0x0CF848BD00A2CAEDull,
+        0xEC73DF8C3760C997ull,
+        0xF72A94E3F15E4EA5ull,
+        0x7C950266D94FC60Cull,
+        0x230237274C2CA3E7ull,
+        0x2D30CB04A1589489ull,
+        0xAA51D11A63E29C0Eull,
+        0x231FEB3C8A35C2C5ull,
+        0x67C7BD0A1303F1B4ull,
+        0xCD3BEFD749A2A782ull,
+        0x411AEAF0ADE3FC29ull,
+        0xEB4508BCABCDB243ull,
+        0x2191ADAB711AC166ull,
+        0x39A0287A90FE34BFull,
+        0x442978C11DF4DB94ull,
+        0xD2E1F1F40D1D287Aull,
+        0x763DD69B21832EEBull,
+        0xA0A3117F7DCFBDE3ull,
+        0x39B19266D01C64B6ull,
+        0x3390F788ABEAF4B7ull,
+        0xDA0447AEE45356E5ull,
+        0xDFE00AF03AF5147Cull,
+        0x7568C06719553230ull,
+        0x93E591907ED0866Full,
+        0xF39648FA65F50B44ull,
+        0x84133F7EFFCA6D07ull,
+        0x00A4FC46292DF39Eull,
+        0xAB644534FBACEB3Dull,
+        0x2096BF2D0D0EB672ull,
     };
     constexpr std::size_t kScenarios = sizeof kPinned / sizeof kPinned[0];
 

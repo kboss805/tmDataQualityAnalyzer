@@ -21,10 +21,18 @@
     {
       "id": "W3",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "        if (sync_match)\n        {\n            s.total_syncs_found++;",
-      "new": "        if (sync_match && !in_lock)\n        {\n            s.total_syncs_found++;",
+      "old": "            s.total_syncs_found++;\n",
+      "new": "",
       "expect": "caught",
-      "note": "every match is a sync found, the ones in lock included"
+      "note": "no match is counted as a sync found"
+    },
+    {
+      "id": "W4",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "        if (sync_match && (!in_lock || at_boundary))\n        {",
+      "new": "        s.total_syncs_found += sync_match && in_lock && !at_boundary;\n        if (sync_match && (!in_lock || at_boundary))\n        {",
+      "expect": "caught",
+      "note": "an off-phase match in lock is counted as a sync found where the loop reads it"
     }
   ]
 }

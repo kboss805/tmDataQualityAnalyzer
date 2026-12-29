@@ -1,5 +1,5 @@
 {
-  "comment": "The side-by-side soak (plan step 5.2): each run processed by both applications, CSV exports compared byte for byte, plots by eye. Read by SoakTests (explicit) and, until step 6.1, the Qt harness that recorded each 'qt' block. Recordings are relative to tests/data, settings to settings/, templates to this folder.",
+  "comment": "The side-by-side soak (plan step 5.2): each run processed by both applications, CSV exports compared byte for byte, plots by eye. Read by SoakTests (explicit) and, until step 6.1, the Qt harness that recorded each 'qt' block. A run whose numbers have since changed on purpose holds an 'expected' block instead, with its 'source'. Recordings are relative to tests/data, settings to settings/, templates to this folder.",
   "runs": [
     {
       "name": "prn-sample",
@@ -43,11 +43,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn-sample.csv": [
             7081,
-            "85efad9242e0bd40a2b7388e8a43ae6de8bc42de7f7af421baf5d15a539615ba"
+            "0eb1582a03f2fde635a34bd96be40dfdd2e779748f2df31b925163a328e6775a"
           ]
         }
       }
@@ -128,11 +129,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn-sample-4ch-100ms.csv": [
-            69179,
-            "846e1e9a895ebfe235ca0f70acf0b818174592b12b4e74bc6d2f0affb8e60b58"
+            69182,
+            "70f0b51a6192bcbdd99c0054c4554fbb33ea347dfd1a94fda541e546c0fb5c2c"
           ]
         }
       }
@@ -213,11 +215,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn-sample-4ch-10ms.csv": [
-            686002,
-            "6336122672a9ede3a5a0adb1c33017c4e67eb0aaf42784ab4ed49290d9bf7d72"
+            690823,
+            "58cda6380c2ca23c17386eadc3bcdce69fd41831b70aaf2ca56f45ea2fffcfbf"
           ]
         }
       }
@@ -264,11 +267,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn-sample-mask-rate.csv": [
             42652,
-            "e471368d8ff3836b54e89e07aecad70e0705df6e09430c1625a2fd173e9d89f7"
+            "f00913f58bfa3dbeac65e4bfa039de8832eed63e95fc81c4d35bb6b1b0b815b3"
           ]
         }
       }
@@ -661,11 +665,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "safran-sample-1s.csv": [
             9511,
-            "edffe18728952f436a451a69d5a34b5e77d55b9d297c1013db5eba17f32b6b01"
+            "a957b92bd42d652971463ca9654db61edf99f882a14f784e4d0aceb10b08a8f1"
           ]
         }
       }
@@ -712,11 +717,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "safran-sample-100ms.csv": [
             94073,
-            "5de532737a5d635e5756fdba2d9afbfe4bd09a1319afea04b85579a58b23ad9f"
+            "8dc45c3d1b9d52c2f8afcb6e55ac6896f387f2aeb9c610a0d482a2472d1be35b"
           ]
         }
       }
@@ -797,11 +803,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn-full-1s.csv": [
             19382,
-            "dea53e58e2be4d8eb34140ce0c1a11fe35432a55752aab42792160b76f90dcef"
+            "f72c7e62089814728186a97ee727e30a8eb3dcaadd0d7e6a278121a2bd6284aa"
           ]
         }
       }
@@ -882,11 +889,12 @@
           "receiverParams": ""
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn-full-10ms.csv": [
-            1892730,
-            "1ccf19bf8d81e7fc965c0914ce744f4129507ab31f143bbbb6be962fe9eb9b08"
+            1901071,
+            "fcf628c18fd9bc010289516c3e68595287a5e8969603c2deb56f62ac9bf1b64d"
           ]
         }
       }
@@ -984,11 +992,12 @@
           "receiverParams": "receiver_params/default.toml"
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn_agc-full-1s.csv": [
-            2291928,
-            "c175d65f5b0b49ec600c550a6062bbeae1d68cdc3fb2db2de9f8f8290ffa58e3"
+            2292020,
+            "89ed9aa4afa6684f94ef7be9a3109c6790d73e3fe7acfefaa4d903121e08092e"
           ]
         }
       }
@@ -1086,11 +1095,12 @@
           "receiverParams": "receiver_params/default.toml"
         }
       ],
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "prn_agc-full-100ms.csv": [
-            22896873,
-            "2a53d8cddd147628a1c9bbc6dfccc49b3871f993e75a8b55920839c9df3a8f58"
+            22897552,
+            "610b022ed27ea7975a2c4a7c853afcf345ba20281b23ae8504aad0deda9055eb"
           ]
         }
       }
@@ -1516,27 +1526,28 @@
       },
       "committed": false,
       "note": "the Qt application's own template, its names and colors reused",
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "PRN_TEST_FILE0001.csv": [
             11346,
-            "aa3e87bee7e50e6af5725d251d4b8b79570ab4f47b0db18aef4412c35b489fe9"
+            "49b49043789d0fe4285276d23372366b96326d10e0cceacd94228803bccc9c8d"
           ],
           "PRN_TEST_FILE0002.csv": [
             11346,
-            "0669e18d775edfd9b2dbc467277045eac94c7e13b00426e20f80f4996943a05b"
+            "d26af8160c1450f867577f7887fbc3d11d4f2a837dcfd67e62d673744db29f3a"
           ],
           "PRN_TEST_FILE0003.csv": [
             11346,
-            "8f7be5b8ffc94a6d565f506411e5277a83ff887ccaab20107714752079e39b51"
+            "e25ace8692395e1002f66a3bd9d28e114d4bb98a8c41a720d72a728fd06b47c2"
           ],
           "prn_testfile, full.csv": [
             11346,
-            "cc5b599fb1fc547f79467a698419bd60206b786434607438b0812880a7caccbd"
+            "68dd62668ba00eed8d02056cd95c581d9c9cc8da5fbacb0aec3abde2874019fd"
           ],
           "prn_testfile, sample.csv": [
             7047,
-            "38ee4430c41fe1bc24d0516dd547d9144367880b979eac5f88e2d57691c08b50"
+            "aa61fef05be10915fc5cdac778543162c00576c9587d3d40a7968266a67f6098"
           ]
         }
       }
@@ -1555,19 +1566,20 @@
       },
       "committed": false,
       "note": "",
-      "qt": {
+      "expected": {
+        "source": "this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "PRN_TEST_FILE0001.csv": [
-            1024831,
-            "2c78f985621b612959740dce3d2e5d2139ac7527d8cdd86c13153bf1ab6ffb63"
+            1024837,
+            "112e16059627eed35972b62bac9dd8ca3f02bbf559920054b985ca90e09c65fc"
           ],
           "PRN_TEST_FILE0003.csv": [
-            1024831,
-            "0356bc8a8ede391a098b34c2225198ffea024ab8908c05affd8ad5a1ddcff92e"
+            1024837,
+            "423072eeb9535e958b13c2a422db0a0536143404975ceadc5b686410a40efc86"
           ],
           "prn_testfile, sample.csv": [
-            69179,
-            "846e1e9a895ebfe235ca0f70acf0b818174592b12b4e74bc6d2f0affb8e60b58"
+            69182,
+            "70f0b51a6192bcbdd99c0054c4554fbb33ea347dfd1a94fda541e546c0fb5c2c"
           ]
         }
       }
@@ -1715,11 +1727,11 @@
         }
       ],
       "expected": {
-        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp)",
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp). Re-pinned 2026-12-28: this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "lab-dqe-5m-1s.csv": [
             10868,
-            "af2a2b52a1bfdbc94d3ad1c1679a602bb5201f34a172da43a86f41d006be1868"
+            "d7b6a3d56cfee86c2804d17fa58d4fc7945e6fab2c694e86ad204b5502f0e094"
           ]
         }
       }
@@ -1759,11 +1771,11 @@
         }
       ],
       "expected": {
-        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp)",
+        "source": "version 4.0's export (v2.14.2 has no DQM/DQE), pinned: the native suite holds the core's 100 ms windows and the running total to the recording's own headers, read without the analysis (test_dqelab.cpp). Re-pinned 2026-12-28: this application's export since the frame processor results changes (the sync after a missed one locks at once, a gap's missed frames carry their fractions, the last window is kept), approved by the user 2026-12-28 as changes to v2.14.2's numbers; before them this run matched, and after them only lock %, missed frames and the Receiver values that follow from the frames accepted differ",
         "files": {
           "lab-dqe-20m-100ms.csv": [
             82919,
-            "797aa4cac4fbf18d0167e0f157033471f912db1bab229d282c9530d35ec0fa04"
+            "33bc63a3239d45ecc6a4295bfacd8ef1420df9c707d97cac296c4b5435aca11c"
           ]
         }
       }

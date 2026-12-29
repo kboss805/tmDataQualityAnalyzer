@@ -53,17 +53,19 @@ public sealed class ExportImportTests
     /// a millisecond of its own; the figures are re-recorded for the export that puts each column on the clock rounded
     /// to its sample rate (3.4.0), after checking against v2.14.2's own export that every cell is the same and in the
     /// same column, only its time moved to the grid (five of the seven have a single stream, so their rows stay one
-    /// a second; the two-channel PRN's merged from 225 to 116).
+    /// a second; the two-channel PRN's merged from 225 to 116). "prn" and "safran" are no longer v2.14.2's numbers:
+    /// they are this application's since the frame processor results changes of 2026-12-28 (the sync after a missed one
+    /// locks at once, a gap's missed frames carry their fractions, the last window is kept), approved as such.
     /// </summary>
     public static IEnumerable<object[]> ExportsAsV214WroteThem() => new[]
     {
-        new object[] { "prn", 7081, "85efad9242e0bd40a2b7388e8a43ae6de8bc42de7f7af421baf5d15a539615ba" },
+        new object[] { "prn", 7081, "0eb1582a03f2fde635a34bd96be40dfdd2e779748f2df31b925163a328e6775a" },
         new object[] { "step_cal", 32537, "11f13b7ce2aa424c7c06741a0c8a4c07c12f051a903f223731c6df00be2433ba" },
         new object[] { "step_cal_lock", 2617, "361cae751804d29dc0ed197bc7bb29551113ae71a255f441880eab9d4b63ef13" },
         new object[] { "trc", 92308, "bc0ec38c224bd31559d2f65addf878a2cf0f3c88e79d0a043992dd4abcf9f471" },
         new object[] { "trc_lock", 7691, "b71ee5e751480f399c989be1879f842fd493989e8358460102881188b84ea649" },
         new object[] { "rasa", 43697, "75485dfffb681a9137116ccfd00b55bca7b22586bf17b252cad21dc72babd006" },
-        new object[] { "safran", 6225, "0455be38676aed89a6e53ee921845c627beb5096f8d2e8638b53c92c1bf27fa6" },
+        new object[] { "safran", 6225, "462d3639a812de24e4d0bb8e26a3b2a61b7363a5309f2781a348149afd8ef760" },
     };
 
     private static StreamConfig Lock(int channel, string label, string pattern, int bits,

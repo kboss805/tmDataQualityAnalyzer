@@ -131,8 +131,8 @@ public sealed class SoakTests
                           result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
         // What v2.14.2 wrote for this run, file by file; or, for a run v2.14.2 could not make (DQM/DQE and Bit Error
-        // Rate, version 4.0), the export this application made once its values were checked another way (the block's
-        // source says how).
+        // Rate, version 4.0), or whose numbers have since changed on purpose, the export this application made once its
+        // values were checked (the block's source says how).
         bool fromQt = run["qt"] is not null;
         JsonObject? reference = (fromQt ? run["qt"] : run["expected"])?["files"]?.AsObject();
         Assert.True(reference is not null, $"{name}: the manifest holds no result for this run");

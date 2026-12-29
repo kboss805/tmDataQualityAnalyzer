@@ -79,6 +79,16 @@ public:
     void setEvents(std::shared_ptr<ProcessingEvents> events);
 
 private:
+    /// ScanState::sync_count when lock is lost, or not yet had.
+    static constexpr uint64_t kNoLock = UINT64_MAX;
+    /// Where the scan is in the words of the minor frame since its last sync.
+    enum class FrameFill : uint8_t
+    {
+        Waiting,     ///< No sync yet: nothing is collected.
+        Collecting,  ///< The frame's words are being read.
+        Complete     ///< Every word is in.
+    };
+
     /// @brief Mutable working state of one frame-sync scan, threaded through the
     /// per-bit helpers. Cached frame geometry and the output cadence are set once at
     /// the start of process(); the rest are the sliding sync/word registers, output
@@ -94,8 +104,9 @@ private:
         // Sliding sync/word registers.
         uint64_t test_word = 0, bits_loaded = 0;
         uint32_t minor_frame_bit_count = 0, minor_frame_word_count = 0, data_word_bit_count = 0;
-        int32_t  save_data = 0;            ///< 0=waiting, 1=collecting, 2=frame complete.
-        uint64_t sync_count = UINT64_MAX;  ///< No in-phase sync confirmed yet.
+        FrameFill fill = FrameFill::Waiting;
+        /// Consecutive syncs counted towards lock, kNoLock before the first and after a missed one.
+        uint64_t sync_count = kNoLock;
         std::vector<uint64_t> frame_words;     ///< Words of the minor frame being collected.
         // Output windowing.
         double current_time_sample = 0.0, next_time_sample = 0.0;
@@ -114,6 +125,8 @@ private:
                        : 0.0;
         }
         uint64_t accumulated_missed_frames = 0; ///< Monotonic across the run.
+        /// The part of a frame the windows of the present recording gap have not yet counted as missed.
+        double   gap_frame_fraction = 0.0;
         // DQM/DQE (StreamMode::DqmDqe). A block's DQM is read from the header the scan holds in lock, where the DQM
         // ends (dqe::kAfterSyncBits after the sync word does); its BEP is that of the block's bits from there to the
         // end of the next sync word. Bits out of lock count as BEP 0.5 (closeDqeWindow), but for those the recording
@@ -148,7 +161,7 @@ private:
         double ber_bit_errors = 0.0;    ///< Monotonic across the run: the bit errors counted.
         /// The running total of bit errors a window records: counted (Bit Error Rate) or estimated (DQM/DQE).
         double bitErrors() const { return prn ? ber_bit_errors : dqe_bit_errors; }
-        // Run totals / diagnostics.
+        // Run totals / diagnostics. A sync found is a match while searching, or in lock on its frame boundary.
         uint64_t total_syncs_found = 0, total_frames_extracted = 0, rows_written = 0;
         uint64_t boundary_syncs = 0;
     };

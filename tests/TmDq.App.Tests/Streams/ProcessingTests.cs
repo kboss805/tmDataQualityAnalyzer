@@ -382,11 +382,14 @@ public sealed class ProcessingTests
     public void ACancelWhileTheFileIsReadStopsTheReaderAndEveryStream()
     {
         // The reader is parked in its first progress report (it makes them only while it reads), the cancel is made
-        // there, and the reader released: it must stop reading, and no stream may complete.
+        // there, and the reader released: it must stop reading, and no stream may complete. The streams look for a
+        // pattern that is never there, so every bit is read one at a time and the reader waits on them: a locked
+        // stream's sample is read before the first report is due.
         NativeCore.EnsureLoaded();
         Ch10File file = Ch10File.Open(Repo.Prn);
         var request = new RunRequest(Repo.Prn, file.DefaultTimeChannel,
-            file.PcmChannels.Take(2).Select(FirstChannelRun.DefaultStream).ToArray());
+            file.PcmChannels.Take(2).Select(c => FirstChannelRun.DefaultStream(c) with { SyncPattern = "DEADBEEF" })
+                .ToArray());
         var log = new RecordingLog();
         using var cancel = new CancellationTokenSource();
         using var parked = new ManualResetEventSlim();
