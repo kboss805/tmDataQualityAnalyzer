@@ -36,6 +36,14 @@ caught. The soak: 14 of 39 runs moved and were re-pinned as `expected` blocks, w
 same runs all matched with the core before this change; lock %, missed frames and the Receiver values that follow from
 the accepted frames differ. The other 25 runs are byte for byte as before. The throughput guard passed.
 
+The "syncs found" change: the scan's 122 pinned scenarios are identical with the count masked out (re-pinned, with two
+log lines), all 39 soak runs match, and `scan-skip` (its five byte-count mutants removed with the code),
+`off-phase-sync-word` (one added), `scan-runs`, `lock-and-gaps` and `lock-percent` behave as expected. The full PRN
+recording's four streams take 212 to 216 ms (1,079 ms before), the slowest alone 144 to 147 ms (1,066). The guard's
+parallel-to-slowest ratio read 1.45, 1.50 and 1.46 against its limit of 1.50 (1.01 before), and 1.52 in an earlier trial.
+Three tests saw a mid-file progress report only while the scan held the reader back on the 77 MB sample; two now look
+for a pattern that is not there, and the figure test adds the percentages itself.
+
 - **What the user is told when something fails** (the whole-project deep dive's first set of findings: failures that
   read as success, or that lost their reason on the way to the log). No result changes; the words in the log and the
   status bar do.
