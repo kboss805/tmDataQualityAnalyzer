@@ -41,6 +41,8 @@ log lines), all 39 soak runs match, and `scan-skip` (its five byte-count mutants
 `off-phase-sync-word` (one added), `scan-runs`, `lock-and-gaps` and `lock-percent` behave as expected. The full PRN
 recording's four streams take 212 to 216 ms (1,079 ms before), the slowest alone 144 to 147 ms (1,066). The guard's
 parallel-to-slowest ratio read 1.45, 1.50 and 1.46 against its limit of 1.50 (1.01 before), and 1.52 in an earlier trial.
+The limit is now 1.75 (the user's decision): the run is so short that reading and passing packets is a much larger share
+of it, and streams run one after another would still read about 2.7 or more. A later run read 1.51, which the old limit would have failed.
 Three tests saw a mid-file progress report only while the scan held the reader back on the 77 MB sample; two now look
 for a pattern that is not there, and the figure test adds the percentages itself.
 

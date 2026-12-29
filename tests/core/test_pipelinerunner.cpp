@@ -919,18 +919,21 @@ TEST_CASE("PipelineRunner: a sink that throws at the end does not take the proce
 // within 0.01 across four separate runs.
 //
 // Measured baseline (release build, `prn_testfile, full.ch10`, four streams):
-//   parallel / slowest-solo     1.00 - 1.01
-//   parallel / all-sequential   0.64 - 0.65
+//   parallel / slowest-solo     1.45 - 1.52
+//   parallel / all-sequential   0.46 - 0.55
+// The first read 1.00 - 1.01 while a locked stream was scanned for every sync match in it. Without that a run takes
+// about 0.2 s, so reading the file and handing packets to the workers is a much larger share of it (and the limit went
+// from 1.50 to 1.75).
 //
 // The single-reader design's entire claim is that N streams cost about what the slowest ONE costs, because the file is
 // read once and the workers overlap it. The regression this catches is worker back-pressure serializing the reader,
-// which would drive the first ratio toward 4.0 - the sum of the solos over the slowest. Both limits carry deliberate
-// headroom over the measurement, because a real serialization regression is a multiple rather than a few percent, and a
-// merely busy machine must not fail a release.
+// which would drive the first ratio to the sum of the solos over the slowest (2.7 to 3.3 as measured now). Both limits
+// carry deliberate headroom over the measurement, because a real serialization regression is a multiple rather than a
+// few percent, and a merely busy machine must not fail a release.
 
 namespace {
 
-constexpr double kMaxParallelVsSlowestSolo = 1.50;
+constexpr double kMaxParallelVsSlowestSolo = 1.75;
 constexpr double kMaxParallelVsSequential  = 0.85;
 /// Four concurrent streams plus a reader thread. Below this the machine cannot overlap them at all, so the ratios would
 /// measure the core count rather than the architecture - reported, but not asserted.
