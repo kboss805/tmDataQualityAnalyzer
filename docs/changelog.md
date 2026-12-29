@@ -24,6 +24,13 @@ numbers change on purpose, each change approved by the user one by one; all thre
 - The log says when the recording's time goes back, and when a PCM channel is in packed or unpacked mode. Neither
   changes a number.
 - The scan's lock and word states have names (`kNoLock`, `FrameFill`).
+- The manual's figures are re-rendered from the new numbers.
+
+Checked: native 682 passed / 1 skipped (683 cases; six new), 681 / 2 skipped under AddressSanitizer; managed and app
+suites green; a new mutant list (`eng/mutants/lock-and-gaps.json`, 11 of 11 caught) and the six re-anchored mutants
+caught. The soak: 14 of 39 runs moved and were re-pinned as `expected` blocks, with 7 tests' pinned numbers, after the
+same runs all matched with the core before this change; lock %, missed frames and the Receiver values that follow from
+the accepted frames differ. The other 25 runs are byte for byte as before. The throughput guard passed.
 
 - **What the user is told when something fails** (the whole-project deep dive's first set of findings: failures that
   read as success, or that lost their reason on the way to the log). No result changes; the words in the log and the

@@ -27,7 +27,7 @@ namespace TmDq.App.Tests;
 /// Open to chart, end to end: open a recording, process its first PCM channel with the Frame Sync Lock defaults
 /// through the native core, and show the lock percentage (plan step 3.4 built this first). The committed PRN
 /// sample's first PCM channel is 13, "CH-01 PRN 15 5M", whose numbers with these settings the managed tests already
-/// pin (116 one-second windows, mean 93.531893 %), so the app is held to a known answer, and to the core's own
+/// pin (116 one-second windows, mean 93.735278 %), so the app is held to a known answer, and to the core's own
 /// result for the same run. One class on purpose: a test here points TMDQ_CORE_DLL elsewhere, and xunit runs a
 /// class's tests one at a time (and the classes of <see cref="NativeCoreCollection"/> one at a time with it).
 /// </summary>
@@ -46,7 +46,7 @@ public sealed class OpenToChartTests
         Assert.Equal(13, s.StreamOrder);
         Assert.Equal(116, s.Y.Length);
         Assert.Equal(116, s.X.Length);
-        Assert.Equal(93.531893, s.Y.Average(), 6);
+        Assert.Equal(93.735278, s.Y.Average(), 6);
         Assert.Equal(0.0, s.Y.Min());
         Assert.Equal(100.0, s.Y.Max());
         Assert.False(vm.IsBusy);
@@ -444,7 +444,7 @@ public sealed class OpenToChartTests
         var vm = new MainWindowViewModel();
         await vm.LoadAsync(Repo.Prn);
         string report = Startup.SmokeReport(vm);
-        Assert.StartsWith("ok samples=116 mean=93.532 channel=13 | Finished processing prn_testfile, sample.ch10: ",
+        Assert.StartsWith("ok samples=116 mean=93.735 channel=13 | Finished processing prn_testfile, sample.ch10: ",
                           report);
         string file = TempFiles.NewPath("smoke", ".txt");
         using var temp = new TempScope(file);

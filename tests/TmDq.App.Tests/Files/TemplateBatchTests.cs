@@ -233,7 +233,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         // The first file's CSV is the export of these settings (4.5's oracle, re-recorded for the sample grid: see
         // ExportImportTests.ExportsAsV214WroteThem); the second's columns are qualified by its recording.
         byte[] csv = File.ReadAllBytes(Path.Combine(output, "flight 1.csv"));
-        Assert.Equal((7081, "85efad9242e0bd40a2b7388e8a43ae6de8bc42de7f7af421baf5d15a539615ba"),
+        Assert.Equal((7081, "0eb1582a03f2fde635a34bd96be40dfdd2e779748f2df31b925163a328e6775a"),
                      (csv.Length, Convert.ToHexString(SHA256.HashData(csv)).ToLowerInvariant()));
         Assert.StartsWith("Time (DOY:HH:MM:SS.mmm),S1| CH-01 PRN 15 5M Lock (%)",
                           File.ReadAllLines(Path.Combine(output, "flight 2.csv"))[0]);
