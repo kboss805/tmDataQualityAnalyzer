@@ -8,7 +8,7 @@
   "mutants": [
     {
       "id": "P1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "MetricType.FrameSyncLock or MetricType.Bep or MetricType.BitErrorRate => view",
       "new": "MetricType.FrameSyncLock or MetricType.BitErrorRate => view",
       "expect": "caught",
@@ -16,7 +16,7 @@
     },
     {
       "id": "P2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "        MetricType.AccumulatedBitErrors or MetricType.CountedBitErrors => view == LockAxisView.BitErrors,",
       "new": "        MetricType.AccumulatedBitErrors or MetricType.CountedBitErrors => view == LockAxisView.MissedFrames,",
       "expect": "caught",
@@ -24,7 +24,7 @@
     },
     {
       "id": "P3",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        MetricType.Snr => PlotAxis.RightSnr,",
       "new": "        MetricType.Snr or MetricType.Bep => PlotAxis.RightSnr,",
       "expect": "caught",
@@ -32,7 +32,7 @@
     },
     {
       "id": "P4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "            if (HasLockSeries || HasErrorRateSeries) views.Add(LockAxisView.LockPercent);",
       "new": "            if (HasLockSeries) views.Add(LockAxisView.LockPercent);",
       "expect": "caught",
@@ -40,7 +40,7 @@
     },
     {
       "id": "P5",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "    public bool CanSwitchViewMode => HasData && AvailableViews.Count >= 2;",
       "new": "    public bool CanSwitchViewMode => HasData && AvailableViews.Count >= 1;",
       "expect": "caught",
@@ -48,7 +48,7 @@
     },
     {
       "id": "P6",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "            return views[(at + 1) % views.Count];",
       "new": "            return views[Math.Min(at + 1, views.Count - 1)];",
       "expect": "caught",
@@ -56,7 +56,7 @@
     },
     {
       "id": "P7",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "TotalMax(s => s.IsBitErrors)",
       "new": "TotalMax(s => s.Metric == MetricType.AccumulatedMissedFrames)",
       "expect": "caught",
@@ -64,7 +64,7 @@
     },
     {
       "id": "P8",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        return steps.Count >= 2 ? steps.ToArray() : round(min, max);",
       "new": "        return steps.Count >= 0 ? steps.ToArray() : round(min, max);",
       "expect": "caught",
@@ -80,7 +80,7 @@
     },
     {
       "id": "P10",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        LeftAxisShowsErrorRate ? StepTicks(LeftMin, LeftMax, round) : round(LeftMin, LeftMax);",
       "new": "        round(LeftMin, LeftMax);",
       "expect": "caught",
@@ -88,7 +88,7 @@
     },
     {
       "id": "P11",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        LeftAxisShowsErrorRate ? BepAxis.Label(value) : value",
       "new": "        HasErrorRateSeries ? BepAxis.Label(value) : value",
       "expect": "caught",
@@ -96,7 +96,7 @@
     },
     {
       "id": "P13",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        HasErrorRateSeries ? ErrorRateLabel(HasBepSeries, HasBitErrorRateSeries) : LockAxisLabel;",
       "new": "        !HasErrorRateSeries ? ErrorRateLabel(HasBepSeries, HasBitErrorRateSeries) : LockAxisLabel;",
       "expect": "caught",
@@ -128,7 +128,7 @@
     },
     {
       "id": "P17",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "(HasLockSeries ? \"_lock\" : \"\") + ",
       "new": "",
       "expect": "caught",
@@ -136,7 +136,7 @@
     },
     {
       "id": "P18",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "            return dqe && measured ? BitErrorsLegendTitle\n                : dqe",
       "new": "            return dqe",
       "expect": "caught",
@@ -193,7 +193,7 @@
     },
     {
       "id": "P30",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        MetricType.FrameSyncLock when errorRateOnLeft => PlotAxis.RightLock,\n",
       "new": "",
       "expect": "caught",
@@ -201,7 +201,7 @@
     },
     {
       "id": "P31",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        (_series.Any(s => s.IsErrorRate && EffectiveVisible(s)) || !Draws(MetricType.FrameSyncLock));",
       "new": "        true;",
       "expect": "caught",
@@ -209,7 +209,7 @@
     },
     {
       "id": "P32",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "(_series.Any(s => s.IsErrorRate && EffectiveVisible(s)) || !Draws(MetricType.FrameSyncLock));",
       "new": "_series.Any(s => s.IsErrorRate && EffectiveVisible(s));",
       "expect": "caught",
@@ -217,7 +217,7 @@
     },
     {
       "id": "P33",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "_ => LeftAxisShowsErrorRate ? _errorRateMinOverride : _lockMinOverride,",
       "new": "_ => _lockMinOverride,",
       "expect": "caught",
@@ -225,7 +225,7 @@
     },
     {
       "id": "P34",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "                if (LeftAxisShowsErrorRate) _errorRateMaxOverride = value;\n                else _lockMaxOverride = value;",
       "new": "                _lockMaxOverride = value;",
       "expect": "caught",
@@ -233,7 +233,7 @@
     },
     {
       "id": "P35",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        _errorRateMinOverride = _errorRateMaxOverride = null;\n",
       "new": "",
       "expect": "caught",
@@ -241,7 +241,7 @@
     },
     {
       "id": "P36",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": " ||\n                                    _errorRateMinOverride.HasValue || _errorRateMaxOverride.HasValue ||\n                                    _missedMinOverride",
       "new": " ||\n                                    _missedMinOverride",
       "expect": "caught",
@@ -249,7 +249,7 @@
     },
     {
       "id": "P38",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "    public bool LockAxisOnRight => LeftAxisShowsErrorRate && Draws(MetricType.FrameSyncLock);",
       "new": "    public bool LockAxisOnRight => LeftAxisShowsErrorRate && HasLockSeries;",
       "expect": "caught",
@@ -257,7 +257,7 @@
     },
     {
       "id": "P39",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "!LockAxisOnRight ? SnrLegendTitle : RightAxisVisible ? FrameSyncAndSnrLegendTitle : FrameSyncLegendTitle",
       "new": "!LockAxisOnRight ? SnrLegendTitle : FrameSyncAndSnrLegendTitle",
       "expect": "caught",
@@ -290,15 +290,15 @@
     {
       "id": "P43",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "    private double SnrAxisAt(Rect area) => area.Right + (Plot?.LockAxisOnRight == true ? LockGutter(true) : 0);",
-      "new": "    private double SnrAxisAt(Rect area) => area.Right + (Plot?.LockAxisOnRight == true ? 0 : 0);",
+      "old": "area.Right + (lockOnRight ? LockGutter(true) : 0),",
+      "new": "area.Right + (lockOnRight ? 0 : 0),",
       "expect": "caught",
       "note": "SNR's scale drawn over lock's"
     },
     {
       "id": "P44",
       "file": "src/TmDq.App/Views/Plot/PlotChart.cs",
-      "old": "        if (vm?.LockAxisOnRight == true) right += LockGutter(rightVisible);\n",
+      "old": "        if (lockOnRight) right += LockGutter(rightVisible);\n",
       "new": "",
       "expect": "caught",
       "note": "no room kept for lock's scale on the right"
@@ -329,7 +329,7 @@
     },
     {
       "id": "P48",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel",
       "new": "EstimatedBitErrorsAxisLabel",
       "expect": "caught",
@@ -354,7 +354,7 @@
     },
     {
       "id": "P51",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "(HasBitErrorRateSeries ? \"_ber\" : \"\")",
       "new": "\"\"",
       "expect": "caught",
@@ -378,7 +378,7 @@
     },
     {
       "id": "P54",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        _errorRateMinOverride = _errorRateMaxOverride = null;",
       "new": "",
       "expect": "caught",
@@ -421,7 +421,7 @@
     },
     {
       "id": "P59",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel;",
       "new": "        HasCountedBitErrorsSeries ? EstimatedBitErrorsAxisLabel : BitErrorsAxisLabel;",
       "expect": "caught",

@@ -82,8 +82,7 @@ int32_t tmdq_series_set_spec(const tmdq_series_set* set, int32_t index, tmdq_ser
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "null series set");
     }
-    // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
-    if (static_cast<std::size_t>(index) >= set->series.series.size())
+    if (!tmdq::inRange(index, set->series.series.size()))
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "series index out of range");
     }

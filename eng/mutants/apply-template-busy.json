@@ -4,7 +4,7 @@
   "mutants": [
     {
       "id": "B1",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        IsBusy = true;\n        try\n        {\n            NativeCore.EnsureLoaded();\n            checks",
       "new": "        try\n        {\n            NativeCore.EnsureLoaded();\n            checks",
       "expect": "caught",
@@ -16,7 +16,7 @@
     },
     {
       "id": "B2",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        finally\n        {\n            IsBusy = false;\n        }\n        // The output folder",
       "new": "        finally\n        {\n        }\n        // The output folder",
       "expect": "caught",
@@ -28,7 +28,7 @@
     },
     {
       "id": "B3",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        var confirm = new BatchApplyViewModel(checks,",
       "new": "        IsBusy = true;\n        var confirm = new BatchApplyViewModel(checks,",
       "expect": "caught",
@@ -40,7 +40,7 @@
     },
     {
       "id": "B4",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        finally\n        {\n            IsBusy = false;\n        }\n        // The output folder",
       "new": "        finally\n        {\n            IsBusy = true;\n        }\n        // The output folder",
       "expect": "caught",
@@ -106,7 +106,7 @@
     },
     {
       "id": "B10",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "            if (result.Canceled || result.FailedExports > 0) Log.Warning(result.Summary);",
       "new": "            if (result.FailedExports > 0) Log.Warning(result.Summary);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],

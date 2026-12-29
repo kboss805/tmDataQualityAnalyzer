@@ -14,6 +14,7 @@
 #define FRAMEPROCESSOR_H
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <memory>
@@ -27,6 +28,7 @@
 #include "processingparams.h"
 
 class FrameSetup;
+struct PacketItem;
 struct ParameterInfo;
 
 /**
@@ -111,7 +113,7 @@ private:
         // Output windowing.
         double current_time_sample = 0.0, next_time_sample = 0.0;
         int    n_samples = 0;
-        /// Running sum of RAW counts in the window, one per enabled parameter (index-aligned to them); calibration
+        /// Running sum of RAW counts in the window, one per channel parameter (index-aligned to them); calibration
         /// is applied once, to the windowed average. The run's own: the word map it is read against is not changed.
         std::vector<double> channel_sums;
         // Lock-percentage counters (reset each output window).
@@ -166,6 +168,30 @@ private:
         uint64_t boundary_syncs = 0;
     };
 
+    /// The scan state a run starts with: the frame geometry and cadence from @p params, and a zeroed raw-count sum for
+    /// each of @p channel_count parameters.
+    static ScanState makeScanState(const ProcessingParams& params, std::size_t channel_count);
+
+    /// Copies @p item's payload into @p packet_bytes and undoes what the recording did to it (byte-pair swap,
+    /// inversion, randomization, whose state @p lfsr_state carries across packets). Counts in @p swap_skipped_packets a
+    /// payload that could not be swapped.
+    static void preparePacket(const PacketItem& item, const ProcessingParams& params,
+                              std::vector<uint8_t>& packet_bytes, uint16_t& lfsr_state, uint64_t& swap_skipped_packets);
+
+    /// Scans one prepared packet: closes the windows its bits pass (@p time_at gives bit k's time) and feeds the bits
+    /// between to scanBits (or the bit error checker).
+    /// @return false, having reported why and the run's end, when the run was canceled or the time jumped too far.
+    template <typename TimeAt>
+    [[nodiscard]] bool scanPacket(ScanState& state, const uint8_t* raw_data, uint64_t packet_bits,
+                                  const TimeAt& time_at, const ProcessingParams& params,
+                                  const std::vector<const ParameterInfo*>& channel_params, uint64_t total_packets);
+
+    /// Logs the cancel and reports the run finished, unsuccessfully.
+    void reportCanceled(const ProcessingParams& params);
+
+    /// Logs how many of the @p total_packets payloads could not be byte-swapped, when any could not.
+    void reportSwapSkips(const ProcessingParams& params, uint64_t swap_skipped_packets, uint64_t total_packets);
+
     /// Closes every output window whose end @p current_time_eval has passed, emitting
     /// one averaged sample per window (or an extrapolated missed-frame count for a
     /// genuine recording gap) and advancing the windowing clock in @p s.
@@ -174,7 +200,7 @@ private:
     ///         run must stop. True otherwise, however many windows closed.
     [[nodiscard]] bool closeElapsedWindows(ScanState& s, double current_time_eval,
                                            const ProcessingParams& params,
-                                           const std::vector<const ParameterInfo*>& enabled_params);
+                                           const std::vector<const ParameterInfo*>& channel_params);
 
     /// Feeds bits @p from up to (not including) @p to of @p data (MSB first) through the
     /// acquire/lock state machine, one at a time: shifts the sync register, tracks
@@ -186,7 +212,7 @@ private:
     /// bits themselves (nothing the machine does in them depends on more than counting),
     /// with the state, the frame's words and every count what the one-at-a-time loop gives.
     void scanBits(ScanState& s, const uint8_t* data, uint64_t from, uint64_t to,
-                  const std::vector<const ParameterInfo*>& enabled_params);
+                  const std::vector<const ParameterInfo*>& channel_params);
 
     /// DQM/DQE: reads the header whose last bit (the DQM's) has just entered @p sync_register, counts what the log
     /// reports of it, and @return its BEP.
@@ -218,9 +244,9 @@ private:
     /// open one, which began at bit @p window_start, its share.
     void settleDqeStart(ScanState& s, uint64_t lock_bit, uint64_t window_start);
 
-    /// Caches the enabled parameters for the hot loop and builds the index-aligned
-    /// in-memory channel series in m_result. @return the enabled-parameter pointers.
-    std::vector<const ParameterInfo*> buildEnabledParams(const FrameSetup* frame_setup, bool receiver_mode);
+    /// Caches the frame's parameters for the hot loop and builds the index-aligned
+    /// in-memory channel series in m_result. @return the parameter pointers, none unless @p receiver_mode.
+    std::vector<const ParameterInfo*> buildChannelSeries(const FrameSetup* frame_setup, bool receiver_mode);
 
     /// Identity prefix for every message this worker logs, e.g. "[CH 13 PCM03] ".
     /// Parallel workers share one log, so an unlabeled message cannot be traced
@@ -269,7 +295,7 @@ private:
                           double accumulated_missed_frames,
                           double error_rate,
                           double bit_errors,
-                          const std::vector<const ParameterInfo*>& enabled_params,
+                          const std::vector<const ParameterInfo*>& channel_params,
                           std::vector<double>& channel_sums);
 
     std::atomic<bool> m_abort_requested; ///< Thread-safe abort flag.

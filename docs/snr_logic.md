@@ -40,12 +40,12 @@ is applied.
 ## 2. Linear Calibration (default model)
 
 Built in `buildStreamJob()` (`src/core/src/streamjobbuilder.cpp`) from three operator inputs: a **voltage
-range** (`slope_idx`), a **polarity** (`polarity_idx`), and a **scale** in dB/V
-(`scale_dB_per_V`).
+range** (`slope_index`), a **polarity** (`polarity_index`), and a **scale** in dB/V
+(`scale_dB_per_V`). The math is `FrameSetup::applyLinearCalibration()`.
 
 ```cpp
-voltage_lower = kSlopeVoltageLower[slope_idx] * scale_dB_per_V;   // ranges: ±10V, ±5V, 0–10V, 0–5V
-voltage_upper = kSlopeVoltageUpper[slope_idx] * scale_dB_per_V;
+voltage_lower = kSlopeVoltageLower[slope_index] * scale_dB_per_V;   // ranges: ±10V, ±5V, 0–10V, 0–5V
+voltage_upper = kSlopeVoltageUpper[slope_index] * scale_dB_per_V;
 
 param->slope = (voltage_upper - voltage_lower) / kMaxRawSampleValue;   // dB per raw count
 ```
@@ -53,7 +53,7 @@ param->slope = (voltage_upper - voltage_lower) / kMaxRawSampleValue;   // dB per
 Polarity selects how the zero-dB reference maps onto the raw range:
 
 ```cpp
-if (negative_polarity) {            // polarity_idx == 1
+if (negative_polarity) {            // polarity_index == 1
     param->slope *= -1;
     param->scale = -voltage_upper / (voltage_upper - voltage_lower) * kMaxRawSampleValue;
 } else {
@@ -80,16 +80,16 @@ window the scanner accumulates the **raw counts**, and calibration (linear *or*
 non-linear) is applied exactly once, to the windowed **average**, when the window
 closes.
 
-In the per-frame extraction loop (`FrameProcessor::process()`):
+In the per-frame extraction loop (`FrameProcessor::scanBits()`):
 
 ```cpp
-param->sample_sum += static_cast<double>(raw_value);   // RAW counts, not calibrated dB
+s.channel_sums[i] += static_cast<double>(raw_value);   // RAW counts, not calibrated dB
 ```
 
 In `recordTimeSample()` when the window closes:
 
 ```cpp
-const double mean_raw = param->sample_sum / n_samples;
+const double mean_raw = channel_sums[i] / n_samples;
 value = param->profile.valid
     ? interpolateCalibration(mean_raw, param->profile)        // non-linear
     : (mean_raw + param->scale) * param->slope;               // linear
@@ -122,7 +122,7 @@ was extracted and is keyed by word index.
             │                        │
             ▼                        ▼
      CalibrationExtractor  (raw extraction run: unit slope, zero offset)
-            │  per-channel raw-count series (one value per 10 ms window)
+            │  per-channel raw-count series (one value per sample period, §4.2)
             ▼
         StepDetector.detect()   ── per channel ──►  CalibrationProfile
             │
@@ -142,8 +142,8 @@ The extractor drives the **same** reader + FrameProcessor pipeline used for a re
 run, over the calibration file, with two deliberate configuration choices:
 
 - **Unit slope / zero offset** on every parameter (`slope = 1.0`, `scale = 0.0`,
-  `profile` cleared) so the FrameProcessor emits **raw counts** (averaged per 10 ms
-  window) instead of dB. See `buildFrameSetup()`.
+  `profile` cleared) so the FrameProcessor emits **raw counts** (averaged per sample
+  period, below) instead of dB. See `buildFrameSetup()`.
 - **Data-rate clock** (`useDataRateClock = true`): step timing is measured over
   elapsed stream time from zero, independent of the cal file's IRIG time (which may
   be large or absent and would otherwise derail the per-window sampling).
@@ -156,7 +156,8 @@ run, over the calibration file, with two deliberate configuration choices:
 > us twice: a word-map off-by-one in the extractor mis-keyed every profile, and a
 > missing `isInverted` flag produced offset steps despite profiles attaching cleanly.
 > Both runs therefore build their parameters through `applyAcquisition` and their word map through
-> `resolveReceiverWordMap` (`framesetup.h`), so neither can resolve it differently: until the cleanup audit's B10 an
+> `resolveReceiverWordMap` (`receiverparamsfile.h`; `applyAcquisition` is in `framesync.h`), so neither can resolve
+> it differently: until the cleanup audit's B10 an
 > unusable shipped `default.toml` sent the main run to the sequential map and failed the extraction.
 
 The extraction sample period starts at `kExtractSamplePeriodSec` (10 ms) and, once the reader has the recording's
@@ -177,7 +178,7 @@ db = 0.0
 db = 3.0
 ```
 
-Parsed by `StepDetector::parseStepConfig()`. There is **no dwell/duration** per
+Parsed by `parseStepConfig()` (`stepconfigfile.h`). There is **no dwell/duration** per
 step — the detector confirms a step by requiring the level to hold steady for a
 fixed window (`kStepConfirmSeconds`), so technicians need not know or configure how
 long each step lasts. An empty file (no `[[Step]]` entries) fails the parse.
@@ -249,9 +250,13 @@ handled defensively.
 In `buildStreamJob()`, profiles are matched onto the word map **by word index**:
 
 ```cpp
-auto it = cfg.calibrationByWord.constFind(param->word);
-if (it != cfg.calibrationByWord.constEnd() && it.value().valid)
-    param->profile = it.value();          // else the linear slope/scale stays in force
+// buildStreamJob()
+out_job.frameSetup->attachCalibrationProfiles(cfg.calibrationByWord);
+
+// FrameSetup::attachCalibrationProfiles(), for each parameter
+const auto it = by_word.find(param.word);
+if (it != by_word.end() && it->second.valid)
+    param.profile = it->second;          // else the linear slope/scale stays in force
 ```
 
 A channel uses non-linear math **only** if a profile is found for its word *and* the
@@ -259,11 +264,10 @@ profile is `valid`. Every other channel — no profile, or a profile that failed
 detection/monotonicity — silently uses the linear model from §2. The extractor's
 summary message box reports how many channels calibrated vs. fell back.
 
-Two diagnostic logs aid the common "calibration not applied / offset dB" failure:
-the per-word profile points are dumped at attach time, and the main run logs the
-actual raw range each calibrated channel saw vs. the profile's point range — if the
-run's range sits outside the profile, `interpolateCalibration()` is extrapolating
-and the plotted dB will be offset.
+For the "calibration not applied" failure the job's log says, for each stream,
+"non-linear calibration — provided N profile(s), attached M to word map.": M of 0 with N above 0 is a word-index
+mismatch. A run whose raw counts lie outside a profile reads that profile's end points (`interpolateCalibration()`
+clamps, §4.5).
 
 ---
 
@@ -271,7 +275,10 @@ and the plotted dB will be offset.
 
 | Constant | Meaning | Value |
 |---|---|---|
-| `kExtractSamplePeriodSec` | Extraction-run window period | 0.01 s (100 Hz) |
+| `kExtractSamplePeriodSec` | Extraction window period until the bit rate is known | 0.01 s (100 Hz) |
+| `kFramesPerExtractWindow` | Frames averaged into one extraction sample | 10 |
+| `kMinAdaptiveExtractPeriodSec` | Shortest adapted window period | 0.1 s |
+| `kMaxExtractSamplePeriodSec` | Longest adapted window period | 0.2 s |
 | `kEdgeSigmaMultiple` | Edge threshold as a multiple of robust σ | 6.0 |
 | `kMinEdgeRawCounts` | Absolute floor on the edge threshold | 2.0 counts |
 | `kStepConfirmSeconds` | Min stable duration to confirm a plateau | 1.0 s |
@@ -290,8 +297,8 @@ and the plotted dB will be offset.
   falls back to linear rather than guessing.
 - **Extraction must mirror the main run exactly.** Any divergence in the word map or
   raw-count-affecting flags between the extractor and the main run misattaches or
-  mis-scales calibration. This is the most common real-world failure and the reason
-  for the two diagnostic logs in §4.6.
+  mis-scales calibration. This is the most common real-world failure; the log line in
+  §4.6 shows a word-map mismatch, but not a flag mismatch.
 - **No per-step dwell/quality metric.** A plateau either confirms (held ≥
   `kStepConfirmSeconds`) or it doesn't; the profile carries no confidence weight per
   point.

@@ -394,7 +394,7 @@ TEST_CASE("framesync: applyAcquisition rounds the frame up to whole 16-bit words
 TEST_CASE("framesync: applyAcquisition leaves everything else alone")
 {
     ProcessingParams p;
-    p.timeChannelId  = 3;
+    p.sourceId       = 3;
     p.pcmChannelId   = 7;
     p.streamLabel    = "label";
     p.samplePeriodSec = 0.25;
@@ -408,7 +408,7 @@ TEST_CASE("framesync: applyAcquisition leaves everything else alone")
     a.bitsInMinorFrame   = 800;
     applyAcquisition(p, a);
 
-    CHECK(p.timeChannelId == 3);
+    CHECK(p.sourceId == 3);
     CHECK(p.pcmChannelId == 7);
     CHECK(p.streamLabel == "label");
     CHECK(p.samplePeriodSec == 0.25);

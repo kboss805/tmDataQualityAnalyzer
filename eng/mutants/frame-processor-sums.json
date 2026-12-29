@@ -23,8 +23,8 @@
     {
       "id": "W3",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "    state.channel_sums.assign(enabled_params.size(), 0.0);",
-      "new": "    state.channel_sums.assign(enabled_params.size(), 1000.0);",
+      "old": "    state.channel_sums.assign(channel_count, 0.0);",
+      "new": "    state.channel_sums.assign(channel_count, 1000.0);",
       "expect": "caught",
       "note": "a run starts with a sum already in every channel"
     },

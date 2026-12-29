@@ -48,7 +48,7 @@ spacing, styles, the themes or the plot's drawing, the test suite asserts little
 ### SNR / calibration path (`frameprocessor.cpp`, `calibrationextractor.cpp`, `stepdetector.cpp`)
 
 - **Average raw first, then calibrate.** Within an output window the code accumulates *raw counts*
-  (`param->sample_sum += raw_value`) and applies calibration once to the windowed mean in
+  (`ScanState::channel_sums`) and applies calibration once to the windowed mean in
   `recordTimeSample()`. Reject any change that calibrates per-sample then averages —
   `mean(interpolate(raw))` biases every non-linear plateau off its true step. See `docs/snr_logic.md` §3.
 - **The extractor must mirror the main run exactly.** A calibration extraction run must use the same
@@ -80,6 +80,19 @@ spacing, styles, the themes or the plot's drawing, the test suite asserts little
 - **Missed frames are monotonic** and counted over the whole recording. They are a loss-of-lock
   event count, NOT a bit-level/BER metric.
 
+### DQM/DQE, Bit Error Rate and Strip (`frameprocessor.cpp`, `dqe.cpp`, `prnbitcheck.cpp`, `dqestrip.cpp`)
+
+- **A DQE window's value is the mean of its blocks' BEP**, never of their DQM (the opposite of SNR's rule), and a
+  missed block counts as 0.5.
+- **Only DQM/DQE waits for a second header before it locks** and holds the block grid through a missed one; the part
+  block a recording starts in counts for nothing (`settleDqeStart`). The receiver makes the header, so RF loss reads as
+  a low DQM and a missed header means bits lost after the receiver. Frame Sync's locking must not change with it.
+- **Bit Error Rate counts a bit it cannot compare as half an error**, and bits before the first line-up as nothing.
+  The stream is compared with a copy of the sequence, not each bit with its own two earlier bits.
+- **Strip keeps the timing:** once a header is found it cuts every expected place, damaged or not (misses never end
+  the lock), and each packet keeps its time tag. The recording is never its own output, and a cancel or failure deletes
+  the output.
+
 ### TOML config boundaries (`framesyncfile.cpp`, `Models/Streams/StreamFiles.cs`)
 
 - **Frame-sync Load/Save round-trips** the sync pattern, sync mask, words/frame and the two
@@ -94,6 +107,9 @@ spacing, styles, the themes or the plot's drawing, the test suite asserts little
 - One `Ch10PacketReader` thread reads the file **once** and routes packets to bounded per-stream
   queues; one `FrameProcessor` worker per stream consumes concurrently. Don't reintroduce per-worker
   file opens (the old 4× I/O bug).
+- **irig106 setup and close are serialized:** anything that opens or closes a recording holds `lockIrig106Setup()`
+  (`irig106lock.h`) for the whole setup and for the close. Reading from an open handle needs no lock. The decoded
+  TMATS is the reader's to free; a struct zeroed before a decode orphans the old tree.
 - Abort must stay cooperative and deadlock-free: workers/reader check `m_abort_requested`
   (`memory_order_relaxed`) and queues must be closed so no thread blocks forever on enqueue/dequeue.
 - `PacketItem::payload` is a `PacketPayload`, a shared, read-only `std::vector<uint8_t>` that every
@@ -102,10 +118,10 @@ spacing, styles, the themes or the plot's drawing, the test suite asserts little
 
 ### C / irig106 interop (`ch10packetreader.cpp`, `chapter10reader.cpp`)
 
-- Validate at the trust boundary: bound track numbers (negative `atoi` → skip), check
-  `ulDataLen > data_offset` before pointer arithmetic, and cap allocations via
-  `ensureBufferCapacity` (rejects > `kMaxPacketBufferSize`, catches `bad_alloc`). New parsing code
-  must keep these guards.
+- Validate at the trust boundary: read a track number through `tmatswalk::trackNumber` (malformed or
+  negative: skipped), check `ulDataLen > data_offset` before pointer arithmetic, and read packet data through
+  `ch10setup::readPacketData` (refuses a packet over `kMaxPacketBufferSize` and contradicting lengths, catches
+  `bad_alloc`). New parsing code must keep these guards.
 - Anything the C layer allocates needs an owner that gives it back: `Ch10PacketReader`'s PCM attributes are a
   `ChannelInfo::pcm` (its deleter calls `FreeOutputBuffers_PcmF1` before the delete). Flag any leak or double-free.
 - No C++ exceptions may propagate across the C boundary.

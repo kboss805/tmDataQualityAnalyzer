@@ -449,11 +449,12 @@ public class RepoFilesTests
         var inWorkflow = new List<string>();
         // A step under AddressSanitizer (-Sanitize, the native-asan job) is a step of its own.
         foreach (Match m in Regex.Matches(workflow,
-                                          @"-File eng\\(\w+)\.ps1(?: -Configuration (\$cfg|\w+))?( -Sanitize)?"))
+                                          @"-File eng\\(\w+)\.ps1(?: -Configuration (\$cfg|\w+))?"
+                                          + @"( -Sanitize)?( -Replay)?"))
         {
             string step = m.Groups[1].Value;
             string configuration = m.Groups[2].Value;
-            string sanitize = m.Groups[3].Value;
+            string sanitize = m.Groups[3].Value + m.Groups[4].Value;
             if (configuration == "$cfg") inWorkflow.AddRange(configurations.Select(c => step + " -Configuration " + c));
             else inWorkflow.Add((configuration.Length == 0 ? step : step + " -Configuration " + configuration)
                                 + sanitize);
@@ -464,12 +465,14 @@ public class RepoFilesTests
         inWorkflow = inWorkflow.Distinct().ToList();
 
         const string localStep =
-            @"(?m)^Invoke-CiStep '[^']+' 'eng\\(\w+)\.ps1'(?: '-Configuration (\w+)( -Sanitize)?[^']*')?";
+            @"(?m)^Invoke-CiStep '[^']+' 'eng\\(\w+)\.ps1'"
+            + @"(?: '(?:-Configuration (\w+)( -Sanitize)?)?( ?-Replay)?[^']*')?";
         var inLocal = Regex.Matches(local, localStep)
                            .Select(m => (m.Groups[2].Length == 0
                                              ? m.Groups[1].Value
                                              : m.Groups[1].Value + " -Configuration " + m.Groups[2].Value)
-                                        + m.Groups[3].Value)
+                                        + m.Groups[3].Value
+                                        + (m.Groups[4].Value.Length == 0 ? "" : " -Replay"))
                            .ToList();
 
         Assert.True(inWorkflow.Count >= 6,

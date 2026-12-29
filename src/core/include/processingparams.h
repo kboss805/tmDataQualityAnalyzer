@@ -1,6 +1,6 @@
 /**
  * @file processingparams.h
- * @brief Validated parameters bundle for one stream's processing run (frame sync, or receiver AGC/SNR).
+ * @brief Validated parameters bundle for one stream's processing run, whichever its mode.
  */
 
 #ifndef PROCESSINGPARAMS_H
@@ -47,19 +47,23 @@ struct ResolvedPcmAttrs {
     bool     resolved      = false; ///< True once the reader has populated this struct.
 };
 
+/// What a run reads, the same for every one of its streams: one reader reads the file once.
+struct RunSource
+{
+    std::filesystem::path filename; ///< Path to the .ch10 input file.
+    int timeChannelId = -1;         ///< Resolved time channel ID.
+};
+
 /**
  * @brief Validated parameters bundle passed to the worker thread.
  *
- * Plain C++: the core's input. Text is UTF-8 `std::string` and the file is a
- * `std::filesystem::path`; the C ABI fills it in from a host's settings (`abi_run.cpp`, through
- * `buildStreamJob`).
+ * Plain C++: the core's input, one stream's; the recording it is read from is the run's (RunSource). Text is UTF-8
+ * `std::string`; the C ABI fills it in from a host's settings (`abi_run.cpp`, through `buildStreamJob`).
  */
 struct ProcessingParams {
-    std::filesystem::path filename; ///< Path to the .ch10 input file.
     /// Id of the .ch10 file (multi-file session) this job belongs to; 0 for the first/only source. Carried into the
     /// completed ProcessedStreamData by PipelineRunner (mirrors jobIndex).
     int sourceId = 0;
-    int timeChannelId = -1;       ///< Resolved time channel ID.
     int pcmChannelId = -1;        ///< Resolved PCM channel ID.
     uint64_t frameSync = 0;       ///< Frame sync pattern as a numeric value.
     uint64_t frameSyncMask = 0;   ///< Frame sync mask. 0 = derive all-ones from syncPatternLength.

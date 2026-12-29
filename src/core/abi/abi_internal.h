@@ -168,6 +168,29 @@ int32_t writeOut(const T& value, std::size_t minimum, T* out)
     return fail(TMDQ_ERR_BADARG, "null output or a struct_size that is too small");
 }
 
+/// True when @p index names one of @p size items: a negative index wraps to a huge size_t, so one comparison refuses
+/// both ends.
+inline bool inRange(int32_t index, std::size_t size) { return static_cast<std::size_t>(index) < size; }
+
+/// The host's callbacks into @p out: none given is fine, one with a struct_size that is too small is not.
+inline bool readCallbacks(const tmdq_callbacks* in, tmdq_callbacks& out)
+{
+    return !in || readStruct(in, kCallbacksMinimum, out);
+}
+
+/// True, with @p message as the last error, when the calling thread is inside one of @p handle's own callbacks: a
+/// wait or a free from there would join the caller, or a thread that is waiting for the callback to return.
+template <typename Handle>
+bool refusedFromOwnCallback(const Handle* handle, const char* message)
+{
+    if (handle && handle->events && handle->events->delivering())
+    {
+        setError(message);
+        return true;
+    }
+    return false;
+}
+
 } // namespace tmdq
 
 #endif // TMDQ_ABI_INTERNAL_H

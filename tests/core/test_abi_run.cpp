@@ -252,8 +252,6 @@ TEST_CASE("Abi: settings the core rejects are refused with the core's message")
 
     // What the core says about it, directly.
     ProcessingParams base;
-    base.filename = textfile::pathFromUtf8(f.path);
-    base.timeChannelId = f.timeId;
     StreamJobContext ctx;
     ctx.appRoot = rootUtf8();
     StreamJob job;
@@ -764,8 +762,6 @@ TEST_CASE("Abi: the lines building jobs produced reach log first")
     profiled.calibration[1] = { {0.0, -10.0}, {1000.0, 0.0}, {30000.0, 40.0}, {65535.0, 60.0} };
 
     ProcessingParams base;
-    base.filename = textfile::pathFromUtf8(f.path);
-    base.timeChannelId = f.timeId;
     StreamJobContext ctx;
     ctx.appRoot = rootUtf8();
     StreamJob job;

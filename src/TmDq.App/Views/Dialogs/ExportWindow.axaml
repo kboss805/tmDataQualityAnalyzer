@@ -5,7 +5,7 @@
         x:Class="TmDq.App.Views.Dialogs.ExportWindow"
         x:DataType="vm:ExportViewModel"
         Title="{x:Static vm:ExportViewModel.Title}"
-        MinWidth="500" Width="560" SizeToContent="Height" CanResize="False"
+        Width="560" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
@@ -42,7 +42,7 @@
                   Content="Browse..." Command="{Binding BrowseDataCommand}" />
         </Grid>
         <!-- An antenna's log alone: its own system writes it, so there is nothing to export (US10.0). -->
-        <TextBlock x:Name="DataUnavailableNote" IsVisible="{Binding !DataAvailable}" Opacity="0.7" TextWrapping="Wrap"
+        <TextBlock x:Name="DataUnavailableNote" IsVisible="{Binding !DataAvailable}" Classes="note" TextWrapping="Wrap"
                    Text="Nothing to export: a phased array antenna's log is never exported." />
       </StackPanel>
     </HeaderedContentControl>

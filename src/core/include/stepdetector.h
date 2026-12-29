@@ -21,7 +21,7 @@
 
 #include "calibrationprofile.h"
 
-/// @brief Step-plateau detection and step-config TOML parsing.
+/// @brief Step-plateau detection.
 class StepDetector
 {
 public:
@@ -29,9 +29,11 @@ public:
     struct Result
     {
         CalibrationProfile profile;           ///< Built profile (valid only if enough plateaus found).
-        int  detectedPlateaus = 0;            ///< Number of plateaus detected.
-        bool extraPlateaus    = false;        ///< True if more plateaus than expected steps were found.
-        /// Which gate decided the outcome. `detectedPlateaus` alone cannot say: a
+        /// Candidate plateaus the nominal threshold found, before those at one level are joined - that first pass's,
+        /// even when a relaxed one was accepted. Not the number of levels the pairing saw (sweepLevels).
+        int  nominalCandidates = 0;
+        bool extraCandidates   = false;   ///< The accepted pass found more candidates than there are steps.
+        /// Which gate decided the outcome. `nominalCandidates` alone cannot say: a
         /// channel with exactly the expected count still fails if those levels
         /// never form a monotonic sweep, and the two cases point at different
         /// causes (see CalibrationOutcome).

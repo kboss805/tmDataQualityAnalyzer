@@ -61,8 +61,8 @@
     {
       "id": "R7",
       "file": "src/core/src/seriesbuilder.cpp",
-      "old": "built.errorRateAxis.push_back(dqe::axisFromBep(rate == 0.0 ? least : rate));",
-      "new": "built.errorRateAxis.push_back(rate == 0.0 ? least : rate);",
+      "old": "axis.push_back(dqe::axisFromBep(rate == 0.0 ? least : rate));",
+      "new": "axis.push_back(rate == 0.0 ? least : rate);",
       "args": ["-tc=seriesbuild*"],
       "expect": "caught",
       "note": "the rate itself plotted as its place on the axis: every window near 0"
@@ -70,8 +70,8 @@
     {
       "id": "R8",
       "file": "src/core/src/seriesbuilder.cpp",
-      "old": "common(spec, type, built.errorRateAxis);",
-      "new": "common(spec, type == MetricType::Bep ? MetricType::FrameSyncLock : type, built.errorRateAxis);",
+      "old": "common(spec, type, axis);",
+      "new": "common(spec, type == MetricType::Bep ? MetricType::FrameSyncLock : type, axis);",
       "args": ["-tc=seriesbuild*"],
       "expect": "caught",
       "note": "an error rate's series named a lock series: its CSV column and readout say lock %"
@@ -124,8 +124,8 @@
     {
       "id": "R14",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "            textformat::appendScientific(out, dqe::bepFromAxis(value), 6);",
-      "new": "            textformat::appendScientific(out, value, 6);",
+      "old": "            textformat::appendScientific(m_out, dqe::bepFromAxis(value), 6);",
+      "new": "            textformat::appendScientific(m_out, value, 6);",
       "args": ["-tc=csvseries*"],
       "expect": "caught",
       "note": "a BEP column holding the axis place, not the BEP"
@@ -133,8 +133,8 @@
     {
       "id": "R15",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "            textformat::appendScientific(out, dqe::bepFromAxis(value), 6);",
-      "new": "            textformat::appendFixed(out, dqe::bepFromAxis(value), 6);",
+      "old": "            textformat::appendScientific(m_out, dqe::bepFromAxis(value), 6);",
+      "new": "            textformat::appendFixed(m_out, dqe::bepFromAxis(value), 6);",
       "args": ["-tc=csvseries*"],
       "expect": "caught",
       "note": "a BEP written to six places: 1e-8 as 0.000000"

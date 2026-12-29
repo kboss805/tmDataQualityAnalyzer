@@ -6,7 +6,7 @@ using System.Threading;
 namespace TmDq.Core;
 
 /// <summary>
-/// What a native run (processing or calibration) calls back into: the static, unmanaged-callable functions the
+/// What a native run (processing, calibration or strip) calls back into: the static, unmanaged-callable functions the
 /// library is given, a <see cref="GCHandle"/> to find the observer again, and the first exception the observer
 /// threw. An exception must never unwind a native thread, so each callback catches and keeps it.
 /// </summary>

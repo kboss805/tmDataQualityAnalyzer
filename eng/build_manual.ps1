@@ -56,6 +56,7 @@ if (-not $NoCapture) {
     & dotnet build $tests -c Release -nologo -v q
     if ($LASTEXITCODE -ne 0) { throw "the tests did not build ($LASTEXITCODE)" }
     Get-ChildItem $SrcDir -Filter *.png | Remove-Item -Force
+    $coreBefore, $figuresBefore = $env:TMDQ_CORE_DLL, $env:TMDQ_MANUAL_FIGURES
     $env:TMDQ_CORE_DLL = $core
     $env:TMDQ_MANUAL_FIGURES = $SrcDir
     try {
@@ -64,7 +65,8 @@ if (-not $NoCapture) {
             throw "a figure's scene failed ($LASTEXITCODE): its caption no longer holds, or it could not be rendered"
         }
     } finally {
-        Remove-Item Env:TMDQ_MANUAL_FIGURES, Env:TMDQ_CORE_DLL -ErrorAction SilentlyContinue
+        # The caller's session keeps what it had (setting $null removes a variable).
+        $env:TMDQ_CORE_DLL, $env:TMDQ_MANUAL_FIGURES = $coreBefore, $figuresBefore
     }
 }
 

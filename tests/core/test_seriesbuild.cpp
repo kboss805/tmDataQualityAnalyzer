@@ -1494,7 +1494,7 @@ TEST_CASE("seriesbuild: a DQM/DQE stream gives its BEP, on the error-rate axis, 
     CHECK(bep.yValues[0] == 0.0);                                   // BEP 0.5: the bottom
     CHECK(bep.yValues[1] == doctest::Approx(50.0).epsilon(1e-12));  // 1e-6: half way
     CHECK(bep.yValues[2] == 100.0);                                 // nothing better than the top
-    CHECK(bep.yValues.data() == built.errorRateAxis.data());
+    CHECK(bep.yValues.data() == built.bepAxis.data());
     CHECK(bep.yMin == 0.0);
     CHECK(bep.yMax == 100.0);
 
@@ -1535,7 +1535,7 @@ TEST_CASE("seriesbuild: a Bit Error Rate stream gives its measured rate, no bett
     CHECK(rate.streamOrder == 13);
     CHECK(rate.streamSequence == 1);
     REQUIRE(rate.yValues.size() == 5);
-    CHECK(rate.yValues.data() == built.errorRateAxis.data());
+    CHECK(rate.yValues.data() == built.bitErrorRateAxis.data());
     CHECK(rate.yValues[0] == 0.0);
     CHECK(rate.yValues[1] == doctest::Approx(25.0).epsilon(1e-12));
     CHECK(rate.yValues[2] == doctest::Approx(50.0).epsilon(1e-6));

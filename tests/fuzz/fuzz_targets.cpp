@@ -250,8 +250,6 @@ void analyzeCh10(const std::filesystem::path& file, StreamMode mode)
         cfg.dataRateMbps     = 1.0;
         cfg.prnPattern       = 15;
         ProcessingParams base;
-        base.filename      = file;
-        base.timeChannelId = meta.getFirstTimeChannelID();
         StreamJobReport report;
         if (!buildStreamJob(cfg, base, {}, job, report))
         {

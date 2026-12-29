@@ -16,7 +16,7 @@
     },
     {
       "id": "H2",
-      "file": "src/TmDq.Core/ProcessingRun.cs",
+      "file": "src/TmDq.Core/CallbackRun.cs",
       "old": "        Cancel();\n        _handle.Dispose();",
       "new": "        _handle.Dispose();",
       "args": [

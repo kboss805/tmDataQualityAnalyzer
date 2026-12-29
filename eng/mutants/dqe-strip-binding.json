@@ -8,16 +8,16 @@
     {
       "id": "S19",
       "file": "src/TmDq.Core/StripRun.cs",
-      "old": "                    PayloadBits = c.PayloadBits,",
-      "new": "                    PayloadBits = 0,",
+      "old": "                PayloadBits = c.PayloadBits,",
+      "new": "                PayloadBits = 0,",
       "expect": "caught",
       "note": "the payload size not passed to the core"
     },
     {
       "id": "S20",
       "file": "src/TmDq.Core/StripRun.cs",
-      "old": "                    SyncWordUtf8 = arena.Utf8(c.SyncWord),",
-      "new": "                    SyncWordUtf8 = arena.Utf8(\"FAC4\"),",
+      "old": "                SyncWordUtf8 = arena.Utf8(c.SyncWord),",
+      "new": "                SyncWordUtf8 = arena.Utf8(\"FAC4\"),",
       "expect": "caught",
       "note": "the sync word not passed to the core"
     },

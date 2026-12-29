@@ -86,9 +86,7 @@ struct Fixtures
 Built build(const StreamJobConfig& cfg, const std::string& app_root, bool swap_bytes)
 {
     ProcessingParams base;
-    base.timeChannelId = 3;
     base.sourceId = 2;
-    base.filename = "base.ch10";
 
     StreamJobContext context;
     context.appRoot = app_root;
@@ -126,9 +124,9 @@ std::string digest(const Built& b)
         return out;
     }
     const ProcessingParams& p = b.job.params;
-    out += std::format(" | file={} src={} time={} pcm={} sync={:x}/{:x}/{} words={} bits={} period={} rand={} inv={} "
+    out += std::format(" | src={} pcm={} sync={:x}/{:x}/{} words={} bits={} period={} rand={} inv={} "
                        "swap={} mode={} rate={} label={}",
-                       p.filename.string(), p.sourceId, p.timeChannelId, p.pcmChannelId, p.frameSync, p.frameSyncMask,
+                       p.sourceId, p.pcmChannelId, p.frameSync, p.frameSyncMask,
                        p.syncPatternLength, p.wordsInMinorFrame, p.bitsInMinorFrame,
                        num(p.samplePeriodSec), int(p.isRandomized), int(p.isInverted), int(p.swapBytes), int(p.mode),
                        num(p.dataRateBps), asciiOnly(p.streamLabel));
@@ -166,7 +164,7 @@ struct Case
 #define LINEAR_OK \
     "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
 #define BASE_JOB \
-    " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0" \
+    " | src=2 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0" \
     " swap=1 mode=0 rate=0 label=Rcvr"
 #define DEFAULT_SETUP_3 " | setup: n=3" \
     " [L_RCVR1 w=0 slope=0.00305180437933928 scale=-32767.5 profile=0]" \
@@ -192,7 +190,7 @@ StreamJobConfig validReceiver(const Fixtures& f)
     cfg.samplePeriodIndex  = 1;
     cfg.polarityIndex      = 0;
     cfg.slopeIndex         = 0;
-    cfg.scaleDdBPerV       = 10.0;
+    cfg.scaleDbPerV        = 10.0;
     cfg.numReceivers       = 2;
     cfg.receiverChannels   = 3;
     cfg.receiverParamsToml = f.path("good3.toml");
@@ -218,15 +216,15 @@ const std::vector<Case>& cases()
               c.mode = StreamMode::FrameSyncLockStats; }),
           DefaultFile::None, true,
             "ok error='' log=[]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " | src=2 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
             " swap=1 mode=1 rate=0 label=Rcvr"
             " | setup: n=0" },
         { "lock-only-ignores-the-receiver-fields", Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.mode = StreamMode::FrameSyncLockStats; c.scaleDdBPerV = -1; c.slopeIndex = 99;
+              c.mode = StreamMode::FrameSyncLockStats; c.scaleDbPerV = -1; c.slopeIndex = 99;
               c.receiverParamsToml = "no-such-file.toml"; }),
           DefaultFile::None, false,
             "ok error='' log=[]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " | src=2 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
             " swap=0 mode=1 rate=0 label=Rcvr"
             " | setup: n=0" },
 
@@ -236,7 +234,7 @@ const std::vector<Case>& cases()
             DEFAULT_SETUP_3 },
         { "negative-polarity",
           Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.polarityIndex = 1; c.slopeIndex = 1; c.scaleDdBPerV = 12.5; }),
+              c.polarityIndex = 1; c.slopeIndex = 1; c.scaleDbPerV = 12.5; }),
           DefaultFile::None, true,
             LINEAR_OK BASE_JOB
             " | setup: n=3"
@@ -277,14 +275,14 @@ const std::vector<Case>& cases()
         { "slope-index-above-the-range",
           Adj([](StreamJobConfig& c, const Fixtures&) { c.slopeIndex = 4; }), DefaultFile::None, true,
             "rejected error='Rcvr: Slope index is invalid.' log=[]" },
-        { "scale-zero", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 0.0; }), DefaultFile::None, true,
+        { "scale-zero", Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDbPerV = 0.0; }), DefaultFile::None, true,
             "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
         { "scale-negative",
-          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = -3.0; }), DefaultFile::None, true,
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDbPerV = -3.0; }), DefaultFile::None, true,
             "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
         { "scale-not-a-number",
           Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.scaleDdBPerV = std::numeric_limits<double>::quiet_NaN(); }),
+              c.scaleDbPerV = std::numeric_limits<double>::quiet_NaN(); }),
           DefaultFile::None, true,
             LINEAR_OK BASE_JOB
             " | setup: n=3"
@@ -292,14 +290,14 @@ const std::vector<Case>& cases()
             " [R_RCVR1 w=1 slope=nan scale=nan profile=0]"
             " [C_RCVR1 w=2 slope=nan scale=nan profile=0]" },
         { "scale-tiny",
-          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 1e-9; }), DefaultFile::None, true,
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDbPerV = 1e-9; }), DefaultFile::None, true,
             LINEAR_OK BASE_JOB
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=3.05180437933928e-13 scale=-32767.5 profile=0]"
             " [R_RCVR1 w=1 slope=3.05180437933928e-13 scale=-32767.5 profile=0]"
             " [C_RCVR1 w=2 slope=3.05180437933928e-13 scale=-32767.5 profile=0]" },
         { "scale-large",
-          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDdBPerV = 1e6; }), DefaultFile::None, true,
+          Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDbPerV = 1e6; }), DefaultFile::None, true,
             LINEAR_OK BASE_JOB
             " | setup: n=3"
             " [L_RCVR1 w=0 slope=305.180437933928 scale=-32767.5 profile=0]"
@@ -373,7 +371,7 @@ const std::vector<Case>& cases()
               c.bitsInMinorFrame = 801; c.receiverParamsToml = f.path("word-50.toml"); }),
           DefaultFile::None, true,
             "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0"
+            " | src=2 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0"
             " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=1"
             " [L_RCVR1 w=49 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
@@ -537,7 +535,7 @@ const std::vector<Case>& cases()
               c.receiverParamsToml.clear(); c.bitsInMinorFrame = 801; }),
           DefaultFile::WordAtTheEdge, true,
             "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0"
+            " | src=2 pcm=5 sync=fe6b2840/ffffffff/32 words=51 bits=801 period=0.1 rand=0 inv=0"
             " swap=1 mode=0 rate=0 label=Rcvr"
             " | setup: n=1"
             " [L_RCVR1 w=49 slope=0.00305180437933928 scale=-32767.5 profile=0]" },
@@ -581,7 +579,7 @@ const std::vector<Case>& cases()
               c.mode = StreamMode::FrameSyncLockStats; c.calibrationByWord[0] = profile(); }),
           DefaultFile::None, true,
             "ok error='' log=[]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
+            " | src=2 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.1 rand=0 inv=0"
             " swap=1 mode=1 rate=0 label=Rcvr"
             " | setup: n=0" },
         { "profiles-on-the-default-map", Adj([](StreamJobConfig& c, const Fixtures&) {
@@ -610,22 +608,22 @@ const std::vector<Case>& cases()
             "rejected error='Rcvr: Bits/Frame must be >= 64.' log=[]" },
         { "a-bad-file-is-reported-before-a-bad-scale",
           Adj([](StreamJobConfig& c, const Fixtures& f) {
-              c.scaleDdBPerV = -1; c.receiverParamsToml = f.path("absent.toml"); }),
+              c.scaleDbPerV = -1; c.receiverParamsToml = f.path("absent.toml"); }),
           DefaultFile::None, true,
             "rejected error='Rcvr: Receiver Parameters file 'absent.toml' was not found.' log=[]" },
         { "no-parameters-is-reported-before-a-bad-scale",
           Adj([](StreamJobConfig& c, const Fixtures& f) {
-              c.scaleDdBPerV = -1; c.receiverParamsToml = f.path("metadata.toml"); }),
+              c.scaleDbPerV = -1; c.receiverParamsToml = f.path("metadata.toml"); }),
           DefaultFile::None, true,
             "rejected error='Rcvr: Receiver Parameters file contains no parameters.' log=[]" },
         { "a-bad-scale-is-reported-before-a-bad-slope",
           Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.scaleDdBPerV = -1; c.slopeIndex = 99; }),
+              c.scaleDbPerV = -1; c.slopeIndex = 99; }),
           DefaultFile::None, true,
             "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
         { "the-descriptions-use-the-label-or-the-channel",
           Adj([](StreamJobConfig& c, const Fixtures&) {
-              c.label.clear(); c.scaleDdBPerV = -1; }),
+              c.label.clear(); c.scaleDbPerV = -1; }),
           DefaultFile::None, true,
             "rejected error='Ch 5: Scale (dB/V) must be a positive number.' log=[]" },
 
@@ -635,13 +633,13 @@ const std::vector<Case>& cases()
               c.pcmChannelId = 21; }),
           DefaultFile::None, false,
             "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=21 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.01 rand=1 inv=1"
+            " | src=2 pcm=21 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=0.01 rand=1 inv=1"
             " swap=0 mode=0 rate=2500000 label=Rcvr"
             DEFAULT_SETUP_3 },
         { "sample-period-1s",
           Adj([](StreamJobConfig& c, const Fixtures&) { c.samplePeriodIndex = 0; }), DefaultFile::None, true,
             "ok error='' log=[  Rcvr: no non-linear calibration profiles configured <U+2014> using linear calibration.]"
-            " | file=base.ch10 src=2 time=3 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=1 rand=0 inv=0"
+            " | src=2 pcm=5 sync=fe6b2840/ffffffff/32 words=50 bits=800 period=1 rand=0 inv=0"
             " swap=1 mode=0 rate=0 label=Rcvr"
             DEFAULT_SETUP_3 },
         { "sample-period-above-the-range",
@@ -795,7 +793,7 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
 
     int polarity_idx      = cfg.polarityIndex;
     int slope_idx         = cfg.slopeIndex;
-    double scale_dB_per_V = cfg.scaleDdBPerV;
+    double scale_dB_per_V = cfg.scaleDbPerV;
 
     if (scale_dB_per_V <= 0)
     {
@@ -878,7 +876,7 @@ TEST_CASE("streamjob: the builder makes every generated job as the code it repla
         cfg.samplePeriodIndex = rng.below(12) == 0 ? rng.below(6) + 3 : rng.below(3);
         cfg.polarityIndex = rng.below(10) == 0 ? (rng.below(2) == 0 ? -1 : 2) : rng.below(2);
         cfg.slopeIndex = rng.chance(80) ? rng.below(4) : rng.below(8) - 2;
-        cfg.scaleDdBPerV = rng.chance(70) ? 10.0 : rng.pick(scales);
+        cfg.scaleDbPerV = rng.chance(70) ? 10.0 : rng.pick(scales);
         cfg.numReceivers = rng.pick(counts);
         cfg.receiverChannels = rng.pick(counts);
         const std::string toml = rng.pick(tomls);
@@ -905,8 +903,8 @@ TEST_CASE("streamjob: the builder makes every generated job as the code it repla
         const bool swap_bytes = rng.chance(50);
         const std::string root = fixtures.appRoot(default_file);
 
+        (void)rng.below(5);   // a draw no longer used, kept so every later case is drawn as it was
         ProcessingParams base;
-        base.timeChannelId = rng.below(5);
         base.sourceId = rng.below(3);
 
         Built want;

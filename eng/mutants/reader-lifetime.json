@@ -93,8 +93,8 @@
     {
       "id": "F1",
       "file": "src/core/abi/abi_run.cpp",
-      "old": "    if (run && run->events && run->events->delivering())\n    {\n        tmdq::setError(\"tmdq_run_free",
-      "new": "    if (run && run->events && !run->events->delivering())\n    {\n        tmdq::setError(\"tmdq_run_free",
+      "old": "    if (tmdq::refusedFromOwnCallback(run, \"tmdq_run_free was called from one of the run's own callbacks: the run was \"",
+      "new": "    if (run && !tmdq::refusedFromOwnCallback(run, \"tmdq_run_free was called from one of the run's own callbacks: the run was \"",
       "args": [
         "-tc=*own finished callback*"
       ],
@@ -104,8 +104,8 @@
     {
       "id": "F2",
       "file": "src/core/abi/abi_run.cpp",
-      "old": "        tmdq::setError(\"tmdq_run_free was called from one of the run's own callbacks: the run was not released\");\n        return;",
-      "new": "        return;",
+      "old": "    if (tmdq::refusedFromOwnCallback(run, \"tmdq_run_free was called from one of the run's own callbacks: the run was \"\n                                          \"not released\"))\n    {\n        return;\n    }",
+      "new": "    if (run && run->events && run->events->delivering())\n    {\n        return;\n    }",
       "args": [
         "-tc=*own finished callback*"
       ],
@@ -115,8 +115,8 @@
     {
       "id": "F3",
       "file": "src/core/abi/abi_run.cpp",
-      "old": "        if (run->events && run->events->delivering())\n        {",
-      "new": "        if (run->events && false)\n        {",
+      "old": "        if (tmdq::refusedFromOwnCallback(run, \"tmdq_run_wait was called from one of the run's own callbacks and did \"",
+      "new": "        if (false && tmdq::refusedFromOwnCallback(run, \"tmdq_run_wait was called from one of the run's own callbacks and did \"",
       "args": [
         "-tc=*own finished callback*"
       ],
@@ -126,8 +126,8 @@
     {
       "id": "F4",
       "file": "src/core/abi/abi_calibration.cpp",
-      "old": "    if (calibration && calibration->events && calibration->events->delivering())\n    {\n        tmdq::setError(\"tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction \"\n                       \"was not released\");\n        return;\n    }\n    delete calibration;",
-      "new": "    if (calibration && calibration->events && calibration->events->delivering())\n    {\n        tmdq::setError(\"tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction \"\n                       \"was not released\");\n    }\n    delete calibration;",
+      "old": "    if (tmdq::refusedFromOwnCallback(calibration, \"tmdq_calibration_free was called from one of the extraction's own \"\n                                                  \"callbacks: the extraction was not released\"))\n    {\n        return;\n    }\n    delete calibration;",
+      "new": "    if (tmdq::refusedFromOwnCallback(calibration, \"tmdq_calibration_free was called from one of the extraction's own \"\n                                                  \"callbacks: the extraction was not released\"))\n    {\n    }\n    delete calibration;",
       "args": [
         "-tc=*own finished callback*"
       ],
@@ -137,8 +137,8 @@
     {
       "id": "F5",
       "file": "src/core/abi/abi_calibration.cpp",
-      "old": "        if (calibration->events && calibration->events->delivering())\n        {",
-      "new": "        if (calibration->events && false)\n        {",
+      "old": "        if (tmdq::refusedFromOwnCallback(calibration, \"tmdq_calibration_wait was called from one of the \"",
+      "new": "        if (false && tmdq::refusedFromOwnCallback(calibration, \"tmdq_calibration_wait was called from one of the \"",
       "args": [
         "-tc=*own finished callback*"
       ],

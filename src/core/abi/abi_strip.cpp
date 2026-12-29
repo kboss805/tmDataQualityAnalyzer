@@ -61,7 +61,7 @@ int32_t tmdq_strip_start(const tmdq_strip_request* request, const tmdq_callbacks
             return tmdq::fail(TMDQ_ERR_BADARG, "no channels to strip");
         }
         tmdq_callbacks cb{};
-        if (callbacks && !tmdq::readStruct(callbacks, tmdq::kCallbacksMinimum, cb))
+        if (!tmdq::readCallbacks(callbacks, cb))
         {
             return tmdq::fail(TMDQ_ERR_BADARG, "a callbacks struct_size that is too small");
         }
@@ -107,9 +107,9 @@ void tmdq_strip_wait(tmdq_strip* strip)
 {
     if (strip)
     {
-        if (strip->events && strip->events->delivering())
+        if (tmdq::refusedFromOwnCallback(strip, "tmdq_strip_wait was called from one of the strip's own callbacks "
+                                                "and did not wait"))
         {
-            tmdq::setError("tmdq_strip_wait was called from one of the strip's own callbacks and did not wait");
             return;
         }
         (void)tmdq::guarded("tmdq_strip_wait", [&]() -> int32_t {
@@ -121,9 +121,9 @@ void tmdq_strip_wait(tmdq_strip* strip)
 
 void tmdq_strip_free(tmdq_strip* strip)
 {
-    if (strip && strip->events && strip->events->delivering())
+    if (tmdq::refusedFromOwnCallback(strip, "tmdq_strip_free was called from one of the strip's own callbacks: the "
+                                            "strip was not released"))
     {
-        tmdq::setError("tmdq_strip_free was called from one of the strip's own callbacks: the strip was not released");
         return;
     }
     delete strip;
@@ -162,7 +162,7 @@ int32_t tmdq_strip_channel_result(const tmdq_strip* strip, int32_t index, tmdq_s
         return tmdq::fail(TMDQ_ERR_STATE, "the strip is still running");
     }
     const std::vector<dqestrip::ChannelReport>& reports = strip->stripper.reports();
-    if (index < 0 || static_cast<std::size_t>(index) >= reports.size())
+    if (!tmdq::inRange(index, reports.size()))
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "channel index out of range");
     }

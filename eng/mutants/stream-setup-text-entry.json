@@ -175,15 +175,15 @@
     },
     {
       "id": "P2",
-      "file": "src/TmDq.App/Views/Dialogs/PromptWindows.cs",
-      "old": "_decimals == 0\n        ? NumberText.ParseInteger(Field.Text ?? \"\")\n        : NumberText.ParseNumber(Field.Text ?? \"\")",
-      "new": "NumberText.ParseNumber(Field.Text ?? \"\")",
+      "file": "src/TmDq.App/ViewModels/Dialogs/NumberPromptViewModel.cs",
+      "old": "_decimals == 0\n        ? NumberText.ParseInteger(Text)\n        : NumberText.ParseNumber(Text)",
+      "new": "NumberText.ParseNumber(Text)",
       "expect": "caught",
       "note": "a prompt with no decimals takes 12.5"
     },
     {
       "id": "P3",
-      "file": "src/TmDq.App/Views/Dialogs/PromptWindows.cs",
+      "file": "src/TmDq.App/ViewModels/Dialogs/NumberPromptViewModel.cs",
       "old": "Entered is double v ? PlotCommands.SpinValue(v, _min, _max, _decimals) : null;",
       "new": "Entered is double v ? v : null;",
       "expect": "caught",

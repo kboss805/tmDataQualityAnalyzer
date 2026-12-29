@@ -9,7 +9,7 @@
  * or big endian, BOM required) is decoded. A file with no BOM is taken to be UTF-8.
  *
  * Pinned by tests/core/test_textfile.cpp, test_tomldocument.cpp and the
- * `parseStepConfig` cases in test_stepdetector.cpp.
+ * `parseStepConfig` cases in test_stepconfigfile.cpp.
  */
 
 #ifndef TEXTFILE_H

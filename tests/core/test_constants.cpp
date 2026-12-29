@@ -56,7 +56,6 @@ TEST_CASE("Constants: PCM common word len")
 
 TEST_CASE("Constants: PCM num minor frames")
 {
-    CHECK(PCMConstants::kNumMinorFrames == 1);
 }
 
 TEST_CASE("Constants: PCM channel type identifiers")

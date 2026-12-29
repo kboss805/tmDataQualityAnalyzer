@@ -88,7 +88,7 @@ bool readStreamConfig(const tmdq_stream_config* wire, StreamJobConfig& out, std:
     out.samplePeriodIndex = c.sample_period_index;
     out.polarityIndex     = c.polarity_index;
     out.slopeIndex        = c.slope_index;
-    out.scaleDdBPerV      = c.scale_d_db_per_v;
+    out.scaleDbPerV       = c.scale_d_db_per_v;
     out.numReceivers      = c.num_receivers;
     out.receiverChannels  = c.receiver_channels;
     out.dqePayloadBits    = c.dqe_payload_bits;
@@ -156,17 +156,16 @@ int32_t tmdq_run_start(const tmdq_run_request* request, const tmdq_callbacks* ca
         }
 
         tmdq_callbacks cb{};
-        if (callbacks && !tmdq::readStruct(callbacks, tmdq::kCallbacksMinimum, cb))
+        if (!tmdq::readCallbacks(callbacks, cb))
         {
             return tmdq::fail(TMDQ_ERR_BADARG, "a callbacks struct_size that is too small");
         }
         auto events = std::make_shared<CallbackEvents>(cb);
 
         // What is true of the whole file; each stream's own settings come with the stream.
+        const RunSource source{tmdq::pathFromUtf8(req.filename_utf8), req.time_channel_id};
         ProcessingParams base;
-        base.filename      = tmdq::pathFromUtf8(req.filename_utf8);
-        base.sourceId      = req.source_id;
-        base.timeChannelId = req.time_channel_id;
+        base.sourceId = req.source_id;
 
         StreamJobContext context;
         context.appRoot   = tmdq::textOf(req.app_root_utf8);
@@ -198,7 +197,7 @@ int32_t tmdq_run_start(const tmdq_run_request* request, const tmdq_callbacks* ca
         auto run = std::make_unique<tmdq_run>();
         run->events = events;
         std::string startError;
-        if (!run->runner.start(std::move(jobs), events, startError))
+        if (!run->runner.start(source, std::move(jobs), events, startError))
         {
             return tmdq::fail(TMDQ_ERR_PREPARE,
                               startError.empty() ? std::string("PipelineRunner::start failed") : startError);
@@ -225,9 +224,9 @@ void tmdq_run_wait(tmdq_run* run)
         // From one of the run's own callbacks this would join the caller (the reader's thread, which also reports
         // `finished`) or wait for a thread that is waiting for this callback. The header forbids the call; it is
         // refused with a last error.
-        if (run->events && run->events->delivering())
+        if (tmdq::refusedFromOwnCallback(run, "tmdq_run_wait was called from one of the run's own callbacks and did "
+                                              "not wait"))
         {
-            tmdq::setError("tmdq_run_wait was called from one of the run's own callbacks and did not wait");
             return;
         }
         (void)tmdq::guarded("tmdq_run_wait", [&]() -> int32_t {
@@ -242,9 +241,9 @@ void tmdq_run_free(tmdq_run* run)
     // The runner's destructor joins its threads. From one of the run's own callbacks that is a join of the caller
     // out of a destructor, which ends the process, or a wait for a thread that is waiting for this callback. The
     // header forbids the call; it is refused with a last error and the run is left for a free from outside.
-    if (run && run->events && run->events->delivering())
+    if (tmdq::refusedFromOwnCallback(run, "tmdq_run_free was called from one of the run's own callbacks: the run was "
+                                          "not released"))
     {
-        tmdq::setError("tmdq_run_free was called from one of the run's own callbacks: the run was not released");
         return;
     }
     delete run;
@@ -290,8 +289,7 @@ int32_t tmdq_stream_result_channel(const tmdq_stream_result* result, int32_t ind
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "null result");
     }
-    // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
-    if (static_cast<std::size_t>(index) >= result->data->channels.size())
+    if (!tmdq::inRange(index, result->data->channels.size()))
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "channel index out of range");
     }

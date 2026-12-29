@@ -270,7 +270,7 @@
     },
     {
       "id": "SA11",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "        if (trimmed.Length == 0) return;\n        PlotSeries? s = _series.Find(x => x.Id == id);",
       "new": "        PlotSeries? s = _series.Find(x => x.Id == id);",
       "args": [
@@ -282,7 +282,7 @@
     },
     {
       "id": "SA12",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "        string trimmed = name.Trim();\n        if (trimmed.Length == 0) return;\n        PlotSeries? s = _series.Find(x => x.Id == id);",
       "new": "        string trimmed = name;\n        if (trimmed.Length == 0) return;\n        PlotSeries? s = _series.Find(x => x.Id == id);",
       "args": [

@@ -472,7 +472,7 @@ ReceiverParams coreParams(const tmdq_receiver_params& p)
     ReceiverParams r;
     r.polarityIndex = p.polarity_index;
     r.slopeIndex = p.slope_index;
-    r.scaleDdBPerV = p.scale_d_db_per_v;
+    r.scaleDbPerV = p.scale_d_db_per_v;
     r.numReceivers = p.num_receivers;
     r.receiverChannels = p.receiver_channels;
     return r;
@@ -482,7 +482,7 @@ ReceiverParams coreParams(const tmdq_receiver_params& p)
 std::string describe(const ReceiverParams& r)
 {
     return std::format("polarity={} slope={} scale={:.17g} receivers={} channels={}", r.polarityIndex, r.slopeIndex,
-                       r.scaleDdBPerV, r.numReceivers, r.receiverChannels);
+                       r.scaleDbPerV, r.numReceivers, r.receiverChannels);
 }
 
 std::string describe(const tmdq_receiver_params& p) { return describe(coreParams(p)); }

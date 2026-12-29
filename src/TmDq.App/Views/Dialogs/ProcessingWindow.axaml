@@ -5,7 +5,7 @@
         x:Class="TmDq.App.Views.Dialogs.ProcessingWindow"
         x:DataType="vm:ProcessingViewModel"
         Title="Processing"
-        MinWidth="360" Width="360"
+        Width="360"
         SizeToContent="Height"
         CanResize="False" CanMinimize="False" CanMaximize="False"
         ShowInTaskbar="False"

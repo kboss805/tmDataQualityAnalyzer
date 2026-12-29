@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -49,7 +49,7 @@ public sealed partial class MainWindowViewModel
             ReportError($"ERROR: {name} could not be read: {e.Message}");
             return;
         }
-        catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
+        catch (Exception e) when (IsCoreNotLoaded(e))
         {
             ReportError(CoreNotLoaded + e.Message);
             return;

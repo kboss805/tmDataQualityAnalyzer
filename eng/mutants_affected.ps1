@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Names the kept mutant lists a change touches, so the mutation check runs those and not all 61.
+    Names the kept mutant lists a change touches, so the mutation check runs those and not all of them.
 
 .DESCRIPTION
     A kept list guards the code in the files its mutants change. A change that touches none of those files cannot
     move that list's verdicts through the code (it can through a test: see below), so a change runs the lists its
-    own files reach, and a release runs every list. 708 mutants cost most of a day; the lists a typical change
-    reaches cost minutes.
+    own files reach, and a release runs every list (cut-release, Step 5). Every list is hours of work (-All without
+    -Run counts them); the lists a typical change reaches cost minutes.
 
     The files are the change's: what differs between -Base (default main) and the working tree, committed or not,
     plus untracked files. A list is affected when

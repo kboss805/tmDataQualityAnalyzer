@@ -65,7 +65,6 @@ TEST_CASE("ChannelData: the constructor sets the channel id, and everything else
     CHECK(cd.channelID() == 42);
     CHECK(cd.channelType().empty());
     CHECK(cd.channelName().empty());
-    CHECK(cd.channelCount() == 0);
 }
 
 TEST_CASE("ChannelData: setting the type and the name stores them")
@@ -75,16 +74,6 @@ TEST_CASE("ChannelData: setting the type and the name stores them")
     cd.setChannelName("TestChannel");
     CHECK(cd.channelType() == "PCMIN");
     CHECK(cd.channelName() == "TestChannel");
-}
-
-TEST_CASE("ChannelData: incrementing the count increments it once each time")
-{
-    ChannelData cd(1);
-    cd.incrementChannelCount();
-    CHECK(cd.channelCount() == 1);
-    cd.incrementChannelCount();
-    cd.incrementChannelCount();
-    CHECK(cd.channelCount() == 3);
 }
 
 TEST_CASE("ChannelData: non-ASCII text round-trips")
@@ -112,25 +101,19 @@ TEST_CASE("ChannelData: copies keep every field")
     ChannelData original(9);
     original.setChannelName("Name");
     original.setChannelType("TIMEIN");
-    original.incrementChannelCount();
-    original.incrementChannelCount();
 
     ChannelData copy(original);
     CHECK(copy.channelID() == 9);
     CHECK(copy.channelName() == "Name");
     CHECK(copy.channelType() == "TIMEIN");
-    CHECK(copy.channelCount() == 2);
 
     // A copy is independent of the original.
-    copy.incrementChannelCount();
     copy.setChannelName("Changed");
-    CHECK(original.channelCount() == 2);
     CHECK(original.channelName() == "Name");
 
     ChannelData moved(std::move(copy));
     CHECK(moved.channelID() == 9);
     CHECK(moved.channelName() == "Changed");
-    CHECK(moved.channelCount() == 3);
 
     ChannelData assigned(1);
     assigned = original;

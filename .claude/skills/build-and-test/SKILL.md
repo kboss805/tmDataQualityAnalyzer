@@ -34,7 +34,20 @@ powershell -ExecutionPolicy Bypass -File eng\test_dotnet.ps1 -Configuration Rele
 powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 -Configuration Release
 ```
 
-CI is three jobs: `ci` builds the core in Debug and Release, then runs the three suites in Release; `native-debug`, beside it, runs the native suite in Debug; and `native-asan` runs it in Release under AddressSanitizer (`eng\test_native.ps1 -Sanitize`, into `out\Release-asan`). A native change that touches memory (buffers, lifetimes, threads, irig106 calls) is worth a `-Sanitize` run before the push. The `fuzz` job replays every fuzz target's committed seeds (`eng\fuzz.ps1 -Replay`) and does not search; after a change to a reader of user files (TOML, CSV import, antenna log, Chapter 10 open) run `eng\fuzz.ps1 -Seconds 600` here. Use the same configuration for the DLL and the suites
+CI (`.github/workflows/ci.yml`): the required check `ci` is a gate over `native-release` (version literals, script
+analyzer, native suite), `managed` (the core in Debug and Release, then the managed suite) and `app` (the app suite,
+`eng\run_soak.ps1 -NoBuild -Committed`, the Native AOT analysis); a pull request of documentation alone runs `docs`
+(version literals and `RepoFilesTests`) in their place. Beside them, not required: `native-debug`, `native-asan`
+(`eng\test_native.ps1 -Sanitize`, into `out\Release-asan`) and `fuzz`. CI passes `-MaxSkipped` to the test scripts, so
+a run that skips more than expected fails. A native change that touches memory (buffers, lifetimes, threads, irig106
+calls) is worth a `-Sanitize` run before the push.
+
+The `fuzz` job replays every target's committed seeds (`eng\fuzz.ps1 -Replay`) and does not search. The targets are
+`toml`, `csv`, `phasedarray`, `ch10`, `calibration`, `stepdetect`, `dqeheader`, `tmats`, `csvexport`, `dqestrip`,
+`prncheck`, `dqe` and `ber`; after a change to a reader of user files or to the bit error count, run the targets it
+reaches here (`eng\fuzz.ps1 -Target <names> -Seconds 600`).
+
+Use the same configuration for the DLL and the suites
 that load it: the managed and app scripts take `out\<config>\tmdq_core.dll` (or
 `TMDQ_CORE_DLL`), and a Debug suite against a Release DLL built an hour ago tests the hour-old core.
 
@@ -50,8 +63,8 @@ every .NET project treats warnings as errors.
   (or `-method "*Name*"`), with `TMDQ_CORE_DLL` set to the DLL. **Check the summary's `Total:`** — a
   filter that matches nothing runs zero tests, and a run of nothing must not be read as a pass.
 - **The soak** (`eng\run_soak.ps1`) after a change to processing, the plot's series or the CSV
-  writer: it holds the app's exports to v2.14.2's bytes on the full and local recordings, so it runs
-  here, never in CI. While the recordings lost on 2026-12-09 are missing, add `-SkipMissing`: it names the runs
+  writer: it holds the app's exports byte for byte to the manifest's pinned ones. CI runs only the runs over committed
+  recordings (`-Committed`); the rest run here. Where recordings are missing, add `-SkipMissing`: it names the runs
   it leaves out.
 - **The throughput guard** (`eng\run_throughput_bench.ps1`) at release, or after a change to the
   pipeline's threading: it needs the full PRN recording, and reports the benchmark SKIPPED under `-SkipMissing`

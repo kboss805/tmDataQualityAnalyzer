@@ -1,10 +1,8 @@
-using System;
-using Avalonia.Automation;
+﻿using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using TmDq.App.ViewModels;
-using TmDq.App.ViewModels.Plot;
+using TmDq.App.ViewModels.Dialogs;
 using TmDq.App.Views.Controls;
 using TmDq.App.Views.Converters;
 
@@ -59,22 +57,16 @@ public sealed class TextPromptWindow : PromptWindow<string?>
 /// <summary>A number in a range, to a number of decimals.</summary>
 public sealed class NumberPromptWindow : PromptWindow<double?>
 {
-    private readonly double _min, _max;
-    private readonly int _decimals;
+    private readonly NumberPromptViewModel _model;
 
     public NumberPromptWindow(string title, string label, double value, double min, double max, int decimals)
         : base(title)
     {
-        _min = min;
-        _max = Math.Max(min, max);
-        _decimals = decimals;
+        _model = new NumberPromptViewModel(value, min, max, decimals);
         // A plain text box, no up/down arrows: text that is not a number (a whole number, when there are no decimals)
-        // is said so and holds OK. A number outside the range is kept inside it, and rounded to the decimals, by
-        // SpinValue.
-        Field = new TextBox
-        {
-            Text = NumberText.FormatFixed(PlotCommands.SpinValue(value, min, max, decimals), decimals), MinWidth = 200
-        };
+        // is said so and holds OK. A number outside the range is kept inside it, and rounded to the decimals
+        // (NumberPromptViewModel).
+        Field = new TextBox { Text = _model.Text, MinWidth = 200 };
         AutomationProperties.SetName(Field, label.TrimEnd(':', ' '));
         Problem = new TextBlock { IsVisible = false };
         StatusPaint.SetLevel(Problem, StatusLevel.Critical);
@@ -99,23 +91,20 @@ public sealed class NumberPromptWindow : PromptWindow<double?>
     /// <summary>Why OK is held, or hidden while the text is a number.</summary>
     public TextBlock Problem { get; }
 
-    private double? Entered => _decimals == 0
-        ? NumberText.ParseInteger(Field.Text ?? "")
-        : NumberText.ParseNumber(Field.Text ?? "");
-
     private void Check()
     {
-        string text = Field.Text ?? "";
-        string? problem = text.Trim().Length == 0 ? "Enter a " + (_decimals == 0 ? "whole " : "") + "number."
-            : Entered is null ? "Not a " + (_decimals == 0 ? "whole " : "") + "number."
-            : null;
+        _model.Text = Field.Text ?? "";
+        string? problem = _model.Problem;
         Problem.Text = problem ?? "";
         Problem.IsVisible = problem is not null;
         OkButton.IsEnabled = problem is null;
     }
 
-    protected override double? Answer() =>
-        Entered is double v ? PlotCommands.SpinValue(v, _min, _max, _decimals) : null;
+    protected override double? Answer()
+    {
+        _model.Text = Field.Text ?? "";
+        return _model.Answer;
+    }
 }
 
 /// <summary>The Set Time Window dialog: a start and a stop as DDD:HH:MM:SS.</summary>

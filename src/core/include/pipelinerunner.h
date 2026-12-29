@@ -96,21 +96,22 @@ public:
     PipelineRunner& operator=(PipelineRunner&&)      = delete;
 
     /**
-     * @brief Starts @p jobs over the recording the first of them names.
+     * @brief Starts @p jobs over the recording @p source names.
      *
-     * Every job must name the same file and time channel (the first job's are used): there is one
-     * reader. A failure before any thread starts - no jobs, a recording that cannot be opened,
-     * a stream whose channel the recording does not have - returns false with the reason in
-     * @p error and reports nothing to @p events; the jobs and their frame setups are released.
-     * Returns false too, with a reason, if a run is already in flight, and if the setup throws (the runner is then
-     * as it was, and starts again).
+     * There is one reader, so the file and time channel are the run's, not each job's. A failure before any thread
+     * starts - no jobs, a recording that cannot be opened, a stream whose channel the recording does not have -
+     * returns false with the reason in @p error and reports nothing to @p events; the jobs and their frame setups are
+     * released. Returns false too, with a reason, if a run is already in flight, and if the setup throws (the runner
+     * is then as it was, and starts again).
      *
+     * @param[in]  source The recording and its time channel.
      * @param[in]  jobs   The streams to process. Job i's result carries `jobIndex == i`.
      * @param[in]  events Where reports go; shared so it outlives the threads that call it.
      * @param[out] error  Why the run could not start.
      * @return true if the run started; then exactly one `processingFinished` will follow.
      */
-    bool start(std::vector<StreamJob> jobs, std::shared_ptr<PipelineEvents> events, std::string& error);
+    bool start(const RunSource& source, std::vector<StreamJob> jobs, std::shared_ptr<PipelineEvents> events,
+               std::string& error);
 
     /// Requests a cooperative stop of the run in flight; it ends with `processingFinished(false)`.
     /// Safe from any thread; does nothing when no run is in flight.
@@ -126,7 +127,8 @@ private:
     class Relay;
 
     /// start() after it has claimed the runner: the setup, which releases the claim itself on each failure it returns.
-    bool startRun(std::vector<StreamJob> jobs, std::shared_ptr<PipelineEvents> events, std::string& error);
+    bool startRun(const RunSource& source, std::vector<StreamJob> jobs, std::shared_ptr<PipelineEvents> events,
+                  std::string& error);
 
     /// The reader thread's body: start the stream threads, read, wait for them, report the end.
     void drive();

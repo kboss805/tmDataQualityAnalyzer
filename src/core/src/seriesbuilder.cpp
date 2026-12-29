@@ -72,17 +72,18 @@ StreamSeries buildStreamSeries(const ProcessedStreamData& data, double baseAbsSe
         built.series.push_back(std::move(errors));
     }
 
-    // A DQM/DQE stream's BEP, or a Bit Error Rate stream's measured rate (a stream is one or the other), drawn on the
-    // error-rate axis: the series holds each window's position there, not the rate.
-    const auto errorRate = [&](MetricType type, const std::vector<double>& rates, double least) {
-        built.errorRateAxis.reserve(rates.size());
+    // A DQM/DQE stream's BEP, or a Bit Error Rate stream's measured rate, drawn on the error-rate axis: the series
+    // holds each window's position there (kept in @p axis, which it views), not the rate.
+    const auto errorRate = [&](MetricType type, const std::vector<double>& rates, double least,
+                               std::vector<double>& axis) {
+        axis.reserve(rates.size());
         for (const double rate : rates)
         {
-            built.errorRateAxis.push_back(dqe::axisFromBep(rate == 0.0 ? least : rate));
+            axis.push_back(dqe::axisFromBep(rate == 0.0 ? least : rate));
         }
         SeriesSpec spec;
         spec.name = data.streamLabel;
-        common(spec, type, built.errorRateAxis);
+        common(spec, type, axis);
         built.series.push_back(std::move(spec));
     };
     // Its running total of bit errors - the rate series' sibling in the third view.
@@ -94,7 +95,7 @@ StreamSeries buildStreamSeries(const ProcessedStreamData& data, double baseAbsSe
     };
     if (!data.bep.empty())
     {
-        errorRate(MetricType::Bep, data.bep, 0.0);
+        errorRate(MetricType::Bep, data.bep, 0.0, built.bepAxis);
     }
     if (!data.estimatedBitErrors.empty())
     {
@@ -103,7 +104,7 @@ StreamSeries buildStreamSeries(const ProcessedStreamData& data, double baseAbsSe
     if (!data.bitErrorRate.empty())
     {
         errorRate(MetricType::BitErrorRate, data.bitErrorRate,
-                  data.mostBitsCounted > 0.0 ? 1.0 / data.mostBitsCounted : 0.0);
+                  data.mostBitsCounted > 0.0 ? 1.0 / data.mostBitsCounted : 0.0, built.bitErrorRateAxis);
     }
     if (!data.countedBitErrors.empty())
     {

@@ -64,7 +64,7 @@ int32_t writeTicks(const std::vector<double>& values, double* ticks, int32_t cap
 /// built: it would ask for gigabytes.
 constexpr int32_t kMaxTickCount = 65536;
 
-/// The common body of the two tick functions: the count checked, then @p make's values written to the host's buffer,
+/// The common body of the tick functions: the count checked, then @p make's values written to the host's buffer,
 /// whatever @p make throws kept inside the library. @return as writeTicks, or -1 with the reason as the last error.
 template <typename Make>
 int32_t tickCall(const char* what, int32_t count, double* ticks, int32_t capacity, Make&& make)
@@ -184,7 +184,7 @@ int32_t tmdq_geometry_band(const tmdq_geometry* geometry, int32_t index, const d
         return tmdq::fail(TMDQ_ERR_BADARG, "null argument");
     }
     const auto& bands = geometry->geometry.bands;
-    if (index < 0 || static_cast<std::size_t>(index) >= bands.size())
+    if (!tmdq::inRange(index, bands.size()))
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "band index out of range");
     }

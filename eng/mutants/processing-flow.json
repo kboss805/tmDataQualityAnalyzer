@@ -102,7 +102,7 @@
     },
     {
       "id": "A9",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Text.cs",
       "old": "        for (int i = 2; ; i++)",
       "new": "        for (int i = 3; ; i++)",
       "expect": "caught",
@@ -110,7 +110,7 @@
     },
     {
       "id": "A10",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Text.cs",
       "old": "        if (!taken.Contains(name)) return name;",
       "new": "        if (taken.Contains(name)) return name;",
       "expect": "caught",

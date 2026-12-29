@@ -62,7 +62,7 @@
 # Usage (exits 1 if anything fails):
 #
 #   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1
-#   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1 -SkipBuild
+#   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1 -NoBuild
 #   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1 -AllCores
 #   powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1 -SkipMissing
 #
@@ -76,7 +76,8 @@ param(
     # Reuse whatever is already in out\<config>\. Only safe when nothing has been
     # rebuilt since - a stale test exe is how a toolchain bump once produced a crash in
     # an unrelated suite three times.
-    [switch]$SkipBuild,
+    [Alias('SkipBuild')]
+    [switch]$NoBuild,
 
     # Do not pin to the performance cores. For comparing against an unpinned run;
     # the absolute timings may then land in either mode (see the header).
@@ -139,8 +140,8 @@ Write-Host ("  cores     {0}" -f [Environment]::ProcessorCount)
 # --- build, and run everything else ------------------------------------------
 # test_native.ps1 builds the native tests (zero warnings, allowed imports only) and runs the whole
 # suite, unpinned and with the benchmark off: a release needs those green as well.
-if ($SkipBuild) {
-    Write-Host "  build     skipped (-SkipBuild)"
+if ($NoBuild) {
+    Write-Host "  build     skipped (-NoBuild)"
 } else {
     Write-Host "  build     native tests ($Config), and the rest of the native suite"
     & powershell -ExecutionPolicy Bypass -File (Join-Path $ScriptDir 'test_native.ps1') -Configuration $Config

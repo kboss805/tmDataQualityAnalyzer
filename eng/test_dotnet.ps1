@@ -51,6 +51,8 @@ $exe = Get-TestExePath $root 'TmDq.Core.Tests' $Configuration
 
 $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
 if (-not $NoBuild) {
+    # A stale exe must not run if the build fails to write a new one.
+    if (Test-Path $exe) { [System.IO.File]::Delete($exe) }
     Write-Host "Building TmDq.Core.Tests ($Configuration) ..."
     & dotnet build $project -c $Configuration -nologo -v minimal
     if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }

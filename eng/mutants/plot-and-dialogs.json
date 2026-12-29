@@ -3,7 +3,7 @@
   "mutants": [
     {
       "id": "D1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        LockAxisView.MissedFrames => _missedMinOverride,",
       "new": "        LockAxisView.MissedFrames => _lockMinOverride,",
       "args": [
@@ -15,7 +15,7 @@
     },
     {
       "id": "D2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "        LockAxisView.BitErrors => _bitErrorsMaxOverride,",
       "new": "        LockAxisView.BitErrors => null,",
       "args": [
@@ -27,7 +27,7 @@
     },
     {
       "id": "D3",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "            case LockAxisView.MissedFrames: _missedMaxOverride = value; break;",
       "new": "            case LockAxisView.MissedFrames: _lockMaxOverride = value; break;",
       "args": [
@@ -39,7 +39,7 @@
     },
     {
       "id": "D4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "                                    _missedMinOverride.HasValue || _missedMaxOverride.HasValue ||\n",
       "new": "",
       "args": [

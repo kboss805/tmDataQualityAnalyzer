@@ -76,8 +76,8 @@ public sealed class PlotLegend : Border
         Child = body;
     }
 
-    /// <summary>The corner it sits in until it is dragged: the left for the Framesync legend, the right for the SNR
-    /// one.</summary>
+    /// <summary>The corner it sits in until it is dragged: the left for the left axis's legend, the right for the right
+    /// axis's.</summary>
     public Corner Side { get; set; } = Corner.Right;
 
     /// <summary>What the legend is called: its heading, over the rows.</summary>
@@ -118,7 +118,7 @@ public sealed class PlotLegend : Border
         IsVisible = wanted;
     }
 
-    /// <summary>The chart was resized: the cap follows it, and so does the place (the top right until dragged, inside
+    /// <summary>The chart was resized: the cap follows it, and so does the place (its top corner until dragged, inside
     /// the chart after).</summary>
     public void HostResized(Size host, double edge, double top)
     {

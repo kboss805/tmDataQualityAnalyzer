@@ -154,7 +154,7 @@ inline double interpolateCalibration(double raw, const CalibrationProfile& profi
             return segmentValue(i - 1, i, raw);         // interpolate within
         }
     }
-    return pts[n - 1].trueDb; // unreachable
+    return pts[n - 1].trueDb; // reached only by a NaN count
 }
 
 /// Highest dB a profile actually measured. Points are sorted by raw count and an

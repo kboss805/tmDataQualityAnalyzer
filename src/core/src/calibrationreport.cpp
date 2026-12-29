@@ -95,9 +95,9 @@ std::string calibrationReport(const std::vector<CalibrationChannelResult>& resul
         else
         {
             g.failed[r.outcome].push_back(part);
-            if (r.hadData && (g.minPlateaus < 0 || r.detectedPlateaus < g.minPlateaus))
+            if (r.hadData && (g.minPlateaus < 0 || r.nominalCandidates < g.minPlateaus))
             {
-                g.minPlateaus = r.detectedPlateaus;
+                g.minPlateaus = r.nominalCandidates;
             }
             if (r.outcome == CalibrationOutcome::FlatNoSignal && !r.plateauLevels.empty())
             {

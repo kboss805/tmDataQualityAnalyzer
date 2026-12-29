@@ -57,7 +57,8 @@ struct CsvParseResult
  * The format is the one `CsvSeriesWriter` writes (the two are a matched pair, see
  * `SeriesColumnSchema`): a single combined timestamp column "Time (DOY:HH:MM:SS.mmm)" (values
  * "DDD:HH:MM:SS.mmm"), followed by one column per series whose header is qualified per metric -
- * "<name> Lock (%)", "<name> Accumulated Missed Frames", or a bare SNR name. The legacy two-column
+ * "<name> Lock (%)", "<name> Accumulated Missed Frames" and the other suffixes of `SeriesColumnSchema`, or a bare
+ * SNR name. The legacy two-column
  * "Day,Time,..." format is not read.
  *
  * The file is read as UTF-8, with a UTF-8 or UTF-16 (little or big endian) byte-order mark honored;

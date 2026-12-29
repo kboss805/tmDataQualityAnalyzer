@@ -99,10 +99,6 @@ public:
     PrnBitCheck::Counts take()
     {
         const PrnBitCheck::Counts window = m_window;
-        m_total.errors += window.errors;
-        m_total.compared += window.compared;
-        m_total.notCompared += window.notCompared;
-        m_total.beforeLineUp += window.beforeLineUp;
         m_window = PrnBitCheck::Counts{};
         m_windowStart = m_seen.size();
         return window;
@@ -148,7 +144,7 @@ private:
     std::uint32_t     m_place = 0;
     bool              m_linedUp = false, m_comparing = false;
     unsigned          m_clean = 0, m_blockBits = 0, m_blockErrors = 0;
-    PrnBitCheck::Counts m_window, m_total;
+    PrnBitCheck::Counts m_window;
     std::uint64_t     m_lineUps = 0;
 };
 

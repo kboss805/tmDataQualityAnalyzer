@@ -94,7 +94,7 @@ CalibrationChannelResult channelResult(const std::string& name, CalibrationOutco
     CalibrationChannelResult r;
     r.name             = name;
     r.outcome          = outcome;
-    r.detectedPlateaus = plateaus;
+    r.nominalCandidates = plateaus;
     r.hadData          = hadData;
     r.profile.valid    = (outcome == CalibrationOutcome::Calibrated);
     return r;
@@ -1183,10 +1183,10 @@ TEST_CASE("CalibrationExtractor: the extraction logs one line per channel with d
             {
                 lines++;
                 CHECK_MESSAGE(contains(line, std::to_string(req.steps.size()) + " step(s) expected"), line);
-                CHECK_MESSAGE(contains(line, std::to_string(r.detectedPlateaus) + " plateau(s) detected"), line);
+                CHECK_MESSAGE(contains(line, std::to_string(r.nominalCandidates) + " plateau(s) detected"), line);
 
                 // The marker says so when the plateaus found are not the steps expected, and only then.
-                const bool mismatch = r.detectedPlateaus != intSize(req.steps);
+                const bool mismatch = r.nominalCandidates != intSize(req.steps);
                 CHECK_MESSAGE(contains(line, " — MISMATCH") == mismatch, line);
 
                 // And the note that goes with the outcome: why a channel fell back, how far a railed one is calibrated,
@@ -1867,7 +1867,7 @@ TEST_CASE("CalibrationExtractor: each channel of the step_cal extraction comes t
             }
             char token[160];
             std::snprintf(token, sizeof token, "%s %d %d %zu %.1f %.1f", r.name.c_str(), static_cast<int>(r.outcome),
-                          r.detectedPlateaus, r.profile.points.size(), r.edgeThreshold, sum);
+                          r.nominalCandidates, r.profile.points.size(), r.edgeThreshold, sum);
             CHECK_MESSAGE(std::string(token) == run.golden[i], "channel " << i);
         }
     }

@@ -63,25 +63,26 @@ internal readonly ref struct HandleLease
 }
 
 /// <summary>
-/// What a run and an extraction have in common: they call back from native threads, so releasing one cancels and waits
-/// for those threads, and only then frees what they call back into. The native library refuses that wait on a thread it
-/// is calling back on (the thread would wait for itself), so a release asked for from one of the observer's own
-/// callbacks, which the observer may well ask for from OnFinished, is carried out from the thread pool, once the
-/// callback has returned. Freeing the context at once instead would leave the run alive, calling back into a freed
-/// <see cref="System.Runtime.InteropServices.GCHandle"/>: a crash, in a native thread no one can catch it on.
+/// What a run, an extraction and a strip have in common: they call back from native threads, so releasing one cancels
+/// and waits for those threads, and only then frees what they call back into. The native library refuses that wait on
+/// a thread it is calling back on (the thread would wait for itself), so a release asked for from one of the
+/// observer's own callbacks, which the observer may well ask for from OnFinished, is carried out from the thread
+/// pool, once the callback has returned. Freeing the context at once instead would leave the run alive, calling back
+/// into a freed <see cref="System.Runtime.InteropServices.GCHandle"/>: a crash, in a native thread no one can catch
+/// it on.
 /// </summary>
 internal abstract class CallbackRunHandle : NativeHandle
 {
     /// <summary>What the run calls back into; freed with the run, never before the native threads are gone.</summary>
     internal ObserverBridge? Bridge { get; set; }
 
-    /// <summary>The native calls a run and an extraction each make on their own kind of handle.</summary>
+    /// <summary>The native calls a run, an extraction and a strip each make on their own kind of handle.</summary>
     protected abstract bool NativeRunning();
     protected abstract void NativeCancel();
     protected abstract void NativeWait();
 
-    // What ProcessingRun and CalibrationRun offer, written once: after the release there is nothing running, nothing
-    // to cancel and nothing to wait for, so the ObjectDisposedException the marshaller throws then is that answer.
+    // What CallbackRun offers: after the release there is nothing running, nothing to cancel and nothing to wait
+    // for, so the ObjectDisposedException the marshaller throws then is that answer.
 
     /// <summary>True from a successful start until just before the observer is told it has finished; false once
     /// released.</summary>

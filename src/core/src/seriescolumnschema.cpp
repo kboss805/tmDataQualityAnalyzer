@@ -30,7 +30,7 @@ namespace
     bool isAsciiDigit(char c) { return c >= '0' && c <= '9'; }
 
     /// @return True if @p h begins with "<one-or-more-digits> - ", the shape only an
-    /// SNR column has (Lock/MissedFrames columns never lead with a digit-then-" - ").
+    /// SNR column has (no other metric's column leads with a digit-then-" - ").
     /// Checked before the suffix match so a header that happens to match both shapes
     /// (not reachable via this app's own export, but possible from a hand-crafted or
     /// third-party CSV) resolves as SNR rather than being misrouted to Lock/Missed.

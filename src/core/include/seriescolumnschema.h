@@ -83,8 +83,8 @@ namespace SeriesColumnSchema
     /// identity fields, including sourceId from a leading "S<n>| " qualifier if
     /// present (stripped before the shape detection below, so it composes with
     /// every other case). An SNR-shaped header ("<digits> - …") always resolves as
-    /// SNR; otherwise a recognized metric suffix picks Lock/MissedFrames; anything
-    /// else resolves as SNR with a bare name. Used by CsvSeriesParser::parse().
+    /// SNR; otherwise a recognized metric suffix picks its metric; anything else
+    /// resolves as SNR with a bare name. Used by CsvSeriesParser::parse().
     ///
     /// Numbers are read with `textparse::parseInteger` (base 10): surrounding
     /// whitespace and a leading '+' are tolerated, junk or overflow reads as "not a

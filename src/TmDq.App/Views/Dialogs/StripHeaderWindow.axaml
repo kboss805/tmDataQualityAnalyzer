@@ -59,7 +59,7 @@
           <Button x:Name="BrowseButton" AutomationProperties.Name="Browse for the output file" Grid.Column="2"
                   Content="Browse..." Command="{Binding BrowseCommand}" />
         </Grid>
-        <TextBlock x:Name="ReplacesNote" Classes="hint" Text="The file exists and will be replaced."
+        <TextBlock Classes="hint" Text="The file exists and will be replaced."
                    IsVisible="{Binding OutputExists}" />
       </StackPanel>
     </HeaderedContentControl>

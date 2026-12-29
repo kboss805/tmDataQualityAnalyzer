@@ -52,8 +52,6 @@ Ran lockRun(const fs::path& path, int channel, const std::string& pattern, int b
     acquisition.swapBytes        = true;
 
     ProcessingParams params;
-    params.filename      = path;
-    params.timeChannelId = timeChannel;
     params.pcmChannelId  = channel;
     applyAcquisition(params, acquisition);
     params.mode            = StreamMode::FrameSyncLockStats;
@@ -63,7 +61,7 @@ Ran lockRun(const fs::path& path, int channel, const std::string& pattern, int b
     Ran run;
     FrameProcessor processor;
     bool prepared = false;
-    run.ok = runWithReader(processor, params, nullptr, &prepared);
+    run.ok = runWithReader(processor, {path, timeChannel}, params, nullptr, &prepared);
     REQUIRE(prepared);
     run.result = processor.takeResult();
     return run;

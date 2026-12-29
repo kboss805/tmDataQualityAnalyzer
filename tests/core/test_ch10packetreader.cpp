@@ -65,8 +65,6 @@ void listen(Ch10PacketReader& r, Events& e)
 ProcessingParams paramsFor(const StepCalFixture& f, PacketQueue* queue)
 {
     ProcessingParams p;
-    p.filename          = f.path;
-    p.timeChannelId     = f.time_id;
     p.pcmChannelId      = f.pcm_id;
     p.frameSync         = 0xFE6B2840;
     p.syncPatternLength = 32;

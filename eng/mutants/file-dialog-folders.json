@@ -85,7 +85,7 @@
     },
     {
       "id": "FD10",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        RememberFolderOf(FileDialog.BatchTemplate, templatePath);",
       "new": "        RememberFolderOf(FileDialog.SaveTemplate, templatePath);",
       "expect": "caught",
@@ -93,7 +93,7 @@
     },
     {
       "id": "FD11",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);",
       "new": "",
       "expect": "caught",
@@ -101,7 +101,7 @@
     },
     {
       "id": "FD12",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        if (outputFolder is not null) _shell.Folders.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));",
       "new": "",
       "expect": "caught",
@@ -109,7 +109,7 @@
     },
     {
       "id": "FD13",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "_shell.Folders.FolderFor(FileDialog.BatchOutput, DialogFolders.FolderOf(picked[0]))!;",
       "new": "_shell.Folders.FolderFor(FileDialog.BatchRecordings, DialogFolders.FolderOf(picked[0]))!;",
       "expect": "caught",
@@ -117,7 +117,7 @@
     },
     {
       "id": "FD14",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "SaveTemplateAsync(FolderFor(FileDialog.SaveTemplate));",
       "new": "SaveTemplateAsync(FolderFor(FileDialog.BatchTemplate));",
       "expect": "caught",
@@ -125,7 +125,7 @@
     },
     {
       "id": "FD15",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        RememberFolderOf(FileDialog.SaveTemplate, path);",
       "new": "        RememberFolderOf(FileDialog.Open, path);",
       "expect": "caught",
@@ -245,7 +245,7 @@
     },
     {
       "id": "FD30",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "        if (picked.Count == 0) return;\n",
       "new": "        if (picked.Count == 0) return;\n        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);\n",
       "expect": "caught",
@@ -399,7 +399,7 @@
     },
     {
       "id": "FD43",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "_shell.Folders.FolderFor(FileDialog.BatchOutput, DialogFolders.FolderOf(picked[0]))!;",
       "new": "_shell.Folders.FolderFor(FileDialog.BatchOutput)!;",
       "expect": "caught",

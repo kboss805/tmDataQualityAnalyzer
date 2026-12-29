@@ -120,10 +120,6 @@ TMDQ_API const char* tmdq_last_error(void);
 /// @return TMDQ_ABI_VERSION as compiled into this DLL.
 TMDQ_API int32_t tmdq_abi_version(void);
 
-/* Explicit packing on both sides of the boundary. x64 MSVC and the CLR both default to
- * natural alignment, so this changes nothing today - it is stated so that a future
- * change to either side is a compile-time decision rather than a silent offset shift. */
-
 /* ===========================================================================================
  * Files and runs.
  *
@@ -179,6 +175,9 @@ typedef enum tmdq_struct_id
     TMDQ_STRUCT_STRIP_CHANNEL_REPORT = 28   ///< Revision 8.
 } tmdq_struct_id;
 
+/* Explicit packing on both sides of the boundary. x64 MSVC and the CLR both default to
+ * natural alignment, so this changes nothing today - it is stated so that a future
+ * change to either side is a compile-time decision rather than a silent offset shift. */
 #pragma pack(push, 8)
 
 /// One channel of a recording.
@@ -679,7 +678,7 @@ typedef struct tmdq_csv_series_info
     const double*  y_values;
     double         y_min;
     double         y_max;
-    int32_t        receiver_index;      ///< 1-based, from "_RCVR<N>"; 0 for the frame-sync metrics.
+    int32_t        receiver_index;      ///< 1-based, from "_RCVR<N>"; 0 for a series that is not a receiver's.
     int32_t        channel_index;
     int32_t        stream_order;
     int32_t        source_id;
@@ -800,8 +799,9 @@ TMDQ_API int32_t tmdq_clock_time_format(int32_t base_day, double base_time_offse
 typedef struct tmdq_series_set_info
 {
     uint32_t       struct_size;
-    int32_t        series_count;   ///< Lock %, then accumulated missed frames, then one per receiver channel;
-                                   ///< a metric the stream has no data for is left out.
+    int32_t        series_count;   ///< The stream's mode's two series (Lock % and accumulated missed frames;
+                                   ///< BEP and estimated bit errors; bit error rate and counted bit errors), or one
+                                   ///< per receiver channel; a metric the stream has no data for is left out.
     int32_t        elapsed_count;
     int32_t        reserved;
     const double*  elapsed;        ///< Seconds from the shared base to each sample; shared by every series.
@@ -820,7 +820,8 @@ typedef struct tmdq_series_spec
                                       ///< replaces it; DBL_MAX if there is none.
     double         y_max;             ///< Largest value, NaN-aware: a NaN sample leaves it as it was; -DBL_MAX if there
                                       ///< is none.
-    int32_t        receiver_index;    ///< From the parameter name's last "_RCVR<N>"; 0 for the frame-sync metrics.
+    int32_t        receiver_index;    ///< From the parameter name's last "_RCVR<N>"; 0 for a series that is not a
+                                      ///< receiver's.
     int32_t        channel_index;     ///< 0-based count within the receiver among this stream's SNR series.
     int32_t        stream_order;      ///< The stream's PCM channel id.
     int32_t        stream_sequence;   ///< The stream's job index, for ordering streams in the legend.

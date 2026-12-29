@@ -155,10 +155,10 @@ private:
     bool          m_inverted = false;
     std::uint64_t m_expected = 0;  ///< Where the next header is due.
     std::uint64_t m_decided  = 0;  ///< Every cut before this bit is decided.
-    std::uint64_t m_scanFrom = 0;  ///< Before the lock: where the search goes on.
+    std::uint64_t m_scan_from = 0;  ///< Before the lock: where the search goes on.
 
     std::vector<std::uint8_t> m_out;       ///< Stripped bits not yet in a packet, most significant first.
-    std::uint64_t             m_outBits = 0;
+    std::uint64_t             m_out_bits = 0;
     ChannelReport             m_report;
 };
 
@@ -203,7 +203,7 @@ public:
     /// After the strip has finished.
     [[nodiscard]] const std::vector<ChannelReport>& reports() const { return m_reports; }
     [[nodiscard]] const std::string& error() const { return m_error; }
-    [[nodiscard]] bool canceled() const { return m_wasCanceled; }
+    [[nodiscard]] bool canceled() const { return m_was_canceled; }
     [[nodiscard]] bool succeeded() const { return m_succeeded; }
 
 private:
@@ -213,7 +213,7 @@ private:
     std::atomic<bool>         m_running{false};
     std::vector<ChannelReport> m_reports;
     std::string               m_error;
-    bool                      m_wasCanceled = false;
+    bool                      m_was_canceled = false;
     bool                      m_succeeded   = false;
 };
 

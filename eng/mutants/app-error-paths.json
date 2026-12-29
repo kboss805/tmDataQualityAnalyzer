@@ -4,8 +4,8 @@
   "mutants": [
     {
       "id": "E1",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "        catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)\n        {\n            // As Open, Import CSV and the batch say it: reported, not thrown out of the command.",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": "        catch (Exception e) when (IsCoreNotLoaded(e))\n        {\n            // As Open, Import CSV and the batch say it: reported, not thrown out of the command.",
       "new": "        catch (Exception e) when (e is ArgumentException)\n        {\n            // As Open, Import CSV and the batch say it: reported, not thrown out of the command.",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "caught",
@@ -22,7 +22,7 @@
     },
     {
       "id": "E3",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "ReportError(CoreNotLoaded + e.Message);\n            return;",
       "new": "ReportError(CoreNotLoaded + e.Message);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
@@ -40,7 +40,7 @@
     },
     {
       "id": "C1",
-      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Text.cs",
       "old": "? (bytes / 1048576.0).ToString(\"F1\", CultureInfo.InvariantCulture) + \" MB\"",
       "new": "? (bytes / 1048576.0).ToString(\"F1\", CultureInfo.CurrentCulture) + \" MB\"",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ProcessingTests"],

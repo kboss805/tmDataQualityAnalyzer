@@ -265,55 +265,30 @@ bool Ch10PacketReader::prepare(const std::filesystem::path& filename,
             return false;
         }
 
-        const int64_t sync_mask_i64 = (p->frameSyncMask != 0)
-            ? static_cast<int64_t>(p->frameSyncMask)
-            : static_cast<int64_t>(fullSyncMask(p->syncPatternLength));
-
-        // Refused (and nothing set) only for a data source with no P record: Set_Attributes_PcmF1 left its attributes
-        // zeroed, psuRDataSrc included. What a worker reads from them is then supplied here instead - the word length
-        // below, and the bit period, which must come from the operator's Data Rate.
-        (void)Set_Attributes_Ext_PcmF1(pcm_attrs->psuRDataSrc, pcm_attrs,
-                                 -1, -1,
-                                 PCMConstants::kCommonWordLen,
-                                 -1, -1, -1,
-                                 PCMConstants::kNumMinorFrames,
-                                 p->wordsInMinorFrame,
-                                 p->bitsInMinorFrame,
-                                 -1,
-                                 p->syncPatternLength,
-                                 static_cast<int64_t>(p->frameSync),
-                                 -1,
-                                 sync_mask_i64,
-                                 -1);
+        const uint64_t sync_mask = (p->frameSyncMask != 0) ? p->frameSyncMask : fullSyncMask(p->syncPatternLength);
 
         ResolvedPcmAttrs ra;
         ra.syncPat       = p->frameSync;
-        ra.syncMask      = static_cast<uint64_t>(sync_mask_i64);
+        ra.syncMask      = sync_mask;
         ra.syncPatLen    = p->syncPatternLength;
         ra.bitsInFrame   = p->bitsInMinorFrame;
         ra.wordsInFrame  = p->wordsInMinorFrame;
-        // The length handed to the library above, not read back from it: for a data source with no P record the
-        // library takes no settings and leaves its word length 0, which masked every receiver word to 0.
+        // The application's own word length, not the library's: for a data source with no P record the library takes
+        // no settings and leaves its word length 0, which masked every receiver word to 0.
         ra.wordLen       = PCMConstants::kCommonWordLen;
-        // Every bit of a word, built from the word length. NOT the library's ullCommonWordMask:
-        // Set_Attributes_Ext_PcmF1 ends with `ullCommonWordMask &= ullMinorFrameSyncMask`, tying a receiver word's bits
-        // to which SYNC bits the operator marked significant - a sync mask of 0x00FF00FF left every AGC word 8 bits
-        // wide, and 0xFFFF0000 would have zeroed them all. third_party/irig106 is not ours to change, so the mask is
-        // not read back from it.
+        // Every bit of a word, built from the word length, never from the library's ullCommonWordMask (which its
+        // Set_Attributes_Ext_PcmF1 ties to which SYNC bits are significant).
         ra.wordMask      = (ra.wordLen >= 64) ? ~uint64_t{0} : ((uint64_t{1} << ra.wordLen) - 1);
-        // ulMinSyncs == 0 means the TMATS field was not set; treat as 1 (at minimum
-        // one confirmed boundary-aligned sync is required before extracting frames).
-        ra.minSyncs      = std::max(1u, pcm_attrs->ulMinSyncs);
-        // Byte order comes from the operator, not from the library attributes.
-        // bDontSwapRawData is memset to 0 by Set_Attributes_PcmF1 and only ever
-        // assigned by Set_Attributes_Ext_PcmF1 when its lNoByteSwap argument is not
-        // -1 - and we pass -1 above, because TMATS has no field for it. So the old
-        // expression was a constant `true` dressed up as a lookup, and there was no
-        // way to process a recording whose payload is not byte-swapped.
+        ra.minSyncs      = PCMConstants::kMinSyncsForLock;
+        // Byte order comes from the operator: TMATS has no field for it.
         ra.needsSwap     = p->swapBytes;
         ra.resolved      = true;
 
-        double delta_100ns = pcm_attrs->dDelta100NanoSeconds;
+        // The bit period from the TMATS bit rate (which Set_Attributes_PcmF1 reads even for a record it then refuses
+        // as unsupported); a data source with no P record has none, and keeps 0.
+        double delta_100ns = (pcm_attrs->psuRDataSrc != nullptr)
+            ? PCMConstants::k100NsPerSecond / pcm_attrs->ulBitsPerSec
+            : pcm_attrs->dDelta100NanoSeconds;
         if (p->dataRateBps > 0.0)
         {
             delta_100ns = PCMConstants::k100NsPerSecond / p->dataRateBps;

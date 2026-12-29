@@ -114,8 +114,8 @@
     {
       "id": "D11",
       "file": "src/core/src/calibrationreport.cpp",
-      "old": "if (r.hadData && (g.minPlateaus < 0 || r.detectedPlateaus < g.minPlateaus))",
-      "new": "if (r.hadData && (g.minPlateaus < 0 || r.detectedPlateaus > g.minPlateaus))",
+      "old": "if (r.hadData && (g.minPlateaus < 0 || r.nominalCandidates < g.minPlateaus))",
+      "new": "if (r.hadData && (g.minPlateaus < 0 || r.nominalCandidates > g.minPlateaus))",
       "args": [
         "-tc=Calibration*"
       ],
@@ -147,7 +147,7 @@
     {
       "id": "D14",
       "file": "src/core/abi/abi_file.cpp",
-      "old": "if (static_cast<std::size_t>(index) >= list.size())",
+      "old": "if (!tmdq::inRange(index, list.size()))",
       "new": "if (static_cast<std::size_t>(index) > list.size())",
       "args": [
         "-tc=Abi: *file*"

@@ -118,25 +118,25 @@
     },
     {
       "id": "C2",
-      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
-      "old": "        OkButton.IsEnabled = n > 0;",
-      "new": "        OkButton.IsEnabled = true;",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ChecklistViewModel.cs",
+      "old": "public bool CanAccept => Checked > 0;",
+      "new": "public bool CanAccept => Checked >= 0;",
       "expect": "caught",
       "note": "OK is offered with nothing checked"
     },
     {
       "id": "C3",
       "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
-      "old": "foreach (CheckBox b in Boxes) b.IsChecked = !all;",
+      "old": "foreach (CheckBox b in Boxes) b.IsChecked = check;",
       "new": "foreach (CheckBox b in Boxes) b.IsChecked = true;",
       "expect": "caught",
       "note": "Select All never clears them"
     },
     {
       "id": "C4",
-      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
-      "old": "n == Boxes.Count ? true : null;",
-      "new": "n == Boxes.Count ? true : false;",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ChecklistViewModel.cs",
+      "old": "Checked == Total ? true : null;",
+      "new": "Checked == Total ? true : false;",
       "expect": "caught",
       "note": "Select All shows none while some are checked"
     },
@@ -150,8 +150,8 @@
     },
     {
       "id": "C6",
-      "file": "src/TmDq.App/Views/Dialogs/ChecklistWindow.cs",
-      "old": "(n == 1 ? \"File\" : \"Files\")",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ChecklistViewModel.cs",
+      "old": "(Checked == 1 ? \"File\" : \"Files\")",
       "new": "(\"Files\")",
       "expect": "caught",
       "note": "OK reads \"Remove 1 Files\""
@@ -278,7 +278,7 @@
     },
     {
       "id": "K7",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "SetSourceLabel(id, FileSourceLabel(sourceLabel, inFile.Count, id))",
       "new": "SetSourceLabel(id + 1, FileSourceLabel(sourceLabel, inFile.Count, id))",
       "expect": "caught",
@@ -286,7 +286,7 @@
     },
     {
       "id": "K8",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "            Sources.ForgetNames();   // the new file is the only recording",
       "new": "            _ = Sources.Shown;   // the new file is the only recording",
       "expect": "caught",
@@ -303,7 +303,7 @@
     },
     {
       "id": "CO2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "        PlotColors.Assign(imported, _lockColors);",
       "new": "        PlotColors.Assign(_series, _lockColors);",
       "args": [ "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-stopOnFail" ],
@@ -357,7 +357,7 @@
     },
     {
       "id": "CV4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Views.cs",
       "old": "if (s.IsStreamMetric && ShownInView(s.Metric, old)) selected[s.Stream] = s.Visible;",
       "new": "if (s.IsStreamMetric && ShownInView(s.Metric, old)) selected[s.Stream with { Id = new StreamId(0, s.StreamOrder) }] = s.Visible;",
       "args": [ "-class", "TmDq.App.Tests.CustomizeViewStateTests", "-stopOnFail" ],
@@ -375,7 +375,7 @@
     },
     {
       "id": "EL2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "        _timeBase.SetClock(clock.BaseDay + days, offset - days * 86400.0);",
       "new": "        _ = days;",
       "args": [ "-method", "TmDq.App.Tests.PhasedArrayImportTests.RemovingTheLogThatStartedFirstStartsTheAxisAtTheOtherOnItsOwnClock" ],
@@ -384,7 +384,7 @@
     },
     {
       "id": "EL3",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "                for (int i = 0; i < xs.Length; i++) xs[i] = s.X[i] - shift;",
       "new": "                for (int i = 0; i < xs.Length; i++) xs[i] = s.X[i];",
       "args": [ "-method", "TmDq.App.Tests.TemplateBatchTests.RemovingTheEarliestRecordingStartsTheAxisAtTheNextAndKeepsEverySamplesClockTime" ],
@@ -411,7 +411,7 @@
     },
     {
       "id": "EL6",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "                xs = new double[s.X.Length];",
       "new": "                xs = s.X;",
       "args": [ "-method", "TmDq.App.Tests.TemplateBatchTests.RemovingTheEarliestRecordingStartsTheAxisAtTheNextAndKeepsEverySamplesClockTime" ],
@@ -635,7 +635,7 @@
     },
     {
       "id": "MZ1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "        ShiftTimes(by);\n        _window.ClearHistory();\n    }",
       "new": "        _window.ClearHistory();\n    }",
       "args": [
@@ -649,7 +649,7 @@
     },
     {
       "id": "RA1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "        _lockColors.Clear();\n        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n    }",
       "new": "        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n    }",
       "args": [
@@ -663,7 +663,7 @@
     },
     {
       "id": "LB1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "string[] letters = phasedArray ? PolarizationPrefixes : ChannelPrefixes;",
       "new": "string[] letters = ChannelPrefixes;",
       "args": [
@@ -675,7 +675,7 @@
     },
     {
       "id": "PC1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "public static string PcmChannelTag(int streamOrder) =>\n        PcmChannelLabel(streamOrder).Replace(\" \", string.Empty, StringComparison.Ordinal);",
       "new": "public static string PcmChannelTag(int streamOrder) =>\n        PcmChannelLabel(streamOrder);",
       "args": [
@@ -763,7 +763,7 @@
     },
     {
       "id": "FS1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "recordingsInFile == 1\n            ? fileLabel\n            : string.Create(CultureInfo.InvariantCulture, $\"{fileLabel}, Source {numberInFile}\");",
       "new": "fileLabel;",
       "args": [
@@ -777,7 +777,7 @@
     },
     {
       "id": "FS2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "foreach (int id in inFile) SetSourceLabel(id, FileSourceLabel(sourceLabel, inFile.Count, id));",
       "new": "foreach (int id in inFile) SetSourceLabel(id, sourceLabel);",
       "args": [
@@ -885,7 +885,7 @@
     },
     {
       "id": "SS3",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "candidate.IsStreamMetric && candidate.Stream == of.Stream;",
       "new": "candidate.IsStreamMetric && candidate.StreamId == of.StreamId;",
       "args": [
@@ -897,7 +897,7 @@
     },
     {
       "id": "SS4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "candidate.IsStreamMetric && candidate.Stream == of.Stream;",
       "new": "candidate.IsStreamMetric && candidate.SourceId == of.SourceId && candidate.StreamLabel == of.StreamLabel;",
       "args": [
@@ -909,7 +909,7 @@
     },
     {
       "id": "SS5",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "candidate.IsStreamMetric && candidate.Stream == of.Stream;",
       "new": "candidate.IsStreamMetric && candidate.StreamOrder == of.StreamOrder && candidate.StreamLabel == of.StreamLabel;",
       "args": [
@@ -921,7 +921,7 @@
     },
     {
       "id": "NT1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "            double first = Extent(s).First;",
       "new": "            double first = s.SortedX ? s.X[0] : s.X.Min();",
       "expect": "caught",
@@ -929,7 +929,7 @@
     },
     {
       "id": "NT2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "            if (first == double.MaxValue) continue;   // no time that is a number",
       "new": "",
       "expect": "caught",

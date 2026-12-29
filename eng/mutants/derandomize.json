@@ -37,8 +37,8 @@
     {
       "id": "D5",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "const bool keep_words = !enabled_params.empty();",
-      "new": "const bool keep_words = enabled_params.empty();",
+      "old": "const bool keep_words = !channel_params.empty();",
+      "new": "const bool keep_words = channel_params.empty();",
       "args": ["-tc=FrameProcessor*"],
       "expect": "caught",
       "note": "a frame's words stored only when nothing reads them: every Receiver SNR receiver reads zeros (a plain false leaves code the compiler calls unreachable)"

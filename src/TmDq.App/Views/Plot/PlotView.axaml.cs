@@ -134,8 +134,8 @@ public sealed partial class PlotView : UserControl
 
     // The legend lists the series shown of the metric in view, and is shown or not as the user chose: it depends on the
     // series (their set, names, colors and visibility, and the lock axis's view, which all raise SeriesChanged) and on
-    // LegendVisible, and on neither the window nor the axes. A pan or a zoom step raises RangesChanged and CanZoomBack,
-    // and rebuilt every row twice.
+    // LegendVisible, and on neither the window nor the axes: RangesChanged only re-places it (the left gutter can
+    // widen). A pan or a zoom step raises RangesChanged and CanZoomBack, and rebuilding every row there did it twice.
     private void OnPlotPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PlotViewModel.LegendVisible)) ShowLegend();

@@ -55,7 +55,7 @@
     {
       "id": "S9",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "const std::uint64_t pad = 16 - m_outBits % 16;",
+      "old": "const std::uint64_t pad = 16 - m_out_bits % 16;",
       "new": "const std::uint64_t pad = 0;",
       "expect": "caught",
       "note": "the last packet not filled to a word: its last bits lost"
@@ -135,8 +135,8 @@
     {
       "id": "S23",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "    m_scanFrom = p;",
-      "new": "    m_scanFrom = p + 1;",
+      "old": "    m_scan_from = p;",
+      "new": "    m_scan_from = p + 1;",
       "expect": "caught",
       "note": "a place skipped each time the search waits for more data"
     },
@@ -167,8 +167,8 @@
     {
       "id": "S27",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "    m_outBits += left;",
-      "new": "    m_outBits += left / 8 * 8;",
+      "old": "    m_out_bits += left;",
+      "new": "    m_out_bits += left / 8 * 8;",
       "expect": "caught",
       "note": "the bits of a part byte not counted"
     },
@@ -336,8 +336,8 @@
     {
       "id": "A3",
       "file": "src/core/abi/abi_strip.cpp",
-      "old": "tmdq::setError(\"tmdq_strip_free was called from one of the strip's own callbacks: the strip was not released\");\n        return;",
-      "new": "tmdq::setError(\"tmdq_strip_free was called from one of the strip's own callbacks: the strip was not released\");",
+      "old": "    if (tmdq::refusedFromOwnCallback(strip, \"tmdq_strip_free was called from one of the strip's own callbacks: the \"\n                                            \"strip was not released\"))\n    {\n        return;\n    }\n    delete strip;",
+      "new": "    if (tmdq::refusedFromOwnCallback(strip, \"tmdq_strip_free was called from one of the strip's own callbacks: the \"\n                                            \"strip was not released\"))\n    {\n    }\n    delete strip;",
       "expect": "caught",
       "note": "the strip deletes itself from its own callback"
     },

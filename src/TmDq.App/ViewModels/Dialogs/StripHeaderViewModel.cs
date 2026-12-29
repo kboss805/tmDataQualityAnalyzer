@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -42,10 +42,11 @@ public sealed class StripChannelRow : ObservableObject
     public string PayloadSizeName => "Payload Size of " + Label;
 
     public const string SyncWordTip =
-        "Hex sync word of each DQE header, 16 bits (the standard's is FAC4).";
+        "Hex sync word of each DQE header, 16 bits (the standard's is " + DqeDefaults.SyncWord + ").";
 
-    public const string PayloadSizeTip =
-        "Data bits between two DQE headers, 1024 to 16384 in steps of 32 (the standard's default is 4096).";
+    public static string PayloadSizeTip => string.Create(CultureInfo.InvariantCulture,
+        $"Data bits between two DQE headers, {DqeDefaults.MinPayloadBits} to {DqeDefaults.MaxPayloadBits} " +
+        $"in steps of {DqeDefaults.PayloadStepBits} (the standard's default is {DqeDefaults.PayloadBits}).");
 
     /// <summary>Raised when what the row asks for changes (checked, a field typed), for the dialog to check it.
     /// </summary>
