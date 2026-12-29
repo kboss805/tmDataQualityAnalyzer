@@ -28,11 +28,11 @@ namespace {
 using Strings = std::vector<std::string>;
 
 std::string describe(const std::string& pattern, const std::string& mask, std::optional<int> bits, bool legacy,
-                     bool inverted, std::optional<bool> randomized)
+                     std::optional<bool> inverted, std::optional<bool> randomized)
 {
+    const auto flag = [](std::optional<bool> f) { return f ? (*f ? "true" : "false") : "none"; };
     return std::format("pattern=[{}] mask=[{}] bits={} legacy={} inverted={} randomized={}", pattern, mask,
-                       bits ? std::to_string(*bits) : std::string("none"), legacy, inverted,
-                       randomized ? (*randomized ? "true" : "false") : "none");
+                       bits ? std::to_string(*bits) : std::string("none"), legacy, flag(inverted), flag(randomized));
 }
 
 std::string describe(const FrameSyncFile& f)
@@ -47,7 +47,7 @@ struct Want
     std::string mask;
     std::optional<int> bits;
     bool legacy = false;
-    bool inverted = false;
+    std::optional<bool> inverted;
     std::optional<bool> randomized;
 
     std::string text() const { return describe(pattern, mask, bits, legacy, inverted, randomized); }
@@ -89,7 +89,7 @@ const std::vector<ReadCase>& readCases()
         { "a-complete-file-with-both-flags-off",
           frame("FrameSync = \"FE6B2840\"\nFrameSyncMask = \"FFFF0000\"\nBitsPerFrame = 800\nInverted = false\n"
                 "Randomized = false\n"),
-          true, { .pattern = "FE6B2840", .mask = "FFFF0000", .bits = 800, .randomized = false } },
+          true, { .pattern = "FE6B2840", .mask = "FFFF0000", .bits = 800, .inverted = false, .randomized = false } },
         { "crlf-line-ends", frame("FrameSync = \"FE6B2840\"\r\nBitsPerFrame = 800\r\nRandomized = true\r\n"), true,
           { .pattern = "FE6B2840", .bits = 800, .randomized = true } },
         { "utf8-bom", "\xEF\xBB\xBF" + frame("FrameSync = \"FE6B2840\"\nBitsPerFrame = 800\n"), true,
@@ -151,14 +151,14 @@ const std::vector<ReadCase>& readCases()
 
         // --- the two stream-format flags
         { "inverted-true", frame("Inverted = true\n"), true, { .inverted = true } },
-        { "inverted-false", frame("Inverted = false\n"), true, {} },
-        { "inverted-absent-is-off", frame("FrameSync = \"AB\"\n"), true, { .pattern = "AB" } },
+        { "inverted-false", frame("Inverted = false\n"), true, { .inverted = false } },
+        { "inverted-absent-says-nothing", frame("FrameSync = \"AB\"\n"), true, { .pattern = "AB" } },
         { "inverted-one", frame("Inverted = 1\n"), true, { .inverted = true } },
-        { "inverted-zero", frame("Inverted = 0\n"), true, {} },
+        { "inverted-zero", frame("Inverted = 0\n"), true, { .inverted = false } },
         { "inverted-quoted-true", frame("Inverted = \"true\"\n"), true, { .inverted = true } },
         { "inverted-yes", frame("Inverted = yes\n"), true, { .inverted = true } },
         { "inverted-uppercase-true", frame("Inverted = TRUE\n"), true, { .inverted = true } },
-        { "inverted-empty", frame("Inverted =\n"), true, {} },
+        { "inverted-empty", frame("Inverted =\n"), true, { .inverted = false } },
         { "randomized-true", frame("Randomized = true\n"), true, { .randomized = true } },
         { "randomized-false", frame("Randomized = false\n"), true, { .randomized = false } },
         { "randomized-absent-says-nothing", frame("FrameSync = \"AB\"\nInverted = true\n"), true,
@@ -409,7 +409,11 @@ FrameSyncFile oldRead(const fs::path& path)
         out.bitsFromLegacyKey = legacy;
     }
 
-    out.inverted = cfg.boolean("Frame/Inverted", false);
+    // The one rule added since: an absent Inverted says nothing, as an absent Randomized does.
+    if (cfg.contains("Frame/Inverted"))
+    {
+        out.inverted = cfg.boolean("Frame/Inverted");
+    }
     if (cfg.contains("Frame/Randomized"))
     {
         out.randomized = cfg.boolean("Frame/Randomized");
@@ -534,7 +538,7 @@ TEST_CASE("framesyncfile: the core reads every generated file like the code it r
         with_legacy_bits += got.bitsFromLegacyKey && got.bitsPerFrame.has_value();
         ignored_bits += !got.bitsPerFrame.has_value();
         with_pattern += !got.pattern.empty();
-        inverted += got.inverted;
+        inverted += got.inverted.value_or(false);
         randomized_true += got.randomized.has_value() && *got.randomized;
         randomized_false += got.randomized.has_value() && !*got.randomized;
         randomized_absent += !got.randomized.has_value();

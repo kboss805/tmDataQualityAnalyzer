@@ -1156,3 +1156,11 @@ TEST_CASE("StepDetector: an unconfirmed dwell after a turn-on transient is still
     CHECK(r.profile.points[4].trueDb == 24.0);
     CHECK(r.unresolvedDb == std::vector<double>({30.0}));
 }
+
+TEST_CASE("CalibrationProfile: the top resolved level of a list wholly below zero is not zero")
+{
+    CalibrationProfile profile;
+    profile.points = {{100.0, -30.0}, {200.0, -6.0}, {300.0, -12.0}};
+    CHECK(topResolvedDb(profile) == -6.0);
+    CHECK(topResolvedDb(CalibrationProfile{}) == 0.0);
+}

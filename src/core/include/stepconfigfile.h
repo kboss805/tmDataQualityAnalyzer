@@ -20,15 +20,15 @@
  * @brief Parses an `[[Step]]` array-of-tables step-config TOML file.
  *
  * It reads the file through `TomlDocument` (its `tables("step")`), so a BOM or UTF-16 is handled as for every other
- * settings file. Each `[[Step]]` table is one step, and its `db` gives the level; a table without a usable `db` still
- * counts, at 0. The header and the key are matched without regard to ASCII case; the header must be exactly `[[Step]]`
- * (a trailing comment on it means it is not a step header); a value that is not a bare number is skipped and leaves the
- * step at 0. The native tests (test_stepconfigfile.cpp) pin each of these.
+ * settings file. Each `[[Step]]` table is one step, and its `db` gives the level. The header and the key are matched
+ * without regard to ASCII case; the header is `[[Step]]`, with or without a trailing comment. A value that is not a
+ * bare finite number is skipped. The file is refused when a step has no level, or when the levels go up and then down
+ * (or the reverse). The native tests (test_stepconfigfile.cpp) pin each of these.
  *
  * @param[in]  path  Path to the step-config TOML file.
  * @param[out] out   Parsed steps, in file order.
  * @param[out] error Human-readable error message on failure (UTF-8).
- * @return true if at least one valid step was parsed.
+ * @return true if the file has at least one step and every step has a level.
  */
 bool parseStepConfig(const std::filesystem::path& path, std::vector<StepDefinition>& out, std::string& error);
 

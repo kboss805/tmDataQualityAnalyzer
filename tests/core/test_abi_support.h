@@ -585,10 +585,11 @@ inline std::string describeSyncFile(const FrameSyncFile& f)
 {
     // An absent optional reads as 0 beside a "has" flag of 0, which is what the ABI promises.
     return std::format("pattern=[{}] mask=[{}] has_bits={} bits={} legacy={} inverted={} has_randomized={} "
-                       "randomized={}",
+                       "randomized={} has_inverted={}",
                        f.pattern, f.mask, f.bitsPerFrame.has_value() ? 1 : 0, f.bitsPerFrame.value_or(0),
-                       f.bitsFromLegacyKey ? 1 : 0, f.inverted ? 1 : 0, f.randomized.has_value() ? 1 : 0,
-                       f.randomized.value_or(false) ? 1 : 0);
+                       f.bitsFromLegacyKey ? 1 : 0, f.inverted.value_or(false) ? 1 : 0,
+                       f.randomized.has_value() ? 1 : 0, f.randomized.value_or(false) ? 1 : 0,
+                       f.inverted.has_value() ? 1 : 0);
 }
 
 inline std::string describeSyncFile(const tmdq_frame_sync_file* file)
@@ -597,9 +598,9 @@ inline std::string describeSyncFile(const tmdq_frame_sync_file* file)
     if (tmdq_frame_sync_file_info_get(file, &i) != TMDQ_OK)
         return "info failed";
     return std::format("pattern=[{}] mask=[{}] has_bits={} bits={} legacy={} inverted={} has_randomized={} "
-                       "randomized={}",
+                       "randomized={} has_inverted={}",
                        i.pattern_utf8, i.mask_utf8, i.has_bits_per_frame, i.bits_per_frame, i.bits_from_legacy_key,
-                       i.inverted, i.has_randomized, i.randomized);
+                       i.inverted, i.has_randomized, i.randomized, i.has_inverted);
 }
 
 /// What differs between a parsed CSV through the ABI and the core's own parse; empty if nothing.

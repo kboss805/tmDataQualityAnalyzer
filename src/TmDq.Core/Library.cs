@@ -26,8 +26,9 @@ public static unsafe class Library
     // array log (US10.0) and tmdq_chart_round_ticks; 5: the DQM/DQE mode (version 4.0); 7: a DQM/DQE stream's
     // series (MetricType.Bep and AccumulatedBitErrors); 8: Strip DQM/DQE Header (StripRun); 9: DQE frames read only as
     // PCM Format 1 throughput (ChannelInfo and StripChannelReport lose what revisions 6 and 8 gave them);
-    // 11: the Bit Error Rate mode (10) and its series (MetricType.BitErrorRate and CountedBitErrors)
-    public const int MinimumRevision = 11;
+    // 11: the Bit Error Rate mode (10) and its series (MetricType.BitErrorRate and CountedBitErrors); 12: a pattern
+    // file says whether it carries Inverted (without it the app would never apply the key)
+    public const int MinimumRevision = 12;
 
     private static readonly object s_lock = new();
     private static string? s_path;

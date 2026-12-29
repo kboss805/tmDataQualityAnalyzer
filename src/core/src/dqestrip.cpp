@@ -21,6 +21,7 @@
 #include "ch10packetwriter.h"
 #include "constants.h"
 #include "processingevents.h"
+#include "textparse.h"
 
 namespace dqestrip {
 
@@ -59,8 +60,10 @@ std::pair<std::string, std::string> dataSource(
 {
     for (const auto& [code, span] : spans)
     {
+        int track = 0;
         if (code.starts_with("R-") && code.find("\\TK1-") != std::string::npos &&
-            tmats.substr(span.first, span.second) == std::to_string(channelId))
+            // Read as the analysis reads a track number: "011" and " 11" name channel 11.
+            textparse::parseInteger(tmats.substr(span.first, span.second), track) && track == channelId)
         {
             return {code.substr(0, code.find('\\')), code.substr(code.find("\\TK1-") + 5)};
         }

@@ -93,9 +93,9 @@ public class CalibrationTests
     public void AStepFileWithItsOwnValuesIsReadInFileOrder()
     {
         string path = TempFiles.NewPath("steps", ".toml");
-        File.WriteAllText(path, "[[Step]]\ndb = 30.5\n[[Step]]\ndb = -3\n[[Step]]\ndb = 12.25\n");
+        File.WriteAllText(path, "[[Step]]\ndb = 30.5\n[[Step]]\ndb = 12.25\n[[Step]]\ndb = -3\n");
         using var temp = new TempScope(path);
-        Assert.Equal(new[] { 30.5, -3.0, 12.25 }, StepFile.Parse(path));
+        Assert.Equal(new[] { 30.5, 12.25, -3.0 }, StepFile.Parse(path));
     }
 
     [Fact]

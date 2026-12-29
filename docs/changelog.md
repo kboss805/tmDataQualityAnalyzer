@@ -12,6 +12,29 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Files the app reads** (the whole-project deep dive's L-16, L-17, L-18, L-20, C-1, C-2 and C-5). The three behavior
+choices were the user's.
+
+- A step file is refused, with a message naming the step, when a step has no `db` number (it was read as 0 dB) or
+  the levels turn back (they were paired with a sweep that could not match). A comment after `[[Step]]` no longer
+  loses the step. A list wholly below zero no longer reports 0 dB as its top level.
+- An imported CSV's time whose seconds are not a number, infinite or over a day is a row skipped. First in a file,
+  `nan` made every time in it not a number; the plot no longer needs its guard for such times, so it and its test
+  are gone.
+- A pattern file that does not say `Inverted` leaves **Invert Data** as it was, as for `Derandomize` (it cleared the
+  box). The C ABI says whether the file carries the key: revision 12.
+- An escaped quote in a TOML string no longer ends it when a trailing comment is looked for.
+- The run and the channel list now agree on which channel types are PCM (`PCMIN` in any case, `01`, `09`).
+- Strip DQM/DQE Header refuses a packet that says it is longer than 100 MB, and finds a channel's bit rate by the
+  track number read as a number (`011` is 11), as the analysis does.
+- A polarity index other than 0 or 1 is refused, as a slope index out of range is (it read as positive).
+- Documents: a template does keep file paths (receiver parameters, step file, calibration recording). The words
+  that said it kept none are corrected; templates work as before.
+
+Checked: tests for each; the mutation lists `files-read` (12) and `files-read-app` (1), all caught, and the
+re-anchored mutants of the lists whose text moved; AddressSanitizer; 180 s of fuzzing on seven readers; the soak's
+39 runs, all the same. Baselines: native 689 (ASan 688 passed, 2 skipped), managed 551 / 1 skipped, app 1047.
+
 **Frame processor results** (the whole-project deep dive's L-1 to L-5 and Y-1). Frame Sync Lock and Receiver SNR
 numbers change on purpose, each change approved by the user one by one; all three were v2.14.2's behavior too.
 

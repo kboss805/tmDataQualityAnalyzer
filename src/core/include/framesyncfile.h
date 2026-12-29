@@ -33,15 +33,15 @@ struct FrameSyncFile
     /// gives a usable length.
     std::optional<int> bitsPerFrame;
     bool bitsFromLegacyKey = false;    ///< @c bitsPerFrame came from `WordsInMinorFrame`.
-    bool inverted = false;             ///< `Inverted`; false when absent (and an absent key clears the box).
-    /// `Randomized`, only when the file carries the key: every file written before it was persisted - the
-    /// shipped PRN patterns included - has none, and defaulting those to false would silently clear a
-    /// choice the operator had already made.
+    /// `Inverted` and `Randomized`, each only when the file carries the key: the shipped PRN patterns have no
+    /// `Inverted`, older files neither, and reading an absent key as false would silently clear a choice the operator
+    /// had already made.
+    std::optional<bool> inverted;
     std::optional<bool> randomized;
 };
 
 /// Reads @p path. A file that is missing, empty or unreadable reads as a file that says nothing:
-/// every field empty and @c inverted false.
+/// every field empty.
 FrameSyncFile readFrameSyncFile(const std::filesystem::path& path);
 
 /// Writes a pattern file: the pattern and mask as given, the frame length and the two flags. Data Rate

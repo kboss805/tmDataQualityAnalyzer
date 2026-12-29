@@ -7,15 +7,15 @@ namespace TmDq.Core;
 /// <param name="Mask">`FrameSyncMask`, as written; empty if absent.</param>
 /// <param name="BitsPerFrame">The frame length, if the file gives a usable one.</param>
 /// <param name="BitsFromLegacyKey">The length came from the older `WordsInMinorFrame` key.</param>
-/// <param name="Inverted">`Inverted`; false when the key is absent.</param>
-/// <param name="Randomized">`Randomized`, or null when the file has no such key (older files, the shipped patterns
-/// among them: leave the operator's choice alone).</param>
+/// <param name="Inverted">`Inverted`, or null when the file has no such key (the shipped patterns among them: leave
+/// the operator's choice alone).</param>
+/// <param name="Randomized">`Randomized`, or null when the file has no such key, as for Inverted.</param>
 public sealed record FrameSyncFileData(
     string Pattern,
     string Mask,
     int? BitsPerFrame,
     bool BitsFromLegacyKey,
-    bool Inverted,
+    bool? Inverted,
     bool? Randomized);
 
 /// <summary>The frame-sync pattern file the stream dialogs load and save: pattern, mask, frame length and the two
@@ -42,7 +42,7 @@ public static unsafe class FrameSyncFile
                 Text.Read(info.MaskUtf8),
                 info.HasBitsPerFrame != 0 ? info.BitsPerFrame : null,
                 info.BitsFromLegacyKey != 0,
-                info.Inverted != 0,
+                info.HasInverted != 0 ? info.Inverted != 0 : null,
                 info.HasRandomized != 0 ? info.Randomized != 0 : null);
         }
         finally

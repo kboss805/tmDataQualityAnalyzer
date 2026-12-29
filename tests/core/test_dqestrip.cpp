@@ -196,6 +196,16 @@ TEST_CASE("Strip: the TMATS bit rate scales by N / (N + 48) and back to the bit 
     CHECK_FALSE(dqestrip::scaleTmatsBitRate(tmats, 13, 4096, 4144, oldRate, newRate));
 }
 
+TEST_CASE("Strip: a TMATS track number is read as the analysis reads it")
+{
+    std::string tmats = kTmats;
+    tmats.replace(tmats.find("TK1-11:11;"), 10, "TK1-11: 011;");
+    std::uint32_t oldRate = 0;
+    std::uint32_t newRate = 0;
+    REQUIRE(dqestrip::scaleTmatsBitRate(tmats, 11, 4096, 4144, oldRate, newRate));
+    CHECK(newRate == 700000);
+}
+
 TEST_CASE("Strip: a stream gives back every payload bit, its headers cut")
 {
     const std::uint32_t n = 1024;

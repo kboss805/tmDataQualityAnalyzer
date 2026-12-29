@@ -81,7 +81,8 @@ extern "C" {
 ///  11  a Bit Error Rate stream's series: TMDQ_METRIC_BIT_ERROR_RATE (the rate as a position on the error-rate axis,
 ///      as TMDQ_METRIC_BEP is; the CSV writes and reads the rate) and TMDQ_METRIC_COUNTED_BIT_ERRORS, in a stream's
 ///      series, a CSV's columns and an imported series.
-#define TMDQ_ABI_REVISION 11
+///  12  a pattern file says whether it carries Inverted (tmdq_frame_sync_file_info::has_inverted).
+#define TMDQ_ABI_REVISION 12
 
 typedef enum tmdq_status
 {
@@ -612,10 +613,10 @@ typedef struct tmdq_frame_sync_file_info
     int32_t     has_bits_per_frame;     ///< 0/1: the file gives a usable frame length.
     int32_t     bits_per_frame;         ///< Meaningful only if has_bits_per_frame.
     int32_t     bits_from_legacy_key;   ///< 0/1: the length came from the older WordsInMinorFrame key.
-    int32_t     inverted;               ///< 0/1; 0 when the key is absent.
+    int32_t     inverted;               ///< Meaningful only if has_inverted.
     int32_t     has_randomized;         ///< 0/1: the file carries a Randomized key (older files do not).
     int32_t     randomized;             ///< Meaningful only if has_randomized.
-    int32_t     reserved;
+    int32_t     has_inverted;           ///< 0/1: the file carries an Inverted key (revision 12; was reserved, 0).
     const char* pattern_utf8;           ///< FrameSync as written; empty if absent.
     const char* mask_utf8;              ///< FrameSyncMask as written; empty if absent.
 } tmdq_frame_sync_file_info;

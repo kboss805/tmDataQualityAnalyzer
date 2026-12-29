@@ -277,7 +277,7 @@ internal unsafe struct FrameSyncFileInfoNative
     public int Inverted;
     public int HasRandomized;
     public int Randomized;
-    public int Reserved;
+    public int HasInverted;
     public byte* PatternUtf8;
     public byte* MaskUtf8;
 }

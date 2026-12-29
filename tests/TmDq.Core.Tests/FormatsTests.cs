@@ -114,7 +114,8 @@ public class FormatsTests
             FrameSyncFileData got = FrameSyncFile.Read(path);
             var want = new FrameSyncFileData(Unhex(f[2]), Unhex(f[3]), f[4] == "1" ? int.Parse(f[5]) : null,
                                              f[6] == "1", f[7] == "1", f[8] == "1" ? f[9] == "1" : null);
-            if (got != want)
+            // The recorded answers are from before an absent Inverted was told from a false one.
+            if (got with { Inverted = got.Inverted ?? false } != want)
             {
                 wrong.Add($"{f[1]}: {got} instead of {want}");
             }
@@ -143,7 +144,7 @@ public class FormatsTests
     public void AFileThatIsNotThereReadsAsAFileThatSaysNothing()
     {
         string missing = TempFiles.NewPath("no-pattern", ".toml");
-        Assert.Equal(new FrameSyncFileData(string.Empty, string.Empty, null, false, false, null),
+        Assert.Equal(new FrameSyncFileData(string.Empty, string.Empty, null, false, null, null),
                      FrameSyncFile.Read(missing));
         Assert.Throws<ArgumentNullException>(() => FrameSyncFile.Read(null!));
     }
@@ -156,7 +157,7 @@ public class FormatsTests
         string path = Path.Combine(folder, "pattern-é.toml");
         File.WriteAllText(path, "[Frame]\nFrameSync = \"FE6B2840\"\nBitsPerFrame = 800\n");
         using var temp = new TempScope(folder);
-        Assert.Equal(new FrameSyncFileData("FE6B2840", string.Empty, 800, false, false, null),
+        Assert.Equal(new FrameSyncFileData("FE6B2840", string.Empty, 800, false, null, null),
                      FrameSyncFile.Read(path));
         FrameSyncFile.Write(path, "AB", null, 64, false, false);
         Assert.Equal("AB", FrameSyncFile.Read(path).Pattern);

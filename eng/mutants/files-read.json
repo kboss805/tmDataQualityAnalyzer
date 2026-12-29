@@ -1,0 +1,104 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=*"
+  ],
+  "mutants": [
+    {
+      "id": "F1",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "!(std::abs(seconds) <= TimeConstants::kSecondsPerDay))",
+      "new": "false)",
+      "expect": "caught",
+      "note": "a stamp of nan seconds is taken for a time"
+    },
+    {
+      "id": "F2",
+      "file": "src/core/src/stepconfigfile.cpp",
+      "old": "        if (!has_db)\n",
+      "new": "        if (false)\n",
+      "expect": "caught",
+      "note": "a step with no level is read as 0 dB"
+    },
+    {
+      "id": "F3",
+      "file": "src/core/src/stepconfigfile.cpp",
+      "old": "        if (rises && falls)\n",
+      "new": "        if (false)\n",
+      "expect": "caught",
+      "note": "levels that zigzag are paired with the sweep"
+    },
+    {
+      "id": "F4",
+      "file": "src/core/src/tomldocument.cpp",
+      "old": "const std::string header = stripInlineComment(line);",
+      "new": "const std::string header = line;",
+      "expect": "caught",
+      "note": "a step header with a comment loses its step"
+    },
+    {
+      "id": "F5",
+      "file": "src/core/src/tomldocument.cpp",
+      "old": "            ++i;   // an escaped character, a quote among them, ends nothing",
+      "new": "            ;",
+      "expect": "caught",
+      "note": "an escaped quote ends the string"
+    },
+    {
+      "id": "F6",
+      "file": "src/core/src/framesyncfile.cpp",
+      "old": "    if (cfg.contains(kInvertedKey))\n",
+      "new": "    if (true)\n",
+      "expect": "caught",
+      "note": "an absent Inverted clears the box"
+    },
+    {
+      "id": "F7",
+      "file": "src/core/abi/abi_formats.cpp",
+      "old": "info.has_inverted         = f.inverted.has_value() ? 1 : 0;",
+      "new": "info.has_inverted         = 1;",
+      "expect": "caught",
+      "note": "the ABI says every file carries Inverted"
+    },
+    {
+      "id": "F8",
+      "file": "src/core/include/tmatswalk.h",
+      "old": "textparse::asciiLower(text) == \"pcmin\"",
+      "new": "text == \"PCMIN\"",
+      "expect": "caught",
+      "note": "the two readers would differ again on a lowercase type"
+    },
+    {
+      "id": "F9",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "if (parsed.packetLength > static_cast<std::uint32_t>(PCMConstants::kMaxPacketBufferSize))",
+      "new": "if (false)",
+      "expect": "caught",
+      "note": "a damaged length is allocated"
+    },
+    {
+      "id": "F10",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "textparse::parseInteger(tmats.substr(span.first, span.second), track) && track == channelId)",
+      "new": "textparse::parseInteger(tmats.substr(span.first, span.second), track) && tmats.substr(span.first, span.second) == std::to_string(channelId))",
+      "expect": "caught",
+      "note": "a track number is matched by its text"
+    },
+    {
+      "id": "F11",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "cfg.polarityIndex < 0 || cfg.polarityIndex > ReceiverConstants::kMaxPolarityIndex",
+      "new": "false",
+      "expect": "caught",
+      "note": "an unknown polarity is read as positive"
+    },
+    {
+      "id": "F12",
+      "file": "src/core/include/calibrationprofile.h",
+      "old": "double top = profile.points.empty() ? 0.0 : profile.points.front().trueDb;",
+      "new": "double top = 0.0;",
+      "expect": "caught",
+      "note": "a list below zero tops out at zero"
+    }
+  ]
+}

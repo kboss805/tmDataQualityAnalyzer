@@ -1,0 +1,17 @@
+{
+  "suite": "app",
+  "args": [
+    "-class",
+    "TmDq.App.Tests.StreamFilesTests"
+  ],
+  "mutants": [
+    {
+      "id": "A1",
+      "file": "src/TmDq.App/Models/Streams/StreamFiles.cs",
+      "old": "if (file.Inverted is bool inverted) r = r with { Inverted = inverted };",
+      "new": "r = r with { Inverted = file.Inverted ?? false };",
+      "expect": "caught",
+      "note": "a file without the key clears Invert Data"
+    }
+  ]
+}

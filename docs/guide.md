@@ -66,7 +66,8 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 
 - [x] **File > Process Multiple Files...** applies a saved template to several files picked at once.
 - [x] A template is made once: open a file, configure its streams, then **File > Save Template...**.
-- [x] A template holds the Configure Streams settings and, optionally, series names and colors; never file paths.
+- [x] A template holds the Configure Streams settings and, optionally, series names and colors. It names no recording
+  to process; the settings' own file paths (receiver parameters, step file, calibration recording) are kept in it.
 - [x] A file whose channel-ID set differs from the template's is skipped, naming the missing and extra channels.
 - [x] Batch files use the linear slope and offset; step calibration (US5.3) is single-file only.
 - [x] Every processed file stays in memory, and the plot starts on the first.
@@ -832,7 +833,8 @@ what it produced, with progress, log and cancel), `CalibrationRun` and `StepFile
 DQM/DQE stream's series, with `BepAxis` to read a BEP series' axis place, revision 7; `StripRun`, Strip DQM/DQE Header
 (a recording written again without its DQE headers, with progress, log, cancel and a report a channel), revision 8;
 revision 9 took PCM Format 2 out; `StreamMode.BitErrorRate` with `StreamConfig.PrnPattern`, `StreamResult.BitErrorRate`
-and `CountedBitErrors`, revision 10; `MetricType.BitErrorRate` and `CountedBitErrors`, that stream's series, revision 11,
+and `CountedBitErrors`, revision 10; `MetricType.BitErrorRate` and `CountedBitErrors`, that stream's series, revision 11;
+whether a pattern file has `Inverted`, revision 12,
 which the binding needs). The public types are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
@@ -1293,7 +1295,7 @@ that worktrees also need.
   fragment, one component a file, never overwritten (`NeverOverwrite`) and never removed (`Permanent`). **No settings
   file is ever merged or migrated** (US8.0): the `.wxs` is declarative with no custom action, no file carries a schema
   version, and the Sandbox test confirms a first run writes nothing under `settings\`. So **the tolerant readers are
-  load-bearing**: `readReceiverParams` takes `[Receivers]` and the older `[Parameters]`, an absent `Randomized` leaves
+  load-bearing**: `readReceiverParams` takes `[Receivers]` and the older `[Parameters]`, an absent `Randomized` or `Inverted` leaves
   the operator's choice alone, and `TemplateFile` keeps each missing key's default (`StreamFilesTests` holds it to
   `ReceiverParamsFile.Defaults()`). A merge would become necessary only when a missing key and a deliberate choice
   could not be told apart; a custom action was scoped for v2.14.2 and not taken. A major-upgrade rule
@@ -1716,7 +1718,7 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   scenario (`calibrationReport`, in `calibrationreport`), the lifecycle and cancel; and the request built from the dialog's fields with its refusals.
 - **TomlDocument and textfile** (`test_tomldocument`, `test_textfile`) - the TOML subset (sections in order, arrays of
   tables, comments, escapes, the number and boolean rules, the exact bytes written), the text encodings, and `byteOrderMark` (which marks it names, and how many bytes it needs).
-- **FrameSyncFile** (`test_framesyncfile`) - the pattern file both ways, Randomized only when the file has the key.
+- **FrameSyncFile** (`test_framesyncfile`) - the pattern file both ways, Randomized and Inverted only when the file has the key.
 - **CsvSeries and SeriesColumnSchema** (`test_csvseries`, `test_seriescolumnschema`) - the CSV both ways and its clock
   stamp; every column header formatted and parsed back, source qualifiers, edge cases, and 40,000 generated headers; a
   BEP column written as the BEP in scientific notation and read back to its axis place.

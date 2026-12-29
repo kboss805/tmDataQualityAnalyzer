@@ -162,7 +162,8 @@ inline double interpolateCalibration(double raw, const CalibrationProfile& profi
 /// at either end - take the maximum rather than the last point.
 inline double topResolvedDb(const CalibrationProfile& profile)
 {
-    double top = 0.0;
+    // From the first point, not 0: every level of a list can be below zero.
+    double top = profile.points.empty() ? 0.0 : profile.points.front().trueDb;
     for (const CalibrationPoint& point : profile.points)
     {
         top = std::max(top, point.trueDb);

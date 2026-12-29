@@ -27,7 +27,7 @@ public static class StreamFiles
             {
                 BitsInMinorFrame = Math.Clamp(bits, StreamRules.MinBitsInMinorFrame, StreamRules.MaxBitsInMinorFrame)
             };
-        r = r with { Inverted = file.Inverted };
+        if (file.Inverted is bool inverted) r = r with { Inverted = inverted };
         if (file.Randomized is bool randomized) r = r with { Randomized = randomized };
         return r;
     }
