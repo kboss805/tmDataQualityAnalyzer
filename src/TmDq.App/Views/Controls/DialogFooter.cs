@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Metadata;
@@ -41,6 +42,19 @@ public sealed class DialogFooter : Border
         _buttons.Children.CollectionChanged += (_, _) => AccentTheDefault();
     }
 
+    /// <summary>The keyboard starts in the dialog's body and reaches the footer after it: the footer is the panel's
+    /// first child (it is docked first), which is where Tab would otherwise start.</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (Parent is not Panel panel) return;
+        foreach (Control part in panel.Children)
+        {
+            KeyboardNavigation.SetTabNavigation(part, KeyboardNavigationMode.Local);
+            KeyboardNavigation.SetTabIndex(part, part == this ? 1 : 0);
+        }
+    }
+
     /// <summary>A dialog built in code: <paramref name="body"/> in Fluent's 24 px of padding above a footer of
     /// <paramref name="buttons"/>, the same anatomy the XAML dialogs have.</summary>
     public static Control Compose(Control body, params Button[] buttons)
@@ -70,7 +84,8 @@ public sealed class DialogFooter : Border
             if (value is null) return;
             value.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(value, 0);
-            _row.Children.Add(value);
+            // First in the row, though it sits at the left: Tab reaches it before the buttons at its right.
+            _row.Children.Insert(0, value);
         }
     }
 

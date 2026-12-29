@@ -136,7 +136,7 @@ public sealed class ChartViewTests
         using Shown s = Show(plot);
         PlotLegend legend = s.View.FrameSyncLegend;
         Assert.False(legend.IsVisible);
-        Assert.Equal("Framesync Series", legend.Title);
+        Assert.Equal("Frame Sync Series", legend.Title);
 
         plot.SetSeries(LockStream(0, "CH-01 PRN 15 5M", 1, 0));
         Dispatcher.UIThread.RunJobs();
@@ -151,7 +151,7 @@ public sealed class ChartViewTests
         // A real row, well beyond the frame's own padding, under a title that does not scroll with the rows.
         Assert.True(box.Width > 2 * PlotLegend.ContentMargin + 40, $"the legend is {box.Width} wide");
         Assert.True(box.Height > 2 * PlotLegend.ContentMargin + 8, $"the legend is {box.Height} high");
-        TextBlock title = legend.GetVisualDescendants().OfType<TextBlock>().Single(b => b.Text == "Framesync Series");
+        TextBlock title = legend.GetVisualDescendants().OfType<TextBlock>().Single(b => b.Text == "Frame Sync Series");
         Assert.Equal(FontWeight.SemiBold, title.FontWeight);
         Assert.True(Frames.InWindow(title, s.Window).Bottom <= Frames.InWindow(legend.Rows[0], s.Window).Top,
                     "the title is not above the first row");
@@ -176,6 +176,27 @@ public sealed class ChartViewTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(legend.IsVisible);
         Assert.Equal(0, legend.RowCount);
+    }
+
+    [AvaloniaFact]
+    public void TheLeftLegendStaysAtThePlotAreasEdgeWhenAWiderAxisMovesIt()
+    {
+        var plot = new PlotViewModel();
+        using Shown s = Show(plot);
+        plot.SetSeries(LockStream(0, "CH-01 PRN 15 5M", 1, 0));
+        plot.SetLockAxisView(LockAxisView.MissedFrames);
+        Dispatcher.UIThread.RunJobs();
+        double before = s.View.Chart.PlotArea.Left;
+
+        plot.SetLeftMaxOverride(PlotViewModel.MissedFramesOverrideMax);
+        Frames.Capture(s.Window).Dispose();
+        Dispatcher.UIThread.RunJobs();
+
+        double area = s.View.Chart.PlotArea.Left;
+        Assert.True(area > before, $"the axis did not widen: {before} then {area}");
+        Rect view = Frames.InWindow(s.View, s.Window);
+        Assert.Equal(view.X + area + PlotLegend.EdgeMargin,
+                     Frames.InWindow(s.View.FrameSyncLegend, s.Window).Left, 6);
     }
 
     [AvaloniaFact]

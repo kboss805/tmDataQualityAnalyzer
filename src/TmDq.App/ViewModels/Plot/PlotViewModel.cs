@@ -41,7 +41,7 @@ public enum PlotAxis
 /// </summary>
 public sealed class PlotViewModel : ObservableObject, IDisposable
 {
-    public const string DefaultTitle = "Framesync/SNR Plot";
+    public const string DefaultTitle = "Frame Sync/SNR Plot";
     public const string XAxisLabel = "Time (DDD:HH:MM:SS)";
     public const string LockAxisLabel = "Frame Sync Lock (%)";
     public const string MissedFramesAxisLabel = "Accumulated Missed Frames";
@@ -49,9 +49,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
                         BothErrorRatesAxisLabel = "BEP / Bit Error Rate";
     public const string EstimatedBitErrorsAxisLabel = "Accumulated Estimated Bit Errors",
                         BitErrorsAxisLabel = "Accumulated Bit Errors";
-    public const string FrameSyncLegendTitle = "Framesync Series", DqeLegendTitle = "DQM/DQE Series",
+    public const string FrameSyncLegendTitle = "Frame Sync Series", DqeLegendTitle = "DQM/DQE Series",
                         BitErrorRateLegendTitle = "Bit Error Rate Series", BitErrorsLegendTitle = "Bit Error Series",
-                        SnrLegendTitle = "SNR Series", FrameSyncAndSnrLegendTitle = "Framesync / SNR Series";
+                        SnrLegendTitle = "SNR Series", FrameSyncAndSnrLegendTitle = "Frame Sync / SNR Series";
     /// <summary>The step the error-rate axis is ticked at: every 25 % of it is a whole power of ten of the likelihood
     /// ratio (0.5, 1e-3, 1e-6, 1e-9, 1e-12). Lock % on the right is ticked at it too, so that both read on one
     /// grid.</summary>
@@ -89,10 +89,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     private bool _clockOnly;
     private int _nextId;
     private double _snrMin, _snrMax = 1.0;
-    // The limits the user set. An error rate's are its own: lock %'s go with it to the right when an error rate takes
-    // the left axis, and a minimum of 98 % is never read as one of the error-rate axis.
-    private double? _leftMinOverride, _leftMaxOverride, _rightMinOverride, _rightMaxOverride;
+    // The limits the user set. Each quantity the left axis can show keeps its own, so a minimum of 98 % is never read
+    // as 98 missed frames: lock %'s (which go with it to the right when an error rate takes the left axis), an error
+    // rate's, missed frames' and bit errors'.
+    private double? _lockMinOverride, _lockMaxOverride, _rightMinOverride, _rightMaxOverride;
     private double? _errorRateMinOverride, _errorRateMaxOverride;
+    private double? _missedMinOverride, _missedMaxOverride;
+    private double? _bitErrorsMinOverride, _bitErrorsMaxOverride;
     private LockAxisView _lockAxisView = LockAxisView.LockPercent;
     private int? _readoutSeriesId;
 
@@ -745,7 +748,22 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     public double XViewMax => _window.ViewMax;
 
     /// <summary>The left axis's lower end: the override, else 0.</summary>
-    public double LeftMin => (LeftAxisShowsErrorRate ? _errorRateMinOverride : _leftMinOverride) ?? LockAxisMin;
+    public double LeftMin => LeftMinSet ?? LockAxisMin;
+
+    /// <summary>The limits set for what the left axis shows now.</summary>
+    private double? LeftMinSet => _lockAxisView switch
+    {
+        LockAxisView.MissedFrames => _missedMinOverride,
+        LockAxisView.BitErrors => _bitErrorsMinOverride,
+        _ => LeftAxisShowsErrorRate ? _errorRateMinOverride : _lockMinOverride,
+    };
+
+    private double? LeftMaxSet => _lockAxisView switch
+    {
+        LockAxisView.MissedFrames => _missedMaxOverride,
+        LockAxisView.BitErrors => _bitErrorsMaxOverride,
+        _ => LeftAxisShowsErrorRate ? _errorRateMaxOverride : _lockMaxOverride,
+    };
 
     /// <summary>The left axis's upper end: the override; else 100 for lock percentage and the error rates, or the
     /// largest visible running total (missed frames, or bit errors) with a 5 % margin; never closer to the lower end
@@ -754,7 +772,7 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     {
         get
         {
-            double max = (LeftAxisShowsErrorRate ? _errorRateMaxOverride : _leftMaxOverride) ?? (_lockAxisView switch
+            double max = LeftMaxSet ?? (_lockAxisView switch
             {
                 LockAxisView.MissedFrames => TotalMax(s => s.Metric == MetricType.AccumulatedMissedFrames)
                                              * (1.0 + AxisMarginFactor),
@@ -767,10 +785,10 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
 
     /// <summary>The lower end of lock %'s scale on the right: the limit set for lock %, wherever it was drawn then,
     /// else 0.</summary>
-    public double LockMin => _leftMinOverride ?? LockAxisMin;
+    public double LockMin => _lockMinOverride ?? LockAxisMin;
 
     /// <summary>The upper end of lock %'s scale on the right: the limit set for lock %, else 100.</summary>
-    public double LockMax => Math.Max(_leftMaxOverride ?? LockAxisMax, LockMin + MinAxisSpan);
+    public double LockMax => Math.Max(_lockMaxOverride ?? LockAxisMax, LockMin + MinAxisSpan);
 
     /// <summary>The right (SNR) axis's lower end: the override, else the visible SNR data's minimum rounded down to
     /// 5 dB, not below 0.</summary>
@@ -780,35 +798,51 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// closer to the lower end than <see cref="MinAxisSpan"/>.</summary>
     public double RightMax => Math.Max(_rightMaxOverride ?? _snrMax, RightMin + MinAxisSpan);
 
-    public bool HasRangeOverride => _leftMinOverride.HasValue || _leftMaxOverride.HasValue ||
+    public bool HasRangeOverride => _lockMinOverride.HasValue || _lockMaxOverride.HasValue ||
                                     _rightMinOverride.HasValue || _rightMaxOverride.HasValue ||
-                                    _errorRateMinOverride.HasValue || _errorRateMaxOverride.HasValue;
+                                    _errorRateMinOverride.HasValue || _errorRateMaxOverride.HasValue ||
+                                    _missedMinOverride.HasValue || _missedMaxOverride.HasValue ||
+                                    _bitErrorsMinOverride.HasValue || _bitErrorsMaxOverride.HasValue;
 
     public void SetLeftMinOverride(double? value)
     {
-        if (LeftAxisShowsErrorRate) _errorRateMinOverride = value;
-        else _leftMinOverride = value;
+        switch (_lockAxisView)
+        {
+            case LockAxisView.MissedFrames: _missedMinOverride = value; break;
+            case LockAxisView.BitErrors: _bitErrorsMinOverride = value; break;
+            default:
+                if (LeftAxisShowsErrorRate) _errorRateMinOverride = value;
+                else _lockMinOverride = value;
+                break;
+        }
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void SetLeftMaxOverride(double? value)
     {
-        if (LeftAxisShowsErrorRate) _errorRateMaxOverride = value;
-        else _leftMaxOverride = value;
+        switch (_lockAxisView)
+        {
+            case LockAxisView.MissedFrames: _missedMaxOverride = value; break;
+            case LockAxisView.BitErrors: _bitErrorsMaxOverride = value; break;
+            default:
+                if (LeftAxisShowsErrorRate) _errorRateMaxOverride = value;
+                else _lockMaxOverride = value;
+                break;
+        }
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Sets the lower end of lock %'s scale on the right.</summary>
     public void SetLockMinOverride(double? value)
     {
-        _leftMinOverride = value;
+        _lockMinOverride = value;
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Sets the upper end of lock %'s scale on the right.</summary>
     public void SetLockMaxOverride(double? value)
     {
-        _leftMaxOverride = value;
+        _lockMaxOverride = value;
         RangesChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -827,8 +861,9 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     /// <summary>Every limit the user set on an axis, the error rates' own among them.</summary>
     private void ForgetOverrides()
     {
-        _leftMinOverride = _leftMaxOverride = _rightMinOverride = _rightMaxOverride = null;
+        _lockMinOverride = _lockMaxOverride = _rightMinOverride = _rightMaxOverride = null;
         _errorRateMinOverride = _errorRateMaxOverride = null;
+        _missedMinOverride = _missedMaxOverride = _bitErrorsMinOverride = _bitErrorsMaxOverride = null;
     }
 
     /// <summary>Clears every override: the axes scale to the data again.</summary>
@@ -873,14 +908,13 @@ public sealed class PlotViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Switches the view (lock % and the error rates, missed frames, bit errors). The streams shown carry
-    /// over: a stream whose metric was hidden stays hidden in the other. A left maximum the user set is dropped,
-    /// since it belonged to the other metric.</summary>
+    /// over: a stream whose metric was hidden stays hidden in the other. Each view keeps the left limits the user set
+    /// for it.</summary>
     public void SetLockAxisView(LockAxisView view)
     {
         if (_lockAxisView == view) return;
         LockAxisView old = _lockAxisView;
         _lockAxisView = view;
-        _leftMaxOverride = _errorRateMaxOverride = null;
         // By stream: two recordings' CH 1 are two streams, each shown or hidden on its own.
         var selected = new Dictionary<PlotStream, bool>();
         foreach (PlotSeries s in _series)

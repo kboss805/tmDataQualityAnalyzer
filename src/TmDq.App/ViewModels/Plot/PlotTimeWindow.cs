@@ -112,6 +112,8 @@ internal sealed class PlotTimeWindow(Func<bool> hasData, Func<double, string> fo
             upper = XMax;
             lower = Math.Max(0.0, XMax - width);
         }
+        // A drag against an end, or of the whole span, moves nothing: no notice, so nothing is painted again.
+        if (lower == ViewMin && upper == ViewMax) return;
         Set(lower, upper);
     }
 
@@ -182,6 +184,8 @@ internal sealed class PlotTimeWindow(Func<bool> hasData, Func<double, string> fo
     {
         double span = ViewMax - ViewMin;
         if (span <= 0.0) return;
+        // Zooming out of the whole span has nowhere to go, as panning it has not.
+        if (factor > 1.0 && ViewMin <= 0.0 && ViewMax >= XMax) return;
         if (ZoomedAbout(ViewMin + span / 2.0, factor) is not (double lower, double upper)) return;
         Apply(lower, upper, _formatTime(lower), _formatTime(upper));
     }

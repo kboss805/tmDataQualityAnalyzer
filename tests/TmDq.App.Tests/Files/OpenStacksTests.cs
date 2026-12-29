@@ -314,7 +314,8 @@ public sealed class OpenStacksTests : IClassFixture<ShortRecordings>
 
         var vm = new MainWindowViewModel();
         await vm.ImportCsvAsync(csv);
-        vm.Plot.ZoomWindow(2.0);
+        vm.Plot.ZoomWindow(0.5);
+        vm.Plot.ZoomWindow(2.0);   // the whole span again, with history behind it
         Assert.True(vm.Plot.CanZoomBack);
 
         await vm.LoadAsync(Prn);

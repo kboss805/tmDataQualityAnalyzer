@@ -68,7 +68,7 @@
     {
       "id": "L2",
       "file": "src/TmDq.App/Views/Plot/PlotView.axaml.cs",
-      "old": "_watched.SeriesChanged += OnSeriesChanged;\n            _watched.PropertyChanged += OnPlotPropertyChanged;",
+      "old": "_watched.SeriesChanged += OnSeriesChanged;\n            _watched.RangesChanged += OnRangesChanged;\n            _watched.PropertyChanged += OnPlotPropertyChanged;",
       "new": "_watched.SeriesChanged += OnSeriesChanged;\n            _watched.RangesChanged += OnSeriesChanged;\n            _watched.PropertyChanged += OnPlotPropertyChanged;",
       "expect": "caught",
       "note": "the legend listens to the window again"
@@ -84,8 +84,8 @@
     {
       "id": "L4",
       "file": "src/TmDq.App/Views/Plot/PlotView.axaml.cs",
-      "old": "_watched.SeriesChanged += OnSeriesChanged;\n            _watched.PropertyChanged += OnPlotPropertyChanged;",
-      "new": "_watched.PropertyChanged += OnPlotPropertyChanged;",
+      "old": "_watched.SeriesChanged += OnSeriesChanged;\n            _watched.RangesChanged += OnRangesChanged;\n            _watched.PropertyChanged += OnPlotPropertyChanged;",
+      "new": "_watched.RangesChanged += OnRangesChanged;\n            _watched.PropertyChanged += OnPlotPropertyChanged;",
       "expect": "caught",
       "note": "the legend does not follow the series"
     },
@@ -127,7 +127,7 @@
       "old": "all.Where(e => !e.OnRight).ToList()",
       "new": "all.ToList()",
       "expect": "caught",
-      "note": "the Framesync legend lists the SNR series too"
+      "note": "the Frame Sync legend lists the SNR series too"
     },
     {
       "id": "G2",
@@ -143,7 +143,7 @@
       "old": "s.Strong,\n                                        AxisWith(s, errorRateOnLeft) != PlotAxis.Left));",
       "new": "s.Strong,\n                                        false));",
       "expect": "caught",
-      "note": "no entry is marked SNR: every series is in the Framesync legend"
+      "note": "no entry is marked SNR: every series is in the Frame Sync legend"
     },
     {
       "id": "G4",
@@ -193,7 +193,7 @@
       "new": "_ = 0;",
       "args": ["-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
-      "note": "an exported image leaves out the Framesync legend"
+      "note": "an exported image leaves out the Frame Sync legend"
     },
     {
       "id": "G10",
@@ -223,10 +223,10 @@
     {
       "id": "G13",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "FrameSyncLegendTitle = \"Framesync Series\"",
+      "old": "FrameSyncLegendTitle = \"Frame Sync Series\"",
       "new": "FrameSyncLegendTitle = \"Framesync\"",
       "expect": "caught",
-      "note": "the Framesync legend is not titled \"Framesync Series\" (moved in v4.0 phase 6 from PlotView.axaml, whose title PlotView has set from the view model since phase 4)"
+      "note": "the Frame Sync legend is not titled \"Frame Sync Series\" (moved in v4.0 phase 6 from PlotView.axaml, whose title PlotView has set from the view model since phase 4)"
     },
     {
       "id": "Z6",

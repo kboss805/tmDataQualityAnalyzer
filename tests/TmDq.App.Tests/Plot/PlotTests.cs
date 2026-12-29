@@ -626,7 +626,7 @@ public sealed class PlotTests
         Assert.Equal("Frame Sync Lock (%)", PlotViewModel.LockAxisLabel);
         Assert.Equal("Accumulated Missed Frames", PlotViewModel.MissedFramesAxisLabel);
         Assert.Equal("Receiver SNR (dB)", PlotViewModel.SnrAxisLabel);
-        Assert.Equal("Framesync/SNR Plot", PlotViewModel.DefaultTitle);
+        Assert.Equal("Frame Sync/SNR Plot", PlotViewModel.DefaultTitle);
     }
 
     // ---- the chart --------------------------------------------------------------------------------------------

@@ -8,7 +8,7 @@ namespace TmDq.App.Platform;
 /// <summary>The platform's file dialogs, owned by a window, filtered to TOML files.</summary>
 public sealed class StorageSettingsFilePicker(TopLevel owner) : ISettingsFilePicker
 {
-    private static readonly FilePickerFileType Toml = new("TOML files") { Patterns = new[] { "*.toml" } };
+    private static readonly FilePickerFileType Toml = new("TOML Files") { Patterns = new[] { "*.toml" } };
 
     private readonly TopLevel _owner = owner;
 

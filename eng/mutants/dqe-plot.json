@@ -218,16 +218,16 @@
     {
       "id": "P33",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "    public double LeftMin => (LeftAxisShowsErrorRate ? _errorRateMinOverride : _leftMinOverride) ?? LockAxisMin;",
-      "new": "    public double LeftMin => _leftMinOverride ?? LockAxisMin;",
+      "old": "_ => LeftAxisShowsErrorRate ? _errorRateMinOverride : _lockMinOverride,",
+      "new": "_ => _lockMinOverride,",
       "expect": "caught",
       "note": "lock's minimum of 98 % read as one of the error rates"
     },
     {
       "id": "P34",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "        if (LeftAxisShowsErrorRate) _errorRateMaxOverride = value;\n        else _leftMaxOverride = value;",
-      "new": "        _leftMaxOverride = value;",
+      "old": "                if (LeftAxisShowsErrorRate) _errorRateMaxOverride = value;\n                else _lockMaxOverride = value;",
+      "new": "                _lockMaxOverride = value;",
       "expect": "caught",
       "note": "the error rates' maximum set on lock's scale"
     },
@@ -242,18 +242,10 @@
     {
       "id": "P36",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": " ||\n                                    _errorRateMinOverride.HasValue || _errorRateMaxOverride.HasValue;",
-      "new": ";",
+      "old": " ||\n                                    _errorRateMinOverride.HasValue || _errorRateMaxOverride.HasValue ||\n                                    _missedMinOverride",
+      "new": " ||\n                                    _missedMinOverride",
       "expect": "caught",
       "note": "no Reset View chip for an error rate's limit"
-    },
-    {
-      "id": "P37",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "_leftMaxOverride = _errorRateMaxOverride = null;",
-      "new": "_leftMaxOverride = null;",
-      "expect": "caught",
-      "note": "the error rates' maximum kept through a switch of the view"
     },
     {
       "id": "P38",

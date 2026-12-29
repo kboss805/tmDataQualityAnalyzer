@@ -728,8 +728,8 @@ public sealed class ExportImportTests
     [Fact]
     public void TheDefaultsAreThePlotsTitleInTheFolderGivenWithItsUnsafeCharactersReplaced()
     {
-        Assert.Equal((Path.Combine("f", "Framesync_SNR Plot.png"), Path.Combine("f", "Framesync_SNR Plot.csv"),
-                      Path.Combine("f", "Framesync_SNR Plot_log.txt")),
+        Assert.Equal((Path.Combine("f", "Frame Sync_SNR Plot.png"), Path.Combine("f", "Frame Sync_SNR Plot.csv"),
+                      Path.Combine("f", "Frame Sync_SNR Plot_log.txt")),
                      ExportViewModel.DefaultPaths("f", PlotViewModel.DefaultTitle));
         Assert.Equal(Path.Combine("f", "a_b_c_d_e_f_g_h_i_j.png"),
                      ExportViewModel.DefaultPaths("f", "a\\b/c:d*e?f\"g<h>i|j").Image);

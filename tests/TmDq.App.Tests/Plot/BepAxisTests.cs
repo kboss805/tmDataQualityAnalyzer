@@ -281,11 +281,30 @@ public sealed class BepAxisTests
         // One of the error rates' alone is a changed view, which Reset View puts back.
         plot.SetLeftMinOverride(10);
         Assert.True(plot.CanResetView);
-        // A maximum is dropped with the view, as any left maximum is.
+        // Each view keeps its own limits: the error rates' come back with their view, and neither of another view's
+        // is read as one of them.
         plot.SetLeftMaxOverride(80);
         plot.SetLockAxisView(LockAxisView.BitErrors);
+        Assert.Equal(0.0, plot.LeftMin);
+        plot.SetLeftMinOverride(3);
+        plot.SetLeftMaxOverride(7);
+        Assert.Equal((3.0, 7.0), (plot.LeftMin, plot.LeftMax));
+        plot.SetLockAxisView(LockAxisView.MissedFrames);
+        Assert.Equal(0.0, plot.LeftMin);
+        plot.SetLeftMinOverride(4);
+        plot.SetLeftMaxOverride(9);
+        Assert.Equal((4.0, 9.0), (plot.LeftMin, plot.LeftMax));
+        plot.SetLockAxisView(LockAxisView.BitErrors);
+        Assert.Equal((3.0, 7.0), (plot.LeftMin, plot.LeftMax));
         plot.SetLockAxisView(LockAxisView.LockPercent);
-        Assert.Equal((10.0, 100.0), (plot.LeftMin, plot.LeftMax));
+        Assert.Equal((10.0, 80.0), (plot.LeftMin, plot.LeftMax));
+        plot.ResetYRange();
+        Assert.False(plot.HasRangeOverride);
+        // A limit of a view not shown is still a changed view.
+        plot.SetLockAxisView(LockAxisView.MissedFrames);
+        plot.SetLeftMaxOverride(9);
+        plot.SetLockAxisView(LockAxisView.LockPercent);
+        Assert.True(plot.HasRangeOverride);
     }
 
     [AvaloniaFact]

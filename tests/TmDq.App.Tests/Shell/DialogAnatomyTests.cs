@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -141,5 +144,50 @@ public class DialogAnatomyTests
         StatusPaint.SetLevel(text, null);
         Dispatcher.UIThread.RunJobs();
         Assert.False(text.IsSet(TextBlock.ForegroundProperty));
+    }
+
+    [AvaloniaFact]
+    public void TabStartsInEveryDialogsBodyAndComesToTheFootersLeftSideBeforeItsButtons()
+    {
+        int dialogs = 0, leading = 0;
+        foreach ((Type kind, Window window) in IconTests.EveryWindowKind())
+        {
+            if (kind == typeof(MainWindow)) continue;
+            Frames.Shown(window);
+            using var closing = new Closing(window);
+            DialogFooter footer = Assert.Single(window.GetVisualDescendants().OfType<DialogFooter>());
+            // Built without a view model, a dialog's buttons are disabled and Tab would pass them by.
+            foreach (Button b in footer.Buttons.OfType<Button>())
+            {
+                b.Command = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { });
+                b.IsEnabled = true;
+            }
+            window.FocusManager!.Focus(null);
+            var order = new List<Control>();
+            for (int i = 0; i < 80; i++)
+            {
+                window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                if (window.FocusManager.GetFocusedElement() is not Control c || order.Contains(c)) break;
+                order.Add(c);
+            }
+            if (order.Count == 0) continue;   // nothing but what cannot take the keyboard
+            dialogs++;
+            Assert.All(footer.Buttons.OfType<Button>(),
+                       b => Assert.True(order.Contains(b), kind.Name + ": Tab never reaches " + b.Content));
+            bool[] inFooter = order.Select(c => c == footer || c.GetVisualAncestors().Contains(footer)).ToArray();
+            if (inFooter.Contains(false)) Assert.False(inFooter[0], kind.Name + " starts in the footer");
+            // Once in the footer, Tab stays there to the end.
+            int first = Array.IndexOf(inFooter, true);
+            if (first >= 0) Assert.All(inFooter[first..], f => Assert.True(f, kind.Name + " leaves the footer"));
+            if (footer.Leading is { } box && first >= 0)
+            {
+                leading++;
+                Control at = order[first];
+                Assert.True(at == box || at.GetVisualAncestors().Contains(box), kind.Name + ": the left side is late");
+            }
+        }
+        Assert.True(dialogs >= 8, $"only {dialogs} dialogs took the keyboard");
+        Assert.True(leading >= 1, "no dialog had a control at the footer's left");
     }
 }

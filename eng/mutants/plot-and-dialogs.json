@@ -1,0 +1,113 @@
+{
+  "suite": "app",
+  "mutants": [
+    {
+      "id": "D1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        LockAxisView.MissedFrames => _missedMinOverride,",
+      "new": "        LockAxisView.MissedFrames => _lockMinOverride,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.BepAxisTests"
+      ],
+      "expect": "caught",
+      "note": "lock's minimum read as missed frames"
+    },
+    {
+      "id": "D2",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "        LockAxisView.BitErrors => _bitErrorsMaxOverride,",
+      "new": "        LockAxisView.BitErrors => null,",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.BepAxisTests"
+      ],
+      "expect": "caught",
+      "note": "bit errors' maximum not kept"
+    },
+    {
+      "id": "D3",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "            case LockAxisView.MissedFrames: _missedMaxOverride = value; break;",
+      "new": "            case LockAxisView.MissedFrames: _lockMaxOverride = value; break;",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.BepAxisTests"
+      ],
+      "expect": "caught",
+      "note": "a missed frames maximum set on lock %"
+    },
+    {
+      "id": "D4",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "old": "                                    _missedMinOverride.HasValue || _missedMaxOverride.HasValue ||\n",
+      "new": "",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.BepAxisTests"
+      ],
+      "expect": "caught",
+      "note": "no Reset View for a limit of another view"
+    },
+    {
+      "id": "D5",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTimeWindow.cs",
+      "old": "        if (factor > 1.0 && ViewMin <= 0.0 && ViewMax >= XMax) return;\n",
+      "new": "",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartPlotStateTests"
+      ],
+      "expect": "caught",
+      "note": "zooming out of the whole span pushes history"
+    },
+    {
+      "id": "D6",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotTimeWindow.cs",
+      "old": "        if (lower == ViewMin && upper == ViewMax) return;\n",
+      "new": "",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartPlotStateTests"
+      ],
+      "expect": "caught",
+      "note": "a drag that moves nothing repaints"
+    },
+    {
+      "id": "D7",
+      "file": "src/TmDq.App/Views/Plot/PlotView.axaml.cs",
+      "old": "if (Chart.LegendLeftEdge(Overlay.Bounds.Size) != _legendLeft) ShowLegend();",
+      "new": "if (_legendLeft < 0) ShowLegend();",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.ChartViewTests"
+      ],
+      "expect": "caught",
+      "note": "the legend stays where the old gutter ended"
+    },
+    {
+      "id": "D8",
+      "file": "src/TmDq.App/Views/Controls/DialogFooter.cs",
+      "old": "KeyboardNavigation.SetTabIndex(part, part == this ? 1 : 0);",
+      "new": "KeyboardNavigation.SetTabIndex(part, part == this ? 0 : 1);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.DialogAnatomyTests"
+      ],
+      "expect": "caught",
+      "note": "Tab starts in the footer"
+    },
+    {
+      "id": "D9",
+      "file": "src/TmDq.App/Views/Controls/DialogFooter.cs",
+      "old": "_row.Children.Insert(0, value);",
+      "new": "_row.Children.Add(value);",
+      "args": [
+        "-class",
+        "TmDq.App.Tests.DialogAnatomyTests"
+      ],
+      "expect": "caught",
+      "note": "the footer's left side comes after its buttons"
+    }
+  ]
+}

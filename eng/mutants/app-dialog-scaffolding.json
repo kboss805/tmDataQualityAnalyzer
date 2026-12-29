@@ -77,8 +77,8 @@
     {
       "id": "P1",
       "file": "src/TmDq.App/Platform/StorageDialogs.cs",
-      "old": "string.IsNullOrEmpty(folder) || !Directory.Exists(folder)",
-      "new": "string.IsNullOrEmpty(folder)",
+      "old": "|| !await exists) return null;",
+      "new": ") return null;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ShellTests"],
       "expect": "caught",
       "note": "a folder that is not there is asked of the provider"

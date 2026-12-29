@@ -179,7 +179,7 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 - [x] The Y axes fit the data, and the X axis fits the whole time span.
 - [x] **X Axis > Set Time Window...** (DDD:HH:MM:SS) zooms to a range, clamped to the file with a warning in the
   log, and **Reset Span** restores the whole span.
-- [x] **Y Axes > Set Left/Right Min/Max...** overrides an axis's end, and **Reset** clears all four.
+- [x] **Y Axes > Set Left/Right Min/Max...** overrides an axis's end, and **Reset** clears them all. Each view of the left axis keeps its own limits.
 - [x] No entry inverts or collapses an axis, and a limit left alone still fits the data.
 - [x] The mouse wheel zooms the X axis, and click-and-hold pans it.
 - [x] A large plot stays responsive while a wheel, drag or held key moves it.
@@ -188,10 +188,10 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 *Legends*
 
 - [x] The user can show or hide each Frame Sync Lock and Receiver SNR series.
-- [x] Two movable legends float inside the chart, **Framesync Series** and **SNR Series**, each listing the
+- [x] Two movable legends float inside the chart, **Frame Sync Series** and **SNR Series**, each listing the
   visible series of its kind with a swatch; a legend with nothing to list is not drawn.
 - [x] Either legend can be dragged anywhere inside the plot area.
-- [x] Each session the legends start level at the top corners (Framesync left, SNR right).
+- [x] Each session the legends start level at the top corners (Frame Sync left, SNR right).
 - [x] **Show Legend** (or `L`) shows or hides both legends, the choice persists, and hidden legends are left out of
   exported images.
 - [x] The legends' backgrounds are translucent.
@@ -599,7 +599,8 @@ right. There is nothing to choose: it follows what is plotted and what Customize
 `LeftAxisShowsErrorRate`, `LockAxisOnRight`; the user's decision of 2026-12-22). With lock and SNR both on the right each
 has a scale and a title of its own, lock's beside the plot and SNR's outside it (`PlotChart.SnrAxisX`); the grid is the
 left axis's, and lock is ticked at the same steps, so its labels sit on it. Lock's limits go with it: Y Axes then offers
-Set Lock Min and Max beside the left's, which are the error rates' own. **A window with no bit errors** is drawn at the
+Set Lock Min and Max beside the left's, which are the error rates' own. **Each quantity keeps its own left limits**
+(lock %, the error rates, missed frames, bit errors), so switching the view never reads one as another. **A window with no bit errors** is drawn at the
 least rate its stream could show, one error in the most bits any window counted
 (`ProcessedStreamData::mostBitsCounted`); the readout tells it from a window with one error by the running total, which
 did not move, and says `BER < 2.00e-7 (no bit errors)`.
@@ -1346,7 +1347,7 @@ that worktrees also need.
 - One `FrameProcessor` per stream runs on its own `std::thread` (no event loop); `PipelineRunner` owns the lifecycle - the queues, the reader and the threads - and joins them all before it reports the end
 - Reports log, error, and completion through `ProcessingEvents`; the ABI's run relays them to the host's observer, and the app posts them to the UI thread, in order (`SessionLog`)
 
-### Framesync Lock Statistics Calculation
+### Frame Sync Lock Statistics Calculation
 
 - **What the code measures** (`.claude/CLAUDE.md`, Domain invariants; `docs/framesync_logic.md` §6): lock % is
   `valid_bits_in_window / total_bits_in_window × 100`, a **bit-span** quantity (the bits scanned while in lock over the
