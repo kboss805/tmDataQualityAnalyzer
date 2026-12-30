@@ -473,7 +473,9 @@ void Ch10PacketReader::run()
             const std::vector<PacketQueue*>& queues = route_it->second;
             for (PacketQueue* q : queues)
             {
-                q->enqueue(item); // copies the shared_ptr, not the bytes; each worker copies before it mutates
+                // Copies the shared_ptr, not the bytes; each worker copies before it mutates. Handed over a batch at
+                // a time (the end-of-stream item, sent with enqueue(), carries the last part batch ahead of it).
+                q->enqueueBatched(item);
             }
         }
     }

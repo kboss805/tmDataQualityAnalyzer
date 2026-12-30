@@ -889,7 +889,10 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    (`P-x\F1`) with `atol` into an unsigned count and builds a mask one bit per bit of it (an F1 of -4 is four billion
    turns, seconds of setup): an F1 that `ch10setup::pcmWordLengthDecodable()` refuses (outside 1 to 64 bits as `atol`
    reads it) is hidden the same way; `prepare()` supplies the word length afterwards in any case.
-3. **PacketQueue** (`packetqueue.h`) - the bounded, thread-safe hand-off from the reader to one worker.
+3. **PacketQueue** (`packetqueue.h`) - the bounded, thread-safe hand-off from the reader to one worker. The reader
+   hands packets over sixteen at a time (`enqueueBatched()`, `kBatchSize`): a worker that keeps up sleeps on an empty
+   queue, and waking it once a packet cost the reader about a second on the 4.85 GB PRN-AGC recording. The
+   end-of-stream item goes with `enqueue()`, which carries the last part batch ahead of it.
 4. **FrameProcessor** (`frameprocessor`) - the per-stream worker: drains its queue, runs the bit-serial frame-sync
    scanner (acquire and lock, off-phase rejection, bit-span lock %), and accumulates lock %, missed frames and (Receiver
    SNR) calibrated channel values, or (DQM/DQE) each window's BEP and the running total of estimated bit errors, into a
@@ -1686,7 +1689,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   both PRN channels of the committed PRN sample, the committed lab sample and the full two where they are, each
   against a count the test makes itself from the recording's own first bits.
 - **PacketQueue** (`test_packetqueue`) - order, the bound, blocking on either side, `close()`, draining, and 20,000
-  items through a small queue under a watchdog.
+  items through a small queue under a watchdog; the batched hand-off: a batch handed over when it fills, a part
+  batch ahead of an `enqueue()` and at `flush()`, a batch deeper than the queue reaching a consumer that was asleep,
+  and `close()` releasing a blocked flush.
 - **FrameProcessor** (`test_frameprocessor`) - real recordings in both modes, and synthetic streams at one second per
   bit with every value worked by hand: the windows on both clocks, lost lock and missed frames, gap
   extrapolation, the word map and calibration, the descrambler against an independent randomizer and against the

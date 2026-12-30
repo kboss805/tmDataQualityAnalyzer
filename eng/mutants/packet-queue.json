@@ -1,0 +1,40 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=PacketQueue*"
+  ],
+  "mutants": [
+    {
+      "id": "Q1",
+      "file": "src/core/include/packetqueue.h",
+      "old": "        if (!m_staged.empty() && !flush())",
+      "new": "        if (m_staged.empty() && !flush())",
+      "expect": "caught",
+      "note": "an enqueue leaves the part batch behind: the end-of-stream item overtakes a stream's last packets"
+    },
+    {
+      "id": "Q2",
+      "file": "src/core/include/packetqueue.h",
+      "old": "                m_not_empty.notify_one();",
+      "new": "                (void)0;",
+      "expect": "caught",
+      "note": "a flush waits for room without waking the consumer asleep on the queue it emptied: neither moves again"
+    },
+    {
+      "id": "Q3",
+      "file": "src/core/include/packetqueue.h",
+      "old": "            m_staged.clear();\n            m_not_empty.notify_one();\n        }\n        return true;",
+      "new": "            m_staged.clear();\n        }\n        return true;",
+      "expect": "caught",
+      "note": "a flush that fits hands its items over and tells nobody: the consumer sleeps on a queue with work in it"
+    },
+    {
+      "id": "Q4",
+      "file": "src/core/include/packetqueue.h",
+      "old": "        return m_staged.size() < kBatchSize || flush();",
+      "new": "        return m_staged.size() <= kBatchSize || flush();",
+      "expect": "caught",
+      "note": "the batch is handed over one item late: more held than the size says"
+    }
+  ]
+}
