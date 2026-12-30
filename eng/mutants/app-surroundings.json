@@ -1,0 +1,259 @@
+{
+  "suite": "app",
+  "args": [
+    "-class",
+    "TmDq.App.Tests.SurroundingsTests",
+    "-class",
+    "TmDq.App.Tests.PreferencesTests",
+    "-class",
+    "TmDq.App.Tests.TemplateBatchTests",
+    "-class",
+    "TmDq.App.Tests.TemplateTests",
+    "-class",
+    "TmDq.App.Tests.ExportImportTests",
+    "-class",
+    "TmDq.App.Tests.OpenToChartTests",
+    "-class",
+    "TmDq.App.Tests.ManifestTests"
+  ],
+  "mutants": [
+    {
+      "id": "AS1",
+      "file": "src/TmDq.App/Program.cs",
+      "old": "        DllSearch.Narrow();\n",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS3",
+      "file": "src/TmDq.App/Platform/DllSearch.cs",
+      "old": "=> SetDefaultDllDirectories(",
+      "new": "=> ApplicationDir != 0 || SetDefaultDllDirectories(",
+      "expect": "caught"
+    },
+    {
+      "id": "AS4",
+      "file": "src/TmDq.App/Models/Processing/NativeCore.cs",
+      "old": "runsFromIl && !string",
+      "new": "!string",
+      "expect": "caught"
+    },
+    {
+      "id": "AS5",
+      "file": "src/TmDq.App/Startup.cs",
+      "old": "FileMode.CreateNew",
+      "new": "FileMode.Create",
+      "expect": "caught"
+    },
+    {
+      "id": "AS6",
+      "file": "src/TmDq.App/Models/Settings/PreferencesStore.cs",
+      "old": "NetworkPaths.IsRemote(path) || File.Exists(path)",
+      "new": "File.Exists(path)",
+      "expect": "caught"
+    },
+    {
+      "id": "AS7",
+      "file": "src/TmDq.App/Models/Settings/PreferencesStore.cs",
+      "old": "Length > MaxBytes",
+      "new": "Length >= MaxBytes",
+      "expect": "caught"
+    },
+    {
+      "id": "AS8",
+      "file": "src/TmDq.App/Models/Settings/PreferencesStore.cs",
+      "old": "            if (new FileInfo(file).Length > MaxBytes) return null;\n",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS9",
+      "file": "src/TmDq.App/Models/Settings/NetworkPaths.cs",
+      "old": ".Replace('/', '\\\\')",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS10",
+      "file": "src/TmDq.App/Models/Settings/NetworkPaths.cs",
+      "old": " && p[5] == ':'",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS11",
+      "file": "src/TmDq.App/Models/Settings/NetworkPaths.cs",
+      "old": "        if (IsShare(path)) return true;\n",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS12",
+      "file": "src/TmDq.App/Models/Logging/SessionLog.cs",
+      "old": "c is not ('\\n' or '\\t')",
+      "new": "c is not '\\n'",
+      "expect": "caught"
+    },
+    {
+      "id": "AS13",
+      "file": "src/TmDq.App/Models/Logging/SessionLog.cs",
+      "old": "or (>= '\\u2066' and <= '\\u2069')",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS14",
+      "file": "src/TmDq.App/Models/Logging/SessionLog.cs",
+      "old": "message.Replace(\"\\r\\n\", \"\\n\", StringComparison.Ordinal)",
+      "new": "message",
+      "expect": "caught"
+    },
+    {
+      "id": "AS15",
+      "file": "src/TmDq.App/app.manifest",
+      "old": "level=\"asInvoker\"",
+      "new": "level=\"highestAvailable\"",
+      "expect": "caught"
+    },
+    {
+      "id": "AS16",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "Length <= MaxBytes",
+      "new": "Length < MaxBytes",
+      "expect": "caught"
+    },
+    {
+      "id": "AS17",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": " && double.IsFinite(d)",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS18",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "char.IsControl(c) && c != '\\t'",
+      "new": "c == '\\n'",
+      "expect": "caught"
+    },
+    {
+      "id": "AS19",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "Label = Name(json, \"label\")",
+      "new": "Label = Str(json, \"label\", \"\")",
+      "expect": "caught"
+    },
+    {
+      "id": "AS20",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "                                    Name(json, \"name\"), color,",
+      "new": "                                    Str(json, \"name\", \"\"), color,",
+      "expect": "caught"
+    },
+    {
+      "id": "AS21",
+      "file": "src/TmDq.App/Models/Templates/TemplateBatch.cs",
+      "old": "template.Entries.Select(e => e.Config).Where(c => c.Process))",
+      "new": "template.Entries.Select(e => e.Config))",
+      "expect": "caught"
+    },
+    {
+      "id": "AS22",
+      "file": "src/TmDq.App/Models/Templates/TemplateBatch.cs",
+      "old": "if (!seen.Add(row.PcmChannelId))",
+      "new": "if (!seen.Add(row.PcmChannelId) && seen.Count == 0)",
+      "expect": "caught"
+    },
+    {
+      "id": "AS23",
+      "file": "src/TmDq.App/Models/Templates/TemplateBatch.cs",
+      "old": "c.Process && NetworkPaths.IsShare",
+      "new": "NetworkPaths.IsShare",
+      "expect": "caught"
+    },
+    {
+      "id": "AS24",
+      "file": "src/TmDq.App/Models/Templates/TemplateBatch.cs",
+      "old": ".Distinct().ToList();",
+      "new": ".ToList();",
+      "expect": "caught"
+    },
+    {
+      "id": "AS25",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": "if (problems.Count > 0)",
+      "new": "if (problems.Count > 1000)",
+      "expect": "caught"
+    },
+    {
+      "id": "AS26",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": "problems.Count <= MaxProblemsLogged",
+      "new": "problems.Count <= MaxProblemsLogged + 1",
+      "expect": "caught"
+    },
+    {
+      "id": "AS27",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": ", TemplateBatch.NetworkFiles(template))",
+      "new": ")",
+      "expect": "caught"
+    },
+    {
+      "id": "AS28",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BatchApplyViewModel.cs",
+      "old": "networkFiles is { Count: > 0 }",
+      "new": "networkFiles is not null",
+      "expect": "caught"
+    },
+    {
+      "id": "AS29",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "if (CanExport && ReplaceNote is null)",
+      "new": "if (CanExport)",
+      "expect": "caught"
+    },
+    {
+      "id": "AS30",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "!_asked.Contains(f) && ",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS31",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "        ReplaceNote = null;\n",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS32",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "ImageFiles.Resolve(ImagePath).Path",
+      "new": "ImagePath",
+      "expect": "caught"
+    },
+    {
+      "id": "AS33",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "if (Path.GetExtension(chosen).Length > 0) _asked.Add(chosen);",
+      "new": "if (Path.GetExtension(chosen).Length >= 0) _asked.Add(chosen);",
+      "expect": "caught"
+    },
+    {
+      "id": "AS34",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "if (ExportData) files.Add(DataPath);",
+      "new": "",
+      "expect": "caught"
+    },
+    {
+      "id": "AS35",
+      "file": "src/TmDq.App/Views/Dialogs/ExportWindow.axaml",
+      "old": "Content=\"{Binding ExportText, FallbackValue=Export}\"",
+      "new": "Content=\"Export\"",
+      "expect": "caught"
+    }
+  ]
+}

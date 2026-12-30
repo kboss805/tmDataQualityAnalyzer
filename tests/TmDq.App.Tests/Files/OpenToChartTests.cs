@@ -439,6 +439,17 @@ public sealed class OpenToChartTests
     }
 
     [AvaloniaFact]
+    public async Task TheSmokeRunNeverWritesOverAFileThatIsThere()
+    {
+        string junk = TempFiles.NewPath("smoke-junk", ".ch10"), file = TempFiles.NewPath("smoke", ".txt");
+        File.WriteAllText(junk, "not a recording");
+        File.WriteAllText(file, "someone's");
+        using var temp = new TempScope(junk, file);
+        Assert.Equal(Startup.ExitNoReport, await Startup.RunSmokeAsync(new MainWindowViewModel(), junk, file));
+        Assert.Equal("someone's", File.ReadAllText(file));
+    }
+
+    [AvaloniaFact]
     public async Task TheSmokeReportOfAProcessedRecordingCarriesItsNumbers()
     {
         var vm = new MainWindowViewModel();

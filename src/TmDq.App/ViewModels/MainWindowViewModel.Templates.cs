@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -103,7 +103,7 @@ public sealed partial class MainWindowViewModel
         // The output folder where it was last used, else where these recordings are (not remembered yet: that waits
         // for the confirmation).
         string output = _shell.Folders.FolderFor(FileDialog.BatchOutput, DialogFolders.FolderOf(picked[0]))!;
-        var confirm = new BatchApplyViewModel(checks, output, _templateFiles);
+        var confirm = new BatchApplyViewModel(checks, output, _templateFiles, TemplateBatch.NetworkFiles(template));
         await _templateDialogs!.ConfirmBatchAsync(confirm);
         if (!confirm.Accepted || confirm.Matched.Count == 0) return;
         // The recordings and the output folder are used once the batch is confirmed, and only then remembered.
@@ -138,8 +138,19 @@ public sealed partial class MainWindowViewModel
                 return CouldNotRead("Template file is not a valid template (unrecognized format).");
         }
         if (template!.Entries.Count == 0) return CouldNotRead("Template has no stream entries.");
+        IReadOnlyList<string> problems = TemplateBatch.Problems(template);
+        if (problems.Count > 0)
+        {
+            string rest = problems.Count <= MaxProblemsLogged ? "" : string.Create(
+                CultureInfo.InvariantCulture, $"\nand {problems.Count - MaxProblemsLogged} more.");
+            return CouldNotRead("Template has settings that cannot be processed:\n" +
+                                string.Join("\n", problems.Take(MaxProblemsLogged)) + rest);
+        }
         return template;
     }
+
+    /// <summary>How many of a template's problems the log lists; the rest are counted.</summary>
+    private const int MaxProblemsLogged = 10;
 
     /// <summary>The log gets the reason, in v2.14.2's words; the status bar says only that the template could not be
     /// read.</summary>

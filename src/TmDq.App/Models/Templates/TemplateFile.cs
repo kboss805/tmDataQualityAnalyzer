@@ -59,6 +59,9 @@ public static class TemplateFile
 {
     public const int CurrentSchemaVersion = 1;
     private const int MaxSamplePeriodIndex = 2;
+
+    /// <summary>The largest template read: thousands of streams, far past any recording's.</summary>
+    public const int MaxBytes = 4 * 1024 * 1024;
     private const string LockMode = "FrameSyncLock", ReceiverMode = "ReceiverChannelInfo", DqeMode = "DqmDqe",
                          BerMode = "BitErrorRate";
     /// <summary>What a key a template lacks falls back to: a new row's value (the channel and label are required of a
@@ -168,7 +171,7 @@ public static class TemplateFile
         return new StreamSetup
         {
             PcmChannelId = Int(json, "pcmChannelId", -1),
-            Label = Str(json, "label", ""),
+            Label = Name(json, "label"),
             Process = Bool(json, "process", false),
             Mode = mode,
             // A Bit Error Rate or DQM/DQE row's frame sync is Frame Sync Lock Rate's, as a new row's is.
@@ -214,8 +217,8 @@ public static class TemplateFile
         // A color is hex ("#aarrggbb", "#rrggbb") or a name; anything else reads as black, as v2.x read it.
         Color color = Color.TryParse(Str(json, "color", ""), out Color c) ? c : Colors.Black;
         return new SeriesAppearance(metric, Int(json, "receiverIndex", 0), Int(json, "channelIndex", 0),
-                                    Str(json, "name", ""), color,
-                                    Str(json, "receiverName", "") is { Length: > 0 } receiver ? receiver : null);
+                                    Name(json, "name"), color,
+                                    Name(json, "receiverName") is { Length: > 0 } receiver ? receiver : null);
     }
 
     // Typed reads, as v2.x's: the default unless the value is of the type (for an int, a whole number in range).
@@ -224,8 +227,16 @@ public static class TemplateFile
         v.TryGetDouble(out double d) &&
         d == Math.Floor(d) && d >= int.MinValue && d <= int.MaxValue ? (int)d : fallback;
 
+    /// <summary>A number past a double's range ("1e999") reads as infinity, which no setting is: the
+    /// default.</summary>
     private static double Double(JsonElement o, string key, double fallback) =>
-        o.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : fallback;
+        o.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number &&
+        v.TryGetDouble(out double d) && double.IsFinite(d) ? d : fallback;
+
+    /// <summary>A name: its text on one line, each control character but a tab a space, as the core reads a
+    /// recording's names.</summary>
+    private static string Name(JsonElement o, string key) =>
+        string.Concat(Str(o, key, "").Select(c => char.IsControl(c) && c != '\t' ? ' ' : c));
 
     private static bool Bool(JsonElement o, string key, bool fallback) =>
         o.TryGetProperty(key, out JsonElement v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False
@@ -235,11 +246,18 @@ public static class TemplateFile
     private static string Str(JsonElement o, string key, string fallback) =>
         o.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : fallback;
 
-    /// <summary>Reads the template at <paramref name="path"/>.</summary>
+    /// <summary>Reads the template at <paramref name="path"/>; one larger than <see cref="MaxBytes"/> is not a
+    /// template.</summary>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file may not be read.</exception>
-    public static TemplateLoad Read(string path, out ProcessingTemplate? template, out string error) =>
-        Parse(File.ReadAllText(path, Encoding.UTF8), out template, out error);
+    public static TemplateLoad Read(string path, out ProcessingTemplate? template, out string error)
+    {
+        if (new FileInfo(path).Length <= MaxBytes)
+            return Parse(File.ReadAllText(path, Encoding.UTF8), out template, out error);
+        template = null;
+        error = string.Empty;
+        return TemplateLoad.InvalidFormat;
+    }
 
     // ---- writing ---------------------------------------------------------------------------------------------------
 

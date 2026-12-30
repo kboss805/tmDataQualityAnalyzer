@@ -57,16 +57,22 @@ public static class Startup
     /// runs the crash reporter's AOT form before a user's crash does.</summary>
     public static string SmokeFrame() => "crash-report frame: " + CrashReporter.Where(new StackFrame(0, false));
 
-    public static void WriteSmokeReport(string path, MainWindowViewModel vm) =>
-        File.WriteAllText(path, SmokeReport(vm) + Environment.NewLine + SmokeFrame() + Environment.NewLine,
-                          new UTF8Encoding(false));
+    /// <summary>Writes the report to <paramref name="path"/>, which must be a new file: the variable that names it is
+    /// read by the release too, and must not be a way to have a file written over.</summary>
+    /// <exception cref="IOException">There is a file at the path, or it cannot be written.</exception>
+    public static void WriteSmokeReport(string path, MainWindowViewModel vm)
+    {
+        using var file = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write),
+                                          new UTF8Encoding(false));
+        file.Write(SmokeReport(vm) + Environment.NewLine + SmokeFrame() + Environment.NewLine);
+    }
 
     /// <summary>The smoke run: opens <paramref name="recording"/> in <paramref name="vm"/>, writes the report to
     /// <paramref name="reportPath"/> and says how the process should exit: <see cref="ExitProcessed"/> when a Frame
     /// Sync Lock stream was plotted, <see cref="ExitNotProcessed"/> when not, <see cref="ExitNoReport"/> when the
-    /// report could not be written (a folder that is not there, a path that is not a file name). The last is a code of
-    /// its own, so a bad report path is not mistaken for a recording that failed, and nothing is thrown out of the
-    /// window's Opened handler, where it would end the process unreported.</summary>
+    /// report could not be written (a folder that is not there, a path that is not a file name, a file already there).
+    /// The last is a code of its own, so a bad report path is not mistaken for a recording that failed, and nothing is
+    /// thrown out of the window's Opened handler, where it would end the process unreported.</summary>
     public static async Task<int> RunSmokeAsync(MainWindowViewModel vm, string recording, string reportPath)
     {
         await vm.LoadAsync(recording);

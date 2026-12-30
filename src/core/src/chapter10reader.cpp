@@ -164,9 +164,10 @@ void Chapter10Reader::applyTmatsNames()
             // Name priority: szDataSourceID (descriptive TMATS R-record identifier)
             //              -> szChanDataLinkName (Ch10 rev 07+ link name, often generic)
             //              -> szPcmDataLinkName (rev -04/-05 link name)
-            const std::string dsid = fieldText(data_source.szDataSourceID);
-            const std::string cdln = fieldText(data_source.szChanDataLinkName);
-            const std::string pdln = fieldText(data_source.szPcmDataLinkName);
+            // One line each: TMATS text may hold a line break, and the name goes into the log and a CSV's header.
+            const std::string dsid = textparse::oneLine(fieldText(data_source.szDataSourceID));
+            const std::string cdln = textparse::oneLine(fieldText(data_source.szChanDataLinkName));
+            const std::string pdln = textparse::oneLine(fieldText(data_source.szPcmDataLinkName));
             if (!dsid.empty())
             {
                 channel.setChannelName(dsid);

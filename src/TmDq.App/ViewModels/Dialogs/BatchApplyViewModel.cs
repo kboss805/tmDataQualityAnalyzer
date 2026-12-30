@@ -38,12 +38,22 @@ public sealed class BatchApplyViewModel : DialogViewModel
         "these files take its place. Cancel during processing stops the batch; the files already " +
         "processed stay.";
 
+    /// <summary>What an export does to the files of an earlier batch, under the output folder.</summary>
+    public const string ReplacesFiles = "Files already in the folder under the same names are replaced.";
+
     private readonly ITemplateFilePicker? _files;
 
     private string _outputFolder;
 
-    public BatchApplyViewModel(IReadOnlyList<FileCheck> checks, string outputFolder, ITemplateFilePicker? files = null)
+    /// <param name="networkFiles">The files on other machines the template names and Process would open
+    /// (<see cref="TemplateBatch.NetworkFiles"/>).</param>
+    public BatchApplyViewModel(IReadOnlyList<FileCheck> checks, string outputFolder, ITemplateFilePicker? files = null,
+                               IReadOnlyList<string>? networkFiles = null)
     {
+        NetworkNote = networkFiles is { Count: > 0 }
+            ? "This template opens receiver parameters from the network: " + string.Join(", ", networkFiles) +
+              ". Process only if you trust where they are."
+            : null;
         Rows = checks.Select(c => new BatchFileRow(c)).ToList();
         _outputFolder = outputFolder;
         _files = files;
@@ -52,6 +62,10 @@ public sealed class BatchApplyViewModel : DialogViewModel
     }
 
     public IReadOnlyList<BatchFileRow> Rows { get; }
+
+    /// <summary>The files on other machines that Process would open, for the user to allow by choosing it; null when
+    /// the template names none.</summary>
+    public string? NetworkNote { get; }
 
     public bool ExportPerFile
     {

@@ -18,6 +18,8 @@
   <StackPanel Margin="{DynamicResource ContentDialogPadding}" Spacing="12">
     <TextBlock x:Name="Summary" Text="{Binding Summary}" TextWrapping="Wrap" />
     <TextBlock x:Name="ClearsNote" Text="{x:Static vm:BatchApplyViewModel.ClearsThePlot}" TextWrapping="Wrap" />
+    <TextBlock x:Name="NetworkNote" Text="{Binding NetworkNote}" TextWrapping="Wrap" cv:StatusPaint.Level="Caution"
+               IsVisible="{Binding NetworkNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
             CornerRadius="{DynamicResource ControlCornerRadius}" MinHeight="120" MaxHeight="260">
       <ScrollViewer>
@@ -47,6 +49,8 @@
           <Button x:Name="BrowseButton" AutomationProperties.Name="Browse for the output folder" Grid.Column="2"
                   Content="Browse..." Command="{Binding BrowseCommand}" />
         </Grid>
+        <TextBlock x:Name="ReplacesNote" Classes="note" TextWrapping="Wrap" IsVisible="{Binding ExportPerFile}"
+                   Text="{x:Static vm:BatchApplyViewModel.ReplacesFiles}" />
       </StackPanel>
     </HeaderedContentControl>
     <CheckBox x:Name="ReuseBox" IsChecked="{Binding ReuseAppearance}"

@@ -56,6 +56,10 @@ public sealed class ManifestTests
     }
 
     [Fact]
+    public void TheExeAsksForNoMoreRightsThanItsUserHas() =>
+        Assert.Contains("<requestedExecutionLevel level=\"asInvoker\" uiAccess=\"false\"", ExeManifest());
+
+    [Fact]
     public void TheExeDeclaresWindows10Compatibility()
     {
         // mt.exe replaces the apphost's manifest, so anything the process needs must be in app.manifest.

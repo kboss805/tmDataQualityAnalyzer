@@ -19,6 +19,10 @@ public sealed class PreferencesStore(Preferences current, string? file = null)
     public const string PortableMarker = "portable";
     private const string FolderName = "tmDataQualityAnalyzer";
 
+    /// <summary>The largest file read: the preferences are a few paths and switches, and a file past this was not
+    /// written here.</summary>
+    public const int MaxBytes = 1024 * 1024;
+
     private readonly string? _file = file;
 
     public Preferences Current { get; private set; } = current;
@@ -31,11 +35,13 @@ public sealed class PreferencesStore(Preferences current, string? file = null)
 
     /// <summary>
     /// The preferences in <paramref name="folder"/>: this application's file when there is one, else the defaults,
-    /// written there. A file that cannot be read is the defaults. Recent files that no longer exist are dropped.
+    /// written there. A file that cannot be read is the defaults. Recent files that no longer exist are dropped; one on
+    /// another machine is kept without being looked for, since this runs before the window is up and a machine that
+    /// cannot be reached would hold it (opening the file says what is wrong with it).
     /// </summary>
     public static PreferencesStore Load(string folder, Func<string, bool>? exists = null)
     {
-        exists ??= File.Exists;
+        exists ??= path => NetworkPaths.IsRemote(path) || File.Exists(path);
         string file = Path.Combine(folder, FileName);
         Preferences loaded = File.Exists(file) ? Read(file) ?? new Preferences() : new Preferences();
         var store = new PreferencesStore(loaded with { RecentFiles = RecentFiles.Prune(loaded.RecentFiles, exists) },
@@ -48,6 +54,7 @@ public sealed class PreferencesStore(Preferences current, string? file = null)
     {
         try
         {
+            if (new FileInfo(file).Length > MaxBytes) return null;
             Preferences? read = JsonSerializer.Deserialize(File.ReadAllText(file), PreferencesJson.Default.Preferences);
             return read is null ? null : read with
             {

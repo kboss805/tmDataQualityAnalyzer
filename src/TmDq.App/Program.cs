@@ -11,6 +11,8 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Before any DLL is looked for by name.
+        DllSearch.Narrow();
         // Before anything else can fail: a crash leaves a report (CrashHandling). The installer's smoke test has no
         // one to dismiss a message box, so it gets the report and no box.
         var crash = CrashHandling.Install(

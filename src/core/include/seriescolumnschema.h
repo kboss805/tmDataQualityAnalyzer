@@ -79,6 +79,18 @@ namespace SeriesColumnSchema
     /// Used by CsvSeriesWriter::write().
     std::string columnHeader(MetricType metricType, const std::string& name, int sourceId);
 
+    /// Whether a spreadsheet would run @p header as a formula, or whether it is one asFormulaText() has marked: past
+    /// any spaces and apostrophes that lead it, it starts with '=', '+', '-' or '@'. A name comes from a recording, a
+    /// template or an imported file, any of which someone else may have made.
+    bool startsFormula(const std::string& header);
+
+    /// @p header as a file holds it: an apostrophe before one that startsFormula(), which a spreadsheet then shows as
+    /// text. fromFormulaText() takes it off again, so a name that has such an apostrophe of its own keeps it.
+    std::string asFormulaText(const std::string& header);
+
+    /// Inverse of asFormulaText(), for a header read from a file.
+    std::string fromFormulaText(const std::string& cell);
+
     /// Inverse of columnHeader(): classify a data-column header and recover its
     /// identity fields, including sourceId from a leading "S<n>| " qualifier if
     /// present (stripped before the shape detection below, so it composes with

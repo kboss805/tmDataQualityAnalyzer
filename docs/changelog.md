@@ -12,6 +12,41 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Security: the application** (the security deep dive's S-6, S-9, H-3, H-4, H-6 and the rest of S-7; 2026-12-30).
+What a recording, a template, a CSV or the folder a file is in could make the application do.
+
+- **A name is not a formula** (S-6). A name comes from a recording or a template, and one that starts with `=`, `+`,
+  `-` or `@` was a formula to the spreadsheet a CSV export is opened in. Such a header now gets an apostrophe before
+  it, and the import takes that one off again, so every name reads back as it was
+  (`SeriesColumnSchema::asFormulaText`, `fromFormulaText`). A line break in a header is a space: it made a row of its
+  own. Names from TMATS are one line (`textparse::oneLine`; a tab stays, as v2.14's templates kept it).
+- **A template's rows are held to the setup dialogs' rules** (S-7): they never met them. A template with a setting out
+  of range, or with a channel processed twice, is refused and the log lists what is wrong (ten, the rest counted). A
+  number past a double's range is the default, names are one line, and a file past 4 MiB is not a template.
+- **A template that opens a file on another computer says so** (S-7). Windows signs in to that computer as the user.
+  The batch confirmation names each receiver-parameter file on a share, and Process is the consent; a mapped drive
+  letter is the user's own and is not named.
+- **Recent files on another machine are not looked for at start** (S-9), so one that cannot be reached does not hold
+  the window; they stay in the list. A preferences file past 1 MiB is the defaults.
+- **The release does not read `TMDQ_CORE_DLL`** (H-3): the variable had the signed application load any DLL. Builds
+  that run from IL, the tests' among them, still do. `TMDQ_SMOKE_REPORT` writes a new file only.
+- **DLLs come from the application's folder and System32** (H-4, `DllSearch`): a recording opened by its association
+  makes its own folder the current directory, which Windows searched. The manifest states `asInvoker`.
+- **The log shows a name as it is** (H-6): control characters and those that turn the text's direction around are
+  U+FFFD. **Export asks before it replaces a file**: it names the ones already there and its button becomes Replace; a
+  name picked in Browse was asked about there. The batch confirmation says its files replace older ones.
+- Left as they are: the session's log has no limit; the manual is still written under one name in the user's own
+  temporary folder, which only that user can write to; a batch does not ask file by file.
+
+Checked: new cases in the native and app suites, among them a child process that loads a planted DLL from the current
+directory and from PATH, by name and as the import of a DLL loaded by its full path, before the search is narrowed and
+by none of the four after. Two new mutant lists, `names-from-files.json` (12) and `app-surroundings.json` (34), all
+caught, and the 28 older lists the change reaches as expected (three mutants re-anchored). The mutation check found a
+second Windows call in `DllSearch` to do nothing, so it went, and a count in the log no test held. All 36 soak runs the
+same; `csvexport`, `csv` and `tmats` fuzzed for a minute each, nothing found; an unsigned Native AOT build processed
+the PRN sample with `TMDQ_CORE_DLL` naming a DLL that is not there, and left a report file already there as it was.
+Baselines: native 729 (was 728), under AddressSanitizer 728 (727), app 1080 with 37 not run (1051 with 36).
+
 **Security: limits in the core** (the security deep dive's S-3 to S-5, S-8, the core's part of S-7 and H-5's code
 items; 2026-12-29). Each is a file, or a caller of the library, making the core read for ever, hold what it cannot
 hold, or lose a file that was not its own. No result of a recording that reads cleanly changes.

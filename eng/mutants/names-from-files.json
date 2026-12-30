@@ -1,0 +1,92 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=csvseries*,Chapter10Reader*"
+  ],
+  "mutants": [
+    {
+      "id": "NF1",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "SeriesColumnSchema::asFormulaText(name)",
+      "new": "name",
+      "expect": "caught"
+    },
+    {
+      "id": "NF2",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "c == '\\r' || c == '\\n'; }, ' ')",
+      "new": "c == '\\r'; }, ' ')",
+      "expect": "caught"
+    },
+    {
+      "id": "NF3",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "SeriesColumnSchema::fromFormulaText(columns[static_cast<std::size_t>(i) + 1])",
+      "new": "columns[static_cast<std::size_t>(i) + 1]",
+      "expect": "caught"
+    },
+    {
+      "id": "NF4",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "if (c != '\\'' && !textparse::isAsciiSpace(c))",
+      "new": "if (!textparse::isAsciiSpace(c))",
+      "expect": "caught"
+    },
+    {
+      "id": "NF5",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "if (c != '\\'' && !textparse::isAsciiSpace(c))",
+      "new": "if (c != '\\'')",
+      "expect": "caught"
+    },
+    {
+      "id": "NF6",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "c == '-' || c == '@'",
+      "new": "c == '-'",
+      "expect": "caught"
+    },
+    {
+      "id": "NF7",
+      "file": "src/core/src/seriescolumnschema.cpp",
+      "old": "cell[0] == '\\'' && startsFormula(cell)",
+      "new": "cell[0] == '\\''",
+      "expect": "caught"
+    },
+    {
+      "id": "NF8",
+      "file": "src/core/src/chapter10reader.cpp",
+      "old": "textparse::oneLine(fieldText(data_source.szDataSourceID))",
+      "new": "fieldText(data_source.szDataSourceID)",
+      "expect": "caught"
+    },
+    {
+      "id": "NF9",
+      "file": "src/core/src/chapter10reader.cpp",
+      "old": "textparse::oneLine(fieldText(data_source.szChanDataLinkName))",
+      "new": "fieldText(data_source.szChanDataLinkName)",
+      "expect": "caught"
+    },
+    {
+      "id": "NF10",
+      "file": "src/core/src/chapter10reader.cpp",
+      "old": "textparse::oneLine(fieldText(data_source.szPcmDataLinkName))",
+      "new": "fieldText(data_source.szPcmDataLinkName)",
+      "expect": "caught"
+    },
+    {
+      "id": "NF11",
+      "file": "src/core/include/textparse.h",
+      "old": "(byte < 0x20 && c != '\\t') || byte == 0x7F",
+      "new": "byte < 0x20 || byte == 0x7F",
+      "expect": "caught"
+    },
+    {
+      "id": "NF12",
+      "file": "src/core/include/textparse.h",
+      "old": "(byte < 0x20 && c != '\\t') || byte == 0x7F",
+      "new": "byte < 0x20 && c != '\\t'",
+      "expect": "caught"
+    }
+  ]
+}
