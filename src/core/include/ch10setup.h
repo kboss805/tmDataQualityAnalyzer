@@ -42,6 +42,7 @@ enum class Failure
     Memory,       ///< The TMATS packet is larger than the buffer may grow to, or the buffer could not grow.
     ReadTmats,    ///< The TMATS packet's data could not be read.
     TmatsLength,  ///< The TMATS packet's header claims more data than the packet carries, or too little to be TMATS.
+    TmatsText,    ///< The TMATS text is not one irig106's decoder can be given (`tmatsDecodable()`).
     DecodeTmats,  ///< The TMATS text did not decode.
 };
 
@@ -118,6 +119,42 @@ inline constexpr std::size_t kTimeF1DayBytes = 10;
  */
 [[nodiscard]] bool pcmWordLengthDecodable(const char* text);
 
+/// The longest TMATS text the decoder is given. A real one is kilobytes, a few hundred for a recorder with many
+/// channels; the decoder's lookups grow with the square of its records, and its allocations are unchecked.
+inline constexpr std::size_t kMaxTmatsTextBytes = 4u * 1024u * 1024u;
+
+/// The most attributes (`name:value;` lines) a TMATS text may hold: the same reason, counted where it costs.
+inline constexpr std::size_t kMaxTmatsAttributes = 65536;
+
+/// The longest code name (the part of an attribute before its colon). IRIG 106 Chapter 9's longest are under 40
+/// characters; the decoder's buffers for one hold 2000.
+inline constexpr std::size_t kMaxTmatsCodeNameLength = 256;
+
+/**
+ * @brief Whether irig106's TMATS decoder (`enI106_Decode_Tmats`) can be given this text.
+ *
+ * The decoder copies each attribute's code name into buffers it does not measure it against: a heap block of 2049
+ * bytes that it grows by 100, once, before a `strcpy` (a name of 2149 characters or more wrote past it), and, in each
+ * of its seven record decoders, a `sscanf("%s")` into 2000 bytes of stack (a name of 2004 to 2148 characters). Both
+ * were found by reading, 2026-12-29, and both crashed version 4.0.0 on opening a recording made for it. Its G record
+ * decoder also goes on without looking at what its `sscanf` matched: an attribute such as `GX:1;` made it walk, and
+ * write blanks into, a buffer nothing had filled. The library is not ours to change, so the text is asked this before
+ * the decoder sees it.
+ *
+ * The text is split as the decoder splits it: carriage returns and line feeds are dropped, an attribute ends at its
+ * semicolon, and its code name is what stands before its first colon, after any colons it begins with (`strtok`
+ * skips them). An attribute with no colon is not kept by the decoder and is not looked at here.
+ *
+ * Refused: text longer than `kMaxTmatsTextBytes`, more than `kMaxTmatsAttributes` attributes, a code name longer than
+ * `kMaxTmatsCodeNameLength`, and a code name that begins with `G` and does not go on with a backslash and a
+ * character that is neither white space nor a zero byte (every G attribute Chapter 9 defines does). A zero byte is
+ * counted as any other character, where the decoder stops at one: a name is never read as shorter than the decoder
+ * reads it.
+ *
+ * @param text  The TMATS packet's data after its channel-specific word.
+ */
+[[nodiscard]] bool tmatsDecodable(std::span<const std::uint8_t> text);
+
 /**
  * @brief Opens @p path for reading and establishes time.
  *
@@ -142,14 +179,15 @@ inline constexpr std::size_t kTimeF1DayBytes = 10;
  * @brief Reads the first packet, requires it to be TMATS, and decodes it into @p tmats.
  *
  * @p tmats is not zeroed first: the decoder frees whatever tree an earlier decode left in it (a new one starts zeroed),
- * and zeroing it would orphan that tree.
+ * and zeroing it would orphan that tree. A text that `tmatsDecodable()` refuses is `TmatsText`, and the decoder never
+ * sees it.
  *
  * @param[in]     handle  The handle `openRecording()` gave, still at the start of the file.
  * @param[out]    header  The first packet's header.
  * @param[in,out] buffer  Holds the TMATS packet's data afterwards.
  * @param[in,out] tmats   Receives the decoded TMATS.
  * @param[out]    status  What irig106 last returned.
- * @return `None`, `FirstHeader`, `NotTmats`, `Memory`, `ReadTmats`, `TmatsLength` or `DecodeTmats`.
+ * @return `None`, `FirstHeader`, `NotTmats`, `Memory`, `ReadTmats`, `TmatsLength`, `TmatsText` or `DecodeTmats`.
  */
 [[nodiscard]] Failure readTmats(const Irig106SetupLock& setup_lock, int handle, Irig106::SuI106Ch10Header& header,
                                 std::vector<std::uint8_t>& buffer, Irig106::SuTmatsInfo& tmats,

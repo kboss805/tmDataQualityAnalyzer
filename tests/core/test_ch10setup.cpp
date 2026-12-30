@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "chapter10reader.h"
+#include "ch10packetwriter.h"
 #include "ch10setup.h"
 #include "constants.h"
 #include "doctest.h"
@@ -74,7 +75,7 @@ TEST_CASE("Ch10Setup: every failure has words of its own, and no failure has non
 {
     std::set<std::string> seen;
     for (const Failure f : {Failure::Open, Failure::TimeSync, Failure::FirstHeader, Failure::NotTmats, Failure::Memory,
-                            Failure::ReadTmats, Failure::TmatsLength, Failure::DecodeTmats})
+                            Failure::ReadTmats, Failure::TmatsLength, Failure::TmatsText, Failure::DecodeTmats})
     {
         const std::string words = ch10setup::describe(f);
         CHECK(!words.empty());
@@ -467,4 +468,174 @@ TEST_CASE("Ch10Setup: the ch10 fuzz target's time packet with day 439 is refused
     Chapter10Reader reader;
     CHECK_FALSE(reader.loadChannels(repoFile("tests/fuzz/seeds/ch10/timef1_day_439.ch10")));
     CHECK(reader.lastError() == ch10setup::describe(Failure::TimeSync));
+}
+
+// ---------------------------------------------------------------------------
+// TMATS text: code names irig106's decoder copies into buffers it never measures them against (found by reading,
+// 2026-12-29: version 4.0.0 crashed on opening a recording made of the first two texts below)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+std::span<const std::uint8_t> bytesOf(const std::string& text)
+{
+    return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
+}
+
+/// A recording whose TMATS packet carries @p text, and one Time Format 1 packet (2026-09-09, day-month-year) for the
+/// time sync: the least a setup reads.
+std::string tmatsRecording(const std::string& text)
+{
+    std::vector<std::uint8_t> data{0x08, 0x00, 0x00, 0x00};   // the channel-specific word: Chapter 10 version 8
+    data.insert(data.end(), text.begin(), text.end());
+    ch10write::PacketHeader tmats;
+    tmats.dataTypeVersion = 0x04;
+    tmats.dataType        = ch10write::kDataTypeTmats;
+    ch10write::PacketHeader time;
+    time.channelId       = 1;
+    time.dataTypeVersion = 0x02;
+    time.dataType        = 0x11;
+    time.relativeTime    = 0x000205CFC3E2;
+    constexpr std::uint8_t kTimeData[] = {0x01, 0x02, 0x00, 0x00, 0x00, 0x47, 0x11, 0x23, 0x09, 0x09, 0x26, 0x20};
+    std::vector<std::uint8_t> recording;
+    ch10write::appendPacket(recording, tmats, data);
+    ch10write::appendPacket(recording, time, kTimeData);
+    return {recording.begin(), recording.end()};
+}
+
+} // namespace
+
+TEST_CASE("Ch10Setup: a TMATS code name is held to a length the decoder's buffers hold, a value to none")
+{
+    const std::size_t most = ch10setup::kMaxTmatsCodeNameLength;
+    struct Row
+    {
+        const char* name;
+        std::string text;
+        bool decodable;
+    };
+    const Row rows[] = {
+        {"no text", "", true},
+        {"an attribute", "G\\PN:x;", true},
+        {"a name at the limit", "R-1\\" + std::string(most - 4, 'A') + ":x;", true},
+        {"a name one past it", "R-1\\" + std::string(most - 3, 'A') + ":x;", false},
+        {"the stack buffers' name (2004 to 2148 characters)", "G\\" + std::string(2100, 'A') + ":x;", false},
+        {"the heap block's name (2149 and more)", std::string(6000, 'A') + ":x;", false},
+        {"a long name after good attributes", "G\\PN:x;R-1\\ID:y;" + std::string(300, 'A') + ":x;", false},
+        {"a long name with no semicolon after it", std::string(300, 'A') + ":x", false},
+        {"line breaks are dropped before a name is measured",
+         "R-1\\" + std::string(most - 4, 'A') + "\r\n\r\n:x;", true},
+        {"line breaks do not shorten a name", std::string(200, 'A') + "\r\n" + std::string(200, 'A') + ":x;", false},
+        {"colons before a name are skipped, as strtok skips them", ":::" + std::string(300, 'A') + ":x;", false},
+        {"colons before a name are not part of it", ":::R-1\\" + std::string(most - 4, 'A') + ":x;", true},
+        {"a value of any length", "G\\COM:" + std::string(100000, 'A') + ";", true},
+        {"a value with colons in it", "G\\COM:" + std::string(3000, 'A') + ":" + std::string(3000, 'B') + ";", true},
+        {"no colon: nothing the decoder keeps", std::string(100000, 'A') + ";", true},
+        {"no colon before the semicolon, a long run after it", "abc;" + std::string(300, 'A') + ":x;", false},
+        {"a zero byte does not end a name here", std::string(100, 'A') + std::string(1, '\0')
+                                                      + std::string(200, 'A') + ":x;", false},
+    };
+    for (const Row& row : rows)
+    {
+        INFO(row.name);
+        CHECK(ch10setup::tmatsDecodable(bytesOf(row.text)) == row.decodable);
+    }
+}
+
+TEST_CASE("Ch10Setup: a G attribute the decoder would read from an unfilled buffer is refused")
+{
+    // bDecodeGLine scans "G\%s" and goes on whatever matched: with no backslash, or nothing after it, it walks and
+    // rewrites a stack buffer nothing filled.
+    struct Row
+    {
+        const char* text;
+        bool decodable;
+    };
+    const Row rows[] = {
+        {"G\\PN:x;", true},     {"G\\106:17;", true},  {"G\\DSI\\N:1;", true}, {"G\\-:x;", true},
+        {"GX:1;", false},       {"G:1;", false},       {"G\\:1;", false},      {"G\\ PN:x;", false},
+        {"G\\\tPN:x;", false},  {"G-1\\PN:x;", false}, {"GG\\PN:x;", false},
+        {" G:1;", true},        // begins with a blank: no record decoder is given it
+        {"g:1;", true},         // the decoder's switch is on a capital
+        {"R:1;", true},         {"P-x:1;", true},      // the other six ask what their scan matched
+        {"COMMENT:G;", true},   {"G;", true},          // no colon: not kept
+    };
+    for (const Row& row : rows)
+    {
+        INFO("TMATS: \"" << row.text << '"');
+        CHECK(ch10setup::tmatsDecodable(bytesOf(row.text)) == row.decodable);
+    }
+    const std::string zero = std::string("G\\") + std::string(1, '\0') + "PN:x;";
+    CHECK_FALSE(ch10setup::tmatsDecodable(bytesOf(zero)));
+}
+
+TEST_CASE("Ch10Setup: more TMATS text or attributes than a recorder writes is refused")
+{
+    CHECK(ch10setup::tmatsDecodable(bytesOf(std::string(ch10setup::kMaxTmatsTextBytes, ' '))));
+    CHECK_FALSE(ch10setup::tmatsDecodable(bytesOf(std::string(ch10setup::kMaxTmatsTextBytes + 1, ' '))));
+
+    std::string text;
+    for (std::size_t i = 0; i < ch10setup::kMaxTmatsAttributes; ++i)
+    {
+        text += "V:1;";
+    }
+    CHECK(ch10setup::tmatsDecodable(bytesOf(text)));
+    CHECK_FALSE(ch10setup::tmatsDecodable(bytesOf(text + "V:1;")));
+    CHECK_FALSE(ch10setup::tmatsDecodable(bytesOf(text + "V:1")));   // the last needs no semicolon to be kept
+    CHECK(ch10setup::tmatsDecodable(bytesOf(text + "V;")));          // and one with no colon is not counted
+}
+
+TEST_CASE("Ch10Setup: a recording whose TMATS the decoder cannot be given is refused before it is decoded")
+{
+    // Each text crashed the decoder: the first wrote past a heap block, the second past a stack buffer (version 4.0.0
+    // ended with 0xC0000374 and 0xC0000409 on opening them), the third walked an unfilled one. AddressSanitizer
+    // stops this case at the decoder's line if the text reaches it.
+    struct Row
+    {
+        const char* name;
+        std::string text;
+    };
+    const Row rows[] = {
+        {"heap", std::string(6000, 'A') + ":x;"},
+        {"stack", "G\\" + std::string(2100, 'A') + ":x;"},
+        {"unfilled", "GX:1;"},
+    };
+    TempDir dir;
+    for (const Row& row : rows)
+    {
+        INFO(row.name);
+        const fs::path path = dir.file(std::string(row.name) + ".ch10");
+        writeBytes(path, tmatsRecording(row.text));
+        {
+            Setup s;
+            REQUIRE(s.openRecording(path) == Failure::None);
+            CHECK(s.readTmats() == Failure::TmatsText);
+            CHECK(s.tmats.psuFirstGRecord == nullptr);   // nothing was decoded
+        }
+        Chapter10Reader reader;
+        CHECK_FALSE(reader.loadChannels(path));
+        CHECK(reader.lastError() == ch10setup::describe(Failure::TmatsText));
+    }
+}
+
+TEST_CASE("Ch10Setup: a TMATS at the limits is decoded, and the decoder's buffers hold it")
+{
+    // The longest name the core lets through, in each record decoder and in none: under AddressSanitizer this is the
+    // check that the limit is inside every buffer the decoder copies a name into.
+    const std::string tail(ch10setup::kMaxTmatsCodeNameLength - 4, 'A');
+    std::string text = "G\\PN:x;G\\106:17;";
+    for (const char* lead : {"G\\AA", "R-1\\", "P-1\\", "B-1\\", "C-1\\", "D-1\\", "M-1\\", "V-1\\", "XXXX"})
+    {
+        text += lead + tail + ":x;";
+        text += std::string(lead) + std::string(tail.size(), '-') + ":x;";   // a field of dashes: all blanks
+    }
+    TempDir dir;
+    const fs::path path = dir.file("limits.ch10");
+    writeBytes(path, tmatsRecording(text));
+    Setup s;
+    REQUIRE(s.openRecording(path) == Failure::None);
+    CHECK(s.readTmats() == Failure::None);
+    REQUIRE(s.tmats.psuFirstGRecord != nullptr);
+    CHECK(std::string(s.tmats.psuFirstGRecord->szProgramName) == "x");
+    CHECK(s.tmats.iCh10Ver == 8);
 }

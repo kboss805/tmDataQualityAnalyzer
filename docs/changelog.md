@@ -12,6 +12,40 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Security: a recording's TMATS can no longer overflow irig106's decoder** (the security deep dive's S-1 and S-2,
+with the TMATS limits of S-3; found by reading the vendored decoder, 2026-12-29).
+
+- Opening a recording made for it crashed version 4.0.0, before any dialog. irig106's TMATS decoder copies each
+  attribute's code name (what stands before the colon) into buffers it never measures it against: a heap block of
+  2,049 bytes that it grows by 100, once, before a `strcpy` (a name of 2,149 characters or more wrote past it with
+  the file's own bytes: the released exe ended with `0xC0000374`), and a `sscanf("%s")` into 2,000 bytes of stack in
+  each of its seven record decoders (2,004 to 2,148 characters: `0xC0000409`). Its G record decoder also reads on
+  when its scan matched nothing (`GX:1;`), walking and writing blanks into a buffer nothing filled.
+- irig106 stays untouched. `ch10setup::readTmats` asks the new `ch10setup::tmatsDecodable()` before the decoder sees
+  the text. It splits the text as the decoder does (line breaks dropped, an attribute to its semicolon, a name to its
+  first colon after any it begins with) and refuses a code name over 256 characters (the longest in the recordings
+  here is 19), a `G` name that does not go on with a backslash and a character, text over 4 MiB and more than 65,536
+  attributes (the largest here: 16 KB and 964). A refused recording does not open, and the log says why
+  (`Failure::TmatsText`). Both readers start through `readTmats`, so the channel list, the run and the calibration
+  extraction are all behind it.
+- The two limits on size are for time, not memory safety: the decoder's lookups grow with the square of its records.
+  Measured at 65,536 attributes: 3 to 44 s by the kind of record, inside one call that Cancel does not reach. Before
+  this a TMATS packet of up to 100 MB went to the decoder.
+- Left as it was: an attribute whose field is all dashes makes a record decoder compare against a buffer its scan did
+  not fill (a read inside the buffer; at worst a value lands in the field of the line before).
+- The `tmats` fuzz target has the three texts as seeds. Its ten-minute search had not found them: a name that long
+  with no `;` or `:` in it is not what mutation makes from the seeds it had.
+
+Checked: before the fix, both overflows under AddressSanitizer through the `tmats` target (a heap write of 6,001
+bytes at `i106_decode_tmats.c:218`, a stack overrun in `bDecodeGLine`) and on the released 4.0.0 exe. After it: five
+new `Ch10Setup` cases (the rules one by one, the three texts as recordings neither reader opens, and a TMATS with a
+name at the limit in every record decoder, which AddressSanitizer runs through the decoder's buffers), the native
+suite, the same under ASan, the managed and app suites, a replay of every fuzz seed and a `tmats` search of 180 s.
+Mutants S35 to S49 of `reader-setup`, 15 of 15 caught (the guard skipped: the test executable itself ends with
+`0xC0000374`).
+
+Baselines: native 699, ASan 698; managed 552 and app 1051 with 36 not run, as they were.
+
 **Docs, scripts and cleanup** (the whole-project deep dive's C-14, C-15, E-2, L-29, K-1 to K-5, K-7's code folds,
 K-9 and Y-2 to Y-6; no change in behavior). The user chose to have the long functions and classes split, and every kept
 mutant list run before a release.
