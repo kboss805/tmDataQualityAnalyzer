@@ -79,16 +79,16 @@
     {
       "id": "G10",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "static_cast<std::int64_t>(periods - 0.5 - kTieTolerance)",
-      "new": "static_cast<std::int64_t>(periods - 0.5 + kTieTolerance)",
+      "old": "saturate::toInt64(periods - 0.5 - kTieTolerance)",
+      "new": "saturate::toInt64(periods - 0.5 + kTieTolerance)",
       "expect": "caught",
       "note": "a time before midnight of the base day: the tie tolerance on the wrong side, so a time just before halfway goes the other way"
     },
     {
       "id": "G11",
       "file": "src/core/src/clocktime.cpp",
-      "old": "        days--;\n    }\n    std::format_to(std::back_inserter(out),",
-      "new": "    }\n    std::format_to(std::back_inserter(out),",
+      "old": "        days--;\n    }\n    // The day in 64 bits",
+      "new": "    }\n    // The day in 64 bits",
       "expect": "caught",
       "note": "a negative count of milliseconds not borrowing from the day"
     },
@@ -103,8 +103,8 @@
     {
       "id": "G13",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "static_cast<std::int64_t>(periods + 0.5 + kTieTolerance)",
-      "new": "static_cast<std::int64_t>(periods + 0.5)",
+      "old": "saturate::toInt64(periods + 0.5 + kTieTolerance)",
+      "new": "saturate::toInt64(periods + 0.5)",
       "expect": "caught",
       "note": "no tolerance for the times from midnight on: a column half a period off the grid loses samples to the noise of its sums"
     },
@@ -127,8 +127,8 @@
     {
       "id": "G16",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "static_cast<std::int64_t>(periods + 0.5 + kTieTolerance)",
-      "new": "static_cast<std::int64_t>(periods + 0.5 - kTieTolerance)",
+      "old": "saturate::toInt64(periods + 0.5 + kTieTolerance)",
+      "new": "saturate::toInt64(periods + 0.5 - kTieTolerance)",
       "expect": "caught",
       "note": "the tolerance the wrong way: halfway rounds down by a hair and the noise still splits it"
     },
@@ -157,7 +157,7 @@
     {
       "id": "K3",
       "file": "src/core/src/clocktime.cpp",
-      "old": "                total -= static_cast<double>(TimeConstants::kSecondsPerDay);\n                day++;",
+      "old": "                total -= static_cast<double>(TimeConstants::kSecondsPerDay);\n                day += 1.0;",
       "new": "                total -= static_cast<double>(TimeConstants::kSecondsPerDay);",
       "args": [
         "-tc=csvseries: a fraction that rounds up*"
@@ -377,6 +377,61 @@
       "new": "        if (false)",
       "expect": "caught",
       "note": "no field read as quoted: a comma in a quoted name splits it again"
+    },
+    {
+      "id": "K24",
+      "file": "src/core/src/clocktime.cpp",
+      "old": "saturate::toInt(day), hours, minutes, seconds);",
+      "new": "static_cast<int>(day), hours, minutes, seconds);",
+      "args": [
+        "-tc=csvseries: a time no clock*,saturate*"
+      ],
+      "expect": "caught",
+      "note": "the day of a time far off cast, which is undefined past an int (MSVC: INT_MIN)"
+    },
+    {
+      "id": "K25",
+      "file": "src/core/src/clocktime.cpp",
+      "old": "std::int64_t{baseDay} + days,",
+      "new": "baseDay + static_cast<int>(days),",
+      "args": [
+        "-tc=csvseries: a time no clock*,saturate*"
+      ],
+      "expect": "caught",
+      "note": "the day added in an int: a base day at its end overflows"
+    },
+    {
+      "id": "K26",
+      "file": "src/core/src/clocktime.cpp",
+      "old": "        total = 0.0;   // no time at all",
+      "new": "        total = total * 1.0;   // no time at all",
+      "args": [
+        "-tc=csvseries: a time no clock*,saturate*"
+      ],
+      "expect": "caught",
+      "note": "a NaN or infinite time formatted as it is: undefined casts of it"
+    },
+    {
+      "id": "K27",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "std::clamp(timeMs, -kFarthestMs, kFarthestMs);",
+      "new": "timeMs;",
+      "args": [
+        "-tc=csvseries: a time no clock*,saturate*"
+      ],
+      "expect": "caught",
+      "note": "a time far off not held: the grid product overflows, or the stamp is another"
+    },
+    {
+      "id": "K28",
+      "file": "src/core/src/csvserieswriter.cpp",
+      "old": "const double held = timeMs != timeMs ? 0.0 :",
+      "new": "const double held = timeMs != timeMs ? 1.0 :",
+      "args": [
+        "-tc=csvseries: a time no clock*,saturate*"
+      ],
+      "expect": "caught",
+      "note": "a NaN time put a millisecond after the base"
     }
   ]
 }

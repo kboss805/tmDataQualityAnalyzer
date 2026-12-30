@@ -13,6 +13,7 @@
 #include <format>
 #include <fstream>
 #include <map>
+#include <random>
 #include <stdexcept>
 #include <system_error>
 #include <thread>
@@ -20,6 +21,7 @@
 
 #include "ch10packetwriter.h"
 #include "constants.h"
+#include "exceptionboundary.h"
 #include "processingevents.h"
 #include "textparse.h"
 
@@ -39,8 +41,12 @@ std::map<std::string, std::pair<std::size_t, std::size_t>> attributeSpans(const 
         {
             break;
         }
-        const std::size_t colon = tmats.find(':', at);
-        if (colon != std::string::npos && colon < end)
+        // Looked for inside the attribute alone: to the end of the text, a tail of semicolons with no colon cost the
+        // square of its length.
+        const auto name_end = std::find(tmats.begin() + static_cast<std::ptrdiff_t>(at),
+                                        tmats.begin() + static_cast<std::ptrdiff_t>(end), ':');
+        const auto colon = static_cast<std::size_t>(name_end - tmats.begin());
+        if (colon < end)
         {
             std::size_t start = at;
             while (start < colon && (tmats[start] == '\r' || tmats[start] == '\n' || tmats[start] == ' '))
@@ -536,6 +542,7 @@ struct Entry
     ChannelStripper*          stripper = nullptr;
     ch10write::PacketHeader   header;
     ChanSpec                  spec{};
+    std::size_t               size = 0;   ///< The packet's bytes as read: what it counts for while it waits.
 };
 
 /// The TMATS text with every requested channel's rate scaled. The channels in @p skip (no header found) and in @p keep
@@ -582,12 +589,61 @@ void checkWritten(const std::ofstream& out)
     }
 }
 
-/// The file the output is copied through when its first TMATS changes length: beside it, and removed with it.
-std::filesystem::path tempPathOf(const std::filesystem::path& output)
+/// Remove a file the strip made. Something else can hold a new file for a moment (a virus scanner reading it), and
+/// the delete fails while it does: tried again for up to a second, then left.
+void removeOwnFile(const std::filesystem::path& file)
 {
-    std::filesystem::path temp = output;
-    temp += ".tmp";
-    return temp;
+    constexpr int kTries = 50;
+    constexpr std::chrono::milliseconds kWait{20};
+    std::error_code failed;
+    for (int i = 0; i < kTries; ++i)
+    {
+        std::filesystem::remove(file, failed);
+        if (!failed)
+        {
+            return;
+        }
+        std::this_thread::sleep_for(kWait);
+    }
+}
+/// A name beside @p output that no file has: the output's, sixteen random hex digits and ".part". The strip writes
+/// there, so that every file it truncates or removes is one it made; a fixed name (".tmp", as version 4.0.0 had) could
+/// be someone's file, the recording being stripped included.
+std::filesystem::path workFileBeside(const std::filesystem::path& output)
+{
+    std::random_device random;
+    for (int tries = 0; tries < 16; ++tries)
+    {
+        const std::uint64_t tag = (std::uint64_t{random()} << 32) | random();
+        std::filesystem::path work = output;
+        work += std::format(".{:016x}.part", tag);
+        std::error_code failed;
+        if (!std::filesystem::exists(work, failed) && !failed)
+        {
+            return work;
+        }
+    }
+    throw std::runtime_error("the output file would not open");
+}
+
+/// Puts @p work in the place of @p output, which it replaces if it is there. Something else can hold a new file for
+/// a moment (a virus scanner reading it), and the rename fails while it does: tried again for up to a second.
+void moveIntoPlace(const std::filesystem::path& work, const std::filesystem::path& output)
+{
+    constexpr int kTries = 50;
+    constexpr std::chrono::milliseconds kWait{20};
+    std::error_code failed;
+    for (int i = 0; i < kTries; ++i)
+    {
+        std::filesystem::rename(work, output, failed);
+        if (!failed)
+        {
+            return;
+        }
+        std::this_thread::sleep_for(kWait);
+    }
+    throw std::runtime_error("the stripped recording could not be given its name: is a file of that name open in "
+                             "another program?");
 }
 
 void writeOrThrow(std::ofstream& out, std::span<const std::uint8_t> bytes)
@@ -596,9 +652,12 @@ void writeOrThrow(std::ofstream& out, std::span<const std::uint8_t> bytes)
     checkWritten(out);
 }
 
-/// The strip itself; throws on failure. False on a cancel.
+/// The strip itself, into @p out, which is open on @p work; throws on failure. False on a cancel. When the first TMATS
+/// changes length the recording is copied into a second file: @p work is then that one, and every file made is in
+/// @p made.
 bool stripInto(const Request& request, std::vector<ChannelReport>& reports, const std::atomic<bool>& cancel,
-               const std::function<void(int)>& progress, std::ofstream& out)
+               const std::function<void(int)>& progress, std::ofstream& out, std::filesystem::path& work,
+               std::vector<std::filesystem::path>& made)
 {
     std::ifstream in(request.input, std::ios::binary);
     if (!in)
@@ -633,6 +692,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     writeOrThrow(out, firstTmats);
 
     std::deque<Entry> queue;
+    std::uint64_t queued_bytes = 0;
     const auto flush = [&]() {
         while (!queue.empty())
         {
@@ -649,6 +709,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
             {
                 writeOrThrow(out, e.bytes);
             }
+            queued_bytes -= e.size;
             queue.pop_front();
         }
     };
@@ -678,7 +739,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         }
         if (!pcm)
         {
-            queue.push_back(Entry{packet, nullptr, {}, {}});
+            queue.push_back(Entry{packet, nullptr, {}, {}, packet.size()});
         }
         else
         {
@@ -687,9 +748,19 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
                 ch10write::kHeaderBytes + ch10write::kChanSpecBytes, parsed.dataLength - ch10write::kChanSpecBytes));
             meters[it->second].add(8 * std::uint64_t{parsed.dataLength - ch10write::kChanSpecBytes},
                                    parsed.header.relativeTime);
-            queue.push_back(Entry{{}, &stripper, parsed.header, chanSpecOf(packet)});
+            queue.push_back(Entry{{}, &stripper, parsed.header, chanSpecOf(packet), packet.size()});
         }
+        queued_bytes += packet.size();
         flush();
+        // Packets are written in the recording's order, so one of a stripped channel that is not decided yet holds
+        // every later packet back. A channel that stops part-way would hold the rest of the recording in memory.
+        if (queued_bytes > request.maxQueuedBytes)
+        {
+            throw std::runtime_error(std::format(
+                "Channel {} stops part-way through the recording, and more than {} MB of later packets wait behind "
+                "its last ones: the strip keeps the packets in their order and holds no more",
+                queue.front().header.channelId, request.maxQueuedBytes / (1024 * 1024)));
+        }
         const int percent = static_cast<int>(done * 100 / total);
         if (percent != lastPercent)
         {
@@ -743,39 +814,31 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         {
             out.close();
             checkWritten(out);
-            const std::filesystem::path temp = tempPathOf(request.output);
+            const std::filesystem::path first = work;
+            const std::filesystem::path second = workFileBeside(request.output);
             {
-                std::ifstream written(request.output, std::ios::binary);
-                std::ofstream copy(temp, std::ios::binary | std::ios::trunc);
+                std::ifstream written(first, std::ios::binary);
+                std::ofstream copy(second, std::ios::binary | std::ios::trunc);
+                if (!written || !copy)
+                {
+                    throw std::runtime_error("writing the stripped recording failed: is the disk full?");
+                }
+                made.push_back(second);
                 writeOrThrow(copy, fixed);
                 written.seekg(static_cast<std::streamoff>(firstTmats.size()));
                 copy << written.rdbuf();
                 checkWritten(copy);
+                copy.close();
+                checkWritten(copy);
             }
-            std::filesystem::rename(temp, request.output);
+            work = second;
+            removeOwnFile(first);
         }
     }
     progress(100);
     return true;
 }
 
-/// Remove a file the strip made. Something else can hold a new file for a moment (a virus scanner reading it), and
-/// the delete fails while it does: tried again for up to a second, then left.
-void removeOwnFile(const std::filesystem::path& file)
-{
-    constexpr int kTries = 50;
-    constexpr std::chrono::milliseconds kWait{20};
-    std::error_code failed;
-    for (int i = 0; i < kTries; ++i)
-    {
-        std::filesystem::remove(file, failed);
-        if (!failed)
-        {
-            return;
-        }
-        std::this_thread::sleep_for(kWait);
-    }
-}
 
 } // namespace
 
@@ -783,8 +846,7 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
            const std::atomic<bool>& cancel, const std::function<void(int)>& progress)
 {
     error.clear();
-    bool ok     = false;
-    bool opened = false;
+    bool ok = false;
     try
     {
         if (std::filesystem::equivalent(request.input, request.output))
@@ -797,15 +859,30 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
     {
         // The output does not exist yet: they are not one file.
     }
+    // Every file the strip makes: what a cancel or a failure removes, and nothing else. The recording is written
+    // under a name of its own and given the output's only once it is whole, so a file of that name, if there is one,
+    // stays as it was until then (version 4.0.0 emptied it first, and a strip that failed lost it).
+    std::vector<std::filesystem::path> made;
     try
     {
-        std::ofstream out(request.output, std::ios::binary | std::ios::trunc);
+        std::error_code failed;
+        if (std::filesystem::exists(request.output, failed))
+        {
+            // Asked now, not after the whole recording has been read: a file that cannot be written cannot be replaced.
+            const std::fstream probe(request.output, std::ios::binary | std::ios::in | std::ios::out);
+            if (!probe)
+            {
+                throw std::runtime_error("the output file would not open");
+            }
+        }
+        std::filesystem::path work = workFileBeside(request.output);
+        std::ofstream out(work, std::ios::binary | std::ios::trunc);
         if (!out)
         {
             throw std::runtime_error("the output file would not open");
         }
-        opened = true;
-        ok = stripInto(request, reports, cancel, progress, out);
+        made.push_back(work);
+        ok = stripInto(request, reports, cancel, progress, out, work, made);
         // Closed here and checked, not left to the destructor: a TMATS written again over the first is flushed by
         // the close, and a close that fails is a recording that is not whole.
         if (ok && out.is_open())
@@ -813,17 +890,20 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
             out.close();
             checkWritten(out);
         }
+        if (ok)
+        {
+            moveIntoPlace(work, request.output);
+            std::erase(made, work);
+        }
     }
     catch (const std::exception& e)
     {
         error = e.what();
         ok    = false;
     }
-    // A file that would not open was never written: it is someone else's, and stays.
-    if (!ok && opened)
+    for (const std::filesystem::path& file : made)
     {
-        removeOwnFile(request.output);
-        removeOwnFile(tempPathOf(request.output));
+        removeOwnFile(file);
     }
     return ok;
 }
@@ -872,32 +952,44 @@ void Stripper::start(Request request, std::shared_ptr<ProcessingEvents> events)
     }
     m_running = true;
     m_thread = std::thread([this, request = std::move(request), events = std::move(events)]() {
-        std::string error;
-        const bool ok = strip(request, m_reports, error, m_cancel, [&](int percent) {
-            events->progressUpdated(percent);
-        });
-        m_error       = error;
-        m_was_canceled = !ok && m_cancel;
-        m_succeeded   = ok;
-        if (ok)
-        {
-            for (const ChannelReport& r : m_reports)
-            {
-                events->logMessage(reportLine(r));
-            }
-            const std::u8string path = request.output.u8string();
-            events->logMessage("Wrote " + std::string(path.begin(), path.end()) + ".");
-        }
-        else if (m_was_canceled)
-        {
-            events->logMessage("Strip canceled; the partial file was deleted.");
-        }
-        else
-        {
-            events->errorOccurred("Strip DQM/DQE Header: " + error);
-        }
+        // Nothing may leave the thread (exceptionboundary.h): strip() contains what the strip throws, and this what
+        // is thrown around it, a report that runs out of memory or a listener that throws.
+        bool ok = false;
+        containExceptions(
+            [&]() {
+                std::string error;
+                ok = strip(request, m_reports, error, m_cancel, [&](int percent) {
+                    events->progressUpdated(percent);
+                });
+                m_error       = error;
+                m_was_canceled = !ok && m_cancel;
+                m_succeeded   = ok;
+                if (ok)
+                {
+                    for (const ChannelReport& r : m_reports)
+                    {
+                        events->logMessage(reportLine(r));
+                    }
+                    const std::u8string path = request.output.u8string();
+                    events->logMessage("Wrote " + std::string(path.begin(), path.end()) + ".");
+                }
+                else if (m_was_canceled)
+                {
+                    events->logMessage("Strip canceled; the partial file was deleted.");
+                }
+                else
+                {
+                    events->errorOccurred("Strip DQM/DQE Header: " + error);
+                }
+            },
+            [&](const char* what) {
+                // The file, if the strip finished, stays: it is whole. The run is reported as failed all the same.
+                ok          = false;
+                m_succeeded = false;
+                events->errorOccurred(std::string("Strip DQM/DQE Header: ") + what);
+            });
         m_running = false;
-        events->processingFinished(ok);
+        containExceptions([&]() { events->processingFinished(ok); }, [](const char*) {});
     });
 }
 

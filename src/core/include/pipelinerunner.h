@@ -157,6 +157,7 @@ private:
     std::atomic<bool> m_read_failed{false};                  ///< The reader thread threw: no stream saw all the data.
     std::atomic<bool> m_running{false};
     std::thread       m_driver;                              ///< The reader thread, which also ends the run.
+    std::mutex        m_wait_mutex;                          ///< Held by wait() across its join.
 };
 
 #endif // PIPELINERUNNER_H

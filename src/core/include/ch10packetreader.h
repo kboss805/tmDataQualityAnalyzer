@@ -28,6 +28,7 @@
 #include "i106_decode_tmats.h"
 #include "i106_decode_pcmf1.h"
 
+#include "ch10setup.h"
 #include "processingevents.h"
 #include "processingparams.h"
 
@@ -125,6 +126,8 @@ private:
     Irig106::EnI106Status m_status;
     int                   m_file_handle = -1;
     bool                  m_file_open   = false;
+    /// Finds each header for irig106 (ch10setup::HeaderWalk): opened and closed with the handle.
+    ch10setup::HeaderWalk m_walk;
     Irig106::SuI106Ch10Header m_header;
     std::vector<uint8_t>  m_buffer;
     Irig106::SuTmatsInfo  m_tmats_info;

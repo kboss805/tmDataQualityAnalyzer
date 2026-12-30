@@ -1368,6 +1368,82 @@ TEST_CASE("FrameProcessor: a clock that is infinite stops the stream, which it o
     CHECK(r.timesSec.size() < 10);
 }
 
+TEST_CASE("FrameProcessor: leaps that each pass the limit on one stop the stream when their rows pass the result's")
+{
+    // The limit on one leap is a million windows; a recording made for it stamps every small packet just under that
+    // far after the last, and nothing counted the total. Three packets here, 40 s apart at 1 s windows, and the
+    // result's limit lowered to the rows they make (fifty million rows are not a test's to write).
+    const std::string bits = frame(5) + frame(6);
+    const std::vector<Packet> packets{{stream({1, 4}), 1000.0}, {bits, 1067.0}, {bits, 1107.0}};
+    const auto run = [&](double most, Capture& events, bool& ok) {
+        ProcessingParams p = timedParams(StreamMode::FrameSyncLockStats, false);
+        p.samplePeriodSec = 1.0;
+        p.maxResultRows = most;
+        FrameSetup none;
+        return runPackets(p, &none, packets, &events, &ok);
+    };
+
+    Capture free_events;
+    bool free_ok = false;
+    const ProcessedStreamData free_run = run(PCMConstants::kMaxResultRows, free_events, free_ok);
+    CHECK(free_events.errors.empty());
+    const auto rows = static_cast<double>(free_run.timesSec.size());
+    REQUIRE(rows > 100);
+
+    // Every window a bit's time closes is counted; the last row is the one the end of the stream closes.
+    const double closed = rows - 1;
+    SUBCASE("at the limit")
+    {
+        Capture events;
+        bool ok = false;
+        const ProcessedStreamData r = run(closed, events, ok);
+        CHECK(events.errors.empty());
+        CHECK(r.timesSec.size() == free_run.timesSec.size());
+    }
+    SUBCASE("one row over, inside the last packet")
+    {
+        Capture events;
+        bool ok = true;
+        const ProcessedStreamData r = run(closed - 1, events, ok);
+        CHECK_FALSE(ok);
+        REQUIRE(events.errors.size() == 1);
+        CHECK(events.errors[0].find("(at packet 3): more than a result holds") != std::string::npos);
+        CHECK(static_cast<double>(r.timesSec.size()) == closed - 1);   // the rows there was room for are kept
+    }
+    SUBCASE("over by a leap: none of the leap's rows is written")
+    {
+        Capture events;
+        bool ok = true;
+        // The last packet is 28 bits a second apart: the first closes the leap's windows, each other bit one more.
+        constexpr double kRowsInTheLastPacket = 28;
+        const ProcessedStreamData r = run(closed - kRowsInTheLastPacket, events, ok);
+        CHECK_FALSE(ok);
+        REQUIRE(events.errors.size() == 1);
+        CHECK(events.errors[0] ==
+              std::format("[CH 7 Rcvr Bus] the stream would have more than {:.0f} windows of 1 s (at packet 3): more "
+                          "than a result holds, so this stream was stopped. A recording this long needs a longer "
+                          "Sample Period; otherwise its time channel is corrupt.",
+                          closed - kRowsInTheLastPacket));
+        CHECK(events.finished == std::vector<bool>{false});
+        // The rows before the leap are kept, and none of the leap's was written.
+        CHECK(r.timesSec.size() < free_run.timesSec.size() - 30);
+        REQUIRE_FALSE(r.timesSec.empty());
+        CHECK(r.timesSec.back() < 1107.0);
+    }
+    SUBCASE("a leap past the limit on one is said as that, whatever the rows")
+    {
+        ProcessingParams p = timedParams(StreamMode::FrameSyncLockStats, false);
+        p.samplePeriodSec = 1.0;
+        p.maxResultRows = 1000;
+        FrameSetup none;
+        Capture events;
+        bool ok = true;
+        (void)runPackets(p, &none, {{stream({1}), 1000.0}, {bits, 1000.0 + 2.0e6}}, &events, &ok);
+        REQUIRE(events.errors.size() == 1);
+        CHECK(events.errors[0].find("time jumps ahead") != std::string::npos);
+    }
+}
+
 TEST_CASE("FrameProcessor: frames are extracted only after the minimum number of syncs")
 {
     // "1001001" holds two syncs three bits apart: the first starts collecting, and the second - off-phase, while not

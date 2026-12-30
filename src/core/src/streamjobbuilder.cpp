@@ -152,6 +152,11 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
         error = stream_desc + ": Bits/Frame must be >= " + std::to_string(PCMConstants::kMinFrameLengthBits) + ".";
         return false;
     }
+    if (bits_in_minor_frame > PCMConstants::kMaxFrameLengthBits)
+    {
+        error = stream_desc + ": Bits/Frame must be <= " + std::to_string(PCMConstants::kMaxFrameLengthBits) + ".";
+        return false;
+    }
     // Derive word count for the frame-setup word-map loader.
     const int words_in_minor_frame = FrameSetup::wordsInMinorFrame(bits_in_minor_frame);
 

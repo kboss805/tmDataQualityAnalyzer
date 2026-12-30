@@ -10,11 +10,15 @@
 #ifndef STEPCONFIGFILE_H
 #define STEPCONFIGFILE_H
 
+#include <cstddef>
 #include <filesystem>
 #include <string>
 #include <vector>
 
 #include "calibrationprofile.h"
+
+/// The most steps a step file may have; one with more is refused. A step calibration has tens.
+inline constexpr std::size_t kMaxSteps = 1000;
 
 /**
  * @brief Parses an `[[Step]]` array-of-tables step-config TOML file.
@@ -22,8 +26,8 @@
  * It reads the file through `TomlDocument` (its `tables("step")`), so a BOM or UTF-16 is handled as for every other
  * settings file. Each `[[Step]]` table is one step, and its `db` gives the level. The header and the key are matched
  * without regard to ASCII case; the header is `[[Step]]`, with or without a trailing comment. A value that is not a
- * bare finite number is skipped. The file is refused when a step has no level, or when the levels go up and then down
- * (or the reverse). The native tests (test_stepconfigfile.cpp) pin each of these.
+ * bare finite number is skipped. The file is refused when a step has no level, when the levels go up and then down
+ * (or the reverse), or when it has more than `kMaxSteps` steps. The native tests (test_stepconfigfile.cpp) pin each of these.
  *
  * @param[in]  path  Path to the step-config TOML file.
  * @param[out] out   Parsed steps, in file order.

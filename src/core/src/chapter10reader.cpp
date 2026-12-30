@@ -74,7 +74,9 @@ bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
     const auto setup_lock = lockIrig106Setup();
     closeFile();   // a load that threw part-way left its handle open: given back before another one is opened
 
-    ch10setup::Failure failure = ch10setup::openRecording(setup_lock, filename, m_file_handle, m_status);
+    // The walk is this load's alone: only the first packets are read, and its handle on the file goes with it.
+    ch10setup::HeaderWalk walk;
+    ch10setup::Failure failure = ch10setup::openRecording(setup_lock, filename, m_file_handle, walk, m_status);
     m_file_open = (failure != ch10setup::Failure::Open);   // anything but a failed open leaves a handle to close
     if (failure == ch10setup::Failure::Open)
     {
@@ -97,7 +99,7 @@ bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
     // needs only that one packet: no scan of the file, no worker thread. A file that does not begin with a
     // TMATS packet that reads and decodes is not a processable stream; Ch10PacketReader::prepare() asks the
     // same of it, through the same steps.
-    failure = ch10setup::readTmats(setup_lock, m_file_handle, m_header, m_buffer, m_tmats_info, m_status);
+    failure = ch10setup::readTmats(setup_lock, m_file_handle, walk, m_header, m_buffer, m_tmats_info, m_status);
     if (failure != ch10setup::Failure::None)
     {
         m_last_error = ch10setup::describe(failure);

@@ -16,8 +16,8 @@
     {
       "id": "T2",
       "file": "src/core/src/chapter10reader.cpp",
-      "old": "    failure = ch10setup::readTmats(setup_lock, m_file_handle, m_header, m_buffer, m_tmats_info, m_status);\n",
-      "new": "    m_tmats_info = Irig106::SuTmatsInfo{};\n    failure = ch10setup::readTmats(setup_lock, m_file_handle, m_header, m_buffer, m_tmats_info, m_status);\n",
+      "old": "    failure = ch10setup::readTmats(setup_lock, m_file_handle, walk, m_header, m_buffer, m_tmats_info, m_status);\n",
+      "new": "    m_tmats_info = Irig106::SuTmatsInfo{};\n    failure = ch10setup::readTmats(setup_lock, m_file_handle, walk, m_header, m_buffer, m_tmats_info, m_status);\n",
       "args": [
         "-tc=*decoded TMATS*"
       ],

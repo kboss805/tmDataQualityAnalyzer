@@ -19,6 +19,7 @@
 #include "packetqueue.h"
 #include "processedstreamdata.h"
 #include "receiverparamsfile.h"
+#include "saturate.h"
 #include "stepdetector.h"
 #include "textformat.h"
 
@@ -73,6 +74,8 @@ CalibrationExtractor::~CalibrationExtractor()
 
 void CalibrationExtractor::wait()
 {
+    // One waiter at a time: two that both saw the thread joinable would both join it, which is undefined.
+    const std::lock_guard<std::mutex> lock(m_wait_mutex);
     if (m_driver.joinable())
     {
         m_driver.join();
@@ -371,8 +374,9 @@ int CalibrationExtractor::buildResults(const ProcessedStreamData& data)
             int hi = count;
             if (m_sample_period_sec > 0.0)
             {
-                lo = std::clamp(static_cast<int>(m_clip_start_sec / m_sample_period_sec), 0, count);
-                hi = count - std::clamp(static_cast<int>(m_clip_end_sec / m_sample_period_sec), 0, count);
+                // Saturated, not cast: a clip of 1e300 s is a caller's to give, and the cast of it is undefined.
+                lo = std::clamp(saturate::toInt(m_clip_start_sec / m_sample_period_sec), 0, count);
+                hi = count - std::clamp(saturate::toInt(m_clip_end_sec / m_sample_period_sec), 0, count);
             }
             const std::vector<double> clipped =
                 (lo < hi) ? std::vector<double>(full.begin() + lo, full.begin() + hi)

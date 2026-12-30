@@ -20,6 +20,7 @@
 
 #include "clocktime.h"
 #include "dqe.h"
+#include "saturate.h"
 #include "seriescolumnschema.h"
 #include "textfile.h"
 #include "textformat.h"
@@ -52,10 +53,14 @@ constexpr double kTieTolerance = 1e-4;
 /// period of 1 even the values where that differs from `std::round` agree: -62.5 ms is -63, not -62.
 std::int64_t onGrid(double timeMs, std::int64_t periodMs)
 {
-    const double periods = timeMs / static_cast<double>(periodMs);
+    // A time no clock has (an imported file's 1e300 s, or none at all) is held to 2^62 ms, 146 million years, and a
+    // NaN to 0: past that the cast below was undefined, and the product after it overflowed.
+    constexpr double kFarthestMs = 4611686018427387904.0;
+    const double held = timeMs != timeMs ? 0.0 : std::clamp(timeMs, -kFarthestMs, kFarthestMs);
+    const double periods = held / static_cast<double>(periodMs);
     // NOLINTNEXTLINE(bugprone-incorrect-roundings): half away from zero, as v2.14.2 wrote it
-    const std::int64_t whole = periods >= 0.0 ? static_cast<std::int64_t>(periods + 0.5 + kTieTolerance)
-                                              : static_cast<std::int64_t>(periods - 0.5 - kTieTolerance);
+    const std::int64_t whole = periods >= 0.0 ? saturate::toInt64(periods + 0.5 + kTieTolerance)
+                                              : saturate::toInt64(periods - 0.5 - kTieTolerance);
     return whole * periodMs;
 }
 

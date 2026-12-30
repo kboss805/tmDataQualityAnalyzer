@@ -571,6 +571,37 @@ TEST_CASE("ChartGeometry: up to two samples a column are drawn one by one")
     CHECK(ChartConstants::kMaxSamplesPerPixelColumn == 2);
 }
 
+TEST_CASE("ChartGeometry: a view of any width and a point of any place draw, where each was an undefined cast")
+{
+    std::vector<double> xs(256), ys(256, 50.0);
+    for (int i = 0; i < 256; ++i) xs[i] = i * 0.5;
+
+    // A width past an int: as many columns as an int holds, so nothing here is dense, and their product with the
+    // samples a column no longer overflows into a decimated series.
+    for (const double width : { 2147483648.0, 1e300, std::numeric_limits<double>::infinity() })
+    {
+        chart::View wide = unitView();
+        wide.width = width;
+        const chart::SeriesGeometry g = chart::buildSeriesGeometry(xs, ys, true, wide);
+        CHECK_FALSE(g.decimated);
+        CHECK(g.segments.size() == 255);
+    }
+    // No width at all is no columns: sample by sample.
+    chart::View none = unitView();
+    none.width = std::numeric_limits<double>::quiet_NaN();
+    CHECK_FALSE(chart::buildSeriesGeometry(xs, ys, true, none).decimated);
+
+    // A dense series whose next sample is far outside the pixels an int counts is still summarized, and the far
+    // sample is a column of its own, the last an int counts.
+    std::vector<double> far_xs(600), far_ys(600, 50.0);
+    for (int i = 0; i < 600; ++i) far_xs[i] = i * 0.2;
+    far_xs.push_back(1e300);
+    far_ys.push_back(50.0);
+    const chart::SeriesGeometry far = chart::buildSeriesGeometry(far_xs, far_ys, true, unitView());
+    CHECK(far.decimated);
+    CHECK_FALSE(far.segments.empty());
+}
+
 TEST_CASE("ChartGeometry: a line persists through a view no sample is inside")
 {
     // Two samples either side of the view: the one segment the data describes still crosses it.

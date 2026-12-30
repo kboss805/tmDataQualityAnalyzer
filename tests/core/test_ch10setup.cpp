@@ -5,6 +5,7 @@
 // reader tests hold the two readers to the same answer.
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -38,6 +39,7 @@ struct Setup
     Irig106::SuI106Ch10Header header{};
     std::vector<std::uint8_t> buffer;
     Irig106::SuTmatsInfo      tmats{};
+    ch10setup::HeaderWalk     walk;
 
     Setup() = default;
     Setup(const Setup&) = delete;
@@ -57,7 +59,7 @@ struct Setup
     Failure openRecording(const fs::path& path)
     {
         const auto lock = lockIrig106Setup();
-        const Failure failure = ch10setup::openRecording(lock, path, handle, status);
+        const Failure failure = ch10setup::openRecording(lock, path, handle, walk, status);
         open = (failure != Failure::Open);
         return failure;
     }
@@ -65,7 +67,7 @@ struct Setup
     Failure readTmats()
     {
         const auto lock = lockIrig106Setup();
-        return ch10setup::readTmats(lock, handle, header, buffer, tmats, status);
+        return ch10setup::readTmats(lock, handle, walk, header, buffer, tmats, status);
     }
 };
 
@@ -638,4 +640,335 @@ TEST_CASE("Ch10Setup: a TMATS at the limits is decoded, and the decoder's buffer
     REQUIRE(s.tmats.psuFirstGRecord != nullptr);
     CHECK(std::string(s.tmats.psuFirstGRecord->szProgramName) == "x");
     CHECK(s.tmats.iCh10Ver == 8);
+}
+
+// ---------------------------------------------------------------------------
+// HeaderWalk: the core finds each header, and irig106 reads only one that is there (its own search for the next
+// header is a seek and a read a byte, inside one call: 1.8 s a megabyte on version 4.0.0)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+using ch10setup::HeaderWalk;
+using ch10setup::NextHeader;
+
+/// A packet on @p channel with @p data_bytes of data: PCM unless @p type says otherwise.
+std::string packetOn(std::uint16_t channel, std::size_t data_bytes = 8, std::uint8_t type = 0x09)
+{
+    ch10write::PacketHeader header;
+    header.channelId = channel;
+    header.dataType  = type;
+    const std::vector<std::uint8_t> data(data_bytes, 0x5A);
+    const std::vector<std::uint8_t> bytes = ch10write::buildPacket(header, data);
+    return {bytes.begin(), bytes.end()};
+}
+
+/// Puts the header checksum of the packet at @p offset right again, after a field of its header was changed.
+void resum(std::string& bytes, std::size_t offset = 0)
+{
+    const std::uint16_t sum = ch10write::headerChecksum(bytesOf(bytes).subspan(offset, ch10write::kHeaderChecksumBytes));
+    bytes[offset + 22] = static_cast<char>(sum & 0xFF);
+    bytes[offset + 23] = static_cast<char>(sum >> 8);
+}
+
+/// A packet on @p channel with a secondary header, whose checksum is right.
+std::string packetWithSecondaryHeader(std::uint16_t channel)
+{
+    std::string bytes = packetOn(channel, 12 + 8);
+    bytes[8] = 8;   // the data length: what follows the secondary header
+    bytes[14] = static_cast<char>(bytes[14] | I106CH10_PFLAGS_SEC_HEADER);
+    resum(bytes);
+    unsigned sum = 0;
+    for (unsigned i = 0; i < 10; ++i)
+    {
+        bytes[24 + i] = static_cast<char>(i + 1);
+        sum += i + 1;
+    }
+    bytes[34] = static_cast<char>(sum & 0xFF);
+    bytes[35] = static_cast<char>(sum >> 8);
+    return bytes;
+}
+
+/// Bytes that are not a packet: a zero, then the sync pattern every third byte for a search to stop at.
+std::string junk(std::size_t size)
+{
+    std::string bytes(size, '\0');
+    for (std::size_t i = 1; i + 2 < size; i += 3)
+    {
+        bytes[i] = 0x25;
+        bytes[i + 1] = static_cast<char>(0xEB);
+        bytes[i + 2] = 0x01;
+    }
+    return bytes;
+}
+
+/// A file of @p bytes, an irig106 handle on it and a walk at its start.
+struct Walked
+{
+    TempDir    dir;
+    Setup      setup;
+    HeaderWalk walk;
+
+    explicit Walked(const std::string& bytes)
+    {
+        const fs::path path = dir.file("walk.ch10");
+        writeBytes(path, bytes);
+        (void)setup.openRecording(path);   // whatever the time sync says: the handle is what the walk needs
+        REQUIRE(setup.open);
+        REQUIRE(walk.open(path));
+    }
+
+    /// The next header: its channel, or what the walk said in place of one.
+    std::string next(const std::atomic<bool>* cancel = nullptr, std::uint64_t max_skip = HeaderWalk::kNoLimit)
+    {
+        switch (walk.next(setup.handle, setup.header, setup.status, cancel, max_skip))
+        {
+        case NextHeader::Ok:          return "channel " + std::to_string(setup.header.uChID);
+        case NextHeader::End:         return "end";
+        case NextHeader::BadChecksum: return "bad checksum";
+        case NextHeader::ReadError:   return "read error";
+        case NextHeader::Canceled:    return "canceled";
+        case NextHeader::TooFar:      return "too far";
+        }
+        return "?";
+    }
+};
+
+} // namespace
+
+TEST_CASE("Ch10Setup: the walk reads each header in turn, and says where the next is due")
+{
+    const std::string a = packetOn(1), b = packetOn(2, 100), c = packetOn(3);
+    Walked w(a + b + c);
+    CHECK(w.walk.position() == 0);
+    CHECK(w.next() == "channel 1");
+    CHECK(w.walk.position() == a.size());
+    CHECK(w.next() == "channel 2");
+    CHECK(w.walk.position() == a.size() + b.size());
+    CHECK(w.setup.header.ulDataLen == 100);
+    // irig106's handle is where the walk put it: the packet's data is read through it.
+    CHECK(ch10setup::readPacketData(w.setup.handle, w.setup.header, 0, w.setup.buffer, w.setup.status) ==
+          PacketRead::Ok);
+    CHECK(w.setup.buffer[99] == 0x5A);
+    CHECK(w.next() == "channel 3");
+    CHECK(w.next() == "end");
+    CHECK(w.next() == "end");
+    CHECK(w.walk.skippedBytes() == 0);
+
+    w.walk.seek(a.size());
+    CHECK(w.next() == "channel 2");
+}
+
+TEST_CASE("Ch10Setup: the walk searches past what is not a packet, and counts it")
+{
+    const std::string a = packetOn(1), b = packetOn(2);
+    constexpr std::size_t kSearchWindow = 1024 * 1024;
+    struct Row
+    {
+        const char* name;
+        std::size_t junk_bytes;
+    };
+    const Row rows[] = {
+        {"one byte", 1},
+        {"a hundred bytes", 100},
+        {"the header straddles the end of the search's first read", kSearchWindow - 10},
+        {"the header begins the search's second read", kSearchWindow + 1},
+        {"three megabytes", 3 * kSearchWindow + 7},
+    };
+    for (const Row& row : rows)
+    {
+        INFO(row.name);
+        Walked w(a + junk(row.junk_bytes) + b);
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "channel 2");
+        CHECK(w.walk.skippedBytes() == row.junk_bytes);
+        CHECK(w.walk.position() == a.size() + row.junk_bytes + b.size());
+        CHECK(w.next() == "end");
+    }
+
+    SUBCASE("a file that ends in it has no further header")
+    {
+        Walked w(a + junk(50));
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "end");
+        CHECK(w.walk.skippedBytes() > 0);
+    }
+}
+
+TEST_CASE("Ch10Setup: a bad checksum where a header is due ends the walk, and one met in a search is searched past")
+{
+    const std::string a = packetOn(1), c = packetOn(3);
+    std::string b = packetOn(2);
+    b[22] = static_cast<char>(b[22] ^ 0x5A);
+
+    SUBCASE("where a header is due")
+    {
+        Walked w(a + b + c);
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "bad checksum");
+        CHECK(w.next() == "bad checksum");   // and asked again it says so again: it never searches from there
+        CHECK(w.walk.skippedBytes() == 0);
+    }
+    SUBCASE("in a search")
+    {
+        Walked w(a + junk(10) + b + c);
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "channel 3");
+        CHECK(w.walk.skippedBytes() == 10 + b.size());
+    }
+}
+
+TEST_CASE("Ch10Setup: a packet length shorter than its header is not a packet (irig106 read that header for ever)")
+{
+    for (const std::uint8_t length : {std::uint8_t{0}, std::uint8_t{23}})
+    {
+        INFO(int{length});
+        std::string a = packetOn(1);
+        a[4] = static_cast<char>(length);
+        a[5] = a[6] = a[7] = 0;
+        resum(a);
+        const std::string first = packetOn(7);
+        Walked w(first + a + packetOn(2));
+        CHECK(w.next() == "channel 7");
+        CHECK(w.next() == "channel 2");
+        CHECK(w.walk.skippedBytes() == a.size());
+    }
+    SUBCASE("a length of the header exactly is a packet with no data")
+    {
+        std::string a = packetOn(1, 0);
+        REQUIRE(a.size() == 24);
+        Walked w(a + packetOn(2));
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "channel 2");
+        CHECK(w.walk.skippedBytes() == 0);
+    }
+}
+
+TEST_CASE("Ch10Setup: a secondary header is vetted as irig106 vets it")
+{
+    const std::string a = packetOn(1), c = packetOn(3);
+    const std::string b = packetWithSecondaryHeader(2);
+
+    SUBCASE("its checksum right")
+    {
+        Walked w(a + b + c);
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "channel 2");
+        CHECK(w.walk.position() == a.size() + b.size());
+        CHECK(w.next() == "channel 3");
+    }
+    SUBCASE("its checksum wrong, where a header is due")
+    {
+        std::string bad = b;
+        bad[34] = static_cast<char>(bad[34] ^ 0x01);
+        Walked w(a + bad + c);
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "bad checksum");
+    }
+    SUBCASE("its checksum wrong, in a search")
+    {
+        std::string bad = b;
+        bad[34] = static_cast<char>(bad[34] ^ 0x01);
+        Walked w(a + junk(5) + bad + c);
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "channel 3");
+    }
+    SUBCASE("the file ends inside it")
+    {
+        Walked w(a + b.substr(0, 30));
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "end");
+    }
+    SUBCASE("a packet too short for both headers")
+    {
+        std::string bad = b;
+        bad[4] = 35;
+        resum(bad);
+        Walked w(a + bad + c);
+        CHECK(w.next() == "channel 1");
+        CHECK(w.next() == "channel 3");
+    }
+}
+
+TEST_CASE("Ch10Setup: a search reads the cancel flag and the caller's limit, a header where it is due neither")
+{
+    const std::string a = packetOn(1), b = packetOn(2);
+    const std::string bytes = a + junk(100) + b;
+
+    SUBCASE("canceled")
+    {
+        Walked w(bytes);
+        std::atomic<bool> cancel{true};
+        CHECK(w.next(&cancel) == "channel 1");
+        CHECK(w.next(&cancel) == "canceled");
+        cancel = false;
+        CHECK(w.next(&cancel) == "channel 2");   // and it goes on from where it stopped
+        CHECK(w.walk.skippedBytes() == 100);
+    }
+    SUBCASE("one byte more than the limit")
+    {
+        Walked w(bytes);
+        CHECK(w.next(nullptr, 0) == "channel 1");
+        CHECK(w.next(nullptr, 99) == "too far");
+    }
+    SUBCASE("the limit exactly")
+    {
+        Walked w(bytes);
+        CHECK(w.next(nullptr, 0) == "channel 1");
+        CHECK(w.next(nullptr, 100) == "channel 2");
+    }
+}
+
+TEST_CASE("Ch10Setup: an open does not read a whole file for its first time packet")
+{
+    const std::string recording = tmatsRecording("G\\PN:x;");
+    const std::size_t tmats_bytes = firstPacketLength(recording);
+    const std::string tmats = recording.substr(0, tmats_bytes), time = recording.substr(tmats_bytes);
+    TempDir dir;
+    const fs::path path = dir.file("far.ch10");
+
+    SUBCASE("bytes that are not a packet, to the limit")
+    {
+        writeBytes(path, tmats + std::string(ch10setup::kMaxOpenSkipBytes, '\0') + time);
+        Setup s;
+        CHECK(s.openRecording(path) == Failure::None);
+        CHECK(s.readTmats() == Failure::None);
+    }
+    SUBCASE("and one more")
+    {
+        writeBytes(path, tmats + std::string(ch10setup::kMaxOpenSkipBytes + 1, '\0') + time);
+        Setup s;
+        CHECK(s.openRecording(path) == Failure::TimeSync);
+    }
+    SUBCASE("and one more in two stretches: the limit is the open's, not a search's")
+    {
+        const std::string half(ch10setup::kMaxOpenSkipBytes / 2, '\0');
+        writeBytes(path, tmats + half + packetOn(5, 0) + half + '\0' + time);
+        Setup s;
+        CHECK(s.openRecording(path) == Failure::TimeSync);
+    }
+
+    // The TMATS packet, then packets with no data: the time packet is the last the open reads, or the one after it.
+    const std::string empty = packetOn(5, 0);
+    const auto fill = [&](std::uint64_t packets) {
+        std::string bytes = tmats;
+        bytes.reserve(tmats.size() + packets * empty.size() + time.size());
+        for (std::uint64_t i = 0; i < packets; ++i)
+        {
+            bytes += empty;
+        }
+        return bytes + time;
+    };
+    SUBCASE("packets, to the limit")
+    {
+        writeBytes(path, fill(ch10setup::kMaxTimeSearchPackets - 2));
+        Setup s;
+        CHECK(s.openRecording(path) == Failure::None);
+    }
+    SUBCASE("and one more")
+    {
+        writeBytes(path, fill(ch10setup::kMaxTimeSearchPackets - 1));
+        Setup s;
+        CHECK(s.openRecording(path) == Failure::TimeSync);
+    }
 }

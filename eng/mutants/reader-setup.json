@@ -111,8 +111,8 @@
     {
       "id": "S14",
       "file": "src/core/src/chapter10reader.cpp",
-      "old": "    failure = ch10setup::readTmats(setup_lock, m_file_handle, m_header, m_buffer, m_tmats_info, m_status);\n    if (failure != ch10setup::Failure::None)\n    {\n        m_last_error = ch10setup::describe(failure);\n        closeFile();\n        return false;\n    }\n",
-      "new": "    failure = ch10setup::readTmats(setup_lock, m_file_handle, m_header, m_buffer, m_tmats_info, m_status);\n    if (failure != ch10setup::Failure::None)\n    {\n        closeFile();\n        return false;\n    }\n",
+      "old": "    failure = ch10setup::readTmats(setup_lock, m_file_handle, walk, m_header, m_buffer, m_tmats_info, m_status);\n    if (failure != ch10setup::Failure::None)\n    {\n        m_last_error = ch10setup::describe(failure);\n        closeFile();\n        return false;\n    }\n",
+      "new": "    failure = ch10setup::readTmats(setup_lock, m_file_handle, walk, m_header, m_buffer, m_tmats_info, m_status);\n    if (failure != ch10setup::Failure::None)\n    {\n        closeFile();\n        return false;\n    }\n",
       "expect": "caught",
       "note": "a load that failed reading its TMATS says nothing of why"
     },
@@ -207,7 +207,7 @@
     {
       "id": "S26",
       "file": "src/core/src/ch10setup.cpp",
-      "old": "    status = syncTime(handle);\n",
+      "old": "    status = syncTime(handle, walk);\n",
       "new": "    status = enI106_SyncTime(handle, bFALSE, 0);\n",
       "expect": "caught",
       "note": "irig106's own time sync, which hands every time packet to the decoder unchecked (the fuzz target's crash)"
@@ -395,6 +395,110 @@
       "new": "        const auto blank = [](std::uint8_t c) { return c == 0 || (c >= '\\t' && c <= '\\r'); };\n",
       "expect": "caught",
       "note": "a blank after G\\ taken for a character"
+    },
+    {
+      "id": "S50",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    if (header.uChecksum != uCalcHeaderChecksum(&header))\n    {\n        return HeaderVerdict::BadChecksum;",
+      "new": "    if (header.uChecksum != uCalcHeaderChecksum(&header))\n    {\n        return HeaderVerdict::NoSync;",
+      "expect": "caught",
+      "note": "a bad checksum where a header is due searched past, where irig106 stopped the read"
+    },
+    {
+      "id": "S51",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (header.uSecChecksum != uCalcSecHeaderChecksum(&header))\n        {\n            return HeaderVerdict::BadChecksum;",
+      "new": "        if (header.uSecChecksum != uCalcSecHeaderChecksum(&header))\n        {\n            return HeaderVerdict::Header;",
+      "expect": "caught",
+      "note": "a secondary header handed to irig106 unvetted"
+    },
+    {
+      "id": "S52",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    return header.ulPacketLen < headerLength(header) ? HeaderVerdict::TooShort : HeaderVerdict::Header;",
+      "new": "    return HeaderVerdict::Header;",
+      "expect": "caught",
+      "note": "a packet length shorter than the header taken for a packet (irig106 read that header for ever)"
+    },
+    {
+      "id": "S53",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "            if (skipped > max_skip)",
+      "new": "            if (skipped > max_skip && skipped > max_skip + 1)",
+      "expect": "caught",
+      "note": "the search limit one byte late"
+    },
+    {
+      "id": "S54",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "            if (cancel != nullptr && cancel->load(std::memory_order_relaxed))",
+      "new": "            if (cancel != nullptr && cancel->load(std::memory_order_relaxed) && skipped > max_skip)",
+      "expect": "caught",
+      "note": "a search that never reads the cancel flag"
+    },
+    {
+      "id": "S55",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "                m_next = at;\n                m_searching = true;\n                return NextHeader::Canceled;",
+      "new": "                m_next = at;\n                return NextHeader::Canceled;",
+      "expect": "caught",
+      "note": "a canceled search resumed as a header due, so the junk it stood in reads as a bad checksum"
+    },
+    {
+      "id": "S56",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "            if (!searching)\n            {\n                return NextHeader::BadChecksum;",
+      "new": "            if (searching)\n            {\n                return NextHeader::BadChecksum;",
+      "expect": "caught",
+      "note": "the two bad-checksum rules swapped: one met in a search ends the walk"
+    },
+    {
+      "id": "S57",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "            m_skipped += i;",
+      "new": "            m_skipped += 0;",
+      "expect": "caught",
+      "note": "the bytes a search passes not counted"
+    },
+    {
+      "id": "S58",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "packets < kMaxTimeSearchPackets; ++packets)",
+      "new": "packets <= kMaxTimeSearchPackets; ++packets)",
+      "expect": "caught",
+      "note": "the open reads one packet more than its limit for a time packet"
+    },
+    {
+      "id": "S59",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        const std::uint64_t budget = kMaxOpenSkipBytes - std::min(kMaxOpenSkipBytes, walk.skippedBytes());",
+      "new": "        const std::uint64_t budget = kMaxOpenSkipBytes;",
+      "expect": "caught",
+      "note": "the open's byte limit given to each search afresh, so stretches of junk add up to any size"
+    },
+    {
+      "id": "S60",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        m_window_ends_file = got < size;",
+      "new": "        m_window_ends_file = false;",
+      "expect": "caught",
+      "note": "a window that ends the file read again for ever, or taken for one that does not"
+    },
+    {
+      "id": "S61",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "    if (m_walk.skippedBytes() > skipped_before)",
+      "new": "    if (m_walk.skippedBytes() > skipped_before + 300000)",
+      "expect": "caught",
+      "note": "a run that searched past damage says nothing of it"
+    },
+    {
+      "id": "S62",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "m_walk.skippedBytes() - skipped_before));",
+      "new": "m_walk.skippedBytes()));",
+      "expect": "caught",
+      "note": "the warning counts the open's skipped bytes with the run's"
     }
   ]
 }

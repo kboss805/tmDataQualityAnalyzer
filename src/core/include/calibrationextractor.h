@@ -183,6 +183,7 @@ private:
     std::string       m_thrown_reason;       ///< Under m_mutex: what the first throw was.
     std::atomic<bool> m_running{false};
     std::thread       m_driver;
+    std::mutex        m_wait_mutex;                ///< Held by wait() across its join.
 };
 
 #endif // CALIBRATIONEXTRACTOR_H

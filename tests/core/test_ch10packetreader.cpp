@@ -511,9 +511,9 @@ TEST_CASE("Ch10PacketReader: a truncated file reports a read error and still end
 TEST_CASE("Ch10PacketReader: a damaged header stops the read, or costs one packet")
 {
     // A damaged header checksum ends the read there: the packets before it are delivered, the failure is reported, and
-    // everything after is lost. A damaged SYNC pattern is different: the library scans forward to the next sync, so the
-    // read carries on, no error is reported, and exactly the one packet is missing. Pinned as the behavior it is - a
-    // silently dropped packet may deserve a warning, which would be its own decision.
+    // everything after is lost. A damaged SYNC pattern is different: the read searches forward to the next header
+    // (ch10setup::HeaderWalk, as the library did), so it carries on, no error is reported, and exactly the one packet
+    // is missing. The log says how many bytes were stepped over (the case at the end of this file).
     const StepCalFixture fx = loadStepCalFixture();
     const std::string original = readBytes(fx.path);
     const std::vector<PacketAt> packets = walkPackets(original);
@@ -1454,4 +1454,32 @@ TEST_CASE("Ch10PacketReader: a stream whose TMATS cannot time its bits is refuse
             CHECK(drain.m_end_markers.load() == 1);
         }
     }
+}
+
+TEST_CASE("Ch10PacketReader: bytes between packets that are not a packet are searched past, and the log says how many")
+{
+    // irig106's own search took 1.8 s a megabyte, inside one call; the walk's takes the 300,000 bytes here in one read.
+    const StepCalFixture fx = loadStepCalFixture();
+    const std::string original = readBytes(fx.path);
+    const std::vector<PacketAt> packets = walkPackets(original);
+    REQUIRE(packets.size() > 60);
+    const auto said = [](const Strings& logs) {
+        Strings lines;
+        for (const std::string& line : logs)
+        {
+            if (contains(line, "between packets"))
+            {
+                lines.push_back(line);
+            }
+        }
+        return lines;
+    };
+
+    CHECK(said(logsOfRead(fx, original)).empty());
+
+    const auto at = static_cast<std::size_t>(packets[50].offset);
+    const std::string damaged = original.substr(0, at) + std::string(300000, '\0') + original.substr(at);
+    CHECK(said(logsOfRead(fx, damaged)) ==
+          Strings{"WARNING: 300000 byte(s) between packets were not a packet and were skipped: the recording is "
+                  "damaged there."});
 }

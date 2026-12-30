@@ -149,6 +149,7 @@ TEST_CASE("Constants: PCM frame sync mask constants")
 TEST_CASE("Constants: PCM frame length bounds constants")
 {
     CHECK(PCMConstants::kMinFrameLengthBits == 64);
+    CHECK(PCMConstants::kMaxFrameLengthBits == 65536);
 }
 
 TEST_CASE("Constants: PCM max packet buffer size")

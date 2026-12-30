@@ -13,6 +13,7 @@
 #include "tmdq_abi.h"
 
 #include <string>
+#include <utility>
 
 #include "abi_internal.h"
 
@@ -22,8 +23,35 @@ namespace tmdq {
 /// message. Returned as a borrowed pointer, valid until the next call on the same thread.
 thread_local std::string g_last_error;
 
-void setError(const std::string& msg) { g_last_error = msg; }
-void clearError() { g_last_error.clear(); }
+void setError(const std::string& msg) noexcept
+{
+    try
+    {
+        g_last_error = msg;
+    }
+    catch (...)
+    {
+        g_last_error.clear();   // no memory for the reason: the status the call returns still says it failed
+    }
+}
+
+void setErrorOf(const char* first, const char* second, const char* third, const char* fourth) noexcept
+{
+    try
+    {
+        std::string message(first);
+        message += second;
+        message += third;
+        message += fourth;
+        g_last_error = std::move(message);
+    }
+    catch (...)
+    {
+        g_last_error.clear();
+    }
+}
+
+void clearError() noexcept { g_last_error.clear(); }
 
 } // namespace tmdq
 

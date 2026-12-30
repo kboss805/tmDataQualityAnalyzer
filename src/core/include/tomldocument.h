@@ -55,6 +55,7 @@
 
 #include <filesystem>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -142,6 +143,8 @@ private:
     /// Splits "Section/Key" into its parts; an unqualified key has an empty section.
     static void splitKey(const std::string& key, std::string& section, std::string& bare);
     void rememberOrder(const std::string& section, const std::string& bare);
+    /// Adds @p section to the file-order list unless it is there.
+    void declareSection(const std::string& section);
 
     std::map<std::string, std::string> m_values;   ///< compound key -> raw (unquoted) value
     std::vector<std::string>           m_sections; ///< section names, file/insertion order, each once
@@ -149,6 +152,10 @@ private:
     /// section, which only affects [EMPTY]-style placeholders with no distinct values.
     std::map<std::string, std::vector<std::string>> m_section_keys;
     std::vector<Table>                              m_tables;   ///< `[[...]]` entries, file order
+    /// What the two ordered lists above hold, to ask in one step: looked for in the lists themselves, a file of many
+    /// sections or keys cost the square of their number (a megabyte of `[n]` lines, minutes).
+    std::set<std::string>                         m_known_sections;
+    std::set<std::pair<std::string, std::string>> m_known_keys;   ///< (section, key)
     bool m_ok = true;
 };
 

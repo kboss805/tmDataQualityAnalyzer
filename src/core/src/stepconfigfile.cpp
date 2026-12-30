@@ -32,7 +32,14 @@ bool parseStepConfig(const std::filesystem::path& path, std::vector<StepDefiniti
     // number is skipped (so an earlier good one stands), and the last good one wins. Values arrive as written, quotes
     // included, so `db = "6"` is not a number here. A step left with no level refuses the file: read as 0 dB it
     // calibrated to a level nobody gave.
-    for (const TomlDocument::Table* table : doc.tables("step"))
+    const std::vector<const TomlDocument::Table*> tables = doc.tables("step");
+    if (tables.size() > kMaxSteps)
+    {
+        error = std::format("'{}' has {} steps: more than the {} a step file may have.", textfile::utf8FileName(path),
+                            tables.size(), kMaxSteps);
+        return false;
+    }
+    for (const TomlDocument::Table* table : tables)
     {
         StepDefinition step;
         bool has_db = false;

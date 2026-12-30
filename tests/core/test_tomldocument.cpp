@@ -6,6 +6,8 @@
 // '+' tolerance in numbers, the %g double format, CRLF on write), because those are exactly what a change to it
 // could break without any caller noticing.
 
+#include "textfile.h"
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -675,4 +677,67 @@ TEST_CASE("TomlDocument: an escaped quote does not end the string a comment is l
     writeBytes(path, "K = \"a \\\" # b\"   # trailing\n");
     const TomlDocument doc = loadDoc(path);
     CHECK(doc.string("K") == "a \" # b");
+}
+
+TEST_CASE("TomlDocument: a file larger than a settings file is not read")
+{
+    TempDir dir;
+    const fs::path path = dir.file("big.toml");
+    const std::string head = "[A]\nKey = 1\n";
+    const auto most = static_cast<std::size_t>(textfile::kMaxTextFileBytes);
+
+    writeBytes(path, head + std::string(most - head.size(), '#'));
+    const TomlDocument at = loadDoc(path);
+    CHECK(at.ok());
+    CHECK(at.string("A/Key") == "1");
+
+    writeBytes(path, head + std::string(most - head.size() + 1, '#'));
+    CHECK_FALSE(loadDoc(path).ok());
+}
+
+TEST_CASE("TomlDocument: a file of many sections or keys is read in the time its length takes")
+{
+    // Each new section, and each new key of a section, was looked for among the ones before it: the square of their
+    // number, minutes for a megabyte of `[n]` lines. The default settings files are read with no one asking.
+    constexpr int kMany = 200000;
+    TempDir dir;
+    const fs::path path = dir.file("many.toml");
+    const auto start = std::chrono::steady_clock::now();
+
+    SUBCASE("sections")
+    {
+        std::string text;
+        for (int i = 0; i < kMany; ++i)
+        {
+            text += "[S" + std::to_string(i) + "]\n";
+        }
+        text += "[S7]\n[S0]\nKey = 1\n";   // declared again: each is in the list once, where it first stood
+        writeBytes(path, text);
+        const TomlDocument doc = loadDoc(path);
+        REQUIRE(doc.sectionsInFileOrder().size() == kMany);
+        CHECK(doc.sectionsInFileOrder().front() == "S0");
+        CHECK(doc.sectionsInFileOrder()[7] == "S7");
+        CHECK(doc.sectionsInFileOrder().back() == "S" + std::to_string(kMany - 1));
+        CHECK(doc.string("S0/Key") == "1");
+    }
+    SUBCASE("keys")
+    {
+        std::string text = "[S]\n";
+        for (int i = 0; i < kMany; ++i)
+        {
+            text += "K" + std::to_string(i) + " = " + std::to_string(i) + "\n";
+        }
+        text += "K7 = seven\n";   // set again: the last value, and the key where it first stood
+        writeBytes(path, text);
+        const TomlDocument doc = loadDoc(path);
+        CHECK(doc.string("S/K7") == "seven");
+        CHECK(doc.string("S/K" + std::to_string(kMany - 1)) == std::to_string(kMany - 1));
+        const fs::path saved = dir.file("saved.toml");
+        REQUIRE(doc.save(saved));
+        const std::string out = readBytes(saved);
+        CHECK(out.find("K6 = ") < out.find("K7 = "));
+        CHECK(out.find("K7 = ") < out.find("K8 = "));
+        CHECK(out.find("K7 = ") == out.rfind("K7 = "));
+    }
+    CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20));
 }

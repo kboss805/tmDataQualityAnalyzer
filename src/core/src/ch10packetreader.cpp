@@ -70,6 +70,7 @@ void Ch10PacketReader::closeFile()
     // before its last writes to it, so an open on another thread could claim the slot and have it marked closed.
     const auto setup_lock = lockIrig106Setup();
     enI106Ch10Close(m_file_handle);
+    m_walk.close();
     m_file_open = false;
 }
 
@@ -230,11 +231,12 @@ bool Ch10PacketReader::prepare(const std::filesystem::path& filename,
     const auto setup_lock = lockIrig106Setup();
 
     // Open, time sync, and the first packet - TMATS - read and decoded: the steps Chapter10Reader takes too.
-    ch10setup::Failure failure = ch10setup::openRecording(setup_lock, filename, m_file_handle, m_status);
+    ch10setup::Failure failure = ch10setup::openRecording(setup_lock, filename, m_file_handle, m_walk, m_status);
     m_file_open = (failure != ch10setup::Failure::Open);   // anything but a failed open leaves a handle to close
     if (failure == ch10setup::Failure::None)
     {
-        failure = ch10setup::readTmats(setup_lock, m_file_handle, m_header, m_buffer, m_tmats_info, m_status);
+        failure = ch10setup::readTmats(setup_lock, m_file_handle, m_walk, m_header, m_buffer, m_tmats_info,
+                                       m_status);
     }
     if (failure != ch10setup::Failure::None)
     {
@@ -354,15 +356,23 @@ void Ch10PacketReader::run()
     int  time_steps_back = 0;
     std::set<int> packed_channels_reported;
     int  time_packets_skipped = 0;
+    const std::uint64_t skipped_before = m_walk.skippedBytes();
 
     while (true)
     {
-        m_status = enI106Ch10ReadNextHeader(m_file_handle, &m_header);
-        if (m_status == I106_EOF)
+        // Through the walk, which finds the header itself: irig106's own search for one is a seek and a read a byte,
+        // inside a call that Cancel does not reach.
+        const ch10setup::NextHeader next = m_walk.next(m_file_handle, m_header, m_status, &m_abort_requested);
+        if (next == ch10setup::NextHeader::End)
         {
             break;
         }
-        if (m_status != I106_OK)
+        if (next == ch10setup::NextHeader::Canceled)
+        {
+            m_report.log("Reading canceled by user.");
+            break;
+        }
+        if (next != ch10setup::NextHeader::Ok)
         {
             m_report.error("File read error during data collection.");
             break;
@@ -383,8 +393,8 @@ void Ch10PacketReader::run()
         if (m_total_file_size > 0 && (requested || progress_gate.due()))
         {
             progress_gate.reset();
-            int64_t current_pos = 0;
-            enI106Ch10GetPos(m_file_handle, &current_pos);
+            // Where the packet just read ends: never past the file's size, whatever a last header claims.
+            const int64_t current_pos = std::min(static_cast<int64_t>(m_walk.position()), m_total_file_size);
             int percent = static_cast<int>(current_pos * kPercent100 / m_total_file_size);
             if (percent != last_reported_percent || requested)
             {
@@ -495,6 +505,11 @@ void Ch10PacketReader::run()
     {
         m_report.log(std::format("WARNING: {} time packet(s) whose day of year is not a day were skipped.",
                                  time_packets_skipped));
+    }
+    if (m_walk.skippedBytes() > skipped_before)
+    {
+        m_report.log(std::format("WARNING: {} byte(s) between packets were not a packet and were skipped: the "
+                                 "recording is damaged there.", m_walk.skippedBytes() - skipped_before));
     }
 
     closeFile();

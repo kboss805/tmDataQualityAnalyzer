@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <string>
 
+#include "constants.h"
 #include "streammode.h"
 
 class PacketQueue;
@@ -71,6 +72,9 @@ struct ProcessingParams {
     int wordsInMinorFrame = 0;    ///< Words per PCM minor frame (data words + 1).
     int bitsInMinorFrame = 0;     ///< Total bits per PCM minor frame.
     double samplePeriodSec = 0.1; ///< Output sample period in seconds (default 100 ms).
+    /// The most rows (output windows) the stream's result may hold; a stream that would pass it is stopped. Nothing
+    /// in the application sets it: a test lowers it, because fifty million rows are not a test's to write.
+    double maxResultRows = PCMConstants::kMaxResultRows;
     bool isRandomized = false;    ///< True if RNRZ-L encoding (user-specified).
     bool isInverted   = false;    ///< True if raw data should be bit-inverted before any other processing.
     /// True if each packet's payload should have its byte pairs swapped before any

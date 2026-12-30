@@ -520,3 +520,25 @@ TEST_CASE("StepConfigFile: initialStepConfigPath works under a non-ASCII applica
     const std::string r(root_u8.begin(), root_u8.end());
     CHECK(initialStepConfigPath(r, "") == r + "/settings/rcvr_cals/default.toml");
 }
+
+TEST_CASE("StepConfigFile: a file of more steps than a step file has is refused")
+{
+    TempDir dir;
+    const auto fileOf = [](std::size_t steps) {
+        std::string text;
+        for (std::size_t i = 0; i < steps; ++i)
+        {
+            text += "[[Step]]\ndb = " + std::to_string(i) + "\n";
+        }
+        return text;
+    };
+    std::vector<StepDefinition> steps;
+    std::string error;
+
+    CHECK(parseBytes(dir, "most.toml", fileOf(kMaxSteps), steps, error));
+    CHECK(steps.size() == kMaxSteps);
+
+    CHECK_FALSE(parseBytes(dir, "more.toml", fileOf(kMaxSteps + 1), steps, error));
+    CHECK(error == "'more.toml' has 1001 steps: more than the 1000 a step file may have.");
+    CHECK(steps.empty());
+}

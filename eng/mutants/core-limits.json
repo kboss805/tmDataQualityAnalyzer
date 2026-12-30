@@ -1,0 +1,160 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=TomlDocument*,textfile*,CsvSeriesParser*,csvseries*,PhasedArrayLog*,streamjob*,CalibrationRequest*,ChartGeometry*,saturate*"
+  ],
+  "mutants": [
+    {
+      "id": "L1",
+      "file": "src/core/src/textfile.cpp",
+      "old": "static_cast<std::uintmax_t>(size) > kMaxTextFileBytes)",
+      "new": "static_cast<std::uintmax_t>(size) > kMaxTextFileBytes + 1)",
+      "expect": "caught",
+      "note": "a settings file one byte larger than the limit read"
+    },
+    {
+      "id": "L2",
+      "file": "src/core/src/textfile.cpp",
+      "old": "static_cast<std::uintmax_t>(size) > kMaxTextFileBytes)",
+      "new": "static_cast<std::uintmax_t>(size) >= kMaxTextFileBytes)",
+      "expect": "caught",
+      "note": "a settings file of the limit exactly refused"
+    },
+    {
+      "id": "L3",
+      "file": "src/core/src/tomldocument.cpp",
+      "old": "    if (m_known_keys.emplace(section, bare).second)",
+      "new": "    if (m_known_keys.emplace(std::string(), bare).second)",
+      "expect": "caught",
+      "note": "keys known by name alone: a key two sections have is in the order of the first only"
+    },
+    {
+      "id": "L4",
+      "file": "src/core/src/tomldocument.cpp",
+      "old": "    if (m_known_sections.insert(section).second)\n    {\n        m_sections.push_back(section);",
+      "new": "    m_known_sections.insert(section);\n    {\n        m_sections.push_back(section);",
+      "expect": "caught",
+      "note": "a section declared twice listed twice"
+    },
+    {
+      "id": "L5",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "columns.size() > csvlines::kMaxColumns)",
+      "new": "columns.size() > csvlines::kMaxColumns + 1)",
+      "expect": "caught",
+      "note": "a CSV of one column more than it may have read"
+    },
+    {
+      "id": "L6",
+      "file": "src/core/src/csvseriesparser.cpp",
+      "old": "columns.size() > csvlines::kMaxColumns)",
+      "new": "columns.size() >= csvlines::kMaxColumns)",
+      "expect": "caught",
+      "note": "a CSV of as many columns as it may have refused"
+    },
+    {
+      "id": "L7",
+      "file": "src/core/src/phasedarraylogparser.cpp",
+      "old": "columns.size() > csvlines::kMaxColumns ||",
+      "new": "columns.size() > csvlines::kMaxColumns + 1 ||",
+      "expect": "caught",
+      "note": "an antenna log of one column more than it may have read"
+    },
+    {
+      "id": "L8",
+      "file": "src/core/src/phasedarraylogparser.cpp",
+      "old": "            if (unit_names.size() == kMaxUnits)",
+      "new": "            if (unit_names.size() == kMaxUnits + 1)",
+      "expect": "caught",
+      "note": "an antenna log of one unit more than it may have read"
+    },
+    {
+      "id": "L9",
+      "file": "src/core/src/phasedarraylogparser.cpp",
+      "old": "            if (unit_names.size() == kMaxUnits)",
+      "new": "            if (unit_names.size() == kMaxUnits - 1)",
+      "expect": "caught",
+      "note": "an antenna log of as many units as it may have refused"
+    },
+    {
+      "id": "L10",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    if (bits_in_minor_frame > PCMConstants::kMaxFrameLengthBits)",
+      "new": "    if (bits_in_minor_frame > PCMConstants::kMaxFrameLengthBits + 1)",
+      "expect": "caught",
+      "note": "a frame one bit longer than the ceiling built"
+    },
+    {
+      "id": "L11",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "    if (bits_in_minor_frame > PCMConstants::kMaxFrameLengthBits)",
+      "new": "    if (bits_in_minor_frame >= PCMConstants::kMaxFrameLengthBits)",
+      "expect": "caught",
+      "note": "a frame of the ceiling exactly refused"
+    },
+    {
+      "id": "L12",
+      "file": "src/core/src/calibrationrequest.cpp",
+      "old": "    if (setup.bitsInMinorFrame > PCMConstants::kMaxFrameLengthBits)",
+      "new": "    if (setup.bitsInMinorFrame > PCMConstants::kMaxFrameLengthBits + 1)",
+      "expect": "caught",
+      "note": "the extraction takes a frame the main run refuses"
+    },
+    {
+      "id": "L13",
+      "file": "src/core/src/calibrationrequest.cpp",
+      "old": "    if (setup.bitsInMinorFrame > PCMConstants::kMaxFrameLengthBits)",
+      "new": "    if (setup.bitsInMinorFrame >= PCMConstants::kMaxFrameLengthBits)",
+      "expect": "caught",
+      "note": "the extraction refuses a frame of the ceiling exactly"
+    },
+    {
+      "id": "L14",
+      "file": "src/core/src/calibrationrequest.cpp",
+      "old": "    if (setup.steps.size() > kMaxSteps)",
+      "new": "    if (setup.steps.size() > kMaxSteps + 1)",
+      "expect": "caught",
+      "note": "a caller's step array of one step more than a step file may have taken"
+    },
+    {
+      "id": "L15",
+      "file": "src/core/src/calibrationrequest.cpp",
+      "old": "    if (setup.steps.size() > kMaxSteps)",
+      "new": "    if (setup.steps.size() >= kMaxSteps)",
+      "expect": "caught",
+      "note": "a caller's step array of as many steps as a step file may have refused"
+    },
+    {
+      "id": "L16",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "std::int64_t{columns} * ChartConstants::kMaxSamplesPerPixelColumn;",
+      "new": "columns * ChartConstants::kMaxSamplesPerPixelColumn;",
+      "expect": "caught",
+      "note": "the columns times the samples a column in an int: a wide view overflows into a decimated series"
+    },
+    {
+      "id": "L17",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "    const int  columns  = saturate::toInt(view.width);",
+      "new": "    const int  columns  = static_cast<int>(view.width);",
+      "expect": "caught",
+      "note": "the view's width cast, which is undefined past an int and for a NaN"
+    },
+    {
+      "id": "L18",
+      "file": "src/core/include/saturate.h",
+      "old": "        return std::numeric_limits<int>::max();",
+      "new": "        return std::numeric_limits<int>::min();",
+      "expect": "caught",
+      "note": "a double past the top of an int saturated to the bottom, as the undefined cast gave on MSVC"
+    },
+    {
+      "id": "L19",
+      "file": "src/core/include/saturate.h",
+      "old": "    if (value >= kTwoTo63)",
+      "new": "    if (value > kTwoTo63)",
+      "expect": "caught",
+      "note": "2^63 itself cast, which no 64-bit integer holds"
+    }
+  ]
+}

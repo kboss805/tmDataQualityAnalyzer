@@ -5,9 +5,11 @@
 
 #include "ch10setup.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdlib>
+#include <cstring>
 #include <new>
 #include <string>
 
@@ -181,26 +183,233 @@ bool tmatsDecodable(std::span<const std::uint8_t> text)
 
 namespace {
 
+/// What the bytes where a header is looked for are.
+enum class HeaderVerdict
+{
+    Header,
+    NoSync,        ///< Not the sync pattern.
+    BadChecksum,   ///< The sync pattern, and a header or secondary-header checksum that does not match.
+    TooShort,      ///< A header whose packet length is less than the header's own.
+    CutSecondary,  ///< A header that says a secondary header follows, where the file ends first.
+};
+
+/// @p bytes hold at least HEADER_SIZE bytes. The checksums are irig106's own functions over its own struct, so the
+/// walk and the library can never disagree on what a header is.
+HeaderVerdict judge(std::span<const std::uint8_t> bytes)
+{
+    assert(bytes.size() >= HEADER_SIZE);
+    SuI106Ch10Header header{};
+    std::memcpy(&header, bytes.data(), HEADER_SIZE);
+    if (header.uSync != IRIG106_SYNC)
+    {
+        return HeaderVerdict::NoSync;
+    }
+    if (header.uChecksum != uCalcHeaderChecksum(&header))
+    {
+        return HeaderVerdict::BadChecksum;
+    }
+    if ((header.ubyPacketFlags & I106CH10_PFLAGS_SEC_HEADER) != 0)
+    {
+        if (bytes.size() < HEADER_SIZE + SEC_HEADER_SIZE)
+        {
+            return HeaderVerdict::CutSecondary;
+        }
+        std::memcpy(&header, bytes.data(), HEADER_SIZE + SEC_HEADER_SIZE);
+        if (header.uSecChecksum != uCalcSecHeaderChecksum(&header))
+        {
+            return HeaderVerdict::BadChecksum;
+        }
+    }
+    return header.ulPacketLen < headerLength(header) ? HeaderVerdict::TooShort : HeaderVerdict::Header;
+}
+
+/// What a read where a header is due takes: a few small packets' headers in one read.
+constexpr std::size_t kPeekBytes = 4096;
+/// What a search reads at a time.
+constexpr std::size_t kSearchBytes = 1024 * 1024;
+/// The sync pattern's two bytes as they are in the file.
+constexpr std::uint8_t kSyncFirst = IRIG106_SYNC & 0xFF;
+constexpr std::uint8_t kSyncSecond = IRIG106_SYNC >> 8;
+
+} // namespace
+
+bool HeaderWalk::open(const std::filesystem::path& path)
+{
+    close();
+    m_in.open(path, std::ios::binary);
+    return m_in.is_open();
+}
+
+void HeaderWalk::close()
+{
+    if (m_in.is_open())
+    {
+        m_in.close();
+    }
+    m_in.clear();
+    m_window.clear();
+    m_window_at = 0;
+    m_window_ends_file = false;
+    m_next = 0;
+    m_searching = false;
+    m_skipped = 0;
+}
+
+bool HeaderWalk::peek(std::uint64_t offset, std::size_t want, std::size_t refill,
+                      std::span<const std::uint8_t>& bytes)
+{
+    const std::uint64_t window_end = m_window_at + m_window.size();
+    const bool inside = offset >= m_window_at && offset <= window_end;
+    if (!inside || (window_end - offset < want && !m_window_ends_file))
+    {
+        const std::size_t size = std::max(want, refill);
+        m_window.resize(size);
+        m_in.clear();
+        m_in.seekg(static_cast<std::streamoff>(offset));
+        if (!m_in)
+        {
+            m_window.clear();
+            return false;
+        }
+        m_in.read(reinterpret_cast<char*>(m_window.data()), static_cast<std::streamsize>(size));
+        const auto got = static_cast<std::size_t>(m_in.gcount());
+        if (m_in.bad())
+        {
+            m_window.clear();
+            return false;
+        }
+        m_window.resize(got);
+        m_window_at = offset;
+        m_window_ends_file = got < size;
+    }
+    bytes = std::span<const std::uint8_t>(m_window).subspan(static_cast<std::size_t>(offset - m_window_at));
+    return true;
+}
+
+NextHeader HeaderWalk::next(int handle, SuI106Ch10Header& header, EnI106Status& status,
+                            const std::atomic<bool>* cancel, std::uint64_t max_skip)
+{
+    std::uint64_t at = m_next;
+    std::uint64_t skipped = 0;
+    bool searching = m_searching;   // a search that was canceled or gave up goes on where it stopped
+    m_searching = false;
+    while (true)
+    {
+        std::span<const std::uint8_t> bytes;
+        if (!peek(at, HEADER_SIZE + SEC_HEADER_SIZE, searching ? kSearchBytes : kPeekBytes, bytes))
+        {
+            return NextHeader::ReadError;
+        }
+        if (searching)
+        {
+            // To the next place the sync pattern stands with a whole header's bytes after it, or as far as the
+            // window goes.
+            const std::size_t places = bytes.size() < HEADER_SIZE ? 0 : bytes.size() - HEADER_SIZE + 1;
+            std::size_t i = 0;
+            while (i < places)
+            {
+                const void* hit = std::memchr(bytes.data() + i, kSyncFirst, places - i);
+                if (hit == nullptr)
+                {
+                    i = places;
+                    break;
+                }
+                i = static_cast<std::size_t>(static_cast<const std::uint8_t*>(hit) - bytes.data());
+                if (bytes[i + 1] == kSyncSecond)
+                {
+                    break;
+                }
+                ++i;
+            }
+            at += i;
+            skipped += i;
+            m_skipped += i;
+            if (skipped > max_skip)
+            {
+                m_next = at;
+                m_searching = true;
+                return NextHeader::TooFar;
+            }
+            if (cancel != nullptr && cancel->load(std::memory_order_relaxed))
+            {
+                m_next = at;
+                m_searching = true;
+                return NextHeader::Canceled;
+            }
+            if (i == places && places > 0)
+            {
+                continue;   // nothing in this window: the next one starts where it stopped
+            }
+            if (!peek(at, HEADER_SIZE + SEC_HEADER_SIZE, kSearchBytes, bytes))
+            {
+                return NextHeader::ReadError;
+            }
+        }
+        if (bytes.size() < HEADER_SIZE)
+        {
+            m_next = at;
+            return NextHeader::End;
+        }
+        switch (judge(bytes))
+        {
+        case HeaderVerdict::Header:
+        {
+            status = enI106Ch10SetPos(handle, static_cast<std::int64_t>(at));
+            if (status == I106_OK)
+            {
+                status = enI106Ch10ReadNextHeaderFile(handle, &header);
+            }
+            if (status != I106_OK)
+            {
+                return status == I106_EOF ? NextHeader::End : NextHeader::ReadError;
+            }
+            m_next = at + header.ulPacketLen;
+            return NextHeader::Ok;
+        }
+        case HeaderVerdict::CutSecondary:
+            m_next = at;
+            return NextHeader::End;
+        case HeaderVerdict::BadChecksum:
+            if (!searching)
+            {
+                return NextHeader::BadChecksum;
+            }
+            break;
+        case HeaderVerdict::NoSync:
+        case HeaderVerdict::TooShort:
+            break;
+        }
+        // Not a header: the search goes on a byte further, as the library's did.
+        searching = true;
+        ++at;
+        ++skipped;
+        ++m_skipped;
+    }
+}
+
+namespace {
+
 /// irig106's enI106_SyncTime(handle, bFALSE, 0) - the first time packet after the file position sets the handle's time
 /// reference, and the position is put back - with each time packet vetted before the decoder sees it (see
 /// openRecording()).
-EnI106Status syncTime(int handle)
+EnI106Status syncTime(int handle, HeaderWalk& walk)
 {
-    std::int64_t start = 0;
-    EnI106Status status = enI106Ch10GetPos(handle, &start);
-    if (status != I106_OK)
-    {
-        return status;
-    }
+    const std::uint64_t start = walk.position();
+    EnI106Status status = I106_OK;
     SuI106Ch10Header header{};
     std::vector<std::uint8_t> buffer;
     EnI106Status result = I106_TIME_NOT_FOUND;
-    while (true)
+    // Bounded both ways: the caller holds the setup lock, and nothing can cancel this.
+    for (std::uint64_t packets = 0; packets < kMaxTimeSearchPackets; ++packets)
     {
-        status = enI106Ch10ReadNextHeaderFile(handle, &header);
-        if (status != I106_OK)
+        const std::uint64_t budget = kMaxOpenSkipBytes - std::min(kMaxOpenSkipBytes, walk.skippedBytes());
+        const NextHeader next = walk.next(handle, header, status, nullptr, budget);
+        if (next != NextHeader::Ok)
         {
-            result = status == I106_EOF ? I106_TIME_NOT_FOUND : status;
+            // The end of the file, or too far to a header: no time. A bad checksum or a failed read: irig106's word.
+            result = next == NextHeader::BadChecksum ? I106_HEADER_CHKSUM_BAD
+                   : next == NextHeader::ReadError   ? I106_READ_ERROR
+                                                     : I106_TIME_NOT_FOUND;
             break;
         }
         if (header.ubyDataType != I106CH10_DTYPE_IRIG_TIME)
@@ -222,14 +431,15 @@ EnI106Status syncTime(int handle)
         result = I106_OK;
         break;
     }
-    status = enI106Ch10SetPos(handle, start);
+    walk.seek(start);
+    status = enI106Ch10SetPos(handle, static_cast<std::int64_t>(start));
     return status == I106_OK ? result : status;
 }
 
 } // namespace
 
 Failure openRecording(const Irig106SetupLock& setup_lock, const std::filesystem::path& path, int& handle,
-                      EnI106Status& status)
+                      HeaderWalk& walk, EnI106Status& status)
 {
     assert(setup_lock.owns_lock());
     (void)setup_lock;
@@ -243,13 +453,18 @@ Failure openRecording(const Irig106SetupLock& setup_lock, const std::filesystem:
     {
         return Failure::Open;
     }
+    if (!walk.open(path))
+    {
+        enI106Ch10Close(handle);   // under the setup lock, as a close has to be
+        return Failure::Open;
+    }
 
     // Establishes the time reference that enI106_Rel2IrigTime() converts relative header timestamps with.
-    status = syncTime(handle);
+    status = syncTime(handle, walk);
     return status == I106_OK ? Failure::None : Failure::TimeSync;
 }
 
-Failure readTmats(const Irig106SetupLock& setup_lock, int handle, SuI106Ch10Header& header,
+Failure readTmats(const Irig106SetupLock& setup_lock, int handle, HeaderWalk& walk, SuI106Ch10Header& header,
                   std::vector<std::uint8_t>& buffer, SuTmatsInfo& tmats, EnI106Status& status)
 {
     assert(setup_lock.owns_lock());
@@ -257,8 +472,7 @@ Failure readTmats(const Irig106SetupLock& setup_lock, int handle, SuI106Ch10Head
 
     // A valid Chapter 10 file's first packet is TMATS, which enumerates every channel; a file that does not begin with
     // one is not a processable stream.
-    status = enI106Ch10ReadNextHeader(handle, &header);
-    if (status != I106_OK)
+    if (walk.next(handle, header, status, nullptr, kMaxOpenSkipBytes) != NextHeader::Ok)
     {
         return Failure::FirstHeader;
     }
