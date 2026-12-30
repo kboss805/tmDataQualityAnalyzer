@@ -12,6 +12,32 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**The reader hands packets to a worker sixteen at a time** (performance; no change in results). A profile of the
+reader on the 4.85 GB PRN-AGC recording (four Frame Sync streams and one SNR stream) found the workers idle 60% to 95%
+of a run and the reader what the run waits on, and about a second of the reader's time in `PacketQueue::enqueue()`
+outside any wait on a full queue. Timers inside it put that second in the wake itself: a worker that keeps up empties
+its queue and sleeps, so each of the recording's 527,000 packets woke one, a call into the kernel of about 2
+microseconds. Waking after the unlock instead of under the lock, the first thing tried, moved the cost and did not
+change it.
+
+- `PacketQueue::enqueueBatched()` holds the producer's items until `kBatchSize` (16) have gathered and hands them over
+  with one wake; `flush()` hands over a part batch, and `enqueue()` flushes first, so the end-of-stream item the reader
+  sends is behind every packet. A flush that must wait for room wakes the consumer before it waits.
+- `Ch10PacketReader::run()` sends packets with `enqueueBatched()`. A worker now gets a packet up to fifteen packets
+  later than before; what it computes is the same.
+
+Measured, runs alternated on one machine: the PRN-AGC run (the soak's `prn_agc-full-1s`) went from 6.7, 5.8, 5.3 and
+4.8 s to 4.8, 5.0, 4.0 and 3.6 s against the unchanged core, and with the batch size set by hand, from 3.6 s at 1 to
+3.1 s at 4, 3.0 s at 8 and 2.9 to 3.0 s at 16 and at 32. The 671 MB PRN recording's four-stream time did not change
+(about 210 ms at every size), and its single streams were the same or a few milliseconds faster.
+
+Checked: the native suite, **704 test cases** (five new, in `test_packetqueue`; the ASan baseline is 703 passed, 2
+skipped, and the queue, pipeline, reader and calibration cases were run under it), the full 36-run soak (all the
+same) and the throughput guard. Mutation check, the new list `eng/mutants/packet-queue.json`: 4 mutants, 4 caught
+(an enqueue that leaves the part batch behind, a flush that waits without waking the consumer, a flush that tells
+nobody, a batch handed over one item late). Two were first caught only by a test that hung on them; those tests
+now require the queue's size before they dequeue.
+
 **Security: a recording's TMATS can no longer overflow irig106's decoder** (the security deep dive's S-1 and S-2,
 with the TMATS limits of S-3; found by reading the vendored decoder, 2026-12-29).
 

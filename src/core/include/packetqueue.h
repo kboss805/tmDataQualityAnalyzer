@@ -54,7 +54,7 @@ struct PacketItem
 /**
  * @brief Bounded single-producer, single-consumer queue (the reader thread produces, one worker consumes).
  *
- * Producer calls enqueue() (blocks while full); consumer calls dequeue() (blocks
+ * Producer calls enqueue() or enqueueBatched() (block while full); consumer calls dequeue() (blocks
  * while empty). close() unblocks both sides for cooperative cancellation: after
  * close(), enqueue() discards and returns false, and dequeue() returns an
  * end-of-stream sentinel once drained.
@@ -79,6 +79,12 @@ public:
      */
     bool enqueue(PacketItem item)
     {
+        // What enqueueBatched() is still holding goes first, so the order is the order of the calls: the end-of-stream
+        // item the reader sends this way is behind every packet.
+        if (!m_staged.empty() && !flush())
+        {
+            return false;
+        }
         std::unique_lock<std::mutex> lock(m_mutex);
         // Predicate form rather than a bare wait in a while loop: it handles
         // spurious wakeups itself.
@@ -91,6 +97,59 @@ public:
         }
         m_queue.push_back(std::move(item));
         m_not_empty.notify_one();
+        return true;
+    }
+
+    /**
+     * @brief Takes @p item for the consumer, handing over kBatchSize of them at a time.
+     *
+     * A worker that keeps up empties its queue and sleeps, so an enqueue() a packet woke it once a packet: a call
+     * into the kernel of about 2 microseconds, 527,000 times on the 4.85 GB PRN-AGC recording, about a second of the
+     * reader's run - and the reader is what a run waits on (measured 2026-12-29; waking after the unlock instead of
+     * under the lock made no difference). Held here until kBatchSize have gathered, the items cost one wake a batch.
+     *
+     * The items held are the producer's alone (no lock), so only the producer thread may call this, enqueue() and
+     * flush(). They reach the consumer when the batch fills, at flush(), and ahead of the next enqueue(): a producer
+     * that ends with enqueue() (the reader's end-of-stream item) leaves nothing behind. size() does not count them.
+     *
+     * @return false if the queue was closed (everything held is discarded), true otherwise.
+     */
+    bool enqueueBatched(PacketItem item)
+    {
+        m_staged.push_back(std::move(item));
+        return m_staged.size() < kBatchSize || flush();
+    }
+
+    /**
+     * @brief Hands the consumer what enqueueBatched() is holding, blocking while the queue is full.
+     * @return false if the queue was closed (everything held is discarded), true otherwise.
+     */
+    bool flush()
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        for (PacketItem& item : m_staged)
+        {
+            if (!m_closed && m_queue.size() >= m_max_depth)
+            {
+                // The consumer may be asleep on the queue it emptied before this batch began, with nothing yet to tell
+                // it of the items pushed since: woken here, or nothing ever makes the room waited for.
+                m_not_empty.notify_one();
+                m_not_full.wait(lock, [this] {
+                    return m_closed || m_queue.size() < m_max_depth;
+                });
+            }
+            if (m_closed)
+            {
+                m_staged.clear();
+                return false;
+            }
+            m_queue.push_back(std::move(item));
+        }
+        if (!m_staged.empty())
+        {
+            m_staged.clear();
+            m_not_empty.notify_one();
+        }
         return true;
     }
 
@@ -118,8 +177,8 @@ public:
         return item;
     }
 
-    /// The items waiting to be dequeued (a sentinel posted counts). A snapshot: a test's way to see the reader has
-    /// handed a stream work.
+    /// The items waiting to be dequeued (a sentinel posted counts; what enqueueBatched() still holds does not). A
+    /// snapshot: a test's way to see the reader has handed a stream work.
     std::size_t size() const
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -135,6 +194,12 @@ public:
         m_not_empty.notify_all();
     }
 
+    /// How many items enqueueBatched() gathers before it hands them over. Well under the default depth, so a batch
+    /// goes into a queue its consumer has emptied without waiting. Measured on the PRN-AGC recording, 4 to 32 all
+    /// took 0.5 to 0.7 s off a 3.6 s run, the larger sizes the most by a tenth of a second; no size changed the
+    /// 671 MB PRN recording's four-stream time.
+    static constexpr std::size_t kBatchSize = 16;
+
 private:
     static constexpr int kDefaultMaxDepth = 64; ///< Max packets buffered per stream.
 
@@ -142,6 +207,7 @@ private:
     std::condition_variable m_not_full;
     std::condition_variable m_not_empty;
     std::deque<PacketItem>  m_queue;
+    std::vector<PacketItem> m_staged;   ///< enqueueBatched()'s items not yet handed over. The producer's: no lock.
     /// Stored unsigned so the fullness check needs no signed/unsigned cast against
     /// std::deque::size(); the constructor still takes an int for the existing API.
     std::size_t             m_max_depth;

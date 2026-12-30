@@ -466,3 +466,143 @@ TEST_CASE("PacketQueue: one producer one consumer keep every item in order")
     CHECK_MESSAGE(!out_of_order, "items arrived out of order");
     CHECK(seen == kItems);
 }
+
+// ---- enqueueBatched(): the reader's hand-off, a batch at a time ----
+
+TEST_CASE("PacketQueue: batched items are handed over when the batch fills, in order")
+{
+    PacketQueue q;
+    const uint64_t batch = PacketQueue::kBatchSize;
+    for (uint64_t i = 0; i + 1 < batch; ++i)
+    {
+        REQUIRE(q.enqueueBatched(makeItem(i)));
+    }
+    // Held by the producer: nothing for the consumer yet, so nothing to wake it for.
+    CHECK(q.size() == std::size_t{0});
+
+    REQUIRE(q.enqueueBatched(makeItem(batch - 1)));
+    // Required, not checked: the dequeues below would wait for good on items that were never handed over.
+    REQUIRE(q.size() == PacketQueue::kBatchSize);
+    for (uint64_t i = 0; i < batch; ++i)
+    {
+        CHECK(q.dequeue().packetBits == i);
+    }
+}
+
+TEST_CASE("PacketQueue: an enqueue carries the part batch ahead of it")
+{
+    // The reader ends a stream with enqueue(): the packets it was still holding must come out before the end marker, or
+    // a stream loses up to a batch of its last packets.
+    PacketQueue q;
+    REQUIRE(q.enqueueBatched(makeItem(0)));
+    REQUIRE(q.enqueueBatched(makeItem(1)));
+    REQUIRE(q.enqueueBatched(makeItem(2)));
+    PacketItem end;
+    end.endOfStream = true;
+    REQUIRE(q.enqueue(std::move(end)));
+
+    REQUIRE(q.size() == std::size_t{4});   // or the dequeues below would wait for good
+    CHECK(q.dequeue().packetBits == 0u);
+    CHECK(q.dequeue().packetBits == 1u);
+    CHECK(q.dequeue().packetBits == 2u);
+    CHECK(q.dequeue().endOfStream);
+}
+
+TEST_CASE("PacketQueue: flush hands over a part batch and releases the blocked consumer")
+{
+    PacketQueue q;
+
+    std::atomic<bool> started{false};
+    std::atomic<bool> done{false};
+    PacketItem received;
+    ThreadGuard guard(q, std::thread([&] {
+        started  = true;
+        received = q.dequeue();
+        done     = true;
+    }));
+
+    REQUIRE(waitUntil([&] { return started.load(); }));
+    REQUIRE(q.enqueueBatched(makeItem(9)));
+    std::this_thread::sleep_for(kSettle);
+    REQUIRE_MESSAGE(!done.load(), "one batched item is held, not handed over");
+
+    REQUIRE(q.flush());
+    REQUIRE_MESSAGE(waitUntil([&] { return done.load(); }), "a flush must release the blocked consumer");
+    CHECK(received.packetBits == 9u);
+    CHECK(q.flush());   // nothing held: nothing to do, and still open
+}
+
+TEST_CASE("PacketQueue: a batch deeper than the queue reaches a consumer that was asleep")
+{
+    // Depth 1, so the batch cannot go in without the consumer taking items as it does: a consumer left asleep on the
+    // empty queue it found would never make the room, and the producer would wait on it for good.
+    PacketQueue q(1);
+    const uint64_t batch = PacketQueue::kBatchSize;
+
+    std::atomic<bool> consumer_started{false};
+    std::vector<uint64_t> seen;
+    std::atomic<bool> consumed{false};
+    ThreadGuard consumer(q, std::thread([&] {
+        consumer_started = true;
+        for (uint64_t i = 0; i < batch; ++i)
+        {
+            const PacketItem item = q.dequeue();
+            if (item.endOfStream)
+            {
+                return;   // the guard closed the queue: the test has already failed
+            }
+            seen.push_back(item.packetBits);
+        }
+        consumed = true;
+    }));
+    REQUIRE(waitUntil([&] { return consumer_started.load(); }));
+    std::this_thread::sleep_for(kSettle);   // asleep in dequeue() before the batch begins
+
+    std::atomic<bool> produced{false};
+    std::atomic<bool> accepted{true};
+    ThreadGuard producer(q, std::thread([&] {
+        for (uint64_t i = 0; i < batch; ++i)
+        {
+            accepted = q.enqueueBatched(makeItem(i)) && accepted.load();
+        }
+        produced = true;
+    }));
+
+    REQUIRE_MESSAGE(waitUntil([&] { return produced.load() && consumed.load(); }),
+                    "a full batch must get through a depth-1 queue whose consumer was waiting");
+    CHECK(accepted.load());
+    REQUIRE(seen.size() == PacketQueue::kBatchSize);
+    for (uint64_t i = 0; i < batch; ++i)
+    {
+        CHECK(seen[i] == i);
+    }
+}
+
+TEST_CASE("PacketQueue: close releases a producer blocked in a flush, and what it held is discarded")
+{
+    PacketQueue q(1);
+    REQUIRE(q.enqueue(makeItem(0)));   // full
+
+    std::atomic<bool> started{false};
+    std::atomic<bool> done{false};
+    std::atomic<bool> accepted{true};
+    ThreadGuard guard(q, std::thread([&] {
+        started = true;
+        (void)q.enqueueBatched(makeItem(1));
+        (void)q.enqueueBatched(makeItem(2));
+        accepted = q.flush();
+        done     = true;
+    }));
+
+    REQUIRE(waitUntil([&] { return started.load(); }));
+    std::this_thread::sleep_for(kSettle);
+    REQUIRE_MESSAGE(!done.load(), "a flush into a full queue must block");
+
+    q.close();
+    REQUIRE_MESSAGE(waitUntil([&] { return done.load(); }), "close must release the producer blocked in a flush");
+    CHECK(!accepted.load());
+
+    // What was in the queue is still drained; what the producer held is gone.
+    CHECK(q.dequeue().packetBits == 0u);
+    CHECK(q.dequeue().endOfStream);
+}
