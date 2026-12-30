@@ -33,6 +33,9 @@ const char* describe(Failure failure)
     case Failure::ReadTmats:   return "Failed to read TMATS data.";
     case Failure::TmatsLength:
         return "The TMATS packet's data length does not fit the packet: the recording is corrupt.";
+    case Failure::TmatsText:
+        return "The TMATS text is not one a recorder writes (a code name too long, or too much text): the recording "
+               "is corrupt.";
     case Failure::DecodeTmats: return "Failed to decode TMATS.";
     }
     return "";
@@ -116,6 +119,64 @@ bool pcmWordLengthDecodable(const char* text)
     assert(text != nullptr);
     const long length = std::atol(text);   // as the library reads it, so the two can never disagree
     return length >= 1 && length <= 64;
+}
+
+bool tmatsDecodable(std::span<const std::uint8_t> text)
+{
+    if (text.size() > kMaxTmatsTextBytes)
+    {
+        return false;
+    }
+    std::size_t attributes = 0;
+    std::size_t at = 0;
+    while (at < text.size())
+    {
+        // One attribute, to its semicolon or the end of the text: its code name's length and first three characters.
+        std::uint8_t head[3] = {0, 0, 0};
+        std::size_t  name_length = 0;
+        bool         named = false;   // the colon that ends the name was met
+        for (bool ended = false; !ended && at < text.size(); ++at)
+        {
+            const std::uint8_t c = text[at];
+            if (c == '\r' || c == '\n')
+            {
+                continue;
+            }
+            if (c == ';')
+            {
+                ended = true;
+            }
+            else if (!named && c == ':')
+            {
+                named = name_length > 0;   // colons before the name are skipped
+            }
+            else if (!named)
+            {
+                if (name_length < std::size(head))
+                {
+                    head[name_length] = c;
+                }
+                ++name_length;
+            }
+            // Past the colon is the value: any length, the decoder measures that one.
+        }
+        if (!named)
+        {
+            continue;   // no colon: the decoder keeps nothing of it
+        }
+        if (++attributes > kMaxTmatsAttributes || name_length > kMaxTmatsCodeNameLength)
+        {
+            return false;
+        }
+        // The G record decoder reads what follows "G\" with %s and never asks whether there was any. A name of fewer
+        // than three characters leaves zeros in head, which are neither a backslash nor a character.
+        const auto blank = [](std::uint8_t c) { return c == 0 || c == ' ' || (c >= '\t' && c <= '\r'); };
+        if (head[0] == 'G' && (head[1] != '\\' || blank(head[2])))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 namespace {
@@ -216,6 +277,13 @@ Failure readTmats(const Irig106SetupLock& setup_lock, int handle, SuI106Ch10Head
         return Failure::ReadTmats;
     case PacketRead::BadLength:
         return Failure::TmatsLength;
+    }
+    // The text is vetted before the decoder sees it: it copies a code name into buffers it never measures it against.
+    const std::span<const std::uint8_t> text(buffer.data() + sizeof(SuTmats_ChanSpec),
+                                             header.ulDataLen - sizeof(SuTmats_ChanSpec));
+    if (!tmatsDecodable(text))
+    {
+        return Failure::TmatsText;
     }
     status = enI106_Decode_Tmats(&header, buffer.data(), &tmats);
     return status == I106_OK ? Failure::None : Failure::DecodeTmats;
