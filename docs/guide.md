@@ -1043,6 +1043,34 @@ User opens .ch10 ─► MainWindowViewModel ─► Ch10File (TmDq.Core) ─► C
                                        sample across every loaded source]
 ```
 
+### Where a Run's Time Goes
+
+Measured on 2026-12-29 on the development machine (Release, the recording already in the file cache), so that the next
+change to the reader starts from numbers and not from a guess. The first guess here was wrong twice.
+
+- **The reader is what a run waits on, not the workers.** On the 4.85 GB PRN-AGC recording (539,059 packets; four
+  Frame Sync streams and one SNR stream) the five workers were blocked on an empty queue for 60% to 95% of the run. The
+  reader waited on a full queue only for the largest stream (2.5 GB of payload), about a second in all. That stream's
+  worker was busy for about 2.1 s: the floor for the run however fast the reader gets.
+- **Where the reader's 6.5 s went**, before the batched hand-off: irig106's body reads 2.4 s and header reads 1.4 s,
+  waiting on the full queue 1.0 s, waking a worker once a packet 1.2 s (what `enqueueBatched()` removed), allocating
+  and copying each payload 0.4 s, and everything else (the time conversion, time packets, progress) 0.1 s.
+- **irig106's read calls are now the reader's largest cost.** It reads a header and a body with one system call each,
+  and asks the position and seeks past a packet it skips. Alone, with no workers running, the same calls took 2.1 s over this
+  recording, and reading the file in 1 MB blocks and walking the headers in memory took 0.8 s. A block reader in the
+  core (irig106 is not ours to change) is the next second to be had; how much of the 1.3 s between those figures a
+  real run would keep is not measured, since the calls ran slower beside the workers (3.8 s) than alone.
+- **On a smaller recording there is little to gain.** The 671 MB PRN recording (25,657 packets, four Frame Sync
+  streams) runs in about 210 ms, of which the reader's irig106 calls are about 160 ms and block reads would be about
+  100 ms.
+- **Not measured:** a first read from disk (the drive's speed is then added to every figure), DQM/DQE and Bit Error
+  Rate runs, where a worker does more for each bit, and a run with more streams than performance cores.
+
+How it was measured: a scratch copy of the core with `steady_clock` laps around each step of
+`Ch10PacketReader::run()` and around each side's wait in `PacketQueue`, run through the soak's `prn_agc-full-1s` and
+`prn-full-10ms` (whose exports stayed the same), and a standalone loop over irig106's calls. Runs on this machine
+differed by a second or more over an evening, so a before and after is only worth reading from alternated runs.
+
 ## Coding Conventions
 
 ### File Organization

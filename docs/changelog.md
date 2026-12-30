@@ -12,6 +12,13 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**The guide records where a run's time goes** (docs only). The profile that led to the batched hand-off is written
+into `docs/guide.md` (Architecture, "Where a Run's Time Goes"): the reader is what a run waits on, the split of its
+6.5 s on the 4.85 GB PRN-AGC recording, irig106's per-packet read calls as its largest cost now (2.1 s alone against
+0.8 s for 1 MB block reads), what was not measured, and how it was measured.
+
+Checked: the repository-file checks. No code changed.
+
 **The reader hands packets to a worker sixteen at a time** (performance; no change in results). A profile of the
 reader on the 4.85 GB PRN-AGC recording (four Frame Sync streams and one SNR stream) found the workers idle 60% to 95%
 of a run and the reader what the run waits on, and about a second of the reader's time in `PacketQueue::enqueue()`
