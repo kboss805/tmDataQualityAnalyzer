@@ -400,8 +400,8 @@
     {
       "id": "S49",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "        work += std::format(\".{:016x}.part\", tag);",
-      "new": "        work += \".tmp\";",
+      "old": "work += std::format(\".{:016x}.part\", tag);",
+      "new": "work += std::format(\".tmp\", tag);",
       "expect": "caught",
       "note": "the fixed work name again: a recording named <output>.tmp is truncated and removed"
     }

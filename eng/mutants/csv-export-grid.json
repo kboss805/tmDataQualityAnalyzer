@@ -415,12 +415,12 @@
       "id": "K27",
       "file": "src/core/src/csvserieswriter.cpp",
       "old": "std::clamp(timeMs, -kFarthestMs, kFarthestMs);",
-      "new": "timeMs;",
+      "new": "std::clamp(timeMs, -kFarthestMs * 4.0, kFarthestMs * 4.0);",
       "args": [
         "-tc=csvseries: a time no clock*,saturate*"
       ],
       "expect": "caught",
-      "note": "a time far off not held: the grid product overflows, or the stamp is another"
+      "note": "a time far off held four times too far: past what the grid and the stamp can hold"
     },
     {
       "id": "K28",

@@ -137,8 +137,8 @@
       "file": "src/core/src/chartgeometry.cpp",
       "old": "    const int  columns  = saturate::toInt(view.width);",
       "new": "    const int  columns  = static_cast<int>(view.width);",
-      "expect": "caught",
-      "note": "the view's width cast, which is undefined past an int and for a NaN"
+      "expect": "survived",
+      "note": "the view's width cast: undefined past an int and for a NaN, but MSVC x64 gives INT_MIN, no columns, which draws as the saturated INT_MAX does (sample by sample); kept so that a compiler that gives another number is seen"
     },
     {
       "id": "L18",

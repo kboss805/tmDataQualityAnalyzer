@@ -666,7 +666,8 @@ std::string packetOn(std::uint16_t channel, std::size_t data_bytes = 8, std::uin
 /// Puts the header checksum of the packet at @p offset right again, after a field of its header was changed.
 void resum(std::string& bytes, std::size_t offset = 0)
 {
-    const std::uint16_t sum = ch10write::headerChecksum(bytesOf(bytes).subspan(offset, ch10write::kHeaderChecksumBytes));
+    const std::uint16_t sum =
+        ch10write::headerChecksum(bytesOf(bytes).subspan(offset, ch10write::kHeaderChecksumBytes));
     bytes[offset + 22] = static_cast<char>(sum & 0xFF);
     bytes[offset + 23] = static_cast<char>(sum >> 8);
 }

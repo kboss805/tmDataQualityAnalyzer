@@ -1482,4 +1482,11 @@ TEST_CASE("Ch10PacketReader: bytes between packets that are not a packet are sea
     CHECK(said(logsOfRead(fx, damaged)) ==
           Strings{"WARNING: 300000 byte(s) between packets were not a packet and were skipped: the recording is "
                   "damaged there."});
+
+    // Right after the TMATS the open's search for a time packet passes the bytes too: the run counts its own.
+    const auto early = static_cast<std::size_t>(packets[1].offset);
+    const std::string early_damage = original.substr(0, early) + std::string(1000, '\0') + original.substr(early);
+    CHECK(said(logsOfRead(fx, early_damage)) ==
+          Strings{"WARNING: 1000 byte(s) between packets were not a packet and were skipped: the recording is "
+                  "damaged there."});
 }

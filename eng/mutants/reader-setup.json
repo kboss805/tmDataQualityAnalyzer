@@ -477,14 +477,6 @@
       "note": "the open's byte limit given to each search afresh, so stretches of junk add up to any size"
     },
     {
-      "id": "S60",
-      "file": "src/core/src/ch10setup.cpp",
-      "old": "        m_window_ends_file = got < size;",
-      "new": "        m_window_ends_file = false;",
-      "expect": "caught",
-      "note": "a window that ends the file read again for ever, or taken for one that does not"
-    },
-    {
       "id": "S61",
       "file": "src/core/src/ch10packetreader.cpp",
       "old": "    if (m_walk.skippedBytes() > skipped_before)",

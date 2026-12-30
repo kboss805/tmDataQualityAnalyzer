@@ -183,7 +183,7 @@ EnI106Status Ch10PacketReader::assembleAttributesFromTMATS(SuTmatsInfo* tmats_in
 /// @p min_data_length is the fewest data bytes a packet of its type can have (see ch10setup::readPacketData).
 bool Ch10PacketReader::readPacket(std::uint32_t min_data_length)
 {
-    switch (ch10setup::readPacketData(m_file_handle, m_header, min_data_length, m_buffer, m_status))
+    switch (ch10setup::readPacketData(m_walk, m_header, min_data_length, m_buffer))
     {
     case ch10setup::PacketRead::Ok:
         return true;
@@ -361,8 +361,9 @@ void Ch10PacketReader::run()
     while (true)
     {
         // Through the walk, which finds the header itself: irig106's own search for one is a seek and a read a byte,
-        // inside a call that Cancel does not reach.
-        const ch10setup::NextHeader next = m_walk.next(m_file_handle, m_header, m_status, &m_abort_requested);
+        // inside a call that Cancel does not reach. The walk reads the data too (readPacket), so the library reads
+        // nothing of the file during a run.
+        const ch10setup::NextHeader next = m_walk.next(m_header, &m_abort_requested);
         if (next == ch10setup::NextHeader::End)
         {
             break;

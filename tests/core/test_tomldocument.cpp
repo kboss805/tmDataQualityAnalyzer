@@ -741,3 +741,24 @@ TEST_CASE("TomlDocument: a file of many sections or keys is read in the time its
     }
     CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20));
 }
+
+TEST_CASE("TomlDocument: a key two sections have is each section's own, in its own place")
+{
+    // The document knows a key by its section and its name: by the name alone, the second section's would not be in
+    // its order, and a save would leave it out.
+    TempDir dir;
+    const fs::path path = dir.file("same.toml");
+    writeBytes(path, "[A]\nWord = 1\nBits = 8\n[B]\nBits = 16\nWord = 2\n");
+    const TomlDocument doc = loadDoc(path);
+    const fs::path saved = dir.file("saved.toml");
+    REQUIRE(doc.save(saved));
+    const std::string out = readBytes(saved);
+    const std::size_t a = out.find("[A]"), b = out.find("[B]");
+    REQUIRE(a != std::string::npos);
+    REQUIRE(b != std::string::npos);
+    CHECK(out.find("Word = 1") < out.find("Bits = 8"));
+    CHECK(out.find("Bits = 8") < b);
+    CHECK(out.find("Bits = 16") > b);
+    CHECK(out.find("Bits = 16") < out.find("Word = 2"));
+    CHECK(out.find("Word = 2") != std::string::npos);
+}
