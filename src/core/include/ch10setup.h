@@ -124,7 +124,7 @@ inline constexpr std::size_t kTimeF1DayBytes = 10;
 inline constexpr std::size_t kMaxTmatsTextBytes = 4u * 1024u * 1024u;
 
 /// The most attributes (`name:value;` lines) a TMATS text may hold: the same reason, counted where it costs.
-inline constexpr std::size_t kMaxTmatsAttributes = 65536;
+inline constexpr std::size_t kMaxTmatsAttributes = 16384;
 
 /// The longest code name (the part of an attribute before its colon). IRIG 106 Chapter 9's longest are under 40
 /// characters; the decoder's buffers for one hold 2000.

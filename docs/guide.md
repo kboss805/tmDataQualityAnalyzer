@@ -879,8 +879,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    stands before the colon) into a heap block and into 2000-byte stack buffers without measuring it, and its G record
    decoder reads on when its scan matched nothing, so `readTmats` asks `ch10setup::tmatsDecodable()` first. It splits
    the text as the decoder does and refuses a code name over 256 characters, a `G` name that does not go on with a
-   backslash and a character, text over 4 MiB and more than 65,536 attributes (the decoder's lookups grow with the
-   square of its records: 44 s at that limit, measured); a refused recording does not open (`Failure::TmatsText`).
+   backslash and a character, text over 4 MiB and more than 16,384 attributes (the decoder's lookups grow with the
+   square of its records: 1.1 s at that limit, 44 s at four times it, measured); a refused recording does not open
+   (`Failure::TmatsText`).
 2. **Ch10PacketReader** (`ch10packetreader`) - the single-pass reader: `prepare()` opens the file, parses TMATS,
    resolves each stream's PCM attributes and routes channel ids to `PacketQueue`s; `run()`, on its own thread, reads
    the file once, tracks IRIG time, dispatches each PCM packet's payload to its queues, and ends each with a sentinel.

@@ -24,13 +24,13 @@ with the TMATS limits of S-3; found by reading the vendored decoder, 2026-12-29)
 - irig106 stays untouched. `ch10setup::readTmats` asks the new `ch10setup::tmatsDecodable()` before the decoder sees
   the text. It splits the text as the decoder does (line breaks dropped, an attribute to its semicolon, a name to its
   first colon after any it begins with) and refuses a code name over 256 characters (the longest in the recordings
-  here is 19), a `G` name that does not go on with a backslash and a character, text over 4 MiB and more than 65,536
+  here is 19), a `G` name that does not go on with a backslash and a character, text over 4 MiB and more than 16,384
   attributes (the largest here: 16 KB and 964). A refused recording does not open, and the log says why
   (`Failure::TmatsText`). Both readers start through `readTmats`, so the channel list, the run and the calibration
   extraction are all behind it.
 - The two limits on size are for time, not memory safety: the decoder's lookups grow with the square of its records.
-  Measured at 65,536 attributes: 3 to 44 s by the kind of record, inside one call that Cancel does not reach. Before
-  this a TMATS packet of up to 100 MB went to the decoder.
+  Measured at 65,536 attributes: 3 to 44 s by the kind of record, inside one call that Cancel does not reach; at
+  16,384, the limit the user chose, 0.5 to 1.1 s. Before this a TMATS packet of up to 100 MB went to the decoder.
 - Left as it was: an attribute whose field is all dashes makes a record decoder compare against a buffer its scan did
   not fill (a read inside the buffer; at worst a value lands in the field of the line before).
 - The `tmats` fuzz target has the three texts as seeds. Its ten-minute search had not found them: a name that long
