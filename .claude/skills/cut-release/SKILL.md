@@ -51,6 +51,9 @@ changes. `ManualFiguresTests` holds each caption's claims, and a caption cannot 
 "It matches the application now" is not the bar: v2.9.1's headline fix removed the empty axis that four of its
 seven figures were still showing, and v3.3.0 shipped four figures that named v3.2.0.
 
+**Upstream irig106.** Look at the open issues and pull requests of `bbaggerman/irig106lib` for anything about the files
+in `third_party/irig106`: it publishes no advisories, so a flaw in the vendored code is reported only there.
+
 ## Step 1 — Decide the version
 
 Semantic-ish: patch for fixes/polish, minor for new user-facing features (a new US), major for big
@@ -245,7 +248,8 @@ them). It reads the version from `constants.h`, so there is no version argument.
   newer one is refused. An administrator's switches are public properties (`ASSOCIATE_CH10=0`, `FULLMANUAL=0`,
   `DESKTOPSHORTCUT=1`, `APPLICATIONFOLDER=...`): they are in the header of the `.wxs` and in `docs/guide.md`.
 - **WiX:** a repo-local dotnet tool pinned in `dotnet-tools.json` (6.0.2), with its UI extension fetched into the
-  gitignored `.wix\` cache the first time. A failed restore or extension fetch fails the MSI step, which the run lists.
+  gitignored `.wix\` cache the first time; `eng\check_wix.ps1` holds both to their hashes before they run.
+  A failed restore or extension fetch fails the MSI step, which the run lists.
 - Antivirus can briefly lock freshly-built exes; the ZIP step already retries — don't panic on a
   transient "file in use".
 
@@ -392,8 +396,8 @@ powershell -ExecutionPolicy Bypass -File eng\check_release_hashes.ps1 -Record vX
 ```
 
 It downloads the release's files and refuses unless each is byte for byte the file of the same name in `deploy\`,
-then writes the release at the top of `eng\release-hashes.txt`. Commit that one file (`chore: record vX.Y.Z's
-hashes`), open the PR (its own run of the workflow checks the entry against GitHub) and merge it on green. Do this
+and the MSI and the portable ZIP's contents are signed with the project's certificate, then writes the
+release at the top of `eng\release-hashes.txt`. Commit that one file (`chore: record vX.Y.Z's hashes`), open the PR (its own run of the workflow checks the entry against GitHub) and merge it on green. Do this
 before copying to Drive and before removing the release worktree.
 
 ## Guardrails

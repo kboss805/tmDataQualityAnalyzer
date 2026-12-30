@@ -270,6 +270,7 @@ function Get-Product([string]$file) {
     # native tests' sources when the suite is a managed one (RepoFilesTests reads their case names). Nothing is built
     # from them.
     if ($file -match '^(deploy|docs|\.github|\.claude)[\/]') { return '' }
+    if ($file -in 'nuget.config', 'dotnet-tools.json') { return '' }
     if ($file -match '^tests[\/]core[\/]' -and $suite -ne 'native') { return '' }
     if ($suite -eq 'native') { return $testExe }
     return $coreDll

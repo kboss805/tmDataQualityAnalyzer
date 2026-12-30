@@ -541,7 +541,7 @@ and one value per receive channel)
 - **The native core**: C++20, built by MSBuild into `tmdq_core.dll` (`src/core`), with a C ABI (`tmdq_abi.h`)
   that `src/TmDq.Core` binds.
 - **Platform**: Windows x64.
-- **External libraries**: irig106utils (a vendored C library, compiled into the core) and doctest (the native tests'
+- **External libraries**: irig106lib (a vendored C library, compiled into the core) and doctest (the native tests'
   single header, `third_party/doctest`). Charting is first-party: the core builds the geometry (`chartgeometry`), the app draws
   it (`PlotChart`) with Skia. Every .NET package the app ships is open source and on the license allow-list
   (`eng/check_package_licenses.ps1`); no licensed tooling is used, and the project stays GPL-3.0.
@@ -565,7 +565,13 @@ The following files are third-party library code and **MUST NOT be modified** un
 
 **File Patterns to Exclude**: Any file containing `i106` or `irig106` in its name
 
-**Reason**: These files are from an external library ([irig106utils](https://github.com/atac/irig106utils)) and are maintained separately. Modifications would:
+**Origin**: [irig106lib](https://github.com/bbaggerman/irig106lib), commit `1e9c5d731566c20868e94d6617faa3e1f4d594a4`
+(2024-10-18, version 1.3.0, upstream's latest on 2026-12-29). All 29 files were compared with it: the sources and four
+headers differ in white space only, the other twelve headers in an include line marked as added or uncommented. The
+SBOM names the same commit (`eng\gen_sbom.ps1`). Upstream publishes no advisories, so before a release look at its
+open issues and pull requests: that is where a flaw in this code is reported.
+
+**Reason**: These files are maintained separately, by that project. Modifications would:
 
 - Break compatibility with the upstream library
 - Make future updates difficult
@@ -873,7 +879,7 @@ AOT release never reads: `NativeCore`) and refuses one whose ABI version or revi
 1. **Chapter10Reader** (`chapter10reader`) - reads a recording's **metadata** up front: scans TMATS to catalog its
    time and PCM channels (`ChannelData` values in a map by id, names and data rates), with a failed load's reason in
    `lastError()`. Wraps the
-   irig106utils C library.
+   irig106 C library.
    Both readers start a recording through **`ch10setup`** (open - a file irig106 only warns about opens -, time sync,
    done by the core rather than by `enI106_SyncTime`, so that each time packet is vetted before irig106 decodes it -,
    first packet required to be TMATS, read within a 100 MB cap, decoded; and the read of one packet's data, which refuses
@@ -1242,8 +1248,11 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   lock files into `deploy\staging\publish-lock` (`-p:TmDqPublishLockDir`) and `eng\check_publish_lock.ps1` then requires
   every package the publish restored to be in the committed lock file, version and hash, those SDK packages excepted
   (`PackageLockTests`); `eng\check_aot.ps1` restores the same way. Not covered: the SDK itself, the runtime pack and those
-  SDK packages, which NuGet fetches for a publish outside any lock file (Microsoft-signed), and the
-  WiX tool (`dotnet-tools.json` pins its version only). The root `.editorconfig` holds the editor settings (charset, final
+  SDK packages, which NuGet fetches for a publish outside any lock file (Microsoft-signed). WiX has no lock file either
+  (`dotnet-tools.json` pins its version only), so `eng\check_wix.ps1` holds the tool and its UI extension to the hashes
+  written there, before `build_msi.ps1` runs them: a new WiX version needs its hashes in the same change. The root
+  `nuget.config` makes nuget.org the one source for all of these, whatever the machine has configured.
+  The root `.editorconfig` holds the editor settings (charset, final
   newline, indentation; line ends are `.gitattributes`') and the analyzers: `AnalysisLevel` is `latest-recommended`
   (`Directory.Build.props`), plus the rules the file names (CA2000, CA1031, CA1307, CA5392) and minus the ones it
   switches off with a reason; with warnings as errors, every one of them breaks the build. An unused `using` (IDE0005)
@@ -1266,12 +1275,20 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   report's frames, or a crash dump, of that version into source lines. A symbol file matches its binary by an id the build wrote
   into both, so signing afterwards does not unmatch it; keep the ones of the build that shipped, since a rebuild is another
   binary with another id.
+- **What the release's binaries must be**: `eng\check_hardening.ps1` reads a built file's headers and fails without
+  ASLR, DEP, Control Flow Guard or CET shadow stack compatibility (and, for the core, the exception continuation
+  table). The switches are in `tmdq_native.props` (Release, not the sanitizers' builds) and `TmDq.App.csproj`; the
+  core's build runs it on the Release DLL and the package script on the published exe. They cost nothing measured: see
+  the changelog. `eng\check_package_signatures.ps1` reads who signed each program file in the package, in any folder
+  and under any extension: ours by the project's certificate (`Get-ProjectCertSha1` in `eng\common.ps1`), every other by
+  a publisher on its list (Microsoft, AvaloniaUI). A valid signature of anyone else stops the package, so a new
+  dependency with a native file needs its publisher added there. `ReleaseTrustTests` runs both on files that fail them.
 - **The SBOM**: `tmDataQualityAnalyzer-vX.Y.Z_sbom.cdx.json`, the release's software bill of materials in CycloneDX 1.6,
   written by `eng\gen_sbom.ps1` after signing and **attached to the GitHub release** beside the packages (not shipped in
   them), so a user's scanner can match an advisory against what this release is made of. It lists every package and the
   .NET runtime pack from the publish's deps file (the list `THIRD-PARTY-NOTICES.txt` is made from: `Get-ShippedPackage` in
   `eng\common.ps1`), each with its package URL, NuGet's SHA-512 and its declared license; the Native AOT runtime the link
-  puts into the exe (from the publish's lock file); irig106 at the version its `config.h` names; the VC++ runtime DLLs
+  puts into the exe (from the publish's lock file); irig106 at the version its `config.h` names and the commit it was taken from; the VC++ runtime DLLs
   beside the core; and every file of the staged application with its SHA-256, the bytes the ZIP and the MSI carry (the
   ZIP adds its README, the full manual and the `portable` marker, which are not listed).
 - **A recording that finds no sync**: `py eng\ch10_triage.py <file.ch10>` walks the packets with no build and no
@@ -1371,7 +1388,9 @@ that worktrees also need.
   beside it for the words, refusing a dialog whose check box is not where WiX 6.0.2 put it (held by `RepoFilesTests`
   and mutants D13-D16). The optional pieces are features
   (`FileAssoc`, `Manual`, `DesktopShortcut`, the last off by default), and an administrator's switches are public
-  properties: `ASSOCIATE_CH10=0`, `FULLMANUAL=0`, `DESKTOPSHORTCUT=1`, `APPLICATIONFOLDER=...`. **`FileAssoc` offers the
+  properties: `ASSOCIATE_CH10=0`, `FULLMANUAL=0`, `DESKTOPSHORTCUT=1`, `APPLICATIONFOLDER=...`. **The folder of an install
+  for all users must be one only administrators can write to**: Windows Installer gives a new folder the permissions of the one above it, which on a data drive lets any
+  user replace the program the others run. The package sets no permissions of its own. **`FileAssoc` offers the
   application for `.ch10` and `.c10` and never takes the association:** it registers the ProgID and lists it under
   `.ch10\OpenWithProgids` and `.c10\OpenWithProgids`, and does not write either one's default value (a ProgId with an Extension would, and Windows
   Installer's uninstall deletes every value a package wrote, whoever's it has become: found by the Sandbox test, and held by
@@ -1665,7 +1684,7 @@ and `app` (the Release core again, the app suite and the Native AOT analysis, `e
 `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`) holds it to that. They were one job
 until 2026-12-18: its steps ran one after another for a median 8.1 minutes, and the wait was the longest part of a
 merge. **A pull request that changes documentation only skips them.** The job `changes` (`ubuntu-24.04`, no checkout)
-lists the pull request's files from the API, and when every one is a Markdown file at the root or under `docs` or
+lists the pull request's files from the API (a renamed one under both its names), and when every one is a Markdown file at the root or under `docs` or
 `.claude`, every building job is skipped and the job `docs` runs in their place: the release consistency check and
 `RepoFilesTests` alone (`eng\test_dotnet.ps1 -RepoFilesOnly`, which needs no core), about a minute and a half. `ci`
 then requires `docs` instead of the three. The manual is not documentation here (`assets/usermanual.html` is compiled
@@ -1695,12 +1714,19 @@ and fails when one was replaced, added or removed, a tag names another commit, o
 without being recorded. GitHub mails a failed scheduled run. The list is on `main`, which is protected, so a release
 page cannot be rewritten without either a failed run or a pull request that changes an entry: refuse such a change
 unless you know why. After a release is published, `-Record vX.Y.Z -LocalDir deploy` adds it (each downloaded file
-must be byte for byte the one the package script left in `deploy\`), in a pull request of its own; until it merges the
+must be byte for byte the one the package script left in `deploy\`, and the MSI and what is in the portable ZIP signed
+with the project's certificate: an unsigned build has the same file names), in a pull request of its own; until it merges the
 check fails, by design, since an unrecorded release is what an intruder's would be. The repository also has GitHub's
 **immutable releases** on (2026-12-17): a release published since cannot have its files or its tag changed at all, so
 a release is created with its files in one `gh release create` (which publishes only after the uploads), never
 published first and added to. The 32 releases before that date are not immutable; the weekly check is what holds
 them. `ReleaseHashesTests` runs the script on each tampering.
+
+**The packages are asked about every week too.** Dependabot sees no NuGet version here (GitHub reads the project files,
+and the versions are in `Directory.Packages.props` and the lock files), so it can raise no alert for what the
+application ships. NuGet's audit does, as a build error, but only when something builds. `.github/workflows/package-advisories.yml`
+runs `eng\check_vulnerable_packages.ps1` every Monday: every package each project restores, transitive ones included,
+against nuget.org's advisories. An answer that is missing or does not parse fails it.
 
 ### Test Suites
 
@@ -1872,7 +1898,9 @@ package the committed lock files do not name (changed contents, another version,
 nothing to compare), with the lock files, `Directory.Build.props` and the package script read (`PackageLockTests`);
 `eng\check_release_hashes.ps1`, the weekly check of the published releases, given a
 replaced, added and removed file, a moved and a deleted tag, a deleted and an unrecorded release, a file without a digest,
-nothing to compare and a list that does not parse, with the committed list and the workflow read (`ReleaseHashesTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
+nothing to compare and a list that does not parse, with the committed list and the workflow read (`ReleaseHashesTests`);
+who signed the package's files, the mitigations of the Release core with each one cleared in turn, the pinned WiX, the
+one package source, the weekly advisories, and the release's smoke runs expecting today's answer (`ReleaseTrustTests`); `eng\mutants_reanchor.ps1` on trees of its own, each case one the repository's history
 had (a re-indent re-anchored, a deleted line, added lines moved with the re-indent, rewritten and repeated text left, a list's
 quotes, byte order mark and every other byte kept), and on the repository's own lists (`MutantReanchorTests`); `ChartGeometryTests`, `ReceiverParamsTests`, `SeriesTests`, `ArenaTests`, `HandleTests` (a handle released once, when it is disposed and the last call or lease using it has
 returned; a Dispose while another thread waits on a run, and a run disposed from its own callback, which still reports its end and is

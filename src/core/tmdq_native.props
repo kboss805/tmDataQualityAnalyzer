@@ -68,6 +68,21 @@
     </Link>
   </ItemDefinitionGroup>
 
+  <!-- Hardware shadow stack (CET) and the table of the places an exception may resume at (security deep dive H-2). The
+       exe is marked compatible, but Windows lets a return address that does not match pass when it is in a module that
+       is not, and the core is the module that reads recordings: marked, a corrupted return address there ends the
+       process instead of being followed. Release only, and not for the sanitizers' builds, whose runtime is not
+       marked. The core's build, which the package script runs, holds the DLL to both (eng\check_hardening.ps1). -->
+  <ItemDefinitionGroup Condition="'$(Configuration)' != 'Debug' and '$(TmdqSanitize)' == ''">
+    <ClCompile>
+      <GuardEHContMetadata>true</GuardEHContMetadata>
+    </ClCompile>
+    <Link>
+      <CETCompat>true</CETCompat>
+      <GuardEHContMetadata>true</GuardEHContMetadata>
+    </Link>
+  </ItemDefinitionGroup>
+
   <!-- AddressSanitizer, for the native tests only (eng\test_native.ps1 -Sanitize passes /p:TmdqSanitize=address; the
        DLL is never built so). Every source is instrumented, irig106 included: an out-of-bounds read, a use after free
        or a double free stops the run at the line that did it, where without it the test passes or crashes elsewhere.

@@ -81,6 +81,14 @@
       "new": "$sha.ComputeHash([byte[]]@())) -replace",
       "expect": "caught",
       "note": "the shared file hash taken over nothing"
+    },
+    {
+      "id": "B11",
+      "file": "eng/gen_sbom.ps1",
+      "old": "irig106lib@$commit\"",
+      "new": "irig106lib\"",
+      "expect": "caught",
+      "note": "irig106 listed without the commit it was taken from"
     }
   ]
 }

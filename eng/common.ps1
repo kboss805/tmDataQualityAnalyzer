@@ -12,6 +12,13 @@ $TargetFramework = 'net10.0'
 $ImportAllowList = '^(KERNEL32|WS2_32|USER32|VCRUNTIME140D?(_1D?)?|MSVCP140D?|ucrtbased|' +
                    'api-ms-win-crt-[a-z0-9-]+-l\d+-\d+-\d+)\.dll$'
 
+# The thumbprint of the project's code-signing certificate (Certum Open Source; public): what the package script signs
+# with and what a published release must be signed with. SIGN_CERT_SHA1 names another one, after a renewal for instance.
+function Get-ProjectCertSha1 {
+    if ($env:SIGN_CERT_SHA1) { return $env:SIGN_CERT_SHA1 }
+    return '1DCBF23B52067A8D52E9C517345EA77B9D926669'
+}
+
 # A file's SHA-256 in lower-case hex. Not Get-FileHash: it comes from a script module, which Windows PowerShell 5.1
 # cannot load inside a build started from PowerShell 7.
 function Get-Sha256([string]$Path) {

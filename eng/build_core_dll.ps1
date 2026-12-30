@@ -43,4 +43,11 @@ Invoke-MsbuildChecked (Join-Path $root 'src\core\tmdq_core.vcxproj') $Configurat
 
 # Imports: an allow-list (eng\common.ps1), so any new dependency has to be added there on purpose.
 $null = Assert-ImportsAllowed $dll
+
+# The mitigations tmdq_native.props turns on in Release: a switch that went missing changes nothing else to notice.
+if ($Configuration -eq 'Release') {
+    & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check_hardening.ps1') `
+        -File $dll -EhContinuation
+    if ($LASTEXITCODE -ne 0) { throw 'the core was built without one of its mitigations (see above)' }
+}
 Write-Host ("  {0}  {1:N0} bytes - imports are on the allow-list" -f $dll, (Get-Item $dll).Length)

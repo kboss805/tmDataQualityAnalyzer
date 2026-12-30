@@ -117,8 +117,13 @@ if (-not $NoNativeCore) {
     $m = [regex]::Match([IO.File]::ReadAllText($config), '#define\s+VERSION\s+"([^"]+)"')
     if (-not $m.Success) { throw "no VERSION in $config" }
     $bsd = [ordered]@{ license = [ordered]@{ id = 'BSD-3-Clause' } }
-    $components.Add((ConvertTo-Component 'irig106' $m.Groups[1].Value '' $bsd @() 'irig106.org' `
-                                  'The IRIG 106 Chapter 10 library, compiled into tmdq_core.dll'))
+    # The commit the vendored files were compared with (docs\guide.md, Protected Files): its version number alone does
+    # not say which sources they are.
+    $commit = '1e9c5d731566c20868e94d6617faa3e1f4d594a4'
+    $irig = ConvertTo-Component 'irig106' $m.Groups[1].Value "pkg:github/bbaggerman/irig106lib@$commit" $bsd @() `
+                                'irig106.org' 'The IRIG 106 Chapter 10 library, compiled into tmdq_core.dll'
+    $irig.externalReferences = @([ordered]@{ type = 'vcs'; url = 'https://github.com/bbaggerman/irig106lib' })
+    $components.Add($irig)
 }
 
 # --- The Visual C++ runtime beside tmdq_core.dll (the package script copies the ones it imports). ---

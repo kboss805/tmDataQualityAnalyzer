@@ -27,7 +27,21 @@ if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer |
     Install-Module -Name PSScriptAnalyzer -RequiredVersion $AnalyzerVersion -Scope CurrentUser -Force `
         -Repository PSGallery
 }
-Import-Module PSScriptAnalyzer -RequiredVersion $AnalyzerVersion
+# A module's code runs when it is imported. Microsoft signs this one, wherever it was installed from, and the JSON
+# library in it is signed by its own project.
+$module = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+    Where-Object { $_.Version -eq [version]$AnalyzerVersion } | Select-Object -First 1
+if (-not $module) { throw "PSScriptAnalyzer $AnalyzerVersion was not installed" }
+foreach ($file in (Get-ChildItem -LiteralPath $module.ModuleBase -Recurse -File |
+                   Where-Object { $_.Extension -in '.psd1', '.psm1', '.dll' })) {
+    $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+    $signer = if ($file.Name -eq 'Newtonsoft.Json.dll') { 'O=Json.NET (.NET Foundation),' }
+              else { 'O=Microsoft Corporation,' }
+    if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains($signer)) {
+        throw "$($file.FullName) is not signed by its publisher ($($signature.Status)): not importing PSScriptAnalyzer"
+    }
+}
+Import-Module $module.Path
 
 $settings = Join-Path $PSScriptRoot 'PSScriptAnalyzerSettings.psd1'
 $findings = @()

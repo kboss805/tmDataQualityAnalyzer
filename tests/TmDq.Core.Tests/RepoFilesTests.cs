@@ -426,6 +426,14 @@ public class RepoFilesTests
         Assert.Equal(documentation, Regex.IsMatch(path, pattern.Groups[1].Value));
     }
 
+    [Fact]
+    public void ARenamedFileCountsUnderItsOldNameToo()
+    {
+        // GitHub lists a renamed file under its new name. Without the old one, src/X.cs renamed to docs/X.md is a
+        // change to documentation, and a pull request that takes source out of the build is never built.
+        Assert.Contains("--jq '.[] | .filename, (.previous_filename // empty)')\n", Workflow());
+    }
+
     private static string Workflow() =>
         File.ReadAllText(RepoPaths.File(Path.Combine(".github", "workflows", "ci.yml"))).Replace("\r\n", "\n");
 

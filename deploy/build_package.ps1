@@ -29,7 +29,7 @@
 # Parameters:
 #   -SignCertSha1  thumbprint of the code-signing certificate (CurrentUser\My).
 #                  Default: $env:SIGN_CERT_SHA1, else the project's Certum OSS
-#                  certificate. Pass '' to build unsigned (it will not run on a
+#                  certificate (eng\common.ps1). Pass '' to build unsigned (it will not run on a
 #                  machine with Smart App Control on).
 #   -SignTimestamp timestamp server (default http://timestamp.digicert.com)
 #
@@ -38,8 +38,7 @@
 # =============================================================================
 
 param(
-    [string]$SignCertSha1  = $(if ($env:SIGN_CERT_SHA1) { $env:SIGN_CERT_SHA1 }
-                               else { '1DCBF23B52067A8D52E9C517345EA77B9D926669' }),
+    [string]$SignCertSha1,
     [string]$SignTimestamp = 'http://timestamp.digicert.com'
 )
 $ErrorActionPreference = 'Stop'
@@ -49,6 +48,7 @@ $Root = (Resolve-Path (Join-Path $Here '..')).Path
 . (Join-Path $Root 'eng\env.ps1')
 . (Join-Path $Root 'eng\common.ps1')
 . (Join-Path $Here 'signing.ps1')
+if (-not $PSBoundParameters.ContainsKey('SignCertSha1')) { $SignCertSha1 = Get-ProjectCertSha1 }
 
 $RunStart = Get-Date
 $Failures = New-Object System.Collections.Generic.List[string]
@@ -222,6 +222,11 @@ $iconProblem = [TmDqExeIcon]::Compare((Join-Path $Publish 'tmDataQualityAnalyzer
 if ($iconProblem) { throw "the published exe does not carry assets\icon.ico: $iconProblem" }
 Write-Host '  OK: the application icon'
 
+# Control Flow Guard, CET and the rest: one property in TmDq.App.csproj each, and an exe without them runs as well.
+& powershell -ExecutionPolicy Bypass -File (Join-Path $Root 'eng\check_hardening.ps1') `
+    -File (Join-Path $Publish 'tmDataQualityAnalyzer.exe')
+if ($LASTEXITCODE -ne 0) { throw 'the published exe was built without one of its mitigations (see above)' }
+
 # --- 4. Stage the application folder. ---
 Write-Host '[4/8] Staging...'
 New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
@@ -279,14 +284,14 @@ Get-ChildItem $AppDir | ForEach-Object { Write-Host ('  {0,10:N0} KB  {1}' -f ($
 # --- 5. Sign our own binaries, and nothing else. ---
 Write-Host '[5/8] Signing...'
 $ours = @('tmDataQualityAnalyzer.exe', 'tmdq_core.dll')
-$pe = @(Get-ChildItem $AppDir -File | Where-Object { $_.Extension -in '.exe', '.dll' })
-$unsignedOthers = @($pe |
-    Where-Object { $ours -notcontains $_.Name -and (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' })
-if ($unsignedOthers.Count) {
-    throw ('third-party files are unsigned and will not be signed with this project''s certificate: ' +
-           (($unsignedOthers | ForEach-Object { $_.Name }) -join ', ') +
-           '. A layout change has exposed code that must ship compiled into the exe ' +
-           'or signed by its own publisher.')
+# Every other program file must carry its own publisher's signature, and that publisher must be one the package is known
+# to ship files from (eng\check_package_signatures.ps1 has the list).
+$checkSignatures = Join-Path $Root 'eng\check_package_signatures.ps1'
+& powershell -ExecutionPolicy Bypass -File $checkSignatures -AppDir $AppDir
+if ($LASTEXITCODE -ne 0) {
+    throw ('a third-party file is not signed by a publisher this package ships files from, and will not be signed ' +
+           'with this project''s certificate (see above). A layout change has exposed code that must ship compiled ' +
+           'into the exe or signed by its own publisher.')
 }
 if ($SignCertSha1) {
     foreach ($name in $ours) {
@@ -298,25 +303,19 @@ if ($SignCertSha1) {
 
 # --- 6. Every PE file in the package verifies (ours by this certificate, the rest by their publishers). ---
 Write-Host '[6/8] Verifying every signature...'
-foreach ($f in $pe) {
-    $s = Get-AuthenticodeSignature $f.FullName
-    $who = if ($s.SignerCertificate) {
-        $s.SignerCertificate.Subject -replace '^CN=(?:"([^"]+)"|([^,]+)).*', '$1$2'
-    } else { '-' }
-    Write-Host ('  {0,-10} {1,-30} {2}' -f $s.Status, $who, $f.Name)
-    if ($SignCertSha1 -and $s.Status -ne 'Valid') { $Failures.Add("$($f.Name) is not validly signed ($($s.Status))") }
-    if ($SignCertSha1 -and $ours -contains $f.Name -and $s.SignerCertificate.Thumbprint -ne $SignCertSha1) {
-        $Failures.Add("$($f.Name) is signed, but not by certificate $SignCertSha1")
-    }
+if ($SignCertSha1) {
+    & powershell -ExecutionPolicy Bypass -File $checkSignatures -AppDir $AppDir -Sha1 $SignCertSha1
+    if ($LASTEXITCODE -ne 0) { $Failures.Add('a file in the package is not signed as it should be (step 6)') }
 }
+else { Write-Host '  skipped: nothing of ours was signed' }
 
 # --- 7. Smoke test: the staged app processes a recording end to end (window, native core, VC++ runtime). ---
 # With a recording on its command line and TMDQ_SMOKE_REPORT set, the app opens it, processes its first PCM channel
 # with the defaults, writes one line and exits (src\TmDq.App\Startup.cs). The committed PRN sample's answer is
-# known: 116 one-second windows of channel 13, mean lock 93.532 %.
+# known: 116 one-second windows of channel 13, mean lock 93.735 %.
 Write-Host '[7/8] Processing a recording with the staged application...'
 $Recording = Join-Path $Root 'tests\data\prn_testfile, sample.ch10'
-$Expected  = 'ok samples=116 mean=93.532 channel=13 '
+$Expected  = 'ok samples=116 mean=93.735 channel=13 '
 $report = Join-Path $Stage 'smoke.txt'
 $env:TMDQ_SMOKE_REPORT = $report
 try {

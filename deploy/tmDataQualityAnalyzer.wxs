@@ -20,7 +20,10 @@
     DESKTOPSHORTCUT=1            the desktop shortcut too (a feature Level condition, below)
     ASSOCIATE_CH10=0             do not offer the application for .ch10 or .c10 files
     FULLMANUAL=0                 no full illustrated manual
-    APPLICATIONFOLDER="D:\Apps\tm"   another folder
+    APPLICATIONFOLDER="C:\Program Files\TM Tools\tmDataQualityAnalyzer"   another folder
+  The folder of an install for all users must be one that only administrators can write to: Program Files, or one whose
+  permissions were set first. Windows Installer gives a new folder the permissions of the one above it, and on a data
+  drive (D:\Apps) that lets any user replace the program the others run.
   The optional pieces are the features DesktopShortcut, FileAssoc (the application offered for .ch10 and .c10 files:
   it is LISTED, never made the default; see the component) and Manual (the full manual); they were the Inno Setup
   installer's tasks, which this package replaced.
