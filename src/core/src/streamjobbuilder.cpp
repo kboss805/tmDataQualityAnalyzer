@@ -181,7 +181,7 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
         return false;
     }
 
-    if (cfg.scaleDdBPerV <= 0)
+    if (cfg.scaleDbPerV <= 0)
     {
         error = stream_desc + ": Scale (dB/V) must be a positive number.";
         return false;
@@ -199,7 +199,7 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     }
 
     // The linear voltage->dB math lives in FrameSetup so it is single-sourced and unit-testable.
-    out_job.frameSetup->applyLinearCalibration(cfg.polarityIndex, cfg.slopeIndex, cfg.scaleDdBPerV);
+    out_job.frameSetup->applyLinearCalibration(cfg.polarityIndex, cfg.slopeIndex, cfg.scaleDbPerV);
 
     // The log is written only once the job is accepted: a passed-over default word map first.
     if (!map.warning.empty())

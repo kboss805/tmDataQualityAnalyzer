@@ -32,7 +32,7 @@ TEST_CASE("ReceiverParamsFile: readReceiverParams reads the shipped [Receivers] 
     CHECK(params.receiverChannels == 3);
     CHECK(params.polarityIndex == 1);
     CHECK(params.slopeIndex == 2);
-    CHECK(params.scaleDdBPerV == 10.0);
+    CHECK(params.scaleDbPerV == 10.0);
 }
 
 TEST_CASE("ReceiverParamsFile: readReceiverParams accepts the older [Parameters] keys")
@@ -55,12 +55,12 @@ TEST_CASE("ReceiverParamsFile: readReceiverParams accepts the older [Parameters]
     // partial file changes only what it actually specifies instead of resetting the rest to the app defaults.
     ReceiverParams on_screen;
     on_screen.polarityIndex    = 1;
-    on_screen.scaleDdBPerV     = 33.0;
+    on_screen.scaleDbPerV      = 33.0;
     on_screen.numReceivers     = 9;
     on_screen.receiverChannels = 5;
     const ReceiverParams merged = readReceiverParams(path, on_screen);
     CHECK(merged.polarityIndex == 1);       // absent from the file
-    CHECK(merged.scaleDdBPerV == 33.0);     // absent from the file
+    CHECK(merged.scaleDbPerV == 33.0);     // absent from the file
     CHECK(merged.numReceivers == 4);        // the file wins where it speaks
     CHECK(merged.receiverChannels == 2);
 }
@@ -84,7 +84,7 @@ TEST_CASE("ReceiverParamsFile: readReceiverParams prefers [Receivers], and ignor
     ReceiverParams shown;
     shown.numReceivers     = 9;
     shown.receiverChannels = 5;
-    shown.scaleDdBPerV     = 33.0;
+    shown.scaleDbPerV      = 33.0;
     for (const char* bad : {"0", "-3"})
     {
         INFO("value " << bad);
@@ -94,17 +94,17 @@ TEST_CASE("ReceiverParamsFile: readReceiverParams prefers [Receivers], and ignor
         p = readReceiverParams(tmp.file("bad.toml"), shown);
         CHECK(p.numReceivers == 9);
         CHECK(p.receiverChannels == 5);
-        CHECK(p.scaleDdBPerV == 33.0);
+        CHECK(p.scaleDbPerV == 33.0);
     }
 
     // A file that is not there reads as one that says nothing.
     p = readReceiverParams(tmp.file("absent.toml"), shown);
     CHECK(p.numReceivers == 9);
-    CHECK(p.scaleDdBPerV == 33.0);
+    CHECK(p.scaleDbPerV == 33.0);
     const ReceiverParams defaults = readReceiverParams(tmp.file("absent.toml"));
     CHECK(defaults.polarityIndex == 0);
     CHECK(defaults.slopeIndex == 3);
-    CHECK(defaults.scaleDdBPerV == 20.0);
+    CHECK(defaults.scaleDbPerV == 20.0);
     CHECK(defaults.numReceivers == 16);
     CHECK(defaults.receiverChannels == 3);
 }
@@ -124,7 +124,7 @@ TEST_CASE("ReceiverParamsFile: a receiver-parameters file round-trips its scalar
     ReceiverParams params;
     params.polarityIndex    = 1;
     params.slopeIndex       = 2;
-    params.scaleDdBPerV     = 12.5;
+    params.scaleDbPerV      = 12.5;
     params.numReceivers     = 1;
     params.receiverChannels = 3;
 
@@ -135,7 +135,7 @@ TEST_CASE("ReceiverParamsFile: a receiver-parameters file round-trips its scalar
     const ReceiverParams back = readReceiverParams(saved);
     CHECK(back.polarityIndex == 1);
     CHECK(back.slopeIndex == 2);
-    CHECK(back.scaleDdBPerV == 12.5);
+    CHECK(back.scaleDbPerV == 12.5);
     CHECK(back.numReceivers == 1);
     CHECK(back.receiverChannels == 3);
 
@@ -210,7 +210,7 @@ TEST_CASE("ReceiverParamsFile: a receiver-parameters file is the five scalars an
     ReceiverParams params;
     params.polarityIndex    = 1;
     params.slopeIndex       = 0;
-    params.scaleDdBPerV     = 7.25;
+    params.scaleDbPerV      = 7.25;
     params.numReceivers     = 1;
     params.receiverChannels = 2;
     REQUIRE(writeReceiverParams(path, params, fs));

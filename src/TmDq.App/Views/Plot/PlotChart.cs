@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -49,6 +49,7 @@ public sealed class PlotChart : Control
 
     // The chart's layout, in pixels, as v2.x laid it out.
     public const double OuterMargin = 10, AxisLabelGap = 6, TickLength = 4, TickLabelGap = 12, TopInset = 12;
+    private const double TickTextGap = 2;   // between a Y tick's mark and its label
     public const double FontSize = 12, PenWidth = 1.5, StrongPenWidth = 2.25;
     public const int XTickCount = 10, YTickCount = 6;
     // The dotted grid's and the crosshair's dash patterns (a pen reads them and never changes them).
@@ -222,7 +223,7 @@ public sealed class PlotChart : Control
         if (vm is not { HasData: true, LeftAxisVisible: true }) return 0;
         LeftLabelScans++;
         string longest = "";
-        foreach (double t in vm.LeftTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount)))
+        foreach (double t in vm.LeftTicks(RoundYTicks))
         {
             string label = vm.LeftTickLabel(t);
             if (label.Length > longest.Length) longest = label;
@@ -242,6 +243,9 @@ public sealed class PlotChart : Control
     /// the title and the headroom kept for the overlays at the top.</summary>
     public Rect PlotArea => AreaFor(Bounds.Size);
 
+    private static double[] RoundYTicks(double lower, double upper) =>
+        ChartGeometry.RoundTicks(lower, upper, YTickCount);
+
     /// <summary>The X tick labels the last render drew: each one's text and the box it was drawn in (its width the
     /// text's and <see cref="TickLabelGap"/>). Kept so a test can measure them.</summary>
     public IReadOnlyList<(string Text, Rect Bounds)> DrawnXLabels => _drawnXLabels;
@@ -253,14 +257,14 @@ public sealed class PlotChart : Control
     /// or while the axis is hidden. The ticks need the core, which is loaded once there is data.</summary>
     public double[] LeftTicks =>
         Plot is { HasData: true, LeftAxisVisible: true } vm
-            ? vm.LeftTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount))
+            ? vm.LeftTicks(RoundYTicks)
             : Array.Empty<double>();
 
     /// <summary>The values lock % is ticked at while it is on the right (<see cref="PlotViewModel.LockTicks"/>); none
     /// while it is not.</summary>
     public double[] LockTicks =>
         Plot is { LockAxisOnRight: true } vm
-            ? vm.LockTicks((lo, hi) => ChartGeometry.RoundTicks(lo, hi, YTickCount))
+            ? vm.LockTicks(RoundYTicks)
             : Array.Empty<double>();
 
     /// <summary>The values the right (SNR) axis is ticked at, as <see cref="LeftTicks"/>.</summary>
@@ -284,19 +288,32 @@ public sealed class PlotChart : Control
     /// Mode, Reset View) and the title.</summary>
     public double LegendTop(Size size) => AreaFor(size).Top + PlotLegend.EdgeMargin;
 
-    private Rect AreaFor(Size size)
+    private Rect AreaFor(Size size) => LayoutFor(size).Area;
+
+    /// <summary>The layout's numbers for a chart of one size: which axes are drawn, the rectangle the data is drawn in,
+    /// where SNR's axis line stands (<see cref="SnrAxisX"/>) and where lock %'s title on the right is centered (the
+    /// area's right edge while lock % is not there).</summary>
+    private readonly record struct ChartLayout(Rect Area, bool LeftVisible, bool RightVisible, bool LockOnRight,
+                                               double SnrAxisX, double LockTitleX);
+
+    private ChartLayout LayoutFor(Size size)
     {
         PlotViewModel? vm = Plot;
         bool leftVisible = vm?.LeftAxisVisible ?? true, rightVisible = vm?.RightAxisVisible ?? false;
+        bool lockOnRight = vm?.LockAxisOnRight == true;
         (double textH, double labelW, _) = Metrics;
         double left = OuterMargin;
         if (leftVisible) left += LeftLabelWidth(vm) + TickLength + textH + AxisLabelGap;
         double right = OuterMargin;
         if (rightVisible) right += labelW + TickLength + textH + AxisLabelGap;
-        if (vm?.LockAxisOnRight == true) right += LockGutter(rightVisible);
+        if (lockOnRight) right += LockGutter(rightVisible);
         double top = OuterMargin + TopInset + textH + AxisLabelGap;   // the title is always set
         double bottom = OuterMargin + textH + TickLength + textH + AxisLabelGap;
-        return new Rect(left, top, Math.Max(1, size.Width - left - right), Math.Max(1, size.Height - top - bottom));
+        var area = new Rect(left, top, Math.Max(1, size.Width - left - right),
+                            Math.Max(1, size.Height - top - bottom));
+        return new ChartLayout(area, leftVisible, rightVisible, lockOnRight,
+                               area.Right + (lockOnRight ? LockGutter(true) : 0),
+                               area.Right + (lockOnRight ? LockGutter(false) : 0));
     }
 
     /// <summary>How far lock %'s scale on the right, beside the plot, moves what is outside it: its labels and its
@@ -310,9 +327,7 @@ public sealed class PlotChart : Control
 
     /// <summary>Where SNR's axis line is: the plot area's right edge, or past lock %'s scale while that is on the
     /// right.</summary>
-    public double SnrAxisX => SnrAxisAt(PlotArea);
-
-    private double SnrAxisAt(Rect area) => area.Right + (Plot?.LockAxisOnRight == true ? LockGutter(true) : 0);
+    public double SnrAxisX => LayoutFor(Bounds.Size).SnrAxisX;
 
     private ChartView ViewFor(PlotAxis axis, Rect area)
     {
@@ -486,9 +501,9 @@ public sealed class PlotChart : Control
     {
         dc.FillRectangle(new ImmutableSolidColorBrush(Palette.Background), new Rect(size));
         PlotViewModel? vm = Plot;
-        Rect area = AreaFor(size);
-        bool hasData = vm?.HasData == true;
-        bool leftVisible = vm?.LeftAxisVisible ?? true, rightVisible = vm?.RightAxisVisible ?? false;
+        ChartLayout layout = LayoutFor(size);
+        Rect area = layout.Area;
+        bool hasData = vm?.HasData == true, leftVisible = layout.LeftVisible;
 
         // The title, centered above the plot.
         FormattedText title = Text(vm?.Title ?? PlotViewModel.DefaultTitle, Palette.Title, bold: true);
@@ -537,7 +552,7 @@ public sealed class PlotChart : Control
         }
 
         DrawAxes(dc, size, area, vm, xTicks, leftTicks, left, leftVisible);
-        DrawRightAxes(dc, size, area, vm, rightTicks, right, rightLock, rightVisible);
+        DrawRightAxes(dc, size, layout, rightTicks, right, rightLock);
     }
 
     /// <summary>
@@ -565,7 +580,7 @@ public sealed class PlotChart : Control
             dc.DrawLine(pen, new Point(area.Left - TickLength, py), new Point(area.Left, py));
             double value = lower + (upper - lower) * i / (YTickCount - 1);
             FormattedText label = Text(value.ToString("F1", CultureInfo.InvariantCulture), Palette.Foreground);
-            dc.DrawText(label, new Point(area.Left - TickLength - 2 - label.Width, py - label.Height / 2));
+            dc.DrawText(label, new Point(area.Left - TickLength - TickTextGap - label.Width, py - label.Height / 2));
         }
     }
 
@@ -719,7 +734,7 @@ public sealed class PlotChart : Control
             double py = ChartGeometry.YToPixel(left, t);
             dc.DrawLine(pen, new Point(area.Left - TickLength, py), new Point(area.Left, py));
             FormattedText label = Text(vm!.LeftTickLabel(t), Palette.Foreground);
-            dc.DrawText(label, new Point(area.Left - TickLength - 2 - label.Width, py - label.Height / 2));
+            dc.DrawText(label, new Point(area.Left - TickLength - TickTextGap - label.Width, py - label.Height / 2));
         }
 
         // The axis titles; the Y titles read bottom to top beside their axis.
@@ -733,13 +748,14 @@ public sealed class PlotChart : Control
 
     /// <summary>The scales on the right, each its line, ticks, labels and title: lock % beside the plot while an error
     /// rate has the left axis, and SNR's outside it.</summary>
-    private void DrawRightAxes(DrawingContext dc, Size size, Rect area, PlotViewModel? vm, double[] snrTicks,
-                               ChartView snr, ChartView rightLock, bool snrVisible)
+    private void DrawRightAxes(DrawingContext dc, Size size, ChartLayout layout, double[] snrTicks, ChartView snr,
+                               ChartView rightLock)
     {
-        if (vm?.LockAxisOnRight == true)
-            DrawRight(area.Right, area.Right + LockGutter(false), LockTicks, rightLock, PlotViewModel.LockAxisLabel);
-        if (snrVisible)
-            DrawRight(SnrAxisAt(area), size.Width - OuterMargin, snrTicks, snr, PlotViewModel.SnrAxisLabel);
+        Rect area = layout.Area;
+        if (layout.LockOnRight)
+            DrawRight(area.Right, layout.LockTitleX, LockTicks, rightLock, PlotViewModel.LockAxisLabel);
+        if (layout.RightVisible)
+            DrawRight(layout.SnrAxisX, size.Width - OuterMargin, snrTicks, snr, PlotViewModel.SnrAxisLabel);
 
         void DrawRight(double x, double titleX, double[] ticks, ChartView view, string title)
         {
@@ -750,7 +766,7 @@ public sealed class PlotChart : Control
                 double py = ChartGeometry.YToPixel(view, t);
                 dc.DrawLine(pen, new Point(x, py), new Point(x + TickLength, py));
                 FormattedText label = Text(t.ToString("F1", CultureInfo.InvariantCulture), Palette.Foreground);
-                dc.DrawText(label, new Point(x + TickLength + 2, py - label.Height / 2));
+                dc.DrawText(label, new Point(x + TickLength + TickTextGap, py - label.Height / 2));
             }
             DrawVertical(dc, Text(title, Palette.Foreground), titleX, area);
         }

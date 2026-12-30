@@ -44,8 +44,7 @@ internal static class PlotReadout
             else
             {
                 // Times out of order (an imported CSV): a binary search would say whatever sample it lands beside, so
-                // look at every one. A time that is not a number is never nearer than another (its distance compares
-                // false).
+                // look at every one.
                 for (int k = 0; k < s.X.Length; k++)
                     Consider(i, k);
             }

@@ -160,7 +160,7 @@ StepDetector::Result StepDetector::detect(const std::vector<double>& rawValues,
         {
             // Report the nominal pass's count, so the diagnostic describes the
             // channel as detection first saw it rather than as the last retry did.
-            result.detectedPlateaus = intSize(candidates);
+            result.nominalCandidates = intSize(candidates);
         }
 
         // Coalesce adjacent plateaus that sit at the SAME physical level. Noise
@@ -237,7 +237,7 @@ StepDetector::Result StepDetector::detect(const std::vector<double>& rawValues,
                                                  : CalibrationOutcome::TooFewPlateaus;
         return result; // linear fallback
     }
-    result.extraPlateaus = intSize(plateaus) > expected;
+    result.extraCandidates = intSize(plateaus) > expected;
     result.sweepLevels   = selected_run_levels;
 
     // Pair the selected sweep with the steps in time order (Nth plateau of the

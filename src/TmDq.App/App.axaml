@@ -40,6 +40,10 @@
     <Style Selector="Grid.form > :is(Control)">
       <Setter Property="Margin" Value="0,0,12,4" />
     </Style>
+    <!-- A secondary note in a dialog: something worth saying that is not a field's label or a problem. -->
+    <Style Selector="TextBlock.note">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
     <!-- A note under a field: what a value means, or its range. -->
     <Style Selector="TextBlock.hint">
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />

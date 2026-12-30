@@ -21,10 +21,10 @@ ReceiverParams readReceiverParams(const std::filesystem::path& path, const Recei
     params.polarityIndex = cfg.integer("Parameters/Polarity", params.polarityIndex);
     params.slopeIndex    = cfg.integer("Parameters/Slope", params.slopeIndex);
 
-    const double scale = cfg.number("Parameters/Scale", params.scaleDdBPerV);
+    const double scale = cfg.number("Parameters/Scale", params.scaleDbPerV);
     if (scale > 0.0)
     {
-        params.scaleDdBPerV = scale;
+        params.scaleDbPerV = scale;
     }
 
     // The receiver counts live under [Receivers] in every shipped parameters file.
@@ -63,7 +63,7 @@ bool writeReceiverParams(const std::filesystem::path& path, const ReceiverParams
     TomlDocument cfg;
     cfg.setValue("Parameters/Polarity", params.polarityIndex);
     cfg.setValue("Parameters/Slope",    params.slopeIndex);
-    cfg.setValue("Parameters/Scale",    params.scaleDdBPerV);
+    cfg.setValue("Parameters/Scale",    params.scaleDbPerV);
     cfg.setValue("Receivers/Count",               params.numReceivers);
     cfg.setValue("Receivers/ChannelsPerReceiver", params.receiverChannels);
     setup.writeWordMap(cfg);
@@ -97,8 +97,7 @@ bool saveReceiverParamsFile(const std::filesystem::path& path,
     }
     if (!writeReceiverParams(path, params, setup))
     {
-        const auto name = path.filename().u8string();
-        error = "Could not write '" + std::string(name.begin(), name.end()) + "'.";
+        error = "Could not write '" + textfile::utf8FileName(path) + "'.";
         return false;
     }
     return true;

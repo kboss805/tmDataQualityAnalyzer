@@ -141,7 +141,7 @@ int32_t tmdq_calibration_start(const tmdq_calibration_request* request, const tm
         }
 
         tmdq_callbacks cb{};
-        if (callbacks && !tmdq::readStruct(callbacks, tmdq::kCallbacksMinimum, cb))
+        if (!tmdq::readCallbacks(callbacks, cb))
         {
             return tmdq::fail(TMDQ_ERR_BADARG, "a callbacks struct_size that is too small");
         }
@@ -205,10 +205,9 @@ void tmdq_calibration_wait(tmdq_calibration* calibration)
     if (calibration)
     {
         // As tmdq_run_wait: refused from one of the extraction's own callbacks, with a last error.
-        if (calibration->events && calibration->events->delivering())
+        if (tmdq::refusedFromOwnCallback(calibration, "tmdq_calibration_wait was called from one of the "
+                                                      "extraction's own callbacks and did not wait"))
         {
-            tmdq::setError(
-                "tmdq_calibration_wait was called from one of the extraction's own callbacks and did not wait");
             return;
         }
         (void)tmdq::guarded("tmdq_calibration_wait", [&]() -> int32_t {
@@ -221,10 +220,9 @@ void tmdq_calibration_wait(tmdq_calibration* calibration)
 void tmdq_calibration_free(tmdq_calibration* calibration)
 {
     // As tmdq_run_free: refused from one of the extraction's own callbacks, with a last error.
-    if (calibration && calibration->events && calibration->events->delivering())
+    if (tmdq::refusedFromOwnCallback(calibration, "tmdq_calibration_free was called from one of the extraction's own "
+                                                  "callbacks: the extraction was not released"))
     {
-        tmdq::setError("tmdq_calibration_free was called from one of the extraction's own callbacks: the extraction "
-                       "was not released");
         return;
     }
     delete calibration;
@@ -282,7 +280,7 @@ int32_t tmdq_calibration_channel_result(const tmdq_calibration* calibration, int
         return tmdq::fail(TMDQ_ERR_STATE, "the calibration is still running");
     }
     const std::vector<CalibrationChannelResult>& results = calibration->extractor.results();
-    if (static_cast<std::size_t>(index) >= results.size())
+    if (!tmdq::inRange(index, results.size()))
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "channel index out of range");
     }
@@ -300,8 +298,8 @@ int32_t tmdq_calibration_channel_result(const tmdq_calibration* calibration, int
     channel.valid               = r.profile.valid ? 1 : 0;
     channel.had_data            = r.hadData ? 1 : 0;
     channel.outcome             = static_cast<int32_t>(r.outcome);
-    channel.detected_plateaus   = r.detectedPlateaus;
-    channel.extra_plateaus      = r.extraPlateaus ? 1 : 0;
+    channel.detected_plateaus   = r.nominalCandidates;
+    channel.extra_plateaus      = r.extraCandidates ? 1 : 0;
     channel.threshold_relaxed   = r.thresholdRelaxed ? 1 : 0;
     channel.saturated           = r.saturated ? 1 : 0;
     channel.sweep_levels        = r.sweepLevels;

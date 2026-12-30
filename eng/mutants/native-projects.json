@@ -54,6 +54,14 @@
       "new": "        'csvexport', 'dqestrip', 'prncheck', 'dqe'),",
       "expect": "caught",
       "note": "a fuzz target left out of the default run"
+    },
+    {
+      "id": "N20",
+      "file": "eng/ci_local.ps1",
+      "old": "'eng\\fuzz.ps1' '-Replay'",
+      "new": "'eng\\fuzz.ps1' '-Seconds 30'",
+      "expect": "caught",
+      "note": "the local CI searches where CI replays the seeds"
     }
   ]
 }

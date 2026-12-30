@@ -1,7 +1,7 @@
 # Processing Templates & Batch Apply — design note
 
 Status: **implemented.** Lets a user capture one configured source's per-stream
-processing settings as a reusable, file-path-independent *template* and apply it
+processing settings as a reusable, recording-independent *template* and apply it
 to many `.ch10` files in one action.
 
 **Written for v2.x: the design stands, the code has moved.** In v3 the template's types
@@ -9,7 +9,9 @@ to many `.ch10` files in one action.
 matching is the core's `TemplateMatcher` (`src/core/src/templatematcher.cpp`) behind `TemplateBatch.Validate`; the
 batch is `BatchRunner`; the appearance reapply is `PlotTemplates.ApplyAppearance`; Plot File is in the plot's
 right-click menu (`PlotViewModel.SetVisibleSource`); and the tests are `TemplateTests` and `TemplateBatchTests`.
-Names below such as `mainviewmodel.cpp`, `PlotWidget` and the `tst_*` suites are v2.x's.
+Names below such as `mainviewmodel.cpp`, `PlotWidget` and the `tst_*` suites are v2.x's. Since 3.5.0 Open stacks
+recordings and Remove Files takes them out, so a template batch is no longer the only way to put several files on the
+plot, as §5 says it was.
 
 ## 1. Why
 

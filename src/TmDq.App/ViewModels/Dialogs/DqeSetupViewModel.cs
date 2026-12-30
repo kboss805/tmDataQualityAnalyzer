@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Globalization;
 using TmDq.App.Models.Streams;
 
@@ -21,6 +21,10 @@ public sealed class DqeSetupViewModel : SetupDialogViewModel
         _payloadBitsText = NumberText.FormatInteger(edited.DqePayloadBits);
         Recheck();
     }
+
+    /// <summary>Under Sync Word: how it is written.</summary>
+    public static string SyncWordHint => string.Create(CultureInfo.InvariantCulture,
+        $"{DqeDefaults.SyncHexDigits} hex digits");
 
     /// <summary>Under Payload Size: its range.</summary>
     public static string PayloadSizeHint => string.Create(CultureInfo.InvariantCulture,

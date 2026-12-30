@@ -39,7 +39,8 @@ struct CsvTimeBase
  *
  * Layout: a header line "Time (DOY:HH:MM:SS.mmm)" followed by each column's header
  * (`SeriesColumnSchema::columnHeader`), then one line per distinct time of any column, in time
- * order: the stamp, then each column's value to six decimals, or nothing where that column has no
+ * order: the stamp, then each column's value (to six decimals; an error rate in scientific
+ * notation), or nothing where that column has no
  * sample at that time.
  *
  * Each column is written on its own time grid, the clock rounded to its sample period: the median

@@ -143,7 +143,8 @@ inline void checkSeries(const std::vector<double>& actual, const std::vector<dou
 /// Runs the processor through the whole reader-and-queue pipeline, as PipelineRunner does: the reader resolves
 /// the TMATS attributes in prepare(), then reads on its own thread while process() consumes on this one. @p prepared
 /// says whether prepare() succeeded, so a broken fixture is reported as itself rather than as a processing result.
-inline bool runWithReader(FrameProcessor& fp, ProcessingParams& p, FrameSetup* setup, bool* prepared = nullptr)
+inline bool runWithReader(FrameProcessor& fp, const RunSource& source, ProcessingParams& p, FrameSetup* setup,
+                          bool* prepared = nullptr)
 {
     PacketQueue queue;
     p.packetQueue = &queue;
@@ -151,7 +152,7 @@ inline bool runWithReader(FrameProcessor& fp, ProcessingParams& p, FrameSetup* s
     Ch10PacketReader reader;
     std::vector<ProcessingParams*> params_list = {&p};
     std::string error;
-    const bool ready = reader.prepare(p.filename, p.timeChannelId, params_list, error);
+    const bool ready = reader.prepare(source.filename, source.timeChannelId, params_list, error);
     if (prepared != nullptr)
     {
         *prepared = ready;
@@ -177,8 +178,6 @@ inline Ran runStream(const fs::path& path, const StreamJobConfig& cfg)
     Chapter10Reader meta;
     REQUIRE_MESSAGE(meta.loadChannels(path), meta.lastError());
     ProcessingParams base;
-    base.filename      = path;
-    base.timeChannelId = meta.getFirstTimeChannelID();
     StreamJobContext context;
     StreamJob job;
     StreamJobReport report;
@@ -188,7 +187,7 @@ inline Ran runStream(const fs::path& path, const StreamJobConfig& cfg)
     FrameProcessor processor;
     captureEvents(processor, r);
     bool prepared = false;
-    r.ok = runWithReader(processor, job.params, nullptr, &prepared);
+    r.ok = runWithReader(processor, {path, meta.getFirstTimeChannelID()}, job.params, nullptr, &prepared);
     REQUIRE(prepared);
     r.result = processor.takeResult();
     return r;

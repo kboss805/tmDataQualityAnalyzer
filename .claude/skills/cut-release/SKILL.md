@@ -139,8 +139,9 @@ holds the app's CSV exports to v2.14.2's values on each column's sample grid (si
 powershell -ExecutionPolicy Bypass -File eng\run_throughput_bench.ps1
 ```
 
-**On a machine without the full PRN-AGC recording** (4.9 GB, not committed), run the soak with `-SkipMissing`: it
-names the two runs it leaves out; say so in the release's changelog section. Without the full PRN recording the
+**On a machine without some of the uncommitted recordings** (the full PRN-AGC one, the DQE lab ones, others), run
+the soak with `-SkipMissing`: it names the runs it leaves out and how many; say so in the release's changelog
+section. Without the full PRN recording the
 throughput guard takes `-SkipMissing` too and reports the benchmark SKIPPED: the release's speed is then not
 guarded, and the changelog says that as well. (Both were lost on 2026-12-09 and found again; the full Safran
 recording was not, and its soak run was removed.)
@@ -164,15 +165,27 @@ times — and the script says so up front instead of letting the benchmark fail 
 
 CI leaves the benchmark off (the case is skipped there).
 
-Then fuzz every target for ten minutes (about 110 minutes; run it in the background):
+Then fuzz every target for ten minutes, six targets at a time (about half an hour; run it in the background):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 600
+powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1 -Seconds 600 -Jobs 6
 ```
 
 CI only replays the seeds (`-Replay`): this is the release's search. An input it keeps (`out\fuzz\crashes\<target>`)
 blocks the release until it is understood: a crash or a broken promise is fixed (the input becomes a seed, the fix
 gets a test), a slow input is judged. Say in the release's changelog section that it ran and what it found.
+
+Then run **every kept mutant list**: `eng\mutants_affected.ps1 -All` names them and counts their mutants. It takes
+hours, so run it in the background, shared between worktrees at the release's commit (`git worktree add
+C:\tmp\mutate-<k>`, `-Parts <n> -Part <k>` in each; a worktree needs `tests\data`'s recordings hard-linked file by
+file for the cases that read them):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File eng\mutants_affected.ps1 -All -Run -Parts 3 -Part 0
+```
+
+A verdict other than the expected one is a test to write, or a list to re-anchor, before the release. Say in the
+release's changelog section that every list ran and what it found.
 
 Do not package a release over a red or warning-laden build. Confirm `git status` is clean
 except for the intended version/notes changes.
@@ -294,7 +307,7 @@ powershell -ExecutionPolicy Bypass -File deploy\sandbox\run_sandbox_test.ps1 -Se
 
 It generates the `.wsb` (absolute host paths, which is why it is generated rather than committed),
 launches a disposable VM that has never seen this application, and prints the results back here.
-Exits non-zero on failure. It takes **15 to 20 minutes**: in the Sandbox every `msiexec /i` of the 50 MB MSI spends
+Exits non-zero on failure. It takes **15 to 20 minutes**: in the Sandbox every `msiexec /i` of the MSI spends
 about two minutes before it starts (the same package does not, on a development machine), and the test installs
 it five times; `progress.txt` beside `results.txt` (under `deploy\sandbox\.work\out`) says how far it has got.
 `tmDataQualityAnalyzer-v2.14.2_setup.exe` (kept in `G:\My Drive\Software Releases`) is the last v2.x release (the GitHub release's asset, if it is

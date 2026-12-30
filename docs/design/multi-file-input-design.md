@@ -3,8 +3,9 @@
 **Status:** written before it was built, in v2.x, and only part of it is in the application now. What survives in v3:
 the shared elapsed time base, based at the earliest sample of any source (§3); a source id on every recording, so two
 recordings that reuse a PCM channel id never mix; the source-qualified CSV columns (§7); and the Plot File selector.
-Sources reach the plot only through the template batch (US1.1): "Add Source…" and the per-source removal of §5 are not
-in it, so read §5 as the design that was dropped, not as a description of the application. The note names v2.x's
+Sources reach the plot through the template batch (US1.1) and, since 3.5.0, through Open, which adds beside what is
+shown, as Import from CSV does; Remove Files takes recordings out. There is no "Add Source…" entry, and §5 is the
+design as it was then, not a description of the application. The note names v2.x's
 classes. Its decisions of 2026-07-07, as taken then:
 
 - Time alignment = **absolute IRIG time + re-base to the global-earliest sample** (§3).

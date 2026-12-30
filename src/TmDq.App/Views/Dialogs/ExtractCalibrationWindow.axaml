@@ -80,7 +80,7 @@
     </Grid>
     <TextBlock x:Name="ClipProblems" Text="{Binding ClipProblemText}" IsVisible="{Binding HasClipProblem}"
                TextWrapping="Wrap" MaxWidth="420"
-               HorizontalAlignment="Left" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+               HorizontalAlignment="Left" cv:StatusPaint.Level="Critical" />
   </StackPanel>
   </DockPanel>
 </Window>

@@ -17,7 +17,6 @@ using namespace Irig106;
 
 namespace {
 
-
 /// A TMATS field as text; a missing field is the empty string.
 std::string fieldText(const char* field)
 {
@@ -108,7 +107,6 @@ bool Chapter10Reader::loadChannels(const std::filesystem::path& filename)
 
     // The TMATS packet's own channel is known to the reader; the channels TMATS describes are added from its text.
     m_channel_data.try_emplace(m_header.uChID, m_header.uChID);
-    m_channel_data.at(m_header.uChID).incrementChannelCount();
 
     categorizeChannels();
     closeFile();

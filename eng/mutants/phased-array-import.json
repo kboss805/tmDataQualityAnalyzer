@@ -44,7 +44,7 @@
     },
     {
       "id": "I6",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "!s.IsPhasedArray ? ReceiverLabel(s.ReceiverIndex)",
       "new": "s.IsPhasedArray ? ReceiverLabel(s.ReceiverIndex)",
       "expect": "caught",
@@ -52,9 +52,9 @@
     },
     {
       "id": "I7",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "if (!s.IsReceiverSnr) return s.Name;",
-      "new": "if (s.Metric != MetricType.Snr) return s.Name;",
+      "new": "if (s.IsStreamMetric) return s.Name;",
       "expect": "caught",
       "note": "the legend names an antenna's series as a receiver's"
     },
@@ -100,7 +100,7 @@
     },
     {
       "id": "R5",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "return parts.Lead + given + parts.Polarization;",
       "new": "return parts.Lead + given;",
       "expect": "caught",
@@ -108,7 +108,7 @@
     },
     {
       "id": "R6",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "if (s.Metric != MetricType.Snr || s.ReceiverId != (sourceId, streamOrder, receiverIndex)) continue;",
       "new": "if (s.Metric != MetricType.Snr || (s.SourceId, s.StreamOrder) != (sourceId, streamOrder)) continue;",
       "expect": "caught",
@@ -128,7 +128,7 @@
     },
     {
       "id": "R9",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "        if (s.ReceiverName is { } named) return named + \" \" + ChannelLabel(s.ChannelIndex);",
       "new": "        if (s.ReceiverName is { } named && named.Length < 0) return named + \" \" + ChannelLabel(s.ChannelIndex);",
       "args": [
@@ -140,7 +140,7 @@
     },
     {
       "id": "R11",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "if (s.Metric != MetricType.Snr || s.ReceiverId != (sourceId, streamOrder, receiverIndex)) continue;",
       "new": "if (s.Metric != MetricType.Snr || (s.SourceId, s.ReceiverIndex) != (sourceId, receiverIndex)) continue;",
       "args": [
@@ -152,7 +152,7 @@
     },
     {
       "id": "R12",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "            s.ReceiverName = own ? null : given;",
       "new": "            s.ReceiverName = given;",
       "args": [
@@ -176,7 +176,7 @@
     },
     {
       "id": "R14",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "            return last > 0 ? name[..last] : string.Empty;",
       "new": "            return last > 0 ? name : string.Empty;",
       "args": [
@@ -188,7 +188,7 @@
     },
     {
       "id": "R15",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "            return last > 0 ? name[..last] : string.Empty;",
       "new": "            return last > 0 ? name[..last] : name;",
       "args": [
@@ -212,7 +212,7 @@
     },
     {
       "id": "R18",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "        string given = name.Trim();",
       "new": "        string given = name;",
       "args": [
@@ -224,7 +224,7 @@
     },
     {
       "id": "R19",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "(s.IsPhasedArray ? SplitAntennaName(s) is null",
       "new": "(!s.IsPhasedArray ? SplitAntennaName(s) is null",
       "args": [
@@ -236,7 +236,7 @@
     },
     {
       "id": "R21",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "        if (s.ReceiverName is { } named) return named + \" \" + ChannelLabel(s.ChannelIndex);",
       "new": "        if (s.ReceiverName is { } named) return named;",
       "args": [
@@ -272,7 +272,7 @@
     },
     {
       "id": "R24",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "public static string ReadoutName(PlotSeries s) => s.ReceiverName is null ? s.Name : LegendLabel(s);",
       "new": "public static string ReadoutName(PlotSeries s) => LegendLabel(s);",
       "args": [
@@ -344,8 +344,8 @@
     },
     {
       "id": "R30",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "\"The log's recording time ('\" + fileName +\n                                      \"') does not overlap",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
+      "old": "\"The log's recording time ('\" + fileName +\n                                  \"') does not overlap",
       "new": "\"The log's recording time ('\" + \"') does not overlap",
       "args": [
         "-class",
@@ -356,7 +356,7 @@
     },
     {
       "id": "R31",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "{ChannelLabel(s.ChannelIndex)}_{ReceiverTag(s.ReceiverIndex)}",
       "new": "{ChannelLabel(s.ChannelIndex)}_{ReceiverLabel(s.ReceiverIndex)}",
       "args": [
@@ -368,7 +368,7 @@
     },
     {
       "id": "R32",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "(s.IsPhasedArray ? SplitAntennaName(s) is null : given == ReceiverTag(receiverIndex));",
       "new": "(s.IsPhasedArray ? SplitAntennaName(s) is null : false);",
       "args": [
@@ -380,7 +380,7 @@
     },
     {
       "id": "R33",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "bool own = given == GroupOwnName(s) ||",
       "new": "bool own = (s.IsPhasedArray && given == GroupOwnName(s)) ||",
       "args": [
@@ -392,7 +392,7 @@
     },
     {
       "id": "R34",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "!s.IsPhasedArray ? ReceiverLabel(s.ReceiverIndex)",
       "new": "!s.IsPhasedArray ? ReceiverTag(s.ReceiverIndex)",
       "args": [
@@ -404,7 +404,7 @@
     },
     {
       "id": "R35",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "if (s.IsPhasedArray && s.ReceiverName is { } given && SplitAntennaName(s) is { } parts)\n            return parts.Lead + given + parts.Polarization;",
       "new": "",
       "expect": "caught",
@@ -412,7 +412,7 @@
     },
     {
       "id": "R36",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "return parts.Lead + given + parts.Polarization;",
       "new": "return given + parts.Polarization;",
       "expect": "caught",
@@ -420,7 +420,7 @@
     },
     {
       "id": "R37",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "public static string GroupName(PlotSeries s) => s.ReceiverName ?? GroupOwnName(s);",
       "new": "public static string GroupName(PlotSeries s) => GroupOwnName(s);",
       "expect": "caught",
@@ -428,7 +428,7 @@
     },
     {
       "id": "R38",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "bool own = given == GroupOwnName(s) ||",
       "new": "bool own = (!s.IsPhasedArray && given == GroupOwnName(s)) ||",
       "expect": "caught",
@@ -436,7 +436,7 @@
     },
     {
       "id": "R40",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": ": SplitAntennaName(s) is { } parts ? parts.Stream",
       "new": ": SplitAntennaName(s) is { } ? string.Create(CultureInfo.InvariantCulture, $\"Stream {s.ReceiverIndex}\")",
       "expect": "caught",

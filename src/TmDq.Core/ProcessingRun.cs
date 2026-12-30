@@ -7,15 +7,11 @@ namespace TmDq.Core;
 /// by <see cref="Start"/>; reports to the <see cref="IRunObserver"/> it was given. Disposing cancels a run still
 /// going, waits for its threads, and releases it - so an observer can be torn down straight after.
 /// </summary>
-public sealed unsafe class ProcessingRun : IDisposable
+public sealed unsafe class ProcessingRun : CallbackRun
 {
-    private readonly RunHandle _handle;
-    private readonly ObserverBridge _bridge;
-
-    private ProcessingRun(ObserverBridge bridge, RunHandle handle)
+    private ProcessingRun((ObserverBridge, RunHandle) started)
+        : base(started)
     {
-        _bridge = bridge;
-        _handle = handle;
     }
 
     /// <summary>
@@ -32,55 +28,14 @@ public sealed unsafe class ProcessingRun : IDisposable
         Library.RequireLoaded();
         ArgumentNullException.ThrowIfNull(request);
 
-        var bridge = new ObserverBridge(observer);
-        try
+        using var arena = new Arena();
+        RunRequestNative native = ToNative(request, arena);
+        return new ProcessingRun(StartNative<RunHandle>(
+            observer, (CallbacksNative* callbacks, out RunHandle handle) =>
         {
-            using var arena = new Arena();
-            RunRequestNative native = ToNative(request, arena);
-
-            CallbacksNative callbacks;
-            CallbacksNative* callbacksPointer = bridge.Fill(&callbacks, observer is not null);
-
-            Library.Check(Native.tmdq_run_start(&native, callbacksPointer, out RunHandle handle));
-            handle.Bridge = bridge;   // freed with the run, once no native thread can call back
-            return new ProcessingRun(bridge, handle);
-        }
-        catch
-        {
-            bridge.Dispose();
-            throw;
-        }
-    }
-
-    /// <summary>True from a successful start until just before the observer is told the run has finished.</summary>
-    public bool IsRunning => _handle.IsRunning;
-
-    /// <summary>
-    /// The first exception an observer method threw, or null. It was caught, not allowed to unwind the native thread.
-    /// </summary>
-    public Exception? ObserverException => _bridge.ObserverException;
-
-    /// <summary>
-    /// Asks the run to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false). Safe from any thread.
-    /// </summary>
-    public void Cancel() => _handle.Cancel();
-
-    /// <summary>
-    /// Blocks until every thread of the run has ended, so every observer call has returned. From one of the observer's
-    /// own methods it returns at once: it would be waiting for itself.
-    /// </summary>
-    public void Wait() => _handle.Wait();
-
-    /// <summary>
-    /// Cancels a run still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/> on
-    /// another thread keeps the run open until it returns, so the run is canceled first. From one of the observer's own
-    /// methods (<see cref="IRunObserver.OnFinished"/>, say) it cannot wait for the thread it is on: it cancels, and the
-    /// release is carried out, from another thread, as soon as that method has returned.
-    /// </summary>
-    public void Dispose()
-    {
-        Cancel();
-        _handle.Dispose();
+            RunRequestNative copy = native;
+            return Native.tmdq_run_start(&copy, callbacks, out handle);
+        }));
     }
 
     private static RunRequestNative ToNative(RunRequest request, Arena arena)

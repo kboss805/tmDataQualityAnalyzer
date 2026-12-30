@@ -12,6 +12,29 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Docs, scripts and cleanup** (the whole-project deep dive's C-14, C-15, E-2, L-29, K-1 to K-5, K-7's code folds,
+K-9 and Y-2 to Y-6; no change in behavior). The user chose to have the long functions and classes split, and every kept
+mutant list run before a release.
+
+- `eng\fuzz.ps1 -Jobs` runs several targets at once. The local CI replays the fuzz seeds as CI does, the managed test
+  script deletes a stale test exe first, the throughput script's `-SkipBuild` is `-NoBuild`, and the manual build
+  restores the environment it changes.
+- `cut-release` runs every kept mutant list.
+- The guide, the logic documents, the README and the skills describe the code as it is; stale comments are corrected.
+- Dead code is gone (the channel packet count, the values handed to irig106 that nothing read back), and steps written
+  several ways are written once: the ABI's callback checks, and the three run classes of the C# binding (a new base,
+  `CallbackRun`).
+- `FrameProcessor::process`, the CSV writer, the plot's and the main window's view models and the chart's layout are
+  split into named parts.
+- One visible difference: the Export dialog's "Nothing to export" note has the theme's secondary color, not 70%
+  opacity.
+- Gone with them: a guard in the plot for an imported time that is not a number (the CSV import has refused one since
+  the fix to the files the app reads), and the two mutants (NT1, NT2) that could no longer be caught.
+
+Checked: every suite, the full 36-run soak (all the same), the throughput guard, ASan and a short fuzz search. Every
+mutant list the change reaches, 65 lists: 1,233 mutants, 1,198 caught, 33 survived and 2 did not compile, each as
+its list expects (seven that first did not were re-run after their text was fixed, or removed as above).
+
 **Tests, fuzz and guards** (the whole-project deep dive's L-21 to L-28, E-4 to E-6, E-8, K-6 and K-7's test folds; no
 change in behavior). The choices were the user's.
 

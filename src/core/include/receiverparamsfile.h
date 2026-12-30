@@ -27,7 +27,7 @@ struct ReceiverParams
 {
     int    polarityIndex    = ReceiverConstants::kDefaultPolarityIndex;    ///< 0 = positive, 1 = negative.
     int    slopeIndex       = ReceiverConstants::kDefaultSlopeIndex;       ///< Index into the voltage ranges.
-    double scaleDdBPerV     = PCMConstants::kDefaultScaleDdBPerV;    ///< Calibration scale, dB per volt.
+    double scaleDbPerV      = PCMConstants::kDefaultScaleDbPerV;    ///< Calibration scale, dB per volt.
     int    numReceivers     = PCMConstants::kDefaultNumReceivers;    ///< Receivers contributing channels.
     int    receiverChannels = PCMConstants::kDefaultReceiverChannels;///< Channels per receiver.
 };

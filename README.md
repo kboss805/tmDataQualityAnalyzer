@@ -64,7 +64,7 @@ Results are plotted in an interactive chart. The UI allows the user to configure
 ### Settings & Configuration
 
 - **TOML Configuration**: Save and load frame sync fields and receiver parameters from TOML files
-- **Folder Persistence**: Remembers, between sessions, the folder of the last recording, CSV or template, and the folder of the last calibration recording
+- **Folder Persistence**: Remembers, between sessions, where each file dialog was last used, each its own
 
 ### Plot & Visualization
 

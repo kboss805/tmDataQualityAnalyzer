@@ -99,7 +99,7 @@
                   ToolTip.Tip="Save receiver parameters to a TOML file" />
         </StackPanel>
       </Grid>
-      <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+      <TextBlock Classes="note">
         <Run Text="Word map: " /><Run Text="{Binding ReceiverParamsName}" />
       </TextBlock>
       <!-- Non-linear step calibration (US5.3): Apply Calibration, and how many channels it calibrated. -->

@@ -91,8 +91,7 @@
       </ItemsControl>
     </ScrollViewer>
 
-    <TextBlock x:Name="WhyNot" Text="{Binding WhyNotProcess}"
-               Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxWidth="640"
+    <TextBlock x:Name="WhyNot" Text="{Binding WhyNotProcess}" Classes="note" TextWrapping="Wrap" MaxWidth="640"
                HorizontalAlignment="Left" />
   </StackPanel>
   </DockPanel>

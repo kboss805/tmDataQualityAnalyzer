@@ -54,9 +54,7 @@ struct FrameProcessorTestAccess
 namespace {
 
 /// A ProcessingParams with this suite's defaults: the TRC recording's 32-bit sync, 49 words, 800-bit frames.
-ProcessingParams makeTestParams(const fs::path& filename = {},
-                                int time_channel_id = -1,
-                                int pcm_channel_id = -1,
+ProcessingParams makeTestParams(int pcm_channel_id = -1,
                                 uint64_t frame_sync = 0xFE6B2840,
                                 int sync_len = 32,
                                 int words_in_frame = 49,
@@ -67,8 +65,6 @@ ProcessingParams makeTestParams(const fs::path& filename = {},
     // is legacy and overrides this. Set explicitly rather than inherited, so a change to the DTO default cannot
     // silently retune what these tests are decoding.
     p.swapBytes         = true;
-    p.filename          = filename;
-    p.timeChannelId     = time_channel_id;
     p.pcmChannelId      = pcm_channel_id;
     p.frameSync         = frame_sync;
     p.syncPatternLength = sync_len;
@@ -277,7 +273,7 @@ Trc loadTrc()
 /// The TRC recording's parameters for a whole-recording run at a one-second period.
 ProcessingParams trcParams(const Trc& t, StreamMode mode)
 {
-    ProcessingParams p = makeTestParams(t.path, t.time_id, t.pcm_id);
+    ProcessingParams p = makeTestParams(t.pcm_id);
     p.samplePeriodSec = 1.0;
     p.isRandomized    = true;
     p.mode            = mode;
@@ -675,7 +671,7 @@ TEST_CASE("FrameProcessor: an invalid time channel, PCM channel or file fails th
         captureEvents(fp, cap);
 
         FrameSetup setup;
-        ProcessingParams p = makeTestParams(row.file, row.time_id, row.pcm_id);
+        ProcessingParams p = makeTestParams(row.pcm_id);
         p.samplePeriodSec = 1.0;
         CHECK_FALSE(fp.process(p, &setup));
         CHECK_FALSE(cap.errors.empty());
@@ -700,7 +696,8 @@ TEST_CASE("FrameProcessor: a receiver run accumulates receiver data")
     Capture cap;
     captureEvents(fp, cap);
     const auto began = std::chrono::steady_clock::now();
-    REQUIRE_MESSAGE(runWithReader(fp, p, &setup), "processing should succeed on the valid RNRZ-L recording");
+    REQUIRE_MESSAGE(runWithReader(fp, {t.path, t.time_id}, p, &setup),
+                    "processing should succeed on the valid RNRZ-L recording");
     const double wall_sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
 
     // The completion line's elapsed time is in seconds, and no longer than the run took from outside.
@@ -739,7 +736,7 @@ TEST_CASE("FrameProcessor: a lock-only run has no channels")
 
     FrameSetup empty_setup; // no word map for lock-only mode
     FrameProcessor fp;
-    REQUIRE_MESSAGE(runWithReader(fp, p, &empty_setup), "lock-only processing should succeed");
+    REQUIRE_MESSAGE(runWithReader(fp, {t.path, t.time_id}, p, &empty_setup), "lock-only processing should succeed");
 
     const ProcessedStreamData& r = fp.result();
     REQUIRE_MESSAGE(r.hasSamples(), "a lock-only result must hold time samples");
@@ -756,7 +753,7 @@ TEST_CASE("FrameProcessor: the accumulated frame sync errors never decrease")
 
     FrameSetup empty_setup;
     FrameProcessor fp;
-    REQUIRE_MESSAGE(runWithReader(fp, p, &empty_setup), "lock-only processing should succeed");
+    REQUIRE_MESSAGE(runWithReader(fp, {t.path, t.time_id}, p, &empty_setup), "lock-only processing should succeed");
 
     const ProcessedStreamData& r = fp.result();
     REQUIRE_MESSAGE(r.hasSamples(), "the result must hold time samples");
@@ -781,7 +778,7 @@ TEST_CASE("FrameProcessor: the slope scales the values")
         setupParams(setup, slope, 0.0);
         ProcessingParams p = trcParams(t, StreamMode::ReceiverChannelInfo);
         FrameProcessor fp;
-        REQUIRE(runWithReader(fp, p, &setup));
+        REQUIRE(runWithReader(fp, {t.path, t.time_id}, p, &setup));
         REQUIRE_FALSE(fp.result().channels.empty());
         REQUIRE_FALSE(fp.result().channels[0].values.empty());
         return fp.result().channels[0].values.front();
@@ -808,7 +805,7 @@ TEST_CASE("FrameProcessor: a sync mask does not mask the receiver words")
         p.frameSync     = sync_pattern;
         p.frameSyncMask = sync_mask;
         FrameProcessor fp;
-        REQUIRE(runWithReader(fp, p, &setup));
+        REQUIRE(runWithReader(fp, {t.path, t.time_id}, p, &setup));
         return fp.takeResult();
     };
 
@@ -851,7 +848,7 @@ TEST_CASE("FrameProcessor: a shorter period gives more samples")
         ProcessingParams p = trcParams(t, StreamMode::ReceiverChannelInfo);
         p.samplePeriodSec = period;
         FrameProcessor fp;
-        REQUIRE(runWithReader(fp, p, &setup));
+        REQUIRE(runWithReader(fp, {t.path, t.time_id}, p, &setup));
         return fp.result().timesSec.size();
     };
 
@@ -952,7 +949,7 @@ TEST_CASE("FrameProcessor: a calibration round trip on a real recording produces
         }
     }
 
-    ProcessingParams p = makeTestParams(t.path, t.time_id, t.pcm_id, 0xFE6B2840, 32, 500, 8000);
+    ProcessingParams p = makeTestParams(t.pcm_id, 0xFE6B2840, 32, 500, 8000);
     // A 100 ms window: at this recording's ~8000-bit / ~100 frames-per-second rate the shipped 10 ms period averages
     // only ~1 frame (a sparse, gap-laced series), while 1 s leaves only a few samples per ~4.5 s dwell. 100 ms is the
     // neighborhood the extractor sizes itself to, giving clean plateaus for the re-detection below. The rate clock
@@ -963,7 +960,7 @@ TEST_CASE("FrameProcessor: a calibration round trip on a real recording produces
     p.mode             = StreamMode::ReceiverChannelInfo;
 
     FrameProcessor fp;
-    REQUIRE_MESSAGE(runWithReader(fp, p, &setup), "the main pass should succeed");
+    REQUIRE_MESSAGE(runWithReader(fp, {t.path, t.time_id}, p, &setup), "the main pass should succeed");
     const ProcessedStreamData& result = fp.result();
 
     // ---- Verify: each detected plateau in the calibrated output lands within a small tolerance of SOME multiple of
@@ -1585,7 +1582,7 @@ TEST_CASE("FrameProcessor: with the byte swap off a sync is found that the swap 
     };
     auto run = [&](bool swap) -> Outcome {
         ProcessingParams p =
-            makeTestParams(path, time_id, kPrnChannelId, 0x334AABBF, 32, kPrnFrameWords, kPrnFrameBits);
+            makeTestParams(kPrnChannelId, 0x334AABBF, 32, kPrnFrameWords, kPrnFrameBits);
         p.samplePeriodSec = 1.0;
         p.isRandomized    = false;
         p.swapBytes       = swap;
@@ -1595,7 +1592,7 @@ TEST_CASE("FrameProcessor: with the byte swap off a sync is found that the swap 
         FrameProcessor fp;
         bool prepared = false;
         Outcome out;
-        out.processed = runWithReader(fp, p, &empty_setup, &prepared);
+        out.processed = runWithReader(fp, {path, time_id}, p, &empty_setup, &prepared);
         REQUIRE_MESSAGE(prepared, "prepare() failed (swap=" << swap << ")");
         for (double v : fp.result().lockPercent)
         {
@@ -1631,7 +1628,7 @@ TEST_CASE("FrameProcessor: an odd payload's skipped swap is reported")
     const int time_id = safranTimeChannel(path);
     constexpr int kOddPayloadChannelId = 14;
 
-    ProcessingParams p = makeTestParams(path, time_id, kOddPayloadChannelId, 0x334AABBF, 32, kPrnFrameWords,
+    ProcessingParams p = makeTestParams(kOddPayloadChannelId, 0x334AABBF, 32, kPrnFrameWords,
                                         kPrnFrameBits);
     p.samplePeriodSec = 1.0;
     p.isRandomized    = false;
@@ -1643,7 +1640,7 @@ TEST_CASE("FrameProcessor: an odd payload's skipped swap is reported")
     Capture cap;
     captureEvents(fp, cap);
     bool prepared = false;
-    runWithReader(fp, p, &empty_setup, &prepared);
+    runWithReader(fp, {path, time_id}, p, &empty_setup, &prepared);
     REQUIRE(prepared);
 
     const std::string log = joined(cap.logs);
@@ -1670,7 +1667,7 @@ TEST_CASE("FrameProcessor: off-phase syncs are not counted as boundary-aligned")
     // 800-bit spacing, so minor_frame_bit_count never equals the configured 1234 and no match is ever boundary-aligned.
     const Trc t = loadTrc();
     constexpr int kWrongFrameBits = 1234; // real frames are 800 bits
-    ProcessingParams p = makeTestParams(t.path, t.time_id, t.pcm_id, 0xFE6B2840, 32, 49, kWrongFrameBits);
+    ProcessingParams p = makeTestParams(t.pcm_id, 0xFE6B2840, 32, 49, kWrongFrameBits);
     p.samplePeriodSec = 1.0;
     p.isRandomized    = true;
     p.mode            = StreamMode::FrameSyncLockStats;
@@ -1680,7 +1677,7 @@ TEST_CASE("FrameProcessor: off-phase syncs are not counted as boundary-aligned")
     Capture cap;
     captureEvents(fp, cap);
     bool prepared = false;
-    const bool ok = runWithReader(fp, p, &empty_setup, &prepared);
+    const bool ok = runWithReader(fp, {t.path, t.time_id}, p, &empty_setup, &prepared);
     REQUIRE(prepared);
     const std::string reported = cap.errors.empty() ? std::string() : cap.errors.back();
 
@@ -1704,7 +1701,7 @@ TEST_CASE("FrameProcessor: a failure report names the channel and the sync patte
     const Trc t = loadTrc();
     // Right pattern, wrong frame length: matches occur at the real 800-bit spacing so none is ever boundary-aligned,
     // which lands in the detailed report.
-    ProcessingParams p = makeTestParams(t.path, t.time_id, t.pcm_id, 0xFE6B2840, 32, 49, 1234);
+    ProcessingParams p = makeTestParams(t.pcm_id, 0xFE6B2840, 32, 49, 1234);
     p.samplePeriodSec = 1.0;
     p.isRandomized    = true;
     p.mode            = StreamMode::FrameSyncLockStats;
@@ -1715,7 +1712,7 @@ TEST_CASE("FrameProcessor: a failure report names the channel and the sync patte
     Capture cap;
     captureEvents(fp, cap);
     bool prepared = false;
-    runWithReader(fp, p, &empty_setup, &prepared);
+    runWithReader(fp, {t.path, t.time_id}, p, &empty_setup, &prepared);
     REQUIRE(prepared);
     const std::string reported = cap.errors.empty() ? std::string() : cap.errors.back();
 

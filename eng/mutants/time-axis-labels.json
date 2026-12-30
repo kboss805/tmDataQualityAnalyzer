@@ -7,7 +7,7 @@
   "mutants": [
     {
       "id": "L1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "            milliseconds |= ticks[i] - ticks[i - 1] < 1.0 - 1e-9;",
       "new": "            milliseconds |= false;",
       "expect": "caught",
@@ -15,7 +15,7 @@
     },
     {
       "id": "L2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "            milliseconds |= ticks[i] - ticks[i - 1] < 1.0 - 1e-9;",
       "new": "            milliseconds |= true;",
       "expect": "caught",

@@ -18,9 +18,10 @@ This file provides context and guidelines for AI assistants working on the tmDat
 The stories follow a first-time user's workflow: open a file and choose what to process (US1), define each stream's
 parameters (US2), view the metrics (US3), customize the plot (US4), manage configuration files and calibration (US5),
 export and re-import (US6), then input validation (US7), installation (US8) and theming (US9). US10 imports another
-application's CSV, and US11 reads DQM/DQE.
+application's CSV, US11 reads DQM/DQE and writes a recording without its headers, and US12 measures a PRN stream's bit
+error rate.
 
-**Status:** US1.0 to US10.0 are **Complete**: every criterion is delivered (`[x]`) and held by a test or a recorded
+**Status:** US1.0 to US12.0 are **Complete**: every criterion is delivered (`[x]`) and held by a test or a recorded
 manual check (`docs/records/parity.md` maps those of v3.0.0; later criteria have no row there). New work is a new
 story after the last, its criteria open (`[ ]`) until built and tested. Story numbers are never reused or moved: the
 code and the tests cite them.
@@ -72,8 +73,8 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 - [x] Batch files use the linear slope and offset; step calibration (US5.3) is single-file only.
 - [x] Every processed file stays in memory, and the plot starts on the first.
 - [x] **Plot File** shows one file or all of them overlaid, and **Remove Files...** drops the checked ones.
-- [x] An optional export writes each file's CSV and lock and missed-frames images to a folder, named from its
-  source file.
+- [x] An optional export writes each file's CSV and an image of each view of the left axis to a folder, named from
+  its source file.
 - [x] The output folder must be a full path: Process is unavailable for a relative one.
 - [x] Progress is shown while the batch runs, and a summary reports how many files were processed and skipped.
 - [x] Each main-window file dialog keeps its own start folder, in this session and the next.
@@ -188,8 +189,9 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 *Legends*
 
 - [x] The user can show or hide each Frame Sync Lock and Receiver SNR series.
-- [x] Two movable legends float inside the chart, **Frame Sync Series** and **SNR Series**, each listing the
-  visible series of its kind with a swatch; a legend with nothing to list is not drawn.
+- [x] Two movable legends float inside the chart, one for each side's axis, each listing its visible series with a
+  swatch under a title that says what they are (**Frame Sync Series**, **SNR Series**, **Frame Sync / SNR Series**,
+  **DQM/DQE Series**, **Bit Error Rate Series** or **Bit Error Series**); a legend with nothing to list is not drawn.
 - [x] Either legend can be dragged anywhere inside the plot area.
 - [x] Each session the legends start level at the top corners (Frame Sync left, SNR right).
 - [x] **Show Legend** (or `L`) shows or hides both legends, the choice persists, and hidden legends are left out of
@@ -415,8 +417,9 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 
 - [x] **Settings > Light Theme / Dark Theme** (a radio mark on the one in use) switches every window, dialog and the
   plot at once, and is remembered; dark is the default.
-- [x] The hamburger menu opens **File** (Open..., Recent Files, Process Multiple Files..., Save Template...),
-  **Import/Export** (Import from CSV..., Export...), **Settings** and **Help** (User Manual, About), with no Exit.
+- [x] The hamburger menu opens **File** (Open..., Recent Files, Process Multiple Files..., Save Template...,
+  Strip DQM/DQE Header...), **Import/Export** (Import from CSV..., Export...), **Settings** and **Help** (User Manual,
+  About), with no Exit.
 - [x] The main menu has no icons, and the title bar's buttons take the theme's colors.
 - [x] The look is VS Code's Dark Modern / Light Modern: its colors, its menus, and the active menu row in the accent.
 - [x] The title bar, log and chart are flush, with no gaps, borders or rounded corners.
@@ -469,7 +472,7 @@ and one value per receive channel)
 **I want to** plot the bit error probability (BEP) a receiver reports in its DQE headers
 **So that** I can judge link quality without knowing the frame's sync pattern or length.
 
-- A third Mode, DQM/DQE, beside Frame Sync and SNR.
+- A Mode of its own, DQM/DQE, beside Frame Sync Lock Rate, Bit Error Rate and Receiver SNR.
 - Its own dialog: Sync Word, Payload Size, Data Rate, Average Period, Invert, Apply to all.
 - Finds each DQE frame in the telemetry data by searching for its sync word.
 - Two views: BEP over time, and accumulated estimated bit errors.
@@ -490,7 +493,7 @@ and one value per receive channel)
 - [x] BEP series export to CSV and import back.
 - [x] A template saves and restores a DQM/DQE stream's mode and settings.
 
-### US11.1: Write a recording without its DQE headers
+### US11.1: Write a recording without its DQE headers — Complete
 
 **As a** lab engineer
 **I want to** strip the 48-bit DQE headers from a recording into a new Chapter 10 file
@@ -576,8 +579,10 @@ Three layers, each tested on its own:
    C++20 with no UI. The processing pipeline is a **single-reader / parallel-worker** one: a run reads the file exactly
    once while each selected stream is processed on its own worker thread, and the results stay in memory.
 2. **The C ABI and the C# library**: `src/core` builds the core into `tmdq_core.dll` behind `tmdq_abi.h`
-   (opaque handles, plain structs, a version and revision, every error as a code and a message); `src/TmDq.Core` is
-   its C# binding, and nothing above it touches a pointer.
+   (opaque handles, plain structs, a version and revision, every error as a code and a message), whose sources in
+   `src/core/abi/` are one file an area (`abi_file`, `abi_formats`, `abi_run`, `abi_calibration`, `abi_series`,
+   `abi_chart`, `abi_strip`, with `tmdq_core.cpp` beside them); `src/TmDq.Core` is its C# binding, and nothing above
+   it touches a pointer.
 3. **The application** (`src/TmDq.App`, MVVM): Avalonia views over CommunityToolkit.Mvvm view models. The
    presentation state (what is shown, the axes, the legend, the dialogs' rules, preferences, the template JSON) is C#;
    the data and every file format the core reads or writes are the core's. Views hold no rules: code-behind does only
@@ -746,7 +751,8 @@ profile, so a batch processes with the linear calibration.
   alone leaves them null); every window without one is built in code on `DialogWindow` (`ChoiceWindow`,
   `ChecklistWindow` and the plot's prompts, which are `PromptWindow<T>`s, in `PromptWindows`, `OpenStrippedWindow`, and
   `ReportWindow`). The dialogs with an accepting command (Configure Streams, the setup dialogs, Extract Calibration,
-  Export, the batch confirmation, Strip DQM/DQE Header) have `DialogViewModel` as their base: `CloseRequested`, `Accepted`, Cancel and `Accept()`;
+  Export, the batch confirmation, Strip DQM/DQE Header's `StripHeaderViewModel`) have `DialogViewModel` as their base:
+  `CloseRequested`, `Accepted`, Cancel and `Accept()`;
   `Platform/Modal` shows such a dialog the way every host does, the view model reaching no window.
 - **The plot** (`ViewModels/Plot`): `PlotViewModel` (the series built by the core, the axes and overrides, the view mode, the
   readout's pin), with its jobs in types of their own, the folder's other eight files: `PlotSources` (the recordings it holds:
@@ -914,8 +920,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    in `dqe_candidates` as the search passed it), and one with no header is a missed block; the windows already recorded
    are rewritten.
 5. **PipelineRunner** (`pipelinerunner`) - owns a run's lifecycle: the queues, the reader and one worker thread per
-   stream, joined before it reports the end. Its input is a `StreamJob` per stream: the validated `ProcessingParams` and
-   the shared `FrameSetup`. No exception leaves one of its threads (it would end the host): each body runs inside
+   stream, joined before it reports the end. Its input is the run's `RunSource` (the file and time channel, the same for
+   every stream) and a `StreamJob` per stream: the validated `ProcessingParams` and the shared `FrameSetup`. No exception leaves one of its threads (it would end the host): each body runs inside
    `containExceptions` (`exceptionboundary.h`), so a stream that throws is reported and its queue closed (the others
    deliver), a reader that throws closes every queue and drops every result not yet delivered, and either way the run
    ends with `processingFinished(false)`. `CalibrationExtractor` holds its reader and driver threads the same way. A
@@ -970,8 +976,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     revision 4).
 14. **SeriesBuilder** (`seriesbuilder`, `seriesrange.h`) - a processed stream's plot series (lock %, missed frames, a
     DQM/DQE stream's BEP or a Bit Error Rate stream's measured rate as its place on the error-rate axis,
-    `StreamSeries::errorRateAxis`, and its bit errors, estimated or counted, then each SNR channel; `MetricType::Bep` and
-    `AccumulatedBitErrors`, revision 7, `BitErrorRate` and `CountedBitErrors`, revision 11), the shared time base
+    `StreamSeries::bepAxis` or `bitErrorRateAxis`, and its bit errors, estimated or counted, then each SNR channel;
+    `MetricType::Bep` and `AccumulatedBitErrors`, revision 7, `BitErrorRate` and `CountedBitErrors`, revision 11), the shared time base
     across sources, imported streams' order, and stream identity; **ChartGeometry** (`chartgeometry`) - the plot's
     envelope, culling, min-max band, transforms and time ticks (on round times of the clock: a ladder of seconds,
     minutes, hours and days, and under a second a tick round fractions of one down to 1 ms, which the plot labels to
@@ -1173,6 +1179,8 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
   `AppVersion`: a version bump needs a full render, never `-NoCapture`. A change to what a manual says or shows updates its
   prose and re-renders its figures in the same PR; `cut-release`'s Step 0 then reads every figure beside its caption and
   traces each user-visible change into the manual before a release, because a caption cannot say everything a picture shows.
+  With `TMDQ_MANUAL_FIGURES` set to a folder (the script sets it) `ManualFiguresTests` writes the figures there,
+  and otherwise to a temporary folder it deletes.
 - **The release**: `deploy\build_package.ps1` (Native AOT publish, signing, the portable ZIP, the
   MSI and the symbols ZIP); `.claude/skills/cut-release` is the procedure. The symbols ZIP
   (`tmDataQualityAnalyzer-vX.Y.Z_symbols.zip`: `tmDataQualityAnalyzer.pdb`, the exe's, for all of its code, and `tmdq_core.pdb`;
@@ -1315,7 +1323,7 @@ that worktrees also need.
 - **Clean-machine test**: `deploy/sandbox/run_sandbox_test.ps1` with `verify_install.ps1`, in Windows Sandbox: Smart App
   Control on, an unsigned control blocked, the MSI refused beside v2.14.2's Inno install, then installed, upgraded (the
   runner builds a newer, unsigned MSI for that), refused on a downgrade, run, switched and uninstalled silently, and the
-  portable ZIP run. It takes 15 to 20 minutes (every install of the 50 MB MSI waits about two minutes in the Sandbox).
+  portable ZIP run. It takes 15 to 20 minutes (every install of the MSI waits about two minutes in the Sandbox).
 - **Code signing**: the certificate's SHA-1 in `SIGN_CERT_SHA1` (falls back to the Certum OSS certificate), token-backed
   (SimplySign): unlock it first.
 
@@ -1323,17 +1331,14 @@ that worktrees also need.
 
 ### Chapter 10 File Handling
 
-- Uses irig106utils library (C code, not C++)
 - Be careful with C/C++ interop (no exceptions in C code)
 - File handles managed through `m_file_handle`
-- Buffer management for reading packets
 - irig106 setup and close are serialized (`lockIrig106Setup()`), the decoded TMATS is freed with the reader, and the path
   is passed in the process code page, which the UTF-8
   manifest makes UTF-8 (`.claude/CLAUDE.md`, Domain invariants)
 
 ### Time Handling
 
-- Uses IRIG time format and standard time structures
 - Time runs one way: a packet's relative counter becomes IRIG time in the reader (`enI106_RelInt2IrigTime`), and the
   worker turns that into `double` seconds, interpolated per bit from the packet's anchor
 - No time zone is set or applied anywhere in the core: times are the recording's own IRIG time (`DDD:HH:MM:SS` on screen)
@@ -1532,7 +1537,9 @@ more checks run by hand:
   test exe by `TMDQ_CORE_DLL` and named on the script's first line), never the copy the app's last build left beside
   the exe: with `-NoBuild` that copy stayed whatever core was there when the tests were built. Most recordings are not
   committed, so CI runs only the 23 runs that read committed ones (`-Committed`; the manifest's `committed` key, which
-  `RepoFilesTests` holds to `git ls-files`). `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
+  `RepoFilesTests` holds to `git ls-files`). `SoakTests` reads two variables the script sets: `TMDQ_SOAK_ONLY` (run
+  names, comma separated) narrows the runs, and `TMDQ_SOAK_OUT` names the folder each run writes its CSV, plot image
+  and `result.json` to. `docs/records/soak.md` is the record of how it was set up. Two batch runs read copies of one
   recording under other names (v2.14.2 exported a CSV per file, named after it): the copies are not kept, and the
   run's `aliases` name the recording each stands for, which `SoakTests` hard-links under that name in a scratch
   folder for the run. A missing recording fails a run;
@@ -1851,11 +1858,6 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `SbomTests` (each component and file the SBOM must list, and every reference in it resolved), `PackageLicenseTests`, `LicenseBuildTests`, `IconTests` (the icon's sizes, its images in the built exe, and every
   window showing it).
 - **The soak:** `SoakTests`, explicit, run by `eng\run_soak.ps1` (above).
-
-## Future Feature Candidates
-
-All identified feature items have been implemented. New work starts as a user story here, or as a note in
-`docs/future_plans/`.
 
 ## Additional Resources
 

@@ -174,6 +174,233 @@ std::int64_t samplePeriodMs(std::span<const double> xs, double baseOffset)
     return periodOf(ms) == period ? period : 1;
 }
 
+/// One column's samples on its own time grid, and where the merge is in them.
+struct Cursor
+{
+    std::span<const double> xs;
+    std::span<const double> ys;
+    std::int64_t period;
+    std::size_t at;
+    std::int64_t ms;   ///< The slot of sample `at`, while there is one.
+};
+
+/// Every column placed on its grid, and whether their slots can be written as they are read.
+struct ExportPlan
+{
+    std::vector<Cursor> cursors;
+    std::size_t total = 0;    ///< Samples in all columns.
+    bool inTimeOrder = true;
+};
+
+/// The slot of sample @p j of @p c, on the clock that starts @p baseOffset seconds after midnight.
+std::int64_t slotOf(const Cursor& c, std::size_t j, double baseOffset)
+{
+    return slotMs((baseOffset + c.xs[j]) * 1000.0, c.period);
+}
+
+/// Whether @p c's slots never step back. One time that is not a number, or one step back, and the whole export is
+/// sorted instead of merged.
+bool slotsNeverStepBack(const Cursor& c, double baseOffset)
+{
+    std::int64_t before = std::numeric_limits<std::int64_t>::min();
+    for (std::size_t j = 0; j < c.xs.size(); ++j)
+    {
+        if (!std::isfinite(c.xs[j]))
+        {
+            return false;
+        }
+        const std::int64_t slot = slotOf(c, j, baseOffset);
+        if (slot < before)
+        {
+            return false;
+        }
+        before = slot;
+    }
+    return true;
+}
+
+ExportPlan planColumns(std::span<const CsvColumn> columns, double baseOffset)
+{
+    ExportPlan plan;
+    plan.cursors.reserve(columns.size());
+    for (const CsvColumn& c : columns)
+    {
+        const std::size_t n = std::min(c.xValues.size(), c.yValues.size());
+        const std::int64_t period = samplePeriodMs(c.xValues.first(n), baseOffset);
+        Cursor cursor{c.xValues.first(n), c.yValues.first(n), period, 0, 0};
+        plan.inTimeOrder = plan.inTimeOrder && slotsNeverStepBack(cursor, baseOffset);
+        if (n > 0)
+        {
+            cursor.ms = slotOf(cursor, 0, baseOffset);
+        }
+        plan.total += n;
+        plan.cursors.push_back(cursor);
+    }
+    return plan;
+}
+
+/// Writes the header line and then the rows, a cell at a time, into a buffer that goes to the file as it fills.
+class RowWriter
+{
+public:
+    RowWriter(std::ofstream& file, std::span<const CsvColumn> columns, int baseDay)
+        : m_file(file), m_columns(columns), m_base_day(baseDay)
+    {
+    }
+
+    /// Frame-sync series names are stored bare (no metric suffix) for the plot legend;
+    /// SeriesColumnSchema::columnHeader() qualifies them so the CSV columns are self-describing (a
+    /// stream's lock and missed-frames series share the same bare name and would otherwise export as
+    /// two identical headers) and stays the inverse of the import parser.
+    void header()
+    {
+        m_out = SeriesColumnSchema::kTimeHeader;
+        for (const CsvColumn& c : m_columns)
+        {
+            m_out += ',';
+            appendHeaderField(m_out, SeriesColumnSchema::columnHeader(c.metricType, c.name, c.sourceId));
+        }
+        m_out += kLineEnd;
+    }
+
+    void beginRow(std::int64_t ms)
+    {
+        clocktime::appendMilliseconds(m_out, m_base_day, ms);
+        m_column = 0;
+    }
+
+    /// Column @p col's value in the row begun; columns are given in ascending order.
+    void cell(int col, double value)
+    {
+        for (; m_column < col; ++m_column)
+        {
+            m_out += ',';
+        }
+        m_out += ',';
+        // An error rate's column holds the rate, which the series holds as its axis position, in scientific notation:
+        // six places would write 1e-8 as 0.000000.
+        if (isErrorRate(m_columns[static_cast<std::size_t>(col)].metricType))
+        {
+            textformat::appendScientific(m_out, dqe::bepFromAxis(value), 6);
+        }
+        else
+        {
+            textformat::appendFixed(m_out, value, 6);
+        }
+        ++m_column;
+    }
+
+    void endRow()
+    {
+        for (; m_column < static_cast<int>(m_columns.size()); ++m_column)
+        {
+            m_out += ',';
+        }
+        m_out += kLineEnd;
+
+        if (m_out.size() > (1u << 20))
+        {
+            write();
+            m_out.clear();
+        }
+    }
+
+    /// Hands the file what is still buffered.
+    void write() { m_file.write(m_out.data(), static_cast<std::streamsize>(m_out.size())); }
+
+private:
+    static constexpr const char* kLineEnd = "\r\n";
+
+    std::ofstream& m_file;
+    std::span<const CsvColumn> m_columns;
+    int m_base_day;
+    std::string m_out;
+    int m_column = 0;
+};
+
+// Of a column's samples in one slot the last given wins, in both writers below.
+
+/// Each row is the earliest slot any column still has a sample in, and every column's last sample in it.
+/// Nothing is gathered first: a long export held every sample three words wide, and sorted them all.
+void writeMerged(std::vector<Cursor>& cursors, double baseOffset, RowWriter& rows)
+{
+    while (true)
+    {
+        bool any = false;
+        std::int64_t ms = 0;
+        for (const Cursor& c : cursors)
+        {
+            if (c.at < c.xs.size() && (!any || c.ms < ms))
+            {
+                ms = c.ms;
+                any = true;
+            }
+        }
+        if (!any)
+        {
+            break;
+        }
+        rows.beginRow(ms);
+        for (std::size_t i = 0; i < cursors.size(); ++i)
+        {
+            Cursor& c = cursors[i];
+            if (c.at >= c.xs.size() || c.ms != ms)
+            {
+                continue;
+            }
+            std::size_t next = c.at + 1;
+            std::int64_t nextMs = 0;
+            while (next < c.xs.size() && (nextMs = slotOf(c, next, baseOffset)) == ms)
+            {
+                ++next;
+            }
+            rows.cell(static_cast<int>(i), c.ys[next - 1]);
+            c.at = next;
+            c.ms = nextMs;
+        }
+        rows.endRow();
+    }
+}
+
+/// For columns whose slots step back: every sample gathered and sorted by slot.
+void writeSorted(const ExportPlan& plan, double baseOffset, RowWriter& rows)
+{
+    // In column order and then sample order, so that a stable sort leaves a column's samples in one slot in the
+    // order they were given.
+    std::vector<Cell> cells;
+    cells.reserve(plan.total);
+    for (std::size_t i = 0; i < plan.cursors.size(); ++i)
+    {
+        const Cursor& c = plan.cursors[i];
+        for (std::size_t j = 0; j < c.xs.size(); ++j)
+        {
+            cells.push_back({slotOf(c, j, baseOffset), static_cast<int>(i), c.ys[j]});
+        }
+    }
+    std::stable_sort(cells.begin(), cells.end(), [](const Cell& a, const Cell& b) {
+        return a.ms != b.ms ? a.ms < b.ms : a.column < b.column;
+    });
+
+    std::size_t at = 0;
+    while (at < cells.size())
+    {
+        const std::int64_t ms = cells[at].ms;
+        rows.beginRow(ms);
+        while (at < cells.size() && cells[at].ms == ms)
+        {
+            // The last sample this column has in the millisecond.
+            const int col = cells[at].column;
+            std::size_t last = at;
+            while (last + 1 < cells.size() && cells[last + 1].ms == ms && cells[last + 1].column == col)
+            {
+                ++last;
+            }
+            rows.cell(col, cells[last].value);
+            at = last + 1;
+        }
+        rows.endRow();
+    }
+}
 
 } // namespace
 
@@ -199,184 +426,23 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
         return because("the file could not be created: " + textfile::lastFileError());
     }
 
-    constexpr const char* kLineEnd = "\r\n";
-
-    // Header. Frame-sync series names are stored bare (no metric suffix) for the plot legend;
-    // SeriesColumnSchema::columnHeader() qualifies them so the CSV columns are self-describing (a
-    // stream's lock and missed-frames series share the same bare name and would otherwise export as
-    // two identical headers) and stays the inverse of the import parser.
-    std::string out = SeriesColumnSchema::kTimeHeader;
-    for (const CsvColumn& c : columns)
-    {
-        out += ',';
-        appendHeaderField(out, SeriesColumnSchema::columnHeader(c.metricType, c.name, c.sourceId));
-    }
-    out += kLineEnd;
+    RowWriter rows(file, columns, base.baseDay);
+    rows.header();
 
     // Every sample goes on its column's own time grid (its sample period, on the clock: a 1 s column on whole
     // seconds, a 100 ms one on tenths), and there is one line per distinct time on a grid. Columns that sample at
-    // the same rate share their rows, however far apart their samples fell within a period, and of a column's
-    // samples in one slot the last given wins.
-    struct Cursor
+    // the same rate share their rows, however far apart their samples fell within a period.
+    ExportPlan plan = planColumns(columns, base.baseTimeOffset);
+    if (plan.inTimeOrder)
     {
-        std::span<const double> xs;
-        std::span<const double> ys;
-        std::int64_t period;
-        std::size_t at;
-        std::int64_t ms;   ///< The slot of sample `at`, while there is one.
-    };
-    const auto slotOf = [&base](const Cursor& c, std::size_t j) {
-        return slotMs((base.baseTimeOffset + c.xs[j]) * 1000.0, c.period);
-    };
-    std::vector<Cursor> cursors;
-    cursors.reserve(columns.size());
-    std::size_t total = 0;
-    bool inTimeOrder = true;
-    for (const CsvColumn& c : columns)
-    {
-        const std::size_t n = std::min(c.xValues.size(), c.yValues.size());
-        const std::int64_t period = samplePeriodMs(c.xValues.first(n), base.baseTimeOffset);
-        Cursor cursor{c.xValues.first(n), c.yValues.first(n), period, 0, 0};
-        // A column whose slots never step back can be written as it is read. One time that is not a number, or one
-        // step back, and the whole export is sorted instead (below).
-        std::int64_t before = std::numeric_limits<std::int64_t>::min();
-        for (std::size_t j = 0; inTimeOrder && j < n; ++j)
-        {
-            if (!std::isfinite(cursor.xs[j]))
-            {
-                inTimeOrder = false;
-                break;
-            }
-            const std::int64_t slot = slotOf(cursor, j);
-            inTimeOrder = slot >= before;
-            before = slot;
-        }
-        if (n > 0)
-        {
-            cursor.ms = slotOf(cursor, 0);
-        }
-        total += n;
-        cursors.push_back(cursor);
-    }
-
-    int column = 0;
-    const auto beginRow = [&](std::int64_t ms) {
-        clocktime::appendMilliseconds(out, base.baseDay, ms);
-        column = 0;
-    };
-    const auto cell = [&](int col, double value) {
-        for (; column < col; ++column)
-        {
-            out += ',';
-        }
-        out += ',';
-        // An error rate's column holds the rate, which the series holds as its axis position, in scientific notation:
-        // six places would write 1e-8 as 0.000000.
-        if (isErrorRate(columns[static_cast<std::size_t>(col)].metricType))
-        {
-            textformat::appendScientific(out, dqe::bepFromAxis(value), 6);
-        }
-        else
-        {
-            textformat::appendFixed(out, value, 6);
-        }
-        ++column;
-    };
-    const auto endRow = [&] {
-        for (; column < static_cast<int>(columns.size()); ++column)
-        {
-            out += ',';
-        }
-        out += kLineEnd;
-
-        if (out.size() > (1u << 20))
-        {
-            file.write(out.data(), static_cast<std::streamsize>(out.size()));
-            out.clear();
-        }
-    };
-
-    if (inTimeOrder)
-    {
-        // Each row is the earliest slot any column still has a sample in, and every column's last sample in it.
-        // Nothing is gathered first: a long export held every sample three words wide, and sorted them all.
-        while (true)
-        {
-            bool any = false;
-            std::int64_t ms = 0;
-            for (const Cursor& c : cursors)
-            {
-                if (c.at < c.xs.size() && (!any || c.ms < ms))
-                {
-                    ms = c.ms;
-                    any = true;
-                }
-            }
-            if (!any)
-            {
-                break;
-            }
-            beginRow(ms);
-            for (std::size_t i = 0; i < cursors.size(); ++i)
-            {
-                Cursor& c = cursors[i];
-                if (c.at >= c.xs.size() || c.ms != ms)
-                {
-                    continue;
-                }
-                std::size_t next = c.at + 1;
-                std::int64_t nextMs = 0;
-                while (next < c.xs.size() && (nextMs = slotOf(c, next)) == ms)
-                {
-                    ++next;
-                }
-                cell(static_cast<int>(i), c.ys[next - 1]);
-                c.at = next;
-                c.ms = nextMs;
-            }
-            endRow();
-        }
+        writeMerged(plan.cursors, base.baseTimeOffset, rows);
     }
     else
     {
-        // In column order and then sample order, so that a stable sort leaves a column's samples in one slot in the
-        // order they were given.
-        std::vector<Cell> cells;
-        cells.reserve(total);
-        for (std::size_t i = 0; i < cursors.size(); ++i)
-        {
-            const Cursor& c = cursors[i];
-            for (std::size_t j = 0; j < c.xs.size(); ++j)
-            {
-                cells.push_back({slotOf(c, j), static_cast<int>(i), c.ys[j]});
-            }
-        }
-        std::stable_sort(cells.begin(), cells.end(), [](const Cell& a, const Cell& b) {
-            return a.ms != b.ms ? a.ms < b.ms : a.column < b.column;
-        });
-
-        std::size_t at = 0;
-        while (at < cells.size())
-        {
-            const std::int64_t ms = cells[at].ms;
-            beginRow(ms);
-            while (at < cells.size() && cells[at].ms == ms)
-            {
-                // The last sample this column has in the millisecond.
-                const int col = cells[at].column;
-                std::size_t last = at;
-                while (last + 1 < cells.size() && cells[last + 1].ms == ms && cells[last + 1].column == col)
-                {
-                    ++last;
-                }
-                cell(col, cells[last].value);
-                at = last + 1;
-            }
-            endRow();
-        }
+        writeSorted(plan, base.baseTimeOffset, rows);
     }
 
-    file.write(out.data(), static_cast<std::streamsize>(out.size()));
+    rows.write();
     file.flush();
     return file ? true : because("the file could not be fully written: " + textfile::lastFileError());
 }

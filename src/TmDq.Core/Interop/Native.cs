@@ -9,7 +9,7 @@ namespace TmDq.Core;
 
 internal static unsafe partial class Native
 {
-    /// <summary>The library's name as every DllImport and the resolver in Library.cs spell it.</summary>
+    /// <summary>The library's name as every LibraryImport and the resolver in Library.cs spell it.</summary>
     internal const string Dll = "tmdq_core";
 
     [LibraryImport(Dll)]

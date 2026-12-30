@@ -187,9 +187,7 @@ private:
 StreamJob lockJob(const StepCalFixture& f, int source_id = 0, std::uint64_t sync = 0xFE6B2840)
 {
     StreamJob job;
-    job.params.filename          = f.path;
     job.params.sourceId          = source_id;
-    job.params.timeChannelId     = f.time_id;
     job.params.pcmChannelId      = f.pcm_id;
     job.params.frameSync         = sync;
     job.params.syncPatternLength = 32;
@@ -204,6 +202,9 @@ StreamJob lockJob(const StepCalFixture& f, int source_id = 0, std::uint64_t sync
     return job;
 }
 
+/// What a run over the fixture reads.
+RunSource sourceOf(const StepCalFixture& f) { return {f.path, f.time_id}; }
+
 constexpr int kRunTimeoutMs = 120000;
 
 std::string tagOf(const StepCalFixture& f) { return "[CH " + std::to_string(f.pcm_id) + "] "; }
@@ -217,7 +218,7 @@ TEST_CASE("PipelineRunner: a single stream delivers its result, then the end")
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 7)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 7)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -261,7 +262,7 @@ TEST_CASE("PipelineRunner: several streams on one channel each deliver their own
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 10), lockJob(fx, 11), lockJob(fx, 12)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 10), lockJob(fx, 11), lockJob(fx, 12)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -296,7 +297,7 @@ TEST_CASE("PipelineRunner: a stream that finds no sync does not stop the others"
     PipelineRunner runner;
     std::string error;
     // Job 0 looks for a pattern the recording does not contain; job 1 is right.
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0, 0x12345678), lockJob(fx, 1)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0, 0x12345678), lockJob(fx, 1)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -324,7 +325,7 @@ TEST_CASE("PipelineRunner: a stream that fails after another delivered does not 
     PipelineRunner runner;
     ReleaseOnExit guard{*rec};
     std::string error;
-    REQUIRE_MESSAGE(runner.start({nosync, lockJob(fx, 1)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {nosync, lockJob(fx, 1)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitParked(kRunTimeoutMs), rec->joined());
     REQUIRE_MESSAGE(rec->waitForEvent({"stream:1"}, kRunTimeoutMs), rec->joined());
 
@@ -336,35 +337,21 @@ TEST_CASE("PipelineRunner: a stream that fails after another delivered does not 
     CHECK(rec->results().size() == 1);
 }
 
-TEST_CASE("PipelineRunner: the first job names the recording")
+TEST_CASE("PipelineRunner: the run's source names the recording")
 {
-    // Every job must name the same recording and time channel; the first job's are the ones used. A later job naming
-    // something else is not consulted (and not an error), and a first job naming a recording that is not there
-    // refuses the start whatever the rest say.
+    // One reader reads the recording the source names for every job: one that is not there refuses the start of them
+    // all.
     const StepCalFixture fx = loadStepCalFixture();
     TempDir dir;
+    RunSource absent = sourceOf(fx);
+    absent.filename = dir.file("no-such-recording.ch10");
 
-    {
-        StreamJob other = lockJob(fx, 1);
-        other.params.filename = dir.file("no-such-recording.ch10");
-        auto rec = std::make_shared<Recorder>();
-        PipelineRunner runner;
-        std::string error;
-        REQUIRE_MESSAGE(runner.start({lockJob(fx, 0), other}, rec, error), error);
-        REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
-        runner.wait();
-        CHECK_MESSAGE(rec->success(), rec->joined());
-    }
-    {
-        StreamJob first = lockJob(fx, 0);
-        first.params.filename = dir.file("no-such-recording.ch10");
-        auto rec = std::make_shared<Recorder>();
-        PipelineRunner runner;
-        std::string error;
-        CHECK_FALSE(runner.start({first, lockJob(fx, 1)}, rec, error));
-        CHECK_FALSE(error.empty());
-        CHECK_FALSE(runner.running());
-    }
+    auto rec = std::make_shared<Recorder>();
+    PipelineRunner runner;
+    std::string error;
+    CHECK_FALSE(runner.start(absent, {lockJob(fx, 0), lockJob(fx, 1)}, rec, error));
+    CHECK_FALSE(error.empty());
+    CHECK_FALSE(runner.running());
 }
 
 TEST_CASE("PipelineRunner: a run in which every stream fails ends unsuccessfully")
@@ -374,7 +361,7 @@ TEST_CASE("PipelineRunner: a run in which every stream fails ends unsuccessfully
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0, 0x12345678)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0, 0x12345678)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -390,20 +377,20 @@ TEST_CASE("PipelineRunner: a recording that cannot be opened fails before anythi
     const StepCalFixture fx = loadStepCalFixture();
 
     TempDir dir;
-    StreamJob missing = lockJob(fx);
-    missing.params.filename = dir.file("no-such-recording.ch10");
+    RunSource absent = sourceOf(fx);
+    absent.filename = dir.file("no-such-recording.ch10");
 
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    CHECK_FALSE(runner.start({missing}, rec, error));
+    CHECK_FALSE(runner.start(absent, {lockJob(fx)}, rec, error));
     CHECK_MESSAGE(!error.empty(), "a failed start must say why");
     CHECK_FALSE(runner.running());
     CHECK_MESSAGE(rec->events().empty(), "a start that fails reports nothing to the sink");
 
     // And the runner is not left stuck: a good run starts straight afterwards.
     error.clear();
-    REQUIRE_MESSAGE(runner.start({lockJob(fx)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
     CHECK(rec->success());
@@ -414,7 +401,7 @@ TEST_CASE("PipelineRunner: no jobs is refused")
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    CHECK_FALSE(runner.start({}, rec, error));
+    CHECK_FALSE(runner.start(RunSource{}, {}, rec, error));
     CHECK(error == "No streams were given to process.");
     CHECK_FALSE(runner.running());
     CHECK(rec->events().empty());
@@ -422,7 +409,7 @@ TEST_CASE("PipelineRunner: no jobs is refused")
     // Refused, not stuck: the runner is free for a real run straight afterwards.
     const StepCalFixture fx = loadStepCalFixture();
     error.clear();
-    REQUIRE_MESSAGE(runner.start({lockJob(fx)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
     CHECK(rec->success());
@@ -436,10 +423,10 @@ TEST_CASE("PipelineRunner: a second start while running is refused")
     auto second = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx)}, first, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx)}, first, error), error);
 
     error.clear();
-    CHECK_FALSE(runner.start({lockJob(fx)}, second, error));
+    CHECK_FALSE(runner.start(sourceOf(fx), {lockJob(fx)}, second, error));
     CHECK(error == "A processing run is already in progress.");
 
     // The refusal did not disturb the run in flight, and the second sink heard nothing.
@@ -457,7 +444,7 @@ TEST_CASE("PipelineRunner: cancel ends the run unsuccessfully with no result")
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx), lockJob(fx, 1)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx), lockJob(fx, 1)}, rec, error), error);
     runner.cancel(); // before any worker can have finished the recording
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), "a canceled run never reported its end");
     runner.wait();
@@ -489,7 +476,7 @@ TEST_CASE("PipelineRunner: a cancel after one stream delivered drops the rest an
     PipelineRunner runner;
     ReleaseOnExit guard{*rec};
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0), second}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0), second}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitParked(kRunTimeoutMs), rec->joined());
     REQUIRE_MESSAGE(rec->waitForEvent({"stream:0"}, kRunTimeoutMs), rec->joined());
 
@@ -523,7 +510,7 @@ TEST_CASE("PipelineRunner: a cancel wakes a worker that is waiting for packets")
     PipelineRunner runner;
     ReleaseOnExit guard{*rec};
     std::string error;
-    REQUIRE_MESSAGE(runner.start({first, second}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {first, second}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitParked(kRunTimeoutMs), rec->joined());
     // Each worker's last line before it waits for a packet: both have started. What is left is their call to the queue,
     // which the short settle covers; the old fixed 300 ms could pass before a stalled worker had started at all, and
@@ -564,7 +551,7 @@ TEST_CASE("PipelineRunner: a cancel stops a worker that has not started reading"
     PipelineRunner runner;
     ReleaseOnExit guard{*rec};
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitParked(kRunTimeoutMs), rec->joined());
 
     runner.cancel();
@@ -594,7 +581,7 @@ TEST_CASE("PipelineRunner: the runner is not running by the time it reports the 
     });
 
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -618,7 +605,7 @@ TEST_CASE("PipelineRunner: a stream that ends early does not leave the reader bl
 
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0), doomed}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0), doomed}, rec, error), error);
     PipelineRunnerTestAccess::abortWorker(runner, 1); // job 1 ends early; the run itself is NOT canceled
 
     const bool ended = rec->waitFinished(30000);
@@ -644,7 +631,7 @@ TEST_CASE("PipelineRunner: the runner runs again after a run ends")
         INFO("round " << round);
         auto rec = std::make_shared<Recorder>();
         std::string error;
-        REQUIRE_MESSAGE(runner.start({lockJob(fx, 20 + round)}, rec, error), error);
+        REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 20 + round)}, rec, error), error);
         REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
         CHECK_MESSAGE(rec->success(), rec->joined());
         REQUIRE(rec->results().size() == 1);
@@ -666,7 +653,7 @@ TEST_CASE("PipelineRunner: nothing of one run is left over in the next")
     auto runOnce = [&](StreamJob job, bool cancel_at_once) {
         auto rec = std::make_shared<Recorder>();
         std::string error;
-        REQUIRE_MESSAGE(runner.start({std::move(job)}, rec, error), error);
+        REQUIRE_MESSAGE(runner.start(sourceOf(fx), {std::move(job)}, rec, error), error);
         if (cancel_at_once)
         {
             runner.cancel();
@@ -703,7 +690,7 @@ TEST_CASE("PipelineRunner: a run lets go of its frame setups, however it ends")
         auto rec = std::make_shared<Recorder>();
         PipelineRunner runner;
         std::string error;
-        REQUIRE_MESSAGE(runner.start({released(lockJob(fx), watch)}, rec, error), error);
+        REQUIRE_MESSAGE(runner.start(sourceOf(fx), {released(lockJob(fx), watch)}, rec, error), error);
         REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
         runner.wait();
         CHECK_MESSAGE(watch.expired(), "the finished run still holds its frame setup");
@@ -712,12 +699,12 @@ TEST_CASE("PipelineRunner: a run lets go of its frame setups, however it ends")
     {
         TempDir dir;
         std::weak_ptr<FrameSetup> watch;
-        StreamJob missing = lockJob(fx);
-        missing.params.filename = dir.file("no-such-recording.ch10");
+        RunSource absent = sourceOf(fx);
+        absent.filename = dir.file("no-such-recording.ch10");
         auto rec = std::make_shared<Recorder>();
         PipelineRunner runner;
         std::string error;
-        CHECK_FALSE(runner.start({released(std::move(missing), watch)}, rec, error));
+        CHECK_FALSE(runner.start(absent, {released(lockJob(fx), watch)}, rec, error));
         CHECK_MESSAGE(watch.expired(), "the refused start still holds its frame setup");
     }
 }
@@ -730,7 +717,7 @@ TEST_CASE("PipelineRunner: destroying a running runner stops it and reports the 
     {
         PipelineRunner runner;
         std::string error;
-        REQUIRE_MESSAGE(runner.start({lockJob(fx), lockJob(fx, 1)}, rec, error), error);
+        REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx), lockJob(fx, 1)}, rec, error), error);
     } // destroyed while the run is going: it cancels, then waits for every thread
 
     CHECK(rec->finishCount() == 1); // already reported: the destructor returned only after the end
@@ -758,7 +745,7 @@ TEST_CASE("PipelineRunner: a stream that throws is reported, the others deliver,
 
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({boom, lockJob(fx, 1)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {boom, lockJob(fx, 1)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -775,7 +762,7 @@ TEST_CASE("PipelineRunner: a stream that throws is reported, the others deliver,
 
     // And the runner is whole: the next run starts and succeeds.
     auto next = std::make_shared<Recorder>();
-    REQUIRE_MESSAGE(runner.start({lockJob(fx)}, next, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx)}, next, error), error);
     REQUIRE_MESSAGE(next->waitFinished(kRunTimeoutMs), next->joined());
     runner.wait();
     CHECK(next->success());
@@ -790,7 +777,7 @@ TEST_CASE("PipelineRunner: a result that cannot be delivered is reported, and th
     rec->throwOnResult();
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -809,7 +796,7 @@ TEST_CASE("PipelineRunner: a read that throws lets every stream go, delivers not
     rec->throwOn("Reading Chapter 10 file...");   // the reader's first line, on the reader thread
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0), lockJob(fx, 1)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0), lockJob(fx, 1)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
 
@@ -836,7 +823,7 @@ TEST_CASE("PipelineRunner: a read that throws part-way drops the result built fr
     PipelineRunner runner;
     ReleaseOnExit guard{*rec};
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitParked(kRunTimeoutMs), rec->joined());
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(kRunTimeoutMs);
     while (PipelineRunnerTestAccess::queued(runner, 0) < 8 && std::chrono::steady_clock::now() < deadline)
@@ -864,19 +851,19 @@ TEST_CASE("PipelineRunner: a start that throws leaves the runner able to start")
     // claimed the runner. The claim used to stay, and the runner refused every start after it as "already in progress".
     const StepCalFixture fx = loadStepCalFixture();
     TempDir dir;
-    StreamJob bad = lockJob(fx);
-    bad.params.filename = dir.path() / std::wstring(L"unspellable-\xD800.ch10");
+    RunSource bad = sourceOf(fx);
+    bad.filename = dir.path() / std::wstring(L"unspellable-\xD800.ch10");
 
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
-    CHECK_FALSE(runner.start({bad}, rec, error));
+    CHECK_FALSE(runner.start(bad, {lockJob(fx)}, rec, error));
     CHECK_MESSAGE(error.starts_with("The run could not start: "), error);
     CHECK_FALSE(runner.running());
     CHECK(rec->events().empty());   // a failed start reports nothing
 
     error.clear();
-    REQUIRE_MESSAGE(runner.start({lockJob(fx)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx)}, rec, error), error);
     REQUIRE_MESSAGE(rec->waitFinished(kRunTimeoutMs), rec->joined());
     runner.wait();
     CHECK(rec->success());
@@ -893,7 +880,7 @@ TEST_CASE("PipelineRunner: a sink that throws at the end does not take the proce
     });
     PipelineRunner runner;
     std::string error;
-    REQUIRE_MESSAGE(runner.start({lockJob(fx, 0)}, rec, error), error);
+    REQUIRE_MESSAGE(runner.start(sourceOf(fx), {lockJob(fx, 0)}, rec, error), error);
     runner.wait();   // the end was not recorded (the hook threw first), so wait for the thread itself
 
     CHECK(ends.load() == 1);
@@ -972,11 +959,9 @@ constexpr PrnSpec kPrn11 = {0xA345CA5C, 2047, 128};
 constexpr PrnSpec kPrn15 = {0x334AABBF, 32767, 2048};
 
 /// A lock-only job for a PRN stream on the given channel.
-StreamJob makePrnJob(const fs::path& file, int time_id, int pcm_id, const PrnSpec& spec, const std::string& label)
+StreamJob makePrnJob(int pcm_id, const PrnSpec& spec, const std::string& label)
 {
     StreamJob job;
-    job.params.filename          = file;
-    job.params.timeChannelId     = time_id;
     job.params.pcmChannelId      = pcm_id;
     job.params.frameSync         = spec.frameSync;
     // Ordinary Chapter 10 recording, so it needs the byte swap. Stated rather than inherited, so a change to the DTO
@@ -996,14 +981,14 @@ StreamJob makePrnJob(const fs::path& file, int time_id, int pcm_id, const PrnSpe
 
 /// @return elapsed ms on success, kRunFailed if the run could not start or ended in error, kRunTimedOut if it was
 ///         still going when the timeout expired (then canceled and joined, so the runner is safe to destroy).
-long long runAndTime(std::vector<StreamJob> jobs, int timeout_ms)
+long long runAndTime(const RunSource& source, std::vector<StreamJob> jobs, int timeout_ms)
 {
     auto rec = std::make_shared<Recorder>();
     PipelineRunner runner;
     std::string error;
 
     const auto began = std::chrono::steady_clock::now();
-    if (!runner.start(std::move(jobs), rec, error))
+    if (!runner.start(source, std::move(jobs), rec, error))
     {
         return kRunFailed;
     }
@@ -1047,7 +1032,7 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     // Assign channels by trying each against both PRN specs. This handles any channel ordering the recording may use
     // and is self-documenting in the log.
     auto probeChannel = [&](int ch_id, const PrnSpec& spec) -> bool {
-        const long long t = runAndTime({makePrnJob(file, time_id, ch_id, spec, "probe")}, kBenchTimeoutMs);
+        const long long t = runAndTime({file, time_id}, {makePrnJob(ch_id, spec, "probe")}, kBenchTimeoutMs);
         REQUIRE_MESSAGE(t != kRunTimedOut, "the channel probe timed out - the machine is too loaded to time anything");
         return t >= 0;
     };
@@ -1084,7 +1069,7 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     std::vector<long long> solo_times;
     for (const int id : prn11_ids)
     {
-        const long long t = runAndTime({makePrnJob(file, time_id, id, kPrn11, std::format("PRN11-solo-{}", id))},
+        const long long t = runAndTime({file, time_id}, {makePrnJob(id, kPrn11, std::format("PRN11-solo-{}", id))},
                                        kBenchTimeoutMs);
         REQUIRE_MESSAGE(t != kRunTimedOut,
                         "the heavy benchmark timed out - the machine is too loaded to time anything");
@@ -1094,7 +1079,7 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     }
     for (const int id : prn15_ids)
     {
-        const long long t = runAndTime({makePrnJob(file, time_id, id, kPrn15, std::format("PRN15-solo-{}", id))},
+        const long long t = runAndTime({file, time_id}, {makePrnJob(id, kPrn15, std::format("PRN15-solo-{}", id))},
                                        kBenchTimeoutMs);
         REQUIRE_MESSAGE(t != kRunTimedOut,
                         "the heavy benchmark timed out - the machine is too loaded to time anything");
@@ -1106,13 +1091,13 @@ TEST_CASE("PipelineRunner throughput: four streams on one recording cost about w
     std::vector<StreamJob> all_jobs;
     for (const int id : prn11_ids)
     {
-        all_jobs.push_back(makePrnJob(file, time_id, id, kPrn11, std::format("PRN11-{}", id)));
+        all_jobs.push_back(makePrnJob(id, kPrn11, std::format("PRN11-{}", id)));
     }
     for (const int id : prn15_ids)
     {
-        all_jobs.push_back(makePrnJob(file, time_id, id, kPrn15, std::format("PRN15-{}", id)));
+        all_jobs.push_back(makePrnJob(id, kPrn15, std::format("PRN15-{}", id)));
     }
-    const long long parallel_ms = runAndTime(std::move(all_jobs), kBenchTimeoutMs);
+    const long long parallel_ms = runAndTime({file, time_id}, std::move(all_jobs), kBenchTimeoutMs);
     REQUIRE_MESSAGE(parallel_ms != kRunTimedOut,
                     "the heavy benchmark timed out - the machine is too loaded to time anything");
     REQUIRE_MESSAGE(parallel_ms >= 0, "the parallel run should complete successfully");

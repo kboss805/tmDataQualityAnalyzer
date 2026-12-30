@@ -8,15 +8,14 @@ namespace TmDq.Core;
 /// <see cref="IRunObserver"/> it was given (<see cref="IRunObserver.OnStreamCompleted"/> is never called, there
 /// being no stream result). Disposing cancels one still going, waits for its threads and releases it.
 /// </summary>
-public sealed unsafe class CalibrationRun : IDisposable
+public sealed unsafe class CalibrationRun : CallbackRun
 {
     private readonly CalibrationRunHandle _handle;
-    private readonly ObserverBridge _bridge;
 
-    private CalibrationRun(ObserverBridge bridge, CalibrationRunHandle handle)
+    private CalibrationRun((ObserverBridge, CalibrationRunHandle) started)
+        : base(started)
     {
-        _bridge = bridge;
-        _handle = handle;
+        _handle = started.Item2;
     }
 
     /// <summary>
@@ -27,7 +26,7 @@ public sealed unsafe class CalibrationRun : IDisposable
     /// and the run is returned already finished.
     /// </summary>
     /// <exception cref="TmdqException">
-    /// <see cref="Status.BadArgument"/> for a request with no file name or no steps; <see cref="Status.Job"/>
+    /// <see cref="Status.BadArgument"/> for a request with no file name; <see cref="Status.Job"/>
     /// when the sync pattern or mask cannot be read ("Invalid frame sync pattern '...'.").
     /// </exception>
     public static CalibrationRun Start(CalibrationRequest request, IRunObserver? observer = null)
@@ -35,73 +34,44 @@ public sealed unsafe class CalibrationRun : IDisposable
         Library.RequireLoaded();
         ArgumentNullException.ThrowIfNull(request);
 
-        var bridge = new ObserverBridge(observer);
-        try
+        using var arena = new Arena();
+        double* steps = arena.Copy(request.Steps);
+
+        var native = new CalibrationRequestNative
         {
-            using var arena = new Arena();
-            double* steps = arena.Copy(request.Steps);
-
-            var native = new CalibrationRequestNative
-            {
-                StructSize = (uint)sizeof(CalibrationRequestNative),
-                TimeChannelId = request.TimeChannelId,
-                CalFileNameUtf8 = arena.Utf8(request.FileName),
-                AppRootUtf8 = arena.Utf8(request.AppRoot),
-                SyncPatternUtf8 = arena.Utf8(request.SyncPattern),
-                SyncMaskUtf8 = arena.Utf8(request.SyncMask),
-                ReceiverParamsTomlUtf8 = arena.Utf8(request.ReceiverParamsToml),
-                StepDb = steps,
-                DataRateMbps = request.DataRateMbps,
-                ClipStartSec = request.ClipStartSec,
-                ClipEndSec = request.ClipEndSec,
-                PcmChannelId = request.PcmChannelId,
-                BitsInMinorFrame = request.BitsInMinorFrame,
-                Randomized = request.Randomized ? 1 : 0,
-                Inverted = request.Inverted ? 1 : 0,
-                SwapBytes = request.SwapBytes ? 1 : 0,
-                NumReceivers = request.NumReceivers,
-                ReceiverChannels = request.ReceiverChannels,
-                StepCount = request.Steps.Count,
-            };
-
-            CallbacksNative callbacks;
-            CallbacksNative* callbacksPointer = bridge.Fill(&callbacks, observer is not null);
-
-            Library.Check(Native.tmdq_calibration_start(&native, callbacksPointer, out CalibrationRunHandle handle));
-            handle.Bridge = bridge;   // freed with the run, once no native thread can call back
-            return new CalibrationRun(bridge, handle);
-        }
-        catch
+            StructSize = (uint)sizeof(CalibrationRequestNative),
+            TimeChannelId = request.TimeChannelId,
+            CalFileNameUtf8 = arena.Utf8(request.FileName),
+            AppRootUtf8 = arena.Utf8(request.AppRoot),
+            SyncPatternUtf8 = arena.Utf8(request.SyncPattern),
+            SyncMaskUtf8 = arena.Utf8(request.SyncMask),
+            ReceiverParamsTomlUtf8 = arena.Utf8(request.ReceiverParamsToml),
+            StepDb = steps,
+            DataRateMbps = request.DataRateMbps,
+            ClipStartSec = request.ClipStartSec,
+            ClipEndSec = request.ClipEndSec,
+            PcmChannelId = request.PcmChannelId,
+            BitsInMinorFrame = request.BitsInMinorFrame,
+            Randomized = request.Randomized ? 1 : 0,
+            Inverted = request.Inverted ? 1 : 0,
+            SwapBytes = request.SwapBytes ? 1 : 0,
+            NumReceivers = request.NumReceivers,
+            ReceiverChannels = request.ReceiverChannels,
+            StepCount = request.Steps.Count,
+        };
+        return new CalibrationRun(StartNative<CalibrationRunHandle>(
+            observer, (CallbacksNative* callbacks, out CalibrationRunHandle handle) =>
         {
-            bridge.Dispose();
-            throw;
-        }
+            CalibrationRequestNative copy = native;
+            return Native.tmdq_calibration_start(&copy, callbacks, out handle);
+        }));
     }
-
-    /// <summary>True from a successful start until just before the observer is told the run has finished.</summary>
-    public bool IsRunning => _handle.IsRunning;
-
-    /// <summary>
-    /// The first exception an observer method threw, or null. It was caught, not allowed to unwind the native thread.
-    /// </summary>
-    public Exception? ObserverException => _bridge.ObserverException;
-
-    /// <summary>
-    /// Asks the extraction to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false). Safe from any thread.
-    /// </summary>
-    public void Cancel() => _handle.Cancel();
-
-    /// <summary>
-    /// Blocks until every thread of the extraction has ended, so every observer call has returned. From one of the
-    /// observer's own methods it returns at once: it would be waiting for itself.
-    /// </summary>
-    public void Wait() => _handle.Wait();
 
     /// <summary>
     /// What the extraction found: a managed copy, valid after the run is disposed. Available once the run has
-    /// finished (the observer was told, or <see cref="Wait"/> returned); a canceled or failed run still has a
-    /// result, whose <see cref="CalibrationResult.Summary"/> and <see cref="CalibrationResult.Error"/> say why. The run
-    /// is held open until the copy is done, so a Dispose on another thread meanwhile is carried out after it.
+    /// finished (the observer was told, or <see cref="CallbackRun.Wait"/> returned); a canceled or failed run still
+    /// has a result, whose <see cref="CalibrationResult.Summary"/> and <see cref="CalibrationResult.Error"/> say why.
+    /// The run is held open until the copy is done, so a Dispose on another thread meanwhile is carried out after it.
     /// </summary>
     /// <exception cref="TmdqException"><see cref="Status.State"/> while the extraction is still running.</exception>
     /// <exception cref="ObjectDisposedException">The run has been disposed.</exception>
@@ -150,17 +120,5 @@ public sealed unsafe class CalibrationRun : IDisposable
             info.RecordingSeconds,
             info.ClipIgnored != 0,
             channels);
-    }
-
-    /// <summary>
-    /// Cancels an extraction still in flight, waits for it, and releases it. Safe to call twice. A <see cref="Wait"/>
-    /// on another thread keeps it open until it returns, so it is canceled first. From one of the observer's own
-    /// methods it cannot wait for the thread it is on: it cancels, and the release is carried out, from another thread,
-    /// as soon as that method has returned.
-    /// </summary>
-    public void Dispose()
-    {
-        Cancel();
-        _handle.Dispose();
     }
 }

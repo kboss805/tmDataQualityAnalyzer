@@ -40,32 +40,32 @@
     {
       "id": "J5",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "m_report.error(streamTag(params)\n                               + std::format(\"the recording's time jumps ahead",
-      "new": "m_report.log(streamTag(params)\n                               + std::format(\"the recording's time jumps ahead",
+      "old": "m_report.error(streamTag(params)\n                           + std::format(\"the recording's time jumps ahead",
+      "new": "m_report.log(streamTag(params)\n                           + std::format(\"the recording's time jumps ahead",
       "expect": "caught",
       "note": "the jump is logged, not reported as an error"
     },
     {
       "id": "J6",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "                m_report.finished(false);\n                return false;\n            }\n\n            // A run ends at the next abort check",
-      "new": "                m_report.finished(true);\n                return false;\n            }\n\n            // A run ends at the next abort check",
+      "old": "            m_report.finished(false);\n            return false;\n        }\n\n        // A run ends at the next abort check",
+      "new": "            m_report.finished(true);\n            return false;\n        }\n\n        // A run ends at the next abort check",
       "expect": "caught",
       "note": "a stopped stream reported as finished successfully"
     },
     {
       "id": "J7",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "                m_report.finished(false);\n                return false;\n            }\n\n            // A run ends at the next abort check",
-      "new": "                m_report.finished(false);\n                return true;\n            }\n\n            // A run ends at the next abort check",
+      "old": "            m_report.finished(false);\n            return false;\n        }\n\n        // A run ends at the next abort check",
+      "new": "            m_report.finished(false);\n            return true;\n        }\n\n        // A run ends at the next abort check",
       "expect": "caught",
       "note": "a stopped stream says the run succeeded"
     },
     {
       "id": "J8",
       "file": "src/core/src/frameprocessor.cpp",
-      "old": "                m_report.finished(false);\n                return false;\n            }\n\n            // A run ends at the next abort check",
-      "new": "                m_report.finished(false);\n            }\n\n            // A run ends at the next abort check",
+      "old": "            m_report.finished(false);\n            return false;\n        }\n\n        // A run ends at the next abort check",
+      "new": "            m_report.finished(false);\n            }\n\n        // A run ends at the next abort check",
       "expect": "caught",
       "note": "the stream is reported stopped and scanned on regardless"
     },

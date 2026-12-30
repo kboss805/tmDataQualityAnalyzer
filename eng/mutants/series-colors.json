@@ -193,7 +193,7 @@
     },
     {
       "id": "A6",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "if (!unit.Any(EffectiveVisible)) continue;",
       "new": "if (!unit.Any(s => s.Visible)) continue;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -202,7 +202,7 @@
     },
     {
       "id": "A7",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "if (!unit.Any(EffectiveVisible)) continue;",
       "new": "",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -211,7 +211,7 @@
     },
     {
       "id": "A8",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "s.Color = s.IsStreamMetric ? hue : PlotColors.ChannelColor(hue, s.ChannelIndex);",
       "new": "s.Color = hue;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -220,7 +220,7 @@
     },
     {
       "id": "A9",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "? (true, s.Stream, 0)",
       "new": "? (true, new PlotStream(new StreamId(0, s.StreamOrder), s.StreamLabel), 0)",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -229,7 +229,7 @@
     },
     {
       "id": "A21",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "? (true, s.Stream, 0)",
       "new": "? (true, new PlotStream(s.StreamId, string.Empty), 0)",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -238,7 +238,7 @@
     },
     {
       "id": "A10",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": ": (false, new PlotStream(s.StreamId, string.Empty), s.ReceiverIndex);",
       "new": ": (false, new PlotStream(s.StreamId, string.Empty), 0);",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -247,7 +247,7 @@
     },
     {
       "id": "A11",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "if (next > 0) CommitAppearance();",
       "new": "CommitAppearance();",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -256,7 +256,7 @@
     },
     {
       "id": "A12",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "public bool CanAutoColor => _series.Any(EffectiveVisible);",
       "new": "public bool CanAutoColor => _series.Count > 0;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],
@@ -265,7 +265,7 @@
     },
     {
       "id": "A13",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Appearance.cs",
       "old": "        PlotColors.Assign(_series, _lockColors);\n        CommitAppearance();\n    }",
       "new": "        PlotColors.Assign(_series, _lockColors);\n    }",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.AutoColorTests"],

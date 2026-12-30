@@ -28,7 +28,7 @@
     },
     {
       "id": "V4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "ShowOnlyTheCombinedChannels(imported);",
       "new": "_ = imported;",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests"],

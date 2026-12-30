@@ -277,7 +277,7 @@ bool ChannelStripper::tryLock(bool final)
     const std::uint64_t end     = streamEnd();
     const std::uint64_t need    = (final ? 1 : 2) * m_period + dqe::kSyncBits;
     const std::uint16_t inverse = static_cast<std::uint16_t>(~m_sync);
-    std::uint64_t p = std::max(m_scanFrom, m_decided);
+    std::uint64_t p = std::max(m_scan_from, m_decided);
     while (p + need <= end)
     {
         // The three bytes that hold every sync word starting in this one, in both orders. A block is more than three
@@ -302,7 +302,7 @@ bool ChannelStripper::tryLock(bool final)
             }
         }
     }
-    m_scanFrom = p;
+    m_scan_from = p;
     return false;
 }
 
@@ -353,7 +353,7 @@ void ChannelStripper::advance(bool final)
             const std::uint64_t release = final ? end : (end > m_decided + hold ? end - hold : m_decided);
             m_report.unlockedBits += release - m_decided;
             m_decided  = release;
-            m_scanFrom = std::max(m_scanFrom, m_decided);
+            m_scan_from = std::max(m_scan_from, m_decided);
             return;
         }
         const std::uint64_t end = streamEnd();
@@ -425,7 +425,7 @@ void ChannelStripper::appendBits(std::uint64_t from, std::uint64_t to)
     std::size_t    i     = static_cast<std::size_t>((from - m_base) / 8);
     const unsigned shift = static_cast<unsigned>((from - m_base) % 8);
     std::uint64_t  left  = to - from;
-    m_outBits += left;
+    m_out_bits += left;
     if (shift != 0)
     {
         const unsigned count = static_cast<unsigned>(std::min<std::uint64_t>(8 - shift, left));
@@ -474,17 +474,17 @@ std::vector<std::uint8_t> ChannelStripper::take()
         m_cuts.pop_front();
     }
 
-    if (m_finished && m_packets.empty() && m_outBits % 16 != 0)
+    if (m_finished && m_packets.empty() && m_out_bits % 16 != 0)
     {
-        const std::uint64_t pad = 16 - m_outBits % 16;
+        const std::uint64_t pad = 16 - m_out_bits % 16;
         m_report.padBits += pad;
-        m_outBits += pad;
-        m_out.resize(static_cast<std::size_t>(m_outBits / 8), 0);
+        m_out_bits += pad;
+        m_out.resize(static_cast<std::size_t>(m_out_bits / 8), 0);
     }
-    const std::size_t bytes = static_cast<std::size_t>(m_outBits / 16 * 2);
+    const std::size_t bytes = static_cast<std::size_t>(m_out_bits / 16 * 2);
     std::vector<std::uint8_t> data(m_out.begin(), m_out.begin() + static_cast<std::ptrdiff_t>(bytes));
     m_out.erase(m_out.begin(), m_out.begin() + static_cast<std::ptrdiff_t>(bytes));
-    m_outBits -= 8 * bytes;
+    m_out_bits -= 8 * bytes;
     if (m_locked && m_order == 1)
     {
         ch10write::swapBytePairs(data);
@@ -877,7 +877,7 @@ void Stripper::start(Request request, std::shared_ptr<ProcessingEvents> events)
             events->progressUpdated(percent);
         });
         m_error       = error;
-        m_wasCanceled = !ok && m_cancel;
+        m_was_canceled = !ok && m_cancel;
         m_succeeded   = ok;
         if (ok)
         {
@@ -888,7 +888,7 @@ void Stripper::start(Request request, std::shared_ptr<ProcessingEvents> events)
             const std::u8string path = request.output.u8string();
             events->logMessage("Wrote " + std::string(path.begin(), path.end()) + ".");
         }
-        else if (m_wasCanceled)
+        else if (m_was_canceled)
         {
             events->logMessage("Strip canceled; the partial file was deleted.");
         }

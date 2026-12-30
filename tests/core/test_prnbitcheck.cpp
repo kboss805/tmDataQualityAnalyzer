@@ -1008,7 +1008,7 @@ TEST_CASE("Bit Error Rate: the result does not depend on how the stream is cut i
 TEST_CASE("Bit Error Rate: the job needs a pattern and a sample period, and no sync pattern or frame length")
 {
     ProcessingParams base;
-    base.timeChannelId = 1;
+    base.sourceId = 1;
     StreamJobContext context;
     context.swapBytes = false;
     StreamJobConfig cfg;
@@ -1028,7 +1028,7 @@ TEST_CASE("Bit Error Rate: the job needs a pattern and a sample period, and no s
     CHECK(job.params.mode == StreamMode::BitErrorRate);
     CHECK(job.params.prnPattern == PrnPattern::Prn11);
     CHECK(job.params.pcmChannelId == 13);
-    CHECK(job.params.timeChannelId == 1);
+    CHECK(job.params.sourceId == 1);
     CHECK(job.params.isRandomized);
     CHECK(job.params.isInverted);
     CHECK(!job.params.swapBytes);

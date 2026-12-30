@@ -239,7 +239,7 @@
     },
     {
       "id": "SA11",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "        string lead = IsSnrStreamRenamed(s) ? SnrStreamName(s) :",
       "new": "        string lead = false ? SnrStreamName(s) :",
       "expect": "caught",
@@ -247,7 +247,7 @@
     },
     {
       "id": "SA12",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "        SnrStreamOf(s.Name) != SnrStreamOf(s.OriginalName);",
       "new": "        SnrStreamOf(s.Name) != s.StreamLabel;",
       "expect": "caught",
@@ -319,7 +319,7 @@
     },
     {
       "id": "KZ5",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "        if (added) _window.ShowAdded(SpanOf(_series), moved);",
       "new": "        if (added) _window.ShowSpan(SpanOf(_series));",
       "args": [
@@ -333,9 +333,9 @@
     },
     {
       "id": "KZ6",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "                moved = -start;\n",
-      "new": "",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
+      "old": "        double moved = -start;\n",
+      "new": "        double moved = 0.0;\n",
       "args": [
         "-class",
         "TmDq.App.Tests.OpenStacksTests",
@@ -347,7 +347,7 @@
     },
     {
       "id": "KZ7",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "        if (!added)\n        {\n            _window.ClearHistory();\n            _readoutSeriesId = null;\n        }",
       "new": "        {\n            _window.ClearHistory();\n            _readoutSeriesId = null;\n        }",
       "args": [
@@ -359,7 +359,7 @@
     },
     {
       "id": "KZ8",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "        ShiftTimes(by);\n        _window.ClearHistory();\n    }",
       "new": "        ShiftTimes(by);\n    }",
       "args": [
@@ -371,7 +371,7 @@
     },
     {
       "id": "KZ9",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "        if (!added)\n        {\n            _window.ClearHistory();\n            _readoutSeriesId = null;\n        }",
       "new": "        if (!added)\n        {\n            _window.ClearHistory();\n        }\n        _readoutSeriesId = null;",
       "args": [
@@ -383,7 +383,7 @@
     },
     {
       "id": "RF1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "        PlotColors.Assign(imported, _lockColors);   // what was shown already keeps its colors\n        CommitAppearance();\n",
       "new": "        PlotColors.Assign(imported, _lockColors);   // what was shown already keeps its colors\n",
       "args": [
@@ -430,7 +430,7 @@
     },
     {
       "id": "CK1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "private TimeBaseInfo Clock => _timeBase?.Info ?? new TimeBaseInfo(0, 0.0, 0.0);",
       "new": "private TimeBaseInfo Clock => _timeBase?.Info ?? new TimeBaseInfo(1, 0.0, 0.0);",
       "args": [

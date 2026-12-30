@@ -124,7 +124,7 @@ ReceiverParams toCore(const tmdq_receiver_params& p)
     ReceiverParams r;
     r.polarityIndex    = p.polarity_index;
     r.slopeIndex       = p.slope_index;
-    r.scaleDdBPerV     = p.scale_d_db_per_v;
+    r.scaleDbPerV      = p.scale_d_db_per_v;
     r.numReceivers     = p.num_receivers;
     r.receiverChannels = p.receiver_channels;
     return r;
@@ -135,7 +135,7 @@ tmdq_receiver_params toAbi(const ReceiverParams& r)
     tmdq_receiver_params p{};
     p.polarity_index    = r.polarityIndex;
     p.slope_index       = r.slopeIndex;
-    p.scale_d_db_per_v    = r.scaleDdBPerV;
+    p.scale_d_db_per_v    = r.scaleDbPerV;
     p.num_receivers     = r.numReceivers;
     p.receiver_channels = r.receiverChannels;
     return p;
@@ -311,8 +311,7 @@ int32_t tmdq_csv_series_get(const tmdq_csv* csv, int32_t index, tmdq_csv_series_
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "null csv");
     }
-    // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
-    if (static_cast<std::size_t>(index) >= csv->result.series.size())
+    if (!tmdq::inRange(index, csv->result.series.size()))
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "series index out of range");
     }

@@ -190,9 +190,7 @@ void FrameProcessor::setEvents(std::shared_ptr<ProcessingEvents> events)
 
 bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* frame_setup)
 {
-    const bool  is_randomized  = params.isRandomized;
-    const bool  is_inverted    = params.isInverted;
-    const bool  receiver_mode  = (params.mode == StreamMode::ReceiverChannelInfo);
+    const bool receiver_mode = (params.mode == StreamMode::ReceiverChannelInfo);
 
     PacketQueue* queue = params.packetQueue;
     if (queue == nullptr)
@@ -219,13 +217,111 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     m_result.pcmChannelId = params.pcmChannelId;
     m_result.mode         = params.mode;
 
-    // Cache enabled parameters for the hot loop and build the index-aligned
-    // in-memory channel series (see buildEnabledParams).
-    std::vector<const ParameterInfo*> enabled_params = buildEnabledParams(frame_setup, receiver_mode);
+    // Cache the parameters for the hot loop and build the index-aligned
+    // in-memory channel series (see buildChannelSeries).
+    std::vector<const ParameterInfo*> channel_params = buildChannelSeries(frame_setup, receiver_mode);
 
+    ScanState state = makeScanState(params, channel_params.size());
+
+    const double delta_100ns    = attrs.delta100ns;
+    // When set, the windowing clock is derived from bits processed (data rate)
+    // starting at zero, rather than IRIG absolute time. See ProcessingParams.
+    const bool   use_rate_clock = params.useDataRateClock;
+
+    // Per-bit diagnostics the scan helpers don't touch.
+    uint64_t total_bytes_processed = 0;
+    // Byte-swap bookkeeping, reported once after the drain. See preparePacket for why a skip is possible at all.
+    uint64_t total_packets         = 0;
+    uint64_t swap_skipped_packets  = 0;
+    bool     time_seeded           = false;
+
+    // Bits consumed so far: the data-rate clock's time base.
+    uint64_t global_bit_offset = 0;
+
+    // This worker's private, mutable copy of the packet in flight. Queue payloads are shared
+    // with every other stream on the channel and are const, but swap / invert / derandomize
+    // modify in place. Reused across packets, so it settles at the largest packet and stops
+    // allocating.
+    std::vector<uint8_t> packet_bytes;
+
+    // Derandomization state carried across packets.
+    uint16_t lfsr_state = 0;
+
+    m_report.log(streamTag(params) + "processing...");
+
+    // -----------------------------------------------------------------------
+    // Consume packets from the queue until the end-of-stream sentinel.
+    // -----------------------------------------------------------------------
+    while (true)
+    {
+        if (m_abort_requested.load(std::memory_order_relaxed))
+        {
+            reportCanceled(params);
+            return false;
+        }
+
+        PacketItem item = queue->dequeue();
+        if (item.endOfStream)
+        {
+            break;
+        }
+
+        preparePacket(item, params, packet_bytes, lfsr_state, swap_skipped_packets);
+        total_packets++;
+
+        if (!time_seeded && !use_rate_clock)
+        {
+            // A time before the epoch, which a valid recording cannot carry, seeds at zero.
+            double seed = item.baseAbsSeconds > 0.0 ? item.baseAbsSeconds : 0.0;
+            state.current_time_sample = seed;
+            state.next_time_sample = seed + state.sample_period;
+            time_seeded = true;
+        }
+
+        const double time_per_bit = delta_100ns * PCMConstants::k100NsToSeconds;
+        // The time of bit k of this packet, on whichever clock the run uses.
+        const auto time_at = [&](uint64_t k) {
+            return use_rate_clock
+                ? static_cast<double>(global_bit_offset + k) * time_per_bit
+                : item.baseAbsSeconds + (static_cast<double>(k) * time_per_bit);
+        };
+
+        if (!scanPacket(state, packet_bytes.data(), item.packetBits, time_at, params, channel_params, total_packets))
+        {
+            return false;
+        }
+
+        global_bit_offset += item.packetBits;
+        total_bytes_processed += static_cast<uint32_t>(packet_bytes.size());
+    }
+
+    reportSwapSkips(params, swap_skipped_packets, total_packets);
+
+    // Flush the last set of accumulated samples.
+    if (state.total_bits_in_window > 0)
+    {
+        const double error_rate = windowErrorRate(state);
+        recordTimeSample(state.current_time_sample, state.n_samples, state.lockPercent(),
+                         static_cast<double>(state.accumulated_missed_frames), error_rate, state.bitErrors(),
+                         channel_params, state.channel_sums);
+        state.rows_written++;
+    }
+
+    // duration_cast truncates to whole milliseconds; the completion log shows the result
+    // as seconds to one decimal.
+    const int64_t elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - run_start).count();
+    constexpr double kMsPerSec = 1000.0;
+
+    return reportCompletion(params, state, total_bytes_processed, static_cast<double>(elapsed_ms) / kMsPerSec);
+}
+
+FrameProcessor::ScanState FrameProcessor::makeScanState(const ProcessingParams& params, std::size_t channel_count)
+{
     // ---- Scan working state, seeded from the reader-resolved frame attributes ----
+    const ResolvedPcmAttrs& attrs = params.resolvedAttrs;
     ScanState state;
-    state.channel_sums.assign(enabled_params.size(), 0.0);
+    state.channel_sums.assign(channel_count, 0.0);
     state.sync_pat        = attrs.syncPat;
     state.sync_mask       = attrs.syncMask;
     state.word_mask       = attrs.wordMask;
@@ -235,7 +331,7 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
     state.word_len        = attrs.wordLen;
     state.min_syncs       = attrs.minSyncs;
     // Output windowing clock. Seeded lazily from the first packet's actual IRIG
-    // timestamp below (not from zero) so the clock doesn't have to "catch up"
+    // timestamp by process() (not from zero) so the clock doesn't have to "catch up"
     // sample-by-sample from the IRIG day epoch to wherever the data actually starts.
     state.sample_period       = params.samplePeriodSec;
     state.current_time_sample = 0.0;
@@ -255,202 +351,136 @@ bool FrameProcessor::process(const ProcessingParams& params, const FrameSetup* f
         // (settleDqeStart).
         state.min_syncs = std::max(state.min_syncs, kDqeMinSyncs);
     }
+    return state;
+}
 
-    const double delta_100ns    = attrs.delta100ns;
-    const bool   needs_swap     = attrs.needsSwap;
-    // When set, the windowing clock is derived from bits processed (data rate)
-    // starting at zero, rather than IRIG absolute time. See ProcessingParams.
-    const bool   use_rate_clock = params.useDataRateClock;
-
-    // Per-bit diagnostics the scan helpers don't touch.
-    uint64_t total_bytes_processed = 0;
-    // Byte-swap bookkeeping, reported once after the drain. See the SwapBytes_PcmF1
-    // call site below for why a skip is possible at all.
-    uint64_t total_packets         = 0;
-    uint64_t swap_skipped_packets  = 0;
-    bool     time_seeded           = false;
-
-    // Bits consumed so far: the data-rate clock's time base.
-    uint64_t global_bit_offset = 0;
-
-    // This worker's private, mutable copy of the packet in flight. Queue payloads are shared
-    // with every other stream on the channel and are const, but swap / invert / derandomize
-    // modify in place. Reused across packets, so it settles at the largest packet and stops
-    // allocating.
-    std::vector<uint8_t> packet_bytes;
-
-    // Derandomization state carried across packets.
-    bool needs_derand = is_randomized;
-    uint16_t lfsr_state = 0;
-
-    m_report.log(streamTag(params) + "processing...");
-
-    // -----------------------------------------------------------------------
-    // Consume packets from the queue until the end-of-stream sentinel.
-    // -----------------------------------------------------------------------
-    while (true)
+void FrameProcessor::preparePacket(const PacketItem& item, const ProcessingParams& params,
+                                   std::vector<uint8_t>& packet_bytes, uint16_t& lfsr_state,
+                                   uint64_t& swap_skipped_packets)
+{
+    if (item.payload)
     {
-        if (m_abort_requested.load(std::memory_order_relaxed))
+        packet_bytes.assign(item.payload->begin(), item.payload->end());
+    }
+    else
+    {
+        packet_bytes.clear();
+    }
+    uint8_t* raw_data = packet_bytes.data();
+    uint32_t raw_len = static_cast<uint32_t>(packet_bytes.size());
+
+    if (params.resolvedAttrs.needsSwap)
+    {
+        // SwapBytes_PcmF1 returns I106_BUFFER_OVERRUN on an odd byte count and
+        // returns BEFORE touching the buffer, so that packet stays unswapped while
+        // its even-length neighbors are swapped. Discarding the return - which is
+        // what this did - left one stream silently carrying two different byte
+        // orders, and the operator no way to see it. Count them and say so after
+        // the drain (reportSwapSkips) rather than per packet, which would flood the log.
+        if (SwapBytes_PcmF1(raw_data, static_cast<long>(raw_len)) != I106_OK)
         {
-            m_report.log(streamTag(params) + "processing canceled by user.");
+            swap_skipped_packets++;
+        }
+    }
+    if (params.isInverted)
+    {
+        invertBits(raw_data, raw_len);
+    }
+    if (params.isRandomized)
+    {
+        derandomizeBitstream(raw_data, item.packetBits, lfsr_state);
+    }
+}
+
+template <typename TimeAt>
+bool FrameProcessor::scanPacket(ScanState& state, const uint8_t* raw_data, uint64_t packet_bits, const TimeAt& time_at,
+                                const ProcessingParams& params,
+                                const std::vector<const ParameterInfo*>& channel_params, uint64_t total_packets)
+{
+    // The packet is scanned in runs of bits that cannot close a window, so the per-bit work is the state machine
+    // alone. A window closes when a bit's time passes its end, and time only grows along a packet, so the first
+    // bit that does is found once per window instead of asked of every bit.
+    constexpr uint64_t kAbortCheckMask = 0xFFFF;
+    uint64_t bit_pos = 0;
+    while (bit_pos < packet_bits)
+    {
+        if ((bit_pos & kAbortCheckMask) == 0 && m_abort_requested.load(std::memory_order_relaxed))
+        {
+            reportCanceled(params);
+            return false;
+        }
+
+        // Time only delimits the averaging windows: every bit of the recording is counted.
+        const double bit_time = time_at(bit_pos);
+        if (!closeElapsedWindows(state, bit_time, params, channel_params))
+        {
+            const double leap = bit_time - state.next_time_sample;
+            m_report.error(streamTag(params)
+                           + std::format("the recording's time jumps ahead by {:.0f} s ({:.1f} days) at packet {}, "
+                                         "which is more than {:.0f} windows of {} s: the time channel looks "
+                                         "corrupt, so this stream was stopped.",
+                                         leap, leap / TimeConstants::kSecondsPerDay, total_packets,
+                                         PCMConstants::kMaxWindowsPerTimeJump, state.sample_period));
             m_report.finished(false);
             return false;
         }
 
-        PacketItem item = queue->dequeue();
-        if (item.endOfStream)
+        // A run ends at the next abort check, the packet's end, or the first bit past this window's end.
+        const uint64_t limit = std::min(packet_bits, (bit_pos | kAbortCheckMask) + 1);
+        const uint64_t run_end = firstBitPastWindow(state.next_time_sample, bit_pos, limit, time_at);
+        if (state.prn)
         {
-            break;
-        }
-
-        if (item.payload)
-        {
-            packet_bytes.assign(item.payload->begin(), item.payload->end());
-        }
-        else
-        {
-            packet_bytes.clear();
-        }
-        uint8_t* raw_data = packet_bytes.data();
-        uint32_t raw_len = static_cast<uint32_t>(packet_bytes.size());
-        uint64_t packet_bits = item.packetBits;
-
-        if (needs_swap)
-        {
-            // SwapBytes_PcmF1 returns I106_BUFFER_OVERRUN on an odd byte count and
-            // returns BEFORE touching the buffer, so that packet stays unswapped while
-            // its even-length neighbors are swapped. Discarding the return - which is
-            // what this did - left one stream silently carrying two different byte
-            // orders, and the operator no way to see it. Count them and say so after
-            // the drain rather than per packet, which would flood the log.
-            if (SwapBytes_PcmF1(raw_data, static_cast<long>(raw_len)) != I106_OK)
-            {
-                swap_skipped_packets++;
-            }
-        }
-        total_packets++;
-        if (is_inverted)
-        {
-            invertBits(raw_data, raw_len);
-        }
-        if (needs_derand)
-        {
-            derandomizeBitstream(raw_data, packet_bits, lfsr_state);
-        }
-
-        if (!time_seeded && !use_rate_clock)
-        {
-            // A time before the epoch, which a valid recording cannot carry, seeds at zero.
-            double seed = item.baseAbsSeconds > 0.0 ? item.baseAbsSeconds : 0.0;
-            state.current_time_sample = seed;
-            state.next_time_sample = seed + state.sample_period;
-            time_seeded = true;
-        }
-
-        const double time_per_bit = delta_100ns * PCMConstants::k100NsToSeconds;
-        // The time of bit k of this packet, on whichever clock the run uses.
-        const auto time_at = [&](uint64_t k) {
-            return use_rate_clock
-                ? static_cast<double>(global_bit_offset + k) * time_per_bit
-                : item.baseAbsSeconds + (static_cast<double>(k) * time_per_bit);
-        };
-
-        // The packet is scanned in runs of bits that cannot close a window, so the per-bit work is the state machine
-        // alone. A window closes when a bit's time passes its end, and time only grows along a packet, so the first
-        // bit that does is found once per window instead of asked of every bit.
-        constexpr uint64_t kAbortCheckMask = 0xFFFF;
-        uint64_t bit_pos = 0;
-        while (bit_pos < packet_bits)
-        {
-            if ((bit_pos & kAbortCheckMask) == 0 && m_abort_requested.load(std::memory_order_relaxed))
-            {
-                m_report.log(streamTag(params) + "processing canceled by user.");
-                m_report.finished(false);
-                return false;
-            }
-
-            // Time only delimits the averaging windows: every bit of the recording is counted.
-            const double bit_time = time_at(bit_pos);
-            if (!closeElapsedWindows(state, bit_time, params, enabled_params))
-            {
-                const double leap = bit_time - state.next_time_sample;
-                m_report.error(streamTag(params)
-                               + std::format("the recording's time jumps ahead by {:.0f} s ({:.1f} days) at packet {}, "
-                                             "which is more than {:.0f} windows of {} s: the time channel looks "
-                                             "corrupt, so this stream was stopped.",
-                                             leap, leap / TimeConstants::kSecondsPerDay, total_packets,
-                                             PCMConstants::kMaxWindowsPerTimeJump, state.sample_period));
-                m_report.finished(false);
-                return false;
-            }
-
-            // A run ends at the next abort check, the packet's end, or the first bit past this window's end.
-            const uint64_t limit = std::min(packet_bits, (bit_pos | kAbortCheckMask) + 1);
-            const uint64_t run_end = firstBitPastWindow(state.next_time_sample, bit_pos, limit, time_at);
-            if (state.prn)
-            {
-                // Bit Error Rate: no frame, every bit compared with the sequence.
-                state.prn->feed(raw_data, bit_pos, run_end);
-                state.total_bits_in_window += run_end - bit_pos;
-            }
-            else
-            {
-                scanBits(state, raw_data, bit_pos, run_end, enabled_params);
-            }
-            bit_pos = run_end;
-        }
-
-        global_bit_offset += packet_bits;
-        total_bytes_processed += raw_len;
-    }
-
-    // Report any byte-swap skips. Silence here is what made this hard to diagnose:
-    // the stream simply failed to sync, with nothing to distinguish "wrong pattern"
-    // from "half this stream was not transformed the way you asked".
-    if (swap_skipped_packets > 0)
-    {
-        if (swap_skipped_packets == total_packets)
-        {
-            // Every packet skipped: the setting is inert for this stream, which is
-            // worth saying plainly - the operator's choice had no effect at all.
-            m_report.log(streamTag(params)
-                         + std::format("all {} payloads are odd-length and cannot be "
-                                       "byte-pair swapped — processed as Legacy Chapter 10 "
-                                       "regardless of the setting.",
-                                       swap_skipped_packets));
+            // Bit Error Rate: no frame, every bit compared with the sequence.
+            state.prn->feed(raw_data, bit_pos, run_end);
+            state.total_bits_in_window += run_end - bit_pos;
         }
         else
         {
-            // The genuinely corrupting case: one stream, two byte orders.
-            m_report.log(streamTag(params)
-                         + std::format("warning: byte swap skipped on {} of {} packets "
-                                       "(odd length) — mixed byte order, sync may be unreliable.",
-                                       swap_skipped_packets, total_packets));
+            scanBits(state, raw_data, bit_pos, run_end, channel_params);
         }
+        bit_pos = run_end;
     }
+    return true;
+}
 
-    // Flush the last set of accumulated samples.
-    if (state.total_bits_in_window > 0)
+void FrameProcessor::reportCanceled(const ProcessingParams& params)
+{
+    m_report.log(streamTag(params) + "processing canceled by user.");
+    m_report.finished(false);
+}
+
+void FrameProcessor::reportSwapSkips(const ProcessingParams& params, uint64_t swap_skipped_packets,
+                                     uint64_t total_packets)
+{
+    // Silence here is what made this hard to diagnose: the stream simply failed to sync, with nothing to distinguish
+    // "wrong pattern" from "half this stream was not transformed the way you asked".
+    if (swap_skipped_packets == 0)
     {
-        const double error_rate = windowErrorRate(state);
-        recordTimeSample(state.current_time_sample, state.n_samples, state.lockPercent(),
-                         static_cast<double>(state.accumulated_missed_frames), error_rate, state.bitErrors(),
-                         enabled_params, state.channel_sums);
-        state.rows_written++;
+        return;
     }
-
-    // duration_cast truncates to whole milliseconds; the completion log shows the result
-    // as seconds to one decimal.
-    const int64_t elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now() - run_start).count();
-    constexpr double kMsPerSec = 1000.0;
-
-    return reportCompletion(params, state, total_bytes_processed, static_cast<double>(elapsed_ms) / kMsPerSec);
+    if (swap_skipped_packets == total_packets)
+    {
+        // Every packet skipped: the setting is inert for this stream, which is
+        // worth saying plainly - the operator's choice had no effect at all.
+        m_report.log(streamTag(params)
+                     + std::format("all {} payloads are odd-length and cannot be "
+                                   "byte-pair swapped — processed as Legacy Chapter 10 "
+                                   "regardless of the setting.",
+                                   swap_skipped_packets));
+    }
+    else
+    {
+        // The genuinely corrupting case: one stream, two byte orders.
+        m_report.log(streamTag(params)
+                     + std::format("warning: byte swap skipped on {} of {} packets "
+                                   "(odd length) — mixed byte order, sync may be unreliable.",
+                                   swap_skipped_packets, total_packets));
+    }
 }
 
 bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
                                          const ProcessingParams& params,
-                                         const std::vector<const ParameterInfo*>& enabled_params)
+                                         const std::vector<const ParameterInfo*>& channel_params)
 {
     // How many windows this closes, asked before the first is: each is a row of the result, so a clock that leaps years
     // ahead would otherwise write tens of millions of them (and an infinite time would never stop). A time that is not
@@ -475,7 +505,7 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
             const double error_rate = windowErrorRate(s);
             recordTimeSample(s.current_time_sample, s.n_samples, s.lockPercent(),
                              static_cast<double>(s.accumulated_missed_frames), error_rate, s.bitErrors(),
-                             enabled_params, s.channel_sums);
+                             channel_params, s.channel_sums);
         }
         else
         {
@@ -523,7 +553,7 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
             // Lock % is 0 during a gap, and a DQM/DQE window's BEP or a Bit Error Rate window's rate 0.5 (the worst),
             // as Frame Sync's 0% lock.
             recordTimeSample(s.current_time_sample, 0, 0.0, static_cast<double>(s.accumulated_missed_frames), 0.5,
-                             s.bitErrors(), enabled_params, s.channel_sums);
+                             s.bitErrors(), channel_params, s.channel_sums);
         }
 
         s.rows_written++;
@@ -544,7 +574,7 @@ bool FrameProcessor::closeElapsedWindows(ScanState& s, double current_time_eval,
 }
 
 void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, uint64_t to,
-                              const std::vector<const ParameterInfo*>& enabled_params)
+                              const std::vector<const ParameterInfo*>& channel_params)
 {
     // The state machine runs on copies of its registers, written back once at the end. Through @p s every register is
     // a memory location the compiler must assume the frame-word store below can change, so each bit would load and
@@ -581,7 +611,7 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
     const bool can_skip = word_len >= 1 && word_len <= 64;
     // A frame's words are read only for the parameters taken from them (Receiver SNR). With none (Frame Sync Lock) the
     // words are counted as ever, since the count drives the frame's state, and not stored.
-    const bool keep_words = !enabled_params.empty();
+    const bool keep_words = !channel_params.empty();
     constexpr uint64_t kSmallestSkip = 16;
 
     uint64_t pos = from;
@@ -755,9 +785,9 @@ void FrameProcessor::scanBits(ScanState& s, const uint8_t* data, uint64_t from, 
             // frame, or PRN data can be sampled as if it were locked.
             if (at_boundary && sync_count >= min_syncs && fill == FrameFill::Complete)
             {
-                for (std::size_t i = 0; i < enabled_params.size(); i++)
+                for (std::size_t i = 0; i < channel_params.size(); i++)
                 {
-                    const ParameterInfo* param = enabled_params[i];
+                    const ParameterInfo* param = channel_params[i];
                     if (param->word >= 0 &&
                         param->word < static_cast<int>(words_in_frame))
                     {
@@ -1016,28 +1046,28 @@ double FrameProcessor::windowErrorRate(ScanState& s)
     return s.prn ? closeBerWindow(s) : 0.0;
 }
 
-std::vector<const ParameterInfo*> FrameProcessor::buildEnabledParams(const FrameSetup* frame_setup, bool receiver_mode)
+std::vector<const ParameterInfo*> FrameProcessor::buildChannelSeries(const FrameSetup* frame_setup, bool receiver_mode)
 {
-    std::vector<const ParameterInfo*> enabled_params;
+    std::vector<const ParameterInfo*> channel_params;
     if (receiver_mode && frame_setup != nullptr)
     {
-        enabled_params.reserve(frame_setup->length());
+        channel_params.reserve(frame_setup->length());
         for (int i = 0; i < frame_setup->length(); i++)
         {
-            enabled_params.push_back(frame_setup->getParameter(i));
+            channel_params.push_back(frame_setup->getParameter(i));
         }
     }
 
-    // Build the in-memory channel series, index-aligned to enabled_params.
-    m_result.channels.reserve(enabled_params.size());
-    for (const auto* param : enabled_params)
+    // Build the in-memory channel series, index-aligned to channel_params.
+    m_result.channels.reserve(channel_params.size());
+    for (const auto* param : channel_params)
     {
         ProcessedChannelSeries series;
         series.name = param->name;
         series.word = param->word;
         m_result.channels.push_back(std::move(series));
     }
-    return enabled_params;
+    return channel_params;
 }
 
 std::string FrameProcessor::streamTag(const ProcessingParams& params)
@@ -1185,7 +1215,7 @@ void FrameProcessor::recordTimeSample(double current_time_sample,
                                       double accumulated_missed_frames,
                                       double error_rate,
                                       double bit_errors,
-                                      const std::vector<const ParameterInfo*>& enabled_params,
+                                      const std::vector<const ParameterInfo*>& channel_params,
                                       std::vector<double>& channel_sums)
 {
     // Store the absolute IRIG seconds; the plot derives DOY/HH:MM:SS from this.
@@ -1213,16 +1243,16 @@ void FrameProcessor::recordTimeSample(double current_time_sample,
         m_result.countedBitErrors.push_back(bit_errors);
     }
 
-    // enabled_params is index-aligned to m_result.channels (built by buildEnabledParams()).
+    // channel_params is index-aligned to m_result.channels (built by buildChannelSeries()).
     // channel_sums holds the running sum of RAW counts for this window; calibration
     // is applied here, once, to the windowed average — see the sampling loop for
     // why averaging precedes calibration (required for non-linear profiles).
     // n_samples can be 0 for a window that produced no extracted frames (a
     // recording gap, or an SNR window entirely out of lock); emit 0 in that case
     // rather than calibrating a meaningless zero average.
-    for (int i = 0; i < intSize(enabled_params); i++)
+    for (int i = 0; i < intSize(channel_params); i++)
     {
-        const ParameterInfo* param = enabled_params[i];
+        const ParameterInfo* param = channel_params[i];
         double value = 0.0;
         if (n_samples > 0)
         {

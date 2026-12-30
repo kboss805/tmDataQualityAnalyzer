@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using System.Globalization;
+﻿using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
@@ -7,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using TmDq.App.ViewModels.Dialogs;
 
 namespace TmDq.App.Views.Dialogs;
 
@@ -19,7 +19,7 @@ public sealed class ChecklistWindow : PromptWindow<IReadOnlyList<int>?>
     public const double ListMaxHeight = 300;
 
     /// <summary>The room kept at the list's right for its scroll bar.</summary>
-    public const double ScrollGutter = 16;
+    public const double ScrollGutter = Plot.PlotLegend.ScrollGutter;
 
     private readonly string _verb;
     private bool _setting;
@@ -57,9 +57,9 @@ public sealed class ChecklistWindow : PromptWindow<IReadOnlyList<int>?>
         // them all. The box's own toggle is overwritten by Refresh.
         SelectAll.Click += (_, _) =>
         {
-            bool all = Boxes.Count > 0 && Boxes.All(b => b.IsChecked == true);
+            bool check = Model().SelectAllChecks;
             _setting = true;
-            foreach (CheckBox b in Boxes) b.IsChecked = !all;
+            foreach (CheckBox b in Boxes) b.IsChecked = check;
             _setting = false;
             Refresh();
         };
@@ -103,15 +103,17 @@ public sealed class ChecklistWindow : PromptWindow<IReadOnlyList<int>?>
     /// <summary>The boxes, scrolling past <see cref="ListMaxHeight"/>.</summary>
     public ScrollViewer List { get; }
 
+    // The rules for the boxes as they are checked now.
+    private ChecklistViewModel Model() => new(_verb, Boxes.Count, Boxes.Count(b => b.IsChecked == true));
+
     private void Refresh()
     {
         if (_setting) return;
-        int n = Boxes.Count(b => b.IsChecked == true);
-        SelectAll.IsChecked = n == 0 ? false : n == Boxes.Count ? true : null;
-        Count.Text = string.Create(CultureInfo.InvariantCulture, $"{n} of {Boxes.Count}");
-        OkButton.IsEnabled = n > 0;
-        OkButton.Content = n == 0 ? _verb
-            : string.Create(CultureInfo.InvariantCulture, $"{_verb} {n} {(n == 1 ? "File" : "Files")}");
+        ChecklistViewModel model = Model();
+        SelectAll.IsChecked = model.SelectAll;
+        Count.Text = model.CountText;
+        OkButton.IsEnabled = model.CanAccept;
+        OkButton.Content = model.OkText;
     }
 
     protected override IReadOnlyList<int>? Answer() =>

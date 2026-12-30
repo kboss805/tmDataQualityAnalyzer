@@ -17,7 +17,7 @@
         7. the Native AOT analysis (the code the release's ahead-of-time compilation cannot run)
         8. the native tests, Debug (the job native-debug; here it runs after them)
         9. the native tests under AddressSanitizer, Release (the job native-asan; here it runs after them)
-       10. the readers fuzzed, 30 s each (the job fuzz; here it runs last)
+       10. each fuzz target over its committed seeds (the job fuzz; here it runs last)
 
     It stops at the first step that fails, as CI does; -KeepGoing runs the rest anyway and lists every failure. The
     hosted job also installs .NET 10: here it is whatever is installed. MSVC is loaded the same way in both places: the
@@ -98,7 +98,7 @@ Invoke-CiStep 'Export comparison, committed recordings' 'eng\run_soak.ps1' '-NoB
 Invoke-CiStep 'Native AOT analysis' 'eng\check_aot.ps1'
 Invoke-CiStep 'Native tests (doctest), Debug' 'eng\test_native.ps1' '-Configuration Debug -MaxSkipped 2'
 Invoke-CiStep 'Native tests, AddressSanitizer' 'eng\test_native.ps1' '-Configuration Release -Sanitize -MaxSkipped 3'
-Invoke-CiStep 'Fuzz the readers (libFuzzer, 30 s each)' 'eng\fuzz.ps1' '-Seconds 30'
+Invoke-CiStep 'Fuzz the readers (their seeds, once each)' 'eng\fuzz.ps1' '-Replay'
 
 Write-Host ''
 Write-Host '============================================'

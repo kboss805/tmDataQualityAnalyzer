@@ -169,7 +169,7 @@ struct Case
     int         periodIndex = TimeConstants::kDefaultSamplePeriodIndex;
     int         polarityIndex = ReceiverConstants::kDefaultPolarityIndex;
     int         slopeIndex = ReceiverConstants::kDefaultSlopeIndex;
-    double      scale = PCMConstants::kDefaultScaleDdBPerV;
+    double      scale = PCMConstants::kDefaultScaleDbPerV;
     int         numReceivers = PCMConstants::kDefaultNumReceivers;
     int         receiverChannels = PCMConstants::kDefaultReceiverChannels;
     std::string receiverParams;
@@ -237,7 +237,7 @@ struct Case
         c.samplePeriodIndex = periodIndex;
         c.polarityIndex     = polarityIndex;
         c.slopeIndex        = slopeIndex;
-        c.scaleDdBPerV      = scale;
+        c.scaleDbPerV       = scale;
         c.numReceivers      = numReceivers;
         c.receiverChannels  = receiverChannels;
         if (!receiverParams.empty())
@@ -316,9 +316,7 @@ inline std::map<int, ProcessedStreamData> runCore(const StepCal& f, int sourceId
                                            const std::string& appRoot, bool& ok, bool swapBytes = true)
 {
     ProcessingParams base;
-    base.filename      = textfile::pathFromUtf8(f.path);
-    base.sourceId      = sourceId;
-    base.timeChannelId = f.timeId;
+    base.sourceId = sourceId;
 
     StreamJobContext ctx;
     ctx.appRoot   = appRoot;
@@ -339,7 +337,8 @@ inline std::map<int, ProcessedStreamData> runCore(const StepCal& f, int sourceId
     auto sink = std::make_shared<Collect>();
     PipelineRunner runner;
     std::string error;
-    ok = runner.start(std::move(jobs), sink, error) && sink->wait(kTimeoutMs);
+    ok = runner.start({textfile::pathFromUtf8(f.path), f.timeId}, std::move(jobs), sink, error) &&
+         sink->wait(kTimeoutMs);
     runner.wait();
     return sink->results();
 }
@@ -998,8 +997,8 @@ inline std::string calibrationDifferences(const tmdq_calibration* cal, const Dir
         if ((ch.valid != 0) != r.profile.valid) diff << at + "valid";
         if ((ch.had_data != 0) != r.hadData) diff << at + "had data";
         if (ch.outcome != int(r.outcome)) diff << at + "outcome";
-        if (ch.detected_plateaus != r.detectedPlateaus) diff << at + "plateaus";
-        if ((ch.extra_plateaus != 0) != r.extraPlateaus) diff << at + "extra";
+        if (ch.detected_plateaus != r.nominalCandidates) diff << at + "plateaus";
+        if ((ch.extra_plateaus != 0) != r.extraCandidates) diff << at + "extra";
         if (ch.edge_threshold != r.edgeThreshold) diff << at + "threshold";
         if ((ch.threshold_relaxed != 0) != r.thresholdRelaxed) diff << at + "relaxed";
         if ((ch.saturated != 0) != r.saturated) diff << at + "saturated";
@@ -1042,7 +1041,7 @@ inline bool sameCalibration(const DirectCalibration& a, const DirectCalibration&
         const CalibrationChannelResult& x = a.results[i];
         const CalibrationChannelResult& y = b.results[i];
         if (x.name != y.name || x.word != y.word || x.profile.valid != y.profile.valid ||
-            x.hadData != y.hadData || x.detectedPlateaus != y.detectedPlateaus ||
+            x.hadData != y.hadData || x.nominalCandidates != y.nominalCandidates ||
             x.plateauLevels != y.plateauLevels || x.edgeThreshold != y.edgeThreshold ||
             x.profile.points.size() != y.profile.points.size())
             return false;

@@ -40,15 +40,14 @@ public sealed record StripResult(
 /// last; <see cref="IRunObserver.OnStreamCompleted"/> is never called). Disposing cancels one still going, waits for
 /// its thread and releases it.
 /// </summary>
-public sealed unsafe class StripRun : IDisposable
+public sealed unsafe class StripRun : CallbackRun
 {
     private readonly StripRunHandle _handle;
-    private readonly ObserverBridge _bridge;
 
-    private StripRun(ObserverBridge bridge, StripRunHandle handle)
+    private StripRun((ObserverBridge, StripRunHandle) started)
+        : base(started)
     {
-        _bridge = bridge;
-        _handle = handle;
+        _handle = started.Item2;
     }
 
     /// <summary>Checks the request and starts the strip; returns at once. A failure while it runs (a recording that
@@ -61,60 +60,35 @@ public sealed unsafe class StripRun : IDisposable
         Library.RequireLoaded();
         ArgumentNullException.ThrowIfNull(request);
 
-        var bridge = new ObserverBridge(observer);
-        try
+        using var arena = new Arena();
+        int count = request.Channels.Count;
+        StripChannelNative** channels = arena.AllocPointers<StripChannelNative>(Math.Max(count, 1));
+        for (int i = 0; i < count; i++)
         {
-            using var arena = new Arena();
-            int count = request.Channels.Count;
-            StripChannelNative** channels = arena.AllocPointers<StripChannelNative>(Math.Max(count, 1));
-            for (int i = 0; i < count; i++)
+            StripChannel c = request.Channels[i];
+            channels[i] = arena.Box(new StripChannelNative
             {
-                StripChannel c = request.Channels[i];
-                channels[i] = arena.Box(new StripChannelNative
-                {
-                    StructSize = (uint)sizeof(StripChannelNative),
-                    ChannelId = c.ChannelId,
-                    SyncWordUtf8 = arena.Utf8(c.SyncWord),
-                    PayloadBits = c.PayloadBits,
-                });
-            }
-            var native = new StripRequestNative
-            {
-                StructSize = (uint)sizeof(StripRequestNative),
-                ChannelCount = count,
-                InputUtf8 = arena.Utf8(request.Input),
-                OutputUtf8 = arena.Utf8(request.Output),
-                Channels = channels,
-            };
-
-            CallbacksNative callbacks;
-            CallbacksNative* callbacksPointer = bridge.Fill(&callbacks, observer is not null);
-
-            Library.Check(Native.tmdq_strip_start(&native, callbacksPointer, out StripRunHandle handle));
-            handle.Bridge = bridge;   // freed with the strip, once no native thread can call back
-            return new StripRun(bridge, handle);
+                StructSize = (uint)sizeof(StripChannelNative),
+                ChannelId = c.ChannelId,
+                SyncWordUtf8 = arena.Utf8(c.SyncWord),
+                PayloadBits = c.PayloadBits,
+            });
         }
-        catch
+        var native = new StripRequestNative
         {
-            bridge.Dispose();
-            throw;
-        }
+            StructSize = (uint)sizeof(StripRequestNative),
+            ChannelCount = count,
+            InputUtf8 = arena.Utf8(request.Input),
+            OutputUtf8 = arena.Utf8(request.Output),
+            Channels = channels,
+        };
+        return new StripRun(StartNative<StripRunHandle>(
+            observer, (CallbacksNative* callbacks, out StripRunHandle handle) =>
+        {
+            StripRequestNative copy = native;
+            return Native.tmdq_strip_start(&copy, callbacks, out handle);
+        }));
     }
-
-    /// <summary>True from a successful start until just before the observer is told the strip has finished.</summary>
-    public bool IsRunning => _handle.IsRunning;
-
-    /// <summary>The first exception an observer method threw, or null. It was caught, not allowed to unwind the native
-    /// thread.</summary>
-    public Exception? ObserverException => _bridge.ObserverException;
-
-    /// <summary>Asks the strip to stop; it ends with <see cref="IRunObserver.OnFinished"/>(false) and deletes its
-    /// partial output. Safe from any thread.</summary>
-    public void Cancel() => _handle.Cancel();
-
-    /// <summary>Blocks until the strip's thread has ended. From one of the observer's own methods it returns at once.
-    /// </summary>
-    public void Wait() => _handle.Wait();
 
     /// <summary>What the strip did: a managed copy, valid after the strip is disposed. Available once it has finished.
     /// </summary>
@@ -138,12 +112,5 @@ public sealed unsafe class StripRun : IDisposable
                 r.BySpacing, r.Moves, r.UnlockedBits, r.PadBits, r.OldRate, r.NewRate, Text.Read(r.LineUtf8));
         }
         return new StripResult(info.Succeeded != 0, info.Canceled != 0, Text.Read(info.ErrorUtf8), channels);
-    }
-
-    /// <summary>Cancels a strip still in flight, waits for it, and releases it. Safe to call twice.</summary>
-    public void Dispose()
-    {
-        Cancel();
-        _handle.Dispose();
     }
 }

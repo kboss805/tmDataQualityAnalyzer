@@ -79,7 +79,7 @@ TEST_CASE("StepDetector: detect finds clean steps")
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE(r.profile.valid);
-    CHECK(r.detectedPlateaus == 3);
+    CHECK(r.nominalCandidates == 3);
     REQUIRE(r.profile.points.size() == 3);
     // Sorted ascending by raw; dB carried from the paired steps.
     CHECK(fuzzy(r.profile.points[0].rawAvg, 1000.0));
@@ -88,7 +88,7 @@ TEST_CASE("StepDetector: detect finds clean steps")
     CHECK(r.profile.points[1].trueDb == 6.0);
     CHECK(fuzzy(r.profile.points[2].rawAvg, 3000.0));
     CHECK(r.profile.points[2].trueDb == 12.0);
-    CHECK(!r.extraPlateaus);
+    CHECK(!r.extraCandidates);
     CHECK(!r.saturated);
     CHECK(r.unresolvedDb.empty());
 }
@@ -102,7 +102,7 @@ TEST_CASE("StepDetector: detect with too few plateaus fails")
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     CHECK(!r.profile.valid);
-    CHECK(r.detectedPlateaus == 2);
+    CHECK(r.nominalCandidates == 2);
 }
 
 TEST_CASE("StepDetector: detect with extra plateaus uses the last of the monotonic run")
@@ -116,7 +116,7 @@ TEST_CASE("StepDetector: detect with extra plateaus uses the last of the monoton
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE(r.profile.valid);
-    CHECK(r.extraPlateaus);
+    CHECK(r.extraCandidates);
     REQUIRE(r.profile.points.size() == 2);
     CHECK(fuzzy(r.profile.points[0].rawAvg, 2000.0));
     CHECK(r.profile.points[0].trueDb == 0.0);
@@ -236,7 +236,7 @@ TEST_CASE("StepDetector: a non-monotonic pairing is rejected")
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     CHECK(!r.profile.valid);
-    CHECK(r.detectedPlateaus == 3); // plateaus were found; pairing was just rejected
+    CHECK(r.nominalCandidates == 3); // plateaus were found; pairing was just rejected
 }
 
 TEST_CASE("StepDetector: noisy steps are still detected")
@@ -250,7 +250,7 @@ TEST_CASE("StepDetector: noisy steps are still detected")
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     CHECK(r.profile.valid);
-    CHECK(r.detectedPlateaus == 2);
+    CHECK(r.nominalCandidates == 2);
 }
 
 TEST_CASE("StepDetector: settling at the start of a plateau is excluded")
@@ -286,7 +286,7 @@ TEST_CASE("StepDetector: a round trip through the same data is exact")
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE(r.profile.valid);
-    CHECK(r.detectedPlateaus == 5);
+    CHECK(r.nominalCandidates == 5);
     CHECK(r.profile.points.size() == 5);
 
     for (std::size_t i = 0; i < levels.size(); i++)
@@ -373,7 +373,7 @@ TEST_CASE("StepDetector: the outcome names the gate that rejected")
         std::vector<double> raw = runs({{1000.0, 150}, {3000.0, 150}, {1000.0, 150}, {3000.0, 150}});
         StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
         CHECK(!r.profile.valid);
-        CHECK(r.detectedPlateaus >= static_cast<int>(steps.size())); // count alone looked fine
+        CHECK(r.nominalCandidates >= static_cast<int>(steps.size())); // count alone looked fine
         CHECK(r.outcome == CalibrationOutcome::NoMonotonicSweep);
     }
 
@@ -413,7 +413,7 @@ TEST_CASE("StepDetector: a compressed, out-of-tolerance receiver still calibrate
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
 
     REQUIRE_MESSAGE(r.profile.valid, "outcome=" << calibrationOutcomeText(r.outcome)
-                                                << " plateaus=" << r.detectedPlateaus
+                                                << " plateaus=" << r.nominalCandidates
                                                 << " threshold=" << r.edgeThreshold);
     REQUIRE(r.profile.points.size() == steps.size());
 
@@ -466,7 +466,7 @@ TEST_CASE("StepDetector: noise-split plateaus do not sever the sweep")
 
     StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE_MESSAGE(r.profile.valid, "outcome=" << calibrationOutcomeText(r.outcome)
-                                                << " plateaus=" << r.detectedPlateaus
+                                                << " plateaus=" << r.nominalCandidates
                                                 << " threshold=" << r.edgeThreshold);
     REQUIRE(r.profile.points.size() == steps.size());
 
@@ -717,7 +717,7 @@ TEST_CASE("StepDetector: a plateau needs exactly the confirmation window of stab
         std::vector<double> raw = runs({{1000.0, 150}, {2000.0, middle}, {3000.0, 150}});
         const StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
         CHECK(r.profile.valid == confirms);
-        CHECK(r.detectedPlateaus == (confirms ? 3 : 2));
+        CHECK(r.nominalCandidates == (confirms ? 3 : 2));
     }
 }
 
@@ -1026,7 +1026,7 @@ TEST_CASE("StepDetector: the plateau count describes the nominal pass, not the l
     const StepDetector::Result r = StepDetector::detect(raw, kPeriod, steps);
     REQUIRE(r.profile.valid);
     REQUIRE(r.thresholdRelaxed);
-    CHECK(r.detectedPlateaus < static_cast<int>(steps.size()));
+    CHECK(r.nominalCandidates < static_cast<int>(steps.size()));
 }
 
 // ---------------------------------------------------------------------------

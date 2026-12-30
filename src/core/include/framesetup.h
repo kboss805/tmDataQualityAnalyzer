@@ -38,8 +38,8 @@ struct ParameterInfo
  * @brief Loads and manages the list of PCM frame parameters.
  *
  * Parameters are read from a TOML file that maps receiver/channel names
- * to word positions within the PCM minor frame. The class also supports
- * saving the current parameter configuration back to a TOML file.
+ * to word positions within the PCM minor frame. writeWordMap() puts the
+ * current configuration into a TOML document; receiverparamsfile saves it.
  *
  * The text API is UTF-8 `std::string` and paths are `std::filesystem::path`.
  * A plain class: every owner holds it by `shared_ptr` or deletes it itself, and it takes
@@ -95,8 +95,8 @@ public:
     bool buildDefaultReceiverMap(int num_receivers, int receiver_channels,
                                  int num_words_in_minor_frame, std::string& error);
 
-    /// Applies the linear voltage→dB calibration (slope/scale) to every parameter
-    /// and enables it for output. @p polarity_index 0=positive, 1=negative;
+    /// Applies the linear voltage→dB calibration (slope/scale) to every parameter.
+    /// @p polarity_index 0=positive, 1=negative;
     /// @p slope_index selects the voltage range (ReceiverConstants::kSlopeVoltageLower/Upper).
     /// Inputs must be pre-validated by the caller. Lives in the core so the
     /// conversion is single-sourced and unit-testable, not reimplemented by a host.

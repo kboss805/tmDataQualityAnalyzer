@@ -34,12 +34,14 @@
             [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip,
                      prncheck,dqe,ber]
                                                               [-Seconds 300 | -Replay] [-Configuration Debug|Release]
-                                                              [-NoBuild]
+                                                              [-NoBuild] [-Jobs <n>]
         ... -Target    the targets to run, every one by default
         ... -Seconds   how long each runs (300 by default)
         ... -Replay    run each target over its committed seeds once, with no search (CI)
         ... -Timeout   the seconds one input may take before it counts as a hang (10 by default)
         ... -NoBuild   run the executable that is there
+        ... -Jobs      how many targets run at once (1 by default); each target's output then goes to
+                       out\fuzz\logs\<target>.log and is printed when it ends
 #>
 param(
     [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
@@ -53,7 +55,9 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     [switch]$NoBuild,
-    [switch]$Replay
+    [switch]$Replay,
+    [ValidateRange(1, 64)]
+    [int]$Jobs = 1
 )
 $ErrorActionPreference = 'Stop'
 
@@ -73,36 +77,80 @@ if (-not $NoBuild) {
 if (-not (Test-Path $exe)) { throw "the fuzz executable is not there: $exe (build it, or drop -NoBuild)" }
 
 $failures = New-Object System.Collections.Generic.List[string]
-foreach ($t in $Target) {
+$limit = $Timeout
+$logs = Join-Path $root 'out\fuzz\logs'
+$quiet = '^#\d+\s+(NEW|REDUCE|pulse)'   # libFuzzer's progress lines
+$what = if ($Replay) { 'the seeds' } else { "$Seconds s" }
+
+# What a target left in its crashes folder is what it found, whatever its exit code says.
+function Add-Finding($run, [int]$code) {
+    $found = @(Get-ChildItem $run.Crashes -File | Sort-Object LastWriteTime | Select-Object -Skip $run.Before)
+    if ($code -ne 0 -or $found.Count -gt 0) {
+        $kept = 'no input kept'
+        if ($found.Count -gt 0) { $kept = ($found | ForEach-Object { $_.FullName }) -join ', ' }
+        $failures.Add("$($run.Target) (exit $code): $kept")
+    }
+}
+
+function Get-FuzzRun([string]$t) {
     $seeds = Join-Path $root "tests\fuzz\seeds\$t"
     $corpus = Join-Path $root "out\fuzz\corpus\$t"
     $crashes = Join-Path $root "out\fuzz\crashes\$t"
     New-Item -ItemType Directory -Force $corpus, $crashes | Out-Null
-    # A recording's packets are larger than a text file's lines: the ch10 and calibration seeds are the first 32 to 64
+    # A recording's packets are larger than a text file's lines: the recording targets' seeds are the first 32 to 64
     # KiB of recordings, and the tmats seeds are whole TMATS texts of up to 16 KiB.
     $maxLen = if ($t -in 'ch10', 'calibration', 'tmats', 'dqestrip', 'dqe', 'ber') { 65536 } else { 8192 }
-    $before = @(Get-ChildItem $crashes -File).Count
-
-    Write-Host ''
-    $what = if ($Replay) { 'the seeds' } else { "$Seconds s" }
-    Write-Host "=== $t, $what" -ForegroundColor Cyan
-    $env:TMDQ_FUZZ_TARGET = $t
-    $previous = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr, where libFuzzer reports, into a terminating error
     # The corpus first: libFuzzer writes the inputs it keeps to the first folder, and reads the seeds from the second.
     # A replay reads the seeds alone and stops once each has run (-runs=0).
     $inputs = if ($Replay) { @($seeds, '-runs=0') } else { @($corpus, $seeds, "-max_total_time=$Seconds") }
-    & $exe @inputs "-timeout=$Timeout" "-max_len=$maxLen" `
-        "-artifact_prefix=$crashes\" -print_final_stats=1 2>&1 | ForEach-Object { "$_" } |
-        Where-Object { $_ -notmatch '^#\d+\s+(NEW|REDUCE|pulse)' } | Out-Host
-    $code = $LASTEXITCODE
-    $ErrorActionPreference = $previous
+    $arguments = @($inputs) + @("-timeout=$limit", "-max_len=$maxLen", "-artifact_prefix=$crashes\",
+                                '-print_final_stats=1')
+    return @{ Target = $t; Crashes = $crashes; Arguments = $arguments
+              Before = @(Get-ChildItem $crashes -File).Count; Log = Join-Path $logs "$t.log" }
+}
 
-    $found = @(Get-ChildItem $crashes -File | Sort-Object LastWriteTime | Select-Object -Skip $before)
-    if ($code -ne 0 -or $found.Count -gt 0) {
-        $what = 'no input kept'
-        if ($found.Count -gt 0) { $what = ($found | ForEach-Object { $_.FullName }) -join ', ' }
-        $failures.Add("$t (exit $code): $what")
+if ($Jobs -eq 1) {
+    foreach ($t in $Target) {
+        $run = Get-FuzzRun $t
+        Write-Host ''
+        Write-Host "=== $t, $what" -ForegroundColor Cyan
+        $env:TMDQ_FUZZ_TARGET = $t
+        $previous = $ErrorActionPreference
+        # 5.1 turns native stderr, where libFuzzer reports, into a terminating error.
+        $ErrorActionPreference = 'Continue'
+        $arguments = $run.Arguments
+        & $exe @arguments 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch $quiet } | Out-Host
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = $previous
+        Add-Finding $run $code
+    }
+} else {
+    New-Item -ItemType Directory -Force $logs | Out-Null
+    $waiting = New-Object System.Collections.Generic.Queue[string]
+    foreach ($t in $Target) { $waiting.Enqueue($t) }
+    $running = New-Object System.Collections.Generic.List[hashtable]
+    while ($waiting.Count -gt 0 -or $running.Count -gt 0) {
+        while ($waiting.Count -gt 0 -and $running.Count -lt $Jobs) {
+            $run = Get-FuzzRun $waiting.Dequeue()
+            # A started process takes a copy of this session's environment, so each gets its own target.
+            $env:TMDQ_FUZZ_TARGET = $run.Target
+            # Quoted for the command line; a backslash before the closing quote would escape it, so it is doubled.
+            $line = ($run.Arguments | ForEach-Object { '"' + ($_ -replace '(\\+)$', '$1$1') + '"' }) -join ' '
+            $run.Process = Start-Process -FilePath $exe -ArgumentList $line -NoNewWindow -PassThru `
+                -RedirectStandardError $run.Log -RedirectStandardOutput "$($run.Log).out"
+            $null = $run.Process.Handle   # without this Windows PowerShell 5.1 loses the exit code
+            Write-Host "started $($run.Target), $what"
+            $running.Add($run)
+        }
+        Start-Sleep -Milliseconds 500
+        foreach ($run in @($running | Where-Object { $_.Process.HasExited })) {
+            $run.Process.WaitForExit()
+            Write-Host ''
+            Write-Host "=== $($run.Target), $what" -ForegroundColor Cyan
+            Get-Content $run.Log, "$($run.Log).out" | Where-Object { $_ -notmatch $quiet } | Out-Host
+            Add-Finding $run $run.Process.ExitCode
+            $null = $running.Remove($run)
+        }
     }
 }
 Remove-Item Env:\TMDQ_FUZZ_TARGET -ErrorAction SilentlyContinue

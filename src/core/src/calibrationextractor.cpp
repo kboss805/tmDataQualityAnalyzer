@@ -154,8 +154,6 @@ void CalibrationExtractor::startRun(const Request& request, std::shared_ptr<Proc
 
     // ---- ProcessingParams ----
     m_params = ProcessingParams{};
-    m_params.filename          = request.calFilename;
-    m_params.timeChannelId     = request.timeChannelId;
     m_params.pcmChannelId      = request.pcmChannelId;
     // Every raw-affecting field, set in the one place the main run also sets them: the extractor
     // must see the same bitstream the main run will.
@@ -421,8 +419,8 @@ int CalibrationExtractor::buildResults(const ProcessedStreamData& data)
                                    textformat::formatFixed(res.edgeThreshold, 1));
             }
             m_report.log(std::format("  {} (word {}): {} plateau(s) detected, {} step(s) expected{}{}",
-                                     res.name, res.word, res.detectedPlateaus, intSize(m_steps),
-                                     res.detectedPlateaus != intSize(m_steps) ? " — MISMATCH" : "", note));
+                                     res.name, res.word, res.nominalCandidates, intSize(m_steps),
+                                     res.nominalCandidates != intSize(m_steps) ? " — MISMATCH" : "", note));
         }
         m_results.push_back(res);
     }

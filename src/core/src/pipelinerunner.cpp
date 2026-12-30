@@ -47,8 +47,8 @@ void PipelineRunner::wait()
     }
 }
 
-bool PipelineRunner::start(std::vector<StreamJob> jobs, std::shared_ptr<PipelineEvents> events,
-                           std::string& error)
+bool PipelineRunner::start(const RunSource& source, std::vector<StreamJob> jobs,
+                           std::shared_ptr<PipelineEvents> events, std::string& error)
 {
     if (m_running.exchange(true))
     {
@@ -60,7 +60,7 @@ bool PipelineRunner::start(std::vector<StreamJob> jobs, std::shared_ptr<Pipeline
     // refuse every start after it. It is a failed start like any other: false, with the reason, and nothing reported
     // to the sink.
     bool started = false;
-    if (!containExceptions([&]() { started = startRun(std::move(jobs), std::move(events), error); },
+    if (!containExceptions([&]() { started = startRun(source, std::move(jobs), std::move(events), error); },
                            [&](const char* what) { error = std::format("The run could not start: {}.", what); }))
     {
         releasePipeline();
@@ -70,8 +70,8 @@ bool PipelineRunner::start(std::vector<StreamJob> jobs, std::shared_ptr<Pipeline
     return started;
 }
 
-bool PipelineRunner::startRun(std::vector<StreamJob> jobs, std::shared_ptr<PipelineEvents> events,
-                              std::string& error)
+bool PipelineRunner::startRun(const RunSource& source, std::vector<StreamJob> jobs,
+                              std::shared_ptr<PipelineEvents> events, std::string& error)
 {
     // A previous run's reader thread may still be returning from its last report.
     wait();
@@ -114,7 +114,7 @@ bool PipelineRunner::startRun(std::vector<StreamJob> jobs, std::shared_ptr<Pipel
     {
         params_list.push_back(&job.params);
     }
-    if (!reader->prepare(m_jobs[0].params.filename, m_jobs[0].params.timeChannelId, params_list, error))
+    if (!reader->prepare(source.filename, source.timeChannelId, params_list, error))
     {
         releasePipeline();   // no processor has been made yet
         m_running = false;

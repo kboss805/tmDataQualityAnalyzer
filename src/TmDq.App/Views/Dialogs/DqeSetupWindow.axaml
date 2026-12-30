@@ -26,7 +26,8 @@
       <TextBox x:Name="SyncWord" AutomationProperties.Name="DQE sync word" Grid.Row="1" Grid.Column="0"
                Text="{Binding SyncWord}" PlaceholderText="e.g. FAC4"
                ToolTip.Tip="{x:Static vm:StripChannelRow.SyncWordTip}" />
-      <TextBlock Grid.Row="2" Grid.Column="0" Classes="hint" Text="4 hex digits" />
+      <TextBlock Grid.Row="2" Grid.Column="0" Classes="hint"
+                 Text="{x:Static vm:DqeSetupViewModel.SyncWordHint}" />
       <TextBlock Grid.Row="0" Grid.Column="1" Text="Payload Size (bits)" />
       <TextBox x:Name="PayloadSize" AutomationProperties.Name="Payload Size (bits)" Grid.Row="1" Grid.Column="1"
                Text="{Binding PayloadBitsText}"

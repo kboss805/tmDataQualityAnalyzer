@@ -63,8 +63,8 @@
     {
       "id": "G8",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "return slotMs((base.baseTimeOffset + c.xs[j]) * 1000.0, c.period);",
-      "new": "return slotMs(c.xs[j] * 1000.0, c.period);",
+      "old": "return slotMs((baseOffset + c.xs[j]) * 1000.0, c.period);",
+      "new": "return slotMs((c.xs[j] + 0.0 * baseOffset) * 1000.0, c.period);",
       "expect": "caught",
       "note": "the grid anchored to elapsed time instead of the clock: a recording not starting on a second lands its rows off the whole seconds"
     },
@@ -239,16 +239,16 @@
     {
       "id": "M3",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "inTimeOrder = slot >= before;",
-      "new": "inTimeOrder = true;",
+      "old": "if (slot < before)",
+      "new": "if (false)",
       "expect": "caught",
       "note": "a column whose times step back is merged as if in order: its rows come out of order or twice"
     },
     {
       "id": "M4",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "inTimeOrder = slot >= before;",
-      "new": "inTimeOrder = false;",
+      "old": "if (plan.inTimeOrder)",
+      "new": "if (false)",
       "expect": "survived",
       "note": "every export sorted, as before the merge: the same bytes, slower (equivalent; the sort is the merge's fallback)"
     },

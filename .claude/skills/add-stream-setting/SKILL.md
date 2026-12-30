@@ -43,7 +43,7 @@ Decide two things first, because they gate which steps apply:
    `abi_run.cpp`. A field added to an ABI struct changes its size: append it, bump the ABI revision
    (and `Library.MinimumRevision`), and update the layout pins on both sides (`tmdq_sizeof`).
 6. **Persistence, only if it belongs to the file** — the core's format (`src/core/src/framesyncfile.cpp`
-   for a pattern file, the receiver-parameters reader in `framesetup.cpp`), both through
+   for a pattern file, the receiver-parameters reader in `receiverparamsfile.cpp`), both through
    `TomlDocument`, symmetric in load and save, and its ABI functions and binding (`abi_formats.cpp`,
    `Formats/FrameSyncFile.cs`, `Formats/ReceiverParamsFile.cs`). The app's Load/Save is `Models/Streams/StreamFiles.cs`. **The boundary:** a pattern file
    round-trips the sync pattern, sync mask, words/frame and the two stream-format flags (`Inverted`,

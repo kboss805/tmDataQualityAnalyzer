@@ -1,6 +1,7 @@
 /**
  * @file constants.h
- * @brief Application-wide constants: PCM frame parameters, time, receiver SNR and the settings folder.
+ * @brief Application-wide constants: PCM frame parameters, time, receiver SNR, calibration,
+ * the chart and the settings folder.
  */
 
 #ifndef CONSTANTS_H
@@ -28,7 +29,8 @@ struct AppVersion {
 /// @brief Constants for PCM frame structure and channel type identifiers.
 namespace PCMConstants {
     inline constexpr int kCommonWordLen        = 16;    ///< Bits per word.
-    inline constexpr int kNumMinorFrames       = 1;     ///< Minor frames per major frame.
+    /// Syncs a frame must be confirmed by before its words are kept: one (the library offers no setting).
+    inline constexpr uint32_t kMinSyncsForLock = 1;
     inline constexpr int kMaxChannelCount      = 0x10000; ///< Maximum channel ID range.
     /// Default frame sync mask (all bits active).
     inline constexpr const char* kDefaultFrameSyncMask          = "FFFFFFFF";
@@ -80,7 +82,7 @@ namespace PCMConstants {
 
     /// @name Receiver SNR calibration defaults
     /// @{
-    inline constexpr double kDefaultScaleDdBPerV     = 20.0; ///< Default calibration scale (dB/V).
+    inline constexpr double kDefaultScaleDbPerV      = 20.0; ///< Default calibration scale (dB/V).
     inline constexpr int    kDefaultNumReceivers     = 16;   ///< Default number of receivers.
     inline constexpr int    kDefaultReceiverChannels = 3;    ///< Default receiver channels per receiver.
     /// @}

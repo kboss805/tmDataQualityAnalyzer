@@ -52,7 +52,7 @@ public:
     void clearSettings();
 
     /**
-     * @brief Scans the file for TMATS metadata and catalogs all channels.
+     * @brief Reads the file's first packet, its TMATS, and catalogs all channels.
      *
      * Replaces whatever a previous load left behind (the channels and the lists that name them) once
      * the new file has opened; a file that fails to open leaves the old contents alone.

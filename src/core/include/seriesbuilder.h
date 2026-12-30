@@ -65,10 +65,11 @@ struct SeriesSpec
 struct StreamSeries
 {
     std::vector<double> elapsed;        ///< Seconds from the shared base to each sample; shared by every series.
-    /// A DQM/DQE stream's BEP, or a Bit Error Rate stream's measured rate, as positions on the error-rate axis
-    /// (dqe::axisFromBep), which its series views. A window with no bit errors is at the least rate one can show, one
-    /// error in a window's bits: it was not measured to be any better.
-    std::vector<double> errorRateAxis;
+    /// A DQM/DQE stream's BEP as positions on the error-rate axis (dqe::axisFromBep), which its series views.
+    std::vector<double> bepAxis;
+    /// A Bit Error Rate stream's measured rate, the same way. A window with no bit errors is at the least rate one can
+    /// show, one error in a window's bits: it was not measured to be any better.
+    std::vector<double> bitErrorRateAxis;
     std::vector<SeriesSpec> series;     ///< Lock %, then accumulated missed frames, then BEP, then accumulated
                                         ///< estimated bit errors, then the measured bit error rate, then the bit
                                         ///< errors counted, then one per receiver channel; a metric the stream has no

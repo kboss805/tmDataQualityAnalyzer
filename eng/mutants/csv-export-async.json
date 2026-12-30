@@ -7,7 +7,7 @@
   "mutants": [
     {
       "id": "C1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "        return Task.Run(() => PlotCsv.Write(path, columns, clock));",
       "new": "        return Task.FromResult(PlotCsv.Write(path, columns, clock));",
       "expect": "caught",
@@ -15,7 +15,7 @@
     },
     {
       "id": "C2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "        return Task.Run(() => PlotCsv.Write(path, columns, clock));",
       "new": "        return Task.Run(() => PlotCsv.Write(path, PlotCsv.Columns(_series, sourceId), clock));",
       "expect": "caught",
@@ -40,8 +40,8 @@
     {
       "id": "C5",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": "        finally\n        {\n            IsBusy = false;\n        }\n    }\n\n    // ---- templates and batch",
-      "new": "        finally\n        {\n        }\n    }\n\n    // ---- templates and batch",
+      "old": "        finally\n        {\n            IsBusy = false;\n        }\n    }\n\n    /// <summary>Opens <paramref name=\"path\"/>",
+      "new": "        finally\n        {\n        }\n    }\n\n    /// <summary>Opens <paramref name=\"path\"/>",
       "expect": "caught",
       "note": "the window stays busy after the export"
     },
@@ -91,7 +91,7 @@
     },
     {
       "id": "SA5",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "        int space = rest.LastIndexOf(' ');",
       "new": "        int space = rest.IndexOf(' ', StringComparison.Ordinal);",
       "expect": "caught",

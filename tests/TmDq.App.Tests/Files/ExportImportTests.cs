@@ -1316,7 +1316,7 @@ public sealed class ExportImportTests
         var window = new ExportWindow { DataContext = vm };
         Frames.Shown(window);
         Assert.Equal("Export", window.Title);
-        Assert.Equal(500, window.MinWidth);
+        Assert.Equal((560.0, false), (window.Width, window.CanResize));
         Assert.Equal(new[] { "Export Plot Image", "Export Data (CSV)", "Export Log (Text)" },
                      window.GetLogicalDescendants().OfType<HeaderedContentControl>().Select(h => (string)h.Header!));
         Assert.Equal(new[] { "Export Image", "Export Data", "Export Log" },

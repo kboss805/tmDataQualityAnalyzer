@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -221,6 +221,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
         StatusLevel = level;
     }
 
+    // What loading the core throws when tmdq_core.dll is missing or is not this build's: said with CoreNotLoaded.
+    private static bool IsCoreNotLoaded(Exception e) => e is FileNotFoundException or InvalidOperationException;
+
     /// <summary>A failure, said in the status bar and written to the log in the same words.</summary>
     private void ReportError(string error)
     {
@@ -355,7 +358,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
                 ReportError(error);
             }
         }
-        catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
+        catch (Exception e) when (IsCoreNotLoaded(e))
         {
             ReportError(CoreNotLoaded + e.Message);
         }
@@ -389,177 +392,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
         {
             string? written = await _export.WriteAsync(choice);
             if (written is not null) RememberFolderOf(FileDialog.Export, written);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    // ---- templates and batch (plan step 4.7, US1.1) ----------------------------------------------------------------
-
-    /// <summary>
-    /// Save Template (US1.1): with several recordings processed, which to
-    /// capture from; then where; then the template, with the series' names and colors as they are now.
-    /// </summary>
-    private async Task SaveTemplateAsync()
-    {
-        if (_sources.Count == 0)
-        {
-            Report("Nothing to save as a template yet.", LogLevel.Warning);
-            Log.Warning("Nothing to save as a template -- no sources have finished processing yet.");
-            return;
-        }
-        int index = 0;
-        if (_sources.Count > 1)
-        {
-            if (_templateDialogs is null) return;
-            var choices = _sources.Select(s => Path.GetFileName(s.FilePath) +
-                                               string.Create(CultureInfo.InvariantCulture, $" (source {s.SourceId})"))
-                                   .ToList();
-            if (await _templateDialogs.ChooseSourceAsync(choices) is not int chosen) return;
-            index = chosen;
-        }
-        string? path = await _templateFiles!.SaveTemplateAsync(FolderFor(FileDialog.SaveTemplate));
-        if (string.IsNullOrEmpty(path)) return;
-        SaveTemplate(_sources[index], path);
-    }
-
-    /// <summary>Writes the template captured from <paramref name="source"/> to <paramref name="path"/>, and says
-    /// so.</summary>
-    public bool SaveTemplate(ProcessedSource source, string path)
-    {
-        try
-        {
-            TemplateFile.Write(path, PlotTemplates.Build(source, Plot));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or
-                                      NotSupportedException)
-        {
-            Report("Could not save the template. See the log.", LogLevel.Error);
-            Log.Error("Could not write template file: " + path + new WriteResult(e.Message).Suffix);
-            return false;
-        }
-        RememberFolderOf(FileDialog.SaveTemplate, path);
-        Report("Saved template " + Path.GetFileName(path) + ".", LogLevel.Success);
-        Log.Success("Template saved: " + Path.GetFileName(path));
-        return true;
-    }
-
-    /// <summary>
-    /// Process Multiple Files (US1.1): a template, read with its errors in
-    /// the log; then the recordings; each checked against the template; the confirmation; then the batch.
-    /// </summary>
-    private async Task ApplyTemplateAsync()
-    {
-        if (IsBusy) return;
-        string? templatePath = await _templateFiles!.OpenTemplateAsync(FolderFor(FileDialog.BatchTemplate));
-        if (string.IsNullOrEmpty(templatePath)) return;
-        if (ReadTemplate(templatePath) is not { } template) return;
-        RememberFolderOf(FileDialog.BatchTemplate, templatePath);
-
-        IReadOnlyList<string> picked = await _templateFiles.OpenRecordingsAsync(FolderFor(FileDialog.BatchRecordings));
-        if (picked.Count == 0) return;
-        IReadOnlyList<FileCheck> checks;
-        // The check runs off the UI thread with no dialog up, so Open, a drop and the rest would still be there to
-        // start another load; one that did would leave the batch, once confirmed, to refuse itself (RunBatchAsync) and
-        // say nothing.
-        // Busy for the check; not for the confirmation, whose dialog is modal, nor for the batch, which is busy itself.
-        IsBusy = true;
-        try
-        {
-            NativeCore.EnsureLoaded();
-            checks = await Task.Run(() => TemplateBatch.Validate(template, picked));
-        }
-        catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
-        {
-            // As Open, Import CSV and the batch say it: reported, not thrown out of the command.
-            ReportError(CoreNotLoaded + e.Message);
-            return;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-        // The output folder where it was last used, else where these recordings are (not remembered yet: that waits
-        // for the confirmation).
-        string output = _shell.Folders.FolderFor(FileDialog.BatchOutput, DialogFolders.FolderOf(picked[0]))!;
-        var confirm = new BatchApplyViewModel(checks, output, _templateFiles);
-        await _templateDialogs!.ConfirmBatchAsync(confirm);
-        if (!confirm.Accepted || confirm.Matched.Count == 0) return;
-        // The recordings and the output folder are used once the batch is confirmed, and only then remembered.
-        RememberFolderOf(FileDialog.BatchRecordings, picked[0]);
-        string? outputFolder = confirm.ExportPerFile ? confirm.OutputFolder.Trim() : null;
-        if (outputFolder is not null) _shell.Folders.Remember(FileDialog.BatchOutput, Path.GetFullPath(outputFolder));
-        await RunBatchAsync(template, confirm.Matched, outputFolder, confirm.ReuseAppearance);
-    }
-
-    /// <summary>The template at <paramref name="path"/>, or null with the reason in the log, in v2.14.2's
-    /// words.</summary>
-    public ProcessingTemplate? ReadTemplate(string path)
-    {
-        TemplateLoad load;
-        ProcessingTemplate? template;
-        string error;
-        try
-        {
-            load = TemplateFile.Read(path, out template, out error);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return CouldNotRead("Could not open template file: " + path);
-        }
-        switch (load)
-        {
-            case TemplateLoad.InvalidJson:
-                return CouldNotRead("Template file is not valid JSON: " + error);
-            case TemplateLoad.UnsupportedSchemaVersion:
-                return CouldNotRead("Template file uses an unsupported schema version.");
-            case TemplateLoad.InvalidFormat:
-                return CouldNotRead("Template file is not a valid template (unrecognized format).");
-        }
-        if (template!.Entries.Count == 0) return CouldNotRead("Template has no stream entries.");
-        return template;
-    }
-
-    /// <summary>The log gets the reason, in v2.14.2's words; the status bar says only that the template could not be
-    /// read.</summary>
-    private ProcessingTemplate? CouldNotRead(string reason)
-    {
-        Report("Could not read the template. See the log.", LogLevel.Error);
-        Log.Error(reason);
-        return null;
-    }
-
-    /// <summary>
-    /// Runs <paramref name="template"/> over <paramref name="files"/>, one after another, as v2.x's
-    /// batch did: a fresh plot; each file checked again and run with the template's rows, kept in the
-    /// plot as a recording of its own, named for the Plot File selector, with the template's names and colors when
-    /// asked; a file that is gone, no longer matches, or fails is skipped and said so. Then, when a folder is given, a
-    /// CSV and plot images per file; the plot left on the first file; and the summary.
-    /// </summary>
-    /// <param name="outputFolder">Where each file's CSV and images go; null exports nothing.</param>
-    public async Task RunBatchAsync(ProcessingTemplate template, IReadOnlyList<string> files, string? outputFolder,
-                                    bool reuseAppearance)
-    {
-        if (files.Count == 0 || IsBusy) return;
-        IsBusy = true;
-        try
-        {
-            ClearRun();
-            BatchResult result = await _batch.RunAsync(template, files, outputFolder, reuseAppearance);
-            SetSources(result.Sources);
-            // The bar says how many; the log also says where the output went. Neither is green when a file was
-            // skipped or an export could not be written.
-            bool incomplete = result.Skipped > 0 || result.FailedExports > 0;
-            Report(result.FailedExports > 0 ? result.Headline + " Some exports failed. See the log." : result.Headline,
-                   incomplete ? LogLevel.Warning : LogLevel.Success);
-            if (result.Canceled || result.FailedExports > 0) Log.Warning(result.Summary);
-            else Log.Success(result.Summary);
-        }
-        catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
-        {
-            ReportError(CoreNotLoaded + e.Message);
         }
         finally
         {
@@ -662,7 +494,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
             string error = $"ERROR: {name} could not be shown: {e.Message}";
             ReportError(error);
         }
-        catch (Exception e) when (e is FileNotFoundException or InvalidOperationException)
+        catch (Exception e) when (IsCoreNotLoaded(e))
         {
             // The native core is missing or does not match this build.
             ClearUnlessAdding();
@@ -696,14 +528,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
         }
     }
 
-    /// <summary>A file size as v2.14.2's log gave it: megabytes from 1 MiB, kilobytes below, one decimal.</summary>
-    public static string SizeText(long bytes) => bytes >= 1048576
-        ? (bytes / 1048576.0).ToString("F1", CultureInfo.InvariantCulture) + " MB"
-        : (bytes / 1024.0).ToString("F1", CultureInfo.InvariantCulture) + " KB";
-
-    /// <summary>A channel count as v2.14.2's log gave it: "none" for zero.</summary>
-    public static string CountText(int count) => count == 0 ? "none" : count.ToString(CultureInfo.InvariantCulture);
-
     /// <summary>Passes a run's log lines, which come on the core's threads, to the session log on the thread that made
     /// it, in order.</summary>
     private sealed class UiRunLog(SessionLog log) : IRunLog
@@ -714,14 +538,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
         public void Line(string message) => _ui.Post(() => _log.Add(message));
 
         public void Error(string message) => _ui.Post(() => _log.Error(message));
-    }
-
-    /// <summary>A file name as the plot's title, Plot File, a template's name and a batch's per-file exports take it,
-    /// as v2.x took it: up to its first dot (all of it without one).</summary>
-    public static string BaseName(string fileName)
-    {
-        int dot = fileName.IndexOf('.', StringComparison.Ordinal);
-        return dot < 0 ? fileName : fileName[..dot];
     }
 
     /// <summary>A new run, or one that failed: the plot is cleared, and the recordings it held.</summary>
@@ -742,29 +558,4 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
     /// what the plot holds (<paramref name="joins"/>), made different from the recordings already there.</summary>
     private string SourceLabelFor(string fileName, bool joins) =>
         joins ? UniqueSourceLabel(BaseName(fileName)) : BaseName(fileName);
-
-    /// <summary><paramref name="name"/> if <paramref name="taken"/> does not hold it (by the set's own comparison),
-    /// else the first of "name (2)", "name (3)"... that it does not.</summary>
-    internal static string UniqueName(string name, IReadOnlySet<string> taken)
-    {
-        if (!taken.Contains(name)) return name;
-        for (int i = 2; ; i++)
-        {
-            string candidate = string.Create(CultureInfo.InvariantCulture, $"{name} ({i})");
-            if (!taken.Contains(candidate)) return candidate;
-        }
-    }
-
-    /// <summary>The status line after a run: that it finished and how many streams it processed, and how many it could
-    /// not (the log says which, and why). The numbers of each stream are in the log and on the plot, not
-    /// here.</summary>
-    public static string Describe(string name, RunOutcome outcome)
-    {
-        int done = outcome.Streams.Count, failed = outcome.Errors.Count;
-        string text = string.Create(CultureInfo.InvariantCulture,
-            $"Finished processing {name}: {done} {(done == 1 ? "stream" : "streams")}");
-        return failed == 0
-            ? text + "."
-            : string.Create(CultureInfo.InvariantCulture, $"{text}, {failed} not processed. See the log.");
-    }
 }

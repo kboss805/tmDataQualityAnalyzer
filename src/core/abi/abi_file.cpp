@@ -42,8 +42,7 @@ namespace {
 int32_t describe(const std::vector<ChannelRecord>& list, int32_t index, tmdq_channel_info* out)
 {
     tmdq::clearError();
-    // A negative index wraps to a huge size_t, so the one comparison refuses both ends.
-    if (static_cast<std::size_t>(index) >= list.size())
+    if (!tmdq::inRange(index, list.size()))
     {
         return tmdq::fail(TMDQ_ERR_BADARG, "channel index out of range");
     }

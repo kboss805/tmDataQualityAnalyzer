@@ -49,7 +49,7 @@ struct StreamJobConfig
     // Receiver SNR only.
     int         polarityIndex = ReceiverConstants::kDefaultPolarityIndex;
     int         slopeIndex = ReceiverConstants::kDefaultSlopeIndex;
-    double      scaleDdBPerV = PCMConstants::kDefaultScaleDdBPerV;
+    double      scaleDbPerV = PCMConstants::kDefaultScaleDbPerV;
     int         numReceivers = PCMConstants::kDefaultNumReceivers;
     int         receiverChannels = PCMConstants::kDefaultReceiverChannels;
     std::filesystem::path receiverParamsToml;   ///< Empty = the shipped default file, else a default word map.

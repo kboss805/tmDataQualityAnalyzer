@@ -20,7 +20,7 @@
     },
     {
       "id": "O3",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "bool added = (add || kind == CsvKind.PhasedArrayAntenna) && _series.Count > 0;",
       "new": "bool added = false;",
       "expect": "caught",
@@ -28,7 +28,7 @@
     },
     {
       "id": "O4",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "double start = (data.BaseDay - clock.BaseDay) * 86400.0 + (data.BaseTimeOffset - clock.BaseTimeOffset);",
       "new": "double start = data.BaseTimeOffset - clock.BaseTimeOffset;",
       "expect": "caught",
@@ -36,7 +36,7 @@
     },
     {
       "id": "O5",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "if (start > end || start + data.XMax < 0.0)",
       "new": "if (start > end)",
       "expect": "caught",
@@ -44,7 +44,7 @@
     },
     {
       "id": "O6",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "if (start > end || start + data.XMax < 0.0)",
       "new": "if (start + data.XMax < 0.0)",
       "expect": "caught",
@@ -52,7 +52,7 @@
     },
     {
       "id": "O7",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "MoveZeroEarlier(-start);",
       "new": "MoveZeroEarlier(start);",
       "expect": "caught",
@@ -60,7 +60,7 @@
     },
     {
       "id": "O8",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "        foreach (PlotSeries s in _series) s.Version++;   // the samples moved: the chart redraws its geometry",
       "new": "        // the samples moved: the chart redraws its geometry",
       "expect": "caught",
@@ -68,31 +68,31 @@
     },
     {
       "id": "O9",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "_timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);\n                start = 0.0;",
-      "new": "start = 0.0;",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
+      "old": "        _timeBase.SetClock(data.BaseDay, data.BaseTimeOffset);\n        return (0.0, moved);",
+      "new": "        return (0.0, moved);",
       "expect": "caught",
       "note": "the clock stays at the first log's, so the axis reads the wrong time"
     },
     {
       "id": "O10",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "sourceId = first;   // a log is one recording, whatever its columns say",
-      "new": "sourceId = 0;   // a log is one recording, whatever its columns say",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
+      "old": "if (sourceLabel is not null) SetSourceLabel(first, sourceLabel);\n            return (first, null);",
+      "new": "if (sourceLabel is not null) SetSourceLabel(0, sourceLabel);\n            return (0, null);",
       "expect": "caught",
       "note": "the log is the first recording's, so the Plot File selector cannot tell them apart"
     },
     {
       "id": "O11",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
-      "old": "if (sourceLabel is not null) SetSourceLabel(sourceId.Value, sourceLabel);",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
+      "old": "if (sourceLabel is not null) SetSourceLabel(first, sourceLabel);",
       "new": "_ = sourceLabel;",
       "expect": "caught",
       "note": "the log is listed as \"Source 1\", not by its file"
     },
     {
       "id": "O12",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "if (added) _window.ShowAdded(SpanOf(_series), moved);",
       "new": "if (added) _window.ShowAdded(data.XMax, moved);",
       "expect": "caught",
@@ -143,7 +143,7 @@
     },
     {
       "id": "O18",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "(add || kind == CsvKind.PhasedArrayAntenna) && _series.Count > 0",
       "new": "kind == CsvKind.PhasedArrayAntenna && _series.Count > 0",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.ExportImportTests"],
@@ -152,7 +152,7 @@
     },
     {
       "id": "O19",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "SetSourceLabel(first + i, FileSourceLabel(sourceLabel, inFile.Count, inFile[i]))",
       "new": "SetSourceLabel(first + i, sourceLabel)",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.ExportImportTests"],
@@ -161,7 +161,7 @@
     },
     {
       "id": "O20",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "sourceMap[inFile[i]] = first + i;",
       "new": "sourceMap[inFile[i]] = inFile[i];",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.ExportImportTests"],
@@ -179,7 +179,7 @@
     },
     {
       "id": "O22",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "_clockOnly = true;   // the file has a clock and no absolute time",
       "new": "_clockOnly = false;   // the file has a clock and no absolute time",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.OpenStacksTests"],
@@ -188,7 +188,7 @@
     },
     {
       "id": "O23",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
       "old": "newYear + (clock.BaseDay - 1) * 86400.0 + clock.BaseTimeOffset",
       "new": "newYear + clock.BaseDay * 86400.0 + clock.BaseTimeOffset",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.OpenStacksTests"],
@@ -197,7 +197,7 @@
     },
     {
       "id": "O24",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.cs",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
       "old": "if (!_clockOnly) _timeBase.Adopt(_timeBase.Info.BaseAbsSeconds + start, hasSeries: true);",
       "new": "if (!_clockOnly) { }",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.OpenStacksTests"],
