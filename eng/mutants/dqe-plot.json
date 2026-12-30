@@ -331,7 +331,7 @@
       "id": "P48",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Axes.cs",
       "old": "HasCountedBitErrorsSeries ? BitErrorsAxisLabel : EstimatedBitErrorsAxisLabel",
-      "new": "EstimatedBitErrorsAxisLabel",
+      "new": "HasCountedBitErrorsSeries ? EstimatedBitErrorsAxisLabel : EstimatedBitErrorsAxisLabel",
       "expect": "caught",
       "note": "counted bit errors titled estimated"
     },

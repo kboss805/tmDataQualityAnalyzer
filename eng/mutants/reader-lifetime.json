@@ -116,7 +116,7 @@
       "id": "F3",
       "file": "src/core/abi/abi_run.cpp",
       "old": "        if (tmdq::refusedFromOwnCallback(run, \"tmdq_run_wait was called from one of the run's own callbacks and did \"",
-      "new": "        if (false && tmdq::refusedFromOwnCallback(run, \"tmdq_run_wait was called from one of the run's own callbacks and did \"",
+      "new": "        if (!run && tmdq::refusedFromOwnCallback(run, \"tmdq_run_wait was called from one of the run's own callbacks and did \"",
       "args": [
         "-tc=*own finished callback*"
       ],
@@ -138,7 +138,7 @@
       "id": "F5",
       "file": "src/core/abi/abi_calibration.cpp",
       "old": "        if (tmdq::refusedFromOwnCallback(calibration, \"tmdq_calibration_wait was called from one of the \"",
-      "new": "        if (false && tmdq::refusedFromOwnCallback(calibration, \"tmdq_calibration_wait was called from one of the \"",
+      "new": "        if (!calibration && tmdq::refusedFromOwnCallback(calibration, \"tmdq_calibration_wait was called from one of the \"",
       "args": [
         "-tc=*own finished callback*"
       ],

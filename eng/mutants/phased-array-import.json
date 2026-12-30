@@ -54,7 +54,7 @@
       "id": "I7",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Names.cs",
       "old": "if (!s.IsReceiverSnr) return s.Name;",
-      "new": "if (s.Metric != MetricType.Snr) return s.Name;",
+      "new": "if (s.IsStreamMetric) return s.Name;",
       "expect": "caught",
       "note": "the legend names an antenna's series as a receiver's"
     },

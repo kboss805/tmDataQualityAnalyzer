@@ -918,22 +918,6 @@
       ],
       "expect": "caught",
       "note": "a rename or a color reaches another recording's stream of the same channel and label"
-    },
-    {
-      "id": "NT1",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
-      "old": "            double first = Extent(s).First;",
-      "new": "            double first = s.SortedX ? s.X[0] : s.X.Min();",
-      "expect": "caught",
-      "note": "the earliest time left found by Min(), which one imported NaN time makes NaN: zero stays where the removed recording started"
-    },
-    {
-      "id": "NT2",
-      "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Clock.cs",
-      "old": "            if (first == double.MaxValue) continue;   // no time that is a number",
-      "new": "",
-      "expect": "caught",
-      "note": "a series with no time that is a number gives double.MaxValue as its first: the clock moves to the end of time"
     }
   ]
 }

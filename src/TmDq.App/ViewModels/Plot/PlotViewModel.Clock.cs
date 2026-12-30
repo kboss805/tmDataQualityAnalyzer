@@ -37,9 +37,7 @@ public sealed partial class PlotViewModel
         foreach (PlotSeries s in _series)
         {
             if (s.X.Length == 0) continue;
-            // Extent, not Min(): an imported time can be NaN, and one NaN made the earliest NaN, so zero stayed put.
-            double first = Extent(s).First;
-            if (first == double.MaxValue) continue;   // no time that is a number
+            double first = Extent(s).First;   // not X[0]: an imported CSV's rows need not be in time order
             earliest = earliest is double e ? Math.Min(e, first) : first;
         }
         TimeBaseInfo clock = _timeBase.Info;

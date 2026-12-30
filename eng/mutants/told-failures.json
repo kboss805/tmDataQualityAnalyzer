@@ -102,7 +102,7 @@
       "id": "T8",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
       "old": "            Log.Error(\"Could not write template file: \" + path + new WriteResult(e.Message).Suffix);",
-      "new": "            Log.Error(\"Could not write template file: \" + path);",
+      "new": "            Log.Error(\"Could not write template file: \" + path + new WriteResult(null).Suffix);",
       "expect": "caught",
       "note": "a template that could not be saved gives no reason",
       "args": [

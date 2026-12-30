@@ -28,6 +28,12 @@ mutant list run before a release.
   split into named parts.
 - One visible difference: the Export dialog's "Nothing to export" note has the theme's secondary color, not 70%
   opacity.
+- Gone with them: a guard in the plot for an imported time that is not a number (the CSV import has refused one since
+  the fix to the files the app reads), and the two mutants (NT1, NT2) that could no longer be caught.
+
+Checked: every suite, the full 36-run soak (all the same), the throughput guard, ASan and a short fuzz search. Every
+mutant list the change reaches, 65 lists: 1,233 mutants, 1,198 caught, 33 survived and 2 did not compile, each as
+its list expects (seven that first did not were re-run after their text was fixed, or removed as above).
 
 **Tests, fuzz and guards** (the whole-project deep dive's L-21 to L-28, E-4 to E-6, E-8, K-6 and K-7's test folds; no
 change in behavior). The choices were the user's.
