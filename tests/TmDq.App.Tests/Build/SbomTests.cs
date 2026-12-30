@@ -206,6 +206,10 @@ public sealed class SbomTests : IDisposable
         Assert.Equal(version, irig.GetProperty("version").GetString());
         Assert.Equal("BSD-3-Clause",
                      irig.GetProperty("licenses")[0].GetProperty("license").GetProperty("id").GetString());
+        // Which sources they are: "irig106 1.3.0" alone can be matched against no advisory.
+        Assert.Matches("^pkg:github/bbaggerman/irig106lib@[0-9a-f]{40}$", irig.GetProperty("purl").GetString());
+        Assert.Equal("https://github.com/bbaggerman/irig106lib",
+                     irig.GetProperty("externalReferences")[0].GetProperty("url").GetString());
     }
 
     [Fact]

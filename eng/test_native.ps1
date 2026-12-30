@@ -46,8 +46,8 @@ $flavor = if ($Sanitize) { "$Configuration-asan" } else { $Configuration }
 $outDir = Join-Path $root "out\$flavor"
 $exe = Join-Path $outDir 'tmdq_core_tests.exe'
 
+. (Join-Path $PSScriptRoot 'common.ps1')
 if (-not $NoBuild) {
-    . (Join-Path $PSScriptRoot 'common.ps1')
     Initialize-MsvcEnvironment $PSScriptRoot
 
     New-Item -ItemType Directory -Force $outDir | Out-Null

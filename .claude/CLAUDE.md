@@ -61,9 +61,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **552 passed / 0
+  prompt. Green baseline **573 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 551 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 572 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the
@@ -182,6 +182,9 @@ MSVC 14.51 and left two compilers' objects in one tree. Override with `TMDQ_VS_R
 - **Never edit** `third_party/irig106/**` (third-party; deny-listed in
   `.claude/settings.json`). Adapt in the core (`chapter10reader.cpp`, `ch10packetreader.cpp`,
   `frameprocessor.cpp`, …) instead.
+- **A pull request from a fork is read on GitHub, never checked out** into a session with tools, when it touches
+  `.claude/`, `.vscode/`, `.github/`, `eng/` or `deploy/`: those files act, or are followed, as soon as the branch is
+  open here, on the machine that signs.
 - **Version is single-sourced** in `AppVersion` (`src/core/include/constants.h`); `eng/AppVersion.props`, the package
   script and the manuals read it. Never type a version anywhere else.
 

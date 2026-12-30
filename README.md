@@ -205,7 +205,7 @@ tmDataQualityAnalyzer/
 
 ## Credits
 
-This project incorporates code from the [irig106utils](https://github.com/atac/irig106utils) library for IRIG 106 Chapter 10 file handling. The user interface is built on [Avalonia](https://avaloniaui.net/) (MIT); every library the application ships is listed with its license in `THIRD-PARTY-NOTICES.txt` beside it. Charting is first-party.
+This project incorporates code from the [irig106lib](https://github.com/bbaggerman/irig106lib) library for IRIG 106 Chapter 10 file handling. The user interface is built on [Avalonia](https://avaloniaui.net/) (MIT); every library the application ships is listed with its license in `THIRD-PARTY-NOTICES.txt` beside it. Charting is first-party.
 
 ## License
 

@@ -37,6 +37,9 @@ touches them, that is a Critical finding on its own: the fix belongs in the core
 (`chapter10reader.cpp`, `ch10packetreader.cpp`, `frameprocessor.cpp`). Flag it and
 stop endorsing the change until it moves.
 
+A pull request from a fork that touches `.claude/`, `.vscode/`, `.github/`, `eng/` or `deploy/` is read on GitHub, not
+checked out: those files run, or are followed as instructions, once the branch is open on this machine.
+
 ## Visual and layout changes
 
 **Visual/layout changes need more than a read-through.** If the diff touches control sizes,

@@ -12,6 +12,45 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Security: the build and the release** (the security deep dive's H-1, H-2, S-10 and the release's smoke number;
+2026-12-30). What a recording cannot reach, but what the signature on the release vouches for.
+
+- **Control Flow Guard in the application, CET shadow stacks in the core** (H-1, H-2). The Native AOT exe was built
+  without Control Flow Guard, and `tmdq_core.dll`, the module that reads recordings, without `/CETCOMPAT`, so the
+  shadow stack the exe asks for did not cover it. Both are on, with `/guard:ehcont` in the core (Release only, not the
+  sanitizers' builds). Measured before and after: the window opens in 216 ms either way, the four benchmark
+  channels take the same time (137 to 145 ms for the slowest, 204 to 214 ms together), the exe is 0.7 MB larger and
+  the core 512 bytes.
+- **`eng\check_hardening.ps1`** reads a built file's headers and fails without ASLR, DEP, Control Flow Guard or CET:
+  each is one switch, and a build without it works as well. The core's Release build and the package script run it.
+- **Who signed what is in the package** (S-10). The package script asked only that a file not ours was validly signed,
+  by anyone, looked at the top folder only, and knew a program by its extension.
+  `eng\check_package_signatures.ps1` looks everywhere, knows a program by its first bytes, and names the publishers:
+  Microsoft and AvaloniaUI. `check_release_hashes.ps1 -Record` runs it on what it downloaded, so an unsigned build,
+  whose files have the same names, is not written down as a release. v4.0.0's files pass it.
+- **WiX is held to its hashes** (`eng\check_wix.ps1`): it writes the MSI that is then signed, and only its version was
+  pinned. **`nuget.config`** makes nuget.org the one package source, whatever the machine has configured.
+- **Advisories are asked about every week** (`package-advisories.yml`, `eng\check_vulnerable_packages.ps1`): Dependabot
+  sees no NuGet version here, and NuGet's audit runs only when something builds. None today.
+- **CI builds a pull request that renames source to a `.md`** (it read the new name only), and
+  **`eng\check_scripts.ps1`** imports PSScriptAnalyzer only when its files are signed by their publishers.
+- **The release's smoke runs expect 93.735 %**, not v4.0.0's 93.532: the core's number had moved since, and both the
+  package script and the Sandbox test would have failed the next release. A test holds both to the application's answer.
+- **Where irig106 came from** is written down (guide, README and SBOM): `bbaggerman/irig106lib` at `1e9c5d7`, not
+  irig106utils. The guide, `SECURITY.md` and the installer's source say that an install for all users belongs in a
+  folder only administrators can write to; the example there was one on a data drive.
+- `test_native.ps1 -NoBuild` failed after a passing run (it had not loaded the helper that counts skips).
+- Left as they are: the MSI sets no permissions on a folder outside Program Files, and the Sandbox test does not hash
+  the old Inno Setup installer it is given. Neither can be tested without building a package.
+
+Checked: `ReleaseTrustTests` runs each script on files that must fail it, and on the Release core with each
+mitigation's bit cleared in turn. New mutant list `release-trust.json` (40), one more in `sbom.json`, all caught, and
+the seven older lists the change reaches as expected (`mutate.ps1` now knows that nothing is built from the two
+configuration files at the root). Not run, because they sign: the package script itself, and so the MSI build
+and the Sandbox test with these changes; an unsigned Native AOT publish processed the PRN sample and passed the
+mitigation and lock file checks, and the pinned WiX built a small MSI with its UI extension. Baselines: managed
+573 passed with 1 skipped (was 552).
+
 **Security: the application** (the security deep dive's S-6, S-9, H-3, H-4, H-6 and the rest of S-7; 2026-12-30).
 What a recording, a template, a CSV or the folder a file is in could make the application do.
 

@@ -36,6 +36,10 @@
          for it the manifest is compiled into the assembly. Without this the first AOT build carried the default
          manifest: no UTF-8 code page, so a recording in a folder with a non-ASCII name would not open. -->
     <ApplicationManifest Condition="'$(PublishAot)' == 'true'">app.manifest</ApplicationManifest>
+    <!-- Control Flow Guard in the Native AOT exe (security deep dive H-1): a corrupted function pointer ends the
+         process instead of being followed. The AOT compiler and the linker both read it; it changes nothing in a build
+         that runs from IL. eng\check_hardening.ps1 holds the published exe to it. -->
+    <ControlFlowGuard>Guard</ControlFlowGuard>
   </PropertyGroup>
 
   <ItemGroup>

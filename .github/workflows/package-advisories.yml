@@ -1,0 +1,52 @@
+name: Package advisories
+
+# Every Monday: does any NuGet package a project restores have a published advisory? Dependabot cannot tell (it sees
+# no versions: eng\check_vulnerable_packages.ps1 says why), and NuGet's own audit runs only when something builds, so
+# an advisory published in a quiet month would wait for the next change.
+#
+# A failed scheduled run is mailed by GitHub to whoever last changed the schedule below. GitHub stops a scheduled
+# workflow in a public repository after 60 days without a commit, and says so by mail: turn it back on then.
+#
+# It also runs on a change to the script or this file. Not on every pull request: a build there audits already.
+#
+# KEEP THIS FILE PURE ASCII, and `shell: powershell`: see ci.yml.
+
+on:
+  schedule:
+    - cron: '41 11 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - eng/check_vulnerable_packages.ps1
+      - .github/workflows/package-advisories.yml
+
+concurrency:
+  group: package-advisories-${{ github.ref }}
+  cancel-in-progress: true
+
+# The job reads the repository and writes nothing.
+permissions:
+  contents: read
+
+jobs:
+  package-advisories:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Every restored package against nuget.org's advisories
+        shell: powershell
+        run: |
+          # PS 5.1 turns native-tool stderr into a terminating NativeCommandError; the exit code is the gate.
+          $ErrorActionPreference = 'Continue'
+          powershell -ExecutionPolicy Bypass -File eng\check_vulnerable_packages.ps1
+          if ($LASTEXITCODE -ne 0) { throw "a package has an advisory, or the question was not answered" }

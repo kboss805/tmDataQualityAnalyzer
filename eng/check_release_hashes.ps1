@@ -25,6 +25,8 @@
     it to the list (cut-release's last step), in a pull request of its own:
         -Record <tag>      downloads that release's files, hashes them, checks them against GitHub's record, and
                            writes the release at the top of the list.
+                           The MSI and what is in the portable ZIP must be signed with the project's certificate
+                           (eng\check_package_signatures.ps1): an unsigned build has the same file names.
         -LocalDir <dir>    with -Record: each file must also be byte for byte the file of the same name in <dir>
                            (deploy\, where the package script left what was signed and tested). Use it: the list
                            then records what was built, not merely what GitHub holds.
@@ -197,6 +199,9 @@ if ($Record) {
             }
             $entry += "  $hash  $name"
         }
+        & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check_package_signatures.ps1') `
+            -ReleaseDir $folder -Sha1 (Get-ProjectCertSha1) | Out-Host
+        if ($LASTEXITCODE -ne 0) { $problems += 'its files are not signed as a release''s are (see above)' }
     }
     finally { Remove-Item -LiteralPath $folder -Recurse -Force }
     if ($problems) {

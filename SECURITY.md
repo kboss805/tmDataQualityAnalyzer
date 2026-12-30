@@ -21,7 +21,9 @@ outside the folders you chose, or tamper with the installer or the signed binari
 library is in scope when this application is what exposes it.
 
 The application makes no network connections of its own and runs without elevated rights; only the installer can ask for
-them, when you choose to install for all users.
+them, when you choose to install for all users. (Its last page then offers to start the application, which would run with
+the installer's rights if you started the installer from an elevated prompt: leave that box unchecked there.) Install for
+all users into Program Files, or into another folder only administrators can write to.
 
 ## Supported versions
 

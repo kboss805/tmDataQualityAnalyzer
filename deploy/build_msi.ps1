@@ -6,7 +6,8 @@
 # folder.
 #
 # WiX is a repo-local dotnet tool pinned in dotnet-tools.json (6.0.2); its UI extension is fetched into the repository's
-# .wix\ cache (gitignored) on first use, at the same version. Nothing is installed globally.
+# .wix\ cache (gitignored) on first use, at the same version. Nothing is installed globally. Neither has a lock file, so
+# eng\check_wix.ps1 holds both to the hashes written there before either runs.
 #
 # Parameters:
 #   -Version        X.Y.Z, the MSI ProductVersion (AppVersion; a pre-release suffix is not a valid MSI version).
@@ -118,14 +119,23 @@ Push-Location $Root
 try {
     & dotnet tool restore --verbosity quiet
     if ($LASTEXITCODE -ne 0) { throw 'dotnet tool restore failed (dotnet-tools.json)' }
+    # Before the tool runs for the first time, and before a build loads the extension.
+    $checkWix = Join-Path $Root 'eng\check_wix.ps1'
+    $packages = (& dotnet nuget locals global-packages --list) -replace '^\s*global-packages:\s*', ''
+    & powershell -ExecutionPolicy Bypass -File $checkWix -Version $WixVersion `
+        -ToolPackage (Join-Path $packages "wix\$WixVersion")
+    if ($LASTEXITCODE -ne 0) { throw 'the restored WiX tool is not the pinned one (see above)' }
     $extensions = (& dotnet tool run wix extension list) | Out-String
     if ($extensions -notmatch 'WixToolset\.UI\.wixext') {
         Write-Host "  adding WixToolset.UI.wixext $WixVersion to the repository's .wix cache"
         & dotnet tool run wix extension add "WixToolset.UI.wixext/$WixVersion"
         if ($LASTEXITCODE -ne 0) { throw 'wix extension add WixToolset.UI.wixext failed' }
     }
+    & powershell -ExecutionPolicy Bypass -File $checkWix -Version $WixVersion `
+        -Extension (Join-Path $Root ".wix\extensions\WixToolset.UI.wixext\$WixVersion")
+    if ($LASTEXITCODE -ne 0) { throw 'the WiX UI extension is not the pinned one (see above)' }
     if (Test-Path -LiteralPath $OutFile) { Remove-Item -LiteralPath $OutFile -Force }
-    & dotnet tool run wix build -arch x64 -ext WixToolset.UI.wixext -culture en-US `
+    & dotnet tool run wix build -arch x64 -ext "WixToolset.UI.wixext/$WixVersion" -culture en-US `
         -d "AppVersion=$Version" -d "RepoRoot=$Root" -d "StagingApp=$AppDir" -d "StagingManual=$ManualDir" `
         -d "LicenseRtf=$licenseRtf" `
         -intermediatefolder (Join-Path $Work 'obj') -o $OutFile `

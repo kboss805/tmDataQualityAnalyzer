@@ -1,0 +1,332 @@
+{
+  "suite": "managed",
+  "args": [
+    "-method",
+    "TmDq.Core.Tests.ReleaseTrustTests.*",
+    "-method",
+    "TmDq.Core.Tests.RepoFilesTests.ARenamedFileCountsUnderItsOldNameToo"
+  ],
+  "timeoutSeconds": 900,
+  "mutants": [
+    {
+      "id": "T1",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "elseif ($Publishers -cnotcontains $who) {",
+      "new": "elseif ($false) {",
+      "expect": "caught",
+      "note": "any valid signature will do, as before"
+    },
+    {
+      "id": "T2",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "        if ($s.Status -ne 'Valid') {\n",
+      "new": "        if ($false) {\n",
+      "expect": "caught",
+      "note": "an unsigned third-party file is judged by its (empty) name only"
+    },
+    {
+      "id": "T3",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "(Get-ChildItem -LiteralPath $Dir -File -Recurse -Force)",
+      "new": "(Get-ChildItem -LiteralPath $Dir -File -Force)",
+      "expect": "caught",
+      "note": "subfolders are not looked in"
+    },
+    {
+      "id": "T4",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "if (-not (Test-ProgramFile $file.FullName)) { continue }",
+      "new": "if ($file.Extension -notin '.exe', '.dll') { continue }",
+      "expect": "caught",
+      "note": "a program file is known by its extension"
+    },
+    {
+      "id": "T5",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "if ($ours -contains $relative) {",
+      "new": "if ($ours -contains $file.Name) {",
+      "expect": "caught",
+      "note": "our name is ours in any folder"
+    },
+    {
+      "id": "T6",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "elseif ($s.SignerCertificate.Thumbprint -ne $Sha1) {",
+      "new": "elseif ($false) {",
+      "expect": "caught",
+      "note": "ours may be signed with any certificate"
+    },
+    {
+      "id": "T7",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "if ($s.Status -ne 'Valid') { $problems.Add(\"${Label}",
+      "new": "if ($false) { $problems.Add(\"${Label}",
+      "expect": "caught",
+      "note": "ours unsigned is not named as such"
+    },
+    {
+      "id": "T8",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "if ($found -ne $ours.Count) {",
+      "new": "if ($false) {",
+      "expect": "caught",
+      "note": "an empty folder passes"
+    },
+    {
+      "id": "T9",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "if ($msi.Count -eq 0) {",
+      "new": "if ($false) {",
+      "expect": "caught",
+      "note": "a release without its MSI passes"
+    },
+    {
+      "id": "T10",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "if ($zip.Count -eq 0) {",
+      "new": "if ($false) {",
+      "expect": "caught",
+      "note": "a release without its ZIP passes"
+    },
+    {
+      "id": "T11",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "foreach ($file in $msi) { Test-OurSignature $file.FullName $file.Name }",
+      "new": "",
+      "expect": "caught",
+      "note": "the MSI's signature is not read"
+    },
+    {
+      "id": "T12",
+      "file": "eng/check_package_signatures.ps1",
+      "old": "{ Test-AppFolder $top[0].FullName }",
+      "new": "{ }",
+      "expect": "caught",
+      "note": "the ZIP's contents are not read"
+    },
+    {
+      "id": "T13",
+      "file": "deploy/build_package.ps1",
+      "old": "-File $checkSignatures -AppDir $AppDir -Sha1 $SignCertSha1",
+      "new": "-File $checkSignatures -AppDir $AppDir",
+      "expect": "caught",
+      "note": "ours are not checked after signing"
+    },
+    {
+      "id": "T14",
+      "file": "deploy/build_package.ps1",
+      "old": "mean=93.735",
+      "new": "mean=93.532",
+      "expect": "caught",
+      "note": "the package's smoke run expects v4.0.0's number"
+    },
+    {
+      "id": "T15",
+      "file": "deploy/sandbox/verify_install.ps1",
+      "old": "mean=93.735",
+      "new": "mean=93.532",
+      "expect": "caught",
+      "note": "the Sandbox test does"
+    },
+    {
+      "id": "T16",
+      "file": "deploy/build_package.ps1",
+      "old": "if ($LASTEXITCODE -ne 0) { throw 'the published exe was built without",
+      "new": "if ($false) { throw 'the published exe was built without",
+      "expect": "caught",
+      "note": "an exe without its mitigations is packaged"
+    },
+    {
+      "id": "T17",
+      "file": "eng/check_release_hashes.ps1",
+      "old": "if ($LASTEXITCODE -ne 0) { $problems += 'its files are not signed",
+      "new": "if ($false) { $problems += 'its files are not signed",
+      "expect": "caught",
+      "note": "an unsigned release is recorded"
+    },
+    {
+      "id": "H1",
+      "file": "eng/check_hardening.ps1",
+      "old": "if (-not ($header -band 0x0040))",
+      "new": "if ($false)",
+      "expect": "caught",
+      "note": "ASLR is not looked for"
+    },
+    {
+      "id": "H2",
+      "file": "eng/check_hardening.ps1",
+      "old": "if (-not ($header -band 0x0020))",
+      "new": "if ($false)",
+      "expect": "caught",
+      "note": "64-bit ASLR is not"
+    },
+    {
+      "id": "H3",
+      "file": "eng/check_hardening.ps1",
+      "old": "if (-not ($header -band 0x0100))",
+      "new": "if ($false)",
+      "expect": "caught",
+      "note": "DEP is not"
+    },
+    {
+      "id": "H4",
+      "file": "eng/check_hardening.ps1",
+      "old": "if (-not ($header -band 0x4000) -or ",
+      "new": "if (",
+      "expect": "caught",
+      "note": "the header's CFG flag is not"
+    },
+    {
+      "id": "H5",
+      "file": "eng/check_hardening.ps1",
+      "old": "($guard -band 0x500) -ne 0x500",
+      "new": "($guard -band 0x500) -eq 0",
+      "expect": "caught",
+      "note": "instrumented code or a table of targets is enough"
+    },
+    {
+      "id": "H6",
+      "file": "eng/check_hardening.ps1",
+      "old": "if ($EhContinuation -and -not ($guard -band 0x400000))",
+      "new": "if ($false)",
+      "expect": "caught",
+      "note": "the exception continuation table is not looked for"
+    },
+    {
+      "id": "H7",
+      "file": "eng/check_hardening.ps1",
+      "old": "if ($EhContinuation -and -not",
+      "new": "if (-not",
+      "expect": "caught",
+      "note": "it is asked of every file"
+    },
+    {
+      "id": "H8",
+      "file": "eng/check_hardening.ps1",
+      "old": "-and ((Read-U32 (Read-U32 ($entry + 24))) -band 1)",
+      "new": "",
+      "expect": "caught",
+      "note": "the CET entry is enough, whatever it says"
+    },
+    {
+      "id": "H9",
+      "file": "eng/check_hardening.ps1",
+      "old": "    Write-Host \"cannot check ${name}: $($_.Exception.Message)\" -ForegroundColor Red\n    exit 1",
+      "new": "    Write-Host \"cannot check ${name}: $($_.Exception.Message)\" -ForegroundColor Red\n    exit 0",
+      "expect": "caught",
+      "note": "a file that cannot be read passes"
+    },
+    {
+      "id": "H10",
+      "file": "eng/build_core_dll.ps1",
+      "old": "-File $dll -EhContinuation",
+      "new": "-File $dll",
+      "expect": "caught",
+      "note": "the core's build does not ask for the table"
+    },
+    {
+      "id": "W1",
+      "file": "eng/check_wix.ps1",
+      "old": "if ($hash -cne $ToolContentHash)",
+      "new": "if ($hash -ne $ToolContentHash)",
+      "expect": "caught",
+      "note": "base64 compared without case"
+    },
+    {
+      "id": "W2",
+      "file": "eng/check_wix.ps1",
+      "old": "if ($Version -ne $PinnedVersion)",
+      "new": "if ($false)",
+      "expect": "caught",
+      "note": "another version is held to nothing"
+    },
+    {
+      "id": "W3",
+      "file": "eng/check_wix.ps1",
+      "old": "if ($hash -ne $ExtensionSha256)",
+      "new": "if ($false)",
+      "expect": "caught",
+      "note": "the UI extension is not hashed"
+    },
+    {
+      "id": "W4",
+      "file": "eng/check_wix.ps1",
+      "old": "if ($dlls.Count -ne 1)",
+      "new": "if ($dlls.Count -gt 1)",
+      "expect": "caught",
+      "note": "an extension that is not there reaches the hash"
+    },
+    {
+      "id": "W5",
+      "file": "dotnet-tools.json",
+      "old": "\"version\": \"6.0.2\"",
+      "new": "\"version\": \"6.0.3\"",
+      "expect": "caught",
+      "note": "WiX moved without its hashes"
+    },
+    {
+      "id": "W6",
+      "file": "deploy/build_msi.ps1",
+      "old": "if ($LASTEXITCODE -ne 0) { throw 'the restored WiX tool",
+      "new": "if ($false) { throw 'the restored WiX tool",
+      "expect": "caught",
+      "note": "the wrong tool is run"
+    },
+    {
+      "id": "N1",
+      "file": "nuget.config",
+      "old": "  <packageSources>\n    <clear />",
+      "new": "  <packageSources>",
+      "expect": "caught",
+      "note": "the machine's other sources stay"
+    },
+    {
+      "id": "A1",
+      "file": "eng/check_vulnerable_packages.ps1",
+      "old": "@($framework.topLevelPackages) + @($framework.transitivePackages)",
+      "new": "@($framework.topLevelPackages)",
+      "expect": "caught",
+      "note": "transitive packages are not read"
+    },
+    {
+      "id": "A2",
+      "file": "eng/check_vulnerable_packages.ps1",
+      "old": "if (-not $answer -or -not $answer.projects) {",
+      "new": "if ($false) {",
+      "expect": "caught",
+      "note": "an empty answer is not named"
+    },
+    {
+      "id": "A3",
+      "file": "eng/check_vulnerable_packages.ps1",
+      "old": "foreach ($p in $answer.problems) { if ($p) {",
+      "new": "foreach ($p in $answer.problems) { if ($false) {",
+      "expect": "caught",
+      "note": "a problem dotnet reported is dropped"
+    },
+    {
+      "id": "A4",
+      "file": "eng/check_vulnerable_packages.ps1",
+      "old": "    $problems | ForEach-Object { Write-Host \"  $_\" -ForegroundColor Red }\n    exit 1",
+      "new": "    $problems | ForEach-Object { Write-Host \"  $_\" -ForegroundColor Red }\n    exit 0",
+      "expect": "caught",
+      "note": "an advisory does not fail the run"
+    },
+    {
+      "id": "A5",
+      "file": ".github/workflows/package-advisories.yml",
+      "old": "if ($LASTEXITCODE -ne 0) { throw",
+      "new": "if ($false) { throw",
+      "expect": "caught",
+      "note": "nor the workflow"
+    },
+    {
+      "id": "C1",
+      "file": ".github/workflows/ci.yml",
+      "old": ".filename, (.previous_filename // empty)",
+      "new": ".filename",
+      "expect": "caught",
+      "note": "a rename counts under its new name only"
+    }
+  ]
+}

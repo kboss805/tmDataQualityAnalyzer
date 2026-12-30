@@ -76,9 +76,9 @@ function Invoke-RecordingRun($exePath, $label) {
         Remove-Item Env:\TMDQ_SMOKE_REPORT -ErrorAction SilentlyContinue
     }
     $line = if (Test-Path $report) { (Get-Content $report -Raw).Trim() } else { '(no report)' }
-    # The committed PRN sample's known answer: channel 13, 116 one-second windows, mean lock 93.532 %.
+    # The committed PRN sample's known answer: channel 13, 116 one-second windows, mean lock 93.735 %.
     Check "$label processes the PRN sample through the native core" (
-        $done -and $sp.ExitCode -eq 0 -and $line.StartsWith('ok samples=116 mean=93.532 channel=13 ')
+        $done -and $sp.ExitCode -eq 0 -and $line.StartsWith('ok samples=116 mean=93.735 channel=13 ')
     ) ("exit " + $sp.ExitCode + ": " + $line)
 }
 function Get-FileSignature($dir) {
