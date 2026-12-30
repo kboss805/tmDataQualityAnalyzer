@@ -10,6 +10,7 @@
 #include <system_error>
 #include <vector>
 
+#include "stepconfigfile.h"
 #include "calibrationrequest.h"
 #include "constants.h"
 #include "doctest.h"
@@ -224,6 +225,25 @@ TEST_CASE("CalibrationRequest: a frame shorter than the main run accepts is refu
     s.bitsInMinorFrame = 64;
     CHECK_MESSAGE(buildCalibrationRequest(s, root.path(), req, error), error);
     CHECK(req.acquisition.bitsInMinorFrame == 64);
+
+    // And a longer one than the dialogs allow, which only they refused: the ceiling is theirs.
+    s.bitsInMinorFrame = PCMConstants::kMaxFrameLengthBits + 1;
+    CHECK_FALSE(buildCalibrationRequest(s, root.path(), req, error));
+    CHECK(error == "Bits/Frame must be <= 65536.");
+    s.bitsInMinorFrame = PCMConstants::kMaxFrameLengthBits;
+    error.clear();
+    (void)buildCalibrationRequest(s, root.path(), req, error);
+    CHECK(error.find("Bits/Frame") == std::string::npos);
+
+    // More steps than a step file may have are refused here too: a caller of the library hands its own array.
+    s.bitsInMinorFrame = 800;
+    s.steps.assign(kMaxSteps, StepDefinition{1.0});
+    CHECK_MESSAGE(buildCalibrationRequest(s, root.path(), req, error), error);
+    CHECK(req.steps.size() == kMaxSteps);
+    s.steps.assign(kMaxSteps + 1, StepDefinition{1.0});
+    CHECK_FALSE(buildCalibrationRequest(s, root.path(), req, error));
+    CHECK(error == "A calibration has at most 1000 steps.");
+    s.steps = { {0.0}, {10.0}, {20.0} };
 
     // The sync text is still read first.
     s.bitsInMinorFrame = 10;

@@ -412,6 +412,20 @@ bool FrameProcessor::scanPacket(ScanState& state, const uint8_t* raw_data, uint6
 
         // Time only delimits the averaging windows: every bit of the recording is counted.
         const double bit_time = time_at(bit_pos);
+        // Every window is a row of the result. One leap is held to a limit below; small leaps, packet after packet,
+        // add up to any number, so the rows are counted too.
+        const double windows_due = (bit_time - state.next_time_sample) / state.sample_period;
+        if (windows_due <= PCMConstants::kMaxWindowsPerTimeJump &&
+            static_cast<double>(state.rows_written) + windows_due > params.maxResultRows)
+        {
+            m_report.error(streamTag(params)
+                           + std::format("the stream would have more than {:.0f} windows of {} s (at packet {}): more "
+                                         "than a result holds, so this stream was stopped. A recording this long "
+                                         "needs a longer Sample Period; otherwise its time channel is corrupt.",
+                                         params.maxResultRows, state.sample_period, total_packets));
+            m_report.finished(false);
+            return false;
+        }
         if (!closeElapsedWindows(state, bit_time, params, channel_params))
         {
             const double leap = bit_time - state.next_time_sample;

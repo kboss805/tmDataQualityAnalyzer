@@ -138,15 +138,22 @@ void TomlDocument::rememberOrder(const std::string& section, const std::string& 
     // FrameSetup to find word-map groups, and an unnamed bucket standing for
     // "top-level keys" is not a group anyone is looking for. save() emits that bucket
     // from m_section_keys directly instead.
-    if (!section.empty()
-        && std::find(m_sections.begin(), m_sections.end(), section) == m_sections.end())
+    if (!section.empty())
     {
-        m_sections.push_back(section);
+        declareSection(section);
     }
     std::vector<std::string>& keys = m_section_keys[section];
-    if (std::find(keys.begin(), keys.end(), bare) == keys.end())
+    if (m_known_keys.emplace(section, bare).second)
     {
         keys.push_back(bare);
+    }
+}
+
+void TomlDocument::declareSection(const std::string& section)
+{
+    if (m_known_sections.insert(section).second)
+    {
+        m_sections.push_back(section);
     }
 }
 
@@ -204,11 +211,9 @@ TomlDocument TomlDocument::load(const std::filesystem::path& path)
             // A section with no keys still counts as declared: the receiver word map's
             // [EMPTY] placeholders exist precisely so the Word numbering reads as
             // contiguous, and tryLoadingFile() walks this list to find them.
-            if (!current_section.empty()
-                && std::find(doc.m_sections.begin(), doc.m_sections.end(), current_section)
-                       == doc.m_sections.end())
+            if (!current_section.empty())
             {
-                doc.m_sections.push_back(current_section);
+                doc.declareSection(current_section);
             }
             continue;
         }

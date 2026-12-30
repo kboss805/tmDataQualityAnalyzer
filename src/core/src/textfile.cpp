@@ -120,6 +120,14 @@ bool readText(const std::filesystem::path& path, std::string& out)
     {
         return false;
     }
+    // Asked of the open file, so that what is measured is what is read.
+    file.seekg(0, std::ios::end);
+    const std::streamoff size = file.tellg();
+    file.seekg(0, std::ios::beg);
+    if (!file || size < 0 || static_cast<std::uintmax_t>(size) > kMaxTextFileBytes)
+    {
+        return false;
+    }
     out = decodeText(std::string(std::istreambuf_iterator<char>(file),
                                  std::istreambuf_iterator<char>()));
     return true;

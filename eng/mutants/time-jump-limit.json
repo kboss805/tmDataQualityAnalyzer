@@ -100,6 +100,30 @@
       "new": "    return false;\n}\n\nvoid FrameProcessor::scanBits",
       "expect": "caught",
       "note": "every run of windows said to have been refused"
+    },
+    {
+      "id": "J13",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "static_cast<double>(state.rows_written) + windows_due > params.maxResultRows)",
+      "new": "static_cast<double>(state.rows_written) + windows_due >= params.maxResultRows)",
+      "expect": "caught",
+      "note": "the row ceiling one row early"
+    },
+    {
+      "id": "J14",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "static_cast<double>(state.rows_written) + windows_due > params.maxResultRows)",
+      "new": "windows_due > params.maxResultRows)",
+      "expect": "caught",
+      "note": "each leap held to the ceiling alone: leaps that each pass add up to any size"
+    },
+    {
+      "id": "J15",
+      "file": "src/core/src/frameprocessor.cpp",
+      "old": "        if (windows_due <= PCMConstants::kMaxWindowsPerTimeJump &&\n",
+      "new": "        if (windows_due >= 0.0 &&\n",
+      "expect": "caught",
+      "note": "a leap past the jump limit reported as a full result, not as a time jump"
     }
   ]
 }

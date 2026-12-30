@@ -710,6 +710,13 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
         error = stream_desc + ": Bits/Frame must be >= " + std::to_string(PCMConstants::kMinFrameLengthBits) + ".";
         return false;
     }
+    // Not v2.14.2's: it had no ceiling, and its dialog was what held a frame to 65,536 bits. The builder has the
+    // dialog's since, checked here, where the floor is.
+    if (bits_in_minor_frame > PCMConstants::kMaxFrameLengthBits)
+    {
+        error = stream_desc + ": Bits/Frame must be <= " + std::to_string(PCMConstants::kMaxFrameLengthBits) + ".";
+        return false;
+    }
     int words_in_minor_frame = FrameSetup::wordsInMinorFrame(bits_in_minor_frame);
 
     acquisition.bitsInMinorFrame = bits_in_minor_frame;
@@ -976,6 +983,33 @@ TEST_CASE("streamjob: the default file is read under an application root with a 
     CHECK(job.frameSetup->length() == 2);
     CHECK(report.log.size() == 1);
     CHECK(report.error.empty());
+}
+
+TEST_CASE("streamjob: a frame longer than the dialogs allow is refused by the builder too")
+{
+    // The dialogs hold Bits/Frame to 65,536 and the builder checked only its floor: a template's row, which no dialog
+    // reads, could ask for a frame of two billion bits.
+    StreamJobConfig cfg;
+    cfg.pcmChannelId = 5;
+    cfg.label = "Rcvr";
+    cfg.mode = StreamMode::FrameSyncLockStats;
+    cfg.syncPattern = "FE6B2840";
+    StreamJob job;
+
+    cfg.bitsInMinorFrame = PCMConstants::kMaxFrameLengthBits;
+    StreamJobReport at;
+    CHECK_MESSAGE(buildStreamJob(cfg, ProcessingParams{}, StreamJobContext{}, job, at), at.error);
+    CHECK(job.params.bitsInMinorFrame == 65536);
+
+    cfg.bitsInMinorFrame = PCMConstants::kMaxFrameLengthBits + 1;
+    StreamJobReport over;
+    CHECK_FALSE(buildStreamJob(cfg, ProcessingParams{}, StreamJobContext{}, job, over));
+    CHECK(over.error == "Rcvr: Bits/Frame must be <= 65536.");
+
+    cfg.bitsInMinorFrame = std::numeric_limits<int>::max();
+    StreamJobReport most;
+    CHECK_FALSE(buildStreamJob(cfg, ProcessingParams{}, StreamJobContext{}, job, most));
+    CHECK(most.error == "Rcvr: Bits/Frame must be <= 65536.");
 }
 
 TEST_CASE("streamjob: errors and log lines are plain UTF-8 text, a rejection leaves no log and a success no error")

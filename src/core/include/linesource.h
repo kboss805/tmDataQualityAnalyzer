@@ -19,6 +19,11 @@
 
 namespace csvlines {
 
+/// The most columns a file of series may have. Each is a series made before its first value is read, and a CSV export
+/// of every stream, receiver and channel the application can run has hundreds: a header line of a million commas is
+/// not one, and asked for a million series.
+inline constexpr std::size_t kMaxColumns = 10000;
+
 /// The lines of the file as UTF-8. A UTF-16 file (with a BOM) is read whole and transcoded; anything
 /// else is streamed, with a UTF-8 BOM dropped.
 class LineSource

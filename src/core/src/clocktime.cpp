@@ -10,19 +10,26 @@
 #include <iterator>
 
 #include "constants.h"
+#include "saturate.h"
 
 namespace clocktime {
 
 std::string format(int baseDay, double baseTimeOffset, double elapsed, bool includeMilliseconds)
 {
     double total = baseTimeOffset + elapsed;
+    if (!std::isfinite(total))
+    {
+        total = 0.0;   // no time at all (an imported file's, say): the base day's midnight, not a cast of it
+    }
 
-    int day = baseDay + static_cast<int>(total / TimeConstants::kSecondsPerDay);
+    // The day is counted in double and made an int at the end, saturated: a time of 1e300 s is days no int holds,
+    // and the cast of them was undefined.
+    double day = static_cast<double>(baseDay) + std::trunc(total / TimeConstants::kSecondsPerDay);
     total = std::fmod(total, static_cast<double>(TimeConstants::kSecondsPerDay));
     if (total < 0.0)
     {
         total += TimeConstants::kSecondsPerDay;
-        day--;
+        day -= 1.0;
     }
 
     // The fraction first: one that rounds up to a whole second (.9995 or more) carries into the seconds, and on into
@@ -39,7 +46,7 @@ std::string format(int baseDay, double baseTimeOffset, double elapsed, bool incl
             if (total >= static_cast<double>(TimeConstants::kSecondsPerDay))
             {
                 total -= static_cast<double>(TimeConstants::kSecondsPerDay);
-                day++;
+                day += 1.0;
             }
         }
     }
@@ -48,7 +55,7 @@ std::string format(int baseDay, double baseTimeOffset, double elapsed, bool incl
     const int minutes = (static_cast<int>(total) % TimeConstants::kSecondsPerHour) / TimeConstants::kSecondsPerMinute;
     const int seconds = static_cast<int>(total) % TimeConstants::kSecondsPerMinute;
 
-    std::string result = std::format("{:03}:{:02}:{:02}:{:02}", day, hours, minutes, seconds);
+    std::string result = std::format("{:03}:{:02}:{:02}:{:02}", saturate::toInt(day), hours, minutes, seconds);
 
     if (includeMilliseconds)
     {
@@ -67,7 +74,8 @@ void appendMilliseconds(std::string& out, int baseDay, std::int64_t milliseconds
         rest += kMsPerDay;
         days--;
     }
-    std::format_to(std::back_inserter(out), "{:03}:{:02}:{:02}:{:02}.{:03}", baseDay + static_cast<int>(days),
+    // The day in 64 bits: as an int, a base day plus the days of a time far off overflowed.
+    std::format_to(std::back_inserter(out), "{:03}:{:02}:{:02}:{:02}.{:03}", std::int64_t{baseDay} + days,
                    rest / 3'600'000, rest / 60'000 % 60, rest / 1000 % 60, rest % 1000);
 }
 

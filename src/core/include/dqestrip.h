@@ -162,6 +162,12 @@ private:
     ChannelReport             m_report;
 };
 
+/// The most bytes of packets the strip holds while they wait their turn. Packets are written in the recording's order,
+/// and a stripped channel's packet is decided a few blocks late, so the packets behind it wait: a megabyte or two.
+/// When the channel stops part-way through the recording its last packets are decided only at the end, and everything
+/// after them waited in memory, a whole recording's worth. Past this the strip fails and says which channel.
+inline constexpr std::uint64_t kMaxQueuedBytes = 1024ull * 1024ull * 1024ull;
+
 /// A channel to strip, as the dialog gives it.
 struct ChannelRequest
 {
@@ -174,11 +180,15 @@ struct Request
     std::filesystem::path       input;
     std::filesystem::path       output;
     std::vector<ChannelRequest> channels;
+    /// The most bytes of packets that may wait to be written (see kMaxQueuedBytes). A test lowers it.
+    std::uint64_t               maxQueuedBytes = kMaxQueuedBytes;
 };
 
 /// Strips @p request.input into @p request.output on the calling thread. @p cancel is read between packets. False
-/// with @p error on failure or a cancel (whose error is empty); either way the output is deleted. @p progress hears
-/// 0 to 100.
+/// with @p error on failure or a cancel (whose error is empty). The recording is written beside the output under a
+/// name of its own (the output's, sixteen random hex digits and ".part") and given the output's once it is whole: a
+/// cancel or a failure removes that file and leaves a file that had the output's name as it was. @p progress hears 0
+/// to 100.
 [[nodiscard]] bool strip(const Request& request, std::vector<ChannelReport>& reports, std::string& error,
                          const std::atomic<bool>& cancel, const std::function<void(int)>& progress);
 

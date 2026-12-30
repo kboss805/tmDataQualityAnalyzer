@@ -51,6 +51,14 @@
       "new": "    if (!preferred.empty())\n",
       "expect": "caught",
       "note": "a stored step file that no longer exists is offered to the dialog"
+    },
+    {
+      "id": "C7",
+      "file": "src/core/src/stepconfigfile.cpp",
+      "old": "    if (tables.size() > kMaxSteps)",
+      "new": "    if (tables.size() > kMaxSteps + 1)",
+      "expect": "caught",
+      "note": "a step file of one step more than it may have read"
     }
   ]
 }

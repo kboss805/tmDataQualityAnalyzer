@@ -12,6 +12,7 @@
 #include "constants.h"
 #include "framesync.h"
 #include "receiverparamsfile.h"
+#include "stepconfigfile.h"
 
 bool buildCalibrationRequest(const CalibrationInputs& setup, const std::string& appRoot,
                              CalibrationExtractor::Request& out, std::string& error)
@@ -45,6 +46,17 @@ bool buildCalibrationRequest(const CalibrationInputs& setup, const std::string& 
     if (setup.bitsInMinorFrame < PCMConstants::kMinFrameLengthBits)
     {
         error = "Bits/Frame must be >= " + std::to_string(PCMConstants::kMinFrameLengthBits) + ".";
+        return false;
+    }
+    if (setup.bitsInMinorFrame > PCMConstants::kMaxFrameLengthBits)
+    {
+        error = "Bits/Frame must be <= " + std::to_string(PCMConstants::kMaxFrameLengthBits) + ".";
+        return false;
+    }
+    // A step file is held to this where it is read; a caller's own array is held to it here.
+    if (setup.steps.size() > kMaxSteps)
+    {
+        error = "A calibration has at most " + std::to_string(kMaxSteps) + " steps.";
         return false;
     }
     acquisition.bitsInMinorFrame = setup.bitsInMinorFrame;

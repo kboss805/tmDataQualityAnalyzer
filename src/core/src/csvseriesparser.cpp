@@ -105,8 +105,8 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
     }
 
     const std::vector<std::string> columns = headerFields(header_line);
-    // Need the time column plus at least one series column.
-    if (columns.size() < 2)
+    // Need the time column plus at least one series column, and no more columns than a file of series has.
+    if (columns.size() < 2 || columns.size() > csvlines::kMaxColumns)
     {
         return result;
     }

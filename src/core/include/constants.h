@@ -65,6 +65,12 @@ namespace PCMConstants {
     /// Eleven days at the default 1 s window, sixteen minutes at 1 ms: more than any recording's real pauses.
     inline constexpr double kMaxWindowsPerTimeJump = 1.0e6;
 
+    /// The most output windows one stream's result may hold. The limit above is on one jump: a recording made for it,
+    /// each small packet stamped just under that far after the last, asked for a million rows a packet, and a few
+    /// hundred kilobytes of it for all the memory there is. Fifty million rows is 5.8 days at the finest window
+    /// (10 ms) and 1.6 years at 1 s; a stream that would pass it is stopped with an error.
+    inline constexpr double kMaxResultRows = 5.0e7;
+
     /// @name Channel type identifiers from TMATS records
     /// @{
     inline constexpr const char* kChannelTypeTime = "TIMEIN"; ///< TMATS type for time channels.
@@ -74,6 +80,9 @@ namespace PCMConstants {
     /// @name Frame length bounds and defaults (US2.1, US7.0)
     /// @{
     inline constexpr int kMinFrameLengthBits  = 64;    ///< Minimum total frame length in bits.
+    /// The longest frame, in bits: the setup dialogs' own ceiling (4,096 words of 16 bits). The dialogs held a stream
+    /// to it and the core did not, so a template's row or a caller of the C ABI could ask for a frame of two billion.
+    inline constexpr int kMaxFrameLengthBits  = 65536;
     /// Default Frame Sync Lock frame length in bits (PRN15 = 2^15-1). Paired with
     /// kDefaultFrameSyncLockPattern; see the note there.
     inline constexpr int kDefaultFrameSyncLockBits   = 32767;

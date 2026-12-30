@@ -7,6 +7,8 @@
 // one FNV-1a digest per comparison, and the counters the reach checks read. Each generator is the one that recording
 // used, token for token, on the same seeds.
 
+#include "linesource.h"
+#include "saturate.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -1810,8 +1812,9 @@ TEST_CASE("csvseries: days and hours far apart are counted wide, not wrapped")
 TEST_CASE("csvseries: a wide file with little data reserves no more than its data needs")
 {
     // Every column reserves the estimated row count up front. With a floor of 100 rows, 20 000 columns and one row
-    // reserved two million samples' room; the estimate from the file's size is all each column gets now.
-    constexpr int kColumns = 20000;
+    // reserved two million samples' room; the estimate from the file's size is all each column gets now. (As many
+    // columns as a file may have: 20 000 are refused since.)
+    constexpr int kColumns = static_cast<int>(csvlines::kMaxColumns) - 1;
     std::string bytes = kTimeHeader;
     for (int i = 0; i < kColumns; ++i)
     {
@@ -1896,4 +1899,103 @@ TEST_CASE("csvseries: a stamp whose seconds are not a number of them is a row sk
     const CsvParseResult result = CsvSeriesParser::parse(path);
     REQUIRE(result.success);
     CHECK(result.skippedRows == 0);
+}
+
+TEST_CASE("CsvSeriesParser: a header of more columns than a file of series has is refused")
+{
+    // Every column is a series made before a value is read: a header line of a million commas asked for a million.
+    TempDir dir;
+    const fs::path path = dir.file("wide.csv");
+    const auto fileOf = [](std::size_t columns) {
+        std::string header = kTimeHeader;
+        std::string row = "1:00:00:00.000";
+        for (std::size_t i = 1; i < columns; ++i)
+        {
+            header += ",A" + std::to_string(i) + " Lock (%)";
+            row += ",50";
+        }
+        return header + "\n" + row + "\n";
+    };
+
+    writeBytes(path, fileOf(csvlines::kMaxColumns));
+    const CsvParseResult most = CsvSeriesParser::parse(path);
+    CHECK(most.success);
+    CHECK(most.series.size() == csvlines::kMaxColumns - 1);
+
+    writeBytes(path, fileOf(csvlines::kMaxColumns + 1));
+    const CsvParseResult more = CsvSeriesParser::parse(path);
+    CHECK_FALSE(more.success);
+    CHECK(more.series.empty());
+}
+
+TEST_CASE("saturate: a double past an integer's range is the nearest the type holds, and a NaN is 0")
+{
+    constexpr int kMost = std::numeric_limits<int>::max();
+    constexpr int kLeast = std::numeric_limits<int>::min();
+    const double inf = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    // Where the cast was defined, it is the cast: truncated toward zero.
+    CHECK(saturate::toInt(0.0) == 0);
+    CHECK(saturate::toInt(1.9) == 1);
+    CHECK(saturate::toInt(-1.9) == -1);
+    CHECK(saturate::toInt(2147483646.9) == 2147483646);
+    CHECK(saturate::toInt(-2147483647.9) == -2147483647);
+    CHECK(saturate::toInt(2147483647.0) == kMost);
+    CHECK(saturate::toInt(-2147483648.0) == kLeast);
+    // And past it, the end of the range.
+    CHECK(saturate::toInt(2147483648.0) == kMost);
+    CHECK(saturate::toInt(-2147483649.0) == kLeast);
+    CHECK(saturate::toInt(1e300) == kMost);
+    CHECK(saturate::toInt(-1e300) == kLeast);
+    CHECK(saturate::toInt(inf) == kMost);
+    CHECK(saturate::toInt(-inf) == kLeast);
+    CHECK(saturate::toInt(nan) == 0);
+
+    constexpr std::int64_t kMost64 = std::numeric_limits<std::int64_t>::max();
+    constexpr std::int64_t kLeast64 = std::numeric_limits<std::int64_t>::min();
+    CHECK(saturate::toInt64(-1.9) == -1);
+    CHECK(saturate::toInt64(4611686018427387904.0) == (std::int64_t{1} << 62));
+    CHECK(saturate::toInt64(9223372036854774784.0) == 9223372036854774784);   // the last double below 2^63
+    CHECK(saturate::toInt64(9223372036854775808.0) == kMost64);
+    CHECK(saturate::toInt64(-9223372036854775808.0) == kLeast64);
+    CHECK(saturate::toInt64(1e300) == kMost64);
+    CHECK(saturate::toInt64(-inf) == kLeast64);
+    CHECK(saturate::toInt64(nan) == 0);
+}
+
+TEST_CASE("csvseries: a time no clock has is a stamp, where it was an undefined cast")
+{
+    const double inf = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    // The stamps a clock has are as they were.
+    CHECK(clocktime::format(5, 0.0, 3.0 * 86400.0 + 1.5, true) == "008:00:00:01.500");
+    CHECK(clocktime::format(5, 0.0, -1.0, false) == "004:23:59:59");
+    CHECK(clocktime::format(5, 43200.0, -86400.0 * 2.0, false) == "003:12:00:00");
+
+    // More days than an int holds are the most or the fewest an int holds; no time at all is the base day's midnight.
+    CHECK(clocktime::format(5, 0.0, 1e300, true).starts_with("2147483647:"));
+    CHECK(clocktime::format(5, 0.0, -1e300, true).starts_with("-2147483648:"));
+    CHECK(clocktime::format(5, 0.0, 86400.0 * 3e9, false) == "2147483647:00:00:00");
+    CHECK(clocktime::format(5, 0.0, nan, true) == "005:00:00:00.000");
+    CHECK(clocktime::format(5, 0.0, inf, true) == "005:00:00:00.000");
+    CHECK(clocktime::format(5, -inf, 0.0, false) == "005:00:00:00");
+
+    // A base day at the end of an int plus a day is the next day, not an overflow.
+    CHECK(clocktime::formatMilliseconds(std::numeric_limits<int>::max(), 86400000) == "2147483648:00:00:00.000");
+    CHECK(clocktime::formatMilliseconds(std::numeric_limits<int>::min(), -1) == "-2147483649:23:59:59.999");
+
+    // And the export of such a series is a file: its far sample at 2^62 ms, its NaN time at the base.
+    TempDir dir;
+    const fs::path path = dir.file("far.csv");
+    const std::vector<double> x = { 0.0, 1e300, -1e300, nan };
+    const std::vector<double> y = { 1.0, 2.0, 3.0, 4.0 };
+    const std::vector<CsvColumn> columns = { CsvColumn{ MetricType::FrameSyncLock, "A", 0, x, y } };
+    REQUIRE(CsvSeriesWriter::write(path, columns, CsvTimeBase{ 1, 0.0 }));
+    const std::string text = readBytes(path);
+    CHECK(std::count(text.begin(), text.end(), '\n') == 4);   // the header and three times: the NaN's is the base's
+    CHECK(text.find("\n53375995584:15:36:27.904,2.000000\r\n") != std::string::npos);   // 2^62 ms after day 1
+    CHECK(text.find("\n-53375995583:08:23:32.096,3.000000\r\n") != std::string::npos);
+    CHECK(text.find("\n001:00:00:00.000,4.000000\r\n") != std::string::npos);
 }

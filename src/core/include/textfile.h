@@ -16,6 +16,7 @@
 #define TEXTFILE_H
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 
@@ -35,8 +36,12 @@ enum class ByteOrderMark
 /// both ask it.
 ByteOrderMark byteOrderMark(const unsigned char* head, std::size_t size);
 
-/// The whole file as UTF-8 text, BOM handled. @return false if it cannot be opened,
-/// leaving @p out untouched.
+/// The largest file readText() reads. It reads the settings files (frame sync, receiver parameters, a step file),
+/// which are kilobytes, and holds one whole and decoded: a file past this is not one of them.
+inline constexpr std::uintmax_t kMaxTextFileBytes = 4u * 1024u * 1024u;
+
+/// The whole file as UTF-8 text, BOM handled. @return false if it cannot be opened or is larger than
+/// `kMaxTextFileBytes`, leaving @p out untouched.
 bool readText(const std::filesystem::path& path, std::string& out);
 
 /// @p bytes as UTF-8: a UTF-8 BOM is dropped, UTF-16 with a BOM is transcoded (an

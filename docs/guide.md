@@ -882,10 +882,25 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    backslash and a character, text over 4 MiB and more than 16,384 attributes (the decoder's lookups grow with the
    square of its records: 1.1 s at that limit, 44 s at four times it, measured); a refused recording does not open
    (`Failure::TmatsText`).
+   **No header is looked for by irig106 either:** its own search for the next header is a seek and a read for every
+   byte, inside a call that Cancel does not reach, and a packet length shorter than the header made it read that
+   header for ever. `ch10setup::HeaderWalk` reads the file itself (the C runtime's plain read and seek, as the library
+   reads: a `std::ifstream` cost more than the reads it replaced), vets the header where one is due with irig106's own
+   checksum functions (a bad checksum there ends the read, as it did) and searches in memory past anything that is not
+   a header (a megabyte at a time, bad checksums skipped, as the library's search did). At open it then positions the
+   library on the offset it found; in a run it gives the header and reads the packet's data itself, so the library
+   reads nothing of the file and a run costs the reads it did (the throughput benchmark is the measure: a header read
+   of 64 bytes, and no seek between a packet and the one after it). A search reads the caller's cancel flag and byte
+   limit, and the walk counts what it passed. An open is held to `kMaxOpenSkipBytes` (64 MiB) of such bytes and `kMaxTimeSearchPackets` (1,000,000)
+   packets before its first time packet, since it runs under the setup lock where nothing can cancel it; past either
+   the recording does not open (`TimeSync`).
 2. **Ch10PacketReader** (`ch10packetreader`) - the single-pass reader: `prepare()` opens the file, parses TMATS,
    resolves each stream's PCM attributes and routes channel ids to `PacketQueue`s; `run()`, on its own thread, reads
    the file once, tracks IRIG time, dispatches each PCM packet's payload to its queues, and ends each with a sentinel.
    It reads PCM Format 1 only: DQE frames arrive in throughput packets like any other stream's bits.
+   `run()` takes each header, and each packet's data, from its `HeaderWalk` with the abort flag and no byte limit: bytes between packets that
+   are not a packet are searched past, Cancel is read during the search, and the log ends with a warning that says how
+   many bytes were skipped. Progress is the walk's position.
    `prepare()` refuses a stream whose bit period it cannot form (no P-x\D2 bit rate in the TMATS, or no P record at all,
    and no Data Rate from the operator), naming the channel; the word length is the 16 bits it hands irig106, never read
    back (a source with no P record leaves the library's at 0).
@@ -965,6 +980,9 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
 12. **TomlDocument** (`tomldocument`, with `textfile`, which also names a file's byte-order mark, `byteOrderMark`, for the
     CSV reader that streams a file as well as for `decodeText`) - the TOML subset every settings file uses, sections in file
     order, arrays of tables (`[[Name]]`) read only; `FrameSyncFile` (`framesyncfile`) is the pattern file over it.
+    `textfile::readText` reads no file over `kMaxTextFileBytes` (4 MiB: a settings file is kilobytes, and it is held
+    whole), and the document asks a set, not its ordered lists, whether it has a section or a key, so a file of many
+    costs its length and not the square of it. A step file has at most `kMaxSteps` (1,000) steps.
 13. **CsvSeriesParser / CsvSeriesWriter** (`csvseriesparser`, `csvserieswriter`, `clocktime`) - the two directions of
     the application's CSV, matched inverses, with the `DDD:HH:MM:SS.mmm` stamp (the writer puts each column on the clock
     rounded to its own sample rate, `samplePeriodMs`, read on the times to the millisecond and kept only if the column
@@ -983,7 +1001,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     8601 UTC time, a unit name, HPol / VPol / Comb, one column a stream) into the same `CsvParseResult`, each stream
     three series H, V and C; both parsers read a file through `csvlines::LineSource` (`linesource`: UTF-8 or UTF-16 with
     a mark, any line end) and reach a host through one set of accessors (`tmdq_csv_*`; `tmdq_phased_array_parse`, ABI
-    revision 4).
+    revision 4). Each column is a series made before a value is read, so both refuse a header of more than
+    `csvlines::kMaxColumns` (10,000) columns, and the antenna log more than `kMaxUnits` (1,000) units.
 14. **SeriesBuilder** (`seriesbuilder`, `seriesrange.h`) - a processed stream's plot series (lock %, missed frames, a
     DQM/DQE stream's BEP or a Bit Error Rate stream's measured rate as its place on the error-rate axis,
     `StreamSeries::bepAxis` or `bitErrorRateAxis`, and its bit errors, estimated or counted, then each SNR channel;
@@ -1017,9 +1036,15 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     there or not. Misses never end the lock; the spacing moves only to a header confirmed off it within half a block,
     or a payload early (a dropped header, which takes no payload bits). Each packet loses only the bits of the headers
     inside it, the channel's last packet filled to a 16-bit word, the bytes swapped back to the recorder's order. A
-    channel where no header is found is copied as it was and keeps its TMATS rate. A cancel or a failure deletes the
-    output, and the recording is never its own output. `Stripper` runs it on a thread of its own behind the ABI's
-    `tmdq_strip_*` (revision 8), logging a line a channel (`reportLine`) and the file written.
+    channel where no header is found is copied as it was and keeps its TMATS rate. The recording is written to a work
+    file of its own beside the output (`<output>.<16 random hex digits>.part`) and given the output's name only once
+    it is whole, so a file already of that name stays as it was through a cancel or a failure, which remove the work
+    file and nothing else; an output that cannot be written is found out before the recording is read, and the
+    recording is never its own output. Packets are written in the recording's order, so a stripped channel's undecided
+    packets hold the later ones back: more than `kMaxQueuedBytes` (1 GiB) waiting fails the strip, naming the channel
+    (a channel that stops part-way through a long recording). `Stripper` runs it on a thread of its own, inside
+    `containExceptions`, behind the ABI's `tmdq_strip_*` (revision 8), logging a line a channel (`reportLine`) and the
+    file written.
 
 ### Data Flow
 
@@ -1055,10 +1080,13 @@ change to the reader starts from numbers and not from a guess. The first guess h
 - **Where the reader's 6.5 s went**, before the batched hand-off: irig106's body reads 2.4 s and header reads 1.4 s,
   waiting on the full queue 1.0 s, waking a worker once a packet 1.2 s (what `enqueueBatched()` removed), allocating
   and copying each payload 0.4 s, and everything else (the time conversion, time packets, progress) 0.1 s.
-- **irig106's read calls are now the reader's largest cost.** It reads a header and a body with one system call each,
+- **The core reads the packets itself since** (`ch10setup::HeaderWalk`, put in for damaged recordings and not for
+  speed): a header read of 64 bytes and a body read a packet, so about as many system calls as below, and the
+  throughput benchmark's times are the same. The figures in this section are from before it, when irig106 read them.
+- **irig106's read calls were then the reader's largest cost.** It reads a header and a body with one system call each,
   and asks the position and seeks past a packet it skips. Alone, with no workers running, the same calls took 2.1 s over this
-  recording, and reading the file in 1 MB blocks and walking the headers in memory took 0.8 s. A block reader in the
-  core (irig106 is not ours to change) is the next second to be had; how much of the 1.3 s between those figures a
+  recording, and reading the file in 1 MB blocks and walking the headers in memory took 0.8 s. Block reads in the
+  walk (its window is there; it reads a body straight into the packet's buffer) are the next second to be had; how much of the 1.3 s between those figures a
   real run would keep is not measured, since the calls ran slower beside the workers (3.8 s) than alone.
 - **On a smaller recording there is little to gain.** The 671 MB PRN recording (25,657 packets, four Frame Sync
   streams) runs in about 210 ms, of which the reader's irig106 calls are about 160 ms and block reads would be about
@@ -1075,7 +1103,7 @@ differed by a second or more over an evening, so a before and after is only wort
 
 ### File Organization
 
-- **The core** (`src/core/`, its project `tmdq_core.vcxproj`): headers in `include/`, all in the one folder (`constants.h`; the helpers `containerutil.h` for signed indexing, `exceptionboundary.h` for the top of a thread,
+- **The core** (`src/core/`, its project `tmdq_core.vcxproj`): headers in `include/`, all in the one folder (`constants.h`; the helpers `containerutil.h` for signed indexing, `saturate.h` for a double made an integer when it may be anything (a cast of one past the range is undefined), `exceptionboundary.h` for the top of a thread,
   `textformat.h` for fixed-point text that rounds a tie away from zero and `textparse.h` for the forgiving number rules the
   settings files are read with; and a header to each class, struct or enum of the core, none of them in a subfolder, so a
   header is included by its bare name),
@@ -1396,7 +1424,8 @@ that worktrees also need.
   `valid_bits_in_window / total_bits_in_window × 100`, a **bit-span** quantity (the bits scanned while in lock over the
   bits scanned in the window; it cannot exceed 100, so nothing clamps it), not `time × bitrate`; off-phase syncs are rejected while
   locked; missed frames are extrapolated across a gap only when a window has no bits at all; a clock that leaps more than
-  `PCMConstants::kMaxWindowsPerTimeJump` windows ahead in one step stops the stream with an error instead of writing a row for each.
+  `PCMConstants::kMaxWindowsPerTimeJump` windows ahead in one step stops the stream with an error instead of writing a row for each,
+  and so does a stream whose rows would pass `PCMConstants::kMaxResultRows` (fifty million: leaps that each pass the first limit add up).
 
 ## Common Development Tasks
 
@@ -1678,7 +1707,10 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   and the fuzz target's own input (`timef1_day_439.ch10`), the TMATS texts the decoder cannot be given (code names
   past the limit however they are written, G names its scan does not match, too much text, too many attributes; three
   of them as recordings neither reader opens) and one at the limits that it decodes, and the walk and the
-  track-number rule on trees built by hand.
+  track-number rule on trees built by hand. The header walk: each header in turn, junk of every length searched past
+  and counted (a search window's edges included), a bad checksum where a header is due and one met in a search, a
+  packet length shorter than its header, a secondary header's checksum, the cancel flag and the byte limit, and an
+  open's two limits at their boundaries.
 - **Ch10PacketReader** (`test_ch10packetreader`) - the single pass over `step_cal`: every packet once with one end
   marker, progress, abort, files cut or damaged at each kind of place, data sources whose TMATS lacks a CHE-n or CDT-n,
   routing and shared payloads, the attributes `prepare()` resolves, serialized setup across threads, a close that waits
@@ -1705,7 +1737,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   all (every bit copied); the synthetic recording's DQE channels (the payload sizes at their limits, the inverted one)
   back as their PRN15 payloads bit for bit, their counts against its side file, the TMATS rewritten; a cancel,
   a failure and the recording as its own output leaving no file, one held for a moment by something else included, and
-  a file that would not open left alone. Through the ABI: the thread, the lines a
+  a file that would not open left alone; a file of the output's name kept until the strip is whole, no file removed
+  but the strip's own, a channel that stops part-way failing at the queue's limit, a TMATS ending in a million
+  semicolons read once, and a throw on the strip's thread ending the strip. Through the ABI: the thread, the lines a
   channel and the reports, every argument the dialog could get wrong refused, and a failure deleting the output.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
   the blocks missed reading 0.25, a missed header costing its own block, the part block a recording starts in and the
@@ -1756,8 +1790,9 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   receiver, and the number and the channel part read back (a whole decimal number, or none; a negative one kept).
 - **FrameSync** (`test_framesync`) - hex parsing, the pattern and mask decode, `applyAcquisition` setting every
   raw-affecting field and no other, and the full sync mask.
-- **StreamJob** (`test_streamjob`) - one stream's settings into a job: validation and its messages, the word-map
-  sources, the calibration and its profiles.
+- **StreamJob** (`test_streamjob`) - one stream's settings into a job: validation and its messages (Bits/Frame's floor
+  and its ceiling, `PCMConstants::kMaxFrameLengthBits`, which only the dialogs held), the word-map sources, the
+  calibration and its profiles.
 - **StepDetector** (`test_stepdetector`) - plateau detection on clean, noisy, inverted, split, railed and saturated
   sweeps, and the interpolation and its clamps.
 - **StepPlateaus** (`test_stepplateaus`) - what counts as a run (changes above the threshold, one way; a reversal ends one
@@ -1769,14 +1804,16 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   extractions of `step_cal` and the committed `agc_rnrz-l_trc_testfile` against recorded numbers, clips, the report's exact text in every
   scenario (`calibrationReport`, in `calibrationreport`), the lifecycle and cancel; and the request built from the dialog's fields with its refusals.
 - **TomlDocument and textfile** (`test_tomldocument`, `test_textfile`) - the TOML subset (sections in order, arrays of
-  tables, comments, escapes, the number and boolean rules, the exact bytes written), the text encodings, and `byteOrderMark` (which marks it names, and how many bytes it needs).
+  tables, comments, escapes, the number and boolean rules, the exact bytes written), the text encodings, and `byteOrderMark` (which marks it names, and how many bytes it needs);
+  a file at the size limit and one byte over, and 200,000 sections or keys read in the time their length takes.
 - **FrameSyncFile** (`test_framesyncfile`) - the pattern file both ways, Randomized and Inverted only when the file has the key.
 - **CsvSeries and SeriesColumnSchema** (`test_csvseries`, `test_seriescolumnschema`) - the CSV both ways and its clock
   stamp; every column header formatted and parsed back, source qualifiers, edge cases, and 40,000 generated headers; a
-  BEP column written as the BEP in scientific notation and read back to its axis place.
+  BEP column written as the BEP in scientific notation and read back to its axis place; the column limit; and
+  `saturate` with the stamps and the export of a time no clock has (1e300 s, a NaN).
 - **PhasedArrayLog** (`test_phasedarraylog`) - an antenna's SNR log: the ISO 8601 UTC time (leap years, a month's and a day's ends,
   what is refused), three series a stream, skipped and empty rows, several units, midnight and a year's end, a mark, the two kinds of CSV
-  told apart by their headers, and the committed 30-stream sample (`av_snr_log.csv`).
+  told apart by their headers, the column and unit limits, and the committed 30-stream sample (`av_snr_log.csv`).
 - **SeriesBuild** (`test_seriesbuild`) - a stream's series (a DQM/DQE stream's BEP at its axis place and its estimated
   bit errors), the shared time base across sources, imported streams' order.
 - **ChartGeometry** (`test_chartgeometry`) - the envelope, band, transforms and ticks, against the code they replaced

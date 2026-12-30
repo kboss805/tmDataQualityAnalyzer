@@ -12,6 +12,9 @@
 #include <cstdint>
 #include <fstream>
 #include <map>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
@@ -29,6 +32,7 @@
 #include "dqe.h"
 #include "dqegen.h"
 #include "dqestrip.h"
+#include "processingevents.h"
 #include "test_run.h"
 #include "test_support.h"
 
@@ -664,43 +668,268 @@ TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording i
     CHECK(fs::exists(copy));
 }
 
-TEST_CASE("Strip: a failed strip's file is removed once whatever holds it lets go")
+namespace {
+
+/// The files in @p dir the strip writes through: the output's name, sixteen hex digits and ".part".
+std::vector<fs::path> workFiles(const fs::path& dir)
 {
-    // A virus scanner opens a new file for a moment without sharing its deletion. The hold here is the same, and is
-    // there before the strip starts: writing is shared, so the strip opens the file and fails on its payload size.
+    std::vector<fs::path> found;
+    for (const fs::directory_entry& entry : fs::directory_iterator(dir))
+    {
+        if (entry.path().extension() == ".part")
+        {
+            found.push_back(entry.path());
+        }
+    }
+    return found;
+}
+
+} // namespace
+
+TEST_CASE("Strip: a canceled strip's file is removed once whatever holds it lets go")
+{
+    // A virus scanner opens a new file for a moment without sharing its deletion. The hold here is the same, taken
+    // from the strip's own progress report, part-way through: the strip is then canceled and has its file to remove.
     TempDir dir;
     dqestrip::Request request;
     request.input    = recordingFile("dqe_synthetic.ch10");
     request.output   = dir.path() / "stripped.ch10";
-    request.channels = {{2, {dqe::kSyncWord, 1000}}};
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
-    const std::atomic<bool> cancel{false};
-    const HANDLE hold = CreateFileW(request.output.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-                                    CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
-    REQUIRE(hold != INVALID_HANDLE_VALUE);
+    std::atomic<bool> cancel{false};
+    HANDLE hold = INVALID_HANDLE_VALUE;
+    fs::path held;
+    const auto holdAndCancel = [&](int) {
+        if (hold != INVALID_HANDLE_VALUE)
+        {
+            return;
+        }
+        const std::vector<fs::path> files = workFiles(dir.path());
+        REQUIRE(files.size() == 1);
+        held = files[0];
+        CHECK(held.filename().string().starts_with("stripped.ch10."));
+        CHECK(held.filename().string().size() == std::string("stripped.ch10.0123456789abcdef.part").size());
+        hold = CreateFileW(held.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+        cancel = true;
+    };
 
     SUBCASE("held for a moment: removed")
     {
-        std::thread scanner([hold] {
-            std::this_thread::sleep_for(std::chrono::milliseconds(150));
-            CloseHandle(hold);
+        std::thread scanner;
+        const bool ok = dqestrip::strip(request, reports, error, cancel, [&](int percent) {
+            const bool first = hold == INVALID_HANDLE_VALUE;
+            holdAndCancel(percent);
+            if (first)
+            {
+                scanner = std::thread([&hold] {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+                    CloseHandle(hold);
+                });
+            }
         });
-        const bool ok = dqestrip::strip(request, reports, error, cancel, [](int) {});
+        REQUIRE(scanner.joinable());
         scanner.join();
         CHECK_FALSE(ok);
-        CHECK_FALSE(fs::exists(request.output));
+        CHECK(workFiles(dir.path()).empty());
     }
-    SUBCASE("held throughout: the strip gives up and still says why it failed")
+    SUBCASE("held throughout: the strip gives up, and the file is left")
     {
-        const bool ok = dqestrip::strip(request, reports, error, cancel, [](int) {});
-        CloseHandle(hold);
+        const bool ok = dqestrip::strip(request, reports, error, cancel, holdAndCancel);
+        REQUIRE(hold != INVALID_HANDLE_VALUE);
         CHECK_FALSE(ok);
-        CHECK(fs::exists(request.output));
+        CHECK(workFiles(dir.path()) == std::vector<fs::path>{held});
+        CloseHandle(hold);
     }
-    CHECK(contains(error, "the DQE payload size must be"));
+    CHECK(error.empty());
+    CHECK_FALSE(fs::exists(request.output));   // never made: the recording gets its name only when it is whole
 }
 
+TEST_CASE("Strip: a file of the output's name stays as it was until the stripped recording is whole")
+{
+    // In version 4.0.0 the output was emptied before the recording was opened, and deleted when the strip failed.
+    TempDir dir;
+    dqestrip::Request request;
+    request.input    = recordingFile("dqe_synthetic.ch10");
+    request.output   = dir.path() / "there.ch10";
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
+    writeBytes(request.output, "someone's file");
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const auto quiet = [](int) {};
+
+    SUBCASE("canceled")
+    {
+        const std::atomic<bool> cancel{true};
+        CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+        CHECK(readBytes(request.output) == "someone's file");
+    }
+    SUBCASE("failed")
+    {
+        const std::atomic<bool> cancel{false};
+        request.channels = {{2, {dqe::kSyncWord, 1000}}};
+        CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+        CHECK(readBytes(request.output) == "someone's file");
+    }
+    SUBCASE("the recording is not one")
+    {
+        const std::atomic<bool> cancel{false};
+        request.input = dir.path() / "text.ch10";
+        writeBytes(request.input, std::string(100, 'x'));
+        CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+        CHECK(readBytes(request.output) == "someone's file");
+    }
+    SUBCASE("done: replaced")
+    {
+        const std::atomic<bool> cancel{false};
+        REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, quiet), error);
+        CHECK(fs::file_size(request.output) > 100000);
+        Chapter10Reader reader;
+        CHECK(reader.loadChannels(request.output));
+    }
+    CHECK(workFiles(dir.path()).empty());
+}
+
+TEST_CASE("Strip: the strip removes no file but its own, whatever its name")
+{
+    // In version 4.0.0 a cancel or a failure removed "<output>.tmp", its own or not: with the recording named
+    // X.tmp and the output X, a canceled strip deleted the recording.
+    TempDir dir;
+    dqestrip::Request request;
+    request.output = dir.path() / "X";
+    request.input  = dir.path() / "X.tmp";
+    fs::copy_file(recordingFile("dqe_synthetic.ch10"), request.input);
+    const std::string recording = readBytes(request.input);
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const auto quiet = [](int) {};
+
+    SUBCASE("canceled")
+    {
+        request.channels = {{2, {dqe::kSyncWord, 4096}}};
+        const std::atomic<bool> cancel{true};
+        CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+    }
+    SUBCASE("failed")
+    {
+        request.channels = {{2, {dqe::kSyncWord, 1000}}};
+        const std::atomic<bool> cancel{false};
+        CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+    }
+    SUBCASE("done, every channel at a rate that is put right at the end")
+    {
+        // Every DQE channel of the recording, so the TMATS is written a second time (its rates are known only then).
+        request.channels = {{2, {dqe::kSyncWord, 4096}}, {3, {dqe::kSyncWord, 4096}}};
+        const std::atomic<bool> cancel{false};
+        (void)dqestrip::strip(request, reports, error, cancel, quiet);
+    }
+    CHECK(readBytes(request.input) == recording);
+    CHECK(workFiles(dir.path()).empty());
+}
+
+TEST_CASE("Strip: a stripped channel that stops part-way does not hold the rest of the recording in memory")
+{
+    // Packets are written in the recording's order, and a stripped channel's last packets are decided only at the
+    // end: every packet after them waited in memory. Channel 2's packets are dropped here from a third of the way in.
+    const std::string original = readBytes(recordingFile("dqe_synthetic.ch10"));
+    std::istringstream in(original);
+    std::string cut;
+    std::vector<std::uint8_t> packet;
+    ch10write::ParsedHeader parsed;
+    std::size_t after_the_cut = 0;
+    while (ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Whole)
+    {
+        const bool late = cut.size() > original.size() / 3;
+        if (late && parsed.header.channelId == 2)
+        {
+            continue;
+        }
+        cut.append(packet.begin(), packet.end());
+        after_the_cut += late ? packet.size() : 0;
+    }
+    REQUIRE(after_the_cut > 200000);
+
+    TempDir dir;
+    dqestrip::Request request;
+    request.input    = dir.path() / "cut.ch10";
+    request.output   = dir.path() / "stripped.ch10";
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
+    writeBytes(request.input, cut);
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    const auto quiet = [](int) {};
+
+    SUBCASE("more than may wait: the strip says which channel")
+    {
+        request.maxQueuedBytes = 128 * 1024;
+        CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+        CHECK(error == "Channel 2 stops part-way through the recording, and more than 0 MB of later packets wait "
+                       "behind its last ones: the strip keeps the packets in their order and holds no more");
+        CHECK_FALSE(fs::exists(request.output));
+        CHECK(workFiles(dir.path()).empty());
+    }
+    SUBCASE("as much as may wait: stripped")
+    {
+        request.maxQueuedBytes = cut.size();
+        CHECK_MESSAGE(dqestrip::strip(request, reports, error, cancel, quiet), error);
+    }
+    SUBCASE("the whole recording waits on nothing like that much")
+    {
+        request.input = recordingFile("dqe_synthetic.ch10");
+        request.maxQueuedBytes = 128 * 1024;
+        CHECK_MESSAGE(dqestrip::strip(request, reports, error, cancel, quiet), error);
+    }
+    CHECK(dqestrip::kMaxQueuedBytes == 1024ull * 1024 * 1024);
+}
+
+TEST_CASE("Strip: a TMATS that ends in a million semicolons is read once, not once a semicolon")
+{
+    // Each attribute's colon was looked for to the end of the text: with none there, the square of the tail's length
+    // (fifty seconds for this one).
+    std::string tmats = "R-1\\TK1-1:2;R-1\\CDLN-1:L;P-1\\DLN:L;P-1\\D2:1000000;" + std::string(1000000, ';');
+    std::uint32_t before = 0;
+    std::uint32_t after = 0;
+    const auto start = std::chrono::steady_clock::now();
+    CHECK(dqestrip::scaleTmatsBitRate(tmats, 2, 1, 2, before, after));
+    CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
+    CHECK(before == 1000000);
+    CHECK(after == 500000);
+}
+
+namespace {
+
+/// A listener whose log throws, as one that runs out of memory would.
+class ThrowingLog final : public ProcessingEvents
+{
+public:
+    void logMessage(const std::string&) override { throw std::runtime_error("the log is full"); }
+    void errorOccurred(const std::string& message) override { errors.push_back(message); }
+    void processingFinished(bool success) override { finished.push_back(success); }
+
+    std::vector<std::string> errors;
+    std::vector<bool>        finished;
+};
+
+} // namespace
+
+TEST_CASE("Strip: what is thrown on the strip's thread ends the strip, not the process")
+{
+    TempDir dir;
+    dqestrip::Request request;
+    request.input    = recordingFile("dqe_synthetic.ch10");
+    request.output   = dir.path() / "stripped.ch10";
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
+    const auto events = std::make_shared<ThrowingLog>();
+    dqestrip::Stripper stripper;
+    stripper.start(request, events);
+    stripper.wait();
+    CHECK(events->errors == std::vector<std::string>{"Strip DQM/DQE Header: the log is full"});
+    CHECK(events->finished == std::vector<bool>{false});
+    CHECK_FALSE(stripper.succeeded());
+    CHECK_FALSE(stripper.running());
+}
 TEST_CASE("Strip: a file the strip could not open is not its own to remove")
 {
     TempDir dir;

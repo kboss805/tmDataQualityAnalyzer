@@ -16,6 +16,7 @@
 #ifndef PHASEDARRAYLOGPARSER_H
 #define PHASEDARRAYLOGPARSER_H
 
+#include <cstddef>
 #include <filesystem>
 #include <string_view>
 
@@ -31,6 +32,10 @@ public:
     /// parseable sample; @c skippedRows counts the data rows left out (too few columns, a time that is not ISO 8601
     /// UTC, or a polarization that is none of the three).
     static CsvParseResult parse(const std::filesystem::path& path);
+
+    /// The most units (the Name column's distinct values) a log may have; one with more is refused. An antenna log
+    /// names a handful.
+    static constexpr std::size_t kMaxUnits = 1000;
 
     /// A time `YYYY-MM-DDTHH:MM:SS[.fff]Z` as the number of days since 1970-01-01, the day of the year (1-based) and
     /// the seconds into the day. False, leaving the outputs untouched, when it is not one or a field is out of range.

@@ -3,6 +3,7 @@
 // what is rejected or skipped. The committed sample is tests/data/av_snr_log.csv; the rest are small files
 // written here.
 
+#include "linesource.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -282,4 +283,44 @@ TEST_CASE("PhasedArrayLog: the committed sample is 30 streams of three series, a
     CHECK(r.series[6].yValues.front() == doctest::Approx(2.4));    // Stream 3 H
     CHECK(r.series[7].yValues.front() == doctest::Approx(-1.9));   // Stream 3 V
     CHECK(r.series[8].yValues.front() == doctest::Approx(-0.8));   // Stream 3 C
+}
+
+TEST_CASE("PhasedArrayLog: a log of more streams or units than an antenna has is refused")
+{
+    TempDir dir;
+    SUBCASE("streams")
+    {
+        const auto logOf = [](std::size_t columns) {
+            std::string header = "Time,Name,Polarity";
+            std::string row = "2026-11-13T19:15:35.000Z,U,HPol";
+            for (std::size_t i = 3; i < columns; ++i)
+            {
+                header += ",S" + std::to_string(i);
+                row += ",1.5";
+            }
+            return logText({header, row});
+        };
+        const CsvParseResult most = parseText(dir, logOf(csvlines::kMaxColumns));
+        CHECK(most.success);
+        CHECK(most.series.size() == csvlines::kMaxColumns - 3);   // each stream's H series: the others have no sample
+        CHECK_FALSE(parseText(dir, logOf(csvlines::kMaxColumns + 1)).success);
+    }
+    SUBCASE("units")
+    {
+        // Each unit is a block of series, and every row looked its unit up among all of them.
+        const auto logOf = [](std::size_t units) {
+            std::vector<std::string> lines{"Time,Name,Polarity,S1"};
+            for (std::size_t i = 0; i < units; ++i)
+            {
+                lines.push_back("2026-11-13T19:15:35.000Z,U" + std::to_string(i) + ",HPol,1.5");
+            }
+            return logText(lines);
+        };
+        const CsvParseResult most = parseText(dir, logOf(PhasedArrayLogParser::kMaxUnits));
+        CHECK(most.success);
+        CHECK(most.series.size() == PhasedArrayLogParser::kMaxUnits);
+        const CsvParseResult more = parseText(dir, logOf(PhasedArrayLogParser::kMaxUnits + 1));
+        CHECK_FALSE(more.success);
+        CHECK(more.series.empty());
+    }
 }

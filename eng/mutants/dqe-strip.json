@@ -71,8 +71,8 @@
     {
       "id": "S13",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "        removeOwnFile(request.output);",
-      "new": "        (void)request;",
+      "old": "        removeOwnFile(file);",
+      "new": "        (void)file;",
       "expect": "caught",
       "note": "a canceled or failed strip leaves its partial file"
     },
@@ -280,26 +280,26 @@
     {
       "id": "S40",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "    constexpr int kTries = 50;",
-      "new": "    constexpr int kTries = 1;",
+      "old": "void removeOwnFile(const std::filesystem::path& file)\n{\n    constexpr int kTries = 50;",
+      "new": "void removeOwnFile(const std::filesystem::path& file)\n{\n    constexpr int kTries = 1;",
       "expect": "caught",
       "note": "a failed strip's file left behind when something holds it for a moment"
     },
     {
       "id": "S41",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "    if (!ok && opened)",
-      "new": "    if (!ok)",
+      "old": "            if (!probe)\n",
+      "new": "            if (probe.bad())\n",
       "expect": "caught",
-      "note": "a file the strip could not open deleted, though it never wrote it"
+      "note": "an output that cannot be written found out only after the whole recording was read"
     },
     {
       "id": "S42",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "        opened = true;",
-      "new": "        opened = false;",
+      "old": "        made.push_back(work);\n        ok = stripInto(",
+      "new": "        ok = stripInto(",
       "expect": "caught",
-      "note": "a failed strip never cleaning up"
+      "note": "a failed or canceled strip never cleaning up its work file"
     },
     {
       "id": "S43",
@@ -364,6 +364,46 @@
       "new": "info.canceled      = 0;",
       "expect": "caught",
       "note": "a canceled strip reported as merely failed"
+    },
+    {
+      "id": "S45",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        std::filesystem::path work = workFileBeside(request.output);\n        std::ofstream out(",
+      "new": "        std::filesystem::path work = request.output;\n        std::ofstream out(",
+      "expect": "caught",
+      "note": "the strip written straight into the output's name: a file there is emptied first, and lost to a strip that fails"
+    },
+    {
+      "id": "S46",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        if (queued_bytes > request.maxQueuedBytes)",
+      "new": "        if (queued_bytes / 1024 > request.maxQueuedBytes)",
+      "expect": "caught",
+      "note": "the queue of waiting packets not held to its limit"
+    },
+    {
+      "id": "S47",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "            queued_bytes -= e.size;",
+      "new": "            queued_bytes -= 0;",
+      "expect": "caught",
+      "note": "written packets still counted as waiting: any recording longer than the limit refused"
+    },
+    {
+      "id": "S48",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "tmats.begin() + static_cast<std::ptrdiff_t>(end), ':');",
+      "new": "tmats.end(), ':');",
+      "expect": "caught",
+      "note": "the colon looked for to the end of the text: a tail of semicolons costs the square of its length"
+    },
+    {
+      "id": "S49",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "work += std::format(\".{:016x}.part\", tag);",
+      "new": "work += std::format(\".tmp\", tag);",
+      "expect": "caught",
+      "note": "the fixed work name again: a recording named <output>.tmp is truncated and removed"
     }
   ]
 }

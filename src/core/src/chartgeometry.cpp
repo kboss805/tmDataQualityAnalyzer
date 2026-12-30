@@ -11,9 +11,11 @@
 #include <climits>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 
 #include "constants.h"
+#include "saturate.h"
 
 namespace chart
 {
@@ -167,7 +169,7 @@ void walkEnvelope(std::span<const double> xs, std::span<const double> ys, int be
         }
 
         const Point pt{xToPixel(view, vx), yToPixel(view, vy)};
-        const int   col = static_cast<int>(std::floor(pt.x));
+        const int   col = saturate::toInt(std::floor(pt.x));   // a point far outside the view is in its last column
         if (col != column)
         {
             flushColumn();
@@ -371,8 +373,10 @@ SeriesGeometry buildSeriesGeometry(std::span<const double> xs, std::span<const d
     // signal actually sat inside it.
     //
     // The samples themselves are untouched: this is a drawing decision only.
-    const int  columns  = static_cast<int>(view.width);
-    const bool decimate = columns > 0 && (end - begin) > columns * ChartConstants::kMaxSamplesPerPixelColumn;
+    // The width is the host's to give: saturated, and its product with the samples a column taken in 64 bits.
+    const int  columns  = saturate::toInt(view.width);
+    const bool decimate = columns > 0 && static_cast<std::int64_t>(end - begin) >
+                                             std::int64_t{columns} * ChartConstants::kMaxSamplesPerPixelColumn;
     out.decimated = decimate;
 
     LineBuilder line{out.segments};

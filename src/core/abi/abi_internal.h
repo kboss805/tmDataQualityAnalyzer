@@ -48,14 +48,25 @@ inline bool toMetricType(int32_t value, MetricType& out)
     }
 }
 
-/// Records the calling thread's last error (what tmdq_last_error returns) / clears it.
-void setError(const std::string& message);
-void clearError();
+/// Records the calling thread's last error (what tmdq_last_error returns) / clears it. Neither throws: a failure's
+/// reason is recorded on the way out of an `extern "C"` call, and with no memory left for it the reason is dropped.
+void setError(const std::string& message) noexcept;
+void clearError() noexcept;
+/// setError() of the four parts joined, built inside its own guard: what a catch handler calls, where a string put
+/// together in the handler could throw a second time and leave the export.
+void setErrorOf(const char* first, const char* second, const char* third, const char* fourth) noexcept;
 
 /// How a call fails: @p message as the last error, and @p status to return.
-inline int32_t fail(int32_t status, const std::string& message)
+inline int32_t fail(int32_t status, const std::string& message) noexcept
 {
     setError(message);
+    return status;
+}
+
+/// The same for a literal, which is most of them: no string is made of it in the caller, outside any guard.
+inline int32_t fail(int32_t status, const char* message) noexcept
+{
+    setErrorOf(message, "", "", "");
     return status;
 }
 
@@ -86,11 +97,11 @@ int32_t guarded(const char* what, Body&& body)
     }
     catch (const std::exception& e)
     {
-        setError(std::string("exception in ") + what + ": " + e.what());
+        setErrorOf("exception in ", what, ": ", e.what());
     }
     catch (...)
     {
-        setError(std::string("unknown exception in ") + what);
+        setErrorOf("unknown exception in ", what, "", "");
     }
     return TMDQ_ERR_INTERNAL;
 }

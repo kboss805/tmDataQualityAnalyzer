@@ -41,6 +41,8 @@ PipelineRunner::~PipelineRunner()
 
 void PipelineRunner::wait()
 {
+    // One waiter at a time: two that both saw the thread joinable would both join it, which is undefined.
+    const std::lock_guard<std::mutex> lock(m_wait_mutex);
     if (m_driver.joinable())
     {
         m_driver.join();

@@ -126,7 +126,8 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
     }
     std::vector<std::string_view> columns;
     splitKeepEmpty(header_line, ',', columns);
-    if (columns.size() <= kLeadingColumns || textparse::trimmedView(columns[0]) != "Time" ||
+    if (columns.size() <= kLeadingColumns || columns.size() > csvlines::kMaxColumns ||
+        textparse::trimmedView(columns[0]) != "Time" ||
         textparse::trimmedView(columns[1]) != "Name" || textparse::trimmedView(columns[2]) != "Polarity")
     {
         return result;
@@ -193,6 +194,12 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         }
         if (unit_index == unit_names.size())
         {
+            // Each unit is a block of series, and every row looks its unit up among them: a log that names a new
+            // unit on every row is not an antenna's.
+            if (unit_names.size() == kMaxUnits)
+            {
+                return CsvParseResult{};
+            }
             unit_names.emplace_back(unit);
             unit_series.emplace_back(stream_count * 3);
             for (std::size_t j = 0; j < stream_count; ++j)
