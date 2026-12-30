@@ -275,6 +275,126 @@
       "new": "                    (void)word_length;\n",
       "expect": "survived",
       "note": "F1 not put back: as S30, a string the run never reads again (prepare() supplies the word length)"
+    },
+    {
+      "id": "S35",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    if (!tmatsDecodable(text))\n",
+      "new": "    if (text.empty())\n",
+      "expect": "caught",
+      "note": "the TMATS text goes to irig106's decoder unvetted: a long code name overflows its buffers"
+    },
+    {
+      "id": "S36",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    if (text.size() > kMaxTmatsTextBytes)\n",
+      "new": "    if (text.size() >= kMaxTmatsTextBytes)\n",
+      "expect": "caught",
+      "note": "text of exactly the limit refused"
+    },
+    {
+      "id": "S37",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    if (text.size() > kMaxTmatsTextBytes)\n",
+      "new": "    if (text.size() > kMaxTmatsTextBytes * 2)\n",
+      "expect": "caught",
+      "note": "text past the limit goes to the decoder"
+    },
+    {
+      "id": "S38",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (++attributes > kMaxTmatsAttributes || name_length > kMaxTmatsCodeNameLength)\n",
+      "new": "        if (++attributes >= kMaxTmatsAttributes || name_length > kMaxTmatsCodeNameLength)\n",
+      "expect": "caught",
+      "note": "the attribute limit one lower than it says"
+    },
+    {
+      "id": "S39",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (++attributes > kMaxTmatsAttributes || name_length > kMaxTmatsCodeNameLength)\n",
+      "new": "        if (++attributes > kMaxTmatsAttributes * 2 || name_length > kMaxTmatsCodeNameLength)\n",
+      "expect": "caught",
+      "note": "the attribute limit doubled: the decoder's quadratic lookups get twice as many"
+    },
+    {
+      "id": "S40",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (++attributes > kMaxTmatsAttributes || name_length > kMaxTmatsCodeNameLength)\n",
+      "new": "        if (++attributes > kMaxTmatsAttributes || name_length >= kMaxTmatsCodeNameLength)\n",
+      "expect": "caught",
+      "note": "a code name of exactly the limit refused"
+    },
+    {
+      "id": "S41",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (++attributes > kMaxTmatsAttributes || name_length > kMaxTmatsCodeNameLength)\n",
+      "new": "        if (++attributes > kMaxTmatsAttributes || name_length > kMaxTmatsCodeNameLength + 1)\n",
+      "expect": "caught",
+      "note": "a code name one past the limit goes to the decoder"
+    },
+    {
+      "id": "S42",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "            if (c == '\\r' || c == '\\n')\n",
+      "new": "            if (c == '\\r')\n",
+      "expect": "caught",
+      "note": "a line feed counted as part of a name, which the decoder drops: a name at the limit refused"
+    },
+    {
+      "id": "S43",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "                named = name_length > 0;   // colons before the name are skipped\n",
+      "new": "                named = true;\n",
+      "expect": "caught",
+      "note": "a colon before the name ends it: strtok skips those, so the long name behind them reaches the decoder"
+    },
+    {
+      "id": "S44",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (!named)\n        {\n            continue;   // no colon: the decoder keeps nothing of it\n",
+      "new": "        if (false)\n        {\n            continue;   // no colon: the decoder keeps nothing of it\n",
+      "expect": "caught",
+      "note": "text with no colon measured as a name: a long run the decoder never keeps is refused"
+    },
+    {
+      "id": "S45",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (head[0] == 'G' && (head[1] != '\\\\' || blank(head[2])))\n",
+      "new": "        if (head[0] == 'G' && (blank(head[2])))\n",
+      "expect": "caught",
+      "note": "a G name with no backslash after it reaches the G decoder, whose scan then matches nothing"
+    },
+    {
+      "id": "S46",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        if (head[0] == 'G' && (head[1] != '\\\\' || blank(head[2])))\n",
+      "new": "        if (head[0] == 'G' && (head[1] != '\\\\'))\n",
+      "expect": "caught",
+      "note": "a G name with nothing after its backslash reaches the G decoder"
+    },
+    {
+      "id": "S47",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        const auto blank = [](std::uint8_t c) { return c == 0 || c == ' ' || (c >= '\\t' && c <= '\\r'); };\n",
+      "new": "        const auto blank = [](std::uint8_t c) { return c == ' ' || (c >= '\\t' && c <= '\\r'); };\n",
+      "expect": "caught",
+      "note": "a zero byte after G\\ taken for a character: the decoder's text ends there"
+    },
+    {
+      "id": "S48",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        const auto blank = [](std::uint8_t c) { return c == 0 || c == ' ' || (c >= '\\t' && c <= '\\r'); };\n",
+      "new": "        const auto blank = [](std::uint8_t c) { return c == 0 || c == ' '; };\n",
+      "expect": "caught",
+      "note": "a tab after G\\ taken for a character: %s skips it and finds nothing"
+    },
+    {
+      "id": "S49",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        const auto blank = [](std::uint8_t c) { return c == 0 || c == ' ' || (c >= '\\t' && c <= '\\r'); };\n",
+      "new": "        const auto blank = [](std::uint8_t c) { return c == 0 || (c >= '\\t' && c <= '\\r'); };\n",
+      "expect": "caught",
+      "note": "a blank after G\\ taken for a character"
     }
   ]
 }

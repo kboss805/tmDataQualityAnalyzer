@@ -875,6 +875,13 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
    no check, so `ch10setup::timeF1Decodable()` is asked first, and refuses a tens or units digit over 9 or a day past
    the year's last. The time sync skips such a packet and takes the next (none usable is `TimeSync`); the run skips it, keeps the
    last good reference, and logs how many it skipped. Anything new that decodes a time packet asks it too.
+   **No TMATS text reaches irig106's decoder unvetted either:** the decoder copies each attribute's code name (what
+   stands before the colon) into a heap block and into 2000-byte stack buffers without measuring it, and its G record
+   decoder reads on when its scan matched nothing, so `readTmats` asks `ch10setup::tmatsDecodable()` first. It splits
+   the text as the decoder does and refuses a code name over 256 characters, a `G` name that does not go on with a
+   backslash and a character, text over 4 MiB and more than 16,384 attributes (the decoder's lookups grow with the
+   square of its records: 1.1 s at that limit, 44 s at four times it, measured); a refused recording does not open
+   (`Failure::TmatsText`).
 2. **Ch10PacketReader** (`ch10packetreader`) - the single-pass reader: `prepare()` opens the file, parses TMATS,
    resolves each stream's PCM attributes and routes channel ids to `PacketQueue`s; `run()`, on its own thread, reads
    the file once, tracks IRIG time, dispatches each PCM packet's payload to its queues, and ends each with a sentinel.
@@ -1499,7 +1506,8 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   the standard's anchor BEPs, the special values (0, negatives, 0.5 and above, infinities, NaN, the smallest double) and
   BEPs that are exactly `bepFromDqm(d)`; for `tmats`, the TMATS texts of step_cal, the RASA and Safran recordings and
   the DQE synthetic recording, each of which loads and sets up, and `negative_word_length.txt`, the input whose
-  `P-4\F1:-4` held one setup inside irig106's mask loop for 8 s; for `csvexport`, Lock and Missed Frames
+  `P-4\F1:-4` held one setup inside irig106's mask loop for 8 s, and the three texts `tmatsDecodable()` was written
+  for (`code_name_6000.txt`, `code_name_2100_g.txt`, `g_no_backslash.txt`); for `csvexport`, Lock and Missed Frames
   columns at 1 s, SNR columns of two sources at 100 ms, a mix of rates with a column of any doubles, a BEP and an
   estimated bit errors column, a measured rate and its counted bit errors, and the SNR name ending in ` BEP` its first search found; for `dqestrip`, the synthetic
   recording's first packets of each channel, its TMATS with channel 2's packets around the dropped header, and the
@@ -1639,8 +1647,10 @@ them. `ReleaseHashesTests` runs the script on each tampering.
   header checksum), the Time Format 1 day digits the decoder's tables cannot hold (each refused, each accepted one
   decoded inside them), the PCM word lengths irig106 would loop on (refused) and 1 to 64 bits (accepted), a time sync
   that skips a first time packet with day 399 and fails with every day out of range,
-  and the fuzz target's own input (`timef1_day_439.ch10`), and the walk and the track-number rule on trees built by
-  hand.
+  and the fuzz target's own input (`timef1_day_439.ch10`), the TMATS texts the decoder cannot be given (code names
+  past the limit however they are written, G names its scan does not match, too much text, too many attributes; three
+  of them as recordings neither reader opens) and one at the limits that it decodes, and the walk and the
+  track-number rule on trees built by hand.
 - **Ch10PacketReader** (`test_ch10packetreader`) - the single pass over `step_cal`: every packet once with one end
   marker, progress, abort, files cut or damaged at each kind of place, data sources whose TMATS lacks a CHE-n or CDT-n,
   routing and shared payloads, the attributes `prepare()` resolves, serialized setup across threads, a close that waits
