@@ -70,6 +70,8 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 - [x] A template holds the Configure Streams settings and, optionally, series names and colors. It names no recording
   to process; the settings' own file paths (receiver parameters, step file, calibration recording) are kept in it.
 - [x] A file whose channel-ID set differs from the template's is skipped, naming the missing and extra channels.
+- [x] A template with settings the setup dialogs would refuse, or a channel processed twice, is not used; the log says
+  which. The confirmation names any receiver-parameter file it would open from another computer.
 - [x] Batch files use the linear slope and offset; step calibration (US5.3) is single-file only.
 - [x] Every processed file stays in memory, and the plot starts on the first.
 - [x] **Plot File** shows one file or all of them overlaid, and **Remove Files...** drops the checked ones.
@@ -329,6 +331,7 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 - [x] The format is SVG, PNG or PDF, and the user names the file and its folder.
 - [x] One export dialog runs any combination of image, data and log in one action.
 - [x] The dialog proposes the folder Export last wrote to, in this session and the next.
+- [x] A file already there is replaced only once the dialog has said so and Replace is pressed.
 
 ### US6.1: Export the plotted data to a CSV file — Complete
 
@@ -629,6 +632,10 @@ skipped and the ones processed kept, and a file the core or the disk cannot fini
 The batch counts the exports that could not be written (`BatchResult.FailedExports`): its last line then says how many of
 how many failed, or that no output was written, as a warning, and the status bar is not green. A template stores only a calibration's inputs, never its
 profile, so a batch processes with the linear calibration.
+A template file is not trusted: past 4 MiB it is not a template, a number that is not finite is the default, names are
+one line, and `TemplateBatch.Problems` holds the rows it would process to `StreamRules.Problems`, one row a channel.
+A receiver-parameter file on a share (`NetworkPaths.IsShare`) makes Windows sign in to that machine, so the
+confirmation names it (`BatchApplyViewModel.NetworkNote`) and choosing Process is the user's consent.
 
 ### Core Components
 
@@ -719,8 +726,10 @@ profile, so a batch processes with the linear calibration.
   `OpenPathAsync` as Recent Files and a drop). With `TMDQ_SMOKE_REPORT=<file>` set as well, the application skips
   Configure Streams, runs the recording's first PCM channel with the Frame Sync Lock defaults (`FirstChannelRun`), writes
   one result line to the file and exits (0 when the stream was processed, 1 when not, 2 when the report could not be
-  written: `Startup.RunSmokeAsync`, which `OpenToChartTests` runs): the installer's clean-machine test
+  written or was there already: `Startup.RunSmokeAsync`, which `OpenToChartTests` runs): the installer's clean-machine test
   proves the whole path, native core included, with it.
+- **DLLs come from the application's folder and System32 only** (`Platform/DllSearch`, the first call of
+  `Program.Main`): never from the current directory, which a file association makes the recording's own folder, nor PATH.
 - **A title bar follows the theme** (`Platform/TitleBarTheme`, installed by `App`): Avalonia asks Windows for a dark title bar only on Windows 11
   (build 22000+), so on Windows 10 this makes the same DWM request for every window with the system's title bar, as it opens and when the theme changes.
 - **A crash leaves a report** (`CrashHandling`, `Models/Logging/CrashReporter`, `Platform/NativeMessageBox`): `Program.Main`
@@ -811,7 +820,8 @@ profile, so a batch processes with the linear calibration.
 - **Preferences** (`Models/Settings`: `Preferences`, `PreferencesStore`): `preferences.json` in
   `%APPDATA%\tmDataQualityAnalyzer` (beside the exe for a portable copy), the defaults on a first run, and each default for
   a key the file lacks (written and read by `PreferencesJson`, a source-generated `JsonSerializerContext`: the release is
-  Native AOT). v3.0.x imported
+  Native AOT). A file past 1 MiB is not read, and a recent file on another machine (`NetworkPaths.IsRemote`) is kept
+  without being looked for, so one that cannot be reached does not hold the start. v3.0.x imported
   v2.x's INI file there on its first run; the import went in v3.1.0, and an INI file left there is not read. **Each file
   dialog keeps its own folder** (`FileDialogFolders`, keyed by `FileDialog`: Open, Import CSV, Export, Save Template, and
   Process Multiple Files' template, recordings and output folder; Configure Streams' frame-sync files and receiver-parameter
@@ -855,8 +865,8 @@ answer points into the native object (a label, a calibration's points) is made w
 `StreamResult` and `SeriesSet` hand out are views, no copy, valid only until the Dispose. A run's handle owns its `ObserverBridge`, freed with it, after the native free has waited for every thread that calls back: a release
 asked for from one of the observer's own callbacks (`OnFinished` disposing its run), which the library refuses on that thread, is
 queued to the thread pool and done once the callback has returned (`ObserverBridge.IsDelivering` knows the thread).
-`Library` loads `tmdq_core.dll` (the app passes the one beside it, or
-`TMDQ_CORE_DLL`: `NativeCore`) and refuses one whose ABI version or revision it does not know.
+`Library` loads `tmdq_core.dll` (the app passes the one beside it, or, run from IL, `TMDQ_CORE_DLL`, which the
+AOT release never reads: `NativeCore`) and refuses one whose ABI version or revision it does not know.
 
 #### The native core (`src/core/include/`, `src/core/src/`)
 
@@ -990,7 +1000,8 @@ queued to the thread pool and done once the callback has returned (`ObserverBrid
     export of a file read back is byte for byte the same; `clocktime::appendMilliseconds` writes the stamp in integers;
     a header field is quoted, RFC 4180, when its name holds a comma or a quote or starts or ends with whitespace, and
     the parser reads the header line quote by quote, an unquoted field trimmed as before, while data rows, all numbers,
-    keep the plain split). The writer merges the columns as it reads them, one cursor a column, when every column's
+    keep the plain split; a header a spreadsheet would run as a formula gets an apostrophe before it, taken off again on
+    import: `SeriesColumnSchema::asFormulaText` and `fromFormulaText`). The writer merges the columns as it reads them, one cursor a column, when every column's
     slots run in order, and sorts the whole export's samples when any column's slots step back or a time is not a
     number; **SeriesColumnSchema** (`seriescolumnschema`) is the single source of the column headers both use. A
     DQM/DQE stream's ` BEP` column holds the BEP itself in scientific notation (`textformat::appendScientific`), while

@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using TmDq.App.Models.Export;
@@ -10,13 +13,18 @@ namespace TmDq.App.ViewModels.Dialogs;
 /// The Export dialog's state (plan step 4.5; US6.0 to US6.2): three rows, the plot image (checked by
 /// default), the data and the log, each a box and a path with Browse. A row's path and Browse are enabled only while
 /// its box is checked, and Export only while some box is checked and every checked row has a path. There is no format
-/// choice: an image's suffix decides it.
+/// choice: an image's suffix decides it. A file already there is not replaced unasked: the first Export says which are,
+/// and the button becomes Replace; a file chosen in Browse's save dialog was asked about there.
 /// </summary>
 public sealed class ExportViewModel : DialogViewModel
 {
     public const string Title = "Export";
 
     private readonly IDataFilePicker? _files;
+    private readonly Func<string, bool> _exists;
+
+    /// <summary>The paths the save dialog gave, which asked before giving one that is there.</summary>
+    private readonly HashSet<string> _asked = new(StringComparer.OrdinalIgnoreCase);
 
     private string _imagePath;
     private string _dataPath;
@@ -25,9 +33,11 @@ public sealed class ExportViewModel : DialogViewModel
     /// <param name="files">The save dialogs Browse opens; null leaves Browse unavailable.</param>
     /// <param name="dataAvailable">False when the plot holds nothing Export Data writes (an antenna's log alone,
     /// US10.0): the data row's box cannot be checked.</param>
+    /// <param name="exists">Whether a file is there; the disk's answer when null.</param>
     public ExportViewModel(string imagePath, string dataPath, string logPath, IDataFilePicker? files = null,
-                           bool dataAvailable = true)
+                           bool dataAvailable = true, Func<string, bool>? exists = null)
     {
+        _exists = exists ?? File.Exists;
         DataAvailable = dataAvailable;
         _imagePath = imagePath;
         _dataPath = dataPath;
@@ -39,7 +49,7 @@ public sealed class ExportViewModel : DialogViewModel
                                                   () => _files is not null && ExportData);
         BrowseLogCommand = new AsyncRelayCommand(() => BrowseAsync(ExportKind.Log),
                                                  () => _files is not null && ExportLog);
-        ExportCommand = new RelayCommand(() => AcceptIf(CanExport), () => CanExport);
+        ExportCommand = new RelayCommand(Export, () => CanExport);
     }
 
     /// <summary>
@@ -85,6 +95,20 @@ public sealed class ExportViewModel : DialogViewModel
         (!ExportImage || ImagePath.Length > 0) && (!ExportData || DataPath.Length > 0) &&
         (!ExportLog || LogPath.Length > 0);
 
+    /// <summary>Which files are already there, once Export was asked for and before it is asked for again; null
+    /// otherwise. Any change to a row takes it back.</summary>
+    public string? ReplaceNote
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value)) OnPropertyChanged(nameof(ExportText));
+        }
+    }
+
+    /// <summary>The button: Replace while <see cref="ReplaceNote"/> says what it would replace.</summary>
+    public string ExportText => ReplaceNote is null ? "Export" : "Replace";
+
     public IAsyncRelayCommand BrowseImageCommand { get; }
 
     public IAsyncRelayCommand BrowseDataCommand { get; }
@@ -105,8 +129,29 @@ public sealed class ExportViewModel : DialogViewModel
                            [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
         if (!SetProperty(ref field, value, name)) return;
+        ReplaceNote = null;
         OnPropertyChanged(nameof(CanExport));
         browse?.NotifyCanExecuteChanged();
+    }
+
+    private void Export()
+    {
+        if (CanExport && ReplaceNote is null)
+        {
+            // The files as they will be written: an image's suffix may be added to.
+            var files = new List<string>();
+            if (ExportImage) files.Add(ImageFiles.Resolve(ImagePath).Path);
+            if (ExportData) files.Add(DataPath);
+            if (ExportLog) files.Add(LogPath);
+            var there = files.Where(f => !_asked.Contains(f) && _exists(f)).Select(Path.GetFileName).ToList();
+            if (there.Count > 0)
+            {
+                ReplaceNote = "Already there: " + string.Join(", ", there) + ". Choose Replace to write over " +
+                              (there.Count == 1 ? "it." : "them.");
+                return;
+            }
+        }
+        AcceptIf(CanExport);
     }
 
     /// <summary>A save dialog starting at the row's path; a name chosen without a suffix gets the row's own.</summary>
@@ -115,7 +160,8 @@ public sealed class ExportViewModel : DialogViewModel
         string current = kind switch { ExportKind.Image => ImagePath, ExportKind.Data => DataPath, _ => LogPath };
         string? chosen = await _files!.SaveExportAsync(kind, current);
         if (string.IsNullOrEmpty(chosen)) return;
-        if (Path.GetExtension(chosen).Length == 0)
+        if (Path.GetExtension(chosen).Length > 0) _asked.Add(chosen);
+        else   // a name the save dialog did not ask about
             chosen += kind switch { ExportKind.Image => ".png", ExportKind.Data => ".csv", _ => ".txt" };
         switch (kind)
         {

@@ -333,7 +333,7 @@
     {
       "id": "R29",
       "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
-      "old": "Str(json, \"receiverName\", \"\") is { Length: > 0 } receiver ? receiver : null);",
+      "old": "Name(json, \"receiverName\") is { Length: > 0 } receiver ? receiver : null);",
       "new": "null);",
       "args": [
         "-class",

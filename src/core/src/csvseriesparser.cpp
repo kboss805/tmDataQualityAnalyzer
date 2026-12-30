@@ -135,7 +135,8 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
         // Column identity (metric type, name, stream label/order, source, receiver) comes from the
         // shared schema - the exact inverse of the column headers CsvSeriesWriter writes.
         const SeriesColumnSchema::ParsedColumn col =
-            SeriesColumnSchema::parseColumnHeader(columns[static_cast<std::size_t>(i) + 1]);
+            SeriesColumnSchema::parseColumnHeader(
+                SeriesColumnSchema::fromFormulaText(columns[static_cast<std::size_t>(i) + 1]));
         s.name          = col.name;
         s.streamLabel   = col.streamLabel;
         s.metricType    = col.metricType;

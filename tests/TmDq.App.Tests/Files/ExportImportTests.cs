@@ -749,6 +749,72 @@ public sealed class ExportImportTests
     }
 
     [Fact]
+    public async Task ExportSaysWhichFilesAreThereAndReplacesThemOnlyWhenAskedAgain()
+    {
+        var files = new FakeFiles();
+        var there = new HashSet<string> { @"C:\f\a.png", @"C:\f\b.bmp.pdf", @"C:\f\a.csv", @"C:\g\chosen.png",
+                                          @"C:\g\bare.png" };
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", files, exists: there.Contains);
+        int closed = 0;
+        var said = new List<string?>();
+        vm.CloseRequested += (_, _) => closed++;
+        vm.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+        Assert.Equal((null, "Export"), (vm.ReplaceNote, vm.ExportText));
+
+        vm.ExportCommand.Execute(null);
+        Assert.Equal((0, false), (closed, vm.Accepted));
+        Assert.Equal(("Already there: a.png. Choose Replace to write over it.", "Replace"),
+                     (vm.ReplaceNote, vm.ExportText));
+        Assert.Contains(nameof(ExportViewModel.ExportText), said);
+
+        // A change to a row is another export, asked about again: the data's file is there too, the log's is not.
+        vm.ExportData = true;
+        Assert.Equal((null, "Export"), (vm.ReplaceNote, vm.ExportText));
+        vm.ExportLog = true;
+        vm.ExportCommand.Execute(null);
+        Assert.Equal("Already there: a.png, a.csv. Choose Replace to write over them.", vm.ReplaceNote);
+
+        // The image as it will be written: a suffix that is no image's gets ".pdf".
+        vm.ExportData = false;
+        vm.ImagePath = @"C:\f\b.bmp";
+        vm.ExportCommand.Execute(null);
+        Assert.Equal("Already there: b.bmp.pdf. Choose Replace to write over it.", vm.ReplaceNote);
+
+        // A name chosen without a suffix gets one after the save dialog asked, so it is asked about here...
+        files.Answer = @"C:\g\bare";
+        await vm.BrowseImageCommand.ExecuteAsync(null);
+        vm.ExportCommand.Execute(null);
+        Assert.Equal("Already there: bare.png. Choose Replace to write over it.", vm.ReplaceNote);
+        vm.ExportCommand.Execute(null);
+        Assert.Equal((1, true), (closed, vm.Accepted));
+
+        // ...and a whole name was asked about there.
+        var browsed = new ExportViewModel(@"C:\f\a.png", "", "", files, exists: there.Contains);
+        files.Answer = @"C:\g\chosen.png";
+        await browsed.BrowseImageCommand.ExecuteAsync(null);
+        browsed.ExportCommand.Execute(null);
+        Assert.True(browsed.Accepted);
+    }
+
+    [AvaloniaFact]
+    public void TheExportWindowShowsWhatItWouldReplaceAndNamesItsButtonForIt()
+    {
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles(),
+                                     exists: _ => true);
+        var window = new ExportWindow { DataContext = vm };
+        Frames.Shown(window);
+        TextBlock note = window.FindControl<TextBlock>("ReplaceNote")!;
+        Button export = window.FindControl<Button>("ExportButton")!;
+        double before = window.Bounds.Height;
+        Assert.Equal((false, "Export"), (note.IsVisible, (string?)export.Content));
+        vm.ExportCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((true, vm.ReplaceNote, "Replace"), (note.IsVisible, note.Text, (string?)export.Content));
+        Assert.True(note.Bounds.Height > 0 && window.Bounds.Height > before, "the window did not make room for it");
+        window.Close();
+    }
+
+    [Fact]
     public void ExportRunWhileUnavailableNeitherAcceptsNorCloses()
     {
         // The button is disabled, but a key or a test can still run the command: it checks its guard again.

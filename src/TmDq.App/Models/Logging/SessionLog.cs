@@ -54,8 +54,27 @@ public sealed class SessionLog
     public void Add(string message) => Add(message, Classify(message));
 
     public void Add(string message, LogLevel level) =>
-        Entries.Add(new LogEntry(_clock.GetLocalNow().ToString("HH:mm:ss", CultureInfo.InvariantCulture), message,
-                                 level));
+        Entries.Add(new LogEntry(_clock.GetLocalNow().ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+                                 Printable(message), level));
+
+    /// <summary><paramref name="message"/> as the log shows and exports it: its own line breaks as "\n", tabs kept, and
+    /// every other control character, and every character that turns the direction of the text around, as U+FFFD. A
+    /// line carries names from recordings and files, and one of these in a name would hide or reorder what the line
+    /// says.</summary>
+    public static string Printable(string message)
+    {
+        string text = message.Replace("\r\n", "\n", StringComparison.Ordinal);
+        return text.Any(IsUnprintable)
+            ? string.Create(text.Length, text, (to, from) =>
+            {
+                for (int i = 0; i < from.Length; i++) to[i] = IsUnprintable(from[i]) ? '\uFFFD' : from[i];
+            })
+            : text;
+    }
+
+    private static bool IsUnprintable(char c) =>
+        (char.IsControl(c) && c is not ('\n' or '\t')) || c is (>= '\u202A' and <= '\u202E')
+                                                              or (>= '\u2066' and <= '\u2069');
 
     public void Error(string message) => Add(message, LogLevel.Error);
 

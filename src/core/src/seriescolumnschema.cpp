@@ -117,6 +117,28 @@ std::string SeriesColumnSchema::columnHeader(MetricType metricType, const std::s
     return qualifier + base;
 }
 
+bool SeriesColumnSchema::startsFormula(const std::string& header)
+{
+    for (const char c : header)
+    {
+        if (c != '\'' && !textparse::isAsciiSpace(c))
+        {
+            return c == '=' || c == '+' || c == '-' || c == '@';
+        }
+    }
+    return false;
+}
+
+std::string SeriesColumnSchema::asFormulaText(const std::string& header)
+{
+    return startsFormula(header) ? "'" + header : header;
+}
+
+std::string SeriesColumnSchema::fromFormulaText(const std::string& cell)
+{
+    return !cell.empty() && cell[0] == '\'' && startsFormula(cell) ? cell.substr(1) : cell;
+}
+
 SeriesColumnSchema::ParsedColumn SeriesColumnSchema::parseColumnHeader(const std::string& headerIn)
 {
     ParsedColumn out;

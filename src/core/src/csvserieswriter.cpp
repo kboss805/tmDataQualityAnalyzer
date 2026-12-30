@@ -67,10 +67,13 @@ std::int64_t onGrid(double timeMs, std::int64_t periodMs)
 /// @p header added to @p out as one field of the header line: as it is, or in double quotes (each quote in it
 /// doubled, as RFC 4180 has it) when it holds a comma or a quote, which would split it or open a quote, or starts or
 /// ends with whitespace, which the importer trims from a field that is not quoted. A name a stream or channel takes
-/// from TMATS or the user may hold any of these. A line break cannot be quoted: the importer reads the file a line at
-/// a time.
-void appendHeaderField(std::string& out, const std::string& header)
+/// from TMATS or the user may hold any of these. A line break cannot be quoted (the importer reads the file a line at
+/// a time) and would start a row of its own, so it is a space here. A header a spreadsheet would run as a formula is
+/// marked as text (SeriesColumnSchema::asFormulaText).
+void appendHeaderField(std::string& out, const std::string& name)
 {
+    std::string header = SeriesColumnSchema::asFormulaText(name);
+    std::replace_if(header.begin(), header.end(), [](char c) { return c == '\r' || c == '\n'; }, ' ');
     const bool quote = header.find_first_of(",\"") != std::string::npos ||
                        (!header.empty() && (textparse::isAsciiSpace(header.front()) ||
                                             textparse::isAsciiSpace(header.back())));

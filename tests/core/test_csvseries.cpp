@@ -1073,10 +1073,14 @@ double referencePeriodMs(const std::vector<double>& times, double base_offset)
 }
 
 /// A header field by the quoting rule, written out plainly: in double quotes, each quote doubled, when it holds a comma
-/// or a quote or starts or ends with whitespace; as it is otherwise.
-std::string referenceField(const std::string& header)
+/// or a quote or starts or ends with whitespace; as it is otherwise. First an apostrophe goes before one whose first
+/// character that is neither whitespace nor an apostrophe is one a formula starts with.
+std::string referenceField(const std::string& name)
 {
     const auto space = [](char c) { return std::string(" \t\n\v\f\r").find(c) != std::string::npos; };
+    const std::size_t lead = name.find_first_not_of(" \t\n\v\f\r'");
+    const bool formula = lead != std::string::npos && std::string("=+-@").find(name[lead]) != std::string::npos;
+    const std::string header = formula ? "'" + name : name;
     const bool quote = header.find(',') != std::string::npos || header.find('"') != std::string::npos ||
                        (!header.empty() && (space(header.front()) || space(header.back())));
     if (!quote)
@@ -1727,6 +1731,63 @@ TEST_CASE("csvseries: a name with a comma, a quote or spaces at its ends is quot
         CHECK(r.series[i].name == names[i]);
         CHECK(r.series[i].yValues == y);
     }
+}
+
+TEST_CASE("csvseries: a name a spreadsheet would run as a formula is written as text, and reads back as it was")
+{
+    // A name may come from a recording or a template someone else made: "=HYPERLINK(...)" in the header line was a
+    // formula to the spreadsheet the export is opened in. An apostrophe before it makes it text.
+    TempDir dir;
+    const std::vector<double> x = { 0.0, 1.0 };
+    const std::vector<double> y = { 1.0, 2.0 };
+    struct Row { const char* name; const char* cell; };
+    const Row rows[] = {
+        { "=1+2", "'=1+2" },
+        { "+A", "'+A" },
+        { "-A", "'-A" },
+        { "@A", "'@A" },
+        { "  =A", "'  =A" },            // a spreadsheet may take the spaces off
+        { "\t=A", "'\t=A" },
+        { "=A,B", "\"'=A,B\"" },        // and quoted as any name with a comma is
+        { "'=A", "''=A" },              // an apostrophe of its own is kept: only the one added comes off
+        { "'A", "'A" },                 // no formula, so nothing is added and nothing comes off
+        { "A=1", "A=1" },
+        { "'", "'" },
+        { "A\rB\nC", "A B C" },         // a line break would start a row of its own
+    };
+    for (const Row& row : rows)
+    {
+        INFO("name '" << escaped(row.name) << "'");
+        const CsvColumn column{ MetricType::SNR, row.name, 0, std::span<const double>(x), std::span<const double>(y) };
+        const fs::path path = dir.file("formula.csv");
+        REQUIRE(CsvSeriesWriter::write(path, std::span<const CsvColumn>(&column, 1), CsvTimeBase{ 3, 0.0 }));
+        const std::string bytes = readBytes(path);
+        CHECK(escaped(bytes.substr(0, bytes.find("\r\n"))) == escaped(kTimeHeader + "," + row.cell));
+        const CsvParseResult r = parseBytes(dir, bytes);
+        REQUIRE(r.success);
+        REQUIRE(r.series.size() == 1);
+        const bool broken = std::string(row.name).find('\n') != std::string::npos;
+        CHECK(r.series[0].name == (broken ? "A B C" : row.name));
+        CHECK(r.series[0].yValues == y);
+    }
+
+    // The metric is still read from the suffix, and a second source's qualifier leads, so nothing is added.
+    const CsvColumn lock{ MetricType::FrameSyncLock, "=A", 0, std::span<const double>(x), std::span<const double>(y) };
+    const CsvColumn second{ MetricType::FrameSyncLock, "=A", 2, std::span<const double>(x),
+                            std::span<const double>(y) };
+    const std::vector<CsvColumn> both = { lock, second };
+    const fs::path path = dir.file("formula-lock.csv");
+    REQUIRE(CsvSeriesWriter::write(path, both, CsvTimeBase{ 3, 0.0 }));
+    const std::string bytes = readBytes(path);
+    CHECK(escaped(bytes.substr(0, bytes.find("\r\n"))) ==
+          escaped(kTimeHeader + ",'=A Lock (%),S2| =A Lock (%)"));
+    const CsvParseResult r = parseBytes(dir, bytes);
+    REQUIRE(r.success);
+    REQUIRE(r.series.size() == 2);
+    CHECK(r.series[0].metricType == MetricType::FrameSyncLock);
+    CHECK(r.series[0].name == "=A");
+    CHECK(r.series[1].name == "=A");
+    CHECK(r.series[1].sourceId == 2);
 }
 
 TEST_CASE("csvseries: a quoted header field keeps its text, and a quote never closed runs to the end of the line")

@@ -122,8 +122,8 @@
     {
       "id": "D6",
       "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
-      "old": "new RelayCommand(() => AcceptIf(CanExport), () => CanExport);",
-      "new": "new RelayCommand(Accept, () => CanExport);",
+      "old": "        AcceptIf(CanExport);",
+      "new": "        Accept();",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
       "note": "Export run while unavailable (a key, a test) accepts with a checked row that has no path"

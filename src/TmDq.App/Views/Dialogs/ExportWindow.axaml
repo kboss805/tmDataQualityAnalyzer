@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TmDq.App.ViewModels.Dialogs"
         xmlns:c="using:TmDq.App.Views.Controls"
+        xmlns:cv="using:TmDq.App.Views.Converters"
         x:Class="TmDq.App.Views.Dialogs.ExportWindow"
         x:DataType="vm:ExportViewModel"
         Title="{x:Static vm:ExportViewModel.Title}"
@@ -16,7 +17,8 @@
   <!-- As v2.x laid it out: the plot image first (the default export), then the data, then the log. -->
   <DockPanel>
     <c:DialogFooter DockPanel.Dock="Bottom">
-      <Button x:Name="ExportButton" Content="Export" IsDefault="True" Command="{Binding ExportCommand}" />
+      <Button x:Name="ExportButton" Content="{Binding ExportText, FallbackValue=Export}" IsDefault="True"
+              Command="{Binding ExportCommand}" />
       <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
     </c:DialogFooter>
   <StackPanel Margin="{DynamicResource ContentDialogPadding}" Spacing="2">
@@ -57,6 +59,9 @@
         </Grid>
       </StackPanel>
     </HeaderedContentControl>
+    <TextBlock x:Name="ReplaceNote" Text="{Binding ReplaceNote}" TextWrapping="Wrap" cv:StatusPaint.Level="Caution"
+               AutomationProperties.LiveSetting="Assertive"
+               IsVisible="{Binding ReplaceNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
   </StackPanel>
   </DockPanel>
 </Window>

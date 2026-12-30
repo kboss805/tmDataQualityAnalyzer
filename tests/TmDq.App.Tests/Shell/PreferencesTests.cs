@@ -123,6 +123,30 @@ public sealed class PreferencesTests : IDisposable
     }
 
     [Fact]
+    public void ARecentFileOnAnotherMachineIsKeptWithoutBeingLookedFor()
+    {
+        // Asking a machine that is not there took the start of the application with it.
+        string folder = Folder("remote"), here = Path.Combine(folder, "here.ch10");
+        File.WriteAllText(here, "");
+        string share = @"\\tmdq-no-such-machine.invalid\share\flight.ch10";
+        string gone = Path.Combine(folder, "gone.ch10");
+        string json = System.Text.Json.JsonSerializer.Serialize(new[] { share, gone, here });
+        File.WriteAllText(Path.Combine(folder, PreferencesStore.FileName), "{\"RecentFiles\": " + json + "}");
+        Assert.Equal(new[] { share, here }, PreferencesStore.Load(folder).Current.RecentFiles);
+    }
+
+    [Fact]
+    public void APreferencesFilePastTheSizeLimitIsTheDefaults()
+    {
+        string folder = Folder("large"), file = Path.Combine(folder, PreferencesStore.FileName);
+        const string light = "{\"Theme\": \"light\"}";
+        File.WriteAllText(file, light.PadRight(PreferencesStore.MaxBytes));
+        Assert.False(PreferencesStore.Load(folder).Current.IsDark);
+        File.WriteAllText(file, light.PadRight(PreferencesStore.MaxBytes + 1));
+        Assert.Equal(new Preferences(), PreferencesStore.Load(folder).Current);
+    }
+
+    [Fact]
     public void EveryChangeIsWrittenAtOnceAndOnlyAChange()
     {
         string folder = Folder("writes");

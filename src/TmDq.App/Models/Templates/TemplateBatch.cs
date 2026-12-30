@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using TmDq.App.Models.Settings;
 using TmDq.App.Models.Streams;
 using TmDq.Core;
 
@@ -21,6 +23,32 @@ public sealed record FileCheck(string FilePath, bool Ok, string Reason);
 /// </summary>
 public static class TemplateBatch
 {
+    /// <summary>
+    /// What is wrong with the rows a batch would process, each with its stream's name; empty when they can run. The
+    /// setup dialogs hold a row to <see cref="StreamRules.Problems"/>, and a template's rows never met one: the file
+    /// may be edited by hand, or someone else's. A channel processed twice is refused too: Configure Streams has one
+    /// row a channel, and each repeat would be another thread over the same data.
+    /// </summary>
+    public static IReadOnlyList<string> Problems(ProcessingTemplate template)
+    {
+        var problems = new List<string>();
+        var seen = new HashSet<int>();
+        foreach (StreamSetup row in template.Entries.Select(e => e.Config).Where(c => c.Process))
+        {
+            string stream = string.Create(CultureInfo.InvariantCulture, $"channel {row.PcmChannelId} ({row.Label}): ");
+            if (!seen.Add(row.PcmChannelId)) problems.Add(stream + "The channel is processed more than once.");
+            problems.AddRange(StreamRules.Problems(row).Select(p => stream + p));
+        }
+        return problems;
+    }
+
+    /// <summary>The files on other machines that processing with <paramref name="template"/> would open: its processed
+    /// rows' receiver-parameter files, each once.</summary>
+    public static IReadOnlyList<string> NetworkFiles(ProcessingTemplate template) =>
+        template.Entries.Select(e => e.Config)
+                .Where(c => c.Process && NetworkPaths.IsShare(c.ReceiverParamsToml))
+                .Select(c => c.ReceiverParamsToml).Distinct().ToList();
+
     /// <summary>The template's channel ids against <paramref name="fileChannelIds"/>: the ids only, never the
     /// names.</summary>
     public static TemplateMatchResult Match(ProcessingTemplate template, IEnumerable<int> fileChannelIds) =>

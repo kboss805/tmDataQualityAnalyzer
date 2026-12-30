@@ -337,6 +337,21 @@ TEST_CASE("Chapter10Reader: TMATS text decides which channels are listed and wha
         {"name-empty-when-neither", {{dsi_off, dsi_broken}, {cdln_on, cdln_broken}}, {"26 - "}, irig},
         {"name-pdln-when-neither", {{dsi_off, dsi_broken}, {cdln_on, cdln_broken}, pdln}, {"26 - Q"}, irig},
         {"name-dsi-beats-pdln", {pdln}, shown, irig},
+        // A control character in a name is a space: the name is one line in the log and in a CSV's header. A tab stays.
+        {"name-tab",
+         {{dsi_off + "CH-16 AGC", dsi_off + "CH-16\tAGC"}},
+         {"26 - CH-16\tAGC STEP CALS 800K"},
+         irig},
+        {"name-escape", {{dsi_off + "CH-16 AGC", dsi_off + "CH-16\x1B" "AGC"}}, shown, irig},
+        {"name-delete", {{dsi_off + "CH-16 AGC", dsi_off + "CH-16\x7F" "AGC"}}, shown, irig},
+        {"name-cdln-escape",
+         {{dsi_off, dsi_broken}, {cdln_on + "MrgStream", cdln_on + "Mrg\x1Btream"}},
+         {"26 - Mrg tream-16"},
+         irig},
+        {"name-pdln-escape",
+         {{dsi_off, dsi_broken}, {cdln_on, cdln_broken}, {R"(R-1\PDTF-27:1;)", "R-1\\PDLN-27:\x1B;"}},
+         {"26 -  "},
+         irig},
         {"name-cdln-beats-pdln", {{dsi_off, dsi_broken}, pdln}, {"26 - MrgStream-16"}, irig},
         // A name outside ASCII is UTF-8 in the file (an accented letter is two bytes, so the edit trades "H-" for it
         // and keeps the length) and has to come out as the same text.

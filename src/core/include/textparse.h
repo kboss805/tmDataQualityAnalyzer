@@ -80,6 +80,21 @@ inline std::string trimmed(std::string_view s)
     return std::string(trimmedView(s));
 }
 
+/// @p s with every control character but a tab (a line break, an escape) made a space: a name is one line wherever it
+/// is shown, and a line break in one would start a line of its own in the log or a row of its own in a CSV.
+inline std::string oneLine(std::string s)
+{
+    for (char& c : s)
+    {
+        const auto byte = static_cast<unsigned char>(c);
+        if ((byte < 0x20 && c != '\t') || byte == 0x7F)
+        {
+            c = ' ';
+        }
+    }
+    return s;
+}
+
 /// The whole of [@p first, @p last) as one number, by `std::from_chars` with @p how (a base or a format): false,
 /// leaving @p out untouched, for an empty range, a number it cannot read, or anything after the number.
 template <typename T, typename... How>

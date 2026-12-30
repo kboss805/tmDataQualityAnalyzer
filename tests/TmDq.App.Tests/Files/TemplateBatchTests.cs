@@ -1043,6 +1043,128 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         owner.Close();
     }
 
+    private static ProcessingTemplate Of(params StreamSetup[] rows) =>
+        new("v", "t", 0, true, rows.Select(r => new TemplateEntry(r, Array.Empty<SeriesAppearance>())).ToList());
+
+    [Fact]
+    public void ATemplatesProcessedRowsAreHeldToTheSetupDialogsRules()
+    {
+        StreamSetup good = PrnTemplate().Entries[0].Config;
+        Assert.Empty(TemplateBatch.Problems(PrnTemplate()));
+        StreamSetup bad = good with { PcmChannelId = 5, Label = "Rx", BitsInMinorFrame = 65537, DataRateMbps = 1001 };
+        Assert.Equal(new[] { "channel 5 (Rx): Bits Per Frame must be from 64 to 65536.",
+                             "channel 5 (Rx): Data Rate must be from 0 (the TMATS rate) to 1000 Mbps." },
+                     TemplateBatch.Problems(Of(good, bad)));
+        Assert.Empty(TemplateBatch.Problems(Of(good, bad with { Process = false })));   // not run, so not held to it
+        // One row a channel, as Configure Streams has: a repeat is another thread over the same data.
+        Assert.Equal(new[] { "channel 13 (CH-01 PRN 15 5M): The channel is processed more than once." },
+                     TemplateBatch.Problems(Of(good, good)));
+        Assert.Empty(TemplateBatch.Problems(Of(good, good with { Process = false })));
+    }
+
+    [Fact]
+    public void ATemplateWithSettingsThatCannotBeProcessedIsRefusedWithEachInTheLog()
+    {
+        StreamSetup good = PrnTemplate().Entries[0].Config;
+        string path = Path.Combine(_dir, "bad-rows.json");
+        TemplateFile.Write(path, Of(good with { BitsInMinorFrame = 1 }));
+        var vm = new MainWindowViewModel();
+        Assert.Null(vm.ReadTemplate(path));
+        Assert.Equal("Template has settings that cannot be processed:\n" +
+                     "channel 13 (CH-01 PRN 15 5M): Bits Per Frame must be from 64 to 65536.",
+                     vm.Log.Entries[^1].Text);
+        Assert.Equal("Could not read the template. See the log.", vm.Status);
+
+        // Ten are listed, the rest counted.
+        TemplateFile.Write(path, Of(Enumerable.Repeat(good, 13).ToArray()));
+        Assert.Null(vm.ReadTemplate(path));
+        string[] lines = vm.Log.Entries[^1].Text.Split('\n');
+        Assert.Equal((12, "and 2 more."), (lines.Length, lines[^1]));
+        TemplateFile.Write(path, Of(Enumerable.Repeat(good, 11).ToArray()));
+        Assert.Null(vm.ReadTemplate(path));
+        Assert.Equal(11, vm.Log.Entries[^1].Text.Split('\n').Length);
+        TemplateFile.Write(path, Of(Enumerable.Repeat(good, 12).ToArray()));
+        Assert.Null(vm.ReadTemplate(path));
+        Assert.EndsWith("\nand 1 more.", vm.Log.Entries[^1].Text);
+    }
+
+    [Fact]
+    public void ATemplatesNumbersAreFiniteItsNamesOneLineAndItsFileOfASaneSize()
+    {
+        string path = Path.Combine(_dir, "odd.json");
+        string text = File.ReadAllText(Fixture("prn-sample.json"))
+                          .Replace("\"dataRateMbps\": 0", "\"dataRateMbps\": 1e999", StringComparison.Ordinal)
+                          .Replace("\"tmatsDataRateMbps\": 5", "\"tmatsDataRateMbps\": -1e999",
+                                   StringComparison.Ordinal)
+                          .Replace("CH-01 PRN 15 5M", "CH-01\\nPRN\\u001b15\\t5M\\u007f", StringComparison.Ordinal)
+                          .Replace("\"Fifteen\"", "\"Fif\\r\\nteen\"", StringComparison.Ordinal);
+        File.WriteAllText(path, text);
+        Assert.Equal(TemplateLoad.Loaded, TemplateFile.Read(path, out ProcessingTemplate? t, out _));
+        TemplateEntry first = t!.Entries[0];
+        Assert.Equal((0.0, 0.0, "CH-01 PRN 15\t5M "),   // a tab is kept, as v2.14 kept it
+                     (first.Config.DataRateMbps, first.Config.TmatsDataRateMbps, first.Config.Label));
+        Assert.Equal("Fif  teen", first.Appearance[0].Name);
+
+        string sample = File.ReadAllText(Fixture("prn-sample.json"));
+        File.WriteAllText(path, sample.PadRight(TemplateFile.MaxBytes));
+        Assert.Equal(TemplateLoad.Loaded, TemplateFile.Read(path, out _, out _));
+        File.WriteAllText(path, sample.PadRight(TemplateFile.MaxBytes + 1));
+        Assert.Equal(TemplateLoad.InvalidFormat, TemplateFile.Read(path, out t, out _));
+        Assert.Null(t);
+    }
+
+    [AvaloniaFact]
+    public void TheConfirmationNamesTheNetworkFilesATemplateOpensAndSaysWhatAnExportReplaces()
+    {
+        const string share = @"\\server\share\rx.toml";
+        StreamSetup good = PrnTemplate().Entries[0].Config;
+        Assert.Equal(new[] { share }, TemplateBatch.NetworkFiles(
+            Of(good with { ReceiverParamsToml = share }, good with { ReceiverParamsToml = share },
+               good with { ReceiverParamsToml = @"C:\rx.toml" },
+               good with { ReceiverParamsToml = @"\\other\x.toml", Process = false })));
+
+        var checks = new[] { new FileCheck(@"C:\a\one.ch10", true, "") };
+        Assert.Null(new BatchApplyViewModel(checks, @"C:\a", null, Array.Empty<string>()).NetworkNote);
+        var vm = new BatchApplyViewModel(checks, @"C:\a", null, new[] { share, @"\\b\c.toml" });
+        Assert.Equal(@"This template opens receiver parameters from the network: \\server\share\rx.toml, \\b\c.toml. " +
+                     "Process only if you trust where they are.", vm.NetworkNote);
+        var window = new BatchApplyWindow { DataContext = vm };
+        Frames.Shown(window);
+        TextBlock network = window.FindControl<TextBlock>("NetworkNote")!,
+                  replaces = window.FindControl<TextBlock>("ReplacesNote")!;
+        Assert.Equal((true, vm.NetworkNote), (network.IsVisible, network.Text));
+        Assert.False(replaces.IsVisible);
+        vm.ExportPerFile = true;
+        Assert.True(replaces.IsVisible);
+        window.Close();
+
+        var plain = new BatchApplyWindow { DataContext = new BatchApplyViewModel(checks, @"C:\a") };
+        Frames.Shown(plain);
+        Assert.False(plain.FindControl<TextBlock>("NetworkNote")!.IsVisible);
+        plain.Close();
+    }
+
+    [Fact]
+    public async Task ProcessMultipleFilesHandsTheConfirmationTheTemplatesNetworkFiles()
+    {
+        const string share = @"\\server\share\rx.toml";
+        ProcessingTemplate template = PrnTemplate();
+        string path = Path.Combine(_dir, "share.json");
+        TemplateFile.Write(path, template with
+        {
+            Entries = template.Entries.Select((e, i) => i == 0
+                ? e with { Config = e.Config with { ReceiverParamsToml = share } } : e).ToList()
+        });
+        var dialogs = new FakeTemplateDialogs();
+        var vm = new MainWindowViewModel(new MainWindowServices
+        {
+            TemplateFiles = new FakeTemplateFiles { Template = path, Recordings = new[] { CopyShort("a.ch10") } },
+            TemplateDialogs = dialogs, AppRoot = Repo.Root
+        });
+        await vm.ApplyTemplateCommand.ExecuteAsync(null);
+        Assert.Contains(share, dialogs.Shown!.NetworkNote);
+    }
+
     [AvaloniaFact]
     public void TheConfirmationWindowColorsEachFilesGlyphByWhetherItMatches()
     {
