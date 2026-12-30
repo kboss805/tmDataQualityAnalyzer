@@ -1080,10 +1080,13 @@ change to the reader starts from numbers and not from a guess. The first guess h
 - **Where the reader's 6.5 s went**, before the batched hand-off: irig106's body reads 2.4 s and header reads 1.4 s,
   waiting on the full queue 1.0 s, waking a worker once a packet 1.2 s (what `enqueueBatched()` removed), allocating
   and copying each payload 0.4 s, and everything else (the time conversion, time packets, progress) 0.1 s.
-- **irig106's read calls are now the reader's largest cost.** It reads a header and a body with one system call each,
+- **The core reads the packets itself since** (`ch10setup::HeaderWalk`, put in for damaged recordings and not for
+  speed): a header read of 64 bytes and a body read a packet, so about as many system calls as below, and the
+  throughput benchmark's times are the same. The figures in this section are from before it, when irig106 read them.
+- **irig106's read calls were then the reader's largest cost.** It reads a header and a body with one system call each,
   and asks the position and seeks past a packet it skips. Alone, with no workers running, the same calls took 2.1 s over this
-  recording, and reading the file in 1 MB blocks and walking the headers in memory took 0.8 s. A block reader in the
-  core (irig106 is not ours to change) is the next second to be had; how much of the 1.3 s between those figures a
+  recording, and reading the file in 1 MB blocks and walking the headers in memory took 0.8 s. Block reads in the
+  walk (its window is there; it reads a body straight into the packet's buffer) are the next second to be had; how much of the 1.3 s between those figures a
   real run would keep is not measured, since the calls ran slower beside the workers (3.8 s) than alone.
 - **On a smaller recording there is little to gain.** The 671 MB PRN recording (25,657 packets, four Frame Sync
   streams) runs in about 210 ms, of which the reader's irig106 calls are about 160 ms and block reads would be about

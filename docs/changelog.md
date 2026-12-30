@@ -12,6 +12,82 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Security: limits in the core** (the security deep dive's S-3 to S-5, S-8, the core's part of S-7 and H-5's code
+items; 2026-12-29). Each is a file, or a caller of the library, making the core read for ever, hold what it cannot
+hold, or lose a file that was not its own. No result of a recording that reads cleanly changes.
+
+- **The next packet header is found by the core, not by irig106** (S-3). The library's own search for a header is a
+  seek and a read for every byte, inside one call: megabytes of anything that is not a packet were minutes during
+  which Cancel did nothing, the open's time sync ran the same search under the setup lock, and a header whose packet
+  length is shorter than the header made the library read that header for ever (found by reading it, not reproduced).
+  irig106 stays untouched. `ch10setup::HeaderWalk` reads the file through a descriptor of its own, vets the header
+  where one is due with irig106's own checksum functions (a bad checksum there still ends the read: "File read error
+  during data collection.") and searches in memory a megabyte at a time past whatever is not a header (bad checksums
+  skipped, as the library's search skipped them; a short packet length is not a header). At open the library is then
+  positioned on the offset found. In a run the walk gives the header and reads the packet's data itself, so the
+  library reads nothing of the file: both readers and the calibration extraction read through it.
+  - Speed, on the throughput benchmark (four streams of the full PRN recording; `main` 216 to 225 ms): handing each
+    vetted header to the library as well doubled the reads a packet (298 ms); a `std::ifstream` for the walk's own
+    reads was worse (391 ms); the C runtime's plain read and seek, a 64-byte header read and no seek between
+    consecutive packets are `main`'s time again (219 to 225 ms, three runs each).
+  - A run has no limit on the bytes it searches past, but Cancel is read during the search, and its log now ends
+    "WARNING: n byte(s) between packets were not a packet and were skipped: the recording is damaged there."
+  - An open cannot be canceled, so it is held to 64 MiB of such bytes and 1,000,000 packets before its first time
+    packet (`kMaxOpenSkipBytes`, `kMaxTimeSearchPackets`). Past either the recording does not open ("time sync"), where
+    it took as long as the file is large. Both numbers were chosen here, not by the user: the
+    recordings here have their first time packet second, right after the TMATS.
+- **A stream's result is held to fifty million rows** (S-4, `PCMConstants::kMaxResultRows`). A clock that leaps a
+  million windows stops the stream, but leaps that each pass that limit added rows without end (a recording made for
+  it: gigabytes). The stream now stops with "the stream would have more than 50000000 windows of 0.001 s (at packet
+  n): more than a result holds, so this stream was stopped. A recording this long needs a longer Sample Period;
+  otherwise its time channel is corrupt." Fifty million rows are 13.9 hours at 1 ms and 139 hours at 10 ms.
+- **Strip DQM/DQE Header no longer touches a file it did not make** (S-5).
+  - It wrote to the output's name from the start, so a file of that name was emptied before the recording was opened
+    and deleted when the strip failed or was canceled; and when the TMATS changed length it truncated and removed
+    `<output>.tmp`, anyone's file of that name, the recording being stripped included. It now writes to a work file
+    of its own beside the output (`<output>.<16 random hex digits>.part`) and gives it the output's name once it is
+    whole. A cancel or a failure removes the work file and nothing else, and an output that cannot be written is
+    found out before the recording is read. A rename that fails says "the stripped recording could not be given its
+    name: is a file of that name open in another program?"
+  - A stripped channel that stops part-way held every later packet in memory until the end (the packets are written
+    in the recording's order). Past 1 GiB waiting (`dqestrip::kMaxQueuedBytes`) the strip fails and names the channel.
+    Refusing such a recording, rather than writing it another way, was chosen here, not by the user.
+  - A TMATS ending in a run of semicolons cost the square of its length (the colon of each attribute was looked for
+    to the end of the text). What is thrown on the strip's thread ends the strip with an error, not the process.
+- **The text readers have limits** (S-8).
+  - A settings file (pattern, receiver parameters, step file) over 4 MiB is not read (`textfile::kMaxTextFileBytes`);
+    it reads as a file that would not open. `TomlDocument` looked each new section and key up in its ordered lists,
+    the square of their number: a megabyte of `[n]` lines took minutes, and the default file in `settings\` is read
+    with no one asking. It asks a set now (200,000 sections in 0.4 s).
+  - A CSV or an antenna log of more than 10,000 columns is refused (each column was a series made before a value was
+    read), and an antenna log of more than 1,000 units. A step file, or a caller's step array, of more than 1,000
+    steps is refused: "'x.toml' has 1001 steps: more than the 1000 a step file may have."
+- **Bits/Frame has its ceiling in the core** (S-7's core part): 65,536 bits, which only the dialogs held, so a
+  template's row or a caller of the C ABI could ask for a frame of two billion bits. `buildStreamJob` and
+  `buildCalibrationRequest` refuse more: "Bits/Frame must be <= 65536."
+- **Smaller items** (H-5). Two threads in `wait()` no longer join one thread twice (`PipelineRunner`,
+  `CalibrationExtractor`). The ABI's error recording cannot throw on its way out of an `extern "C"` call: `setError`
+  and the handlers of `guarded` build their text inside a guard of their own, and a literal reason is no longer made a
+  string in the caller. Casts of a double that may be anything, which are undefined past the integer's range, are
+  `saturate::toInt` / `toInt64` (`saturate.h`): the calibration's clips, the clock stamp's day, the CSV export's time
+  on its grid (held to 2^62 ms) and the chart's pixel column and width. The stamps and columns of any time a clock
+  has are as they were.
+- Not changed: time packets' length before `timeF1Decodable` (it measures the packet itself), and the step
+  detector's fallback, which has no cancel but is bounded by the step limit.
+- The manual says what happens to a file already under the strip's output name. Two `ch10` fuzz seeds: bytes between
+  packets, and a packet length under the header's.
+
+Checked: tests for each limit at its boundary and one past it. Before the change was put on top of #543: the
+soak's 36 runs, all the same; 180 s of fuzzing on ten readers, six of them again on the final read path, nothing
+found; and every mutant list the change reaches, 32 lists, 513 mutants: 489 caught, 22 survived and 2 did not compile,
+each as its list expects. New are the list `core-limits` and mutants in `reader-setup`, `time-jump-limit`, `dqe-strip`,
+`csv-export-grid` and `step-config-file`. One new survivor is kept (L17): MSVC's cast of a width past an int draws as
+the saturated one does. On top of #543: the native, ASan, managed and app
+suites, the 36 soak runs, the throughput guard (214 ms for the four streams, ratio 1.50 against 1.75) and #543's own
+mutant list, 4 of 4 caught.
+
+Baselines: native 728, ASan 727; managed 552 and app 1051 with 36 not run, as they were.
+
 **The guide records where a run's time goes** (docs only). The profile that led to the batched hand-off is written
 into `docs/guide.md` (Architecture, "Where a Run's Time Goes"): the reader is what a run waits on, the split of its
 6.5 s on the 4.85 GB PRN-AGC recording, irig106's per-packet read calls as its largest cost now (2.1 s alone against
