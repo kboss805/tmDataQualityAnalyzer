@@ -263,9 +263,9 @@ after('<h2 id="interface">7. Interface &amp; settings</h2>',
 # point, rather than incidental to whatever else the figure illustrates.
 after('      sessions, and hidden legends are also left out of exported images.</li>\n',
       fig('lock-plot-legend.png',
-          'The Framesync Series legend, at the top left of the plot area — one row per visible series, draggable '
+          'The Frame Sync Series legend, at the top left of the plot area — one row per visible series, draggable '
           'anywhere inside the chart.',
-          'Plot with the Framesync Series legend overlay visible in the top-left corner')
+          'Plot with the Frame Sync Series legend overlay visible in the top-left corner')
     + fig('lock-plot.png',
           'The same plot with the legends hidden - right-click the chart and use <strong>Show Legend</strong>, or '
           'press <kbd>L</kbd>. Hidden legends are also left out of exported images.',

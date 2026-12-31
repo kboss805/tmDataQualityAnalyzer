@@ -1,3 +1,59 @@
+tmDataQualityAnalyzer v4.0.1 - What's New
+=================================
+
+  Installing over v4.0.0 (or v3.5.x and later) replaces it and keeps your
+  settings files and window preferences. Choose the same "for all users"
+  or "only for me" as you did before, so that it is replaced rather than
+  installed beside. If you have a version older than v3.5.0 installed with
+  its setup.exe, please read the v3.5.0 notes below.
+
+  Please note - some numbers change:
+
+  - Frame Sync Lock Rate and Receiver SNR can read differently from v4.0.0
+    on recordings with dropouts or gaps. After a missed sync the stream is
+    back in lock at the next good one, where it used to wait for a second,
+    so lock reads higher. Missed frames across a gap in the recording are
+    counted in full, where short Average Periods lost most of them. A
+    recording that ends out of lock keeps its last window.
+
+  Improved:
+
+  - Processing is faster. Four streams of a 670 MB test recording take
+    less than a fifth of the time they took in v4.0.0.
+  - Failures say why. A file that cannot be opened, read or written gives
+    the reason in the log. A run or a batch that lost a stream, skipped a
+    file or could not write an export ends with a warning, not in green.
+  - Export asks for full file paths, and asks before it replaces files
+    that are already there.
+  - Each View Mode keeps the axis limits you set for it.
+  - Opening the application or a file window no longer waits on a network
+    folder that does not answer.
+  - A template whose settings the setup windows would refuse is not used,
+    and the log lists what is wrong. The batch confirmation names any file
+    a template would open from another computer.
+
+  Fixed:
+
+  - Security: a recording made to do harm could crash the application when
+    it was opened. Damaged or unusual recordings, settings files and CSV
+    files are now refused or read safely, and Cancel works while a
+    damaged stretch of a recording is searched.
+  - Cancel stops Process Multiple Files whenever you press it. It could go
+    on to the next file. Canceling Open no longer leaves part of the
+    recording on the plot.
+  - Strip DQM/DQE Header no longer empties or deletes a file already under
+    the output's name when it fails or is canceled.
+  - A step calibration file with a step that has no dB value, or with
+    levels out of order, is refused with a message. It used to be read
+    wrong.
+  - Loading a frame sync file that does not say whether data is inverted
+    leaves Invert Data as you set it.
+  - A name that begins with =, +, - or @ is exported to CSV as text, so a
+    spreadsheet does not run it as a formula.
+
+  Everything else is as in v4.0.0, below.
+
+
 tmDataQualityAnalyzer v4.0.0 - What's New
 =================================
 
