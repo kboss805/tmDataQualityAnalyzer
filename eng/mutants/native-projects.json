@@ -50,8 +50,8 @@
     {
       "id": "N6",
       "file": "eng/fuzz.ps1",
-      "old": "        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber'),",
-      "new": "        'csvexport', 'dqestrip', 'prncheck', 'dqe'),",
+      "old": "        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber', 'run', 'tmatsrate', 'tomlwrite', 'chart', 'clock'),",
+      "new": "        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber', 'run', 'tmatsrate', 'tomlwrite', 'chart'),",
       "expect": "caught",
       "note": "a fuzz target left out of the default run"
     },

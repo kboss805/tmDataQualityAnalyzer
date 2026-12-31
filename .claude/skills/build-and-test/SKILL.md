@@ -44,8 +44,8 @@ calls) is worth a `-Sanitize` run before the push.
 
 The `fuzz` job replays every target's committed seeds (`eng\fuzz.ps1 -Replay`) and does not search. The targets are
 `toml`, `csv`, `phasedarray`, `ch10`, `calibration`, `stepdetect`, `dqeheader`, `tmats`, `csvexport`, `dqestrip`,
-`prncheck`, `dqe` and `ber`; after a change to a reader of user files or to the bit error count, run the targets it
-reaches here (`eng\fuzz.ps1 -Target <names> -Seconds 600`).
+`prncheck`, `dqe`, `ber`, `run`, `tmatsrate`, `tomlwrite`, `chart` and `clock`; after a change to a reader or writer of
+user files, to the bit error count, to the plot's geometry or to the C ABI's runs, run the targets it reaches here (`eng\fuzz.ps1 -Target <names> -Seconds 600`).
 
 Use the same configuration for the DLL and the suites
 that load it: the managed and app scripts take `out\<config>\tmdq_core.dll` (or

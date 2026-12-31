@@ -12,6 +12,31 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Security: the fuzzer reaches what it did not** (the security deep dive's last proposal; 2026-12-30). Its ten-minute
+search had found none of the deep dive's crashes, because the targets could not get there.
+
+- **Five new targets** (`eng\fuzz.ps1`, now 18): `run` (whole runs through the C ABI, up to four streams at once with any
+  settings: Receiver SNR, Legacy Chapter 10, inverted, derandomized, a calibration, a cancel, or any number a template's
+  file could hold), `tmatsrate` (Strip's TMATS rewrite), `tomlwrite` (the settings writers, read back), `chart` (the
+  plot's geometry, looked up against walked) and `clock` (the time stamps).
+- **The old targets reach further.** `dqestrip` and `calibration` take their channels, steps, clips and limits from the
+  input's last bytes; `stepdetect` has averages and uneven steps; `csvexport` has columns out of time order; `csv` and
+  `phasedarray` go through the C ABI, where an exception caught at the boundary counts as a finding; text inputs grow to
+  64 KiB, where they stopped at 8. Dictionaries give the TMATS, TOML and CSV targets their format's words. More seeds:
+  a BOM and UTF-16, secondary headers, odd-length packets, a recording of TMATS alone, the lab's DQE stream, wrong PRN bits.
+- **Three small defects found, and fixed.** A time a hair before midnight was stamped `24:00:00` on the day before
+  (`clocktime::format`; found by `clock`). An axis whose ends are finite but too far apart for a double got infinite
+  ticks (`chart::usableRange`; found by `chart`; an imported file's values can ask for one). And a dense series' line lost the
+  sample before the view when a deep zoom put it more than 2^31 pixels to the left, unless an index drew it (found
+  reading for the target).
+- Checked: every target searched for ten minutes. That one search stopped once, in `phasedarray`, on a promise the
+  target had wrong: a series with a NaN in it starts its minimum again after it, as v2.14.2's did (`seriesrange.h`).
+  The target no longer asks, its input is a seed, and the targets changed after the search ran ten minutes more.
+  Defects planted in the core to see that the targets notice: nine of ten caught, eight by the committed seeds alone
+  (two of a Frame Sync stream in lock were added for it: without them a lock percentage of 101 went unnoticed); the
+  tenth loosens a bound every caller of `ChannelStripper::bits16` already keeps. The fixes' five mutants are caught
+  (`fuzz-findings.json`). Native baseline 729 to 731 (728 to 730 under AddressSanitizer).
+
 **Security: the build and the release** (the security deep dive's H-1, H-2, S-10 and the release's smoke number;
 2026-12-30). What a recording cannot reach, but what the signature on the release vouches for.
 

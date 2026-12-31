@@ -9,10 +9,12 @@
     input describes (stepdetect), the DQE header and its DQM conversions (dqeheader), a recording's TMATS text, read by
     both readers (tmats), the CSV export, read back and written again (csvexport), Strip DQM/DQE Header on a
     recording, the file it writes read back (dqestrip), and Bit Error Rate's counting on a stream the input describes,
-    held to a reference (prncheck) - each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has
-    reached yet. Every source is instrumented
-    (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a use after free, a double free, an
-    exception that escapes, a hang (-Timeout) or a runaway allocation stops the target and fails the script.
+    held to a reference (prncheck), whole runs through the C ABI with any stream settings (run), the strip's TMATS
+    rewrite (tmatsrate), the settings writers (tomlwrite), the plot's geometry (chart) and the clock's stamps (clock) -
+    each get libFuzzer's inputs for -Seconds, mutated toward the branches no input has reached yet. Every source is
+    instrumented (tests\fuzz\tmdq_fuzz.vcxproj, TmdqSanitize=fuzzer): an out-of-bounds access, a use after free, a
+    double free, an exception that escapes, a hang (-Timeout) or a runaway allocation stops the target and fails the
+    script.
 
     1. MSBuild builds out\<Configuration>-fuzz\tmdq_fuzz.exe with zero warnings, and the AddressSanitizer runtime is
        copied beside it (eng\common.ps1, Install-AsanRuntime).
@@ -32,7 +34,7 @@
     Usage:
         powershell -ExecutionPolicy Bypass -File eng\fuzz.ps1
             [-Target toml,csv,phasedarray,ch10,calibration,stepdetect,dqeheader,tmats,csvexport,dqestrip,
-                     prncheck,dqe,ber]
+                     prncheck,dqe,ber,run,tmatsrate,tomlwrite,chart,clock]
                                                               [-Seconds 300 | -Replay] [-Configuration Debug|Release]
                                                               [-NoBuild] [-Jobs <n>]
         ... -Target    the targets to run, every one by default
@@ -45,9 +47,9 @@
 #>
 param(
     [ValidateSet('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber')]
+        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber', 'run', 'tmatsrate', 'tomlwrite', 'chart', 'clock')]
     [string[]]$Target = @('toml', 'csv', 'phasedarray', 'ch10', 'calibration', 'stepdetect', 'dqeheader', 'tmats',
-        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber'),
+        'csvexport', 'dqestrip', 'prncheck', 'dqe', 'ber', 'run', 'tmatsrate', 'tomlwrite', 'chart', 'clock'),
     [ValidateRange(1, 86400)]
     [int]$Seconds = 300,
     [ValidateRange(1, 3600)]
@@ -99,12 +101,18 @@ function Get-FuzzRun([string]$t) {
     New-Item -ItemType Directory -Force $corpus, $crashes | Out-Null
     # A recording's packets are larger than a text file's lines: the recording targets' seeds are the first 32 to 64
     # KiB of recordings, and the tmats seeds are whole TMATS texts of up to 16 KiB.
-    $maxLen = if ($t -in 'ch10', 'calibration', 'tmats', 'dqestrip', 'dqe', 'ber') { 65536 } else { 8192 }
+    # The text files the application reads get as much: a reader whose time grows with the square of a file's length
+    # shows it there and not in 8 KiB.
+    $maxLen = if ($t -in 'ch10', 'calibration', 'tmats', 'dqestrip', 'dqe', 'ber', 'run', 'tmatsrate', 'toml', 'csv',
+        'phasedarray') { 65536 } else { 8192 }
     # The corpus first: libFuzzer writes the inputs it keeps to the first folder, and reads the seeds from the second.
     # A replay reads the seeds alone and stops once each has run (-runs=0).
     $inputs = if ($Replay) { @($seeds, '-runs=0') } else { @($corpus, $seeds, "-max_total_time=$Seconds") }
     $arguments = @($inputs) + @("-timeout=$limit", "-max_len=$maxLen", "-artifact_prefix=$crashes\",
                                 '-print_final_stats=1')
+    # The words of the format, for a reader whose keywords a mutation would seldom spell.
+    $dictionary = Join-Path $root "tests\fuzz\dictionaries\$t.dict"
+    if (Test-Path $dictionary) { $arguments += "-dict=$dictionary" }
     return @{ Target = $t; Crashes = $crashes; Arguments = $arguments
               Before = @(Get-ChildItem $crashes -File).Count; Log = Join-Path $logs "$t.log" }
 }
