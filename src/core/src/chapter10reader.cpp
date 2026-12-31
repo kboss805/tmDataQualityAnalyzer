@@ -182,13 +182,12 @@ void Chapter10Reader::applyTmatsNames()
             }
             if (data_source.szChannelDataType != nullptr)
             {
-                const std::string cdt = textparse::trimmed(data_source.szChannelDataType);
-                if (cdt == "11" || cdt == PCMConstants::kChannelTypeTime) {
+                if (tmatswalk::isTimeType(data_source.szChannelDataType)) {
                     channel.setChannelType(PCMConstants::kChannelTypeTime);
                 } else if (tmatswalk::isPcmType(data_source.szChannelDataType)) {
                     channel.setChannelType(PCMConstants::kChannelTypePcm);
                 } else {
-                    channel.setChannelType(cdt);
+                    channel.setChannelType(textparse::trimmed(data_source.szChannelDataType));
                 }
             }
         }

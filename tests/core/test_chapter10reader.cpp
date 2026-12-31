@@ -320,13 +320,14 @@ TEST_CASE("Chapter10Reader: TMATS text decides which channels are listed and wha
         {"track-text", {{R"(R-1\TK1-27:26;)", R"(R-1\TK1-27:ab;)"}}, none, irig},
         {"track-with-trailing-text", {{R"(R-1\TK1-27:26;)", R"(R-1\TK1-27:2x;)"}}, none, irig},
         // Channel type (CDT-n): PCMIN in any case, 01 and 09 are PCM (tmatswalk::isPcmType, as the run reads it);
-        // TIMEIN and 11 are time, case-sensitive; anything else is some other kind of channel that is not listed.
+        // TIMEIN in any case and 11 are time (tmatswalk::isTimeType); anything else is some other kind of channel,
+        // which is not listed.
         {"type-01", {{cdt + "PCMIN;", cdt + "01   ;"}}, shown, irig},
         {"type-09", {{cdt + "PCMIN;", cdt + "09   ;"}}, shown, irig},
         {"type-pcmin-lower", {{cdt + "PCMIN;", cdt + "pcmin;"}}, shown, irig},
         {"type-other", {{cdt + "PCMIN;", cdt + "XYZ  ;"}}, none, irig},
         {"time-11", {{R"(R-1\CDT-1:TIMEIN;)", R"(R-1\CDT-1:11    ;)"}}, shown, irig},
-        {"time-lower", {{R"(R-1\CDT-1:TIMEIN;)", R"(R-1\CDT-1:timein;)"}}, shown, none},
+        {"time-lower", {{R"(R-1\CDT-1:TIMEIN;)", R"(R-1\CDT-1:timein;)"}}, shown, irig},
         // A second time channel (the PCM channel retyped as 11): both are listed in id order, and the default
         // selection is the FIRST, not the last one seen (the row check below requires channel 1).
         {"two-time-channels",
