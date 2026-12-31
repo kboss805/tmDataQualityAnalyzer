@@ -19,8 +19,12 @@ change approved by the user): lock after a missed sync, missed frames across a g
 a recording that ends out of lock.
 **Verified for the release:** the three suites (native 736 passed / 1 skipped, managed 573 / 1, app 1086 passed / 37 not run);
 the soak, all 36 runs `same`; the throughput guard (four streams in parallel in 0.50x the all-sequential time, 1.29x the
-slowest solo run, pinned to the performance cores). Every fuzz target's ten-minute search and every kept mutant list were
-started on the release commit; their results are added here before the merge.
+slowest solo run, pinned to the performance cores); the eighteen fuzz targets for 600 s each, which found nothing; and every
+kept mutant list, 94 lists, 1,599 mutants: 1,559 caught, 38 survived and 2 did not compile, each as its list expects.
+
+**The process-memory tests load the core themselves** (tests only). Moved to a class of their own in #540, they passed only
+after another class had loaded it, so the mutant list that runs them alone (`csv-parse-memory`) had no green baseline. The
+release's run of every list found it; each managed test class now passes run alone.
 
 **The manual's legend caption stays corrected**: "Frame Sync Series" was put right in the generated page only, so the next
 manual build wrote "Framesync Series" again. Its text is in `eng/embed_manual_images.py`, which now says it.

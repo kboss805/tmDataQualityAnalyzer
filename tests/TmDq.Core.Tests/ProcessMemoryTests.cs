@@ -12,6 +12,12 @@ namespace TmDq.Core.Tests;
 [Collection(ProcessMemoryCollection.Name)]
 public unsafe class ProcessMemoryTests
 {
+    /// <summary>Loads the core: run alone, no other class has.</summary>
+    public ProcessMemoryTests()
+    {
+        Env.EnsureLoaded();
+    }
+
     [Fact]
     public void DisposingGivesTheMemoryBack()
     {
