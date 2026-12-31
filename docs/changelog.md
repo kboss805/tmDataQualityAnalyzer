@@ -12,6 +12,20 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**The reader reads the recording a block at a time** (performance; no change in results; 2026-12-30).
+
+- `HeaderWalk` read 64 bytes for a header and then each packet's data, two system calls a packet. It now reads 256 KB and
+  takes both from memory. Against `main` in alternated runs (medians): the 4.85 GB PRN-AGC recording's five streams 3.09 s
+  to 1.92 s, one of them alone 1.17 s to 0.69 s, the full PRN recording's four streams 200 ms to 152 ms.
+- **Where a run skips most of the recording it reads a header at a time, as before**: blocks would read what nobody wants.
+  The walk decides by the bytes it skips a packet, on average (`kSkipWorthAReadBytes`); one stream of the full PRN
+  recording takes what it took.
+- **A place that cannot be read costs no packet before it**: when a block cannot be read, the header alone is.
+
+Checked: the native suite in Release, the managed and the app suites, and all 36 soak runs, whose exports are unchanged. The
+five new mutants are caught, and six fuzz targets that read recordings searched a minute each and found nothing. Native
+baseline 733 to 736 (732 to 735 under AddressSanitizer). Not measured: a first read from disk, or over a network.
+
 **Cleanup before the release** (cut-release's Step 0: the whole tree, everything since v4.0.0, and both manuals read;
 2026-12-30).
 

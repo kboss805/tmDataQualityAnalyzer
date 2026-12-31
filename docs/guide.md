@@ -1098,16 +1098,14 @@ change to the reader starts from numbers and not from a guess. The first guess h
   waiting on the full queue 1.0 s, waking a worker once a packet 1.2 s (what `enqueueBatched()` removed), allocating
   and copying each payload 0.4 s, and everything else (the time conversion, time packets, progress) 0.1 s.
 - **The core reads the packets itself since** (`ch10setup::HeaderWalk`, put in for damaged recordings and not for
-  speed): a header read of 64 bytes and a body read a packet, so about as many system calls as below, and the
-  throughput benchmark's times are the same. The figures in this section are from before it, when irig106 read them.
-- **irig106's read calls were then the reader's largest cost.** It reads a header and a body with one system call each,
-  and asks the position and seeks past a packet it skips. Alone, with no workers running, the same calls took 2.1 s over this
-  recording, and reading the file in 1 MB blocks and walking the headers in memory took 0.8 s. Block reads in the
-  walk (its window is there; it reads a body straight into the packet's buffer) are the next second to be had; how much of the 1.3 s between those figures a
-  real run would keep is not measured, since the calls ran slower beside the workers (3.8 s) than alone.
-- **On a smaller recording there is little to gain.** The 671 MB PRN recording (25,657 packets, four Frame Sync
-  streams) runs in about 210 ms, of which the reader's irig106 calls are about 160 ms and block reads would be about
-  100 ms.
+  speed), and since 2026-12-30 it reads them 256 KB at a time, where irig106 read a header and a body with a system call
+  each. Against the version before it, in alternated runs: the PRN-AGC recording's five streams 3.09 s to 1.92 s, one of
+  them alone 1.17 s to 0.69 s; the 671 MB PRN recording's four streams (25,657 packets) 200 ms to 152 ms. That is close to
+  the floor above: the next second is in the busiest worker, not in the reader.
+- **Blocks are not always cheaper.** A run of one stream skips the other packets, and a block reads them. A read costs
+  about what copying 16 KB does, so the walk keeps an average of the bytes it skips a packet and goes back to a read of
+  64 bytes a header while that is more (`HeaderWalk::readSize()`): with blocks always, one stream of the PRN recording,
+  whose packets are 26 KB, took 77 ms where it took 60.
 - **Not measured:** a first read from disk (the drive's speed is then added to every figure), DQM/DQE and Bit Error
   Rate runs, where a worker does more for each bit, and a run with more streams than performance cores.
 

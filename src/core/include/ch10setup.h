@@ -207,6 +207,12 @@ inline constexpr std::uint64_t kMaxTimeSearchPackets = 1'000'000;
  * too. New: a packet length shorter than its header is searched past as if it had no sync pattern, the search reads
  * the cancel flag, and a caller can bound it.
  *
+ * It reads the file `kBlockBytes` at a time and takes headers and data from memory, or, where that costs more than it
+ * saves, a header and a packet's data each with a read of its own (`readSize()`). A read costs about what copying
+ * `kSkipWorthAReadBytes` does, so blocks are read while the packets nobody wants leave fewer bytes than that to skip,
+ * on average, between one header and the next. Measured 2026-12-30: a 4.85 GB recording of 9 KB packets, all five
+ * streams, 2.95 s to 1.81 s; one stream of a recording of 26 KB packets, a sixth of it, 60 ms to 77 with blocks always.
+ *
  * Not thread-safe: one walk, one thread at a time.
  */
 class HeaderWalk
@@ -214,6 +220,10 @@ class HeaderWalk
 public:
     /// No bound on the bytes a search may step over.
     static constexpr std::uint64_t kNoLimit = ~std::uint64_t{0};
+    /// What the walk reads at a time where it reads blocks: 64 KB and 1 MB both measured slower.
+    static constexpr std::size_t kBlockBytes = 256 * 1024;
+    /// The most bytes skipped a packet, on average, with which blocks are still read.
+    static constexpr std::uint64_t kSkipWorthAReadBytes = 16 * 1024;
 
     HeaderWalk() = default;
     ~HeaderWalk() { close(); }
@@ -234,6 +244,8 @@ public:
     }
     /// The bytes every search so far stepped over: what lay between packets and was not one.
     [[nodiscard]] std::uint64_t skippedBytes() const { return m_skipped; }
+    /// What the next read where a header is due takes: a block, or little more than the header.
+    [[nodiscard]] std::size_t readSize() const;
 
     /**
      * @brief The next packet's header, read through irig106 into @p header.
@@ -251,9 +263,8 @@ public:
      * @brief The next packet's header, read by the walk alone: irig106 reads nothing and is not moved.
      *
      * What a run reads its headers with. The header's bytes are the file's, as irig106 would have copied them into
-     * the same struct, and `readData()` reads the packet's data, so a run costs the reads it cost when irig106 did
-     * both: handing each vetted header to the library as well doubled them (measured, the throughput benchmark:
-     * 216 ms became 298).
+     * the same struct, and `readData()` gives the packet's data: handing each vetted header to the library as well
+     * cost reads of its own (measured, the throughput benchmark: 216 ms became 298).
      */
     [[nodiscard]] NextHeader next(Irig106::SuI106Ch10Header& header, const std::atomic<bool>* cancel = nullptr,
                                   std::uint64_t max_skip = kNoLimit);
@@ -264,8 +275,9 @@ public:
 
 private:
     /// The bytes of the file from @p offset on that the window holds: at least @p want of them unless the file ends
-    /// first. Reads @p refill bytes (or @p want, if more) there when the window does not hold them. False: a read
-    /// error.
+    /// first. Reads @p refill bytes (or @p want, if more) there when the window does not hold them, and @p want alone
+    /// when that many cannot be read: a bad place in the file ends a run at the packet it is in, not a block sooner.
+    /// False: a read error.
     bool peek(std::uint64_t offset, std::size_t want, std::size_t refill, std::span<const std::uint8_t>& bytes);
 
     /// The file read at @p offset into @p out, without a seek when it stands there already. The bytes read, or
@@ -285,7 +297,10 @@ private:
     std::uint64_t             m_next = 0;
     bool                      m_searching = false;   ///< m_next is inside a search that stopped early.
     std::uint64_t             m_skipped = 0;
+    std::uint64_t             m_unread = 0;          ///< The data of the packet last given, until readData() is asked.
+    std::uint64_t             m_skip_average = 0;    ///< Of the data nobody asked for, over the last packets.
 };
+
 /**
  * @brief Opens @p path for reading and establishes time.
  *
