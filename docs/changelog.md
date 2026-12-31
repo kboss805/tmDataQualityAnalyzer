@@ -10,7 +10,14 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v4.0.2 — The installer asks who it is for, and upgrades just for me
+
+A patch release of the installer: no application source changed since v4.0.1 but the version number.
+**Verified for the release:** the three suites (native 736 passed / 1 skipped, managed 574 / 1, app 1086 passed / 37 not run);
+the soak, all 36 runs `same`; the throughput guard (four streams in parallel in 0.48x the all-sequential time, 1.24x the
+slowest solo run, pinned to the performance cores); the eighteen fuzz targets for 600 s each, which found nothing; and every
+kept mutant list, 94 lists, 1,603 mutants: 1,563 caught, 38 survived and 2 did not compile, each as its list expects once
+the test below was mended. No NuGet package has a published vulnerability.
 
 **The installer asks who it is for on its first page, and an upgrade "just for me" replaces the older version** (US8.0;
 both reported by the user installing v4.0.1).
@@ -31,7 +38,14 @@ both reported by the user installing v4.0.1).
   both left), and the new one leaves one copy in each scope, after a detour through Options with the other scope too; a
   first install, a refused downgrade, a kept desktop shortcut, and an upgrade without elevation whose finish page
   launches the application. The silent test passes but for the signature check (118 passed; the test MSI is unsigned).
-  Mutants D18-D21 (`deploy-paths.json`), all 21 of the list caught. Managed baseline 574 (one test more).
+  Mutants D18-D21 (`deploy-paths.json`), all 21 of the list caught. Managed baseline 574 (one test more). And from the
+  state v4.0.1 left, v4.0.0 and v4.0.1 both installed for one user, the new installer replaces both and keeps the settings.
+
+**A test of the CSV export catches a late snapshot every time** (tests only). `ExportCsvAsync` takes what it writes before it
+returns; mutant C2 (`csv-export-async.json`) takes it on the pool thread instead, and the test caught that only when an
+earlier test had already replaced a plot, which is slow the first time. The order of the tests goes by the folder's path, so C2
+survived in one worktree of the release's run and was caught in the others. The test now replaces a plot once beforehand:
+C2 is caught 40 times of 40, run alone too.
 
 ### v4.0.1 — Damaged files, faster runs, and corrected lock numbers
 

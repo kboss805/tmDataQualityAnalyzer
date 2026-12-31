@@ -1279,11 +1279,16 @@ public sealed class ExportImportTests
         PlotViewModel plot = LongPlot();
         Assert.True(plot.ExportCsv(sync));
 
+        // A plot is replaced once before the one that counts: the first replacement in a process is slow enough for the
+        // pool thread to take the columns before it, and a late snapshot would then pass.
+        PlotSeries[] other = { PlotFixtures.Lock(0, "other", 1, 0, new[] { 0.0 }, new[] { 1.0 }) };
+        LongPlot().SetSeries(other);
+
         // Not written when the call returns (it would be, on the calling thread), and what is written is what
         // the plot held when it was asked, not what is left of it after: the plot is replaced before the await.
         Task<WriteResult> writing = plot.ExportCsvAsync(viaTask);
         Assert.False(writing.IsCompleted);
-        plot.SetSeries(new[] { PlotFixtures.Lock(0, "other", 1, 0, new[] { 0.0 }, new[] { 1.0 }) });
+        plot.SetSeries(other);
         Assert.Equal(WriteResult.Written, await writing);
         Assert.Equal(ReadWhenReleased(sync), ReadWhenReleased(viaTask));
 

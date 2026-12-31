@@ -1,3 +1,34 @@
+tmDataQualityAnalyzer v4.0.2 - What's New
+=================================
+
+  Installing over v4.0.1 (or v3.5.x and later) replaces it and keeps your
+  settings files and window preferences. The installer finds the copy you
+  have and starts with the right choice. If you have a version older than
+  v3.5.0 installed with its setup.exe, please read the v3.5.0 notes below.
+
+  Only the installer changed. The application works as in v4.0.1, and so
+  do silent installs.
+
+  Fixed:
+
+  - Installing "just for me" from an administrator's account left the older
+    version installed too. The older one is now replaced. The notes of v3.5.1 to v4.0.1 said that
+    making the same choice as before was enough; for "just for me" in the
+    installer's windows it was not.
+  - If Installed apps lists two versions because of this, installing
+    v4.0.2 "just for me" replaces both.
+
+  Improved:
+
+  - The installer's first page asks who it is for: just for you, with no
+    administrator rights needed, or everyone who uses the computer. The
+    folder and the optional pieces are under Options.
+  - It says when the installed version will be replaced, and warns you
+    when your choice would leave a second copy beside it.
+
+  Everything else is as in v4.0.1, below.
+
+
 tmDataQualityAnalyzer v4.0.1 - What's New
 =================================
 
