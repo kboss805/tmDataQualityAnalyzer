@@ -71,11 +71,11 @@
     },
     {
       "id": "D9",
-      "file": "deploy/tmDataQualityAnalyzer.wxs",
+      "file": "deploy/wizard.wxs",
       "old": "Value=\"[ProgramFiles64Folder][ApplicationFolderName]\"",
       "new": "Value=\"[ProgramFilesFolder][ApplicationFolderName]\"",
       "expect": "caught",
-      "note": "the per-machine folder the dialog set builds, in the 32-bit Program Files"
+      "note": "the per-machine folder in the 32-bit Program Files"
     },
     {
       "id": "D10",
@@ -140,6 +140,38 @@
       "new": "",
       "expect": "caught",
       "note": "the MSI offering the application for .ch10 only, though it opens .c10 too"
+    },
+    {
+      "id": "D18",
+      "file": "deploy/wizard.wxs",
+      "old": "Event=\"DoAction\" Value=\"FindRelatedProducts\" Order=\"9\"",
+      "new": "Event=\"DoAction\" Value=\"FindRelatedProducts\" Order=\"0\"",
+      "expect": "caught",
+      "note": "the wizard looks for the older version before the scope is set, as WiX's own did (v4.0.1 left v4.0.0 beside it)"
+    },
+    {
+      "id": "D19",
+      "file": "deploy/wizard.wxs",
+      "old": "<?foreach LEAVE in Options;InstallForMe;InstallForEveryone ?>",
+      "new": "<?foreach LEAVE in Options;InstallForEveryone ?>",
+      "expect": "caught",
+      "note": "Install for one user goes ahead with nothing set up for that scope"
+    },
+    {
+      "id": "D20",
+      "file": "deploy/wizard.wxs",
+      "old": "Property=\"WIX_UPGRADE_DETECTED\" Value=\"{}\" Order=\"7\"",
+      "new": "Property=\"WIX_UPGRADE_DETECTED\" Value=\"{}\" Order=\"12\"",
+      "expect": "caught",
+      "note": "the older version found after the choice is forgotten again, so it stays installed"
+    },
+    {
+      "id": "D21",
+      "file": "deploy/tmDataQualityAnalyzer.wxs",
+      "old": "<UIRef Id=\"InstallWizard\" />",
+      "new": "",
+      "expect": "caught",
+      "note": "an MSI with no wizard"
     }
   ]
 }

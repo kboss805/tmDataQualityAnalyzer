@@ -40,13 +40,16 @@ param(
     [string[]]$Payload = @(),
     # Where v2.x's setup.exe is looked for after deploy\ of this checkout (it is the GitHub release's asset, kept in
     # Drive).
-    [string]$OldSetupDir = 'G:\My Drive\Software Releases'
+    [string]$OldSetupDir = 'G:\My Drive\Software Releases',
+    # Click through the MSI's wizard (verify_wizard.ps1) instead of the silent installs. The payload is then one newer
+    # MSI, built here, for the upgrades.
+    [switch]$Wizard
 )
 
 $ErrorActionPreference = 'Stop'
 
 # The script the Sandbox runs, from this folder: it tests the packages.
-$Verifier  = 'verify_install.ps1'
+$Verifier  = if ($Wizard) { 'verify_wizard.ps1' } else { 'verify_install.ps1' }
 
 $here      = Split-Path -Parent $MyInvocation.MyCommand.Path
 $deployDir = Split-Path -Parent $here
@@ -93,7 +96,7 @@ if (-not $Payload -or $Payload.Count -eq 0) {
     }
     $major = $Matches[1]; $minor = $Matches[2]; $patch = [int]$Matches[3]
     $newerMsis = @()
-    foreach ($step in 1, 2) {
+    foreach ($step in $(if ($Wizard) { 1 } else { 1, 2 })) {
         $nextVersion = '{0}.{1}.{2}' -f $major, $minor, ($patch + $step)
         $newer = Join-Path $deployDir "staging\upgrade-test\tmDataQualityAnalyzer-v${nextVersion}_setup.msi"
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $newer) | Out-Null
@@ -103,6 +106,9 @@ if (-not $Payload -or $Payload.Count -eq 0) {
         if ($LASTEXITCODE -ne 0) { throw "build_msi.ps1 failed: no $nextVersion MSI for the upgrade tests" }
         $newerMsis += $newer
     }
+    if ($Wizard) { $Payload = $newerMsis }
+}
+if (-not $Payload -or $Payload.Count -eq 0) {
     # v2.x's setup.exe is not committed (deploy\ ignores it), so a worktree has none: look in deploy\ of this checkout,
     # then in -OldSetupDir (the release folder in Drive, where it lives).
     $oldSetup = $null

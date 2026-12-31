@@ -1379,11 +1379,10 @@ that worktrees also need.
   sites that deploy by Group Policy, SCCM or Intune install elevated, as SYSTEM, and get a per-machine install (Program
   Files, HKLM, the all-users Start menu); a user **without admin rights** gets a per-user one with no elevation, in
   `%LOCALAPPDATA%\Programs\tmDataQualityAnalyzer` with `settings\` beside it, HKCU, their own Start menu and Installed apps;
-  the wizard (`WixUI_Advanced`) asks "for all users, or just for me" and lets them choose the folder. From the command line:
+  the wizard asks "just for me, or everyone" on its first page. From the command line:
   nothing = elevated per-machine, not elevated per-user; `ALLUSERS=1` per-machine; `MSIINSTALLPERUSER=1` per-user even from
   an elevated prompt. Every registry write is `HKMU`; WiX writes `MSIINSTALLPERUSER=1` into such a package (which would make an
-  elevated silent install per-user, into SYSTEM's profile), so `build_msi.ps1` deletes it and checks that it is gone; and the
-  dialog set's per-machine folder is built from the 32-bit `Program Files`, so two `SetProperty` rows point it at the 64-bit one
+  elevated silent install per-user, into SYSTEM's profile), so `build_msi.ps1` deletes it and checks that it is gone
   (held by `RepoFilesTests` and mutants D7-D9). The Finish page's "Launch tmDataQualityAnalyzer" check box is WiX's,
   220 x 40 dialog units, and Windows Installer fills a check box's whole rectangle with the button-face gray, so
   `build_msi.ps1` also cuts it down to the box (its text kept, for a screen reader) and adds a transparent text control
@@ -1413,6 +1412,16 @@ that worktrees also need.
   test installs, upgrades and uninstalls per-user with `MSIINSTALLPERUSER=1` under a restricted token, so with no elevation, but
   its account is an administrator and it drives `msiexec` silently: the "for all users or only for me" criterion was met by hand
   for v3.5.0, the user clicking through the wizard and installing per-user from a standard account with no switch.
+- **The MSI's wizard** (`deploy/wizard.wxs`; WiX's own pages except the first). The first page has the license, "Just for
+  me" and "Everyone who uses this computer", and Install, which has the administrator shield when Everyone is chosen;
+  Options leads to the folder and the features. It starts at "Just for me", or at Everyone when only an all-users copy is
+  installed, says when the installed version will be replaced, and warns when the choice would leave a copy in the other
+  scope beside the new one (Windows Installer upgrades only within a scope). **It looks for the older version after the
+  choice:** Windows Installer runs `FindRelatedProducts` once, before the first page, and for an administrator it takes the
+  install to be per-machine then, so it skips a per-user copy ("current install is per-machine. Related install ... is
+  per-user. Skipping"). WiX's `WixUI_Advanced`, used to v4.0.1, never looked again, and an upgrade "just for me" left both
+  versions installed. Every button that leaves the first page sets the scope, clears what the early look found and runs
+  `FindRelatedProducts` and `MigrateFeatureStates` again (held by `RepoFilesTests` and mutants D18-D21).
 - **Portable ZIP**: the same files flat, with a `portable` marker (preferences in a `tmDataQualityAnalyzer` folder beside
   the exe), `UserManual.html`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and `README.txt`.
 - **Release notes**: `deploy/RELEASENOTES.txt` — installed beside the application (with a Start menu entry) and the GitHub
@@ -1422,6 +1431,9 @@ that worktrees also need.
   Control on, an unsigned control blocked, the MSI refused beside v2.14.2's Inno install, then installed, upgraded (the
   runner builds two newer, unsigned MSIs for that), refused on a downgrade, run, switched and uninstalled silently, and the
   portable ZIP run. It takes 15 to 20 minutes (every install of the MSI waits about two minutes in the Sandbox).
+  With `-Wizard` it runs `verify_wizard.ps1` instead, which clicks through the wizard by UI Automation: a first install,
+  an upgrade in each scope, a refused downgrade, and one without elevation through Options with the finish page's launch;
+  a picture of each page goes to `deploy/sandbox/.work/out`, and the Sandbox closes itself.
 - **Code signing**: the certificate's SHA-1 in `SIGN_CERT_SHA1` (falls back to the Certum OSS certificate), token-backed
   (SimplySign): unlock it first.
 

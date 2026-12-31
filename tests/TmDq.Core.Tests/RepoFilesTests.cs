@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -198,20 +199,20 @@ public class RepoFilesTests
     public void TheMsiInstallsPerUserOrPerMachineAndEveryRegistryWriteFollowsTheInstall()
     {
         // US8.0: a user without admin rights installs, to a folder of their choosing. The package installs per-user or
-        // per-machine (the wizard asks "for all users, or just for me"), and its registry writes are HKMU, which is
+        // per-machine (the wizard asks "just for me, or everyone"), and its registry writes are HKMU, which is
         // HKLM for an install for all users and HKCU for one user. A write to HKLM would make a per-user install by a
-        // standard user fail, and the per-machine folder the dialog set builds from [ProgramFilesFolder] would be the
-        // 32-bit Program Files.
+        // standard user fail, and a per-machine folder built from [ProgramFilesFolder] would be the 32-bit Program
+        // Files.
         string deploy = Path.Combine(RepoPaths.Root, "deploy");
         string wxs = File.ReadAllText(Path.Combine(deploy, "tmDataQualityAnalyzer.wxs"));
         Assert.Contains("Scope=\"perUserOrMachine\"", wxs, StringComparison.Ordinal);
-        Assert.Contains("<ui:WixUI Id=\"WixUI_Advanced\" />", wxs, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"<RegistryValue Root=""HK(LM|CU|CR)""", wxs);
         Assert.True(Regex.Count(wxs, @"<RegistryValue Root=""HKMU""") >= 5,
                     "the MSI writes fewer HKMU values than it did: has its layout changed?");
-        Assert.Contains("Value=\"[ProgramFiles64Folder][ApplicationFolderName]\"", wxs, StringComparison.Ordinal);
+        string wizard = File.ReadAllText(Path.Combine(deploy, "wizard.wxs"));
+        Assert.Contains("Value=\"[ProgramFiles64Folder][ApplicationFolderName]\"", wizard, StringComparison.Ordinal);
         Assert.Contains("Value=\"[LocalAppDataFolder]Programs\\[ApplicationFolderName]\"",
-                        wxs, StringComparison.Ordinal);
+                        wizard, StringComparison.Ordinal);
 
         // WiX writes MSIINSTALLPERUSER=1 for such a package, which makes a silent install from an elevated deployment
         // tool (Group Policy, SCCM, Intune: SYSTEM) per-user, into SYSTEM's profile. The build script takes it out,
@@ -219,6 +220,43 @@ public class RepoFilesTests
         string script = File.ReadAllText(Path.Combine(deploy, "build_msi.ps1"));
         Assert.Contains("DELETE FROM `Property` WHERE `Property`=''MSIINSTALLPERUSER''",
                         script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheWizardsFirstPageAsksWhoItIsForAndLooksForTheOlderVersionAfterTheChoice()
+    {
+        // Windows Installer looks for the older version once, before the first page and so before "just for me" or
+        // "everyone" is chosen: v4.0.1's wizard left v4.0.0 installed beside it. Every button that leaves the first
+        // page sets the scope, drops what the early look found, and only then looks again, in that order. (That the
+        // upgrade then works is deploy\sandbox\verify_wizard.ps1's to show, in Windows Sandbox.)
+        string deploy = Path.Combine(RepoPaths.Root, "deploy");
+        string wxs = File.ReadAllText(Path.Combine(deploy, "tmDataQualityAnalyzer.wxs"));
+        Assert.Contains("<UIRef Id=\"InstallWizard\" />", wxs, StringComparison.Ordinal);
+        Assert.DoesNotContain("<ui:WixUI", wxs, StringComparison.Ordinal);
+        Assert.Contains("(Join-Path $Here 'wizard.wxs')", File.ReadAllText(Path.Combine(deploy, "build_msi.ps1")),
+                        StringComparison.Ordinal);
+
+        string wizard = File.ReadAllText(Path.Combine(deploy, "wizard.wxs")).ReplaceLineEndings("\n");
+        Assert.Contains("<Show Dialog=\"FirstPage\" Before=\"ProgressDlg\" Condition=\"NOT Installed\" />", wizard,
+                        StringComparison.Ordinal);
+        Assert.Contains("<RadioButton Value=\"me\"", wizard, StringComparison.Ordinal);
+        Assert.Contains("<RadioButton Value=\"everyone\"", wizard, StringComparison.Ordinal);
+        Assert.Contains("<Property Id=\"InstallScope\" Value=\"me\" />", wizard, StringComparison.Ordinal);
+
+        const string leaveLoop = "<?foreach LEAVE in Options;InstallForMe;InstallForEveryone ?>";
+        int start = wizard.IndexOf(leaveLoop, StringComparison.Ordinal);
+        Assert.True(start >= 0, "wizard.wxs does not set the scope up for all three buttons");
+        string leave = wizard[start..wizard.IndexOf("<?endforeach?>", start, StringComparison.Ordinal)];
+        string[] steps = Regex.Matches(leave, @"(?:Property|Event)=""(\w+)"" Value=""([^""]*)""\s+Order=""(\d+)""")
+            .OrderBy(m => int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture))
+            .Select(m => m.Groups[1].Value + "=" + m.Groups[2].Value).ToArray();
+        Assert.Equal(new[]
+        {
+            "ALLUSERS={}", "MSIINSTALLPERUSER=1", "ALLUSERS=1", "MSIINSTALLPERUSER={}",
+            "APPLICATIONFOLDER=[WixPerUserFolder]", "APPLICATIONFOLDER=[WixPerMachineFolder]",
+            "WIX_UPGRADE_DETECTED={}", "WIX_DOWNGRADE_DETECTED={}",
+            "DoAction=FindRelatedProducts", "DoAction=MigrateFeatureStates", "ScopeApplied=[InstallScope]",
+        }, steps);
     }
 
     [Fact]
@@ -247,7 +285,7 @@ public class RepoFilesTests
     public void TheWizardsLaunchStartsTheExeFromTheInstallFolderPropertyNotItsFileRow()
     {
         // The Finish page's "Launch" runs in the wizard, which resolves a file's path when it starts (the per-machine
-        // folder); "only for me" then changes the APPLICATIONFOLDER property but not that resolved path. A launch by
+        // folder); "just for me" then changes the APPLICATIONFOLDER property but not that resolved path. A launch by
         // the exe's File row (FileRef, or [#AppExe] in the wizard) after a per-user install looked for the exe in
         // Program Files and failed with nothing shown (return value 1631, found by the user in a v3.5.0 candidate).
         // The path is built from the property at Finish instead. (The shortcuts' [#AppExe] is resolved by the install
