@@ -264,9 +264,11 @@ HeaderVerdict judge(std::span<const std::uint8_t> bytes, SuI106Ch10Header& heade
     return header.ulPacketLen < headerLength(header) ? HeaderVerdict::TooShort : HeaderVerdict::Header;
 }
 
-/// What a read where a header is due takes: the header, its secondary header, and little more. A page of it cost a
-/// tenth of a run's time on the throughput benchmark, most headers being those of packets the run skips.
+/// What a read where a header is due takes when it is not a block: the header, its secondary header, and little more. A
+/// page of it cost a tenth of a run's time on the throughput benchmark, most headers being those of packets skipped.
 constexpr std::size_t kPeekBytes = 64;
+/// How many packets the average of what is skipped looks back over, about.
+constexpr std::uint64_t kSkipAveragePackets = 16;
 /// What a search reads at a time.
 constexpr std::size_t kSearchBytes = 1024 * 1024;
 /// The sync pattern's two bytes as they are in the file.
@@ -309,6 +311,13 @@ void HeaderWalk::close()
     m_next = 0;
     m_searching = false;
     m_skipped = 0;
+    m_unread = 0;
+    m_skip_average = 0;
+}
+
+std::size_t HeaderWalk::readSize() const
+{
+    return m_skip_average < kSkipWorthAReadBytes ? kBlockBytes : kPeekBytes;
 }
 
 bool HeaderWalk::peek(std::uint64_t offset, std::size_t want, std::size_t refill,
@@ -318,9 +327,15 @@ bool HeaderWalk::peek(std::uint64_t offset, std::size_t want, std::size_t refill
     const bool inside = offset >= m_window_at && offset <= window_end;
     if (!inside || (window_end - offset < want && !m_window_ends_file))
     {
-        const std::size_t size = std::max(want, refill);
+        std::size_t size = std::max(want, refill);
         m_window.resize(size);
-        const std::size_t got = readAt(offset, m_window);
+        std::size_t got = readAt(offset, m_window);
+        if (got == kReadFailed && size > want)
+        {
+            size = want;
+            m_window.resize(size);
+            got = readAt(offset, m_window);
+        }
         if (got == kReadFailed)
         {
             m_window.clear();
@@ -381,6 +396,7 @@ std::size_t HeaderWalk::readAt(std::uint64_t offset, std::span<std::uint8_t> out
 
 bool HeaderWalk::readData(const SuI106Ch10Header& header, std::span<std::uint8_t> out)
 {
+    m_unread = 0;
     const std::uint64_t from = m_last + headerLength(header);
     // What the window holds of it (a small packet whole), then the rest from the file.
     std::size_t have = 0;
@@ -420,6 +436,9 @@ NextHeader HeaderWalk::next(int handle, SuI106Ch10Header& header, EnI106Status& 
 
 NextHeader HeaderWalk::next(SuI106Ch10Header& header, const std::atomic<bool>* cancel, std::uint64_t max_skip)
 {
+    // One packet weighs no more than a block: a length of gigabytes would hold the average up for hundreds.
+    m_skip_average = (m_skip_average * (kSkipAveragePackets - 1) + std::min<std::uint64_t>(m_unread, kBlockBytes))
+                   / kSkipAveragePackets;
     std::uint64_t at = m_next;
     std::uint64_t skipped = 0;
     bool searching = m_searching;   // a search that was canceled or gave up goes on where it stopped
@@ -427,7 +446,7 @@ NextHeader HeaderWalk::next(SuI106Ch10Header& header, const std::atomic<bool>* c
     while (true)
     {
         std::span<const std::uint8_t> bytes;
-        if (!peek(at, HEADER_SIZE + SEC_HEADER_SIZE, searching ? kSearchBytes : kPeekBytes, bytes))
+        if (!peek(at, HEADER_SIZE + SEC_HEADER_SIZE, searching ? kSearchBytes : readSize(), bytes))
         {
             return NextHeader::ReadError;
         }
@@ -486,6 +505,7 @@ NextHeader HeaderWalk::next(SuI106Ch10Header& header, const std::atomic<bool>* c
         case HeaderVerdict::Header:
             m_last = at;
             m_next = at + header.ulPacketLen;
+            m_unread = bodyLength(header);
             return NextHeader::Ok;
         case HeaderVerdict::CutSecondary:
             m_next = at;

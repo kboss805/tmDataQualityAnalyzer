@@ -14,6 +14,12 @@
 #include <string>
 #include <vector>
 
+#ifndef NOMINMAX
+#  define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
 #include "chapter10reader.h"
 #include "ch10packetwriter.h"
 #include "ch10setup.h"
@@ -946,6 +952,128 @@ TEST_CASE("Ch10Setup: a search reads the cancel flag and the caller's limit, a h
         CHECK(w.next(nullptr, 0) == "channel 1");
         CHECK(w.next(nullptr, 100) == "channel 2");
     }
+}
+
+namespace {
+
+/// A packet on @p channel whose every data byte says which packet and which byte it is.
+std::string numberedPacket(std::uint16_t channel, std::size_t data_bytes)
+{
+    ch10write::PacketHeader header;
+    header.channelId = channel;
+    header.dataType  = 0x09;
+    std::vector<std::uint8_t> data(data_bytes);
+    for (std::size_t i = 0; i < data.size(); ++i)
+    {
+        data[i] = static_cast<std::uint8_t>(channel * 31 + i * 7 + (i >> 8));
+    }
+    const std::vector<std::uint8_t> bytes = ch10write::buildPacket(header, data);
+    return {bytes.begin(), bytes.end()};
+}
+
+} // namespace
+
+TEST_CASE("Ch10Setup: the walk gives the file's own bytes wherever a block ends")
+{
+    // Sizes from none to more than a block, so that headers and data lie inside a block, across its end and past it.
+    const std::size_t sizes[] = {0, 8, 100, 9000, 70000, HeaderWalk::kBlockBytes - 24, HeaderWalk::kBlockBytes + 5000};
+    std::vector<std::string> packets;
+    std::string bytes;
+    for (std::uint16_t n = 0; n < 70; ++n)
+    {
+        packets.push_back(numberedPacket(n, sizes[(n * 3u + n / 7u) % std::size(sizes)]));
+        bytes += packets.back();
+    }
+    TempDir dir;
+    const fs::path path = dir.file("blocks.ch10");
+    writeBytes(path, bytes);
+
+    for (const unsigned every : {1u, 2u, 5u, 1000u})   // the data of every packet asked for, of some, of the first
+    {
+        INFO(every);
+        HeaderWalk walk;
+        REQUIRE(walk.open(path));
+        std::size_t wrong = 0;
+        for (std::size_t n = 0; n < packets.size(); ++n)
+        {
+            Irig106::SuI106Ch10Header header{};
+            REQUIRE(walk.next(header) == NextHeader::Ok);
+            wrong += header.uChID == n ? 0u : 1u;
+            if (n % every == 0)
+            {
+                std::vector<std::uint8_t> data(ch10setup::bodyLength(header));
+                REQUIRE(walk.readData(header, data));
+                wrong += std::memcmp(data.data(), packets[n].data() + 24, data.size()) == 0 ? 0u : 1u;
+            }
+        }
+        CHECK(wrong == 0);
+        Irig106::SuI106Ch10Header header{};
+        CHECK(walk.next(header) == NextHeader::End);
+        CHECK(walk.skippedBytes() == 0);
+    }
+}
+
+TEST_CASE("Ch10Setup: the walk reads blocks while little is skipped, and a header at a time while much is")
+{
+    constexpr std::size_t kSmall = 9000, kLarge = 26000;   // on either side of kSkipWorthAReadBytes
+    std::string bytes;
+    for (std::uint16_t n = 0; n < 300; ++n)
+    {
+        bytes += packetOn(n, n < 100 ? kSmall : kLarge);
+    }
+    TempDir dir;
+    const fs::path path = dir.file("skips.ch10");
+    writeBytes(path, bytes);
+    HeaderWalk walk;
+    REQUIRE(walk.open(path));
+    const auto step = [&](int packets, bool read) {
+        for (int i = 0; i < packets; ++i)
+        {
+            Irig106::SuI106Ch10Header header{};
+            REQUIRE(walk.next(header) == NextHeader::Ok);
+            std::vector<std::uint8_t> data(read ? ch10setup::bodyLength(header) : 0);
+            REQUIRE((!read || walk.readData(header, data)));
+        }
+        return walk.readSize();
+    };
+    CHECK(walk.readSize() == HeaderWalk::kBlockBytes);
+    CHECK(step(100, false) == HeaderWalk::kBlockBytes);   // small packets skipped: a read each costs more than they do
+    CHECK(step(50, true) == HeaderWalk::kBlockBytes);     // large ones wanted
+    CHECK(step(5, false) == HeaderWalk::kBlockBytes);     // a few skipped are not a run of them
+    CHECK(step(45, false) == 64);                         // large ones skipped
+    CHECK(step(50, true) == HeaderWalk::kBlockBytes);     // and wanted again
+    CHECK(step(45, false) == 64);
+    walk.close();   // a walk opened again starts over
+    REQUIRE(walk.open(path));
+    CHECK(walk.readSize() == HeaderWalk::kBlockBytes);
+}
+
+TEST_CASE("Ch10Setup: a place in the file that cannot be read ends the walk there, not a block sooner")
+{
+    const std::string a = numberedPacket(1, 100), b = numberedPacket(2, 100), c = numberedPacket(3, 100);
+    TempDir dir;
+    const fs::path path = dir.file("bad place.ch10");
+    writeBytes(path, a + b + c);
+    // A range another handle has locked cannot be read through the walk's: what a bad sector does.
+    const HANDLE other = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                     nullptr, OPEN_EXISTING, 0, nullptr);
+    REQUIRE(other != INVALID_HANDLE_VALUE);
+    REQUIRE(LockFile(other, static_cast<DWORD>(a.size() + b.size()), 0, static_cast<DWORD>(c.size()), 0));
+    {
+        HeaderWalk walk;
+        REQUIRE(walk.open(path));
+        for (const std::string* packet : {&a, &b})
+        {
+            Irig106::SuI106Ch10Header header{};
+            REQUIRE(walk.next(header) == NextHeader::Ok);
+            std::vector<std::uint8_t> data(ch10setup::bodyLength(header));
+            REQUIRE(walk.readData(header, data));
+            CHECK(std::memcmp(data.data(), packet->data() + 24, data.size()) == 0);
+        }
+        Irig106::SuI106Ch10Header header{};
+        CHECK(walk.next(header) == NextHeader::ReadError);
+    }
+    CloseHandle(other);
 }
 
 TEST_CASE("Ch10Setup: an open does not read a whole file for its first time packet")
