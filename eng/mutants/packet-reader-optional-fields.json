@@ -7,16 +7,16 @@
     {
       "id": "R1",
       "file": "src/core/include/tmatswalk.h",
-      "old": "    if (type == nullptr)\n    {\n        return false;\n    }",
-      "new": "",
+      "old": "[[nodiscard]] inline bool isPcmType(const char* type)\n{\n    if (type == nullptr)\n    {\n        return false;\n    }",
+      "new": "[[nodiscard]] inline bool isPcmType(const char* type)\n{",
       "expect": "caught",
       "note": "the data type compared without a null check, as before: a time source or a PCM source with no CDT-n crashes"
     },
     {
       "id": "R2",
       "file": "src/core/include/tmatswalk.h",
-      "old": "    if (type == nullptr)\n    {\n        return false;\n    }",
-      "new": "    if (type == nullptr)\n    {\n        return true;\n    }",
+      "old": "[[nodiscard]] inline bool isPcmType(const char* type)\n{\n    if (type == nullptr)\n    {\n        return false;\n    }",
+      "new": "[[nodiscard]] inline bool isPcmType(const char* type)\n{\n    if (type == nullptr)\n    {\n        return true;\n    }",
       "expect": "caught",
       "note": "a source with no data type taken for PCM: it gets attributes, so the stream asked of it would not be refused"
     },

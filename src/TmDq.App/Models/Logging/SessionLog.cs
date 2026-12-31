@@ -72,6 +72,11 @@ public sealed class SessionLog
             : text;
     }
 
+    /// <summary><paramref name="text"/> as a sentence shows it inside itself: <see cref="Printable"/>, with a line
+    /// break or a tab U+FFFD too. A path from a template is shown so where the user is asked to trust it.</summary>
+    public static string PrintableLine(string text) =>
+        Printable(text).Replace('\n', '\uFFFD').Replace('\t', '\uFFFD');
+
     private static bool IsUnprintable(char c) =>
         (char.IsControl(c) && c is not ('\n' or '\t')) || c is (>= '\u202A' and <= '\u202E')
                                                               or (>= '\u2066' and <= '\u2069');

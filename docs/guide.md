@@ -635,7 +635,9 @@ against the template's (the core's `TemplateMatcher`, exact-set match), then run
 optionally exporting a CSV and the plot images per file. It is the one action that clears the plot first, and the
 confirmation says so (`BatchApplyViewModel.ClearsThePlot`); Cancel in the progress dialog stops the batch, the files after it
 skipped and the ones processed kept, and a file the core or the disk cannot finish is skipped like one that fails, with nothing of it left on the plot (its streams already drawn are removed, as a failed open's are) and its reason in the log.
-The batch counts the exports that could not be written (`BatchResult.FailedExports`): its last line then says how many of
+The batch counts the streams that did not complete in the files it kept (`BatchResult.FailedStreams`): the log says how many
+of each file's, the headline says how many in all, and neither the log's last line nor the status bar is green.
+It counts the exports that could not be written too (`BatchResult.FailedExports`): its last line then says how many of
 how many failed, or that no output was written, as a warning, and the status bar is not green. A template stores only a calibration's inputs, never its
 profile, so a batch processes with the linear calibration.
 A template file is not trusted: past 4 MiB it is not a template, a number that is not finite is the default, names are
@@ -770,7 +772,7 @@ confirmation names it (`BatchApplyViewModel.NetworkNote`) and choosing Process i
   `CloseRequested`, `Accepted`, Cancel and `Accept()`;
   `Platform/Modal` shows such a dialog the way every host does, the view model reaching no window.
 - **The plot** (`ViewModels/Plot`): `PlotViewModel` (the series built by the core, the axes and overrides, the view mode, the
-  readout's pin), with its jobs in types of their own, the folder's other eight files: `PlotSources` (the recordings it holds:
+  readout's pin), with its jobs in types of their own: `PlotSources` (the recordings it holds:
   each one's name for Plot File and Remove Files, the one shown alone, their list, the id a new one takes, and what removing
   some does to the names, the one shown and the title; it reads the plot's series and never changes them, and the plot's
   members that name a recording, `SourceList`, `SetSourceLabel`, `VisibleSource`, `NextSourceId`, are it),
@@ -918,8 +920,8 @@ AOT release never reads: `NativeCore`) and refuses one whose ABI version or revi
    are not a packet are searched past, Cancel is read during the search, and the log ends with a warning that says how
    many bytes were skipped. Progress is the walk's position.
    `prepare()` refuses a stream whose bit period it cannot form (no P-x\D2 bit rate in the TMATS, or no P record at all,
-   and no Data Rate from the operator), naming the channel; the word length is the 16 bits it hands irig106, never read
-   back (a source with no P record leaves the library's at 0).
+   and no Data Rate from the operator), naming the channel; the word length is the application's own 16 bits, never
+   irig106's (a source with no P record leaves the library's at 0).
    It owns the per-channel `ChannelInfo` table (by track number; the decoder's PCM attributes are owned, and given back with their buffers).
    irig106's `Set_Attributes_PcmF1` reads a P record's parity type (`P-x\F3`) whenever its parity transfer order
    (`P-x\F4`) is there, unchecked, and a null type ends the process in the CRT: `assembleAttributesFromTMATS` hides F4
@@ -1180,8 +1182,9 @@ differed by a second or more over an evening, so a before and after is only wort
   for what they hold, as sentences (`ABatchRunsEachFileInTurnKeepsEachAndExportsEachAsV214Did`). One namespace a
   file, file-scoped (`namespace X;`): `.editorconfig` makes a block one a build error. A view model writes its
   properties (`SetProperty`, and the `OnPropertyChanged` for what depends on them) and its commands
-  (`new RelayCommand`) by hand; CommunityToolkit.Mvvm's source generators are not used, so nothing is `partial` but a
-  window beside its XAML.
+  (`new RelayCommand`) by hand; CommunityToolkit.Mvvm's source generators are not used. A class is `partial`
+  beside its XAML, where a generator the platform needs writes the rest (`PreferencesJson`, `Native`), or when one
+  view model is split by subject into files named for it (`PlotViewModel.Axes.cs`).
   - A constructor that only stores its arguments is a **primary constructor**, each argument kept in a `readonly`
     field set from it (`private readonly SessionLog _log = log;`), never read as the captured parameter: the field
     says it cannot change. A constructor that checks or computes stays a constructor.

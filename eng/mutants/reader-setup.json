@@ -523,6 +523,22 @@
       "new": "std::max<std::size_t>(header.ulDataLen * 0, buffer.size())",
       "expect": "caught",
       "note": "a packet's data is the whole buffer"
+    },
+    {
+      "id": "S67",
+      "file": "src/core/include/tmatswalk.h",
+      "old": "textparse::asciiLower(text) == \"timein\"",
+      "new": "text == \"TIMEIN\"",
+      "expect": "caught",
+      "note": "a time channel typed in lower case is not listed, so the recording has none"
+    },
+    {
+      "id": "S68",
+      "file": "src/core/include/tmatswalk.h",
+      "old": "text == \"11\" || ",
+      "new": "",
+      "expect": "caught",
+      "note": "the older number for a time channel is not read"
     }
   ]
 }
