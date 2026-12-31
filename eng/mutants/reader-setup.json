@@ -539,6 +539,46 @@
       "new": "",
       "expect": "caught",
       "note": "the older number for a time channel is not read"
+    },
+    {
+      "id": "S70",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "return m_skip_average < kSkipWorthAReadBytes ? kBlockBytes : kPeekBytes;",
+      "new": "return kBlockBytes;",
+      "expect": "caught",
+      "note": "blocks are read whatever is skipped: a run of one stream reads the whole recording for it"
+    },
+    {
+      "id": "S71",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    m_unread = 0;\n    const std::uint64_t from",
+      "new": "    const std::uint64_t from",
+      "expect": "caught",
+      "note": "data that was asked for counts as skipped: a run that wants every packet reads each on its own"
+    },
+    {
+      "id": "S72",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "if (got == kReadFailed && size > want)",
+      "new": "if (got == kReadFailed && size > want && false)",
+      "expect": "caught",
+      "note": "a place that cannot be read costs the packets of the block before it"
+    },
+    {
+      "id": "S73",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "m_unread = bodyLength(header);",
+      "new": "m_unread = 0;",
+      "expect": "caught",
+      "note": "nothing counts as skipped"
+    },
+    {
+      "id": "S74",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "    m_unread = 0;\n    m_skip_average = 0;\n}",
+      "new": "    m_unread = 0;\n}",
+      "expect": "caught",
+      "note": "a walk opened again reads as the last file's packets had it"
     }
   ]
 }
