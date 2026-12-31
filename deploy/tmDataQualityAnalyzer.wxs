@@ -7,9 +7,9 @@
   (Group Policy, SCCM, Intune) install elevated, as SYSTEM, and get a per-machine install (Program Files, HKLM, the
   all-users Start menu); a user WITHOUT admin rights (a standard user; an administrator who has not elevated is sent
   to per-machine and must elevate, or pass MSIINSTALLPERUSER=1) who runs it gets a per-user one (their own folder,
-  HKCU, their Start menu) with no elevation, and the wizard (WixUI_Advanced) asks "for all users, or just for me" and
-  lets them choose the folder. Every registry write is HKMU, which is HKLM per-machine and HKCU per-user; nothing else
-  in the package is per-machine only.
+  HKCU, their Start menu) with no elevation, and the wizard (wizard.wxs) asks "just for me, or everyone" on its first
+  page and lets them choose the folder. Every registry write is HKMU, which is HKLM per-machine and HKCU per-user;
+  nothing else in the package is per-machine only.
 
   SILENT INSTALL (what an administrator types), all under msiexec /i <msi> /qn:
     (nothing)                    elevated: per-machine; not elevated: per-user. The application, the settings, the
@@ -32,7 +32,7 @@
   The Settings fragment (settings\*) is generated beside it, one never-overwritten component a file, because Files
   cannot set NeverOverwrite or Permanent.
 -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="tmDataQualityAnalyzer"
            Manufacturer="tmDataQualityAnalyzer"
            Version="$(AppVersion)"
@@ -90,12 +90,9 @@
     <Icon Id="AppIcon.ico" SourceFile="$(RepoRoot)\assets\icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
 
-    <!-- WixUI_Advanced (the dialog set that asks "for all users, or just for me") wants the install folder to be called
-         APPLICATIONFOLDER and the name its per-user and per-machine defaults are built from in ApplicationFolderName.
-         It points APPLICATIONFOLDER at the per-user folder or the per-machine one by the choice; WixAppFolder is the
-         default choice. -->
+    <!-- wizard.wxs points APPLICATIONFOLDER at the per-user folder or the per-machine one by the install's scope, each
+         ending in this name. -->
     <Property Id="ApplicationFolderName" Value="tmDataQualityAnalyzer" />
-    <Property Id="WixAppFolder" Value="WixPerMachineFolder" />
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="APPLICATIONFOLDER" Name="tmDataQualityAnalyzer" />
     </StandardDirectory>
@@ -200,23 +197,15 @@
       </Feature>
     </Feature>
 
-    <!-- Interactive install: welcome, license, feature tree (with the folder), ready, progress, finish with
-         "launch". -->
+    <!-- Interactive install: the license and who it is for on one page, Options (the folder, the features), progress,
+         finish with "launch". -->
     <WixVariable Id="WixUILicenseRtf" Value="$(LicenseRtf)" />
     <!-- The wizard's pictures, drawn from the icon's artwork by eng\gen_installer_images.py: the Welcome and Finish
          pages' panel (493 x 312) and the other pages' banner (493 x 58), in place of WiX's own. -->
     <WixVariable Id="WixUIDialogBmp" Value="$(RepoRoot)\assets\installer_dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="$(RepoRoot)\assets\installer_banner.bmp" />
-    <ui:WixUI Id="WixUI_Advanced" />
-
-    <!-- The dialog set builds its per-machine folder from [ProgramFilesFolder], which is the 32-bit "Program Files
-         (x86)" even for an x64 package, and its per-user one as LocalAppData\Apps: both are overridden, to the 64-bit
-         Program Files and to LocalAppData\Programs (where Windows puts per-user applications). They run after its own
-         defaults, both for the wizard and for a silent install, which takes the same two paths. -->
-    <SetProperty Id="WixPerMachineFolder" Value="[ProgramFiles64Folder][ApplicationFolderName]"
-                 After="WixSetDefaultPerMachineFolder" Sequence="both" />
-    <SetProperty Id="WixPerUserFolder" Value="[LocalAppDataFolder]Programs\[ApplicationFolderName]"
-                 After="WixSetDefaultPerUserFolder" Sequence="both" />
+    <!-- The pages and where their buttons lead: wizard.wxs. -->
+    <UIRef Id="InstallWizard" />
 
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch tmDataQualityAnalyzer" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />

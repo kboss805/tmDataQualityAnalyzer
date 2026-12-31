@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  wizard.wxs - the MSI's wizard: its first page, and what each page's buttons lead to. Built with
+  tmDataQualityAnalyzer.wxs by deploy\build_msi.ps1. The pages other than the first are WiX's own.
+
+  WHY NOT WixUI_Advanced, which every MSI to v4.0.1 used. Its first page is the license with an Install button that
+  installs for all users, and "just for you" is two clicks away behind Advanced. And it lost upgrades: Windows Installer
+  looks for the older version (FindRelatedProducts) once, before the first page, in whichever scope it assumes then. A
+  copy in the other scope is not found, and choosing its scope in the wizard does not look again, so the older version
+  stayed installed beside the new one. Here the choice is on the first page, and leaving that page looks again.
+
+  InstallScope   "me" or "everyone", what the first page's two choices set. It starts at the scope of the copy that is
+                 already installed, and at "me" on a machine with none: that needs no administrator rights.
+  ScopeApplied   the choice the package was last set up for. Going to Options and back must not undo what was picked
+                 there, so the set-up is done again only when the choice has changed.
+  A silent install shows no page and uses none of this but the two default folders.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <!-- Is a copy installed, and for whom? Every MSI wrote this value (the Start menu component's), in HKLM for all
+         users and in HKCU for one. -->
+    <Property Id="INSTALLED_FOR_ME" Secure="yes">
+      <RegistrySearch Root="HKCU" Key="Software\tmDataQualityAnalyzer" Name="StartMenuShortcuts" Type="raw" />
+    </Property>
+    <Property Id="INSTALLED_FOR_EVERYONE" Secure="yes">
+      <RegistrySearch Root="HKLM" Key="Software\tmDataQualityAnalyzer" Name="StartMenuShortcuts" Type="raw"
+                      Bitness="always64" />
+    </Property>
+    <Property Id="InstallScope" Value="me" />
+    <Property Id="ScopeApplied" Value="none" />
+    <SetProperty Id="InstallScope" Value="everyone" After="AppSearch" Sequence="ui"
+                 Condition="INSTALLED_FOR_EVERYONE AND NOT INSTALLED_FOR_ME" />
+
+    <!-- The two default folders, and the one a silent install takes: the user's own when it is per-user. A folder given
+         on the command line (APPLICATIONFOLDER=...) is kept, by the wizard too. -->
+    <SetProperty Id="WixPerUserFolder" Value="[LocalAppDataFolder]Programs\[ApplicationFolderName]"
+                 Before="SetWixPerMachineFolder" Sequence="both" />
+    <SetProperty Id="WixPerMachineFolder" Value="[ProgramFiles64Folder][ApplicationFolderName]"
+                 Before="SetFolderGiven" Sequence="both" />
+    <SetProperty Id="FolderGiven" Value="[APPLICATIONFOLDER]" Before="SetFolderForMe" Sequence="both" />
+    <SetProperty Id="APPLICATIONFOLDER" Action="SetFolderForMe" Value="[WixPerUserFolder]"
+                 Before="SetFolderForEveryone" Sequence="both"
+                 Condition="NOT Installed AND NOT FolderGiven AND (NOT ALLUSERS OR (ALLUSERS = 2 AND NOT Privileged))" />
+    <SetProperty Id="APPLICATIONFOLDER" Action="SetFolderForEveryone" Value="[WixPerMachineFolder]"
+                 Before="CostFinalize" Sequence="both"
+                 Condition="NOT Installed AND NOT FolderGiven AND (ALLUSERS = 1 OR (ALLUSERS = 2 AND Privileged))" />
+
+    <Property Id="WIXUI_INSTALLDIR" Value="APPLICATIONFOLDER" />
+
+    <UI Id="InstallWizard">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <TextStyle Id="WixUI_Font_Emphasized" FaceName="Tahoma" Size="8" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="DiskCostDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <Dialog Id="FirstPage" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Accept" Type="CheckBox" X="20" Y="104" Width="330" Height="12" Property="LicenseAccepted"
+                 CheckBoxValue="1" Text="I &amp;accept the terms in the License Agreement" />
+        <Control Id="Scope" Type="RadioButtonGroup" X="20" Y="134" Width="330" Height="62" Property="InstallScope">
+          <RadioButtonGroup Property="InstallScope">
+            <RadioButton Value="me" X="0" Y="0" Width="330" Height="12"
+                         Text="{\WixUI_Font_Emphasized}Just for &amp;me ([LogonUser])" />
+            <RadioButton Value="everyone" X="0" Y="28" Width="330" Height="12"
+                         Text="{\WixUI_Font_Emphasized}&amp;Everyone who uses this computer" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="Options" Type="PushButton" X="146" Y="243" Width="60" Height="17" Text="&amp;Options..."
+                 DisableCondition="LicenseAccepted &lt;&gt; 1" EnableCondition="LicenseAccepted = 1" />
+        <!-- One Install button to look at: the one with the administrator shield when that is what is chosen. -->
+        <Control Id="InstallForMe" Type="PushButton" X="212" Y="243" Width="80" Height="17" Text="&amp;Install"
+                 Default="yes" Hidden="yes"
+                 DisableCondition="LicenseAccepted &lt;&gt; 1" EnableCondition="LicenseAccepted = 1"
+                 HideCondition="InstallScope = &quot;everyone&quot;" ShowCondition="InstallScope = &quot;me&quot;" />
+        <Control Id="InstallForEveryone" Type="PushButton" X="212" Y="243" Width="80" Height="17" Text="&amp;Install"
+                 ElevationShield="yes" Hidden="yes"
+                 DisableCondition="LicenseAccepted &lt;&gt; 1" EnableCondition="LicenseAccepted = 1"
+                 HideCondition="InstallScope = &quot;me&quot;" ShowCondition="InstallScope = &quot;everyone&quot;" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="Print" Type="PushButton" X="20" Y="243" Width="56" Height="17" Text="&amp;Print">
+          <Publish Event="MsiPrint" Value="1" />
+        </Control>
+        <Control Id="License" Type="ScrollableText" X="20" Y="50" Width="330" Height="50" Sunken="yes" TabSkip="no">
+          <Text SourceFile="!(wix.WixUILicenseRtf)" />
+        </Control>
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="{\WixUI_Font_Title}Install [ProductName] [ProductVersion]" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="270" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="Accept the license, then choose who it is for" />
+        <Control Id="Question" Type="Text" X="20" Y="121" Width="330" Height="10" NoPrefix="yes" Text="Install for:" />
+        <Control Id="AboutMe" Type="Text" X="33" Y="147" Width="317" Height="11" NoPrefix="yes"
+                 Text="Goes in your own folder. No administrator rights needed." />
+        <Control Id="AboutEveryone" Type="Text" X="33" Y="175" Width="317" Height="11" NoPrefix="yes"
+                 Text="Goes in Program Files. Needs administrator rights." />
+
+        <!-- What happens to a copy that is already here. Windows Installer replaces one only in its own scope. -->
+        <Control Id="Replaces" Type="Text" X="20" Y="200" Width="330" Height="32" NoPrefix="yes" Hidden="yes"
+                 Text="The version that is installed now will be replaced. Your settings are kept."
+                 ShowCondition="(InstallScope = &quot;me&quot; AND INSTALLED_FOR_ME AND NOT INSTALLED_FOR_EVERYONE) OR (InstallScope = &quot;everyone&quot; AND INSTALLED_FOR_EVERYONE AND NOT INSTALLED_FOR_ME)"
+                 HideCondition="NOT ((InstallScope = &quot;me&quot; AND INSTALLED_FOR_ME AND NOT INSTALLED_FOR_EVERYONE) OR (InstallScope = &quot;everyone&quot; AND INSTALLED_FOR_EVERYONE AND NOT INSTALLED_FOR_ME))" />
+        <Control Id="LeavesEveryones" Type="Text" X="20" Y="200" Width="330" Height="32" NoPrefix="yes" Hidden="yes"
+                 Text="{\WixUI_Font_Emphasized}A copy for everyone is already installed and will stay beside this one. To replace it, choose Everyone. To have only yours, uninstall it first (Settings, Apps)."
+                 ShowCondition="InstallScope = &quot;me&quot; AND INSTALLED_FOR_EVERYONE"
+                 HideCondition="NOT (InstallScope = &quot;me&quot; AND INSTALLED_FOR_EVERYONE)" />
+        <Control Id="LeavesMine" Type="Text" X="20" Y="200" Width="330" Height="32" NoPrefix="yes" Hidden="yes"
+                 Text="{\WixUI_Font_Emphasized}Your own copy is already installed and will stay beside this one. To replace it, choose Just for me. To have only this one, uninstall yours first (Settings, Apps)."
+                 ShowCondition="InstallScope = &quot;everyone&quot; AND INSTALLED_FOR_ME"
+                 HideCondition="NOT (InstallScope = &quot;everyone&quot; AND INSTALLED_FOR_ME)" />
+      </Dialog>
+
+      <!-- Leaving the first page sets the package up for the choice, and only then looks for the older version. What
+           the look before the first page found is dropped first: it may be a copy in the other scope. -->
+      <?foreach LEAVE in Options;InstallForMe;InstallForEveryone ?>
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="ALLUSERS" Value="{}" Order="1"
+               Condition="InstallScope &lt;&gt; ScopeApplied AND InstallScope = &quot;me&quot;" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="MSIINSTALLPERUSER" Value="1" Order="2"
+               Condition="InstallScope &lt;&gt; ScopeApplied AND InstallScope = &quot;me&quot;" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="ALLUSERS" Value="1" Order="3"
+               Condition="InstallScope &lt;&gt; ScopeApplied AND InstallScope = &quot;everyone&quot;" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="MSIINSTALLPERUSER" Value="{}" Order="4"
+               Condition="InstallScope &lt;&gt; ScopeApplied AND InstallScope = &quot;everyone&quot;" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="APPLICATIONFOLDER" Value="[WixPerUserFolder]" Order="5"
+               Condition="InstallScope &lt;&gt; ScopeApplied AND InstallScope = &quot;me&quot; AND NOT FolderGiven" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="APPLICATIONFOLDER" Value="[WixPerMachineFolder]"
+               Order="6"
+               Condition="InstallScope &lt;&gt; ScopeApplied AND InstallScope = &quot;everyone&quot; AND NOT FolderGiven" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="WIX_UPGRADE_DETECTED" Value="{}" Order="7"
+               Condition="InstallScope &lt;&gt; ScopeApplied" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="WIX_DOWNGRADE_DETECTED" Value="{}" Order="8"
+               Condition="InstallScope &lt;&gt; ScopeApplied" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Event="DoAction" Value="FindRelatedProducts" Order="9"
+               Condition="InstallScope &lt;&gt; ScopeApplied" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Event="DoAction" Value="MigrateFeatureStates" Order="10"
+               Condition="InstallScope &lt;&gt; ScopeApplied AND WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="FirstPage" Control="$(LEAVE)" Property="ScopeApplied" Value="[InstallScope]" Order="11"
+               Condition="1" />
+      <?endforeach?>
+      <Publish Dialog="FirstPage" Control="Options" Event="NewDialog" Value="InstallDirDlg" Order="20" />
+      <?foreach INSTALL in InstallForMe;InstallForEveryone ?>
+      <Publish Dialog="FirstPage" Control="$(INSTALL)" Event="SpawnWaitDialog" Value="WaitForCostingDlg" Order="20"
+               Condition="CostingComplete = 1" />
+      <Publish Dialog="FirstPage" Control="$(INSTALL)" Event="SpawnDialog" Value="OutOfDiskDlg" Order="21"
+               Condition="OutOfDiskSpace = 1" />
+      <Publish Dialog="FirstPage" Control="$(INSTALL)" Event="EndDialog" Value="Return" Order="22"
+               Condition="OutOfDiskSpace &lt;&gt; 1" />
+      <?endforeach?>
+
+      <!-- Options: the folder, then the features. -->
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="FirstPage" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]"
+               Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="CheckTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="FeaturesDlg" Order="3" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="CheckTargetPath" Value="[_BrowseProperty]" Order="1" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SetTargetPath" Value="[_BrowseProperty]" Order="2" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="EndDialog" Value="Return" Order="3" />
+      <Publish Dialog="FeaturesDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg" Condition="NOT Installed" />
+      <Publish Dialog="FeaturesDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Condition="Installed" />
+
+      <!-- Run again on an installed copy: change, repair or remove. -->
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="ChangeButton" Event="NewDialog" Value="FeaturesDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" />
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+    </UI>
+
+    <InstallUISequence>
+      <Show Dialog="FirstPage" Before="ProgressDlg" Condition="NOT Installed" />
+    </InstallUISequence>
+    <UIRef Id="WixUI_Common" />
+  </Fragment>
+</Wix>

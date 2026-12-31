@@ -10,6 +10,29 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+**The installer asks who it is for on its first page, and an upgrade "just for me" replaces the older version** (US8.0;
+both reported by the user installing v4.0.1).
+
+- **The upgrade (a fix).** v4.0.1 installed "just for me" over a v4.0.0 for one user left both, in Installed apps too.
+  Windows Installer looks for the older version (`FindRelatedProducts`) before the wizard's first page, and for an
+  administrator it takes the install to be per-machine at that point: "current install is per-machine. Related install ...
+  is per-user. Skipping". `WixUI_Advanced` never looked again after the choice, so every MSI since v3.5.0 had this. The
+  silent installs, which the Sandbox test drives, say their scope on the command line and were right.
+- **The first page (`deploy/wizard.wxs`, a dialog set of our own around WiX's other pages).** The license, "Just for me"
+  and "Everyone who uses this computer" together, where the choice was two clicks away behind Advanced and Install meant
+  everyone. It starts at "Just for me", or at Everyone when only an all-users copy is installed; says when the
+  installed version will be replaced; and warns when the choice would leave a copy in the other scope beside this one,
+  which Windows Installer cannot upgrade across. Leaving the page sets the scope, then looks for the older version again.
+- **Silent installs are unchanged**: the same switches, scopes and folders.
+- **The wizard is tested**: `run_sandbox_test.ps1 -Wizard` (`verify_wizard.ps1`) clicks through it in Windows Sandbox.
+- Checked: in Windows Sandbox, the released wizard reproduced it (v4.0.1 for one user, then the same wizard as 4.0.2:
+  both left), and the new one leaves one copy in each scope, after a detour through Options with the other scope too; a
+  first install, a refused downgrade, a kept desktop shortcut, and an upgrade without elevation whose finish page
+  launches the application. The silent test passes but for the signature check (118 passed; the test MSI is unsigned).
+  Mutants D18-D21 (`deploy-paths.json`), all 21 of the list caught. Managed baseline 574 (one test more).
+
 ### v4.0.1 — Damaged files, faster runs, and corrected lock numbers
 
 A patch release: no new feature. It opens and processes damaged recordings without crashing or hanging (v4.0.0 could be

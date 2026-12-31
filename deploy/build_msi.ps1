@@ -139,7 +139,7 @@ try {
         -d "AppVersion=$Version" -d "RepoRoot=$Root" -d "StagingApp=$AppDir" -d "StagingManual=$ManualDir" `
         -d "LicenseRtf=$licenseRtf" `
         -intermediatefolder (Join-Path $Work 'obj') -o $OutFile `
-        (Join-Path $Here 'tmDataQualityAnalyzer.wxs') $settingsWxs
+        (Join-Path $Here 'tmDataQualityAnalyzer.wxs') (Join-Path $Here 'wizard.wxs') $settingsWxs
     if ($LASTEXITCODE -ne 0) { throw 'wix build failed' }
     # WiX leaves a .wixpdb (its build's debug data) beside the package; nothing here reads it, and a stray file in
     # deploy\ is what a release would otherwise have to remember not to attach.

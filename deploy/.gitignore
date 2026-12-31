@@ -15,6 +15,7 @@
 !build_package.ps1
 !signing.ps1
 !tmDataQualityAnalyzer.wxs
+!wizard.wxs
 !build_msi.ps1
 
 # What the two produce, ignored again after the re-includes above (a later rule wins): the

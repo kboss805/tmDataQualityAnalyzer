@@ -61,9 +61,9 @@ themselves). Use the **PowerShell** tool.
   project is an executable; the build merges a UTF-8 code-page manifest into it with `mt.exe`, because the vendored
   irig106 opens files with a narrow `open()` that reads the active code page. The .NET projects find `mt.exe` in the
   Windows SDK themselves (`eng\WindowsSdkTools.targets`), so a plain `dotnet build` (VS Code's) needs no developer
-  prompt. Green baseline **573 passed / 0
+  prompt. Green baseline **574 passed / 0
   failed / 1 skipped** (the skip is the probe `IsolatedLoadTests` runs in a child process). CI runs it. A run with no
-  Debug core in `out\Debug` is 572 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
+  Debug core in `out\Debug` is 573 / 2: `ReleaseCoreGuardTests`' Debug case skips without one.
 - **The app:** `src/TmDq.App` (Avalonia 12, CommunityToolkit.Mvvm) and `tests/TmDq.App.Tests` (xunit v3 on
   `Avalonia.Headless.XUnit`), both in `tmdq.sln`, which VS Code opens by default (`dotnet.defaultSolution`).
   `powershell -ExecutionPolicy Bypass -File eng\test_app.ps1 [-Configuration Debug|Release] [-NoBuild | -BuildOnly]` builds the
@@ -124,7 +124,8 @@ themselves). Use the **PowerShell** tool.
   minutes: each install of it waits about 2 minutes in the Sandbox) with the payload it needs by default (the portable ZIP
   beside it, `staging\unsigned`, the PRN sample, v2.14.2's setup from `deploy\` of this checkout, else `G:\My Drive\Software Releases` (`-OldSetupDir`): it is its
   GitHub release's asset, and the MSI's refusal needs a real Inno install; and two newer MSIs the runner builds for the upgrades;
-  `-Payload` overrides the list, separated by semicolons because recording names contain commas) (an unsigned build must
+  `-Payload` overrides the list, separated by semicolons because recording names contain commas; **`-Wizard` clicks through
+  the wizard instead** (`deploy\wizard.wxs`, its first page ours), upgrades in each scope included: run both) (an unsigned build must
   be BLOCKED, or the pass means nothing). After closing the Sandbox window wait for `WindowsSandboxServer` to exit before
   running it again. The UTF-8 manifest is merged into every SDK host (`apphost`,
   `singlefilehost`, `apphost_publish`): patching `bin\` misses a published exe; a Native AOT publish creates no host and

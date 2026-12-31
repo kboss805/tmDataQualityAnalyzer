@@ -181,6 +181,7 @@ tmDataQualityAnalyzer/
 │   ├── build_package.ps1       # The release packages: publish, signing, the portable ZIP and the MSI
 │   ├── build_msi.ps1           # Builds the MSI from the staged application (WiX; signing.ps1 beside it is the signing helpers)
 │   ├── tmDataQualityAnalyzer.wxs  # The MSI's source
+│   ├── wizard.wxs              # The MSI's wizard: its first page, and where the buttons lead
 │   └── RELEASENOTES.txt        # The release notes (installed beside the application)
 ├── docs/                       # Developer guide (guide.md), changelog, logic notes, records, manual sources
 ├── eng/                        # Build, test, manual and release-check scripts, and the MSBuild props and targets
