@@ -12,6 +12,41 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Cleanup before the release** (cut-release's Step 0: the whole tree, everything since v4.0.0, and both manuals read;
+2026-12-30).
+
+- **A time packet cut short is skipped, not completed from an earlier one's bytes.** The read buffer is as long as the
+  longest packet so far, and `timeF1Decodable` was given all of it, so its length check never failed.
+  `ch10setup::packetData` gives it the packet's own data, in the time sync and in the run; a day-month-year message needs
+  its fourth word. The log says "n time packet(s) were skipped: too short, or no such day of the year."
+- **A strip that fails while it copies the recording to change the TMATS's length leaves no `.part` file.** The copy was
+  listed for removal only after the first file had opened as well.
+- **Failures say why.** Strip gives the system's reason (it asked "is the disk full?" whatever had happened), and says a
+  recording is damaged, and at which byte, where it asked whether it was a Chapter 10 one. A template that will not
+  open, a recording the batch cannot read and a receiver-parameters file that cannot be written have their reason too.
+- **A batch that skipped a file ends with a warning in the log**, as in the status bar. Its lines name the file whole
+  ("flight 2.ch10", not "flight 2"), and no longer say "See the log" in the log.
+- **Export asks for full paths**, says so while a checked row has none, and drops spaces around one: a bare name was
+  written to whatever folder the process was in. Batch and Strip already asked.
+- **Asked off the UI thread:** whether a CSV or a settings file can be read, a batch's file is there, or Strip's output
+  exists. A share that did not answer held the window.
+- An imported antenna log that does not overlap is called "the imported file", which it may be.
+- **The manual:** "Frame Sync Series" (it said "Framesync"), what Missed Frames counts, three log warnings it did not
+  explain, Export's full paths, and a list in the calibration walkthrough that a note had cut from its introduction.
+- **One place each:** the retries of Strip's delete and rename (`retried`), the two reasons a writer gives
+  (`textfile::notCreated`, `notFullyWritten`), the pickers' TOML filter, the tests' child process (`ChildTests`). Gone:
+  three unused includes, `StepCal::ok`, 17 byte-order marks. Comments, the guide and the skills corrected where they had
+  drifted.
+- Left alone on purpose: Strip stops at damage, where a run searches past it. Skipping it would be a feature.
+
+Checked: the native suite in Release, Debug and under AddressSanitizer, the managed and the app suites, the AOT analysis,
+and the 23 committed soak runs, whose exports are unchanged. Of every list, the mutants in the code that changed ran
+(380, 17 of them new, over 40 lists): 367 caught, and the 13 others survive or do not compile as recorded. The mutants of
+files that changed only in a comment or a byte-order mark wait for the release's run of every list. Six fuzz targets
+searched two minutes each: one input of `run` took 10 s while the mutants were building beside it, and 0.4 s at most in 40
+replays; a second search of `run` alone found nothing. Native baseline 731 to 733 (730 to 732 under AddressSanitizer),
+app 1080 to 1081.
+
 **Security: the fuzzer reaches what it did not** (the security deep dive's last proposal; 2026-12-30). Its ten-minute
 search had found none of the deep dive's crashes, because the targets could not get there.
 
@@ -137,9 +172,10 @@ hold, or lose a file that was not its own. No result of a recording that reads c
     recordings here have their first time packet second, right after the TMATS.
 - **A stream's result is held to fifty million rows** (S-4, `PCMConstants::kMaxResultRows`). A clock that leaps a
   million windows stops the stream, but leaps that each pass that limit added rows without end (a recording made for
-  it: gigabytes). The stream now stops with "the stream would have more than 50000000 windows of 0.001 s (at packet
+  it: gigabytes). The stream now stops with "the stream would have more than 50000000 windows of 0.01 s (at packet
   n): more than a result holds, so this stream was stopped. A recording this long needs a longer Sample Period;
-  otherwise its time channel is corrupt." Fifty million rows are 13.9 hours at 1 ms and 139 hours at 10 ms.
+  otherwise its time channel is corrupt." Fifty million rows are 139 hours at 10 ms, the finest
+  Sample Period.
 - **Strip DQM/DQE Header no longer touches a file it did not make** (S-5).
   - It wrote to the output's name from the start, so a file of that name was emptied before the recording was opened
     and deleted when the strip failed or was canceled; and when the TMATS changed length it truncated and removed
@@ -171,8 +207,7 @@ hold, or lose a file that was not its own. No result of a recording that reads c
   `saturate::toInt` / `toInt64` (`saturate.h`): the calibration's clips, the clock stamp's day, the CSV export's time
   on its grid (held to 2^62 ms) and the chart's pixel column and width. The stamps and columns of any time a clock
   has are as they were.
-- Not changed: time packets' length before `timeF1Decodable` (it measures the packet itself), and the step
-  detector's fallback, which has no cancel but is bounded by the step limit.
+- Not changed: the step detector's fallback, which has no cancel but is bounded by the step limit.
 - The manual says what happens to a file already under the strip's output name. Two `ch10` fuzz seeds: bytes between
   packets, and a packet length under the header's.
 

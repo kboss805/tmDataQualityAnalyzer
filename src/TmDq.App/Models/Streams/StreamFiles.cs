@@ -13,9 +13,9 @@ public static class StreamFiles
 {
     /// <summary>
     /// A pattern file's contents applied to a row: the pattern and mask when the file gives them (upper-cased), the
-    /// frame length when it gives one (held to the range the dialog allows, as its spin box holds it), Invert Data
-    /// always (a file without the key clears it), and Derandomize only when the file carries the key: an older file,
-    /// written before the flag was saved, leaves the operator's choice alone.
+    /// frame length when it gives one (held to the range the dialog allows, as its spin box holds it), and
+    /// Invert Data and Derandomize only when the file carries the key: an older file, written before the flag was
+    /// saved, leaves the operator's choice alone.
     /// </summary>
     public static StreamSetup ApplyFrameSyncFile(StreamSetup s, FrameSyncFileData file)
     {

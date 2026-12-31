@@ -9,7 +9,6 @@
 
 #include "tomldocument.h"
 
-#include <algorithm>
 #include <cerrno>
 #include <charconv>
 #include <fstream>
@@ -371,7 +370,7 @@ bool TomlDocument::save(const std::filesystem::path& path, std::string* reason) 
     {
         if (reason)
         {
-            *reason = "the file could not be created: " + textfile::lastFileError();
+            *reason = textfile::notCreated();
         }
         return false;
     }
@@ -419,7 +418,7 @@ bool TomlDocument::save(const std::filesystem::path& path, std::string* reason) 
     {
         if (reason)
         {
-            *reason = "the file could not be fully written: " + textfile::lastFileError();
+            *reason = textfile::notFullyWritten();
         }
         return false;
     }

@@ -96,6 +96,14 @@ class HeaderWalk;
 /// words of the day-format time message (whose third holds the day of year).
 inline constexpr std::size_t kTimeF1DayBytes = 10;
 
+/// The same of a day-month-year message, which has a fourth word.
+inline constexpr std::size_t kTimeF1DateBytes = 12;
+
+/// The packet's own data in @p buffer. The buffer is as long as the longest packet so far, so what lies past
+/// @p header's data length is filler, or an earlier packet's.
+[[nodiscard]] std::span<const std::uint8_t> packetData(const Irig106::SuI106Ch10Header& header,
+                                                       std::span<const std::uint8_t> buffer);
+
 /**
  * @brief Whether irig106's Time Format 1 decoder (`enI106_Decode_TimeF1`) can be given this packet's data.
  *
@@ -105,12 +113,12 @@ inline constexpr std::size_t kTimeF1DayBytes = 10;
  * ours to change, so every time packet the core hands it is asked this first.
  *
  * Refused: a day-format message with a tens or units digit over 9, or a day of year past 365 (366 when the
- * channel-specific word's leap-year bit is set), and data shorter than `kTimeF1DayBytes`. Day 000 is accepted, as
- * irig106 accepts it (its tables carry an entry for the vendors that write it). The day-month-year format is
- * accepted whatever its digits say: its fields go to irig106's `mkgmtime()`, which carries any value over into the
- * next field and indexes nothing with them.
+ * channel-specific word's leap-year bit is set), and data shorter than its message (`kTimeF1DayBytes`,
+ * `kTimeF1DateBytes`). Day 000 is accepted, as irig106 accepts it (its tables carry an entry for the vendors that
+ * write it). The day-month-year format is accepted whatever its digits say, if all of it is there: its fields go to
+ * irig106's `mkgmtime()`, which carries any value over into the next field and indexes nothing with them.
  *
- * @param data  The packet's data, from its channel-specific word on (what `readPacketData()` reads into the buffer).
+ * @param data  The packet's data, from its channel-specific word on: `packetData()`, not the buffer it was read into.
  */
 [[nodiscard]] bool timeF1Decodable(std::span<const std::uint8_t> data);
 

@@ -260,5 +260,5 @@ TEST_CASE("ReceiverParamsFile: a receiver-parameters file that cannot be written
     const fs::path inside_a_missing_folder = tmp.path() / "no such folder" / "params.toml";
     std::string error;
     CHECK(!saveReceiverParamsFile(inside_a_missing_folder, params, fs::path(), kTestWordsInFrame, error));
-    CHECK(error == "Could not write 'params.toml'.");
+    CHECK(error == "Could not write 'params.toml': the file could not be created: no such file or directory.");
 }

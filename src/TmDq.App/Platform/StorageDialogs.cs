@@ -8,8 +8,8 @@ using TmDq.App.Models.Settings;
 
 namespace TmDq.App.Platform;
 
-/// <summary>What the storage pickers share: the filter for recordings, the folder a dialog opens at, and the path a
-/// dialog's answer is.</summary>
+/// <summary>What the storage pickers share: the filters for recordings and settings files, the folder a dialog opens
+/// at, and the path a dialog's answer is.</summary>
 public static class StorageDialogs
 {
     /// <summary>Chapter 10 recordings, by every suffix <see cref="RecentFiles.RecordingSuffixes"/> names: the one
@@ -18,6 +18,9 @@ public static class StorageDialogs
     {
         Patterns = RecentFiles.RecordingSuffixes.Select(s => "*" + s).ToArray(),
     };
+
+    /// <summary>The settings files.</summary>
+    public static FilePickerFileType Toml { get; } = new("TOML Files") { Patterns = new[] { "*.toml" } };
 
     /// <summary>The folder a dialog opens at: <paramref name="folder"/> when it exists, else the platform's own
     /// choice. Looked for off the UI thread, and given up on after <see cref="FolderWait"/>: a folder on a network

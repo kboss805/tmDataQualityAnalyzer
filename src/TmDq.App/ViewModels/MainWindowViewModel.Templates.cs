@@ -126,7 +126,7 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return CouldNotRead("Could not open template file: " + path);
+            return CouldNotRead("Could not open template file: " + path + new WriteResult(e.Message).Suffix);
         }
         switch (load)
         {
@@ -184,7 +184,7 @@ public sealed partial class MainWindowViewModel
             bool incomplete = result.Skipped > 0 || result.FailedExports > 0;
             Report(result.FailedExports > 0 ? result.Headline + " Some exports failed. See the log." : result.Headline,
                    incomplete ? LogLevel.Warning : LogLevel.Success);
-            if (result.Canceled || result.FailedExports > 0) Log.Warning(result.Summary);
+            if (result.Canceled || incomplete) Log.Warning(result.Summary);
             else Log.Success(result.Summary);
         }
         catch (Exception e) when (IsCoreNotLoaded(e))

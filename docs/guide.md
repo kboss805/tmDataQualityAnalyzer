@@ -888,8 +888,8 @@ AOT release never reads: `NativeCore`) and refuses one whose ABI version or revi
    a decoded TMATS tree through **`tmatswalk.h`** (the R records' data sources, and the one rule for the channel a data
    source names), so the two cannot differ about a file again. **No Time Format 1 packet reaches irig106's decoder
    unvetted:** the decoder looks a day-format message's day of year up in a 366-entry table (367 in a leap year) with
-   no check, so `ch10setup::timeF1Decodable()` is asked first, and refuses a tens or units digit over 9 or a day past
-   the year's last. The time sync skips such a packet and takes the next (none usable is `TimeSync`); the run skips it, keeps the
+   no check, so `ch10setup::timeF1Decodable()` is asked first, and refuses a tens or units digit over 9, a day past
+   the year's last, or a packet too short for its time (`packetData`: the buffer holds an earlier packet's bytes past it). The time sync skips such a packet and takes the next (none usable is `TimeSync`); the run skips it, keeps the
    last good reference, and logs how many it skipped. Anything new that decodes a time packet asks it too.
    **No TMATS text reaches irig106's decoder unvetted either:** the decoder copies each attribute's code name (what
    stands before the colon) into a heap block and into 2000-byte stack buffers without measuring it, and its G record
@@ -1418,7 +1418,7 @@ that worktrees also need.
 - **Portable README**: `deploy/README_portable.txt` — copied as `README.txt` into the ZIP.
 - **Clean-machine test**: `deploy/sandbox/run_sandbox_test.ps1` with `verify_install.ps1`, in Windows Sandbox: Smart App
   Control on, an unsigned control blocked, the MSI refused beside v2.14.2's Inno install, then installed, upgraded (the
-  runner builds a newer, unsigned MSI for that), refused on a downgrade, run, switched and uninstalled silently, and the
+  runner builds two newer, unsigned MSIs for that), refused on a downgrade, run, switched and uninstalled silently, and the
   portable ZIP run. It takes 15 to 20 minutes (every install of the MSI waits about two minutes in the Sandbox).
 - **Code signing**: the certificate's SHA-1 in `SIGN_CERT_SHA1` (falls back to the Certum OSS certificate), token-backed
   (SimplySign): unlock it first.
@@ -1693,7 +1693,8 @@ stays in folders of its own.
 runner of its own: `native-release` (the release consistency check, the script analyzer, `eng\check_scripts.ps1` with
 PSScriptAnalyzer pinned to one version, and the native suite in Release), `managed` (the core built in Debug and Release,
 the Debug one to see that it compiles warning-free and for `ReleaseCoreGuardTests`' Debug case, then the managed suite)
-and `app` (the Release core again, the app suite and the Native AOT analysis, `eng\check_aot.ps1`, above). The job `ci`
+and `app` (the Release core again, the app suite, the soak's runs whose recordings are committed and the Native AOT
+analysis, `eng\check_aot.ps1`, above). The job `ci`
 (the required check, a few seconds on `ubuntu-24.04`) waits for the three and passes only when each succeeded; it runs
 `if: always()`, because a job skipped after a failure would count as a passed check, and
 `TheRequiredCheckWaitsForEveryRequiredJobAndRunsWhenOneFailed` (`RepoFilesTests`) holds it to that. They were one job
@@ -1792,7 +1793,7 @@ against nuget.org's advisories. An answer that is missing or does not parse fail
   a file that would not open left alone; a file of the output's name kept until the strip is whole, no file removed
   but the strip's own, a channel that stops part-way failing at the queue's limit, a TMATS ending in a million
   semicolons read once, and a throw on the strip's thread ending the strip. Through the ABI: the thread, the lines a
-  channel and the reports, every argument the dialog could get wrong refused, and a failure deleting the output.
+  channel and the reports, every argument the dialog could get wrong refused, and a failure leaving no file.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
   the blocks missed reading 0.25, a missed header costing its own block, the part block a recording starts in and the
   blocks before the first lock (windows already closed, the sync word by chance in a payload, blocks with no header, a
@@ -1971,7 +1972,9 @@ allocating beside one (xunit runs classes in parallel) is counted as its leak.
   `ImportedDataKeptTests` (opening a recording keeps what was imported and what was processed before, each run numbered apart, an import named for its file and added beside the run) and
   `OpenStacksTests` (Open on a plot that shows something: the plot kept, the new recording beside it, names told apart, a failed or canceled open changes nothing, an empty plot is where one starts).
 - **The shell:** `ShellTests` (title bar, menu, Recent Files, keys, drag and drop, the sidebar and its divider, themes, Help), `StatusBarTests` (the bar's place, color and hairline, its marks, its trimming), `MenuStyleTests` (no icons, the accent row and white text, the dimmed shortcut, the row height and inset), `DialogAnatomyTests`
-  (every window kind's footer band, padding, button widths and spacing, accent and cancel, in both themes; a status text following the theme), `PreferencesTests`
+  (every window kind's footer band, padding, button widths and spacing, accent and cancel, in both themes; a status text following the theme), `SurroundingsTests`
+  (what the application does not take from around it: the core's DLL and the DLL search, a file on another machine, a
+  name that rewrites the line it is in), `PreferencesTests`
   (the preferences file, v2.x's INI file left unread, and each file dialog, the main window's and Configure Streams', starting
   where it was last used, never moved by another nor by a file that failed, else where the one it follows was),
   `MainWindowStartupTests`, `TitleBarThemeTests` (the title bar following the theme where Avalonia does not make it: the request

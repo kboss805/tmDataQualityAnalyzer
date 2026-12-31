@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using TmDq.App.ViewModels.Plot;
 
 namespace TmDq.App.ViewModels.Dialogs;

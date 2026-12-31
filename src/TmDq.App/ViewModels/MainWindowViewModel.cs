@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -333,7 +333,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
         try
         {
             Log.Add("Importing CSV: " + name);
-            if (FileRead.UnreadableBecause(path) is { } why)
+            // Off the UI thread: a share that cannot be reached would hold the window.
+            if (await Task.Run(() => FileRead.UnreadableBecause(path)) is { } why)
             {
                 string unreadable = string.Format(CultureInfo.InvariantCulture, CsvNotReadable, name, why);
                 ReportError(unreadable);

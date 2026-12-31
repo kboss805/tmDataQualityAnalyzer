@@ -28,10 +28,10 @@
 # =============================================================================
 
 param(
-    # Defaults to the newest setup.msi in deploy\. Pass one explicitly to test an
-    # older release, or an artifact downloaded from a GitHub release.
+    # Defaults to the newest setup.msi in deploy\. Pass one explicitly to test an artifact downloaded from a GitHub
+    # release. An older release is tested from its own tag's checkout: the verifier expects this version's answers.
     [string]$Setup,
-    # Every install of the 50 MB MSI took about 2 minutes in the Sandbox (not on the development machine), and the test
+    # Every install of the MSI took about 2 minutes in the Sandbox (not on the development machine), and the test
     # installs it five times: a whole run takes 15 to 25 minutes, so the default is generous. A test that has STOPPED is
     # noticed sooner, by its progress file (below).
     [int]$TimeoutSeconds = 2400,

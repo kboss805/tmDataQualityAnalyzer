@@ -12,9 +12,9 @@ namespace TmDq.App.ViewModels.Dialogs;
 /// <summary>
 /// The Export dialog's state (plan step 4.5; US6.0 to US6.2): three rows, the plot image (checked by
 /// default), the data and the log, each a box and a path with Browse. A row's path and Browse are enabled only while
-/// its box is checked, and Export only while some box is checked and every checked row has a path. There is no format
-/// choice: an image's suffix decides it. A file already there is not replaced unasked: the first Export says which are,
-/// and the button becomes Replace; a file chosen in Browse's save dialog was asked about there.
+/// its box is checked, and Export only while some box is checked and every checked row has a full path. There is no
+/// format choice: an image's suffix decides it. A file already there is not replaced unasked: the first Export says
+/// which are, and the button becomes Replace; a file chosen in Browse's save dialog was asked about there.
 /// </summary>
 public sealed class ExportViewModel : DialogViewModel
 {
@@ -89,11 +89,17 @@ public sealed class ExportViewModel : DialogViewModel
 
     public string LogPath { get => _logPath; set => SetRow(ref _logPath, value); }
 
-    /// <summary>Some box checked, and every checked row with a path.</summary>
-    public bool CanExport =>
-        (ExportImage || ExportData || ExportLog) &&
-        (!ExportImage || ImagePath.Length > 0) && (!ExportData || DataPath.Length > 0) &&
-        (!ExportLog || LogPath.Length > 0);
+    /// <summary>Some box checked, and every checked row with a full path.</summary>
+    public bool CanExport => (ExportImage || ExportData || ExportLog) && PathNote is null;
+
+    /// <summary>Said while a checked row's path is not a full one, null otherwise: a bare name would be written to the
+    /// process's current folder, which is not one the user chose.</summary>
+    public string? PathNote =>
+        (!ExportImage || IsFull(ImagePath)) && (!ExportData || IsFull(DataPath)) && (!ExportLog || IsFull(LogPath))
+            ? null
+            : "Each file needs a full path (a drive or share, a folder and a name).";
+
+    private static bool IsFull(string path) => Path.IsPathFullyQualified(path.Trim());
 
     /// <summary>Which files are already there, once Export was asked for and before it is asked for again; null
     /// otherwise. Any change to a row takes it back.</summary>
@@ -130,12 +136,17 @@ public sealed class ExportViewModel : DialogViewModel
     {
         if (!SetProperty(ref field, value, name)) return;
         ReplaceNote = null;
+        OnPropertyChanged(nameof(PathNote));
         OnPropertyChanged(nameof(CanExport));
         browse?.NotifyCanExecuteChanged();
     }
 
     private void Export()
     {
+        // Spaces around a path are not part of it.
+        ImagePath = ImagePath.Trim();
+        DataPath = DataPath.Trim();
+        LogPath = LogPath.Trim();
         if (CanExport && ReplaceNote is null)
         {
             // The files as they will be written: an image's suffix may be added to.

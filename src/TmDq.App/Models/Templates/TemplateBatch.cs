@@ -76,9 +76,9 @@ public static class TemplateBatch
             {
                 file = Ch10File.Open(path);
             }
-            catch (TmdqException)
+            catch (TmdqException e)
             {
-                checks.Add(new FileCheck(path, false, "could not read channels"));
+                checks.Add(new FileCheck(path, false, "could not read channels: " + e.Message.TrimEnd().TrimEnd('.')));
                 continue;
             }
             TemplateMatchResult match = Match(template, file.PcmChannels.Select(c => c.Id));

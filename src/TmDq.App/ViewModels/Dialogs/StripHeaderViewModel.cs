@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -122,7 +122,7 @@ public sealed class StripHeaderViewModel : DialogViewModel
         Rows = rows;
         _dialogs = dialogs;
         _outputPath = DefaultOutput(recording);
-        OutputExists = File.Exists(_outputPath.Trim());
+        OutputLookup = LookForOutputAsync();
         foreach (StripChannelRow row in rows) row.Changed += (_, _) => Check();
         BrowseCommand = new AsyncRelayCommand(BrowseAsync, () => _dialogs is not null);
         StripCommand = new RelayCommand(Strip, () => CanStrip);
@@ -143,14 +143,24 @@ public sealed class StripHeaderViewModel : DialogViewModel
         set
         {
             if (!SetProperty(ref _outputPath, value ?? string.Empty)) return;
-            OutputExists = File.Exists(_outputPath.Trim());
+            OutputLookup = LookForOutputAsync();
             Check();
         }
     }
 
     /// <summary>Said under the output when the file is there already: it will be replaced. The disk is asked when
-    /// the output changes, not at each key typed in a channel's fields (the folder may be on a network).</summary>
+    /// the output changes, off the UI thread (the folder may be on a network that does not answer).</summary>
     public bool OutputExists { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>The last question to the disk; <see cref="OutputExists"/> is its answer once it has ended.</summary>
+    public Task OutputLookup { get; private set; }
+
+    private async Task LookForOutputAsync()
+    {
+        string output = _outputPath.Trim();
+        bool there = await Task.Run(() => File.Exists(output));
+        if (output == _outputPath.Trim()) OutputExists = there;   // else a later change has asked again
+    }
 
     /// <summary>What stops Strip, in the order the dialog shows it.</summary>
     public IReadOnlyList<string> Problems { get; private set => SetProperty(ref field, value); }

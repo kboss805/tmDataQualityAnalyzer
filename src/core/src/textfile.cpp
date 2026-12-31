@@ -147,6 +147,16 @@ std::string lastFileError()
     return code == 0 ? std::string("the system gave no reason") : std::generic_category().message(code);
 }
 
+std::string notCreated()
+{
+    return "the file could not be created: " + lastFileError();
+}
+
+std::string notFullyWritten()
+{
+    return "the file could not be fully written: " + lastFileError();
+}
+
 std::filesystem::path pathFromUtf8(const std::string& utf8)
 {
     // The char8_t constructor: u8path() is deprecated in C++20, and the plain

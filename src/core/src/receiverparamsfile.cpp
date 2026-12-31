@@ -49,12 +49,17 @@ ReceiverParams readReceiverParams(const std::filesystem::path& path, const Recei
     return params;
 }
 
-bool writeReceiverParams(const std::filesystem::path& path, const ReceiverParams& params, const FrameSetup& setup)
+bool writeReceiverParams(const std::filesystem::path& path, const ReceiverParams& params, const FrameSetup& setup,
+                         std::string* reason)
 {
     // A file with no word map parses but yields no parameters, and every consumer
     // then rejects it. Refusing here is what keeps save and load inverses.
     if (setup.length() == 0)
     {
+        if (reason)
+        {
+            *reason = "there is no word map to write";
+        }
         return false;
     }
 
@@ -67,7 +72,7 @@ bool writeReceiverParams(const std::filesystem::path& path, const ReceiverParams
     cfg.setValue("Receivers/Count",               params.numReceivers);
     cfg.setValue("Receivers/ChannelsPerReceiver", params.receiverChannels);
     setup.writeWordMap(cfg);
-    return cfg.save(path);
+    return cfg.save(path, reason);
 }
 
 bool saveReceiverParamsFile(const std::filesystem::path& path,
@@ -95,9 +100,10 @@ bool saveReceiverParamsFile(const std::filesystem::path& path,
             return false;
         }
     }
-    if (!writeReceiverParams(path, params, setup))
+    std::string reason;
+    if (!writeReceiverParams(path, params, setup, &reason))
     {
-        error = "Could not write '" + textfile::utf8FileName(path) + "'.";
+        error = "Could not write '" + textfile::utf8FileName(path) + "': " + reason + ".";
         return false;
     }
     return true;

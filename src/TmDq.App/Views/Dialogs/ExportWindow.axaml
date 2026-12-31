@@ -59,6 +59,9 @@
         </Grid>
       </StackPanel>
     </HeaderedContentControl>
+    <TextBlock x:Name="PathNote" Text="{Binding PathNote}" TextWrapping="Wrap" cv:StatusPaint.Level="Caution"
+               AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding PathNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <TextBlock x:Name="ReplaceNote" Text="{Binding ReplaceNote}" TextWrapping="Wrap" cv:StatusPaint.Level="Caution"
                AutomationProperties.LiveSetting="Assertive"
                IsVisible="{Binding ReplaceNote, Converter={x:Static ObjectConverters.IsNotNull}}" />

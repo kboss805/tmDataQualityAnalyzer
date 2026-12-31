@@ -84,7 +84,7 @@ public sealed class StripHeaderTests : IDisposable
     }
 
     [Fact]
-    public void AProblemIsShownAsItArisesAndHoldsStrip()
+    public async Task AProblemIsShownAsItArisesAndHoldsStrip()
     {
         StripHeaderViewModel vm = Dialog();
         var changed = new List<string?>();
@@ -116,16 +116,20 @@ public sealed class StripHeaderTests : IDisposable
                      vm.Problems);
         vm.OutputPath = Repo.DqeSynthetic.ToUpperInvariant();
         Assert.Equal(new[] { "The output cannot be the recording it is made from." }, vm.Problems);
+        await vm.OutputLookup;
         Assert.True(vm.OutputExists);
         vm.OutputPath = Path.Combine(_dir, "new.ch10");
         Assert.True(vm.CanStrip);
+        await vm.OutputLookup;
         Assert.False(vm.OutputExists);
         // The disk is asked when the output changes, not at each key typed in a channel's fields.
         File.WriteAllBytes(vm.OutputPath, Array.Empty<byte>());
         vm.Rows[0].SyncWord = "FAC5";
+        await vm.OutputLookup;
         Assert.False(vm.OutputExists);
         vm.OutputPath = Path.Combine(_dir, "other.ch10");
         vm.OutputPath = Path.Combine(_dir, "new.ch10");
+        await vm.OutputLookup;
         Assert.True(vm.OutputExists);
         // Strip run anyway (a key, a test) is held by the same rule.
         vm.OutputPath = "";

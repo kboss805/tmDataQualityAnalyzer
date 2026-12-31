@@ -375,12 +375,16 @@ TEST_CASE("Ch10Setup: a Time Format 1 day irig106's tables do not hold is refuse
     {
         INFO(row.name);
         const auto data = timeF1Data(row.leap, row.dmy, row.h, row.t, row.u);
-        CHECK(ch10setup::timeF1Decodable(data) == row.decodable);
+        std::vector<std::uint8_t> buffer(data.begin(), data.end());
+        if (row.dmy)
+        {
+            buffer.resize(ch10setup::kTimeF1DateBytes);   // its fourth word
+        }
+        CHECK(ch10setup::timeF1Decodable(buffer) == row.decodable);
         if (row.decodable)
         {
             // What is accepted decodes inside the tables (AddressSanitizer stops the run here if it does not).
-            std::vector<std::uint8_t> buffer(data.begin(), data.end());
-            buffer.resize(12);   // the day-month-year message's fourth word
+            buffer.resize(ch10setup::kTimeF1DateBytes);
             Irig106::SuI106Ch10Header header{};
             Irig106::SuIrig106Time time{};
             CHECK(Irig106::enI106_Decode_TimeF1(&header, buffer.data(), &time) == Irig106::I106_OK);
@@ -389,6 +393,17 @@ TEST_CASE("Ch10Setup: a Time Format 1 day irig106's tables do not hold is refuse
 
     const auto data = timeF1Data(false, false, 0, 0, 1);
     CHECK_FALSE(ch10setup::timeF1Decodable(std::span(data).first(ch10setup::kTimeF1DayBytes - 1)));
+    std::vector<std::uint8_t> date(ch10setup::kTimeF1DateBytes);
+    date[1] = 0x02;   // day-month-year: a fourth word
+    CHECK(ch10setup::timeF1Decodable(date));
+    CHECK_FALSE(ch10setup::timeF1Decodable(std::span(date).first(ch10setup::kTimeF1DateBytes - 1)));
+
+    // A packet's data ends where its header says, or where the buffer does.
+    Irig106::SuI106Ch10Header header{};
+    header.ulDataLen = 4;
+    CHECK(ch10setup::packetData(header, date).size() == 4);
+    header.ulDataLen = 400;
+    CHECK(ch10setup::packetData(header, date).size() == date.size());
 }
 
 TEST_CASE("Ch10Setup: a PCM word length irig106 would loop on is refused; 1 to 64 bits, as atol reads them, are not")
@@ -447,6 +462,19 @@ TEST_CASE("Ch10Setup: time is set by the first time packet whose day can be deco
         CHECK(got.ulSecs == expected.ulSecs);
         CHECK(got.ulFrac == expected.ulFrac);
         CHECK(s.readTmats() == Failure::None);
+    }
+    SUBCASE("the first time packet too short for its time: skipped, and the second sets the time")
+    {
+        std::string bytes = original;
+        setPacketDataLength(bytes, times[0], 9);
+        const fs::path path = dir.file("short-time.ch10");
+        writeBytes(path, bytes);
+        Setup s;
+        REQUIRE(s.openRecording(path) == Failure::None);
+        const auto expected = decodeTimePacket(bytes, times[1]);
+        const auto got = referenceTime(s.handle, bytes, times[1]);
+        CHECK(got.ulSecs == expected.ulSecs);
+        CHECK(got.ulFrac == expected.ulFrac);
     }
     SUBCASE("every time packet's day out of range: no time, as for a recording with no time packet")
     {

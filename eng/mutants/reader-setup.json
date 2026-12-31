@@ -215,7 +215,7 @@
     {
       "id": "S27",
       "file": "src/core/src/ch10packetreader.cpp",
-      "old": "            if (!ch10setup::timeF1Decodable(m_buffer))\n",
+      "old": "            if (!ch10setup::timeF1Decodable(ch10setup::packetData(m_header, m_buffer)))\n",
       "new": "            if (m_buffer.empty())\n",
       "expect": "caught",
       "note": "the run decodes a time packet whose day irig106's table does not hold"
@@ -491,6 +491,38 @@
       "new": "m_walk.skippedBytes()));",
       "expect": "caught",
       "note": "the warning counts the open's skipped bytes with the run's"
+    },
+    {
+      "id": "S63",
+      "file": "src/core/src/ch10packetreader.cpp",
+      "old": "timeF1Decodable(ch10setup::packetData(m_header, m_buffer))",
+      "new": "timeF1Decodable(m_buffer)",
+      "expect": "caught",
+      "note": "the run reads a short time packet on into an earlier packet's bytes"
+    },
+    {
+      "id": "S64",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "timeF1Decodable(packetData(header, buffer))",
+      "new": "timeF1Decodable(buffer)",
+      "expect": "caught",
+      "note": "the time sync does the same"
+    },
+    {
+      "id": "S65",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "        return data.size() >= kTimeF1DateBytes;",
+      "new": "        return true;",
+      "expect": "caught",
+      "note": "a day-month-year message without its fourth word is decoded"
+    },
+    {
+      "id": "S66",
+      "file": "src/core/src/ch10setup.cpp",
+      "old": "std::min<std::size_t>(header.ulDataLen, buffer.size())",
+      "new": "std::max<std::size_t>(header.ulDataLen * 0, buffer.size())",
+      "expect": "caught",
+      "note": "a packet's data is the whole buffer"
     }
   ]
 }

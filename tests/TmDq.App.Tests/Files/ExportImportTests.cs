@@ -621,10 +621,10 @@ public sealed class ExportImportTests
     public void TheDialogStartsWithTheImageTickedAndEachRowFollowsItsBox()
     {
         var files = new FakeFiles();
-        var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt", files);
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", files);
         Assert.Equal("Export", ExportViewModel.Title);
         Assert.Equal((true, false, false), (vm.ExportImage, vm.ExportData, vm.ExportLog));
-        Assert.Equal(("a.png", "a.csv", "a_log.txt"), (vm.ImagePath, vm.DataPath, vm.LogPath));
+        Assert.Equal((@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt"), (vm.ImagePath, vm.DataPath, vm.LogPath));
         Assert.Equal((true, false, false), (vm.BrowseImageCommand.CanExecute(null),
                                             vm.BrowseDataCommand.CanExecute(null),
                                             vm.BrowseLogCommand.CanExecute(null)));
@@ -643,7 +643,7 @@ public sealed class ExportImportTests
     [Fact]
     public void EachRowsBoxAndPathSayTheyChangedSoExportAndBrowseAreAskedAgain()
     {
-        var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles());
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles());
         var said = new List<string?>();
         vm.PropertyChanged += (_, e) => said.Add(e.PropertyName);
         int[] asked = new int[4];   // Export, then Browse for the image, the data and the log
@@ -675,7 +675,7 @@ public sealed class ExportImportTests
     [Fact]
     public void ExportWaitsForATickedRowAndAPathForEach()
     {
-        var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt");
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt");
         int changes = 0;
         vm.ExportCommand.CanExecuteChanged += (_, _) => changes++;
         vm.ImagePath = "";
@@ -693,9 +693,41 @@ public sealed class ExportImportTests
         Assert.True(vm.CanExport);   // the log alone
         vm.LogPath = "";
         Assert.False(vm.CanExport);
-        vm.LogPath = "x.txt";
+        vm.LogPath = @"C:\f\x.txt";
         vm.ExportImage = true;
         Assert.False(vm.CanExport);  // the image checked with no path
+    }
+
+    [Fact]
+    public void ExportWaitsForAFullPathAndSaysSoAndSpacesAroundOneAreNotPartOfIt()
+    {
+        const string Note = "Each file needs a full path (a drive or share, a folder and a name).";
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", exists: _ => false);
+        var said = new List<string?>();
+        vm.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+        Assert.Null(vm.PathNote);
+        // A bare name would be written to whatever folder the process is in.
+        foreach (string path in new[] { "a.png", @"f\a.png", @"\f\a.png", "C:a.png", "  ", "" })
+        {
+            vm.ImagePath = path;
+            Assert.Equal((Note, false), (vm.PathNote, vm.CanExport));
+        }
+        Assert.Contains(nameof(ExportViewModel.PathNote), said);
+        vm.ImagePath = @"  C:\f\b.png ";
+        Assert.Equal((null, true), (vm.PathNote, vm.CanExport));
+        // Only a checked row's path is asked for.
+        vm.DataPath = "a.csv";
+        vm.LogPath = "a.txt";
+        Assert.Null(vm.PathNote);
+        vm.ExportData = true;
+        Assert.Equal(Note, vm.PathNote);
+        vm.DataPath = @" C:\f\b.csv";
+        vm.ExportLog = true;
+        Assert.Equal(Note, vm.PathNote);
+        vm.LogPath = @"C:\f\b.txt ";
+        vm.ExportCommand.Execute(null);
+        Assert.True(vm.Accepted);
+        Assert.Equal((@"C:\f\b.png", @"C:\f\b.csv", @"C:\f\b.txt"), (vm.ImagePath, vm.DataPath, vm.LogPath));
     }
 
     [Fact]
@@ -739,7 +771,7 @@ public sealed class ExportImportTests
     [Fact]
     public void ExportAcceptsAndCancelDoesNot()
     {
-        var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt");
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt");
         int closed = 0;
         vm.CloseRequested += (_, _) => closed++;
         vm.CancelCommand.Execute(null);
@@ -818,7 +850,7 @@ public sealed class ExportImportTests
     public void ExportRunWhileUnavailableNeitherAcceptsNorCloses()
     {
         // The button is disabled, but a key or a test can still run the command: it checks its guard again.
-        var vm = new ExportViewModel("", "a.csv", "a_log.txt");
+        var vm = new ExportViewModel("", @"C:\f\a.csv", @"C:\f\a_log.txt");
         int closed = 0;
         vm.CloseRequested += (_, _) => closed++;
         Assert.False(vm.ExportCommand.CanExecute(null));
@@ -1378,7 +1410,7 @@ public sealed class ExportImportTests
     [AvaloniaFact]
     public void TheExportWindowHasItsThreeRowsAndEachFollowsItsBox()
     {
-        var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles());
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles());
         var window = new ExportWindow { DataContext = vm };
         Frames.Shown(window);
         Assert.Equal("Export", window.Title);
@@ -1391,7 +1423,7 @@ public sealed class ExportImportTests
                 data = window.FindControl<TextBox>("DataPathBox")!,
                 log = window.FindControl<TextBox>("LogPathBox")!;
         Button export = window.FindControl<Button>("ExportButton")!;
-        Assert.Equal(("a.png", "a.csv", "a_log.txt"), (image.Text, data.Text, log.Text));
+        Assert.Equal((@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt"), (image.Text, data.Text, log.Text));
         Assert.Equal((true, false, false), (image.IsEnabled, data.IsEnabled, log.IsEnabled));
         Assert.Equal((true, false, false), (window.FindControl<Button>("ImageBrowse")!.IsEffectivelyEnabled,
                                             window.FindControl<Button>("DataBrowse")!.IsEffectivelyEnabled,
@@ -1415,13 +1447,16 @@ public sealed class ExportImportTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("", vm.DataPath);
         Assert.False(export.IsEffectivelyEnabled);
+        TextBlock pathNote = window.FindControl<TextBlock>("PathNote")!;
+        Assert.Equal((true, vm.PathNote), (pathNote.IsVisible, pathNote.Text));
         window.Close();
     }
 
     [Fact]
     public void TheDataRowCannotBeTickedWhenThePlotHoldsNothingToWrite()
     {
-        var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles(), dataAvailable: false);
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles(),
+                                     dataAvailable: false);
         Assert.False(vm.DataAvailable);
         vm.ExportData = true;
         Assert.False(vm.ExportData);
@@ -1438,7 +1473,8 @@ public sealed class ExportImportTests
     {
         var window = new ExportWindow
         {
-            DataContext = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles(), dataAvailable: false)
+            DataContext = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles(),
+                                              dataAvailable: false)
         };
         Frames.Shown(window);
         Assert.False(window.FindControl<CheckBox>("DataBox")!.IsEnabled);
@@ -1447,7 +1483,7 @@ public sealed class ExportImportTests
 
         var normal = new ExportWindow
         {
-            DataContext = new ExportViewModel("a.png", "a.csv", "a_log.txt", new FakeFiles())
+            DataContext = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles())
         };
         Frames.Shown(normal);
         Assert.True(normal.FindControl<CheckBox>("DataBox")!.IsEnabled);
@@ -1461,7 +1497,7 @@ public sealed class ExportImportTests
         var owner = new Window { Width = 400, Height = 300 };
         owner.Show();
         var dialog = new WindowExportDialog(owner);
-        var vm = new ExportViewModel("a.png", "a.csv", "a_log.txt");
+        var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt");
         Task shown = dialog.ShowAsync(vm);
         Dispatcher.UIThread.RunJobs();
         var window = Assert.IsType<ExportWindow>(Assert.Single(owner.OwnedWindows));
@@ -1472,7 +1508,7 @@ public sealed class ExportImportTests
         Assert.True(shown.IsCompleted, "the Export dialog is still open.");
         Assert.True(vm.Accepted);
 
-        var canceled = new ExportViewModel("a.png", "a.csv", "a_log.txt");
+        var canceled = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt");
         shown = dialog.ShowAsync(canceled);
         Dispatcher.UIThread.RunJobs();
         canceled.CancelCommand.Execute(null);

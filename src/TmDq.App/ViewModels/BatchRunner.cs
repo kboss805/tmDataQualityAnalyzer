@@ -71,7 +71,7 @@ internal sealed class BatchRunner(
                 skipped++;
                 continue;
             }
-            if (!File.Exists(path))
+            if (!await Task.Run(() => File.Exists(path)))   // a share that cannot be reached would hold the window
             {
                 _log.Warning("Skipped missing batch file: " + path);
                 skipped++;
@@ -110,7 +110,7 @@ internal sealed class BatchRunner(
                 // processed.
                 skipped++;
                 canceled = true;
-                _log.Warning("Batch canceled at " + baseName + ": the files after it were not processed.");
+                _log.Warning("Batch canceled at " + name + ": the files after it were not processed.");
             }
             catch (Exception e) when (e is RecordingException or TmdqException or IOException)
             {
@@ -122,7 +122,7 @@ internal sealed class BatchRunner(
                 _plot.RemoveSource(sourceId);
                 // With the reason, as Open gives it. A run in which nothing completed has logged the core's own
                 // reasons already, line by line.
-                _log.Error("Batch file failed to process: " + baseName +
+                _log.Error("Batch file failed to process: " + name +
                            (e is NothingProcessedException ? "" : ": " + e.Message));
             }
         }
@@ -151,8 +151,8 @@ internal sealed class BatchRunner(
         if (failed == 0) return " Output written to " + folder + ".";
         string count = string.Create(CultureInfo.InvariantCulture, $"{failed} of {exports} export(s) failed");
         return failed == exports
-            ? " No output was written to " + folder + ": " + count + ". See the log."
-            : " Output written to " + folder + ", but " + count + ". See the log.";
+            ? " No output was written to " + folder + ": " + count + "."
+            : " Output written to " + folder + ", but " + count + ".";
     }
 
     /// <summary>
