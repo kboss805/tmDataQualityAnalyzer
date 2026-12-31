@@ -26,6 +26,26 @@ Checked: the native suite in Release, the managed and the app suites, and all 36
 five new mutants are caught, and six fuzz targets that read recordings searched a minute each and found nothing. Native
 baseline 733 to 736 (732 to 735 under AddressSanitizer). Not measured: a first read from disk, or over a network.
 
+**What the review found that the cleanup had not** (2026-12-30).
+
+- **A batch that lost a stream of a file says so.** A file with one stream that worked and one that failed was counted as
+  processed and the batch ended in green, its CSV without the lost stream; only an error line further up told. The log now
+  has "flight 1.ch10: 1 of 2 stream(s) not processed.", and its last line and the status bar count them all, as warnings
+  (`BatchResult.FailedStreams`). v4.0.0 did the same.
+- **A template with half a character in its text is refused as not valid JSON.** The parser takes an escape such as
+  `"\ud800"`, and reading the string threw an exception that nothing caught.
+- **The batch's confirmation shows a network path on one line, in its own order**: a control character, a line break or a
+  character that turns text around is U+FFFD there, as in the log (`SessionLog.PrintableLine`).
+- **A time channel's type is read in any case** (`tmatswalk::isTimeType`), as a PCM channel's is since #538: a recording
+  that writes "timein" lost its time channel.
+- The message for a stream with too many windows says "Average Period", as the dialogs do.
+- The manual's legend caption says "Frame Sync Series" (the cleanup's entry below said so before it did). Comments on an
+  irig106 call since removed, what a canceled strip leaves, and the guide on `partial` classes corrected.
+
+Checked: the native suite in Release, the managed and the app suites, and all 36 soak runs, whose exports are unchanged.
+The mutants in the files whose behavior changed ran (100 over 19 lists, 9 of them new): 98 caught, and H3 and E3 survive or
+do not compile as recorded. App baseline 1081 to 1084.
+
 **Cleanup before the release** (cut-release's Step 0: the whole tree, everything since v4.0.0, and both manuals read;
 2026-12-30).
 
@@ -187,7 +207,7 @@ hold, or lose a file that was not its own. No result of a recording that reads c
 - **A stream's result is held to fifty million rows** (S-4, `PCMConstants::kMaxResultRows`). A clock that leaps a
   million windows stops the stream, but leaps that each pass that limit added rows without end (a recording made for
   it: gigabytes). The stream now stops with "the stream would have more than 50000000 windows of 0.01 s (at packet
-  n): more than a result holds, so this stream was stopped. A recording this long needs a longer Sample Period;
+  n): more than a result holds, so this stream was stopped. A recording this long needs a longer Average Period;
   otherwise its time channel is corrupt." Fifty million rows are 139 hours at 10 ms, the finest
   Sample Period.
 - **Strip DQM/DQE Header no longer touches a file it did not make** (S-5).

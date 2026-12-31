@@ -71,7 +71,7 @@ public static class TemplateFile
     // ---- reading ---------------------------------------------------------------------------------------------------
 
     /// <summary>Reads a template from <paramref name="text"/>; <paramref name="error"/> is the parser's word for
-    /// invalid JSON.</summary>
+    /// invalid JSON, a string that is no text (an escape that is half a character, "\ud800") included.</summary>
     public static TemplateLoad Parse(string text, out ProcessingTemplate? template, out string error)
     {
         template = null;
@@ -88,35 +88,49 @@ public static class TemplateFile
         }
         using (document)
         {
-            JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) return TemplateLoad.InvalidFormat;
-            if (!root.TryGetProperty("schemaVersion", out JsonElement version) ||
-                version.ValueKind != JsonValueKind.Number)
-                return TemplateLoad.UnsupportedSchemaVersion;
-            int schemaVersion = Int(root, "schemaVersion", 0);
-            if (schemaVersion > CurrentSchemaVersion) return TemplateLoad.UnsupportedSchemaVersion;
-            if (!root.TryGetProperty("entries", out JsonElement entries) || entries.ValueKind != JsonValueKind.Array)
-                return TemplateLoad.InvalidFormat;
-
-            var read = new List<TemplateEntry>();
-            foreach (JsonElement entry in entries.EnumerateArray())
+            try
             {
-                if (entry.ValueKind != JsonValueKind.Object) continue;
-                if (!entry.TryGetProperty("config", out JsonElement config) ||
-                    config.ValueKind != JsonValueKind.Object) continue;
-                if (ReadConfig(config) is not { } setup) continue;
-                var looks = new List<SeriesAppearance>();
-                if (entry.TryGetProperty("appearance", out JsonElement appearance) &&
-                    appearance.ValueKind == JsonValueKind.Array)
-                    foreach (JsonElement a in appearance.EnumerateArray())
-                        if (a.ValueKind == JsonValueKind.Object) looks.Add(ReadAppearance(a));
-                read.Add(new TemplateEntry(setup, looks));
+                return ReadTemplate(document.RootElement, out template);
             }
-            template = new ProcessingTemplate(Str(root, "appVersion", ""), Str(root, "name", ""),
-                                              Int(root, "timeChannelIndex", 0),
-                                              Bool(root, "swapBytes", true), read) { SchemaVersion = schemaVersion };
-            return TemplateLoad.Loaded;
+            catch (InvalidOperationException e)
+            {
+                // The parser takes a string's escapes as they are; reading the string is what refuses a bad one.
+                error = e.Message;
+                return TemplateLoad.InvalidJson;
+            }
         }
+    }
+
+    private static TemplateLoad ReadTemplate(JsonElement root, out ProcessingTemplate? template)
+    {
+        template = null;
+        if (root.ValueKind != JsonValueKind.Object) return TemplateLoad.InvalidFormat;
+        if (!root.TryGetProperty("schemaVersion", out JsonElement version) ||
+            version.ValueKind != JsonValueKind.Number)
+            return TemplateLoad.UnsupportedSchemaVersion;
+        int schemaVersion = Int(root, "schemaVersion", 0);
+        if (schemaVersion > CurrentSchemaVersion) return TemplateLoad.UnsupportedSchemaVersion;
+        if (!root.TryGetProperty("entries", out JsonElement entries) || entries.ValueKind != JsonValueKind.Array)
+            return TemplateLoad.InvalidFormat;
+
+        var read = new List<TemplateEntry>();
+        foreach (JsonElement entry in entries.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object) continue;
+            if (!entry.TryGetProperty("config", out JsonElement config) ||
+                config.ValueKind != JsonValueKind.Object) continue;
+            if (ReadConfig(config) is not { } setup) continue;
+            var looks = new List<SeriesAppearance>();
+            if (entry.TryGetProperty("appearance", out JsonElement appearance) &&
+                appearance.ValueKind == JsonValueKind.Array)
+                foreach (JsonElement a in appearance.EnumerateArray())
+                    if (a.ValueKind == JsonValueKind.Object) looks.Add(ReadAppearance(a));
+            read.Add(new TemplateEntry(setup, looks));
+        }
+        template = new ProcessingTemplate(Str(root, "appVersion", ""), Str(root, "name", ""),
+                                          Int(root, "timeChannelIndex", 0),
+                                          Bool(root, "swapBytes", true), read) { SchemaVersion = schemaVersion };
+        return TemplateLoad.Loaded;
     }
 
     /// <summary>A row from a template's config, by the reading rules above; null without a channel id and a

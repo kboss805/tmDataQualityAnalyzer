@@ -27,9 +27,9 @@ inline uint64_t fullSyncMask(int patternLength)
 /**
  * @brief PCM frame attributes resolved from TMATS + user overrides by the reader.
  *
- * In the single-reader architecture the Ch10 reader parses TMATS once and calls
- * Set_Attributes_Ext_PcmF1 per stream, then copies the resolved scalar fields
- * here so the worker never needs the file handle or the irig106 attribute struct.
+ * In the single-reader architecture the Ch10 reader parses TMATS once, takes a
+ * stream's bit rate from it unless the user gave one, and fills the rest from the
+ * user's settings, so the worker never needs the file handle or the irig106 attribute struct.
  */
 struct ResolvedPcmAttrs {
     uint64_t syncPat       = 0;     ///< Resolved minor-frame sync pattern.
