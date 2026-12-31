@@ -10,7 +10,24 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
-### Unreleased
+### v4.0.1 — Damaged files, faster runs, and corrected lock numbers
+
+A patch release: no new feature. It opens and processes damaged recordings without crashing or hanging (v4.0.0 could be
+crashed by a recording made for it), reads recordings several times faster, and says when and why something failed.
+**Three Frame Sync Lock and Receiver SNR numbers change on purpose** (the entry "Frame processor results" below, each
+change approved by the user): lock after a missed sync, missed frames across a gap in a recording, and the last window of
+a recording that ends out of lock.
+**Verified for the release:** the three suites (native 736 passed / 1 skipped, managed 573 / 1, app 1086 passed / 37 not run);
+the soak, all 36 runs `same`; the throughput guard (four streams in parallel in 0.50x the all-sequential time, 1.29x the
+slowest solo run, pinned to the performance cores); the eighteen fuzz targets for 600 s each, which found nothing; and every
+kept mutant list, 94 lists, 1,599 mutants: 1,559 caught, 38 survived and 2 did not compile, each as its list expects.
+
+**The process-memory tests load the core themselves** (tests only). Moved to a class of their own in #540, they passed only
+after another class had loaded it, so the mutant list that runs them alone (`csv-parse-memory`) had no green baseline. The
+release's run of every list found it; each managed test class now passes run alone.
+
+**The manual's legend caption stays corrected**: "Frame Sync Series" was put right in the generated page only, so the next
+manual build wrote "Framesync Series" again. Its text is in `eng/embed_manual_images.py`, which now says it.
 
 **Cancel stops a batch whenever it is pressed** (a fix; 2026-12-30).
 
@@ -501,7 +518,7 @@ for a pattern that is not there, and the figure test adds the percentages itself
     are not the steps expected", so changing it is a decision, not a fix); a cancel that arrives after one stream
     has reported and before another has (real, read in `PipelineRunner::runStream` and `StreamsRun.Run`: the run comes
     back with the streams that made it and no word of the cancel; narrow, since the streams of a run end together, and
-    `StreamsRun` has no seam a test could hold the race open through).
+    `StreamsRun` has no seam a test could hold the race open through). Fixed since: the first entry of this release.
 
 ### v4.0.0 — Bit errors: DQM/DQE and Bit Error Rate
 
