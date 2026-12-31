@@ -264,6 +264,67 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
                      vm.Log.Entries[^1].Text);
     }
 
+    /// <summary>A batch over <paramref name="files"/> canceled as the <paramref name="at"/>'th stream of the first run
+    /// completes, and how many runs it made.</summary>
+    private static async Task<(MainWindowViewModel Vm, int Runs)> CancelAsStreamCompletes(
+        ProcessingTemplate template, string[] files, int at)
+    {
+        ProcessingViewModel? run = null;
+        var dialog = new FakeProgressDialog { OnShow = shown => run ??= shown };
+        var vm = new MainWindowViewModel(new MainWindowServices { ProcessingDialog = dialog, AppRoot = Repo.Root });
+        int completed = 0;
+        vm.Log.Entries.CollectionChanged += (_, e) =>
+        {
+            string text = ((Models.Logging.LogEntry)e.NewItems![0]!).Text;
+            if (text.EndsWith(" samples", StringComparison.Ordinal) && ++completed == at)
+                run!.CancelCommand.Execute(null);
+        };
+        await vm.RunBatchAsync(template, files, null, reuseAppearance: false);
+        Assert.True(completed >= at, "the run was never canceled");
+        return (vm, dialog.Shown.Count);
+    }
+
+    [Fact]
+    public async Task CancelAfterAStreamOfAFileHasCompletedStopsTheBatchAndKeepsNothingOfThatFile()
+    {
+        // The larger stream looks for a pattern that is never there, so it is still being read, every bit of it, when
+        // the other completes. The run used to return that one as if nothing had been canceled, and the batch went on.
+        ProcessingTemplate good = PrnTemplate();
+        TemplateEntry large = good.Entries.First(e => e.Config.Process);
+        ProcessingTemplate template = good with
+        {
+            Entries = good.Entries.Select(e => e == large
+                ? e with { Config = e.Config with { SyncPattern = "DEADBEEF" } }
+                : e).ToList()
+        };
+        string[] files = { Copy("flight 1.ch10"), Copy("flight 2.ch10"), Copy("flight 3.ch10") };
+        (MainWindowViewModel vm, int runs) = await CancelAsStreamCompletes(template, files, at: 1);
+        Assert.Equal(1, runs);
+        Assert.Empty(vm.Sources);
+        Assert.Empty(vm.Plot.Series);
+        string[] lines = Lines(vm, 0);
+        Assert.Contains("Warning Batch canceled at flight 1.ch10: the files after it were not processed.", lines);
+        Assert.Equal("Warning Batch canceled: 0 processed, 3 skipped.", lines[^1]);
+    }
+
+    [Fact]
+    public async Task CancelAsAFilesLastStreamCompletesKeepsTheFileAndStopsTheBatch()
+    {
+        string[] files = { CopyShort("flight 1.ch10"), CopyShort("flight 2.ch10"), CopyShort("flight 3.ch10") };
+        (MainWindowViewModel vm, int runs) = await CancelAsStreamCompletes(PrnTemplate(), files, at: 2);
+        Assert.Equal(1, runs);
+        Assert.Equal(files[0], Assert.Single(vm.Sources).FilePath);
+        Assert.Equal(new[] { (0, "flight 1") }, vm.Plot.SourceList());
+        string[] lines = Lines(vm, 0);
+        Assert.Contains("Warning Batch canceled after flight 1.ch10: the files after it were not processed.", lines);
+        Assert.Equal("Warning Batch canceled: 1 processed, 2 skipped.", lines[^1]);
+
+        // The last file, whole: there was nothing left for the Cancel to stop, a missing file before it or not.
+        string[] last = { Path.Combine(_dir, "gone.ch10"), files[0] };
+        (vm, _) = await CancelAsStreamCompletes(PrnTemplate(), last, at: 2);
+        Assert.Equal("Warning Batch complete: 1 processed, 1 skipped.", Lines(vm, 0)[^1]);
+    }
+
     [Fact]
     public async Task ATemplatesNamesAndColorsGoOnEveryFileWhenAskedAndCancelStopsTheBatchKeepingWhatWasDone()
     {

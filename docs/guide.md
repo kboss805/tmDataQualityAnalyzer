@@ -634,7 +634,8 @@ recording's rows of Configure Streams, its time channel's place and byte order, 
 against the template's (the core's `TemplateMatcher`, exact-set match), then runs every match in turn (`BatchRunner`),
 optionally exporting a CSV and the plot images per file. It is the one action that clears the plot first, and the
 confirmation says so (`BatchApplyViewModel.ClearsThePlot`); Cancel in the progress dialog stops the batch, the files after it
-skipped and the ones processed kept, and a file the core or the disk cannot finish is skipped like one that fails, with nothing of it left on the plot (its streams already drawn are removed, as a failed open's are) and its reason in the log.
+skipped and the ones processed kept (a file canceled before all its streams completed is not kept: `StreamsRun.Run` throws, for
+Open too; one whose last stream had just completed is, and `RunOutcome.Canceled` stops the batch after it), and a file the core or the disk cannot finish is skipped like one that fails, with nothing of it left on the plot (its streams already drawn are removed, as a failed open's are) and its reason in the log.
 The batch counts the exports that could not be written (`BatchResult.FailedExports`): its last line then says how many of
 how many failed, or that no output was written, as a warning, and the status bar is not green. A template stores only a calibration's inputs, never its
 profile, so a batch processes with the linear calibration.

@@ -103,6 +103,11 @@ internal sealed class BatchRunner(
                 names[sourceId] = label;
                 _plot.SetSourceLabel(sourceId, label);
                 if (reuseAppearance) PlotTemplates.ApplyAppearance(template, sourceId, _plot);
+                // A cancel as this file's last stream completed: the file is whole and stays, and the batch stops,
+                // unless it was the last and nothing is left to stop.
+                canceled = outcome.Canceled && processed + skipped < files.Count;
+                if (canceled)
+                    _log.Warning("Batch canceled after " + name + ": the files after it were not processed.");
             }
             catch (OperationCanceledException)
             {
