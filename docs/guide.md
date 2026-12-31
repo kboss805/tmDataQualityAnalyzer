@@ -634,7 +634,8 @@ recording's rows of Configure Streams, its time channel's place and byte order, 
 against the template's (the core's `TemplateMatcher`, exact-set match), then runs every match in turn (`BatchRunner`),
 optionally exporting a CSV and the plot images per file. It is the one action that clears the plot first, and the
 confirmation says so (`BatchApplyViewModel.ClearsThePlot`); Cancel in the progress dialog stops the batch, the files after it
-skipped and the ones processed kept, and a file the core or the disk cannot finish is skipped like one that fails, with nothing of it left on the plot (its streams already drawn are removed, as a failed open's are) and its reason in the log.
+skipped and the ones processed kept (a file canceled before all its streams completed is not kept: `StreamsRun.Run` throws, for
+Open too; one whose last stream had just completed is, and `RunOutcome.Canceled` stops the batch after it), and a file the core or the disk cannot finish is skipped like one that fails, with nothing of it left on the plot (its streams already drawn are removed, as a failed open's are) and its reason in the log.
 The batch counts the streams that did not complete in the files it kept (`BatchResult.FailedStreams`): the log says how many
 of each file's, the headline says how many in all, and neither the log's last line nor the status bar is green.
 It counts the exports that could not be written too (`BatchResult.FailedExports`): its last line then says how many of

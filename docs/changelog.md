@@ -12,6 +12,19 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Cancel stops a batch whenever it is pressed** (a fix; 2026-12-30).
+
+- `StreamsRun.Run` reported a cancel only when no stream had completed. Pressed after one of a file's streams had, it
+  returned that stream as a finished run, and Process Multiple Files went on to the next file. A run canceled before all
+  its streams completed now throws and releases the ones that had, so that file is skipped and the batch stops.
+- **Pressed just as a file's last stream completes, the file is whole and stays**, and the batch stops after it:
+  "Batch canceled after flight 1.ch10: the files after it were not processed." (`RunOutcome.Canceled`).
+- **Open has the same fix**: a canceled run left the streams that had completed on the plot under "Processing complete",
+  where US1.0 says a canceled run changes nothing.
+
+Checked: the two new tests, which fail without the fix (all three files ran); four new mutants caught, and B8 again; the
+managed and app suites. App baseline 1084 to 1086.
+
 **The reader reads the recording a block at a time** (performance; no change in results; 2026-12-30).
 
 - `HeaderWalk` read 64 bytes for a header and then each packet's data, two system calls a packet. It now reads 256 KB and

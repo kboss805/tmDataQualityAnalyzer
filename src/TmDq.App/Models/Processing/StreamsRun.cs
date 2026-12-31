@@ -19,6 +19,10 @@ public sealed record StreamSummary(int JobIndex, string Label, int SampleCount, 
 public sealed record RunOutcome(IReadOnlyList<StreamSummary> Streams, IReadOnlyList<StreamResult> Results,
                                 IReadOnlyList<string> Errors) : IDisposable
 {
+    /// <summary>Whether a cancel was asked for and came too late: every stream had completed. A batch still stops at
+    /// it.</summary>
+    public bool Canceled { get; init; }
+
     public void Dispose()
     {
         foreach (StreamResult r in Results) r.Dispose();
@@ -90,8 +94,8 @@ public static class StreamsRun
 
     /// <summary>Runs <paramref name="request"/> on a worker thread. Progress is reported on
     /// <paramref name="progress"/>'s own context (the UI thread, for a <see cref="Progress{T}"/> made there).</summary>
-    /// <exception cref="OperationCanceledException"><paramref name="cancel"/> stopped the run before any stream
-    /// completed.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancel"/> stopped the run before every
+    /// stream completed; the ones that had are released.</exception>
     /// <exception cref="RecordingException">The run could not start, or no stream completed; the message gives the
     /// core's reasons.</exception>
     public static Task<RunOutcome> RunAsync(RunRequest request, IProgress<int>? progress = null, IRunLog? log = null,
@@ -133,17 +137,26 @@ public static class StreamsRun
                 observer.OnError(UnhandledReport + failure.Message);
         }
         var completed = observer.Results.OrderBy(r => r.Summary.JobIndex).ToList();
+        bool canceled = cancel.IsCancellationRequested;
+        if (canceled && completed.Count < request.Streams.Count)
+        {
+            // A canceled run changes nothing on the plot (US1.0), whichever of its streams happened to finish first.
+            foreach ((_, StreamResult result) in completed) result.Dispose();
+            throw new OperationCanceledException(cancel);
+        }
         List<StreamSummary> streams = completed.Select(r => r.Summary).ToList();
         if (streams.Count == 0)
         {
-            cancel.ThrowIfCancellationRequested();
             string why = observer.Errors.Count > 0 ? string.Join(" ", observer.Errors) : "the stream did not complete";
             string what = request.Streams.Count == 1
                 ? $"{request.Streams[0].Label} (channel {request.Streams[0].PcmChannelId})"
                 : Path.GetFileName(request.FileName);
             throw new NothingProcessedException($"{what}: {why}");
         }
-        return new RunOutcome(streams, completed.Select(r => r.Result).ToList(), observer.Errors.ToList());
+        return new RunOutcome(streams, completed.Select(r => r.Result).ToList(), observer.Errors.ToList())
+        {
+            Canceled = canceled,
+        };
     }
 
     /// <summary>The lines logged when a run starts, in v2.14.2's words: the file, the streams with their sample

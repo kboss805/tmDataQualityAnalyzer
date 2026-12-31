@@ -121,6 +121,42 @@
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
       "expect": "caught",
       "note": "the confirmation does not say that the plot is cleared"
+    },
+    {
+      "id": "B12",
+      "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
+      "old": "if (canceled && completed.Count < request.Streams.Count)",
+      "new": "if (canceled && completed.Count == 0)",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
+      "expect": "caught",
+      "note": "a cancel after a stream has completed keeps that stream, as it did"
+    },
+    {
+      "id": "B13",
+      "file": "src/TmDq.App/Models/Processing/StreamsRun.cs",
+      "old": "            Canceled = canceled,\n",
+      "new": "",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
+      "expect": "caught",
+      "note": "a cancel as the last stream completes is not said, and the batch carries on"
+    },
+    {
+      "id": "B14",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "canceled = outcome.Canceled && processed + skipped < files.Count;",
+      "new": "canceled = false;",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
+      "expect": "caught",
+      "note": "the batch does not stop at a file that was whole when Cancel was pressed"
+    },
+    {
+      "id": "B15",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "outcome.Canceled && processed + skipped < files.Count;",
+      "new": "outcome.Canceled;",
+      "args": ["-stopOnFail", "-class", "TmDq.App.Tests.TemplateBatchTests"],
+      "expect": "caught",
+      "note": "a cancel as the last file completes reads as a batch cut short"
     }
   ]
 }
