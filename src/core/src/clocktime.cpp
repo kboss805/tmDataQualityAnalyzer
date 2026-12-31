@@ -30,6 +30,13 @@ std::string format(int baseDay, double baseTimeOffset, double elapsed, bool incl
     {
         total += TimeConstants::kSecondsPerDay;
         day -= 1.0;
+        // A time so little before midnight that the sum rounds to the whole day is midnight, not 24:00:00 the day
+        // before.
+        if (total >= static_cast<double>(TimeConstants::kSecondsPerDay))
+        {
+            total = 0.0;
+            day += 1.0;
+        }
     }
 
     // The fraction first: one that rounds up to a whole second (.9995 or more) carries into the seconds, and on into

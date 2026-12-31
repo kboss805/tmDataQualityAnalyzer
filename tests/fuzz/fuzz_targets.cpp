@@ -6,7 +6,9 @@
 // The calibration target reads a recording too, through the Extract Calibration run rather than the main one, and
 // stepdetect feeds that run's last stage, step detection, a series of its own; dqeheader holds the DQE header's
 // encoding and the DQM's conversions to their promises, csvexport holds the CSV export to its round trip, and prncheck
-// holds the bit error count to a reference. Those are the targets whose input is not a file.
+// holds the bit error count to a reference; tomlwrite, chart and clock hold the settings writers, the plot's geometry
+// and the clock's stamps to theirs, and tmatsrate the TMATS half of Strip DQM/DQE Header. Those are the targets whose
+// input is not a file. The ones that go through the C ABI as the application does are in fuzz_abi.cpp.
 //
 // The readers take a path, so their input is written to a file of this process's own first. The target is named by
 // TMDQ_FUZZ_TARGET, so one executable holds them all.
@@ -26,6 +28,7 @@
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -47,10 +50,10 @@
 #include "metrictype.h"
 #include "framesync.h"
 #include "framesyncfile.h"
+#include "fuzz_support.h"
 #include "frameprocessor.h"
 #include "streamjobbuilder.h"
 #include "packetqueue.h"
-#include "phasedarraylogparser.h"
 #include "prnbitcheck.h"
 #include "processingevents.h"
 #include "processingparams.h"
@@ -58,7 +61,15 @@
 #include "receiverparamsfile.h"
 #include "stepconfigfile.h"
 #include "stepdetector.h"
+#include "textparse.h"
+#include "tmdq_abi.h"
 #include "tomldocument.h"
+
+using fuzz::ByteReader;
+using fuzz::bytesOf;
+using fuzz::require;
+using fuzz::takeSettings;
+using fuzz::utf8Of;
 
 namespace {
 
@@ -77,52 +88,60 @@ void fuzzToml(const std::filesystem::path& file)
     (void)parseStepConfig(file, steps, error);
 }
 
+/// What File > Import read, through the C ABI as the application reads it: every series' text and samples. An exception
+/// at the boundary is a finding, and so is a time that is not a number or a y range its samples do not have. A series
+/// with a NaN in it is not asked for its range: the minimum starts again after one (seriesrange.h), as v2.14.2's did.
+void readImport(tmdq_csv* csv, std::int32_t status)
+{
+    require(status == TMDQ_OK || status == TMDQ_ERR_PREPARE);
+    if (status != TMDQ_OK)
+    {
+        require(csv == nullptr);
+        return;
+    }
+    tmdq_csv_info info{};
+    info.struct_size = sizeof info;
+    require(tmdq_csv_info_get(csv, &info) == TMDQ_OK && info.series_count > 0 && info.skipped_rows >= 0);
+    for (std::int32_t i = 0; i < info.series_count; ++i)
+    {
+        tmdq_csv_series_info series{};
+        series.struct_size = sizeof series;
+        require(tmdq_csv_series_get(csv, i, &series) == TMDQ_OK);
+        require(series.name_utf8 != nullptr && series.stream_label_utf8 != nullptr && series.point_count >= 0);
+        const bool any_nan = std::any_of(series.y_values, series.y_values + series.point_count,
+                                         [](double y) { return std::isnan(y); });
+        for (std::int32_t k = 0; k < series.point_count; ++k)
+        {
+            require(std::isfinite(series.x_values[k]));
+            require(any_nan ||
+                    (series.y_values[k] >= series.y_min && series.y_values[k] <= series.y_max));
+        }
+    }
+    tmdq_csv_free(csv);
+}
+
 /// An exported CSV, read back by File > Import.
 void fuzzCsv(const std::filesystem::path& file)
 {
-    (void)CsvSeriesParser::parse(file);
+    tmdq_csv* csv = nullptr;
+    const std::int32_t status = tmdq_csv_parse(utf8Of(file).c_str(), &csv);
+    readImport(csv, status);
 }
 
-/// Reads the input as a stream of bytes; past its end, every byte is 0.
-class ByteReader
-{
-public:
-    explicit ByteReader(std::vector<std::uint8_t> bytes) : m_bytes(std::move(bytes)) {}
-    std::uint8_t u8() { return m_at < m_bytes.size() ? m_bytes[m_at++] : 0; }
-    std::uint16_t u16() { const std::uint16_t lo = u8(); return static_cast<std::uint16_t>(lo | (u8() << 8)); }
-    std::uint32_t u32() { const std::uint32_t lo = u16(); return lo | (static_cast<std::uint32_t>(u16()) << 16); }
-    double f64()
-    {
-        std::uint64_t bits = u32();
-        bits |= static_cast<std::uint64_t>(u32()) << 32;
-        double d = 0.0;
-        std::memcpy(&d, &bits, sizeof d);
-        return d;
-    }
-
-private:
-    std::vector<std::uint8_t> m_bytes;
-    std::size_t m_at = 0;
-};
-
 /// File > Export CSV (CsvSeriesWriter), held to the property the format's tests state: an export read back
-/// (CsvSeriesParser, File > Import) and exported again is the same bytes. The input describes the columns: their
-/// count (1 to 4), then for each its metric, source (0 to 2), a name of up to 19 bytes of any value, its sample count
-/// (up to 47), whether its values are any double (NaN and infinities too) or thousandths of a 32-bit count, then each
-/// sample's gap after the last (whole milliseconds, 0 to 65.535 s) and value; last, the clock base (a day and an
-/// offset in milliseconds). An export that reads back but writes other bytes aborts, so libFuzzer keeps the input.
+/// (CsvSeriesParser, File > Import) and exported again is the same bytes, and its rows are in time order. The input
+/// describes the columns: their count (1 to 4), then for each its metric, source (0 to 2), a name of up to 19 bytes of
+/// any value, its sample count (up to 47), whether its values are any double (NaN and infinities too) or thousandths of
+/// a 32-bit count, then each sample's gap after the last (whole milliseconds, 0 to 65.535 s) and value; last, the
+/// clock base (a day and an offset in milliseconds), and which columns' times run backward or hold a stray
+/// or non-finite time. An export that reads back but writes other bytes aborts, so libFuzzer keeps the input.
 /// What the format does not round-trip is left out (below): a line break in a name, a value that rounds to a
 /// negative zero, and an SNR name that ends in a left-axis metric's suffix. The metrics are all seven (an error
 /// rate's column, a BEP's or a measured one's, holds the rate in scientific notation, its series the rate's place on
 /// the error-rate axis).
 void fuzzCsvExport(const std::filesystem::path& file)
 {
-    std::vector<std::uint8_t> input;
-    {
-        std::ifstream in(file, std::ios::binary);
-        input.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    }
-    ByteReader read(std::move(input));
+    ByteReader read(bytesOf(file));
     struct Column
     {
         MetricType metric = MetricType::SNR;
@@ -172,6 +191,25 @@ void fuzzCsvExport(const std::filesystem::path& file)
     CsvTimeBase base;
     base.baseDay = read.u16() % 400;
     base.baseTimeOffset = (read.u32() % 86400000u) / 1000.0;
+    // Out of order, as an imported file's rows can be: columns turned back to front, and a time that is not a number.
+    // The export writes such a time as midnight, which reads back as a sample: no round trip is asked of it.
+    bool no_time = false;
+    const std::uint8_t disorder = read.u8();
+    for (std::size_t i = 0; i < columns.size(); ++i)
+    {
+        Column& c = columns[i];
+        if (((disorder >> i) & 1) != 0)
+        {
+            std::reverse(c.x.begin(), c.x.end());
+        }
+        if (((disorder >> (4 + i)) & 1) != 0 && !c.x.empty())
+        {
+            // Not a number, or within three years either way: a day no int holds is written and cannot be read.
+            const double odd = read.f64();
+            no_time = no_time || !std::isfinite(odd);
+            c.x[read.u8() % c.x.size()] = std::isfinite(odd) ? std::fmod(odd, 1e8) : odd;
+        }
+    }
 
     std::vector<CsvColumn> first;
     for (const Column& c : columns)
@@ -180,10 +218,6 @@ void fuzzCsvExport(const std::filesystem::path& file)
     }
     const std::filesystem::path a = file.parent_path() / (file.stem().string() + "_a.csv");
     const std::filesystem::path b = file.parent_path() / (file.stem().string() + "_b.csv");
-    const auto bytesOf = [](const std::filesystem::path& path) {
-        std::ifstream in(path, std::ios::binary);
-        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    };
     const auto finish = [&]() {
         std::error_code ec;
         std::filesystem::remove(a, ec);
@@ -203,22 +237,22 @@ void fuzzCsvExport(const std::filesystem::path& file)
     std::vector<CsvColumn> again;
     for (const CsvSeries& s : back.series)
     {
+        require(std::is_sorted(s.xValues.begin(), s.xValues.end()));   // the rows are in time order, however given
         again.push_back({s.metricType, s.name, s.sourceId, std::span<const double>(s.xValues),
                          std::span<const double>(s.yValues)});
     }
     const bool rewrote = CsvSeriesWriter::write(b, again, CsvTimeBase{back.baseDay, back.baseTimeOffset});
     const bool same = rewrote && bytesOf(a) == bytesOf(b);
     finish();
-    if (!same)
-    {
-        std::abort();
-    }
+    require(same || no_time);
 }
 
 /// A phased-array SNR log, read by File > Import.
 void fuzzPhasedArray(const std::filesystem::path& file)
 {
-    (void)PhasedArrayLogParser::parse(file);
+    tmdq_csv* csv = nullptr;
+    const std::int32_t status = tmdq_phased_array_parse(utf8Of(file).c_str(), &csv);
+    readImport(csv, status);
 }
 
 /// A Chapter 10 recording opened, then read through and analyzed: irig106 reads its packets and decodes the TMATS,
@@ -324,27 +358,165 @@ void fuzzTmats(const std::filesystem::path& file)
 
 /// Strip DQM/DQE Header (US11.1) on a recording: channels 2 to 5 asked for as the synthetic DQE recording holds them
 /// (payloads 4096, 1024 and 16,384 and an inverted 4096), so a seed's packets reach the lock search, the cut by
-/// spacing and the dropped-header lookahead; then the stripped file, read back through the ch10 target's steps. The
-/// output is deleted after each input.
+/// spacing and the dropped-header lookahead; or, when the input ends in settings (takeSettings), the channels,
+/// payloads, sync words and queue limit they give, and a cancel after some packets. Then the stripped file, read back
+/// through the ch10 target's steps. A strip that fails or is canceled leaves no file. The output is deleted after each
+/// input.
 void fuzzDqeStrip(const std::filesystem::path& file)
 {
+    ByteReader read = takeSettings(file);
     const std::filesystem::path output = file.parent_path() / (file.stem().string() + "_stripped.ch10");
     dqestrip::Request request;
     request.input  = file;
     request.output = output;
-    for (const auto& [id, bits] : {std::pair{2, 4096u}, {3, 1024u}, {4, 16384u}, {5, 4096u}})
+    int cancel_after = -1;
+    if (read.atEnd())
     {
-        request.channels.push_back(dqestrip::ChannelRequest{id, {dqe::kSyncWord, bits}});
+        for (const auto& [id, bits] : {std::pair{2, 4096u}, {3, 1024u}, {4, 16384u}, {5, 4096u}})
+        {
+            request.channels.push_back(dqestrip::ChannelRequest{id, {dqe::kSyncWord, bits}});
+        }
+    }
+    else
+    {
+        const std::uint8_t flags = read.u8();
+        for (int n = flags % 4 + 1; n > 0; --n)
+        {
+            const int           id   = read.u8() % 32;
+            const std::uint32_t bits = 1024u + 32u * (read.u16() % 481);
+            const std::uint16_t sync = (flags & 4) != 0 ? read.u16() : dqe::kSyncWord;
+            request.channels.push_back(dqestrip::ChannelRequest{id, {sync, bits}});
+        }
+        if ((flags & 8) != 0)
+        {
+            request.maxQueuedBytes = read.u16();
+        }
+        if ((flags & 16) != 0)
+        {
+            cancel_after = read.u8() % 100;
+        }
     }
     std::vector<dqestrip::ChannelReport> reports;
     std::string error;
-    const std::atomic<bool> cancel{false};
-    if (dqestrip::strip(request, reports, error, cancel, [](int) {}))
+    std::atomic<bool> cancel{false};
+    const auto progress = [&](int percent) { cancel = cancel || (cancel_after >= 0 && percent >= cancel_after); };
+    if (dqestrip::strip(request, reports, error, cancel, progress))
     {
-        fuzzCh10(output);
+        analyzeCh10(output, StreamMode::FrameSyncLockStats);
+    }
+    else
+    {
+        require(!std::filesystem::exists(output));
     }
     std::error_code ec;
     std::filesystem::remove(output, ec);
+}
+
+/// The TMATS half of Strip DQM/DQE Header (scaleTmatsBitRate): byte 0 is the channel, bytes 1 and 2 the payload size,
+/// the rest the TMATS text. When no bit rate is found the text is as it was; when one is, only its digits change, and
+/// the text it leaves is read again the same way.
+void fuzzTmatsRate(std::span<const std::uint8_t> bytes)
+{
+    if (bytes.size() < 3)
+    {
+        return;
+    }
+    const int           channel = bytes[0];
+    const std::uint32_t payload = 1024u + 32u * ((bytes[1] | (bytes[2] << 8)) % 481);
+    const std::string before(bytes.begin() + 3, bytes.end());
+    std::string   after    = before;
+    std::uint32_t old_rate = 0;
+    std::uint32_t new_rate = 0;
+    if (!dqestrip::scaleTmatsBitRate(after, channel, payload, payload + dqe::kHeaderBits, old_rate, new_rate))
+    {
+        require(after == before);
+        return;
+    }
+    require(new_rate <= old_rate);
+    const auto same_start = std::mismatch(before.begin(), before.end(), after.begin(), after.end());
+    const auto same_end   = std::mismatch(before.rbegin(), before.rend(), after.rbegin(), after.rend());
+    const std::string changed(same_start.second, std::max(same_start.second, same_end.second.base()));
+    require(std::all_of(changed.begin(), changed.end(), [](char c) { return c >= '0' && c <= '9'; }));
+    if (new_rate != 0)
+    {
+        std::string   again = after;
+        std::uint32_t was   = 0;
+        std::uint32_t is    = 0;
+        require(dqestrip::scaleTmatsBitRate(again, channel, 1, 1, was, is));
+        require(was == new_rate && is == new_rate && again == after);
+    }
+}
+
+/// The settings files as the application writes them, read back: a frame-sync pattern file and a receiver-parameters
+/// file with its word map, whose values and names the input gives. What is read is what was written, and a TOML
+/// document written, read and written again is the same bytes. A line break is left out of the text: a value has one
+/// line.
+void fuzzTomlWrite(const std::filesystem::path& file)
+{
+    ByteReader read(bytesOf(file));
+    const auto text = [&read]() {
+        std::string s;
+        for (int n = read.u8() % 24; n > 0; --n)
+        {
+            const char c = static_cast<char>(read.u8());
+            s.push_back(c == '\r' || c == '\n' ? '_' : c);
+        }
+        // A whole number is written bare, so spaces around one are the file's and not the value's.
+        long long number = 0;
+        return textparse::parseInteger(s, number) ? textparse::trimmed(s) : s;
+    };
+    const auto whole = [&read]() { return static_cast<int>(read.u32()); };
+
+    const std::string pattern    = text();
+    const std::string mask       = text();
+    const int         bits       = whole();
+    const bool        inverted   = (read.u8() & 1) != 0;
+    const bool        randomized = (read.u8() & 1) != 0;
+    require(writeFrameSyncFile(file, pattern, mask, bits, inverted, randomized));
+    const FrameSyncFile sync = readFrameSyncFile(file);
+    require(sync.pattern == pattern && sync.mask == mask && !sync.bitsFromLegacyKey);
+    require(sync.bitsPerFrame == (bits >= PCMConstants::kMinFrameLengthBits ? std::optional<int>(bits) : std::nullopt));
+    require(sync.inverted == inverted && sync.randomized == randomized);
+
+    ReceiverParams params;
+    params.polarityIndex    = whole();
+    params.slopeIndex       = whole();
+    params.scaleDbPerV      = (read.u16() + 1) / 64.0;
+    params.numReceivers     = read.u8() % 64 + 1;
+    params.receiverChannels = read.u8() % 8 + 1;
+    constexpr int kWords = 1024;
+    std::string error;
+    require(saveReceiverParamsFile(file, params, {}, kWords, error));
+    const ReceiverParams back = readReceiverParams(file);
+    require(back.polarityIndex == params.polarityIndex && back.slopeIndex == params.slopeIndex);
+    require(back.numReceivers == params.numReceivers && back.receiverChannels == params.receiverChannels);
+    require(std::abs(back.scaleDbPerV - params.scaleDbPerV) <= 1e-5 * params.scaleDbPerV);
+    FrameSetup map;
+    require(map.tryLoadingFile(file, kWords) && map.length() == params.numReceivers * params.receiverChannels);
+    for (int i = 0; i < map.length(); ++i)
+    {
+        require(map.getParameter(i)->word == i);
+    }
+
+    // Any document of the reader's own making: what it understood of the rest of the input, written and read twice.
+    TomlDocument first;
+    for (int n = read.u8() % 16; n > 0; --n)
+    {
+        first.setValue("S" + std::to_string(read.u8() % 4) + "/K" + std::to_string(read.u8() % 4), text());
+    }
+    require(first.save(file));
+    const std::vector<std::uint8_t> written = bytesOf(file);
+    const TomlDocument second = TomlDocument::load(file);
+    require(second.ok() && second.sectionsInFileOrder() == first.sectionsInFileOrder());
+    for (const std::string& section : first.sectionsInFileOrder())
+    {
+        for (int k = 0; k < 4; ++k)
+        {
+            const std::string key = section + "/K" + std::to_string(k);
+            require(first.contains(key) == second.contains(key) && first.string(key) == second.string(key));
+        }
+    }
+    require(second.save(file) && bytesOf(file) == written);
 }
 
 /// Hears nothing: the calibration target looks only for a crash, a hang or an escaped exception.
@@ -359,9 +531,11 @@ public:
 /// A calibration recording, extracted as the Extract Calibration dialog extracts one (US5.3): the metadata reader for
 /// its channels, then the extractor's own run of the reader and one Frame Sync worker on its threads, then step
 /// detection over each channel's raw series. The step file and the word map have the toml target; here they are fixed:
-/// the shipped default's eleven steps (0 to 60 dB by 6) and the sequential 16 x 3 grid, with step_cal's acquisition.
+/// the shipped default's eleven steps (0 to 60 dB by 6) and the sequential 16 x 3 grid, with step_cal's acquisition,
+/// unless the input ends in settings (takeSettings): the steps, the grid, the clips and the acquisition they give.
 void fuzzCalibration(const std::filesystem::path& file)
 {
+    ByteReader read = takeSettings(file);
     Chapter10Reader meta;
     if (!meta.loadChannels(file))
     {
@@ -380,9 +554,29 @@ void fuzzCalibration(const std::filesystem::path& file)
     request.acquisition.swapBytes        = true;
     request.numReceivers                 = 16;
     request.receiverChannels             = 3;
-    for (int db = 0; db <= 60; db += 6)
+    if (read.atEnd())
     {
-        request.steps.push_back(StepDefinition{static_cast<double>(db)});
+        for (int db = 0; db <= 60; db += 6)
+        {
+            request.steps.push_back(StepDefinition{static_cast<double>(db)});
+        }
+    }
+    else
+    {
+        const std::uint8_t flags = read.u8();
+        request.acquisition.swapBytes  = (flags & 1) != 0;
+        request.acquisition.inverted   = (flags & 2) != 0;
+        request.acquisition.randomized = (flags & 4) != 0;
+        request.numReceivers           = flags >> 3;            // 0, which is refused, to 31
+        request.receiverChannels       = read.u8() % 8;
+        request.clipStartSec           = static_cast<std::int16_t>(read.u16()) / 1000.0;
+        request.clipEndSec             = (flags & 1) != 0 ? read.f64() : read.u16() / 1000.0;
+        double db = 0.0;
+        for (int n = read.u8() % 24; n > 0; --n)
+        {
+            db += read.u8() / 10.0;
+            request.steps.push_back(StepDefinition{db});
+        }
     }
 
     CalibrationExtractor extractor;
@@ -393,7 +587,9 @@ void fuzzCalibration(const std::filesystem::path& file)
 /// Step detection (StepDetector::detect, US5.3) over a series the input describes: what the calibration extraction
 /// hands it for each channel, without the recording that seldom keeps frame sync once mutated. Byte 0 is the sample
 /// period (100 to 200 ms, the extraction window's range), byte 1 the number of steps (1 to 16, 6 dB apart), byte 2's
-/// low bit their direction (set: falling); the rest are raw counts, 16-bit little-endian. A valid profile is then held
+/// low bit their direction (set: falling); the rest are raw counts, 16-bit little-endian. Byte 2's next two bits, when
+/// set, make the counts averages, as a window's are (a third byte, 256ths of a count), and the steps up to 64, each a
+/// byte's tenths of a dB from the last, those bytes ahead of the counts. A valid profile is then held
 /// to what interpolateCalibration() relies on and promises: points sorted by raw average, and a value that clamps to
 /// the profile's range, never extrapolates. A breach aborts, so libFuzzer keeps the input.
 void fuzzStepDetect(std::span<const std::uint8_t> bytes)
@@ -404,17 +600,29 @@ void fuzzStepDetect(std::span<const std::uint8_t> bytes)
     }
     auto byte = [&](std::size_t i) { return bytes[i]; };
     const double period = 0.1 + (byte(0) % 101) / 1000.0;
-    const int step_count = byte(1) % 16 + 1;
+    const bool averages = (byte(2) & 2) != 0;
+    const bool uneven   = (byte(2) & 4) != 0;
+    const int step_count = byte(1) % (uneven ? 64 : 16) + 1;
+    std::size_t at = 3;
     const bool falling = (byte(2) & 1) != 0;
     std::vector<StepDefinition> steps;
+    double uneven_db = 0.0;
     for (int i = 0; i < step_count; ++i)
     {
-        steps.push_back(StepDefinition{6.0 * (falling ? step_count - 1 - i : i)});
+        if (uneven)
+        {
+            uneven_db += (at < bytes.size() ? byte(at++) : 0) / (falling ? -10.0 : 10.0);
+            steps.push_back(StepDefinition{uneven_db});
+        }
+        else
+        {
+            steps.push_back(StepDefinition{6.0 * (falling ? step_count - 1 - i : i)});
+        }
     }
     std::vector<double> raw;
-    for (std::size_t i = 3; i + 1 < bytes.size(); i += 2)
+    for (const std::size_t width = averages ? 3 : 2; at + width <= bytes.size(); at += width)
     {
-        raw.push_back(static_cast<double>(byte(i) | (byte(i + 1) << 8)));
+        raw.push_back((byte(at) | (byte(at + 1) << 8)) + (averages ? byte(at + 2) / 256.0 : 0.0));
     }
 
     const StepDetector::Result result = StepDetector::detect(raw, period, steps);
@@ -430,10 +638,10 @@ void fuzzStepDetect(std::span<const std::uint8_t> bytes)
     }
     const auto [low, high] = std::minmax_element(points.begin(), points.end(),
         [](const CalibrationPoint& a, const CalibrationPoint& b) { return a.trueDb < b.trueDb; });
-    for (const double at : {-1.0e9, points.front().rawAvg - 1.0, points.front().rawAvg, 0.0, 32768.0,
-                            points.back().rawAvg, points.back().rawAvg + 1.0, 1.0e9})
+    for (const double value : {-1.0e9, points.front().rawAvg - 1.0, points.front().rawAvg, 0.0, 32768.0,
+                               points.back().rawAvg, points.back().rawAvg + 1.0, 1.0e9})
     {
-        const double db = interpolateCalibration(at, result.profile);
+        const double db = interpolateCalibration(value, result.profile);
         if (!std::isfinite(db) || db < low->trueDb || db > high->trueDb)
         {
             std::abort();
@@ -668,6 +876,11 @@ constexpr Target kTargets[] = {
     {"prncheck", nullptr, nullptr, fuzzPrnCheck},
     {"dqe", ".ch10", fuzzDqe},
     {"ber", ".ch10", fuzzBer},
+    {"run", ".ch10", fuzz::fuzzRun},
+    {"tmatsrate", nullptr, nullptr, fuzzTmatsRate},
+    {"tomlwrite", ".toml", fuzzTomlWrite},
+    {"chart", nullptr, nullptr, fuzz::fuzzChart},
+    {"clock", nullptr, nullptr, fuzz::fuzzClock},
 };
 
 const Target*         g_target = nullptr;

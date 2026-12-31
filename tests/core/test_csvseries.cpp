@@ -1834,6 +1834,18 @@ TEST_CASE("csvseries: a fraction that rounds up to a whole second carries into t
     CHECK(clocktime::format(5, 0.0, 3600.9996, false) == "005:01:00:00");
 }
 
+TEST_CASE("csvseries: a time a hair before midnight is midnight, not 24:00:00 the day before")
+{
+    // Too little before for a double to hold the time of day it leaves: a day and that sum is a day.
+    for (const bool milliseconds : { false, true })
+    {
+        const std::string tail = milliseconds ? ".000" : "";
+        CHECK(clocktime::format(5, 0.0, -1e-13, milliseconds) == "005:00:00:00" + tail);
+        CHECK(clocktime::format(5, 10.0, -86410.0 - 2e-11, milliseconds).find(":24:") == std::string::npos);
+    }
+    CHECK(clocktime::format(5, 0.0, -0.25, false) == "004:23:59:59");   // a time that does fit still borrows
+}
+
 TEST_CASE("csvseries: a file whose rows are out of time order spans to its largest time, and a time below zero is a first row")
 {
     TempDir dir;

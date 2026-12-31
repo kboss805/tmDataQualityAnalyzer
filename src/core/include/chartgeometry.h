@@ -68,8 +68,9 @@ struct SeriesGeometry
     bool decimated = false;
 };
 
-/// True when [@p lower, @p upper] is a usable, finite span. Every transform is guarded by it: a degenerate range
-/// would divide by zero and a non-finite one would poison every coordinate derived from it.
+/// True when [@p lower, @p upper] is a usable, finite span: its ends, and the width between them. Every transform is
+/// guarded by it: a degenerate range would divide by zero and a non-finite one would poison every coordinate derived
+/// from it.
 bool usableRange(double lower, double upper);
 
 /// @p x as a pixel column of the plot area; the area's left edge when the X range is not usable.

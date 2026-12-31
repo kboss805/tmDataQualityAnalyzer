@@ -1,0 +1,48 @@
+{
+  "suite": "native",
+  "args": [
+    "-tc=ChartGeometry*,csvseries*"
+  ],
+  "mutants": [
+    {
+      "id": "F1",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": " && std::isfinite(upper - lower)",
+      "new": "",
+      "expect": "caught",
+      "note": "a range of infinite width taken for usable"
+    },
+    {
+      "id": "F2",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "        if (!open || col != column)",
+      "new": "        if ((!open && col != -2147483647 - 1) || (open && col != column))",
+      "expect": "caught",
+      "note": "the first sample's column mistaken for no column when it is the first an int counts"
+    },
+    {
+      "id": "F3",
+      "file": "src/core/src/chartgeometry.cpp",
+      "old": "        open = false;",
+      "new": "        open = true;",
+      "expect": "caught",
+      "note": "a column flushed and still open"
+    },
+    {
+      "id": "F4",
+      "file": "src/core/src/clocktime.cpp",
+      "old": "            total = 0.0;\n            day += 1.0;",
+      "new": "            total = 0.0;",
+      "expect": "caught",
+      "note": "the day before, at midnight"
+    },
+    {
+      "id": "F5",
+      "file": "src/core/src/clocktime.cpp",
+      "old": "        if (total >= static_cast<double>(TimeConstants::kSecondsPerDay))\n        {\n            total = 0.0;",
+      "new": "        if (total > static_cast<double>(TimeConstants::kSecondsPerDay))\n        {\n            total = 0.0;",
+      "expect": "caught",
+      "note": "24:00:00 the day before"
+    }
+  ]
+}

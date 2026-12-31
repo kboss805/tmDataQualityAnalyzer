@@ -1568,7 +1568,7 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   `ch10` target's steps - the decoder, the metadata reader's channel walk (`tmatswalk.h`), and the run's setup, which
   walks the tree again and builds each PCM source's attributes, `csvexport` (File > Export CSV: the input describes up to four columns, their
   metric (all seven, the error rates and their totals too), source, name, times and values, and the clock
-  base; the export, read back through `CsvSeriesParser` and exported again, must be the same bytes; names carry no
+  base, and columns out of time order; the export, read back through `CsvSeriesParser` and exported again, must be the same bytes, its rows in time order; names carry no
   line break, no value rounds to a negative zero, and no name makes its header read back as another metric (an SNR
   name ending in ` BEP` or another left-axis suffix without the `NN - ` lead, or a left-axis name starting with it,
   as the schema's own `parseColumnHeader` reads it): the three things the format does not round-trip), `dqestrip`
@@ -1578,7 +1578,22 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   of PRN11 or PRN15, wrong bits, slips, inversion, noise, constant bits, where the windows end and how the bits are
   handed over; every window's counts, the total and the line-ups must be those of `tests/core/prn_reference.h`, the
   bit-by-bit reference the native tests use, and the bits lie in a buffer that ends with their last byte), and `dqe` and `ber` (the `ch10` target's steps with the stream in DQM/DQE or Bit Error
-  Rate; every one of the three runs the stream's worker over what was read). One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
+  Rate; every one of the three runs the stream's worker over what was read). Five more came from the security deep dive's
+  list of what no target reached: `run` (a recording opened and run through the C ABI as the application runs one, up to
+  four streams at once on the library's threads, their settings the input's: every mode, Receiver SNR too, the sync
+  pattern, the frame length, Invert Data, Derandomize, Legacy Chapter 10, a calibration, a cancel, or any number a
+  template's file could hold; every array of every result is read, a lock percentage stays in 0 to 100, a BEP in 0 to
+  0.5, a running total never falls, `finished` comes once), `tmatsrate` (Strip's TMATS rewrite, `scaleTmatsBitRate`:
+  only the rate's digits change), `tomlwrite` (the settings writers: what is read is what was written, and a document
+  read and written again is the same bytes), `chart` (the plot's geometry: the envelope looked up in an index is the one
+  walked, ticks are finite, in order and inside the range) and `clock` (the stamps of any day and time: always the
+  shape, every field in its range, and the time that was asked for). An exception the C ABI caught (`TMDQ_ERR_INTERNAL`)
+  is a finding in `run`, `csv` and `phasedarray`. **A recording's settings are the input's own last bytes**
+  (`takeSettings`, `fuzz_support.h`): 64 bytes and the word `TMDQ`, cut off before the recording is read; `run`,
+  `dqestrip` and `calibration` take them, and an input without them runs with the settings the target always had.
+  `tests/fuzz/dictionaries/<target>.dict` gives libFuzzer the words of a format (TMATS codes, TOML keys, CSV headers). A
+  target's reach is checked as a test is, by planting a defect: seeds that never lock find nothing.
+  One executable holds them, the target named by `TMDQ_FUZZ_TARGET`; each input
   is written to a file of the process's own, since the readers take a path. `tmdq_fuzz.vcxproj` sets
   `TmdqSanitize=fuzzer` (`tmdq_native.props`: `/fsanitize=address /fsanitize=fuzzer`, every source, into
   `out\<cfg>-fuzz`), so libFuzzer steers its inputs toward branches none has reached and ASan stops at the first bad

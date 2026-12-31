@@ -600,6 +600,27 @@ TEST_CASE("ChartGeometry: a view of any width and a point of any place draw, whe
     const chart::SeriesGeometry far = chart::buildSeriesGeometry(far_xs, far_ys, true, unitView());
     CHECK(far.decimated);
     CHECK_FALSE(far.segments.empty());
+
+    // And one far to the left, where a deep zoom puts the sample before the view: the line enters from it. Its column,
+    // the first an int counts, was the walk's mark for "no column yet", and the sample was dropped.
+    far_xs.insert(far_xs.begin(), -1e300);
+    far_ys.insert(far_ys.begin(), 50.0);
+    const chart::View view = unitView();
+    const chart::SeriesGeometry left = chart::buildSeriesGeometry(far_xs, far_ys, true, view);
+    REQUIRE(left.decimated);
+    REQUIRE_FALSE(left.segments.empty());
+    CHECK(left.segments.front().from.x == chart::xToPixel(view, -1e300));
+    const chart::SeriesIndex index(far_ys);
+    CHECK(chart::buildSeriesGeometry(far_xs, far_ys, true, view, &index).segments.size() == left.segments.size());
+}
+
+TEST_CASE("ChartGeometry: a range too wide for a double is not usable, and has no ticks")
+{
+    CHECK(chart::usableRange(-8e307, 8e307));
+    CHECK_FALSE(chart::usableRange(-1e308, 1e308));
+    CHECK(chart::tickValues(-1e308, 1e308, 5).empty());
+    CHECK(chart::roundTickValues(-1e308, 1e308, 5).empty());
+    CHECK(chart::timeTickValues(-1e308, 1e308, 5).empty());
 }
 
 TEST_CASE("ChartGeometry: a line persists through a view no sample is inside")

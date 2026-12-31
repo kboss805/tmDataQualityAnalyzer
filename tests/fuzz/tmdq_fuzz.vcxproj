@@ -65,6 +65,7 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
+    <ClCompile Include="fuzz_abi.cpp" />
     <ClCompile Include="fuzz_targets.cpp" />
   </ItemGroup>
 

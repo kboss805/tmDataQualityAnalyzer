@@ -130,6 +130,11 @@ public class NativeProjectTests
         }
         Assert.Equal(table, Directory.GetDirectories(Path.Combine(fuzz, "seeds"))
             .Select(d => Path.GetFileName(d)).Order(StringComparer.Ordinal));
+        // A dictionary is found by its target's name: one for no target would go unread without a word.
+        string[] dictionaries = [.. Directory.GetFiles(Path.Combine(fuzz, "dictionaries"))
+            .Select(f => Path.GetFileNameWithoutExtension(f))];
+        Assert.NotEmpty(dictionaries);
+        Assert.Subset(table.ToHashSet(StringComparer.Ordinal), dictionaries.ToHashSet(StringComparer.Ordinal));
     }
 
     [Fact]

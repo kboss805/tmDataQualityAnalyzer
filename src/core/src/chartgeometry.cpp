@@ -8,7 +8,6 @@
 #include "chartgeometry.h"
 
 #include <algorithm>
-#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -22,7 +21,9 @@ namespace chart
 
 bool usableRange(double lower, double upper)
 {
-    return std::isfinite(lower) && std::isfinite(upper) && (upper - lower) > 0.0;
+    // The span too: two finite ends far enough apart (an imported file's 1e308 and -1e308) are an infinite one, and
+    // every tick and transform is a fraction of it.
+    return std::isfinite(lower) && std::isfinite(upper) && std::isfinite(upper - lower) && (upper - lower) > 0.0;
 }
 
 double xToPixel(const View& view, double x)
@@ -139,7 +140,8 @@ struct BandBuilder
 void walkEnvelope(std::span<const double> xs, std::span<const double> ys, int begin, int end, const View& view,
                   LineBuilder& line, BandBuilder& band)
 {
-    int    column = INT_MIN;   ///< Pixel column being accumulated.
+    bool   open   = false;     ///< Whether a column is being accumulated.
+    int    column = 0;         ///< Which. Any value is one: a sample far left of a deep zoom is in column INT_MIN.
     double col_x  = 0.0;       ///< Its x in pixels.
     double lo     = 0.0;       ///< Lowest y (in pixels) in the column.
     double hi     = 0.0;       ///< Highest y (in pixels) in the column.
@@ -147,13 +149,13 @@ void walkEnvelope(std::span<const double> xs, std::span<const double> ys, int be
     int    count  = 0;
 
     auto flushColumn = [&]() {
-        if (column == INT_MIN)
+        if (!open)
         {
             return;
         }
         band.add(col_x, lo, hi);
         line.add(Point{col_x, sum / count});
-        column = INT_MIN;
+        open = false;
     };
 
     for (int i = begin; i < end; ++i)
@@ -170,9 +172,10 @@ void walkEnvelope(std::span<const double> xs, std::span<const double> ys, int be
 
         const Point pt{xToPixel(view, vx), yToPixel(view, vy)};
         const int   col = saturate::toInt(std::floor(pt.x));   // a point far outside the view is in its last column
-        if (col != column)
+        if (!open || col != column)
         {
             flushColumn();
+            open   = true;
             column = col;
             col_x  = pt.x;
             lo     = pt.y;
