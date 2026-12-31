@@ -3,6 +3,12 @@
 # fails on any difference. Newest first. Never edit an entry by hand: after a release is published, add it with
 #     powershell -ExecutionPolicy Bypass -File eng\check_release_hashes.ps1 -Record vX.Y.Z -LocalDir deploy
 # A change to an existing entry in a pull request is a release being rewritten: refuse it unless you know why.
+v4.0.1 0ba1250e66eb27d3fdf1bd5f97dd55c5d7a24355
+  bf118ac371a560c6d21ad34fc1bf5aaf438f363fdf24bf443a449fb1ddcc784d  tmDataQualityAnalyzer-v4.0.1_portable.zip
+  b2a4f02ce5be2e7a9689f0fc7b13311790b7afb3a9505a04be47d06e2ccbdeaf  tmDataQualityAnalyzer-v4.0.1_sbom.cdx.json
+  bb947827b7aaa9c64aa8ac74c7d59ed707fc76e46c6665ff906f7a6da905dea8  tmDataQualityAnalyzer-v4.0.1_setup.msi
+  6d826f62159197b0e6a654109919684088e52a8867e3b58807b5f188441f792c  tmDataQualityAnalyzer-v4.0.1_symbols.zip
+
 v4.0.0 77c02360c952b61b936f3c29b960f6ca7e07f6e5
   41a756224b231151a1d96cd9297157c22907df5afb2198a18781843dbf617ccc  tmDataQualityAnalyzer-v4.0.0_portable.zip
   101b45e8bed00709575f3d99441121f3d8ce9dd26e45ee5480e9bb32e1556d07  tmDataQualityAnalyzer-v4.0.0_sbom.cdx.json
