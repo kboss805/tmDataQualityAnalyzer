@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -149,7 +149,7 @@ public sealed partial class PlotViewModel
         if (start > end || start + data.XMax < 0.0)
         {
             // The file named, as a recording that does not overlap is (MainWindowViewModel: NonOverlappingSource).
-            Warning?.Invoke(this, "The log's recording time ('" + fileName +
+            Warning?.Invoke(this, "The imported file's recording time ('" + fileName +
                                   "') does not overlap the data already shown. " + GapNotice);
         }
         if (start >= 0.0) return (start, 0.0);

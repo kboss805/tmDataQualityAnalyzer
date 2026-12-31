@@ -14,10 +14,11 @@
         4. the native core, Debug and Release (zero warnings, imports on the allow-list)
         5. the managed tests, Release
         6. the application's tests (Avalonia, headless), Release
-        7. the Native AOT analysis (the code the release's ahead-of-time compilation cannot run)
-        8. the native tests, Debug (the job native-debug; here it runs after them)
-        9. the native tests under AddressSanitizer, Release (the job native-asan; here it runs after them)
-       10. each fuzz target over its committed seeds (the job fuzz; here it runs last)
+        7. the export comparison (the soak's runs whose recordings are committed)
+        8. the Native AOT analysis (the code the release's ahead-of-time compilation cannot run)
+        9. the native tests, Debug (the job native-debug; here it runs after them)
+       10. the native tests under AddressSanitizer, Release (the job native-asan; here it runs after them)
+       11. each fuzz target over its committed seeds (the job fuzz; here it runs last)
 
     It stops at the first step that fails, as CI does; -KeepGoing runs the rest anyway and lists every failure. The
     hosted job also installs .NET 10: here it is whatever is installed. MSVC is loaded the same way in both places: the

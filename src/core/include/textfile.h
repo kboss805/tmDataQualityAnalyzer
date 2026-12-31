@@ -57,6 +57,10 @@ std::string utf8FileName(const std::filesystem::path& path);
 /// failure. "the system gave no reason" when the runtime set none.
 std::string lastFileError();
 
+/// The two reasons a writer gives, each with `lastFileError()`: the file would not open, and it did not take it all.
+std::string notCreated();
+std::string notFullyWritten();
+
 /// A path from UTF-8 text, losslessly. `std::filesystem::path(std::string)` would read
 /// the bytes in the ANSI code page on Windows.
 std::filesystem::path pathFromUtf8(const std::string& utf8);

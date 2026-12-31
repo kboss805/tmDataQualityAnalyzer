@@ -38,8 +38,9 @@ struct ReceiverParams
 ReceiverParams readReceiverParams(const std::filesystem::path& path, const ReceiverParams& defaults = ReceiverParams());
 
 /// Writes a complete receiver-parameters TOML: the scalars plus @p setup's word map. Refuses (returns false) when
-/// there is no word map to write, and when the file cannot be written.
-bool writeReceiverParams(const std::filesystem::path& path, const ReceiverParams& params, const FrameSetup& setup);
+/// there is no word map to write, and when the file cannot be written; @p reason, if given, then says why.
+bool writeReceiverParams(const std::filesystem::path& path, const ReceiverParams& params, const FrameSetup& setup,
+                         std::string* reason = nullptr);
 
 /// Writes a complete receiver-parameters file the way a Receiver SNR stream's setup dialog needs it: the word map
 /// comes from @p word_map_source when that names a readable file, and otherwise is the default map for the params'

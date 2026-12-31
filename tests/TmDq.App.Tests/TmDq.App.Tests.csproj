@@ -33,6 +33,8 @@
     <Compile Include="..\TmDq.Core.Tests\Support\RepoPaths.cs" Link="Support\RepoPaths.cs" />
     <!-- and the one way the tests run a script in eng\. -->
     <Compile Include="..\TmDq.Core.Tests\Support\Scripts.cs" Link="Support\Scripts.cs" />
+    <!-- and the one way they run a test class in a process of its own. -->
+    <Compile Include="..\TmDq.Core.Tests\Support\ChildTests.cs" Link="Support\ChildTests.cs" />
   </ItemGroup>
 
   <!-- The test exe selects the UTF-8 active code page, as the application and the other test hosts do (the shared

@@ -167,7 +167,7 @@ TEST_CASE("Abi: a strip runs on the library's thread, logs a line a channel, and
     tmdq_strip_free(strip);
 }
 
-TEST_CASE("Abi: a strip request that cannot run is refused, and a failure deletes the output")
+TEST_CASE("Abi: a strip request that cannot run is refused, and a failure leaves no file")
 {
     Scratch scratch;
     Seen seen;

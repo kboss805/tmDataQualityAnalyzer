@@ -254,6 +254,38 @@
       "old": "Content=\"{Binding ExportText, FallbackValue=Export}\"",
       "new": "Content=\"Export\"",
       "expect": "caught"
+    },
+    {
+      "id": "AS36",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "private static bool IsFull(string path) => Path.IsPathFullyQualified(path.Trim());",
+      "new": "private static bool IsFull(string path) => path.Length > 0;",
+      "expect": "caught",
+      "note": "a bare name is written to whatever folder the process is in"
+    },
+    {
+      "id": "AS37",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "        ImagePath = ImagePath.Trim();\n",
+      "new": "",
+      "expect": "caught",
+      "note": "spaces around a path become part of it"
+    },
+    {
+      "id": "AS38",
+      "file": "src/TmDq.App/ViewModels/Dialogs/ExportViewModel.cs",
+      "old": "        OnPropertyChanged(nameof(PathNote));\n",
+      "new": "",
+      "expect": "caught",
+      "note": "the note that says why Export is off does not follow what is typed"
+    },
+    {
+      "id": "AS39",
+      "file": "src/TmDq.App/Views/Dialogs/ExportWindow.axaml",
+      "old": "Text=\"{Binding PathNote}\"",
+      "new": "Text=\"\"",
+      "expect": "caught",
+      "note": "the dialog does not say why Export is off"
     }
   ]
 }

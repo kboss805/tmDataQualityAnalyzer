@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -23,6 +24,7 @@
 #include "constants.h"
 #include "exceptionboundary.h"
 #include "processingevents.h"
+#include "textfile.h"
 #include "textparse.h"
 
 namespace dqestrip {
@@ -580,32 +582,60 @@ std::vector<std::uint8_t> tmatsPacket(const ch10write::PacketHeader& header, con
                                   {reinterpret_cast<const std::uint8_t*>(tmats.data()), tmats.size()});
 }
 
-/// Thrown when a write to the output, or to the copy it is finished through, fails.
+/// Throws, with the system's reason (textfile::lastFileError), when a write to the output, or to the copy it is
+/// finished through, has failed. The caller sets `errno` to 0 before the write.
 void checkWritten(const std::ofstream& out)
 {
     if (!out)
     {
-        throw std::runtime_error("writing the stripped recording failed: is the disk full?");
+        throw std::runtime_error("writing the stripped recording failed: " + textfile::lastFileError());
     }
 }
 
-/// Remove a file the strip made. Something else can hold a new file for a moment (a virus scanner reading it), and
-/// the delete fails while it does: tried again for up to a second, then left.
-void removeOwnFile(const std::filesystem::path& file)
+/// Closes @p out, and throws when what the close flushed could not be written.
+void closeOrThrow(std::ofstream& out)
+{
+    errno = 0;
+    out.close();
+    checkWritten(out);
+}
+
+/// Throws, with the system's reason, when @p file did not open. The caller sets `errno` to 0 before the open.
+template <typename Stream>
+void checkOpened(const Stream& file)
+{
+    if (!file)
+    {
+        throw std::runtime_error("the output file would not open: " + textfile::lastFileError());
+    }
+}
+
+/// Whether @p operation, which sets the error code it is given, succeeds. Something else can hold a new file for a
+/// moment (a virus scanner reading it), and a delete or a rename fails while it does: tried again for up to a second.
+template <typename Operation>
+bool retried(Operation operation)
 {
     constexpr int kTries = 50;
     constexpr std::chrono::milliseconds kWait{20};
     std::error_code failed;
     for (int i = 0; i < kTries; ++i)
     {
-        std::filesystem::remove(file, failed);
+        operation(failed);
         if (!failed)
         {
-            return;
+            return true;
         }
         std::this_thread::sleep_for(kWait);
     }
+    return false;
 }
+
+/// Removes a file the strip made, or leaves it when something keeps it.
+void removeOwnFile(const std::filesystem::path& file)
+{
+    retried([&](std::error_code& failed) { std::filesystem::remove(file, failed); });
+}
+
 /// A name beside @p output that no file has: the output's, sixteen random hex digits and ".part". The strip writes
 /// there, so that every file it truncates or removes is one it made; a fixed name (".tmp", as version 4.0.0 had) could
 /// be someone's file, the recording being stripped included.
@@ -623,31 +653,22 @@ std::filesystem::path workFileBeside(const std::filesystem::path& output)
             return work;
         }
     }
-    throw std::runtime_error("the output file would not open");
+    throw std::runtime_error("the output file would not open: its folder cannot be read");
 }
 
-/// Puts @p work in the place of @p output, which it replaces if it is there. Something else can hold a new file for
-/// a moment (a virus scanner reading it), and the rename fails while it does: tried again for up to a second.
+/// Puts @p work in the place of @p output, which it replaces if it is there.
 void moveIntoPlace(const std::filesystem::path& work, const std::filesystem::path& output)
 {
-    constexpr int kTries = 50;
-    constexpr std::chrono::milliseconds kWait{20};
-    std::error_code failed;
-    for (int i = 0; i < kTries; ++i)
+    if (!retried([&](std::error_code& failed) { std::filesystem::rename(work, output, failed); }))
     {
-        std::filesystem::rename(work, output, failed);
-        if (!failed)
-        {
-            return;
-        }
-        std::this_thread::sleep_for(kWait);
+        throw std::runtime_error("the stripped recording could not be given its name: is a file of that name open in "
+                                 "another program?");
     }
-    throw std::runtime_error("the stripped recording could not be given its name: is a file of that name open in "
-                             "another program?");
 }
 
 void writeOrThrow(std::ofstream& out, std::span<const std::uint8_t> bytes)
 {
+    errno = 0;
     out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     checkWritten(out);
 }
@@ -798,6 +819,7 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         }
     }
     // The last packets are in the stream's buffer until here: a disk that filled on them is seen now or never.
+    errno = 0;
     out.flush();
     checkWritten(out);
     if (!skip.empty() || !keep.empty())
@@ -812,24 +834,23 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
         }
         else
         {
-            out.close();
-            checkWritten(out);
+            closeOrThrow(out);
             const std::filesystem::path first = work;
             const std::filesystem::path second = workFileBeside(request.output);
             {
-                std::ifstream written(first, std::ios::binary);
+                errno = 0;
                 std::ofstream copy(second, std::ios::binary | std::ios::trunc);
-                if (!written || !copy)
-                {
-                    throw std::runtime_error("writing the stripped recording failed: is the disk full?");
-                }
-                made.push_back(second);
+                checkOpened(copy);
+                made.push_back(second);   // from here on a failure removes it
+                errno = 0;
+                std::ifstream written(first, std::ios::binary);
+                checkOpened(written);
                 writeOrThrow(copy, fixed);
                 written.seekg(static_cast<std::streamoff>(firstTmats.size()));
+                errno = 0;
                 copy << written.rdbuf();
                 checkWritten(copy);
-                copy.close();
-                checkWritten(copy);
+                closeOrThrow(copy);
             }
             work = second;
             removeOwnFile(first);
@@ -838,7 +859,6 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     progress(100);
     return true;
 }
-
 
 } // namespace
 
@@ -869,26 +889,21 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
         if (std::filesystem::exists(request.output, failed))
         {
             // Asked now, not after the whole recording has been read: a file that cannot be written cannot be replaced.
+            errno = 0;
             const std::fstream probe(request.output, std::ios::binary | std::ios::in | std::ios::out);
-            if (!probe)
-            {
-                throw std::runtime_error("the output file would not open");
-            }
+            checkOpened(probe);
         }
         std::filesystem::path work = workFileBeside(request.output);
+        errno = 0;
         std::ofstream out(work, std::ios::binary | std::ios::trunc);
-        if (!out)
-        {
-            throw std::runtime_error("the output file would not open");
-        }
+        checkOpened(out);
         made.push_back(work);
         ok = stripInto(request, reports, cancel, progress, out, work, made);
         // Closed here and checked, not left to the destructor: a TMATS written again over the first is flushed by
         // the close, and a close that fails is a recording that is not whole.
         if (ok && out.is_open())
         {
-            out.close();
-            checkWritten(out);
+            closeOrThrow(out);
         }
         if (ok)
         {

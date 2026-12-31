@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using TmDq.App.Models.Logging;
 using TmDq.App.Models.Processing;
@@ -49,32 +46,9 @@ public sealed class SurroundingsTests
         Directory.CreateDirectory(folder);
         try
         {
-            var start = new ProcessStartInfo(Environment.ProcessPath!)
-            {
-                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            start.Environment[DllSearchProbe.FolderVariable] = folder;
-            foreach (string a in new[] { "-class", typeof(DllSearchProbe).FullName!, "-explicit", "only", "-noColor" })
-                start.ArgumentList.Add(a);
-            using Process child = Process.Start(start)!;
-            CancellationToken token = TestContext.Current.CancellationToken;
-            Task<string> output = child.StandardOutput.ReadToEndAsync(token);
-            Task<string> errors = child.StandardError.ReadToEndAsync(token);
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
-            limit.CancelAfter(TimeSpan.FromMinutes(2));
-            try
-            {
-                await child.WaitForExitAsync(limit.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                child.Kill(entireProcessTree: true);
-                Assert.Fail("the child process did not finish");
-            }
-            string text = await output + await errors;
-            Assert.True(child.ExitCode == 0, text);
-            Assert.Matches(new Regex(@"Total: 1, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0"), text);
+            await ChildTests.RunAsync(typeof(DllSearchProbe),
+                                      new Dictionary<string, string> { [DllSearchProbe.FolderVariable] = folder },
+                                      "-explicit", "only");
         }
         finally
         {

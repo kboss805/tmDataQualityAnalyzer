@@ -303,7 +303,8 @@ public sealed class StreamSetupViewModel : SetupDialogViewModel
         string? path = await _files!.OpenAsync(title,
                                                StreamFiles.LoadFolder(_appRoot, folder, _folders.FolderFor(dialog)));
         if (path is null) return;
-        if (FileRead.UnreadableBecause(path) is { } why)
+        // Off the UI thread: a share that cannot be reached would hold the window.
+        if (await Task.Run(() => FileRead.UnreadableBecause(path)) is { } why)
         {
             FileMessage = "Could not load " + Path.GetFileName(path) + ": " + why;
             return;

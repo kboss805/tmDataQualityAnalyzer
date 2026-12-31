@@ -29,10 +29,10 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **731 test cases** (1 skipped: the
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **733 test cases** (1 skipped: the
   benchmark below; 2 without the full lab recordings, the Bit Error Rate case over them). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
   `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **730 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine;
+  **732 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine;
   3 skipped without the full lab recordings).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
@@ -78,8 +78,8 @@ themselves). Use the **PowerShell** tool.
   `ManualFiguresTests` into `docs\manual_images`: after a change to what a figure shows, and after every version bump (four figures show the log's version line;
   `docs\manual_images\rendered-version.txt` names the version that rendered them and the consistency check refuses another), rebuild with
   `powershell -ExecutionPolicy Bypass -File eng\build_manual.ps1` (`-NoCapture` reuses the figures: prose changes only). CI runs the
-  app suite. Green baseline **1080 passed / 0 failed / 0 skipped**, and **37 not run**: the soak's 36 explicit cases and `DllSearchProbe`, which a child process runs (xunit's `Total: 1117` counts them, so
-  passed is the total less 37). Without the 5 Mbps DQE lab recording, CI included, the BEP and bit error rate figures' tests skip: 1078 / 2 skipped.
+  app suite. Green baseline **1081 passed / 0 failed / 0 skipped**, and **37 not run**: the soak's 36 explicit cases and `DllSearchProbe`, which a child process runs (xunit's `Total: 1118` counts them, so
+  passed is the total less 37). Without the 5 Mbps DQE lab recording, CI included, the BEP and bit error rate figures' tests skip: 1079 / 2 skipped.
   **The side-by-side soak:** `powershell -ExecutionPolicy Bypass -File eng\run_soak.ps1 [-NoBuild]
   [-Only <run>,...] [-SkipMissing]` runs every run in `tests\TmDq.App.Tests\Soak\soak.json` (`SoakTests`, explicit, one process a
   run) and fails unless each CSV export is byte for byte the manifest's `qt` blocks: v2.14.2's cells with their times on each column's sample grid (3.4.0; checked value for value against v2.14.2's own export). The four DQM/DQE runs and the three Bit Error Rate runs have an `expected` block instead (their own export, pinned once checked another way). Most
@@ -123,7 +123,7 @@ themselves). Use the **PowerShell** tool.
   Control: `deploy\sandbox\run_sandbox_test.ps1 [-Setup <setup.msi>]`, which tests the newest MSI in `deploy\` (15 to 20
   minutes: each install of it waits about 2 minutes in the Sandbox) with the payload it needs by default (the portable ZIP
   beside it, `staging\unsigned`, the PRN sample, v2.14.2's setup from `deploy\` of this checkout, else `G:\My Drive\Software Releases` (`-OldSetupDir`): it is its
-  GitHub release's asset, and the MSI's refusal needs a real Inno install; and a newer MSI the runner builds for the upgrade;
+  GitHub release's asset, and the MSI's refusal needs a real Inno install; and two newer MSIs the runner builds for the upgrades;
   `-Payload` overrides the list, separated by semicolons because recording names contain commas) (an unsigned build must
   be BLOCKED, or the pass means nothing). After closing the Sandbox window wait for `WindowsSandboxServer` to exit before
   running it again. The UTF-8 manifest is merged into every SDK host (`apphost`,

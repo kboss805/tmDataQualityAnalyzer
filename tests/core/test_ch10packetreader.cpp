@@ -1236,7 +1236,7 @@ TEST_CASE("Ch10PacketReader: a time packet whose day irig106 cannot look up is s
     CHECK(drain.m_packets.load() == kFixturePackets);
     CHECK(drain.m_end_markers.load() == 1);
     CHECK(std::count(e.logs.begin(), e.logs.end(),
-                     "WARNING: 1 time packet(s) whose day of year is not a day were skipped.") == 1);
+                     "WARNING: 1 time packet(s) were skipped: too short, or no such day of the year.") == 1);
 }
 
 /// What one stream's read of @p bytes, a patched step_cal, logs.
@@ -1260,6 +1260,34 @@ static Strings logsOfRead(const StepCalFixture& fx, const std::string& bytes)
     CHECK(e.errors.empty());
     CHECK(drain.m_packets.load() == kFixturePackets);
     return e.logs;
+}
+
+TEST_CASE("Ch10PacketReader: a time packet too short for its time is skipped, not read from an earlier packet's bytes")
+{
+    // The buffer keeps what the packet before left in it: a time packet of 11 bytes, one short of its fourth word,
+    // took the clock back to whatever stood there.
+    const StepCalFixture fx = loadStepCalFixture();
+    const std::string original = readBytes(fx.path);
+    std::vector<std::int64_t> times;
+    for (const PacketAt& pk : walkPackets(original))
+    {
+        if (pk.dataType == kDataTypeIrigTime && pk.channel == fx.time_id)
+        {
+            times.push_back(pk.offset);
+        }
+    }
+    REQUIRE(times.size() > 3);
+    const auto skipped = [&](std::uint32_t data_length) {
+        std::string bytes = original;
+        setPacketDataLength(bytes, static_cast<std::size_t>(times[2]), data_length);
+        const Strings logs = logsOfRead(fx, bytes);
+        return std::count(logs.begin(), logs.end(),
+                          "WARNING: 1 time packet(s) were skipped: too short, or no such day of the year.");
+    };
+    REQUIRE((static_cast<std::uint8_t>(original[static_cast<std::size_t>(times[2] + kHeaderBytes) + 1]) & 0x02) != 0);
+    CHECK(skipped(12) == 0);
+    CHECK(skipped(11) == 1);
+    CHECK(skipped(0) == 1);
 }
 
 TEST_CASE("Ch10PacketReader: a time that goes back is said once, with how often")

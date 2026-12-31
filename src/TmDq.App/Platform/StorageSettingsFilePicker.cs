@@ -8,8 +8,6 @@ namespace TmDq.App.Platform;
 /// <summary>The platform's file dialogs, owned by a window, filtered to TOML files.</summary>
 public sealed class StorageSettingsFilePicker(TopLevel owner) : ISettingsFilePicker
 {
-    private static readonly FilePickerFileType Toml = new("TOML Files") { Patterns = new[] { "*.toml" } };
-
     private readonly TopLevel _owner = owner;
 
     public async Task<string?> OpenAsync(string title, string? folder)
@@ -18,7 +16,7 @@ public sealed class StorageSettingsFilePicker(TopLevel owner) : ISettingsFilePic
         {
             Title = title,
             AllowMultiple = false,
-            FileTypeFilter = new[] { Toml, FilePickerFileTypes.All },
+            FileTypeFilter = new[] { StorageDialogs.Toml, FilePickerFileTypes.All },
             SuggestedStartLocation = await StorageDialogs.StartFolderAsync(_owner.StorageProvider, folder),
         });
         return StorageDialogs.FirstPath(files);
@@ -29,7 +27,7 @@ public sealed class StorageSettingsFilePicker(TopLevel owner) : ISettingsFilePic
         IStorageFile? file = await _owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = title,
-            FileTypeChoices = new[] { Toml, FilePickerFileTypes.All },
+            FileTypeChoices = new[] { StorageDialogs.Toml, FilePickerFileTypes.All },
             SuggestedStartLocation = await StorageDialogs.StartFolderAsync(_owner.StorageProvider, folder),
         });
         return file?.TryGetLocalPath();

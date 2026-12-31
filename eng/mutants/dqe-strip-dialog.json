@@ -88,8 +88,8 @@
     {
       "id": "S33",
       "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
-      "old": "            OutputExists = File.Exists(_outputPath.Trim());",
-      "new": "",
+      "old": "            OutputLookup = LookForOutputAsync();\n            Check();",
+      "new": "            Check();",
       "expect": "caught",
       "note": "a new output never checked for a file there already"
     },
@@ -97,7 +97,7 @@
       "id": "S34",
       "file": "src/TmDq.App/ViewModels/Dialogs/StripHeaderViewModel.cs",
       "old": "        OnPropertyChanged(nameof(CanStrip));",
-      "new": "        OnPropertyChanged(nameof(CanStrip)); OutputExists = File.Exists(_outputPath.Trim());",
+      "new": "        OnPropertyChanged(nameof(CanStrip)); OutputLookup = LookForOutputAsync();",
       "expect": "caught",
       "note": "the disk asked at each key typed in a channel's fields"
     }

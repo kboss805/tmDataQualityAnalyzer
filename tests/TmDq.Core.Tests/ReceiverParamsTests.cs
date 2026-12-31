@@ -137,7 +137,7 @@ public sealed class ReceiverParamsTests : IDisposable
         TmdqException e = Assert.Throws<TmdqException>(
             () => ReceiverParamsFile.Save(blocked, ReceiverParamsFile.Defaults(), null, 800));
         Assert.Equal(Status.Io, e.Status);
-        Assert.Contains("Could not write 'blocked.toml'.", e.Message);
+        Assert.Contains("Could not write 'blocked.toml': the file could not be created: ", e.Message);
     }
 
     [Fact]

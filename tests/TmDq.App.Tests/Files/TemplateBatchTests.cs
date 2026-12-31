@@ -205,7 +205,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
             "Success Exported: " + Path.Combine(output, "flight 2.csv"),
             "Success Plot exported as PNG to " + Path.Combine(output, "flight 2_framesync_lock.png"),
             "Success Plot exported as PNG to " + Path.Combine(output, "flight 2_missed_frames.png"),
-            "Success Batch complete: 2 processed, 2 skipped. Output written to " + output + ".",
+            "Warning Batch complete: 2 processed, 2 skipped. Output written to " + output + ".",
         };
         Assert.Equal(expected, lines.Where(l => expected.Contains(l)));   // in this order, among the runs' own lines
         Assert.Equal("Batch complete: 2 processed, 2 skipped.", vm.Status);
@@ -276,7 +276,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         // Cancel at the second file stops the batch: the third is never run (the dialog is not shown again), the first
         // stays.
         Assert.Equal(2, dialog.Shown.Count);
-        Assert.Contains("Warning Batch canceled at flight 2: the files after it were not processed.", lines);
+        Assert.Contains("Warning Batch canceled at flight 2.ch10: the files after it were not processed.", lines);
         Assert.Equal("Warning Batch canceled: 1 processed, 2 skipped.", lines[^1]);
         Assert.Equal(("Batch canceled: 1 processed, 2 skipped.", Models.Logging.LogLevel.Warning),
                      (vm.Status, vm.StatusLevel));
@@ -316,7 +316,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
                         plain.Log.Entries.Select(e => (e.Level, e.Text)));
         Assert.Equal((Models.Logging.LogLevel.Warning,
                       "Batch complete: 1 processed, 0 skipped. No output was written to " + nowhere +
-                      ": 1 of 1 export(s) failed. See the log."),
+                      ": 1 of 1 export(s) failed."),
                      (plain.Log.Entries[^1].Level, plain.Log.Entries[^1].Text));
         Assert.Equal(("Batch complete: 1 processed, 0 skipped. Some exports failed. See the log.",
                       Models.Logging.LogLevel.Warning), (plain.Status, plain.StatusLevel));
@@ -355,7 +355,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
                         vm.Log.Entries.Select(e => (e.Level, e.Text)));
         Assert.Equal((Models.Logging.LogLevel.Warning,
                       "Batch complete: 2 processed, 0 skipped. Output written to " + output +
-                      ", but 1 of 6 export(s) failed. See the log."),
+                      ", but 1 of 6 export(s) failed."),
                      (vm.Log.Entries[^1].Level, vm.Log.Entries[^1].Text));
         Assert.Equal(("Batch complete: 2 processed, 0 skipped. Some exports failed. See the log.",
                       Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
@@ -383,7 +383,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         Models.Logging.LogEntry failed = Assert.Single(
             vm.Log.Entries, e => e.Text.StartsWith("Batch file failed to process: ", StringComparison.Ordinal));
         Assert.Equal(Models.Logging.LogLevel.Error, failed.Level);
-        Assert.StartsWith("Batch file failed to process: flight 2: ", failed.Text);
+        Assert.StartsWith("Batch file failed to process: flight 2.ch10: ", failed.Text);
         Assert.EndsWith("stand-in refusal", failed.Text);
         Assert.Equal(("Batch complete: 2 processed, 1 skipped.", Models.Logging.LogLevel.Warning),
                      (vm.Status, vm.StatusLevel));
@@ -639,7 +639,8 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         }
         string missing = Path.Combine(_dir, "nope.json");
         Assert.Null(vm.ReadTemplate(missing));
-        Assert.Equal("Could not open template file: " + missing, vm.Log.Entries[^1].Text);
+        Assert.StartsWith("Could not open template file: " + missing + " (", vm.Log.Entries[^1].Text);
+        Assert.Contains("Could not find file", vm.Log.Entries[^1].Text);   // the system's reason
         Assert.Null(vm.ReadTemplate(Write("bad.json", "{ not json")));
         TemplateFile.Parse("{ not json", out _, out string reason);   // the parser's own words follow
         Assert.Equal("Template file is not valid JSON: " + reason, vm.Log.Entries[^1].Text);

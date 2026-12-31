@@ -1,8 +1,6 @@
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -16,43 +14,11 @@ namespace TmDq.Core.Tests;
 public class IsolatedLoadTests
 {
     [Fact]
-    public async Task AProcessThatHasLoadedNothingRefusesEveryCallAndCanStillLoadAfterABadFile()
-    {
-        var start = new ProcessStartInfo(Environment.ProcessPath!)
+    public Task AProcessThatHasLoadedNothingRefusesEveryCallAndCanStillLoadAfterABadFile() =>
+        ChildTests.RunAsync(typeof(NotLoadedProbe), new Dictionary<string, string>
         {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        start.ArgumentList.Add("-class");
-        start.ArgumentList.Add(typeof(NotLoadedProbe).FullName!);
-        start.ArgumentList.Add("-noColor");
-        start.Environment[NotLoadedProbe.Variable] = "1";
-        start.Environment["TMDQ_CORE_DLL"] = Env.DllPath();
-
-        using Process child = Process.Start(start)!;
-        CancellationToken token = TestContext.Current.CancellationToken;
-        Task<string> output = child.StandardOutput.ReadToEndAsync(token);
-        Task<string> errors = child.StandardError.ReadToEndAsync(token);
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
-        limit.CancelAfter(TimeSpan.FromMinutes(2));
-        try
-        {
-            await child.WaitForExitAsync(limit.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            child.Kill(entireProcessTree: true);
-            Assert.Fail("the child process did not finish");
-        }
-        string text = await output + await errors;
-
-        Assert.True(child.ExitCode == 0, text);
-        // And it ran the probe: a filter that matched nothing would also exit quietly.
-        Match summary = Regex.Match(text, @"Total: (\d+), Errors: 0, Failed: 0, Skipped: 0");
-        Assert.True(summary.Success && summary.Groups[1].Value == "1", text);
-    }
+            [NotLoadedProbe.Variable] = "1", ["TMDQ_CORE_DLL"] = Env.DllPath(),
+        });
 }
 
 /// <summary>Runs only inside the child process of <see cref="IsolatedLoadTests"/>; skipped everywhere else.</summary>

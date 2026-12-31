@@ -746,6 +746,48 @@ TEST_CASE("Strip: a canceled strip's file is removed once whatever holds it lets
     CHECK_FALSE(fs::exists(request.output));   // never made: the recording gets its name only when it is whole
 }
 
+TEST_CASE("Strip: a copy it could not finish is removed with the first file")
+{
+    // When the first TMATS changes length the recording is copied into a second file. The first one is held here
+    // against reading, so the copy is made and cannot be filled: it must not be left behind.
+    TempDir dir;
+    dqestrip::Request request;
+    request.output   = dir.path() / "stripped.ch10";
+    request.input    = dir.path() / "input.ch10";
+    request.channels = {{2, {0x1234, 4096}}};
+    // No header is found, so the rate stays 100,000; the first TMATS has it scaled, a digit and with it a word shorter.
+    std::string bytes = readBytes(recordingFile("dqe_synthetic.ch10"));
+    const std::string stated = "P-1\\D2:500000;";
+    REQUIRE(contains(bytes, stated));
+    bytes.replace(bytes.find(stated), stated.size(), "P-1\\D2:100000;");
+    writeBytes(request.input, bytes);
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+
+    REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, [](int) {}), error);
+    CHECK(readBytes(request.output) == bytes);
+    CHECK(workFiles(dir.path()).empty());
+    fs::remove(request.output);
+
+    HANDLE hold = INVALID_HANDLE_VALUE;
+    fs::path held;
+    CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, [&](int) {
+        if (hold == INVALID_HANDLE_VALUE)
+        {
+            const std::vector<fs::path> files = workFiles(dir.path());
+            REQUIRE(files.size() == 1);
+            held = files[0];
+            hold = CreateFileW(held.c_str(), GENERIC_READ, FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, nullptr);
+        }
+    }));
+    REQUIRE(hold != INVALID_HANDLE_VALUE);
+    CHECK(contains(error, "would not open: permission denied"));
+    CHECK(workFiles(dir.path()) == std::vector<fs::path>{held});
+    CloseHandle(hold);
+}
+
 TEST_CASE("Strip: a file of the output's name stays as it was until the stripped recording is whole")
 {
     // In version 4.0.0 the output was emptied before the recording was opened, and deleted when the strip failed.
@@ -930,6 +972,7 @@ TEST_CASE("Strip: what is thrown on the strip's thread ends the strip, not the p
     CHECK_FALSE(stripper.succeeded());
     CHECK_FALSE(stripper.running());
 }
+
 TEST_CASE("Strip: a file the strip could not open is not its own to remove")
 {
     TempDir dir;
@@ -945,7 +988,7 @@ TEST_CASE("Strip: a file the strip could not open is not its own to remove")
     std::string error;
     const std::atomic<bool> cancel{false};
     CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, [](int) {}));
-    CHECK(contains(error, "the output file would not open"));
+    CHECK(contains(error, "the output file would not open: permission denied"));
     REQUIRE(fs::exists(request.output));
     CHECK(fs::file_size(request.output) == 14);
     fs::permissions(request.output, write, fs::perm_options::add);

@@ -98,7 +98,7 @@ function Invoke-Msi([string]$Action, $Msi, [string]$LogName, [string[]]$Properti
     $p = Start-Process msiexec.exe -ArgumentList $all -PassThru
     $null = $p.Handle
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    # A heartbeat every 20 s, so a slow step can be told from a hung one: in the Sandbox every install of the 50 MB MSI
+    # A heartbeat every 20 s, so a slow step can be told from a hung one: in the Sandbox every install of the MSI
     # (signed or not) sat about 2 minutes verifying the package before it started, which the same package does not do
     # on the development machine.
     while (-not $p.WaitForExit(20000)) {

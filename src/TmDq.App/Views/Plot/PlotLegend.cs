@@ -16,7 +16,7 @@ namespace TmDq.App.Views.Plot;
 /// <summary>
 /// A legend that floats over the chart (plan step 4.4, US4.0): a translucent rounded box under a title, of rows, each
 /// a line swatch in the series' color and its label, that scrolls once it reaches its cap (a fraction of the chart,
-/// so a dense plot cannot bury the data) and can be dragged anywhere inside the chart. The chart has two, "Framesync
+/// so a dense plot cannot bury the data) and can be dragged anywhere inside the chart. The chart has two, "Frame Sync
 /// Series" at the top left and "SNR Series" at the top right, so which entry is which metric is never a guess. Each
 /// sits in its corner of the plot area until it is dragged (the right one stopping short of the right axis's labels,
 /// when that axis is shown), and is kept inside the chart afterwards. What one lists is the plot's business

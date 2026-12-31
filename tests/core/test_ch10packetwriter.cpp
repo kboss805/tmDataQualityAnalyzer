@@ -194,7 +194,14 @@ TEST_CASE("Ch10PacketWriter: packets are read back whole, one at a time, and a c
     std::istringstream notTmats(std::string(pcm.begin(), pcm.end()));
     CHECK_THROWS_AS((void)ch10write::readTmats(notTmats, packet, parsed), std::runtime_error);
     std::istringstream notPackets(std::string(64, 'x'));
-    CHECK_THROWS_AS((void)ch10write::readPacket(notPackets, packet, parsed), std::runtime_error);
+    CHECK_THROWS_WITH_AS((void)ch10write::readPacket(notPackets, packet, parsed), "this is not a Chapter 10 recording",
+                         std::runtime_error);
+    // After a packet that reads, it is a Chapter 10 recording, and damaged where the next one should begin.
+    std::istringstream damaged(std::string(tmats.begin(), tmats.end()) + std::string(64, 'x'));
+    CHECK(ch10write::readPacket(damaged, packet, parsed) == ch10write::PacketRead::Whole);
+    const std::string said = "the recording is damaged at byte " + std::to_string(tmats.size()) +
+                             ": no packet begins there, where one should";
+    CHECK_THROWS_WITH_AS((void)ch10write::readPacket(damaged, packet, parsed), said.c_str(), std::runtime_error);
 }
 
 TEST_CASE("Ch10PacketWriter: byte pairs are swapped, an odd last byte left where it is")

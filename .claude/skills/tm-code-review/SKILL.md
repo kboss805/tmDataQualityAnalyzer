@@ -93,8 +93,8 @@ spacing, styles, the themes or the plot's drawing, the test suite asserts little
 - **Bit Error Rate counts a bit it cannot compare as half an error**, and bits before the first line-up as nothing.
   The stream is compared with a copy of the sequence, not each bit with its own two earlier bits.
 - **Strip keeps the timing:** once a header is found it cuts every expected place, damaged or not (misses never end
-  the lock), and each packet keeps its time tag. The recording is never its own output, and a cancel or failure deletes
-  the output.
+  the lock), and each packet keeps its time tag. The recording is never its own output, and a cancel or failure removes
+  only the strip's own work files: a file already of the output's name stays until the strip is whole.
 
 ### TOML config boundaries (`framesyncfile.cpp`, `Models/Streams/StreamFiles.cs`)
 

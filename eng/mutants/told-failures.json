@@ -173,8 +173,8 @@
     {
       "id": "T15",
       "file": "src/TmDq.App/ViewModels/Dialogs/StreamSetupViewModel.cs",
-      "old": "        if (FileRead.UnreadableBecause(path) is { } why)\n        {\n            FileMessage",
-      "new": "        if (FileRead.UnreadableBecause(path) is { } why && false)\n        {\n            FileMessage",
+      "old": "        if (await Task.Run(() => FileRead.UnreadableBecause(path)) is { } why)\n        {\n            FileMessage",
+      "new": "        if (await Task.Run(() => FileRead.UnreadableBecause(path)) is { } why && false)\n        {\n            FileMessage",
       "expect": "caught",
       "note": "a settings file that cannot be read loads as one that says nothing: Invert Data unchecked, the file made the row's word map",
       "args": [
@@ -193,6 +193,51 @@
         "-class",
         "TmDq.App.Tests.ExportImportTests"
       ]
+    },
+    {
+      "id": "T22",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": "if (result.Canceled || incomplete) Log",
+      "new": "if (result.Canceled || result.FailedExports > 0) Log",
+      "expect": "caught",
+      "note": "a batch that skipped files is green in the log and a warning in the status bar",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T18",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": "open template file: \" + path + new WriteResult(e.Message).Suffix",
+      "new": "open template file: \" + path",
+      "expect": "caught",
+      "note": "why a template would not open is not said",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T19",
+      "file": "src/TmDq.App/Models/Templates/TemplateBatch.cs",
+      "old": "\"could not read channels: \" + e.Message.TrimEnd().TrimEnd('.')",
+      "new": "\"could not read channels\" + e.Message[..0]",
+      "expect": "caught",
+      "note": "why a recording is not offered to the batch is not said",
+      "args": ["-class", "TmDq.App.Tests.TemplateTests"]
+    },
+    {
+      "id": "T20",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "\"Batch file failed to process: \" + name +",
+      "new": "\"Batch file failed to process: \" + baseName +",
+      "expect": "caught",
+      "note": "a failed file named without what follows its first dot",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T21",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "\"Batch canceled at \" + name +",
+      "new": "\"Batch canceled at \" + baseName +",
+      "expect": "caught",
+      "note": "the same of the file a batch was canceled at",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
     }
   ]
 }

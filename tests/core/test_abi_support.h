@@ -106,7 +106,6 @@ struct StepCal
     std::string path;
     int         timeId = -1;
     int         pcmId  = -1;
-    bool        ok = false;
 };
 
 inline StepCal loadStepCal()
@@ -116,7 +115,6 @@ inline StepCal loadStepCal()
     f.path   = recording("step_cal, example.ch10");
     f.timeId = fixture.time_id;
     f.pcmId  = fixture.pcm_id;
-    f.ok     = true;
     return f;
 }
 
@@ -131,7 +129,6 @@ inline StepCal loadPrnSample()
     auto info = sized<tmdq_channel_info>();
     REQUIRE(tmdq_file_pcm_channel(file, 0, &info) == int(TMDQ_OK));
     prn.pcmId = info.channel_id;
-    prn.ok = true;
     tmdq_file_close(file);
     return prn;
 }
@@ -144,7 +141,6 @@ inline StepCal loadDqeSynthetic()
     dqe.path   = recording("dqe_synthetic.ch10");
     dqe.timeId = 1;
     dqe.pcmId  = 2;
-    dqe.ok     = true;
     return dqe;
 }
 

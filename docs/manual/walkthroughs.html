@@ -420,16 +420,6 @@ calibration is extracted again from it.</p>
 end of the calibration recording before anything is measured. They exist because real
 calibration recordings usually contain material that is not part of the sweep:</p>
 
-<div class="note"><strong>Both values are amounts to trim, not times.</strong> Clip Start is
-measured in from the <em>beginning</em> of the recording, and Clip End is measured back from its
-<em>end</em> &mdash; not from the beginning, and not from Clip Start. On a 65-second recording,
-Clip Start 6 and Clip End 2 keep the part from 6&nbsp;s to 63&nbsp;s. Entering Clip End 50
-there does <em>not</em> mean "stop at 50&nbsp;s": it trims the last 50 seconds and keeps only
-6&nbsp;s to 15&nbsp;s, which leaves almost none of the sweep. If the two values add up to more
-than the whole recording, they are ignored and the entire recording is used &mdash; the
-dialog says so in amber beside the channel count, so a value that had no effect never looks
-like one that worked.</div>
-
 <ul>
   <li>a <strong>turn-on transient</strong> at the beginning, while the signal generator settles
       at its first level;</li>
@@ -440,6 +430,16 @@ like one that worked.</div>
 <p>Both look like plateaus to a detector that is asked only to find steady levels, and either
 can be mistaken for a real step. If the number of plateaus found does not match the number of
 steps in your file, trimming the ends is the first thing to try.</p>
+
+<div class="note"><strong>Both values are amounts to trim, not times.</strong> Clip Start is
+measured in from the <em>beginning</em> of the recording, and Clip End is measured back from its
+<em>end</em> &mdash; not from the beginning, and not from Clip Start. On a 65-second recording,
+Clip Start 6 and Clip End 2 keep the part from 6&nbsp;s to 63&nbsp;s. Entering Clip End 50
+there does <em>not</em> mean "stop at 50&nbsp;s": it trims the last 50 seconds and keeps only
+6&nbsp;s to 15&nbsp;s, which leaves almost none of the sweep. If the two values add up to more
+than the whole recording, they are ignored and the entire recording is used &mdash; the
+dialog says so in amber beside the channel count, so a value that had no effect never looks
+like one that worked.</div>
 
 <p>Trim only what is outside the sweep. The level the receiver holds <em>before</em> the
 generator starts stepping is usually the first step itself, and the top step runs right up to

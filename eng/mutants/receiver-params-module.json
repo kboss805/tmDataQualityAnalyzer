@@ -39,7 +39,7 @@
     {
       "id": "P1",
       "file": "src/core/src/receiverparamsfile.cpp",
-      "old": "    if (setup.length() == 0)\n    {\n        return false;\n    }\n",
+      "old": "    if (setup.length() == 0)\n    {\n        if (reason)\n        {\n            *reason = \"there is no word map to write\";\n        }\n        return false;\n    }\n",
       "new": "",
       "expect": "caught",
       "note": "a receiver-parameters file is written with no word map"
@@ -83,6 +83,14 @@
       "new": "            out.error = \"Receiver Parameters file '\" + textfile::utf8FileName(explicitFile) + \"' was not found.\";\n            return true;",
       "expect": "caught",
       "note": "a named word-map file that does not exist is taken for a map"
+    },
+    {
+      "id": "P7",
+      "file": "src/core/src/receiverparamsfile.cpp",
+      "old": "return cfg.save(path, reason);",
+      "new": "return cfg.save(path);",
+      "expect": "caught",
+      "note": "why a receiver-parameters file could not be written is not said"
     }
   ]
 }

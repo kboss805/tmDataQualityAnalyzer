@@ -399,6 +399,8 @@ public sealed class TemplateTests : IDisposable
 
         string notRecording = Path.Combine(_dir, "not.ch10");
         File.WriteAllText(notRecording, "no");
+        string why = Assert.Throws<TmdqException>(() => Ch10File.Open(notRecording)).Message;
+        Assert.NotEmpty(why);
         IReadOnlyList<FileCheck> checks =
             TemplateBatch.Validate(prn, new[] { Repo.Prn, Repo.StepCal, notRecording });
         Assert.Equal(new[]
@@ -406,7 +408,7 @@ public sealed class TemplateTests : IDisposable
             new FileCheck(Repo.Prn, true, ""),
             new FileCheck(Repo.StepCal, false,
                           "missing channel(s): 13, 14, 15, 16; extra channel(s): 26"),
-            new FileCheck(notRecording, false, "could not read channels"),
+            new FileCheck(notRecording, false, "could not read channels: " + why.TrimEnd('.')),
         }, checks);
     }
 

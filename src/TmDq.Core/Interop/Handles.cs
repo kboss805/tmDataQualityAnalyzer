@@ -168,7 +168,8 @@ internal sealed class CalibrationRunHandle : CallbackRunHandle
     protected override void NativeWait() => Native.tmdq_calibration_wait(this);
 }
 
-/// A Strip DQM/DQE Header in flight. Releasing it cancels and waits, then frees the callbacks' context.
+/// <summary>A Strip DQM/DQE Header in flight. Releasing it cancels and waits, then frees the callbacks' context.
+/// </summary>
 internal sealed class StripRunHandle : CallbackRunHandle
 {
     protected override void Free(IntPtr native) => Native.tmdq_strip_free(native);

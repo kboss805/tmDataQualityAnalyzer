@@ -345,8 +345,8 @@
     {
       "id": "R30",
       "file": "src/TmDq.App/ViewModels/Plot/PlotViewModel.Csv.cs",
-      "old": "\"The log's recording time ('\" + fileName +\n                                  \"') does not overlap",
-      "new": "\"The log's recording time ('\" + \"') does not overlap",
+      "old": "\"The imported file's recording time ('\" + fileName +\n                                  \"') does not overlap",
+      "new": "\"The imported file's recording time ('\" + \"') does not overlap",
       "args": [
         "-class",
         "TmDq.App.Tests.PhasedArrayImportTests"

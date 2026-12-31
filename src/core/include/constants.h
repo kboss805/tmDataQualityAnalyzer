@@ -62,7 +62,7 @@ namespace PCMConstants {
     /// The most output windows one jump of a recording's clock may close. A window is a row of the result, so a time
     /// channel that leaps years ahead (a corrupt stamp) would otherwise ask for tens of millions of rows per stream and
     /// run the machine out of memory; a stream whose clock leaps further than this is stopped with an error instead.
-    /// Eleven days at the default 1 s window, sixteen minutes at 1 ms: more than any recording's real pauses.
+    /// Eleven days at the default 1 s window, 2.8 hours at the finest, 10 ms: more than any recording's real pauses.
     inline constexpr double kMaxWindowsPerTimeJump = 1.0e6;
 
     /// The most output windows one stream's result may hold. The limit above is on one jump: a recording made for it,

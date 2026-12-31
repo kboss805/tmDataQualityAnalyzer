@@ -6,6 +6,7 @@
 #include "ch10packetwriter.h"
 
 #include <algorithm>
+#include <format>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -184,7 +185,10 @@ PacketRead readPacket(std::istream& in, std::vector<std::uint8_t>& packet, Parse
     const auto header = parseHeader(packet);
     if (!header)
     {
-        throw std::runtime_error("a packet header does not parse: is this a Chapter 10 recording?");
+        const std::streamoff at = static_cast<std::streamoff>(in.tellg()) - static_cast<std::streamoff>(got);
+        throw std::runtime_error(at == 0 ? "this is not a Chapter 10 recording"
+                                         : std::format("the recording is damaged at byte {}: no packet begins there, "
+                                                       "where one should", at));
     }
     parsed = *header;
     // The analysis's cap (ch10setup::readPacketData): a damaged length is not an allocation of up to 4 GB.

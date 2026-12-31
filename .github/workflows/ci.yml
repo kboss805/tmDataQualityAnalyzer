@@ -7,7 +7,7 @@ name: CI
 #                   run by hand always answer no.
 #   native-release  the version literals, the script analyzer and the native suite in Release.
 #   managed         the core in Debug and Release, and the managed suite against the Release one.
-#   app             the Release core again, the app suite and the Native AOT analysis.
+#   app             the Release core again, the app suite, the soak's committed runs and the Native AOT analysis.
 #   docs            in their place, when every changed file is documentation: the version literals and the managed
 #                   suite's RepoFilesTests, the checks that read the docs.
 #   ci              the required check: passes only when `changes` succeeded and then either the three above or

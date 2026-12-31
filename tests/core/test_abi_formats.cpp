@@ -639,7 +639,8 @@ TEST_CASE("Abi: a receiver parameters file is saved like the core")
     fs::create_directories(textfile::pathFromUtf8(s.filePath("blocked.toml")));
     const tmdq_receiver_params p = abiParams(0, 3, 20.0, 2, 3);
     CHECK(tmdq_receiver_params_save(s.filePath("blocked.toml").c_str(), &p, nullptr, 20) == int(TMDQ_ERR_IO));
-    CHECK(std::string(tmdq_last_error()) == "Could not write 'blocked.toml'.");
+    CHECK(std::string(tmdq_last_error()) ==
+          "Could not write 'blocked.toml': the file could not be created: permission denied.");
 }
 
 TEST_CASE("Abi: the words in a minor frame are the core's")

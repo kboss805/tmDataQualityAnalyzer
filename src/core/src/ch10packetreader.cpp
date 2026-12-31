@@ -415,9 +415,9 @@ void Ch10PacketReader::run()
             {
                 break;
             }
-            // A day of year the decoder cannot look up (ch10setup::timeF1Decodable): skipped, and the time reference
+            // Too short, or a day of year the decoder cannot look up (timeF1Decodable): skipped, and the time reference
             // stays the last good packet's until the next one.
-            if (!ch10setup::timeF1Decodable(m_buffer))
+            if (!ch10setup::timeF1Decodable(ch10setup::packetData(m_header, m_buffer)))
             {
                 ++time_packets_skipped;
                 continue;
@@ -504,7 +504,7 @@ void Ch10PacketReader::run()
     }
     if (time_packets_skipped > 0)
     {
-        m_report.log(std::format("WARNING: {} time packet(s) whose day of year is not a day were skipped.",
+        m_report.log(std::format("WARNING: {} time packet(s) were skipped: too short, or no such day of the year.",
                                  time_packets_skipped));
     }
     if (m_walk.skippedBytes() > skipped_before)

@@ -127,6 +127,11 @@ PacketRead readPacketData(HeaderWalk& walk, const SuI106Ch10Header& header, std:
                                                                                            : PacketRead::ReadError;
 }
 
+std::span<const std::uint8_t> packetData(const SuI106Ch10Header& header, std::span<const std::uint8_t> buffer)
+{
+    return buffer.first(std::min<std::size_t>(header.ulDataLen, buffer.size()));
+}
+
 bool timeF1Decodable(std::span<const std::uint8_t> data)
 {
     if (data.size() < kTimeF1DayBytes)
@@ -139,7 +144,7 @@ bool timeF1Decodable(std::span<const std::uint8_t> data)
     const bool day_format = (data[1] & 0x02) == 0;
     if (!day_format)
     {
-        return true;
+        return data.size() >= kTimeF1DateBytes;
     }
     const unsigned units = data[8] & 0x0Fu;
     const unsigned tens = data[8] >> 4;
@@ -533,7 +538,7 @@ EnI106Status syncTime(int handle, HeaderWalk& walk)
             continue;
         }
         const PacketRead read = readPacketData(handle, header, 0, buffer, status);
-        if (read == PacketRead::BadLength || (read == PacketRead::Ok && !timeF1Decodable(buffer)))
+        if (read == PacketRead::BadLength || (read == PacketRead::Ok && !timeF1Decodable(packetData(header, buffer))))
         {
             continue;   // a corrupt time packet: the next one sets the time
         }

@@ -280,16 +280,16 @@
     {
       "id": "S40",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "void removeOwnFile(const std::filesystem::path& file)\n{\n    constexpr int kTries = 50;",
-      "new": "void removeOwnFile(const std::filesystem::path& file)\n{\n    constexpr int kTries = 1;",
+      "old": "bool retried(Operation operation)\n{\n    constexpr int kTries = 50;",
+      "new": "bool retried(Operation operation)\n{\n    constexpr int kTries = 1;",
       "expect": "caught",
       "note": "a failed strip's file left behind when something holds it for a moment"
     },
     {
       "id": "S41",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "            if (!probe)\n",
-      "new": "            if (probe.bad())\n",
+      "old": "            checkOpened(probe);\n",
+      "new": "",
       "expect": "caught",
       "note": "an output that cannot be written found out only after the whole recording was read"
     },
@@ -368,8 +368,8 @@
     {
       "id": "S45",
       "file": "src/core/src/dqestrip.cpp",
-      "old": "        std::filesystem::path work = workFileBeside(request.output);\n        std::ofstream out(",
-      "new": "        std::filesystem::path work = request.output;\n        std::ofstream out(",
+      "old": "        std::filesystem::path work = workFileBeside(request.output);\n        errno = 0;\n",
+      "new": "        std::filesystem::path work = request.output;\n        errno = 0;\n",
       "expect": "caught",
       "note": "the strip written straight into the output's name: a file there is emptied first, and lost to a strip that fails"
     },
@@ -404,6 +404,31 @@
       "new": "work += std::format(\".tmp\", tag);",
       "expect": "caught",
       "note": "the fixed work name again: a recording named <output>.tmp is truncated and removed"
+    },
+    {
+      "id": "S50",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "                made.push_back(second);   // from here on a failure removes it\n",
+      "new": "                (void)made;\n",
+      "expect": "caught",
+      "note": "the copy the TMATS is rewritten into is left behind when it cannot be finished"
+    },
+    {
+      "id": "S51",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "throw std::runtime_error(\"the output file would not open: \" + textfile::lastFileError());",
+      "new": "throw std::runtime_error(\"the output file would not open\");",
+      "expect": "caught",
+      "note": "why the output would not open is not said"
+    },
+    {
+      "id": "S52",
+      "file": "src/core/src/ch10packetwriter.cpp",
+      "old": "at == 0 ? \"this is",
+      "new": "true ? \"this is",
+      "expect": "caught",
+      "note": "a damaged recording is said not to be a Chapter 10 one",
+      "args": ["-tc=Ch10PacketWriter: packets are read back whole* one at a time* and a cut one as the bytes there are"]
     }
   ]
 }

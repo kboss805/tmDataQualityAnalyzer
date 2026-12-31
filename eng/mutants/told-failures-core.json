@@ -7,8 +7,8 @@
     {
       "id": "N1",
       "file": "src/core/src/csvserieswriter.cpp",
-      "old": "        return because(\"the file could not be created: \" + textfile::lastFileError());",
-      "new": "        return because(\"the file could not be fully written: \" + textfile::lastFileError());",
+      "old": "        return because(textfile::notCreated());",
+      "new": "        return because(textfile::notFullyWritten());",
       "expect": "caught",
       "note": "a CSV that could not be created is said to be one that was cut short"
     },
@@ -23,7 +23,7 @@
     {
       "id": "N3",
       "file": "src/core/src/tomldocument.cpp",
-      "old": "            *reason = \"the file could not be created: \" + textfile::lastFileError();",
+      "old": "            *reason = textfile::notCreated();",
       "new": "            *reason = \"the file could not be created\";",
       "expect": "caught",
       "note": "a settings file that could not be created loses the system's reason"

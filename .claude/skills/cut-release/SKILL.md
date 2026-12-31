@@ -225,10 +225,10 @@ It performs (and prints progress for) all of: the full manual generated (`eng\bu
 `UserManual.html` from the base manual, the walkthroughs and the committed figures; it fails if that changes the tracked
 base manual, which means a stale one: run `eng\build_manual.ps1` and commit) → the consistency check (`-ReleaseMode` and
 `-FullManual`) → the signing pre-flight → `tmdq_core.dll` in Release, checked (`eng\check_release_core.ps1`: it must not
-import the debug C runtime, which is what a Debug core looks like; checked again on the staged copy) → a **Native AOT** publish (all the managed code compiled to
+import the debug C runtime, which is what a Debug core looks like; checked again on the staged copy; `eng\check_hardening.ps1`: ASLR, DEP, Control Flow Guard and CET, in the exe too) → a **Native AOT** publish (all the managed code compiled to
 machine code in our exe; it fails on any AOT warning) → the manifest check (UTF-8 code page) → staging (settings, the VC++ runtime the DLL imports, the license, the generated
 `THIRD-PARTY-NOTICES.txt`) → signing **our two binaries only** (the exe and `tmdq_core.dll`; it refuses to
-sign anything else it finds unsigned) → verifying every PE file's signature → a smoke run of the staged
+sign anything else it finds unsigned) → verifying every PE file's signature, and that whoever signed a file not ours is on the publisher list (`eng\check_package_signatures.ps1`) → a smoke run of the staged
 app on the PRN sample, which also checks that a crash report would give its frames as offsets in the exe → the portable
 ZIP and the MSI (`deploy\tmDataQualityAnalyzer.wxs`, built by `deploy\build_msi.ps1` and signed), and the symbols ZIP
 (the `.pdb` files of the exe and of `tmdq_core.dll`, not shipped; the script reads the smoke run's frame back through
@@ -301,8 +301,8 @@ Home offers neither Sandbox nor Hyper-V."
 
 On Windows Pro/Enterprise with the **Windows Sandbox** feature enabled. The payload the verifier reads defaults to the
 portable ZIP beside the MSI, `deploy\staging\unsigned`, the committed PRN sample, v2.14.2's setup (`deploy\` of
-this checkout, else `G:\My Drive\Software Releases`, or `-OldSetupDir`) and a NEWER MSI of the same product, which the runner builds
-itself (unsigned, the next patch version, from the staged files) for the upgrade; `-Payload` overrides it,
+this checkout, else `G:\My Drive\Software Releases`, or `-OldSetupDir`) and two NEWER MSIs of the same product, which the runner builds
+itself (unsigned, the next patch versions, from the staged files) for the upgrades; `-Payload` overrides it,
 separated by semicolons because the recordings' names contain commas:
 
 ```powershell

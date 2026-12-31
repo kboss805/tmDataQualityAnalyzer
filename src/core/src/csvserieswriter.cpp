@@ -431,7 +431,7 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     if (!file)
     {
-        return because("the file could not be created: " + textfile::lastFileError());
+        return because(textfile::notCreated());
     }
 
     RowWriter rows(file, columns, base.baseDay);
@@ -452,5 +452,5 @@ bool CsvSeriesWriter::write(const std::filesystem::path& path, std::span<const C
 
     rows.write();
     file.flush();
-    return file ? true : because("the file could not be fully written: " + textfile::lastFileError());
+    return file ? true : because(textfile::notFullyWritten());
 }
