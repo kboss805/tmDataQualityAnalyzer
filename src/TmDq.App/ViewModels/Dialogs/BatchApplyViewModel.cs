@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using TmDq.App.Models.Logging;
 using TmDq.App.Models.Templates;
 using TmDq.App.Services;
 
@@ -51,7 +52,8 @@ public sealed class BatchApplyViewModel : DialogViewModel
                                IReadOnlyList<string>? networkFiles = null)
     {
         NetworkNote = networkFiles is { Count: > 0 }
-            ? "This template opens receiver parameters from the network: " + string.Join(", ", networkFiles) +
+            ? "This template opens receiver parameters from the network: " +
+              string.Join(", ", networkFiles.Select(SessionLog.PrintableLine)) +
               ". Process only if you trust where they are."
             : null;
         Rows = checks.Select(c => new BatchFileRow(c)).ToList();

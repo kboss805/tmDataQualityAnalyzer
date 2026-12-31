@@ -65,8 +65,8 @@
     {
       "id": "T5",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
-      "old": "            bool incomplete = result.Skipped > 0 || result.FailedExports > 0;",
-      "new": "            bool incomplete = result.Skipped > 0;",
+      "old": "result.FailedStreams > 0 || result.FailedExports > 0;",
+      "new": "result.FailedStreams > 0;",
       "expect": "caught",
       "note": "the status bar is green after a batch whose exports failed",
       "args": [
@@ -77,8 +77,8 @@
     {
       "id": "T6",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
-      "old": "            Report(result.FailedExports > 0 ? result.Headline + \" Some exports failed. See the log.\" : result.Headline,",
-      "new": "            Report(result.Headline,",
+      "old": "result.FailedExports > 0 ? \" Some exports failed.\" : \"\";",
+      "new": "\"\";",
       "expect": "caught",
       "note": "the status bar does not say that exports failed",
       "args": [
@@ -237,6 +237,69 @@
       "new": "\"Batch canceled at \" + baseName +",
       "expect": "caught",
       "note": "the same of the file a batch was canceled at",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T23",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "failedStreams += missing;",
+      "new": "failedStreams += 0;",
+      "expect": "caught",
+      "note": "a batch that lost a stream of a file ends in green",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T24",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": "result.Skipped > 0 || result.FailedStreams > 0 ||",
+      "new": "result.Skipped > 0 ||",
+      "expect": "caught",
+      "note": "the streams a batch lost are counted, in green",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T25",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Templates.cs",
+      "old": "string where = result.FailedStreams > 0 ||",
+      "new": "string where =",
+      "expect": "caught",
+      "note": "the status bar does not say where the lost streams are named",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T26",
+      "file": "src/TmDq.App/ViewModels/BatchRunner.cs",
+      "old": "{missing} of {asked}",
+      "new": "{asked} of {asked}",
+      "expect": "caught",
+      "note": "the log gives a file's lost streams the wrong count",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T27",
+      "file": "src/TmDq.App/Models/Templates/TemplateFile.cs",
+      "old": "catch (InvalidOperationException e)",
+      "new": "catch (InvalidOperationException e) when (e.Message.Length == 0)",
+      "expect": "caught",
+      "note": "half a character in a template's text leaves the reader as an exception nobody catches",
+      "args": ["-class", "TmDq.App.Tests.TemplateTests"]
+    },
+    {
+      "id": "T28",
+      "file": "src/TmDq.App/ViewModels/Dialogs/BatchApplyViewModel.cs",
+      "old": "networkFiles.Select(SessionLog.PrintableLine)",
+      "new": "networkFiles.Select(f => f + SessionLog.PrintableLine(\"\"))",
+      "expect": "caught",
+      "note": "a template's path is shown as it is where the user is asked to trust it",
+      "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
+    },
+    {
+      "id": "T29",
+      "file": "src/TmDq.App/Models/Logging/SessionLog.cs",
+      "old": "Printable(text).Replace('\\n', '\\uFFFD')",
+      "new": "Printable(text)",
+      "expect": "caught",
+      "note": "a line break in a template's path pushes the rest of it out of sight",
       "args": ["-class", "TmDq.App.Tests.TemplateBatchTests"]
     }
   ]

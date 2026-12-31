@@ -180,10 +180,11 @@ public sealed partial class MainWindowViewModel
             BatchResult result = await _batch.RunAsync(template, files, outputFolder, reuseAppearance);
             SetSources(result.Sources);
             // The bar says how many; the log also says where the output went. Neither is green when a file was
-            // skipped or an export could not be written.
-            bool incomplete = result.Skipped > 0 || result.FailedExports > 0;
-            Report(result.FailedExports > 0 ? result.Headline + " Some exports failed. See the log." : result.Headline,
-                   incomplete ? LogLevel.Warning : LogLevel.Success);
+            // skipped, a stream did not complete, or an export could not be written.
+            bool incomplete = result.Skipped > 0 || result.FailedStreams > 0 || result.FailedExports > 0;
+            string exports = result.FailedExports > 0 ? " Some exports failed." : "";
+            string where = result.FailedStreams > 0 || result.FailedExports > 0 ? " See the log." : "";
+            Report(result.Headline + exports + where, incomplete ? LogLevel.Warning : LogLevel.Success);
             if (result.Canceled || incomplete) Log.Warning(result.Summary);
             else Log.Success(result.Summary);
         }

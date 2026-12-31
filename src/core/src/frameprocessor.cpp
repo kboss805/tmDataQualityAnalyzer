@@ -421,7 +421,7 @@ bool FrameProcessor::scanPacket(ScanState& state, const uint8_t* raw_data, uint6
             m_report.error(streamTag(params)
                            + std::format("the stream would have more than {:.0f} windows of {} s (at packet {}): more "
                                          "than a result holds, so this stream was stopped. A recording this long "
-                                         "needs a longer Sample Period; otherwise its time channel is corrupt.",
+                                         "needs a longer Average Period; otherwise its time channel is corrupt.",
                                          params.maxResultRows, state.sample_period, total_packets));
             m_report.finished(false);
             return false;

@@ -290,6 +290,10 @@ public sealed class TemplateTests : IDisposable
 
     [Theory]
     [InlineData("not json", TemplateLoad.InvalidJson)]
+    // half a character, in the name and in a row: the parser takes it, and reading it threw
+    [InlineData("{\"schemaVersion\": 1, \"name\": \"\\ud800\", \"entries\": []}", TemplateLoad.InvalidJson)]
+    [InlineData("{\"schemaVersion\": 1, \"entries\": [{\"config\": {\"pcmChannelId\": 5, \"label\": \"\\udc00\"}}]}",
+                TemplateLoad.InvalidJson)]
     [InlineData("[]", TemplateLoad.InvalidFormat)]
     [InlineData("{\"entries\": []}", TemplateLoad.UnsupportedSchemaVersion)]
     [InlineData("{\"schemaVersion\": \"1\", \"entries\": []}", TemplateLoad.UnsupportedSchemaVersion)]

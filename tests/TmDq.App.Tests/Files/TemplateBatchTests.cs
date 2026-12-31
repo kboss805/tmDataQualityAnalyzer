@@ -384,6 +384,37 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     }
 
     [Fact]
+    public async Task ABatchThatLostAStreamOfAFileSaysSoAndIsNotGreen()
+    {
+        // The template's PRN 11 row given the PRN 15 row's sync word cannot lock: each file keeps its first stream and
+        // loses its second, as Open says of one recording (AStreamThatFailsIsNamedBesideTheOneThatWorked).
+        ProcessingTemplate good = PrnTemplate();
+        StreamSetup[] rows = good.Entries.Select(e => e.Config).Where(c => c.Process).ToArray();
+        Assert.Equal(2, rows.Length);
+        ProcessingTemplate template = good with
+        {
+            Entries = good.Entries.Select(e => e.Config == rows[1]
+                ? e with { Config = e.Config with { SyncPattern = rows[0].SyncPattern, SyncMask = rows[0].SyncMask } }
+                : e).ToList()
+        };
+        string one = CopyShort("flight 1.ch10"), two = CopyShort("flight 2.ch10");
+        var vm = new MainWindowViewModel(new MainWindowServices { AppRoot = Repo.Root });
+        int before = vm.Log.Entries.Count;
+        await vm.RunBatchAsync(template, new[] { one, two }, null, reuseAppearance: false);
+
+        // Both files are kept, for the stream that worked.
+        Assert.Equal(new[] { one, two }, vm.Sources.Select(s => s.FilePath));
+        Assert.All(vm.Plot.Series, s => Assert.Contains("CH-01", s.Name));
+        // The log says which file lost how many; its last line and the bar say how many in all, as warnings.
+        string[] lines = Lines(vm, before);
+        Assert.Contains("Warning flight 1.ch10: 1 of 2 stream(s) not processed.", lines);
+        Assert.Contains("Warning flight 2.ch10: 1 of 2 stream(s) not processed.", lines);
+        Assert.Equal("Warning Batch complete: 2 processed, 0 skipped, 2 stream(s) not processed.", lines[^1]);
+        Assert.Equal(("Batch complete: 2 processed, 0 skipped, 2 stream(s) not processed. See the log.",
+                      Models.Logging.LogLevel.Warning), (vm.Status, vm.StatusLevel));
+    }
+
+    [Fact]
     public async Task ABatchThatKeptNoFileDoesNotSayItsOutputWasWritten()
     {
         string output = Path.Combine(_dir, "out"), missing = Path.Combine(_dir, "gone.ch10");
@@ -1190,6 +1221,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         var vm = new BatchApplyViewModel(checks, @"C:\a", null, new[] { share, @"\\b\c.toml" });
         Assert.Equal(@"This template opens receiver parameters from the network: \\server\share\rx.toml, \\b\c.toml. " +
                      "Process only if you trust where they are.", vm.NetworkNote);
+        // A path is one line that reads in its own order: nothing in it can push the machine's name out of sight.
+        Assert.Contains("\\\\evil\uFFFDa\uFFFDb\uFFFDc\\x.toml.", new BatchApplyViewModel(
+            checks, @"C:\a", null, new[] { "\\\\evil\u202Ea\nb\tc\\x.toml" }).NetworkNote, StringComparison.Ordinal);
         var window = new BatchApplyWindow { DataContext = vm };
         Frames.Shown(window);
         TextBlock network = window.FindControl<TextBlock>("NetworkNote")!,

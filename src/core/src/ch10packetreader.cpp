@@ -152,8 +152,8 @@ EnI106Status Ch10PacketReader::assembleAttributesFromTMATS(SuTmatsInfo* tmats_in
                 // the library never sees F4 alone. Nothing here reads the parity fields the call would have set.
                 //
                 // A common word length (P-x\F1) the library would loop on for seconds (ch10setup::
-                // pcmWordLengthDecodable) is hidden the same way: prepare() hands Set_Attributes_Ext_PcmF1 its own
-                // word length afterwards, so the one this call reads is never used.
+                // pcmWordLengthDecodable) is hidden the same way: prepare() gives the stream the application's
+                // own word length, so the one this call reads is never used.
                 SuPRecord* const p_record = data_source.psuPRecord;
                 char* const parity_order = p_record != nullptr && p_record->szParityType == nullptr
                     ? std::exchange(p_record->szParityTransferOrder, nullptr)
@@ -278,8 +278,8 @@ bool Ch10PacketReader::prepare(const std::filesystem::path& filename,
         // The application's own word length, not the library's: for a data source with no P record the library takes
         // no settings and leaves its word length 0, which masked every receiver word to 0.
         ra.wordLen       = PCMConstants::kCommonWordLen;
-        // Every bit of a word, built from the word length, never from the library's ullCommonWordMask (which its
-        // Set_Attributes_Ext_PcmF1 ties to which SYNC bits are significant).
+        // Every bit of a word, built from the word length, never from the library's ullCommonWordMask (which
+        // irig106 ties to which SYNC bits are significant).
         ra.wordMask      = (ra.wordLen >= 64) ? ~uint64_t{0} : ((uint64_t{1} << ra.wordLen) - 1);
         ra.minSyncs      = PCMConstants::kMinSyncsForLock;
         // Byte order comes from the operator: TMATS has no field for it.

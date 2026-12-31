@@ -25,10 +25,10 @@ internal interface IRunHost
 /// <summary>
 /// What a batch did: the recordings it kept, the summary for the log (the headline, and what became of the output),
 /// the headline for the status line, how many files it skipped, how many of its exports (a CSV or an image each) could
-/// not be written, and whether Cancel stopped it.
+/// not be written, how many streams of the files it kept did not complete, and whether Cancel stopped it.
 /// </summary>
 internal sealed record BatchResult(IReadOnlyList<ProcessedSource> Sources, string Summary, string Headline, int Skipped,
-                                   int FailedExports, bool Canceled);
+                                   int FailedExports, int FailedStreams, bool Canceled);
 
 /// <summary>
 /// Apply Template's batch (US1.1), as v2.x's ran it: the template over several recordings, one after another, each
@@ -55,7 +55,7 @@ internal sealed class BatchRunner(
     public async Task<BatchResult> RunAsync(ProcessingTemplate template, IReadOnlyList<string> files,
                                             string? outputFolder, bool reuseAppearance)
     {
-        int processed = 0, skipped = 0, nextSourceId = 0;
+        int processed = 0, skipped = 0, failedStreams = 0, nextSourceId = 0;
         bool canceled = false;
         var sources = new List<ProcessedSource>();
         // Each file's name in Plot File and for its CSV and images: its name up to the first dot, made different from
@@ -93,10 +93,19 @@ internal sealed class BatchRunner(
                     continue;
                 }
                 _host.SetStatus($"Processing {name}...");
-                using RunOutcome outcome = await _host.RunWithDialogAsync(
-                    TemplateBatch.ToRunRequest(template, path, file, sourceId, _appRoot));
+                RunRequest request = TemplateBatch.ToRunRequest(template, path, file, sourceId, _appRoot);
+                using RunOutcome outcome = await _host.RunWithDialogAsync(request);
                 foreach (StreamResult result in outcome.Results) _plot.AddStream(result);
                 processed++;
+                // The file is kept for the streams that completed. The others are missing from the plot and from its
+                // CSV, so they are counted against the batch, as Open counts them.
+                int asked = request.Streams.Count, missing = asked - outcome.Results.Count;
+                if (missing > 0)
+                {
+                    failedStreams += missing;
+                    _log.Warning(string.Create(CultureInfo.InvariantCulture,
+                                               $"{name}: {missing} of {asked} stream(s) not processed."));
+                }
                 sources.Add(new ProcessedSource(sourceId, path, template.TimeChannelIndex, template.SwapBytes,
                                                 template.Entries.Select(e => e.Config).ToList()));
                 taken.Add(label);
@@ -142,9 +151,12 @@ internal sealed class BatchRunner(
         if (sources.Count > 0) _plot.Title = names[sources[0].SourceId];
         string headline = string.Create(
             CultureInfo.InvariantCulture,
-            $"Batch {(canceled ? "canceled" : "complete")}: {processed} processed, {skipped} skipped.");
+            $"Batch {(canceled ? "canceled" : "complete")}: {processed} processed, {skipped} skipped") +
+            (failedStreams == 0
+                ? "."
+                : string.Create(CultureInfo.InvariantCulture, $", {failedStreams} stream(s) not processed."));
         string summary = headline + (outputFolder is null ? "" : OutputText(outputFolder, exports, failedExports));
-        return new BatchResult(sources, summary, headline, skipped, failedExports, canceled);
+        return new BatchResult(sources, summary, headline, skipped, failedExports, failedStreams, canceled);
     }
 
     /// <summary>What the summary says of the output folder: where the output went, and how many of the exports

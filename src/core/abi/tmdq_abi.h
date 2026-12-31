@@ -552,7 +552,7 @@ typedef struct tmdq_strip_info
     uint32_t    struct_size;
     int32_t     channel_count;
     int32_t     succeeded;     ///< 0/1: the output was written.
-    int32_t     canceled;      ///< 0/1: canceled, and the partial output deleted.
+    int32_t     canceled;      ///< 0/1: canceled, and its work file deleted.
     const char* error_utf8;    ///< Why it failed; empty on success and on a cancel.
 } tmdq_strip_info;
 
@@ -586,7 +586,8 @@ typedef struct tmdq_strip tmdq_strip;   ///< A strip in flight, or just ended.
 /// channels, a sync word that is not four hex digits or a payload size the standard does not allow.
 TMDQ_API int32_t tmdq_strip_start(const tmdq_strip_request* request, const tmdq_callbacks* callbacks,
                                   tmdq_strip** out);
-TMDQ_API void    tmdq_strip_cancel(tmdq_strip* strip);          ///< Ends with finished(0), the output deleted.
+/// Cancels: ends with finished(0), the strip's work file deleted. A file already of the output's name stays as it was.
+TMDQ_API void    tmdq_strip_cancel(tmdq_strip* strip);
 TMDQ_API int32_t tmdq_strip_running(const tmdq_strip* strip);   ///< 1 until just before `finished`.
 /// As tmdq_run_wait: refused, with a last error, from one of the strip's own callbacks.
 TMDQ_API void    tmdq_strip_wait(tmdq_strip* strip);

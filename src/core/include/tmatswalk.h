@@ -58,6 +58,18 @@ void forEachDataSource(const Irig106::SuTmatsInfo& info, Visit&& visit)
     return text == "01" || text == "09" || textparse::asciiLower(text) == "pcmin";
 }
 
+/// Whether a data source's data type (R-x\\CDT-n) says it is time: "TIMEIN" in any case, or the older number "11", with
+/// surrounding white space ignored, as isPcmType() reads PCM. A source that names no type is not time.
+[[nodiscard]] inline bool isTimeType(const char* type)
+{
+    if (type == nullptr)
+    {
+        return false;
+    }
+    const std::string text = textparse::trimmed(type);
+    return text == "11" || textparse::asciiLower(text) == "timein";
+}
+
 /**
  * @brief The channel a data source is recorded on (its TMATS track number), or no value if it names none.
  *

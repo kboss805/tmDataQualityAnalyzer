@@ -1422,7 +1422,7 @@ TEST_CASE("FrameProcessor: leaps that each pass the limit on one stop the stream
         CHECK(events.errors[0] ==
               std::format("[CH 7 Rcvr Bus] the stream would have more than {:.0f} windows of 1 s (at packet 3): more "
                           "than a result holds, so this stream was stopped. A recording this long needs a longer "
-                          "Sample Period; otherwise its time channel is corrupt.",
+                          "Average Period; otherwise its time channel is corrupt.",
                           closed - kRowsInTheLastPacket));
         CHECK(events.finished == std::vector<bool>{false});
         // The rows before the leap are kept, and none of the leap's was written.
