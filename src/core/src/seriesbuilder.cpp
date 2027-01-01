@@ -6,12 +6,14 @@
 #include "seriesbuilder.h"
 
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <map>
 
 #include "constants.h"
 #include "dqe.h"
 #include "receivernames.h"
+#include "saturate.h"
 #include "seriescolumnschema.h"
 #include "seriesrange.h"
 
@@ -190,8 +192,14 @@ double SeriesTimeBase::advance(std::optional<double> earliestElapsed)
 
 void SeriesTimeBase::recomputeClock()
 {
+    // The base is a host's double. One that is not a time (a NaN, an infinity) leaves the clock as it was, and so does
+    // one past what gmtime_s takes; the cast of either is undefined, so it is not made (saturate.h).
+    if (!std::isfinite(m_abs_seconds))
+    {
+        return;
+    }
     // gmtime_s, the reentrant one: plain gmtime() returns a pointer to a shared static tm and is not thread-safe.
-    std::time_t epoch = static_cast<std::time_t>(m_abs_seconds);
+    std::time_t epoch = static_cast<std::time_t>(saturate::toInt64(m_abs_seconds));
     std::tm tm_buf{};
     const bool ok = (gmtime_s(&tm_buf, &epoch) == 0);
     if (ok)

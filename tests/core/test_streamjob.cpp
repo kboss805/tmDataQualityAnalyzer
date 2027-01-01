@@ -7,6 +7,7 @@
 // builder over generated configurations. It shares with the builder the frame-sync decode, the
 // acquisition flags and `FrameSetup`, which have their own suites.
 
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -284,11 +285,12 @@ const std::vector<Case>& cases()
           Adj([](StreamJobConfig& c, const Fixtures&) {
               c.scaleDbPerV = std::numeric_limits<double>::quiet_NaN(); }),
           DefaultFile::None, true,
-            LINEAR_OK BASE_JOB
-            " | setup: n=3"
-            " [L_RCVR1 w=0 slope=nan scale=nan profile=0]"
-            " [R_RCVR1 w=1 slope=nan scale=nan profile=0]"
-            " [C_RCVR1 w=2 slope=nan scale=nan profile=0]" },
+            "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
+        { "scale-infinite",
+          Adj([](StreamJobConfig& c, const Fixtures&) {
+              c.scaleDbPerV = std::numeric_limits<double>::infinity(); }),
+          DefaultFile::None, true,
+            "rejected error='Rcvr: Scale (dB/V) must be a positive number.' log=[]" },
         { "scale-tiny",
           Adj([](StreamJobConfig& c, const Fixtures&) { c.scaleDbPerV = 1e-9; }), DefaultFile::None, true,
             LINEAR_OK BASE_JOB
@@ -802,7 +804,9 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
     int slope_idx         = cfg.slopeIndex;
     double scale_dB_per_V = cfg.scaleDbPerV;
 
-    if (scale_dB_per_V <= 0)
+    // The one place the builder is not v2.14.2's code any more: that tested "<= 0", which a NaN is not, and went on to
+    // fill the table with NaN slopes. A scale that is not a finite number is refused.
+    if (!(scale_dB_per_V > 0) || !std::isfinite(scale_dB_per_V))
     {
         error = stream_desc + ": Scale (dB/V) must be a positive number.";
         return false;
@@ -953,7 +957,7 @@ TEST_CASE("streamjob: the builder makes every generated job as the code it repla
     CHECK(built > 120);
     CHECK(rejected > 300);
     CHECK(receiver > 800);
-    CHECK(fell_back > 30);
+    CHECK(fell_back > 25);   // 29: it was 31 while a scale that is not a number still built a job
     CHECK(from_default_file > 8);
     CHECK(with_profiles > 20);
     CHECK(errors_with_file_names > 100);

@@ -10,6 +10,46 @@ the paths, class names and baselines in an entry are the ones of its day. Two mo
 (`docs/dotnet-migration/avalonia-plan.md`, which the "plan step" numbers below refer to) was deleted in 6.5, its steps
 recorded here; and the parity review and soak records moved from `docs/dotnet-migration/` to `docs/records/`.
 
+### Unreleased
+
+**Six defects in the core, from a whole-tree review** (2026-12-31; each read in the code, then shown by a test written
+before its fix, except where said).
+
+- **Strip DQM/DQE Header refuses a channel asked for more than once.** The second request took the channel's packets
+  and the first, left with none, had its "no DQE header found" keep the TMATS bit rate: stripped bits under the rate of
+  the unstripped ones. The dialog cannot ask for one twice; a caller of the C ABI could. `tmdq_strip_start` returns
+  `TMDQ_ERR_BADARG` and the strip itself refuses, both with "Channel 2: asked for more than once."
+  (`dqestrip::repeatedChannelError`).
+- **The strip reads a TMATS bit rate as the analysis reads it.** It took the digits the text started with
+  (`strtoul`), so a rate written `7.08203e5` was a rate of 7, and was written back as 7. It is read as a number now
+  (`textparse::parseDouble`, as `Chapter10Reader::getTmatsDataRateBps` reads it), exponent and decimal forms too, and a
+  text that is not one number, or a rate under half a bit a second or past 32 bits, is no rate: that channel's TMATS
+  rate is left as it was, as it is for a channel with no rate at all.
+- **The calibration report names the top a railed receiver measured when every level is below 0 dB.** The maximum was
+  taken from 0, so such a receiver was said to "hold at 0 dB", a level its step file never listed.
+  (`topResolvedDb` already started from the first point for this reason.)
+- **A packet that says it is longer than 100 MB is called corrupt, not "Memory allocation failed."** The refusal
+  shared the allocation failure's value (`PacketRead::Memory`); it is `PacketRead::TooLarge` now and a run stops with "A
+  packet on channel 26 says it is 104857604 bytes long, and none is longer than 100 MB: the recording is corrupt;
+  aborting parsing." For the first packet nothing changes for the user: opening such a recording ends at the time
+  search before the TMATS is read, and the TMATS read maps it to its length failure.
+- **A Scale (dB/V) that is not a finite number is refused** ("Scale (dB/V) must be a positive number."). The check was
+  `<= 0`, which a NaN is not, and the job was built with NaN slopes: every SNR value of the run a NaN. **This reverses
+  a recorded keep**: the entry for the job builder (plan step 1.5) left it as v2.14.2 had it, since no dialog or template
+  could produce one. A caller of the C ABI can. The test's restated v2.14.2 code refuses it too now, with a comment
+  that this is the one place the builder is not that code, and its tally of fall-backs is 29 where it was 31.
+- **The time base no longer casts a double that is not a time** (`SeriesTimeBase::recomputeClock`). A host's NaN,
+  infinity or number past a `time_t` leaves the clock as it was. Nothing changes on MSVC, whose cast gave a value
+  `gmtime_s` refused; the cast was undefined, so it is not made (`saturate::toInt64`). The test passed before the fix.
+
+Checked: the native suite, and the managed and app suites against the rebuilt core. Mutants, 12 new and one
+re-anchored (`domain-invariants` D10, whose line was rewritten), in the lists that already guard each file: `dqe-strip`
+S53 to S57, `domain-invariants` D17, `reader-setup` S75, `core-limits` L20 and L21, `dqe-results` R38 and R39. 12 caught;
+R39 survives and is kept as equivalent (the undefined cast gives on MSVC what the saturated one does). Fuzzing
+the readers the change reaches, `tmatsrate`, `dqestrip`, `ch10` and `run`, 120 s each: nothing found.
+
+Baselines: native 740 (1 skipped), ASan 739 (2 skipped): four new cases. Managed and app as they were.
+
 ### v4.0.2 — The installer asks who it is for, and upgrades just for me
 
 A patch release of the installer: no application source changed since v4.0.1 but the version number.

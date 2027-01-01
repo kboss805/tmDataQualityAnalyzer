@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <format>
 #include <map>
+#include <optional>
 #include <string>
 
 #include "calibrationprofile.h"
@@ -52,7 +53,8 @@ std::string calibrationReport(const std::vector<CalibrationChannelResult>& resul
         std::vector<std::string> saturated;            ///< …of those, ones whose top steps railed.
         int         recordingLevels = 0;               ///< Most levels a calibrated channel's sweep
                                                        ///< held, when well beyond the step file's.
-        double      topDb = 0.0;                       ///< Highest dB those actually measured.
+        std::optional<double> topDb;                   ///< Highest dB those actually measured (they may all be
+                                                       ///< below zero: no 0 to start the maximum from).
         std::vector<double> unresolved;                ///< dB no level could be paired with.
         std::map<CalibrationOutcome, std::vector<std::string>> failed;  ///< Channel parts per failure reason.
         std::vector<std::string> flatLevels;           ///< Stuck levels of flat channels.
@@ -81,7 +83,8 @@ std::string calibrationReport(const std::vector<CalibrationChannelResult>& resul
             if (r.saturated)
             {
                 g.saturated.push_back(part);
-                g.topDb = std::max(g.topDb, topResolvedDb(r.profile));
+                const double top = topResolvedDb(r.profile);
+                g.topDb = g.topDb ? std::max(*g.topDb, top) : top;
                 for (double db : r.unresolvedDb)
                 {
                     if (std::find(g.unresolved.begin(), g.unresolved.end(), db) == g.unresolved.end())
@@ -159,7 +162,7 @@ std::string calibrationReport(const std::vector<CalibrationChannelResult>& resul
             }
             saturatedLines.push_back(std::format(
                 "  {} — {}: readings hold at {} dB{}",
-                label, joinStrings(g.saturated, ", "), textformat::formatFixed(g.topDb, 0),
+                label, joinStrings(g.saturated, ", "), textformat::formatFixed(*g.topDb, 0),
                 unresolvedText.empty()
                     ? std::string()
                     : std::format(" (no measurement for {} dB)", joinStrings(unresolvedText, ", "))));

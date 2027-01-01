@@ -237,6 +237,24 @@
       "args": ["-tc=Abi*"],
       "expect": "caught",
       "note": "an imported measured rate refused at the ABI"
+    },
+    {
+      "id": "R38",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "if (!std::isfinite(m_abs_seconds))",
+      "new": "if (m_abs_seconds < -1e308)",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "caught",
+      "note": "a base that is not a number sets the clock to day 1 and a NaN offset"
+    },
+    {
+      "id": "R39",
+      "file": "src/core/src/seriesbuilder.cpp",
+      "old": "static_cast<std::time_t>(saturate::toInt64(m_abs_seconds))",
+      "new": "static_cast<std::time_t>(m_abs_seconds)",
+      "args": ["-tc=seriesbuild*"],
+      "expect": "survived",
+      "note": "equivalent on MSVC x64: its cast of a double past the range gives INT64_MIN, which gmtime_s refuses as it refuses the saturated value. The cast is undefined, which is why it is not made"
     }
   ]
 }

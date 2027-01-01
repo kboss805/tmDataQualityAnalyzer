@@ -5,6 +5,7 @@
 
 #include "streamjobbuilder.h"
 
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <memory>
@@ -186,7 +187,8 @@ bool buildStreamJob(const StreamJobConfig& cfg, const ProcessingParams& base, co
         return false;
     }
 
-    if (cfg.scaleDbPerV <= 0)
+    // Not "<= 0": a NaN is not, and filled the table with NaN slopes, every SNR value of the run a NaN.
+    if (!(cfg.scaleDbPerV > 0) || !std::isfinite(cfg.scaleDbPerV))
     {
         error = stream_desc + ": Scale (dB/V) must be a positive number.";
         return false;

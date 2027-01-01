@@ -184,6 +184,11 @@ TEST_CASE("Abi: a strip request that cannot run is refused, and a failure leaves
     CHECK(tmdq_strip_start(&badSize.req, &callbacks, &strip) == TMDQ_ERR_BADARG);
     CHECK(contains(tmdq_last_error(), "1024 to 16384 bits in steps of 32, not 4016"));
 
+    StripRequest twice(recording("dqe_synthetic.ch10"), scratch.filePath("a.ch10"), {{2, 4096}, {3, 4096}, {2, 4096}});
+    CHECK(tmdq_strip_start(&twice.req, &callbacks, &strip) == TMDQ_ERR_BADARG);
+    CHECK(strip == nullptr);
+    CHECK(std::string(tmdq_last_error()) == "Channel 2: asked for more than once.");
+
     StripRequest noChannels(recording("dqe_synthetic.ch10"), scratch.filePath("a.ch10"), {});
     CHECK(tmdq_strip_start(&noChannels.req, &callbacks, &strip) == TMDQ_ERR_BADARG);
     StripRequest noOutput(recording("dqe_synthetic.ch10"), "", {{2, 4096}});
