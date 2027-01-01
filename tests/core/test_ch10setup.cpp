@@ -176,7 +176,7 @@ TEST_CASE("Ch10Setup: a packet longer than a buffer may grow to is refused, not 
     Irig106::EnI106Status status = Irig106::I106_OK;
 
     // No handle is given (-1): the refusal comes before the read, so there is nothing for it to touch.
-    CHECK(ch10setup::readPacketData(-1, header, 0, buffer, status) == PacketRead::Memory);
+    CHECK(ch10setup::readPacketData(-1, header, 0, buffer, status) == PacketRead::TooLarge);
     CHECK(buffer.size() == 10);
     CHECK(status == Irig106::I106_OK);
 }

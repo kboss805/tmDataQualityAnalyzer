@@ -175,6 +175,10 @@ struct ChannelRequest
     dqe::Settings settings;  ///< The sync word its headers are found by, and their spacing.
 };
 
+/// Why @p channels cannot be stripped together, or empty: "Channel 2: asked for more than once." One channel has one
+/// sync word and one payload size, and its packets would go to one request only.
+[[nodiscard]] std::string repeatedChannelError(const std::vector<ChannelRequest>& channels);
+
 struct Request
 {
     std::filesystem::path       input;

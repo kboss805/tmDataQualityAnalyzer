@@ -1195,6 +1195,57 @@ TEST_CASE("Ch10PacketReader: a PCM packet whose data length does not fit it stop
     }
 }
 
+TEST_CASE("Ch10PacketReader: a PCM packet that says it is longer than 100 MB stops the read as corrupt")
+{
+    // The refusal shared the allocation failure's value and its words: a damaged recording read "Memory allocation
+    // failed." The packets before it are delivered and the stream still gets its end marker.
+    const StepCalFixture fx = loadStepCalFixture();
+    std::string bytes = readBytes(fx.path);
+    const std::vector<PacketAt> packets = walkPackets(bytes);
+    REQUIRE_MESSAGE(!packets.empty(), "the header walk must tile the fixture exactly");
+    const PacketAt* target = nullptr;
+    int packets_before = 0;
+    for (const PacketAt& pk : packets)
+    {
+        if (pk.channel != fx.pcm_id)
+        {
+            continue;
+        }
+        if (packets_before == 5)
+        {
+            target = &pk;
+            break;
+        }
+        ++packets_before;
+    }
+    REQUIRE(target != nullptr);
+    const std::uint32_t claimed = static_cast<std::uint32_t>(PCMConstants::kMaxPacketBufferSize) + 4;
+    setPacketLength(bytes, static_cast<std::size_t>(target->offset), claimed);
+    TempDir dir;
+    const fs::path corrupt = dir.file("huge-packet.ch10");
+    writeBytes(corrupt, bytes);
+
+    PacketQueue q;
+    ProcessingParams p = paramsFor(fx, &q);
+    std::vector<ProcessingParams*> list{&p};
+    Ch10PacketReader r;
+    Events e;
+    listen(r, e);
+    std::string prepare_error;
+    REQUIRE_MESSAGE(r.prepare(corrupt, fx.time_id, list, prepare_error), prepare_error);
+
+    Drain drain(q);
+    r.run();
+    drain.join();
+    REQUIRE_MESSAGE(!drain.m_timed_out, "the reader never posted its end marker");
+
+    CHECK(e.errors == Strings{std::format("A packet on channel {} says it is {} bytes long, and none is longer than "
+                                          "100 MB: the recording is corrupt; aborting parsing.",
+                                          fx.pcm_id, claimed)});
+    CHECK(drain.m_packets.load() == packets_before);
+    CHECK(drain.m_end_markers.load() == 1);
+}
+
 TEST_CASE("Ch10PacketReader: a time packet whose day irig106 cannot look up is skipped and counted")
 {
     // irig106's Time Format 1 decoder looks the day of year up in a table without checking it; the run asks

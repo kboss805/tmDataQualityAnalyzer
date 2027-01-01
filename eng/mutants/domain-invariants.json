@@ -103,8 +103,8 @@
     {
       "id": "D10",
       "file": "src/core/src/calibrationreport.cpp",
-      "old": "g.topDb = std::max(g.topDb, topResolvedDb(r.profile));",
-      "new": "g.topDb = topResolvedDb(r.profile);",
+      "old": "g.topDb = g.topDb ? std::max(*g.topDb, top) : top;",
+      "new": "g.topDb = top;",
       "args": [
         "-tc=Calibration*"
       ],
@@ -176,6 +176,15 @@
       ],
       "expect": "caught",
       "note": "the TMATS bit rate not handed out"
+    },
+    {
+      "id": "D17",
+      "file": "src/core/src/calibrationreport.cpp",
+      "old": "g.topDb = g.topDb ? std::max(*g.topDb, top) : top;",
+      "new": "g.topDb = std::max(g.topDb.value_or(0.0), top);",
+      "args": ["-tc=Calibration*"],
+      "expect": "caught",
+      "note": "a railed receiver whose levels are all below 0 dB is said to hold at 0 dB"
     }
   ]
 }

@@ -756,6 +756,14 @@ std::vector<CalibrationChannelResult> reportScenario(const std::string& scenario
         std::reverse(r.profile.points.begin(), r.profile.points.end());
         v.push_back(r);
     }
+    else if (scenario == "saturated-below-zero")
+    {
+        // A step file may list only levels below 0 dB: the top a railed channel measured is then below zero too, and
+        // is what the report names (it named 0 dB, a level the file never listed).
+        CalibrationChannelResult r = railedResult("L_RCVR7", -5.0, {0.0});
+        r.profile.points = {{1000.0, -20.0}, {2000.0, -12.5}, {3000.0, -5.0}};
+        v.push_back(r);
+    }
     else if (scenario == "flat-without-levels")
     {
         // A flat channel that reports no level says only that it is flat.
@@ -916,6 +924,14 @@ TEST_CASE("CalibrationExtractor: calibrationReport produces exactly this report"
           "Calibrated only up to a saturated top — these receivers ran out of range partway through the sweep, so "
           "their readings hold at the highest step still measurable:",
           "  Receiver 3 — L: readings hold at 38 dB (no measurement for 43 dB)"}},
+        {"saturated-below-zero",
+         {"Applied non-linear calibration to 1 of 1 channel(s).",
+          "",
+          "Calibrated: receiver 7.",
+          "",
+          "Calibrated only up to a saturated top — these receivers ran out of range partway through the sweep, so "
+          "their readings hold at the highest step still measurable:",
+          "  Receiver 7 — L: readings hold at -5 dB (no measurement for 0 dB)"}},
         {"flat-without-levels",
          {"Applied non-linear calibration to 1 of 2 channel(s).",
           "",

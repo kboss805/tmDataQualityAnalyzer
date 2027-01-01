@@ -1046,8 +1046,10 @@ AOT release never reads: `NativeCore`) and refuses one whose ABI version or revi
     DQM/DQE analysis reads with `dqe`, and Strip DQM/DQE Header writes with both.
 18. **Strip DQM/DQE Header** (`dqestrip`, `abi_strip.cpp`; version 4.0, US11.1) - a recording written again with the
     48-bit DQE headers cut out of the channels asked for, every packet keeping its time tag and every other packet copied
-    as it is. The first packet must be TMATS: it is written with each stripped channel's bit rate scaled by N / (N + 48)
-    (`scaleTmatsBitRate`, rounded to the bit per second; the DQE generator scales it the other way with the same
+    as it is. A channel asked for more than once is refused (`repeatedChannelError`, by the ABI and by the strip): its
+    packets would go to one request only. The first packet must be TMATS: it is written with each stripped channel's
+    bit rate scaled by N / (N + 48) (`scaleTmatsBitRate`: the stated rate read as the analysis reads it, a number in
+    exponent or decimal form too and nothing after it, and the result rounded to the bit per second; the DQE generator scales it the other way with the same
     function), and written again at the end if a rate turns out to have left the headers out (`rateLeavesHeadersOut`:
     `RateMeter` measures the channel's real rate from its packets' time tags, and it is (N + 48) / N of such a rate, as
     in the lab recordings): that rate is kept. A stripped channel goes through a `ChannelStripper`, which **follows the spacing** (the user's rule of 2026-12-20, to keep the timing): it searches

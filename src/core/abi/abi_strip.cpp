@@ -83,6 +83,10 @@ int32_t tmdq_strip_start(const tmdq_strip_request* request, const tmdq_callbacks
             }
             built.channels.push_back({c.channel_id, settings});
         }
+        if (const std::string repeated = dqestrip::repeatedChannelError(built.channels); !repeated.empty())
+        {
+            return tmdq::fail(TMDQ_ERR_BADARG, repeated);
+        }
 
         auto strip    = std::make_unique<tmdq_strip>();
         strip->events = std::make_shared<tmdq::CallbackEvents>(cb);

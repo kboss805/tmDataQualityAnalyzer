@@ -155,6 +155,24 @@
       "new": "    if (value > kTwoTo63)",
       "expect": "caught",
       "note": "2^63 itself cast, which no 64-bit integer holds"
+    },
+    {
+      "id": "L20",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "if (!(cfg.scaleDbPerV > 0) || !std::isfinite(cfg.scaleDbPerV))",
+      "new": "if (cfg.scaleDbPerV <= 0)",
+      "args": ["-tc=streamjob*"],
+      "expect": "caught",
+      "note": "a scale that is not a number builds a job of NaN slopes"
+    },
+    {
+      "id": "L21",
+      "file": "src/core/src/streamjobbuilder.cpp",
+      "old": "if (!(cfg.scaleDbPerV > 0) || !std::isfinite(cfg.scaleDbPerV))",
+      "new": "if (!(cfg.scaleDbPerV > 0))",
+      "args": ["-tc=streamjob*"],
+      "expect": "caught",
+      "note": "an infinite scale builds a job of infinite slopes"
     }
   ]
 }

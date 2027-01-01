@@ -190,6 +190,11 @@ bool Ch10PacketReader::readPacket(std::uint32_t min_data_length)
     case ch10setup::PacketRead::Memory:
         m_report.error("Memory allocation failed.");
         return false;
+    case ch10setup::PacketRead::TooLarge:
+        m_report.error(std::format("A packet on channel {} says it is {} bytes long, and none is longer than 100 MB: "
+                                   "the recording is corrupt; aborting parsing.",
+                                   m_header.uChID, m_header.ulPacketLen));
+        return false;
     case ch10setup::PacketRead::ReadError:
         m_report.error("File read error; aborting parsing.");
         return false;

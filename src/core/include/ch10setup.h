@@ -40,9 +40,10 @@ enum class Failure
     TimeSync,     ///< Time could not be established.
     FirstHeader,  ///< The first packet's header could not be read.
     NotTmats,     ///< The first packet is not TMATS.
-    Memory,       ///< The TMATS packet is larger than the buffer may grow to, or the buffer could not grow.
+    Memory,       ///< The buffer for the TMATS packet could not grow.
     ReadTmats,    ///< The TMATS packet's data could not be read.
-    TmatsLength,  ///< The TMATS packet's header claims more data than the packet carries, or too little to be TMATS.
+    TmatsLength,  ///< The TMATS packet's header claims more data than the packet carries, too little to be TMATS, or
+                  ///< a packet longer than one may be (100 MB).
     TmatsText,    ///< The TMATS text is not one irig106's decoder can be given (`tmatsDecodable()`).
     DecodeTmats,  ///< The TMATS text did not decode.
 };
@@ -54,7 +55,8 @@ enum class Failure
 enum class PacketRead
 {
     Ok,
-    Memory,     ///< The packet is larger than the buffer may grow to (100 MB), or the buffer could not grow.
+    Memory,     ///< The buffer could not grow to the packet's length.
+    TooLarge,   ///< The header claims more than a packet may be (100 MB): a corrupt (or crafted) packet, not read.
     ReadError,  ///< irig106 could not read it.
     BadLength,  ///< The header's lengths contradict each other: a corrupt (or crafted) packet, not read.
 };

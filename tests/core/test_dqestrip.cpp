@@ -200,6 +200,39 @@ TEST_CASE("Strip: the TMATS bit rate scales by N / (N + 48) and back to the bit 
     CHECK_FALSE(dqestrip::scaleTmatsBitRate(tmats, 13, 4096, 4144, oldRate, newRate));
 }
 
+TEST_CASE("Strip: a TMATS bit rate is read as the analysis reads it, or not at all")
+{
+    // The analysis reads P-x\D2 as a number (exponent and decimal forms too) and takes no rate from anything else.
+    // Reading the digits a rate starts with made "7.08203e5" a rate of 7, and the stripped recording's rate 7 too.
+    struct Row { const char* text; bool read; };
+    const Row rows[] = {
+        {"7.08203e5", true},  {"708203.0", true},  {" 708203", true},    {"+708203", true},
+        {"708203 bps", false}, {"7e", false},       {"0", false},         {"-708203", false},
+        {"nan", false},        {"inf", false},      {"1e12", false},      {"0.4", false},
+    };
+    for (const Row& row : rows)
+    {
+        INFO("D2 is '" << std::string(row.text) << "'");
+        std::string tmats = kTmats;
+        const std::string was = "P-1\\D2:708203;";
+        tmats.replace(tmats.find(was), was.size(), std::string("P-1\\D2:") + row.text + ";");
+        const std::string before = tmats;
+        std::uint32_t oldRate = 0;
+        std::uint32_t newRate = 0;
+        CHECK(dqestrip::scaleTmatsBitRate(tmats, 11, 4096, 4144, oldRate, newRate) == row.read);
+        if (row.read)
+        {
+            CHECK(oldRate == 708203);
+            CHECK(newRate == 700000);
+            CHECK(contains(tmats, "P-1\\D2:700000;"));
+        }
+        else
+        {
+            CHECK(tmats == before);
+        }
+    }
+}
+
 TEST_CASE("Strip: a TMATS track number is read as the analysis reads it")
 {
     std::string tmats = kTmats;
@@ -666,6 +699,23 @@ TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording i
     CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
     CHECK(contains(error, "cannot replace"));
     CHECK(fs::exists(copy));
+}
+
+TEST_CASE("Strip: a channel asked for twice is refused, and no file is left")
+{
+    // The second request took the channel's packets and the first, left with none, had its "no header found" keep the
+    // TMATS rate: stripped bits under the rate of the unstripped ones.
+    TempDir dir;
+    dqestrip::Request request;
+    request.input  = recordingFile("dqe_synthetic.ch10");
+    request.output = dir.path() / "stripped.ch10";
+    request.channels = {{2, {dqe::kSyncWord, 4096}}, {3, {dqe::kSyncWord, 4096}}, {2, {dqe::kSyncWord, 4096}}};
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, [](int) {}));
+    CHECK(error == "Channel 2: asked for more than once.");
+    CHECK_FALSE(fs::exists(request.output));
 }
 
 namespace {

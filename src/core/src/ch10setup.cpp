@@ -77,7 +77,7 @@ PacketRead readyFor(const SuI106Ch10Header& header, std::uint32_t min_data_lengt
     const auto required = static_cast<std::size_t>(header.ulPacketLen);
     if (required > static_cast<std::size_t>(PCMConstants::kMaxPacketBufferSize))
     {
-        return PacketRead::Memory;
+        return PacketRead::TooLarge;
     }
     // irig106 reads bodyLength() bytes into the buffer (which is at least the packet length) and never compares the
     // data length with it; whatever reads the data afterwards trusts the data length. So it must lie inside what is
@@ -628,6 +628,8 @@ Failure readTmats(const Irig106SetupLock& setup_lock, int handle, HeaderWalk& wa
         break;
     case PacketRead::Memory:
         return Failure::Memory;
+    case PacketRead::TooLarge:   // corrupt, as a data length that does not fit is: not the machine out of memory
+        return Failure::TmatsLength;
     case PacketRead::ReadError:
         return Failure::ReadTmats;
     case PacketRead::BadLength:

@@ -429,6 +429,49 @@
       "expect": "caught",
       "note": "a damaged recording is said not to be a Chapter 10 one",
       "args": ["-tc=Ch10PacketWriter: packets are read back whole* one at a time* and a cut one as the bytes there are"]
+    },
+    {
+      "id": "S53",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "throw std::runtime_error(repeated);",
+      "new": "static_cast<void>(repeated);",
+      "expect": "caught",
+      "note": "a channel asked for twice is stripped: the second request takes its packets"
+    },
+    {
+      "id": "S54",
+      "file": "src/core/abi/abi_strip.cpp",
+      "old": "dqestrip::repeatedChannelError(built.channels); !repeated.empty())",
+      "new": "dqestrip::repeatedChannelError(built.channels); repeated.size() > 999)",
+      "expect": "caught",
+      "note": "a channel asked for twice starts a strip, which fails on its thread"
+    },
+    {
+      "id": "S55",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "!textparse::parseDouble(text, stated) || !(stated >= 0.5) ||",
+      "new": "!textparse::parseDouble(text, stated) || !(stated >= 0.0) ||",
+      "args": ["-tc=Strip: a TMATS bit rate*"],
+      "expect": "caught",
+      "note": "a TMATS rate of 0 is read as a rate"
+    },
+    {
+      "id": "S56",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "stated > static_cast<double>(std::numeric_limits<std::uint32_t>::max()))",
+      "new": "stated > 1e300)",
+      "args": ["-tc=Strip: a TMATS bit rate*"],
+      "expect": "caught",
+      "note": "a rate past what the field holds is cut to its low 32 bits"
+    },
+    {
+      "id": "S57",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "if (!textparse::parseDouble(text, stated) ||",
+      "new": "stated = std::strtod(text.c_str(), nullptr);\n    if (",
+      "args": ["-tc=Strip: a TMATS bit rate*"],
+      "expect": "caught",
+      "note": "text after the number is let by, which the analysis takes no rate from"
     }
   ]
 }

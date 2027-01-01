@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <random>
 #include <stdexcept>
@@ -92,6 +93,21 @@ std::string grouped(std::uint64_t value)
 
 } // namespace
 
+std::string repeatedChannelError(const std::vector<ChannelRequest>& channels)
+{
+    for (std::size_t i = 0; i < channels.size(); ++i)
+    {
+        for (std::size_t earlier = 0; earlier < i; ++earlier)
+        {
+            if (channels[earlier].channelId == channels[i].channelId)
+            {
+                return std::format("Channel {}: asked for more than once.", channels[i].channelId);
+            }
+        }
+    }
+    return {};
+}
+
 bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerator, std::uint32_t denominator,
                        std::uint32_t& oldRate, std::uint32_t& newRate)
 {
@@ -122,14 +138,16 @@ bool scaleTmatsBitRate(std::string& tmats, int channelId, std::uint32_t numerato
     {
         return false;
     }
+    // As the analysis reads it (Chapter10Reader::getTmatsDataRateBps): a number, in exponent or decimal form too, and
+    // nothing after it. One that rounds to no bit a second, or is past what the rate is held in, is no rate.
     const std::string text = tmats.substr(rate->second.first, rate->second.second);
-    char* end = nullptr;
-    const unsigned long parsed = std::strtoul(text.c_str(), &end, 10);
-    if (end == text.c_str() || parsed == 0)
+    double stated = 0.0;
+    if (!textparse::parseDouble(text, stated) || !(stated >= 0.5) ||
+        stated > static_cast<double>(std::numeric_limits<std::uint32_t>::max()))
     {
         return false;
     }
-    oldRate = static_cast<std::uint32_t>(parsed);
+    oldRate = static_cast<std::uint32_t>(std::llround(stated));
     newRate = static_cast<std::uint32_t>(std::llround(static_cast<double>(oldRate) * numerator / denominator));
     tmats.replace(rate->second.first, rate->second.second, std::to_string(newRate));
     return true;
@@ -687,6 +705,10 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
     }
     const std::uintmax_t total = std::max<std::uintmax_t>(std::filesystem::file_size(request.input), 1);
 
+    if (const std::string repeated = repeatedChannelError(request.channels); !repeated.empty())
+    {
+        throw std::runtime_error(repeated);
+    }
     reports.assign(request.channels.size(), ChannelReport{});
     std::map<int, std::size_t> wanted;   // channel -> its request's index
     std::vector<std::unique_ptr<ChannelStripper>> strippers(request.channels.size());

@@ -1471,6 +1471,24 @@ TEST_CASE("seriesbuild: the time base reports how far the series must shift")
     CHECK(base.baseAbsSeconds() == 0.0);
 }
 
+TEST_CASE("seriesbuild: a base that is not a time leaves the clock as it was")
+{
+    // The base is a host's double: the cast of one that is not a number, or is past what a time_t holds, is
+    // undefined.
+    SeriesTimeBase base;
+    base.adopt(40 * 86400.0 + 3661.5, false);   // 10 February 1970, 01:01:01.5
+    REQUIRE(base.baseDay() == 41);
+    REQUIRE(base.baseTimeOffset() == 3661.5);
+    const double inf = std::numeric_limits<double>::infinity();
+    for (const double bad : {std::numeric_limits<double>::quiet_NaN(), inf, -inf, 1e300, -1e300, 1e19, -1e19})
+    {
+        INFO("a base of " << bad);
+        base.adopt(bad, false);
+        CHECK(base.baseDay() == 41);
+        CHECK(base.baseTimeOffset() == 3661.5);
+    }
+}
+
 TEST_CASE("seriesbuild: a DQM/DQE stream gives its BEP, on the error-rate axis, and its running total of estimated errors")
 {
     ProcessedStreamData d;

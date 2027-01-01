@@ -583,7 +583,8 @@ typedef struct tmdq_strip tmdq_strip;   ///< A strip in flight, or just ended.
 /// @p callbacks as for a calibration: `log` (a line per channel, then the output's path, or the cancel notice),
 /// `error`, `progress` 0..100, and `finished` once, LAST (success = the output was written). `stream_done` is never
 /// called. @return TMDQ_OK with *@p out set; TMDQ_ERR_BADARG for a NULL, a short struct_size, no input or output, no
-/// channels, a sync word that is not four hex digits or a payload size the standard does not allow.
+/// channels, a sync word that is not four hex digits, a payload size the standard does not allow or a channel asked
+/// for more than once.
 TMDQ_API int32_t tmdq_strip_start(const tmdq_strip_request* request, const tmdq_callbacks* callbacks,
                                   tmdq_strip** out);
 /// Cancels: ends with finished(0), the strip's work file deleted. A file already of the output's name stays as it was.
