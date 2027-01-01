@@ -17,6 +17,8 @@
 #include <utility>
 #include <vector>
 
+#include "tmdq_abi.h"
+
 namespace fuzz {
 
 /// Reads the input as a stream of bytes; past its end, every byte is 0.
@@ -91,6 +93,16 @@ inline std::string utf8Of(const std::filesystem::path& path)
 void fuzzRun(const std::filesystem::path& file);
 void fuzzChart(std::span<const std::uint8_t> bytes);
 void fuzzClock(std::span<const std::uint8_t> bytes);
+
+// fuzz_abi.cpp: the C ABI over a file a target has just read with the core, so that what the ABI adds to the
+// core's reader (its checks, its handles, the views it hands out) is reached by the same inputs.
+void abiSettingsFiles(const std::filesystem::path& file);
+void abiOpen(const std::filesystem::path& file);
+/// tmdq_csv_write of the columns the core's writer wrote as @p written: the same bytes.
+void abiCsvWrite(const std::vector<tmdq_csv_column>& columns, std::int32_t base_day, double base_time_offset,
+                 const std::filesystem::path& written);
+void abiCalibration(const tmdq_calibration_request& request);
+void abiStrip(const tmdq_strip_request& request, int cancel_after);
 
 } // namespace fuzz
 

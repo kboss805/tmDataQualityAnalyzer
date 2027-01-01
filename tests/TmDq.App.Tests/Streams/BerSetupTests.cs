@@ -177,6 +177,7 @@ public sealed class BerSetupTests
     {
         var vm = new BerSetupViewModel(Row());
         var w = Shown(new BerSetupWindow { DataContext = vm });
+        using var closing = new Closing(w);
         Assert.Equal("Configure Bit Error Rate — Ch 13", w.Title);
         ComboBox pattern = w.FindControl<ComboBox>("Pattern")!;
         Assert.Equal("PRN15", pattern.SelectedItem);
@@ -212,7 +213,6 @@ public sealed class BerSetupTests
         Assert.True(problems.IsVisible);
         Assert.Equal("Data Rate must be from 0 (the TMATS rate) to 1000 Mbps.", problems.Text);
         Assert.False(w.FindControl<Button>("OkButton")!.IsEffectivelyEnabled);
-        w.Close();
     }
 
     [AvaloniaFact]

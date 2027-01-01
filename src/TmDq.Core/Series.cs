@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace TmDq.Core;
 
 /// <summary>One series a processed stream yields, before the host gives it a color, visibility and an id.</summary>
-/// <param name="Name">The legend and CSV name: the stream label for the frame-sync metrics, the channel's own name for
-/// SNR.</param>
-/// <param name="ReceiverIndex">From the parameter name's last "_RCVR&lt;N&gt;"; 0 for the frame-sync metrics.</param>
+/// <param name="Name">The legend and CSV name: the channel's own name for SNR, the stream label for every other
+/// metric.</param>
+/// <param name="ReceiverIndex">From the parameter name's last "_RCVR&lt;N&gt;"; 0 for every metric but SNR.</param>
 /// <param name="ChannelIndex">0-based count within the receiver among this stream's SNR series.</param>
 /// <param name="StreamOrder">The stream's PCM channel id.</param>
 /// <param name="StreamSequence">The stream's job index, for ordering streams in the legend.</param>
@@ -258,7 +258,7 @@ public sealed record ImportedSeriesInfo(MetricType Metric, string StreamLabel, i
 public static unsafe class ImportedStreams
 {
     /// <summary>
-    /// Gives each frame-sync series the order of its stream (that of the SNR series of the same label in the same
+    /// Gives each series but SNR's the order of its stream (that of the SNR series of the same label in the same
     /// source, else a fresh order above every one in the file); SNR series keep what the file gave.
     /// </summary>
     /// <returns>The order of each series, in the same order as <paramref name="series"/>.</returns>

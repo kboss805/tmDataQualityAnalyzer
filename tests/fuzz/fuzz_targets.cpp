@@ -86,6 +86,7 @@ void fuzzToml(const std::filesystem::path& file)
     std::vector<StepDefinition> steps;
     std::string error;
     (void)parseStepConfig(file, steps, error);
+    fuzz::abiSettingsFiles(file);
 }
 
 /// What File > Import read, through the C ABI as the application reads it: every series' text and samples. An exception
@@ -228,6 +229,26 @@ void fuzzCsvExport(const std::filesystem::path& file)
         finish();
         return;
     }
+    std::vector<tmdq_csv_column> abi;
+    for (const Column& c : columns)
+    {
+        tmdq_csv_column column{};
+        column.struct_size = sizeof column;
+        column.metric_type = static_cast<std::int32_t>(c.metric);
+        column.name_utf8   = c.name.c_str();
+        column.x_values    = c.x.data();
+        column.y_values    = c.y.data();
+        column.source_id   = c.source;
+        column.x_count     = static_cast<std::int32_t>(c.x.size());
+        column.y_count     = static_cast<std::int32_t>(c.y.size());
+        abi.push_back(column);
+    }
+    // A name with a NUL ends there for the ABI's caller, so only a whole one writes the same bytes.
+    if (std::none_of(columns.begin(), columns.end(),
+                     [](const Column& c) { return c.name.find('\0') != std::string::npos; }))
+    {
+        fuzz::abiCsvWrite(abi, base.baseDay, base.baseTimeOffset, a);
+    }
     const CsvParseResult back = CsvSeriesParser::parse(a);
     if (!back.success)
     {
@@ -308,6 +329,7 @@ void analyzeCh10(const std::filesystem::path& file, StreamMode mode)
 void fuzzCh10(const std::filesystem::path& file)
 {
     analyzeCh10(file, StreamMode::FrameSyncLockStats);
+    fuzz::abiOpen(file);
 }
 
 /// The same, as a DQM/DQE stream: the DQE header search, the block grid and the window BEP over a recording's bytes.
@@ -409,6 +431,31 @@ void fuzzDqeStrip(const std::filesystem::path& file)
         require(!std::filesystem::exists(output));
     }
     std::error_code ec;
+    std::filesystem::remove(output, ec);
+
+    // The same request through the C ABI, which checks it again and owns the thread.
+    const std::string input_text  = fuzz::utf8Of(file);
+    const std::string output_text = fuzz::utf8Of(output);
+    std::vector<std::string>        words;
+    std::vector<tmdq_strip_channel> channels(request.channels.size());
+    std::vector<const tmdq_strip_channel*> pointers;
+    words.reserve(channels.size());
+    for (std::size_t i = 0; i < channels.size(); ++i)
+    {
+        words.push_back(std::format("{:04X}", request.channels[i].settings.syncWord));
+        channels[i].struct_size    = sizeof channels[i];
+        channels[i].channel_id     = request.channels[i].channelId;
+        channels[i].sync_word_utf8 = words.back().c_str();
+        channels[i].payload_bits   = static_cast<std::int32_t>(request.channels[i].settings.payloadBits);
+        pointers.push_back(&channels[i]);
+    }
+    tmdq_strip_request abi{};
+    abi.struct_size   = sizeof abi;
+    abi.channel_count = static_cast<std::int32_t>(pointers.size());
+    abi.input_utf8    = input_text.c_str();
+    abi.output_utf8   = output_text.c_str();
+    abi.channels      = pointers.data();
+    fuzz::abiStrip(abi, cancel_after);
     std::filesystem::remove(output, ec);
 }
 
@@ -582,6 +629,31 @@ void fuzzCalibration(const std::filesystem::path& file)
     CalibrationExtractor extractor;
     extractor.start(request, std::make_shared<SilentEvents>());
     extractor.wait();
+
+    std::vector<double> step_db;
+    for (const StepDefinition& step : request.steps)
+    {
+        step_db.push_back(step.db);
+    }
+    const std::string path = fuzz::utf8Of(file);
+    tmdq_calibration_request abi{};
+    abi.struct_size         = sizeof abi;
+    abi.time_channel_id     = request.timeChannelId;
+    abi.cal_filename_utf8   = path.c_str();
+    abi.sync_pattern_utf8   = "FE6B2840";
+    abi.step_db             = step_db.data();
+    abi.data_rate_mbps      = request.acquisition.dataRateMbps;
+    abi.clip_start_sec      = request.clipStartSec;
+    abi.clip_end_sec        = request.clipEndSec;
+    abi.pcm_channel_id      = request.pcmChannelId;
+    abi.bits_in_minor_frame = request.acquisition.bitsInMinorFrame;
+    abi.randomized          = request.acquisition.randomized ? 1 : 0;
+    abi.inverted            = request.acquisition.inverted ? 1 : 0;
+    abi.swap_bytes          = request.acquisition.swapBytes ? 1 : 0;
+    abi.num_receivers       = request.numReceivers;
+    abi.receiver_channels   = request.receiverChannels;
+    abi.step_count          = static_cast<std::int32_t>(step_db.size());
+    fuzz::abiCalibration(abi);
 }
 
 /// Step detection (StepDetector::detect, US5.3) over a series the input describes: what the calibration extraction

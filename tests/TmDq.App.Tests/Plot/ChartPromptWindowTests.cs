@@ -51,6 +51,7 @@ public sealed class ChartPromptWindowTests
                                                                          string? problem)
     {
         var w = Frames.Shown(new NumberPromptWindow("Set", "Value:", 5, 0, 99, decimals));
+        using var closing = new Closing(w);
         Assert.Empty(w.GetVisualDescendants().OfType<NumericUpDown>());
         Assert.Empty(w.GetVisualDescendants().OfType<ButtonSpinner>());
         Assert.True(w.OkButton.IsEnabled);
@@ -64,13 +65,13 @@ public sealed class ChartPromptWindowTests
         w.Field.Text = "7";
         Assert.True(w.OkButton.IsEnabled);
         Assert.False(w.Problem.IsVisible);
-        w.Close();
     }
 
     [AvaloniaFact]
     public async Task EachPromptAnswersOnOkAndNothingOnCancel()
     {
         Window owner = Owner();
+        using var closing = new Closing(owner);
         var prompts = new WindowPlotPrompts((Control)owner.Content!);
 
         Task<string?> text = prompts.AskTextAsync("Set Plot Title", "Plot title:", "old");
@@ -130,7 +131,6 @@ public sealed class ChartPromptWindowTests
         cw.Picker.Color = Color.FromArgb(10, 1, 2, 3);
         Press(cw.OkButton);
         Assert.Equal(Color.FromRgb(1, 2, 3), await Closed(color, "the color prompt"));
-        owner.Close();
     }
 
     [AvaloniaFact]
@@ -164,6 +164,7 @@ public sealed class ChartPromptWindowTests
     public async Task CustomizeViewShowsItsRowsAndClosesTrueOnOkFalseOnCancel()
     {
         Window owner = Owner();
+        using var closing = new Closing(owner);
         var prompts = new WindowPlotPrompts((Control)owner.Content!);
         var c = new CustomizeViewModel(Mixed(), prompts);
         Task<bool> shown = prompts.CustomizeAsync(c);
@@ -201,15 +202,16 @@ public sealed class ChartPromptWindowTests
         Dispatcher.UIThread.RunJobs();
         Press(owner.OwnedWindows.OfType<CustomizeViewWindow>().Single().FindControl<Button>("CancelButton")!);
         Assert.False(await Closed(shown, "Customize View (Cancel)"));
-        owner.Close();
     }
 
     [AvaloniaFact]
     public void CustomizeViewsSnrTabShowsTheStreamChosenByReceiverInTwoColumns()
     {
         Window owner = Owner();
+        using var closingOwner = new Closing(owner);
         var c = new CustomizeViewModel(Mixed(), new FakePrompts());
         var w = new CustomizeViewWindow { DataContext = c };
+        using var closingW = new Closing(w);
         _ = w.ShowDialog<bool>(owner);
         Dispatcher.UIThread.RunJobs();
         var tabs = w.FindControl<TabControl>("Tabs")!;
@@ -274,18 +276,18 @@ public sealed class ChartPromptWindowTests
         // Each receiver of a recording is named in the box beside its color.
         Assert.All(w.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "ReceiverName"),
                    t => Assert.True(t.IsVisible));
-        w.Close();
-        owner.Close();
     }
 
     [AvaloniaFact]
     public void AnAntennasStreamsAreEachNamedInTheirOwnGroupAndTheUnitsBoxIsNotShown()
     {
         Window owner = Owner();
+        using var closingOwner = new Closing(owner);
         var plot = new PlotViewModel();
         Assert.True(plot.LoadCsv(Repo.AntennaLog));
         var c = new CustomizeViewModel(plot, new FakePrompts());
         var w = new CustomizeViewWindow { DataContext = c };
+        using var closingW = new Closing(w);
         _ = w.ShowDialog<bool>(owner);
         Dispatcher.UIThread.RunJobs();
         w.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
@@ -316,8 +318,6 @@ public sealed class ChartPromptWindowTests
         Assert.Equal("Pod A", name.Text);
         Assert.Equal(expanded, group.IsExpanded);
         Assert.Equal("Pod A", c.SnrStreams[0].Receivers.Single(r => r.Index == 1).Name);
-        w.Close();
-        owner.Close();
     }
 
     [AvaloniaFact]
@@ -335,9 +335,9 @@ public sealed class ChartPromptWindowTests
     public void TheMainWindowHoldsThePlotView()
     {
         (MainWindow window, MainWindowViewModel vm) = Frames.ShowMain();
+        using var closing = new Closing(window);
         PlotView view = window.FindControl<PlotView>("PlotView")!;
         Assert.Same(vm.Plot, view.Plot);
         Assert.Same(vm.Plot, view.Chart.Plot);
-        window.Close();
     }
 }

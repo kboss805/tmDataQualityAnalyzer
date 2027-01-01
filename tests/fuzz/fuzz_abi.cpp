@@ -12,6 +12,7 @@
 #include <limits>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "clocktime.h"
@@ -36,6 +37,33 @@ int32_t checked(int32_t status)
 {
     require(status != TMDQ_ERR_INTERNAL);
     return status;
+}
+
+/// What a calibration or a strip told its host.
+struct Job
+{
+    std::atomic<int> finished{0};
+    std::atomic<int> succeeded{0};
+    std::atomic<int> percent{0};
+    int              cancel_after = -1;
+    std::atomic<bool> cancel{false};
+};
+
+tmdq_callbacks jobCallbacks(Job& job)
+{
+    auto callbacks = sized<tmdq_callbacks>();
+    callbacks.user     = &job;
+    callbacks.log      = [](void*, const char* text) { require(text != nullptr); };
+    callbacks.error    = [](void*, const char* text) { require(text != nullptr); };
+    callbacks.progress = [](void* user, int32_t percent) {
+        require(percent >= 0 && percent <= 100);
+        static_cast<Job*>(user)->percent = percent;
+    };
+    callbacks.finished = [](void* user, int32_t success) {
+        static_cast<Job*>(user)->succeeded = success;
+        ++static_cast<Job*>(user)->finished;
+    };
+    return callbacks;
 }
 
 /// What a run told its host.
@@ -247,6 +275,152 @@ void fuzzRun(const std::filesystem::path& file)
     tmdq_run_wait(heard.run);
     require(heard.finished == 1 && tmdq_run_running(heard.run) == 0);
     tmdq_run_free(heard.run);
+}
+
+/// The three readers of a TOML the user can pick, as the dialogs call them.
+void abiSettingsFiles(const std::filesystem::path& file)
+{
+    const std::string path = utf8Of(file);
+    tmdq_frame_sync_file* sync = nullptr;
+    require(checked(tmdq_frame_sync_file_read(path.c_str(), &sync)) == TMDQ_OK);
+    auto info = sized<tmdq_frame_sync_file_info>();
+    require(tmdq_frame_sync_file_info_get(sync, &info) == TMDQ_OK);
+    require(info.pattern_utf8 != nullptr && info.mask_utf8 != nullptr);
+    require(std::string(info.pattern_utf8).size() + std::string(info.mask_utf8).size() <= bytesOf(file).size());
+    tmdq_frame_sync_file_free(sync);
+
+    auto params = sized<tmdq_receiver_params>();
+    require(checked(tmdq_receiver_params_read(path.c_str(), nullptr, &params)) == TMDQ_OK);
+
+    tmdq_steps* steps = nullptr;
+    if (checked(tmdq_steps_parse(path.c_str(), &steps)) == TMDQ_OK)
+    {
+        const int32_t count = tmdq_steps_count(steps);
+        const double* db    = tmdq_steps_db(steps);
+        require(count > 0 && db != nullptr);
+        volatile double last = db[count - 1];
+        (void)last;
+        tmdq_steps_free(steps);
+    }
+    else
+    {
+        require(steps == nullptr);
+    }
+}
+
+/// A recording opened as File > Open opens it: every channel's id and name.
+void abiOpen(const std::filesystem::path& file)
+{
+    tmdq_file* opened = nullptr;
+    if (checked(tmdq_file_open(utf8Of(file).c_str(), &opened)) != TMDQ_OK)
+    {
+        require(opened == nullptr);
+        return;
+    }
+    const int32_t times = tmdq_file_time_channel_count(opened);
+    const int32_t pcms  = tmdq_file_pcm_channel_count(opened);
+    require(times >= 0 && pcms >= 0);
+    for (int32_t i = 0; i < times + pcms; ++i)
+    {
+        auto channel = sized<tmdq_channel_info>();
+        const int32_t status = i < times ? tmdq_file_time_channel(opened, i, &channel)
+                                         : tmdq_file_pcm_channel(opened, i - times, &channel);
+        require(status == TMDQ_OK && channel.name_utf8 != nullptr);
+        volatile std::size_t length = std::string(channel.name_utf8).size();
+        (void)length;
+    }
+    (void)tmdq_file_default_time_channel(opened);
+    tmdq_file_close(opened);
+}
+
+void abiCsvWrite(const std::vector<tmdq_csv_column>& columns, std::int32_t base_day, double base_time_offset,
+                 const std::filesystem::path& written)
+{
+    std::vector<const tmdq_csv_column*> pointers;
+    for (const tmdq_csv_column& column : columns)
+    {
+        pointers.push_back(&column);
+    }
+    std::filesystem::path out = written;
+    out += ".abi";
+    require(checked(tmdq_csv_write(utf8Of(out).c_str(), pointers.data(), static_cast<int32_t>(pointers.size()),
+                                   base_day, base_time_offset)) == TMDQ_OK);
+    require(bytesOf(out) == bytesOf(written));
+    std::error_code ec;
+    std::filesystem::remove(out, ec);
+}
+
+void abiCalibration(const tmdq_calibration_request& request)
+{
+    Job job;
+    const tmdq_callbacks callbacks = jobCallbacks(job);
+    tmdq_calibration* calibration = nullptr;
+    if (checked(tmdq_calibration_start(&request, &callbacks, &calibration)) != TMDQ_OK)
+    {
+        require(calibration == nullptr && job.finished == 0);
+        return;
+    }
+    tmdq_calibration_wait(calibration);
+    require(job.finished == 1 && tmdq_calibration_running(calibration) == 0);
+    auto info = sized<tmdq_calibration_info>();
+    require(tmdq_calibration_result(calibration, &info) == TMDQ_OK);
+    for (int32_t i = 0;; ++i)
+    {
+        auto channel = sized<tmdq_calibration_channel>();
+        if (checked(tmdq_calibration_channel_result(calibration, i, &channel)) != TMDQ_OK)
+        {
+            break;
+        }
+        require(channel.name_utf8 != nullptr && channel.point_count >= 0);
+        double sum = 0.0;
+        for (int32_t p = 0; p < channel.point_count; ++p)
+        {
+            sum += channel.points[p].raw_avg + channel.points[p].true_db;
+        }
+        for (int32_t p = 0; p < channel.plateau_level_count; ++p)
+        {
+            sum += channel.plateau_levels[p];
+        }
+        for (int32_t p = 0; p < channel.unresolved_count; ++p)
+        {
+            sum += channel.unresolved_db[p];
+        }
+        volatile double kept = sum;
+        (void)kept;
+    }
+    tmdq_calibration_free(calibration);
+}
+
+void abiStrip(const tmdq_strip_request& request, int cancel_after)
+{
+    Job job;
+    const tmdq_callbacks callbacks = jobCallbacks(job);
+    tmdq_strip* strip = nullptr;
+    if (checked(tmdq_strip_start(&request, &callbacks, &strip)) != TMDQ_OK)
+    {
+        require(strip == nullptr && job.finished == 0);
+        return;
+    }
+    if (cancel_after >= 0)
+    {
+        tmdq_strip_cancel(strip);
+    }
+    tmdq_strip_wait(strip);
+    require(job.finished == 1 && tmdq_strip_running(strip) == 0);
+    auto info = sized<tmdq_strip_info>();
+    require(tmdq_strip_result(strip, &info) == TMDQ_OK && info.error_utf8 != nullptr);
+    require(info.succeeded == job.succeeded.load());
+    for (int32_t i = 0; i < info.channel_count; ++i)
+    {
+        auto report = sized<tmdq_strip_channel_report>();
+        require(tmdq_strip_channel_result(strip, i, &report) == TMDQ_OK && report.line_utf8 != nullptr);
+        volatile std::size_t length = std::string(report.line_utf8).size();
+        (void)length;
+    }
+    const std::string_view text = request.output_utf8;
+    const std::filesystem::path output(std::u8string(text.begin(), text.end()));
+    require((info.succeeded != 0) == std::filesystem::exists(output));
+    tmdq_strip_free(strip);
 }
 
 /// The plot's geometry (chartgeometry.h, through the C ABI) for a series the input describes: the view, then the

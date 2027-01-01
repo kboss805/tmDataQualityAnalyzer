@@ -117,51 +117,54 @@ function Get-FuzzRun([string]$t) {
               Before = @(Get-ChildItem $crashes -File).Count; Log = Join-Path $logs "$t.log" }
 }
 
-if ($Jobs -eq 1) {
-    foreach ($t in $Target) {
-        $run = Get-FuzzRun $t
-        Write-Host ''
-        Write-Host "=== $t, $what" -ForegroundColor Cyan
-        $env:TMDQ_FUZZ_TARGET = $t
-        $previous = $ErrorActionPreference
-        # 5.1 turns native stderr, where libFuzzer reports, into a terminating error.
-        $ErrorActionPreference = 'Continue'
-        $arguments = $run.Arguments
-        & $exe @arguments 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch $quiet } | Out-Host
-        $code = $LASTEXITCODE
-        $ErrorActionPreference = $previous
-        Add-Finding $run $code
-    }
-} else {
-    New-Item -ItemType Directory -Force $logs | Out-Null
-    $waiting = New-Object System.Collections.Generic.Queue[string]
-    foreach ($t in $Target) { $waiting.Enqueue($t) }
-    $running = New-Object System.Collections.Generic.List[hashtable]
-    while ($waiting.Count -gt 0 -or $running.Count -gt 0) {
-        while ($waiting.Count -gt 0 -and $running.Count -lt $Jobs) {
-            $run = Get-FuzzRun $waiting.Dequeue()
-            # A started process takes a copy of this session's environment, so each gets its own target.
-            $env:TMDQ_FUZZ_TARGET = $run.Target
-            # Quoted for the command line; a backslash before the closing quote would escape it, so it is doubled.
-            $line = ($run.Arguments | ForEach-Object { '"' + ($_ -replace '(\\+)$', '$1$1') + '"' }) -join ' '
-            $run.Process = Start-Process -FilePath $exe -ArgumentList $line -NoNewWindow -PassThru `
-                -RedirectStandardError $run.Log -RedirectStandardOutput "$($run.Log).out"
-            $null = $run.Process.Handle   # without this Windows PowerShell 5.1 loses the exit code
-            Write-Host "started $($run.Target), $what"
-            $running.Add($run)
-        }
-        Start-Sleep -Milliseconds 500
-        foreach ($run in @($running | Where-Object { $_.Process.HasExited })) {
-            $run.Process.WaitForExit()
+try {
+    if ($Jobs -eq 1) {
+        foreach ($t in $Target) {
+            $run = Get-FuzzRun $t
             Write-Host ''
-            Write-Host "=== $($run.Target), $what" -ForegroundColor Cyan
-            Get-Content $run.Log, "$($run.Log).out" | Where-Object { $_ -notmatch $quiet } | Out-Host
-            Add-Finding $run $run.Process.ExitCode
-            $null = $running.Remove($run)
+            Write-Host "=== $t, $what" -ForegroundColor Cyan
+            $env:TMDQ_FUZZ_TARGET = $t
+            $previous = $ErrorActionPreference
+            # 5.1 turns native stderr, where libFuzzer reports, into a terminating error.
+            $ErrorActionPreference = 'Continue'
+            $arguments = $run.Arguments
+            & $exe @arguments 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch $quiet } | Out-Host
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = $previous
+            Add-Finding $run $code
+        }
+    } else {
+        New-Item -ItemType Directory -Force $logs | Out-Null
+        $waiting = New-Object System.Collections.Generic.Queue[string]
+        foreach ($t in $Target) { $waiting.Enqueue($t) }
+        $running = New-Object System.Collections.Generic.List[hashtable]
+        while ($waiting.Count -gt 0 -or $running.Count -gt 0) {
+            while ($waiting.Count -gt 0 -and $running.Count -lt $Jobs) {
+                $run = Get-FuzzRun $waiting.Dequeue()
+                # A started process takes a copy of this session's environment, so each gets its own target.
+                $env:TMDQ_FUZZ_TARGET = $run.Target
+                # Quoted for the command line; a backslash before the closing quote would escape it, so it is doubled.
+                $line = ($run.Arguments | ForEach-Object { '"' + ($_ -replace '(\\+)$', '$1$1') + '"' }) -join ' '
+                $run.Process = Start-Process -FilePath $exe -ArgumentList $line -NoNewWindow -PassThru `
+                    -RedirectStandardError $run.Log -RedirectStandardOutput "$($run.Log).out"
+                $null = $run.Process.Handle   # without this Windows PowerShell 5.1 loses the exit code
+                Write-Host "started $($run.Target), $what"
+                $running.Add($run)
+            }
+            Start-Sleep -Milliseconds 500
+            foreach ($run in @($running | Where-Object { $_.Process.HasExited })) {
+                $run.Process.WaitForExit()
+                Write-Host ''
+                Write-Host "=== $($run.Target), $what" -ForegroundColor Cyan
+                Get-Content $run.Log, "$($run.Log).out" | Where-Object { $_ -notmatch $quiet } | Out-Host
+                Add-Finding $run $run.Process.ExitCode
+                $null = $running.Remove($run)
+            }
         }
     }
+} finally {
+    Remove-Item Env:\TMDQ_FUZZ_TARGET -ErrorAction SilentlyContinue
 }
-Remove-Item Env:\TMDQ_FUZZ_TARGET -ErrorAction SilentlyContinue
 
 Write-Host ''
 if ($failures.Count -gt 0) {

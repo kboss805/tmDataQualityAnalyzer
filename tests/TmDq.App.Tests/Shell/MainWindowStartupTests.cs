@@ -20,14 +20,15 @@ public sealed class MainWindowStartupTests
     public void TheWindowIsTitledTmDataQualityAnalyzer()
     {
         MainWindow window = Frames.ShowMain().Window;
+        using var closing = new Closing(window);
         Assert.Equal("TM Data Quality Analyzer", window.Title);
-        window.Close();
     }
 
     [AvaloniaFact]
     public void TheVersionTheBuildReadFromTheHeaderIsTheLogsFirstLineAndTheStatusBarSaysTheStatusNotTheVersion()
     {
         (MainWindow window, MainWindowViewModel vm) = Frames.ShowMain();
+        using var closing = new Closing(window);
         Assert.Equal("tmDataQualityAnalyzer v" + VersionTests.HeaderVersion(), vm.Log.Entries[0].Text);
         // The status bar under the log and the chart says the status (the first prompt), not the version: that is the
         // log's first line and Help > About. The log and the chart reach the bar, and the bar the window's bottom.
@@ -36,7 +37,6 @@ public sealed class MainWindowStartupTests
         Rect bar = Frames.InWindow(window.StatusBar, window);
         Assert.Equal(bar.Top, Frames.InWindow(window.Body, window).Bottom, 0.5);
         Assert.Equal(window.ClientSize.Height, bar.Bottom, 0.5);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -46,6 +46,7 @@ public sealed class MainWindowStartupTests
         // patch of the window does not. Layout alone cannot show this, and on the CI runner (no desktop) it is the
         // proof that the headless platform really renders there.
         MainWindow window = Frames.ShowMain().Window;
+        using var closing = new Closing(window);
         Border log = window.FindControl<Border>("LogPanel")!;
         Control text = window.FindControl<LogView>("Log")!.GetLogicalDescendants().OfType<SelectableTextBlock>()
                              .Single();
@@ -64,7 +65,6 @@ public sealed class MainWindowStartupTests
         Assert.True(inFirstLine > 100,
                     $"only {inFirstLine} pixels of the log's first line differ from its background");
         Assert.Equal(0, inEmpty);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -72,11 +72,11 @@ public sealed class MainWindowStartupTests
     {
         // v2.x's size, centered, on a screen that holds it (the headless platform's is larger).
         MainWindow window = Frames.ShowMain().Window;
+        using var closing = new Closing(window);
         Assert.Equal(new Size(1920, 1080), window.ClientSize);
         Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);
         Assert.Equal(640, window.MinWidth);
         Assert.Equal(400, window.MinHeight);
-        window.Close();
     }
 
     [Theory]

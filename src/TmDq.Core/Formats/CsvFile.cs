@@ -6,7 +6,7 @@ namespace TmDq.Core;
 /// <summary>One series of a parsed CSV, as a managed copy.</summary>
 /// <param name="Name">The column header, with any source qualifier removed.</param>
 /// <param name="StreamLabel">The stream the header names; empty if it names none.</param>
-/// <param name="ReceiverIndex">1-based, from "_RCVR&lt;N&gt;"; 0 for the frame-sync metrics.</param>
+/// <param name="ReceiverIndex">1-based, from "_RCVR&lt;N&gt;"; 0 for every metric but SNR.</param>
 /// <param name="ChannelIndex">0-based count within (source, stream, receiver); SNR series only.</param>
 /// <param name="StreamOrder">The PCM channel id for an SNR series; 0 for the others until the plot gives them
 /// one.</param>

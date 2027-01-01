@@ -132,7 +132,8 @@ Cheap searches, run every release. All were clean at v3.6.1; the point is to not
 - **Switches nothing reads**: a `TMDQ_*` environment variable, a preference key or an MSI property that is set or
   documented and no longer read (and the reverse: read, and documented nowhere).
 - **Packages**: `dotnet list package --vulnerable --include-transitive`, then `--deprecated`, each on its own (the
-  flags cannot be combined). An upgrade it calls for goes in a PR of its own, never in the cleanup.
+  flags cannot be combined), naming a `.csproj` each time: over `tmdq.sln` the `.vcxproj` projects stop it.
+  An upgrade it calls for goes in a PR of its own, never in the cleanup.
 
 ## Language and naming
 

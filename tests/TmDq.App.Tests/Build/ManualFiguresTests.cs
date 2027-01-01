@@ -543,6 +543,7 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(new[] { 13, 15 }, PlotFixtures.Locks(vm).Select(s => s.StreamOrder));   // "these streams"
         Assert.False(vm.Plot.RightAxisVisible);                                     // "no SNR scale on the right"
         MainWindow w = MainWindowOf(vm);
+        using var closing = new Closing(w);
         SKRectI chart = Bounds(PlotViewOf(w), w);
         Save("lock-plot-legend.png", w, chart);
         vm.Plot.LegendVisible = false;
@@ -558,7 +559,6 @@ public sealed class ManualFiguresTests : IDisposable
         w.RequestedThemeVariant = ThemeVariant.Light;
         Dispatcher.UIThread.RunJobs();
         Save("walk-theme-01-light-plot.png", w);
-        w.Close();
     }
 
     /// <summary>
@@ -577,12 +577,12 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(new[] { LockAxisView.LockPercent, LockAxisView.MissedFrames, LockAxisView.BitErrors },
                      vm.Plot.AvailableViews);
         MainWindow w = MainWindowOf(vm);
+        using var closing = new Closing(w);
         SKRectI chart = Bounds(PlotViewOf(w), w);
         Save("bep-plot-legend.png", w, chart);
         vm.Plot.SetLockAxisView(LockAxisView.BitErrors);
         Dispatcher.UIThread.RunJobs();
         Save("bit-errors-plot-legend.png", w, chart);
-        w.Close();
     }
 
     /// <summary>
@@ -600,8 +600,8 @@ public sealed class ManualFiguresTests : IDisposable
         double counted = Total(MetricType.CountedBitErrors);
         Assert.InRange(Total(MetricType.AccumulatedBitErrors), 0.99 * counted, 1.01 * counted);
         MainWindow w = MainWindowOf(vm);
+        using var closing = new Closing(w);
         Save("ber-plot-legend.png", w, Bounds(PlotViewOf(w), w));
-        w.Close();
     }
 
     /// <summary>The 5 Mbps lab recording's one link, processed in 1 s windows: channel 13, plain, in
@@ -632,6 +632,7 @@ public sealed class ManualFiguresTests : IDisposable
     {
         MainWindowViewModel vm = await PrnProcessed();
         MainWindow w = MainWindowOf(vm);
+        using var closingW = new Closing(w);
         using SKBitmap window = Capture(w);
 
         // The application menu, open under its button, and its File submenu beside it.
@@ -665,6 +666,7 @@ public sealed class ManualFiguresTests : IDisposable
         var yAxes = (MenuItem)items.OfType<MenuItem>().Single(i => (string)i.Header! == "Y Axes");
         var customize = (MenuItem)items.OfType<MenuItem>().Single(i => (string)i.Header! == "Customize View");
         Window context = MenuOf(items, view.Commands);
+        using var closingContext = new Closing(context);
         // "stay disabled until they apply"
         Assert.Contains(items.OfType<MenuItem>(), i => (string)i.Header! == "Plot File" && !i.IsEnabled);
         var at = new SKPointI(chart.Left + 260, chart.Top + 120);
@@ -695,8 +697,6 @@ public sealed class ManualFiguresTests : IDisposable
                      chart);
             axes.Close();
         }
-        context.Close();
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -757,8 +757,8 @@ public sealed class ManualFiguresTests : IDisposable
         // The Export dialog, on its defaults.
         (string image, string data, string log) = ExportViewModel.DefaultPaths(ShownFolder, vm.Plot.Title);
         Window export = Shown(new ExportWindow { DataContext = new ExportViewModel(image, data, log) });
+        using var closing = new Closing(export);
         Save("export-dialog.png", export);
-        export.Close();
     }
 
     [AvaloniaFact]
@@ -779,6 +779,7 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(configure.Rows.Where(r => r.Process).Select(r => r.Label),
                      PlotFixtures.Locks(await PrnProcessed()).Select(s => s.Name));
         Window window = Shown(new ConfigureStreamsWindow { DataContext = configure });
+        using var closing = new Closing(window);
         Save("configure-streams-dialog.png", window);
         Save("walk-fs-02-configure-streams.png", window);
         window.Close();
@@ -851,7 +852,6 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal((4, 1, true), (strip.Rows.Count, strip.Rows.Count(r => r.IsChecked), strip.CanStrip));
         window = Shown(new StripHeaderWindow { DataContext = strip });
         Save("strip-dialog.png", window);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -866,6 +866,7 @@ public sealed class ManualFiguresTests : IDisposable
                    e => Assert.StartsWith("CH26 C_RCVR", e.Label, StringComparison.Ordinal));
         Assert.False(linear.Plot.LeftAxisVisible);   // "no left-hand axis"
         MainWindow w = MainWindowOf(linear);
+        using var closing = new Closing(w);
         SKRectI chart = Bounds(PlotViewOf(w), w);
         Save("snr-plot-uncalibrated-legend.png", w, chart);
         linear.Plot.LegendVisible = false;
@@ -904,7 +905,6 @@ public sealed class ManualFiguresTests : IDisposable
         calibrated.Plot.LegendVisible = false;
         Dispatcher.UIThread.RunJobs();
         Save("snr-plot-calibrated.png", w, Bounds(PlotViewOf(w), w));
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -913,6 +913,7 @@ public sealed class ManualFiguresTests : IDisposable
         MainWindowViewModel lockVm = await PrnProcessed();
         var lockView = new CustomizeViewModel(lockVm.Plot, new NoPlotPrompts());
         Window window = Shown(new CustomizeViewWindow { DataContext = lockView });
+        using var closing = new Closing(window);
         Save("walk-cust-01-lock-tab.png", window);
         window.Close();
 
@@ -934,7 +935,6 @@ public sealed class ManualFiguresTests : IDisposable
 
         window = Shown(new ColorPromptWindow(snr.Plot.Series[0].Color));
         Save("walk-cust-03-recolor.png", window);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -966,10 +966,10 @@ public sealed class ManualFiguresTests : IDisposable
         // a name box beside each stream's color, holding its name
         Assert.All(view.SelectedSnrStream.Receivers, r => Assert.Equal(r.Label, r.Name));
         Window window = new CustomizeViewWindow { DataContext = view };
+        using var closing = new Closing(window);
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
         AtRest(Shown(window));
         Save("walk-csv-03-customize.png", window);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -1006,6 +1006,7 @@ public sealed class ManualFiguresTests : IDisposable
         await vm.RunBatchAsync(template, copies, null, reuseAppearance: true);
         Assert.Equal(3, vm.Plot.SourceList().Count);
         MainWindow w = MainWindowOf(vm);
+        using var closingW = new Closing(w);
         using SKBitmap shot = Capture(w);
         PlotView view = PlotViewOf(w);
         SKRectI chart = Bounds(view, w);
@@ -1035,13 +1036,12 @@ public sealed class ManualFiguresTests : IDisposable
         Assert.Equal(new[] { "prn_testfile 1", "prn_testfile 2", "prn_testfile 3" }, asked.Choices);
         ChecklistWindow remove = Shown(new ChecklistWindow("Remove Files", asked.Label, asked.Choices,
                                                            asked.Checked, asked.Verb));
+        using var closingRemove = new Closing(remove);
         remove.Boxes[2].IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new bool?[] { true, false, true }, remove.Boxes.Select(b => b.IsChecked));
         Assert.Equal("Remove 2 Files", remove.OkButton.Content);
         Save("remove-files-dialog.png", remove);
-        remove.Close();
-        w.Close();
     }
 
     /// <summary>The plot's questions with only Remove Files' answered: what it asks, kept for the figure, and

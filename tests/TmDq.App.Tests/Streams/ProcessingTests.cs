@@ -651,6 +651,7 @@ public sealed class ProcessingTests
     public void TheProgressDialogIsShownOverTheMainWindowAndClosedWhenTold()
     {
         Window owner = Shown(new Window());
+        using var closing = new Closing(owner);
         var dialog = new WindowProcessingDialog(owner);
         var vm = new ProcessingViewModel();
         dialog.Show(vm);
@@ -663,7 +664,6 @@ public sealed class ProcessingTests
         Dispatcher.UIThread.RunJobs();
         Assert.Empty(owner.OwnedWindows);
         Assert.False(w.IsVisible);
-        owner.Close();
     }
 
     private static (LogView View, SelectableTextBlock Text, ScrollViewer Scroll, Window Window) ShowLog(
@@ -694,6 +694,7 @@ public sealed class ProcessingTests
         log.Warning("a warning line, in the caution color");
         log.Success("a success line, in the success color");
         var (_, text, _, window) = ShowLog(log.Entries);
+        using var closing = new Closing(window);
 
         Assert.Equal(log.PlainText, TextShown(text));
         Run[] runs = text.Inlines!.OfType<Run>().ToArray();
@@ -730,7 +731,6 @@ public sealed class ProcessingTests
         Assert.True(seen[1].Red > 30 && seen[1].Black + seen[1].Gold + seen[1].Green == 0, "error: " + all);
         Assert.True(seen[2].Gold > 30 && seen[2].Black + seen[2].Red + seen[2].Green == 0, "warning: " + all);
         Assert.True(seen[3].Green > 30 && seen[3].Black + seen[3].Red + seen[3].Gold == 0, "success: " + all);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -761,10 +761,10 @@ public sealed class ProcessingTests
         log.Error("first line\n  second line\n  third line");
         log.Add("next entry");
         var (_, text, _, window) = ShowLog(log.Entries);
+        using var closing = new Closing(window);
         Assert.Equal("13:05:09  first line\n  second line\n  third line\n13:05:09  next entry", TextShown(text));
         var lines = text.TextLayout.TextLines;
         Assert.Equal(4, lines.Count);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -773,10 +773,10 @@ public sealed class ProcessingTests
         var log = new SessionLog(new StoppedClock());
         log.Add(string.Join(" ", Enumerable.Repeat("a long message that does not fit on one line", 6)));
         var (view, text, _, window) = ShowLog(log.Entries);
+        using var closing = new Closing(window);
         Assert.True(text.TextLayout.TextLines.Count >= 3, $"{text.TextLayout.TextLines.Count} line(s)");
         Assert.True(text.Bounds.Width <= view.Bounds.Width,
                     $"the text ({text.Bounds.Width}) is wider than the log ({view.Bounds.Width})");
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -787,6 +787,7 @@ public sealed class ProcessingTests
         var second = new SessionLog(new StoppedClock());
         second.Add("from the second log");
         var (view, text, _, window) = ShowLog(first.Entries);
+        using var closing = new Closing(window);
         view.Entries = second.Entries;
         Dispatcher.UIThread.RunJobs();
         // The old log first, alone: a line the view drew from it could not be hidden by a redraw of the new one.
@@ -799,7 +800,6 @@ public sealed class ProcessingTests
         view.Entries = null;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("", TextShown(text));
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -808,13 +808,13 @@ public sealed class ProcessingTests
         var log = new SessionLog(new StoppedClock());
         for (int i = 0; i < 60; i++) log.Add("line " + i);
         var (_, _, scroll, window) = ShowLog(log.Entries, height: 200);
+        using var closing = new Closing(window);
         Assert.True(scroll.Extent.Height > scroll.Viewport.Height * 2, "the log does not overflow its box");
         Assert.Equal(scroll.Extent.Height - scroll.Viewport.Height, scroll.Offset.Y, 1);
 
         for (int i = 0; i < 20; i++) log.Add("more " + i);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(scroll.Extent.Height - scroll.Viewport.Height, scroll.Offset.Y, 1);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -822,6 +822,7 @@ public sealed class ProcessingTests
     {
         (MainWindow window, MainWindowViewModel vm) =
             Frames.ShowMain(new MainWindowViewModel(new MainWindowServices { Clock = new StoppedClock() }));
+        using var closing = new Closing(window);
         Control panel = window.FindControl<Control>("LogPanel")!;
         Control chart = window.FindControl<PlotView>("PlotView")!;
         Rect p = Frames.InWindow(panel, window), c = Frames.InWindow(chart, window);
@@ -838,6 +839,5 @@ public sealed class ProcessingTests
         vm.Log.Warning("added later");
         Dispatcher.UIThread.RunJobs();
         Assert.EndsWith("13:05:09  added later", TextShown(text));
-        window.Close();
     }
 }

@@ -57,6 +57,7 @@ struct Gate
     std::condition_variable cv;
     bool                    parked = false;
     bool                    released = false;
+    std::chrono::milliseconds pace{0};   ///< What every report after the parked one takes.
     std::atomic<tmdq_strip*> strip{nullptr};
     bool                    waitAndFreeFromFinished = false;
     std::string             waitError;
@@ -69,6 +70,8 @@ struct Gate
         std::unique_lock<std::mutex> l(g.mutex);
         if (g.parked)
         {
+            l.unlock();
+            std::this_thread::sleep_for(g.pace);
             return;
         }
         g.parked = true;
@@ -249,6 +252,8 @@ TEST_CASE("Abi: a strip freed while it runs is canceled and waited for")
     const std::string output = scratch.filePath("freed.ch10");
     StripRequest r(recording("dqe_synthetic.ch10"), output, {{2, 4096}});
     Gate gate;
+    // Up to a hundred reports are left: a free that is slow to cancel still finds the strip running.
+    gate.pace = std::chrono::milliseconds(20);
     const tmdq_callbacks callbacks = gate.callbacks();
     tmdq_strip* strip = nullptr;
     REQUIRE(tmdq_strip_start(&r.req, &callbacks, &strip) == TMDQ_OK);

@@ -90,7 +90,7 @@ public class NativeProjectTests
     [Fact]
     public void TheCoreHeadersAreOneFolderAndAreIncludedByTheirBareNames()
     {
-        // The flattened include/ (audit S1): a subfolder would need an include directory of its own in both native
+        // The flattened include/ (audit S1): a subfolder would need an include directory of its own in every native
         // projects and in the generated compile_flags.txt, and a header's place in the tree would say something the
         // header's name already says.
         string include = Path.Combine(CoreFolder, "include");

@@ -188,6 +188,7 @@ public sealed class DqeSetupTests
     {
         var vm = new DqeSetupViewModel(Row());
         var w = Shown(new DqeSetupWindow { DataContext = vm });
+        using var closing = new Closing(w);
         Assert.Equal("Configure DQM/DQE — Ch 06", w.Title);
         Assert.Equal("FAC4", w.FindControl<TextBox>("SyncWord")!.Text);
         TextBox payload = w.FindControl<TextBox>("PayloadSize")!;
@@ -219,16 +220,15 @@ public sealed class DqeSetupTests
         w.FindControl<ToggleSwitch>("InvertData")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         Assert.True(vm.Inverted);
-        w.Close();
     }
 
     [AvaloniaFact]
     public void ThePayloadSizeIsTypedAndItsHintNamesTheStandardsSizes()
     {
         var w = Shown(new DqeSetupWindow { DataContext = new DqeSetupViewModel(Row()) });
+        using var closing = new Closing(w);
         Assert.True(w.FindControl<TextBox>("PayloadSize")!.IsEffectivelyEnabled);
         Assert.Equal("1024–16384, steps of 32", w.FindControl<TextBlock>("PayloadSizeHint")!.Text);
-        w.Close();
     }
 
     [AvaloniaFact]

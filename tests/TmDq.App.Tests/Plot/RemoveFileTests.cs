@@ -470,6 +470,7 @@ public sealed class RemoveFileTests : IDisposable
     public async Task OkGivesTheFilesCheckedInTheListsOrderAndCancelGivesNothing()
     {
         Window owner = Owner();
+        using var closing = new Closing(owner);
         var prompts = new TmDq.App.Platform.WindowPlotPrompts(owner);
         Task<IReadOnlyList<int>?> asked =
             prompts.ChooseManyAsync("Remove Files", "Which?", new[] { "a", "b", "c", "d" }, new[] { 3 }, "Remove");
@@ -484,7 +485,6 @@ public sealed class RemoveFileTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Press(((ChecklistWindow)owner.OwnedWindows.Single()).CancelButton);
         Assert.Null(await Closed(asked, "Remove Files"));
-        owner.Close();
     }
 
     [AvaloniaFact]

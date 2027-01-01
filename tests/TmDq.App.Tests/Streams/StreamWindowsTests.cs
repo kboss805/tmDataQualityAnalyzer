@@ -56,6 +56,7 @@ public sealed class StreamWindowsTests
     {
         ConfigureStreamsViewModel vm = Configure();
         var w = Shown(new ConfigureStreamsWindow { DataContext = vm });
+        using var closing = new Closing(w);
         Assert.Equal("Configure Streams", w.Title);
         List<Grid> rows = RowGrids(w);
         Assert.Equal(4, rows.Count);
@@ -70,7 +71,6 @@ public sealed class StreamWindowsTests
         Assert.False(w.FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
         Assert.True(w.FindControl<Button>("CancelButton")!.IsEffectivelyEnabled);
         Assert.Equal("Check at least one stream to process.", w.FindControl<TextBlock>("WhyNot")!.Text);
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -78,6 +78,7 @@ public sealed class StreamWindowsTests
     {
         // "Frame Sync Lock Rate" lost its last letter in the box "Frame Sync Lock" had fitted.
         var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
+        using var closing = new Closing(w);
         ComboBox mode = InRow<ComboBox>(RowGrids(w)[0], 3);
         for (int i = 0; i < StreamRowViewModel.Modes.Count; i++)
         {
@@ -89,7 +90,6 @@ public sealed class StreamWindowsTests
             Assert.True(text.TextLayout.Width <= room,
                         $"{text.Text} takes {text.TextLayout.Width} px of the {room} px its box has");
         }
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -99,6 +99,7 @@ public sealed class StreamWindowsTests
         // channel's label, its box and the switch's label each on a different center line. The label is its own
         // TextBlock now, and every item in the row is centered on the box's center.
         var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
+        using var closing = new Closing(w);
         ComboBox time = w.FindControl<ComboBox>("TimeChannel")!;
         ToggleSwitch legacy = w.FindControl<ToggleSwitch>("LegacyChapter10")!;
         double Center(Control c) => InWindow(c, w).Center.Y;
@@ -120,7 +121,6 @@ public sealed class StreamWindowsTests
         Assert.Equal(InWindow(header, w).Right, InWindow(legacy, w).Right, 0.5);
         double gap = InWindow(Label("Legacy Chapter 10"), w).X - InWindow(time, w).Right;
         Assert.True(gap >= 48, $"the two groups are {gap} px apart");
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -129,6 +129,7 @@ public sealed class StreamWindowsTests
         // The two grids each spell their columns in the XAML (a header and a row template cannot share one), and the
         // header sits over the rows only while the two spellings are one.
         var w = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
+        using var closing = new Closing(w);
         Grid header = w.GetVisualDescendants().OfType<Grid>()
             .Single(g => g.Children.OfType<TextBlock>().Any(t => t.Text == "Process"));
         List<Grid> rows = RowGrids(w);
@@ -136,7 +137,6 @@ public sealed class StreamWindowsTests
         string Widths(Grid g) => string.Join(",", g.ColumnDefinitions.Select(c => c.Width.ToString()));
         Assert.Equal(6, header.ColumnDefinitions.Count);
         Assert.All(rows, r => Assert.Equal(Widths(header), Widths(r)));
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -147,6 +147,7 @@ public sealed class StreamWindowsTests
         string longName = "CH-02 PRN 15 20M, recorded on the second antenna of the far ground station";
         vm.Rows[1].Setup = vm.Rows[1].Setup with { Label = longName };
         var w = Shown(new ConfigureStreamsWindow { DataContext = vm });
+        using var closing = new Closing(w);
         TextBlock shortLabel = InRow<TextBlock>(RowGrids(w)[0], 1), longLabel = InRow<TextBlock>(RowGrids(w)[1], 1);
 
         Assert.False(shortLabel.TextLayout.TextLines.Any(l => l.HasCollapsed), "a short name was trimmed");
@@ -155,7 +156,6 @@ public sealed class StreamWindowsTests
         Assert.True(longLabel.Bounds.Width <= 260, "the name runs past its column");
         Assert.Equal(longName, ToolTip.GetTip(longLabel));
         Assert.Equal("CH-01 PRN 15 5M", ToolTip.GetTip(shortLabel));
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -189,6 +189,7 @@ public sealed class StreamWindowsTests
         var dialogs = new FakeStreamDialogs { OnEdit = FakeStreamDialogs.Ok() };
         ConfigureStreamsViewModel vm = Configure(dialogs);
         var w = Shown(new ConfigureStreamsWindow { DataContext = vm });
+        using var closing = new Closing(w);
         Grid first = RowGrids(w)[0];
         TextBlock ready = InRow<TextBlock>(first, 5);
         Assert.Equal(StatusLevel.Neutral, StatusPaint.GetLevel(ready));
@@ -214,7 +215,6 @@ public sealed class StreamWindowsTests
         Assert.Equal(StreamMode.ReceiverChannelInfo, vm.Rows[0].Setup.Mode);
         Assert.Equal(StatusLevel.Critical, StatusPaint.GetLevel(ready));
         Assert.False(w.FindControl<Button>("ProcessButton")!.IsEffectivelyEnabled);
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -222,13 +222,13 @@ public sealed class StreamWindowsTests
     {
         ConfigureStreamsViewModel vm = Configure();
         var w = Shown(new ConfigureStreamsWindow { DataContext = vm });
+        using var closing = new Closing(w);
         w.FindControl<CheckBox>("All")!.IsChecked = true;
         w.FindControl<ToggleSwitch>("LegacyChapter10")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         Assert.All(vm.Rows, r => Assert.True(r.Process));
         Assert.All(RowGrids(w), r => Assert.True(InRow<CheckBox>(r, 0).IsChecked));
         Assert.True(vm.LegacyChapter10);
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -241,6 +241,7 @@ public sealed class StreamWindowsTests
         await vm.Rows[0].ConfigureCommand.ExecuteAsync(null);   // configured: ready
         vm.Rows[1].Process = true;                              // selected, not configured: blocks
         var w = Shown(new ConfigureStreamsWindow { DataContext = vm });
+        using var closing = new Closing(w);
         var seen = new List<(string, string)>();
         foreach (Grid row in RowGrids(w))
         {
@@ -253,7 +254,6 @@ public sealed class StreamWindowsTests
         // The three states are all on show, so the mapping is held for each.
         Assert.Equal(new[] { "#0F7B0F", "#72000000", "#C42B1C" },
                      seen.Select(x => x.Item2).Distinct().OrderBy(x => x, StringComparer.Ordinal));
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -277,10 +277,10 @@ public sealed class StreamWindowsTests
         w.Close();
 
         var configure = Shown(new ConfigureStreamsWindow { DataContext = Configure() });
+        using var closing = new Closing(configure);
         Assert.IsType<ToggleSwitch>(configure.FindControl<Control>("LegacyChapter10"));
         Assert.IsType<CheckBox>(configure.FindControl<Control>("All"));
         Assert.All(RowGrids(configure), r => Assert.IsType<CheckBox>(r.Children[0]));
-        configure.Close();
     }
 
     [AvaloniaFact]
@@ -288,6 +288,7 @@ public sealed class StreamWindowsTests
     {
         var vm = new StreamSetupViewModel(Row(StreamMode.FrameSyncLock), new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
+        using var closing = new Closing(w);
         Assert.Equal("Configure Frame Sync Lock Rate — CH-01 PRN 15 5M", w.Title);
         Assert.False(w.FindControl<Control>("ReceiverGroup")!.IsVisible);
         Assert.Equal("334AABBF", w.FindControl<TextBox>("SyncPattern")!.Text);
@@ -297,7 +298,6 @@ public sealed class StreamWindowsTests
         Assert.Equal("0 = TMATS (5.000 Mbps)", w.FindControl<TextBlock>("DataRateHint")!.Text);
         Assert.False(w.FindControl<TextBlock>("Problems")!.IsVisible);
         Assert.True(w.FindControl<Button>("OkButton")!.IsEffectivelyEnabled);
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -327,6 +327,7 @@ public sealed class StreamWindowsTests
     {
         var vm = new StreamSetupViewModel(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
+        using var closing = new Closing(w);
         TextBlock problems = w.FindControl<TextBlock>("Problems")!;
         Button ok = w.FindControl<Button>("OkButton")!;
         Assert.True(ok.IsEffectivelyEnabled);
@@ -357,7 +358,6 @@ public sealed class StreamWindowsTests
             Assert.False(problems.IsVisible, name + " restored");
             Assert.True(ok.IsEffectivelyEnabled);
         }
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -365,6 +365,7 @@ public sealed class StreamWindowsTests
     {
         var vm = new StreamSetupViewModel(Row(StreamMode.ReceiverChannelInfo), new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
+        using var closing = new Closing(w);
         foreach ((string name, string typed) in new[]
                  {
                      ("BitsPerFrame", "800"), ("DataRate", "0.8"), ("Scale", "12.5"), ("NumReceivers", "4"),
@@ -375,7 +376,6 @@ public sealed class StreamWindowsTests
         StreamSetup s = vm.ToSetup();
         Assert.Equal((800, 0.8, 12.5, 4, 5),
                      (s.BitsInMinorFrame, s.DataRateMbps, s.ScaleDdBPerV, s.NumReceivers, s.ReceiverChannels));
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -385,6 +385,7 @@ public sealed class StreamWindowsTests
             Row(StreamMode.ReceiverChannelInfo) with { PolarityIndex = 1, SlopeIndex = 2 },
             new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
+        using var closing = new Closing(w);
         Control group = w.FindControl<Control>("ReceiverGroup")!;
         Assert.True(group.IsVisible);
         Assert.True(group.Bounds.Height > 60, $"receiver group {group.Bounds}");
@@ -403,7 +404,6 @@ public sealed class StreamWindowsTests
             Assert.True(r.Right <= w.ClientSize.Width + 0.5 && r.Bottom <= w.ClientSize.Height + 0.5,
                         $"{name} {r} in {w.ClientSize}");
         }
-        w.Close();
     }
 
     [AvaloniaFact]
@@ -411,6 +411,7 @@ public sealed class StreamWindowsTests
     {
         var vm = new StreamSetupViewModel(Row(StreamMode.FrameSyncLock), new FakeFilePicker(), null, null);
         var w = Shown(new StreamSetupWindow { DataContext = vm });
+        using var closing = new Closing(w);
         TextBox sync = w.FindControl<TextBox>("SyncPattern")!;
         sync.Text = "";
         Dispatcher.UIThread.RunJobs();
@@ -426,13 +427,13 @@ public sealed class StreamWindowsTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(problems.IsVisible);
         Assert.True(w.FindControl<Button>("OkButton")!.IsEffectivelyEnabled);
-        w.Close();
     }
 
     [AvaloniaFact]
     public async Task TheDialogsOpenModallyAndCloseOnOkOrCancel()
     {
         var owner = Shown(new Window());
+        using var closing = new Closing(owner);
         var dialogs = new WindowStreamDialogs(owner);
 
         var setup = new StreamSetupViewModel(Row(StreamMode.FrameSyncLock), new FakeFilePicker(), null, null);
@@ -467,7 +468,6 @@ public sealed class StreamWindowsTests
         await Closed(shown, "Configure Streams (Process)");
         Assert.True(ready.Accepted);
         Assert.Empty(owner.OwnedWindows);
-        owner.Close();
     }
 
     // A dialog that is not closed would leave its task pending, and awaiting it would hang the run;

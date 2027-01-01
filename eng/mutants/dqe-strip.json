@@ -472,6 +472,15 @@
       "args": ["-tc=Strip: a TMATS bit rate*"],
       "expect": "caught",
       "note": "text after the number is let by, which the analysis takes no rate from"
+    },
+    {
+      "id": "S58",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "Stripper::~Stripper()\n{\n    cancel();\n",
+      "new": "Stripper::~Stripper()\n{\n",
+      "args": ["-tc=Abi: a strip freed while it runs*"],
+      "expect": "caught",
+      "note": "a strip freed while it runs is waited for, not canceled: it finishes and leaves its file"
     }
   ]
 }

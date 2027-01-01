@@ -124,7 +124,7 @@ if ($LASTEXITCODE -ne 0) { throw 'the core just built is not a Release build (se
 # Native AOT: the managed code, the .NET runtime's included, is compiled to machine code into one exe; there is no JIT
 # and no IL at run time. Measured against the single-file ReadyToRun publish it replaced (December 2026, this machine,
 # 10 launches each): the window is up in 439 ms instead of 742 ms and the process holds 111 MB instead of 158 MB; the
-# exe is 24 MB instead of 129 MB and the ZIP 18 MB instead of 63 MB. The results of a run are the same. What it cannot
+# exe is 24 MB instead of 129 MB and the ZIP 21 MB instead of 63 MB. The results of a run are the same. What it cannot
 # run (reflection-based JSON, Marshal.SizeOf(Type)) is found where it is written by eng\check_aot.ps1, a CI step; this
 # publish fails on any warning of the AOT compiler as well. A crash report's frames are offsets in the exe, which the
 # exe's .pdb in the symbols ZIP reads (step 8). The compiler links with the Visual C++ linker, which it finds with

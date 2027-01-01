@@ -612,6 +612,7 @@ public sealed class TemplateTests : IDisposable
         plot.SetSourceLabel(1, "flight 2");
         var view = new PlotView { Width = 600, Height = 400, Plot = plot };
         var window = new Window { Content = view };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         MenuItem plotFile = Menus.Item(Menus.Open(view), "Plot File");
         Assert.True(plotFile.IsEnabled);
@@ -632,6 +633,5 @@ public sealed class TemplateTests : IDisposable
         plot.SetSeries(new[] { PlotFixtures.Make(0, "a", MetricType.Snr, 1, 0, X2, X2) });
         Dispatcher.UIThread.RunJobs();
         Assert.False(Menus.Item(Menus.Open(view), "Plot File").IsEnabled);
-        window.Close();
     }
 }

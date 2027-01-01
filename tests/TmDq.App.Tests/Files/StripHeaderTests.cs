@@ -157,6 +157,7 @@ public sealed class StripHeaderTests : IDisposable
     {
         StripHeaderViewModel vm = Dialog();
         var w = Shown(new StripHeaderWindow { DataContext = vm });
+        using var closing = new Closing(w);
         Assert.Equal("Strip DQM/DQE Header", w.Title);
         Assert.Equal("dqe_synthetic.ch10", w.FindControl<TextBlock>("RecordingName")!.Text);
         CheckBox[] boxes = w.FindControl<ItemsControl>("Channels")!.GetVisualDescendants().OfType<CheckBox>().ToArray();
@@ -182,7 +183,6 @@ public sealed class StripHeaderTests : IDisposable
         Assert.True(problems.IsVisible);
         Assert.Equal(vm.ProblemText, problems.Text);
         Assert.False(w.FindControl<Button>("StripButton")!.IsEffectivelyEnabled);
-        w.Close();
     }
 
     [AvaloniaFact]
