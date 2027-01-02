@@ -130,7 +130,7 @@ public sealed class PlotCommands : ObservableObject, IDisposable
     public string ViewModeChipText => _plot.NextView switch
     {
         LockAxisView.MissedFrames => "Show Missed Frames",
-        LockAxisView.BitErrors => "Show Bit Errors",
+        LockAxisView.BitErrors => "Show " + BitErrorsViewName,
         _ => "Show " + LockPercentViewName,
     };
 

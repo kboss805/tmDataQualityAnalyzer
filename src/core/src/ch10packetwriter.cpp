@@ -186,9 +186,10 @@ PacketRead readPacket(std::istream& in, std::vector<std::uint8_t>& packet, Parse
     if (!header)
     {
         const std::streamoff at = static_cast<std::streamoff>(in.tellg()) - static_cast<std::streamoff>(got);
-        throw std::runtime_error(at == 0 ? "this is not a Chapter 10 recording"
-                                         : std::format("the recording is damaged at byte {}: no packet begins there, "
-                                                       "where one should", at));
+        throw NoPacketHeader(at == 0 ? "this is not a Chapter 10 recording"
+                                     : std::format("the recording is damaged at byte {}: no packet begins there, "
+                                                   "where one should", at),
+                             static_cast<std::uint64_t>(at));
     }
     parsed = *header;
     // The analysis's cap (ch10setup::readPacketData): a damaged length is not an allocation of up to 4 GB.

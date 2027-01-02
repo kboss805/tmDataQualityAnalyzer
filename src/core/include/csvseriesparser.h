@@ -44,6 +44,8 @@ struct CsvSeries
 struct CsvParseResult
 {
     bool success = false;
+    /// Why a parse failed, when the header was the format's: there are data rows, and none gave a sample.
+    bool noReadableRow = false;
     std::vector<CsvSeries> series;
     int baseDay = 0;            ///< Day of the first parsed row.
     double baseTimeOffset = 0.0; ///< Seconds after midnight of the first parsed row.

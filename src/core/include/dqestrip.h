@@ -192,9 +192,11 @@ struct Request
 /// with @p error on failure or a cancel (whose error is empty). The recording is written beside the output under a
 /// name of its own (the output's, sixteen random hex digits and ".part") and given the output's once it is whole: a
 /// cancel or a failure removes that file and leaves a file that had the output's name as it was. @p progress hears 0
-/// to 100.
+/// to 100. Bytes between packets that are no packet are left out, as an analysis steps over them, and counted in
+/// @p skippedBytes when it is given.
 [[nodiscard]] bool strip(const Request& request, std::vector<ChannelReport>& reports, std::string& error,
-                         const std::atomic<bool>& cancel, const std::function<void(int)>& progress);
+                         const std::atomic<bool>& cancel, const std::function<void(int)>& progress,
+                         std::uint64_t* skippedBytes = nullptr);
 
 /// The log line a channel's report gives.
 [[nodiscard]] std::string reportLine(const ChannelReport& report);

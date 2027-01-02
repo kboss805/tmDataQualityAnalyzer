@@ -149,6 +149,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
     std::vector<std::vector<CsvSeries>> unit_series;   // [unit][stream * 3 + polarization]
 
     bool have_base = false;
+    bool has_rows = false;
     long long first_day = 0;
     double first_seconds = 0.0;
     double x_max = 0.0;
@@ -160,6 +161,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
         {
             continue;
         }
+        has_rows = true;
         splitKeepEmpty(line, ',', fields);
         if (fields.size() < kLeadingColumns + stream_count)
         {
@@ -253,6 +255,7 @@ CsvParseResult PhasedArrayLogParser::parse(const std::filesystem::path& path)
     }
     if (result.series.empty())
     {
+        result.noReadableRow = has_rows;
         return result;
     }
     result.xMax = x_max;

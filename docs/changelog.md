@@ -12,6 +12,38 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**The crash box names the product as its title does** (2027-01-01). Its message began "tmDataQualityAnalyzer hit an
+unexpected error" under the title "TM Data Quality Analyzer", and now uses that name. The log's first line and the
+saved report's heading keep the file name. Checked: the app test of the message failed before the change; mutant C-T1
+is that change undone.
+
+**A finished strip is marked a success** (2027-01-01). Strip DQM/DQE Header's "Wrote ..." status line was plain
+information, where an import, an export and a saved template carry the check mark. It now does too. Checked: the app
+test that reads the line failed before the change; mutant S35 is that change undone.
+
+**An imported file with the right header and no readable row is said so** (2027-01-01). A CSV, this application's or
+an antenna's log, whose rows could none be read (a spreadsheet had rewritten its times, say) was called "not a
+recognized CSV ... with data rows", though it had the header and the rows. It now says "has the right header, but none
+of its rows could be read: check the times and values". The two parsers report it, and the C ABI returns the new status
+`TMDQ_ERR_NO_ROWS` (revision 13). Checked: a new native case and a new app theory, mutants I-R1 and I-R2, the csv and phasedarray fuzz targets 240 s each with nothing found (their harness now
+allows the new status); the ten kept
+mutants whose text moved re-anchored. Native 745 and ASan 744, managed 575, app 1088.
+
+**Stripping steps over damage between packets, as processing does** (2027-01-01). Bytes between packets that were no
+packet stopped Strip DQM/DQE Header ("the recording is damaged at byte N") where processing skipped them with a
+warning. The strip now finds the next packet with the analysis's own search (`ch10setup::HeaderWalk`), leaves the bytes
+out and logs a warning with their count. A header with a bad checksum, which ends processing too, still fails the strip.
+Checked: a new native case (junk in three places gives the clean recording's output), mutants S59 to S62 caught, the
+strip fuzzed 300 s with nothing found, native 743 and ASan 742 (1 and 2 skipped).
+
+**The strip's refusal of a secondary header is tested** (2027-01-01). It stays: processing reads such a packet, but the
+strip's writer writes no secondary header. A new native case holds that a stripped channel's is refused with the
+channel named and that another channel's is copied; mutant S63 caught. Native 744 and ASan 743.
+
+**The chart's button and the menu name the estimated bit errors alike** (2027-01-01). With only DQM/DQE data the
+menu said "Estimated Bit Errors" and the button "Show Bit Errors"; it now says "Show Estimated Bit Errors", taking
+the name from the property the menu uses. With a Bit Error Rate stream plotted both still say "Bit Errors".
+
 **Test gaps and drift from the same review** (2027-01-01). Nothing here changes what the application does.
 
 - **The C ABI is fuzzed over the files the core's readers were:** the frame-sync pattern, receiver parameters and

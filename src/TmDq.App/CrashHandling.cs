@@ -66,7 +66,7 @@ public sealed class CrashHandling(CrashReporter reporter, Action<string>? tell)
     /// it would have gone), that it names the files and folders used (the log's lines and the stack hold full paths,
     /// user names in them), and what to do with it.</summary>
     public static string Message(string? reportPath, string folder) =>
-        "tmDataQualityAnalyzer hit an unexpected error and has to close.\n\n" +
+        AppInfo.Title + " hit an unexpected error and has to close.\n\n" +
         (reportPath is null
             ? "The report could not be saved: the folder " + folder + " cannot be written to.\n\n"
             : "A report was saved to:\n" + reportPath + "\n\n" +

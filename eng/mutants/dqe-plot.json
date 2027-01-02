@@ -434,6 +434,14 @@
       "new": "bool errorRateOnLeft = vm!.LeftAxisShowsErrorRate && false;",
       "expect": "caught",
       "note": "lock drawn on the left scale while an error rate has it"
+    },
+    {
+      "id": "P61",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCommands.cs",
+      "old": "LockAxisView.BitErrors => \"Show \" + BitErrorsViewName,",
+      "new": "LockAxisView.BitErrors => \"Show Bit Errors\",",
+      "expect": "caught",
+      "note": "the chip calling estimated bit errors counted, unlike the menu"
     }
   ]
 }

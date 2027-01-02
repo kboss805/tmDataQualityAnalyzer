@@ -257,7 +257,7 @@ public sealed class StripHeaderTests : IDisposable
         Assert.Contains(lines, l => l.Contains("Channel 5: 242 headers cut (5 by spacing alone)",
                                                StringComparison.Ordinal));
         Assert.EndsWith("Wrote " + output + ".", lines[^1], StringComparison.Ordinal);
-        Assert.Equal(("Wrote synthetic stripped.ch10.", LogLevel.Info), (main.Status, main.StatusLevel));
+        Assert.Equal(("Wrote synthetic stripped.ch10.", LogLevel.Success), (main.Status, main.StatusLevel));
         Assert.Equal(new[] { output }, dialogs.Offered);
         // Nothing analyzed: the offer was declined, and the plot is as it was.
         Assert.False(main.Plot.HasData);

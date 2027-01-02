@@ -295,7 +295,8 @@ public class CrashReportTests : IDisposable
     public void TheMessageSaysWhereTheReportIsOrThatItCouldNotBeSavedAndWhere()
     {
         string saved = CrashHandling.Message(@"C:\Users\x\crash-1.txt", @"C:\Users\x");
-        Assert.Contains("hit an unexpected error and has to close", saved);
+        // The product's name, as the box's title has it, not the file's.
+        Assert.StartsWith("TM Data Quality Analyzer hit an unexpected error and has to close.", saved);
         Assert.Contains("A report was saved to:\nC:\\Users\\x\\crash-1.txt", saved);
         Assert.Contains("send that file", saved);
         // The report holds the log's and the stack's full paths: the user is told before being asked to send it.

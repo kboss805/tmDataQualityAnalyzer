@@ -325,6 +325,40 @@ TEST_CASE("Abi: a phased array log is parsed like the core, and refused when it 
     CHECK(tmdq_csv_parse(log.c_str(), &ours_csv) == int(TMDQ_ERR_PREPARE));
     CHECK(std::string(tmdq_last_error()).find("not a readable series CSV") != std::string::npos);
 }
+TEST_CASE("Abi: a file with the right header and no readable row is told apart from one of the wrong kind")
+{
+    Scratch dir;
+    const std::string csvHeader = "Time (DOY:HH:MM:SS.mmm),A Lock (%)\n";
+    const std::string logHeader = "Time, Name, Polarity, Stream 1\n";
+    // Rows there are, and none gives a sample: times a spreadsheet rewrote, short rows, and values that are no numbers.
+    const std::string badTimes  = writeFile(dir.filePath("times.csv"), csvHeader + "1/1/2027 12:00,5\n");
+    const std::string badValues = writeFile(dir.filePath("values.csv"), csvHeader + "120:00:00:00.000,high\n");
+    const std::string badLog    = writeFile(dir.filePath("log.csv"), logHeader + "1/1/2027 12:00,SCU1,HPol,1.0\n");
+    const std::string shortLog  = writeFile(dir.filePath("short.csv"), logHeader + "garbage\n");
+    for (const std::string& path : {badTimes, badValues})
+    {
+        tmdq_csv* none = nullptr;
+        CHECK(tmdq_csv_parse(path.c_str(), &none) == int(TMDQ_ERR_NO_ROWS));
+        CHECK(none == nullptr);
+        CHECK(std::string(tmdq_last_error()).find("no row") != std::string::npos);
+    }
+    for (const std::string& path : {badLog, shortLog})
+    {
+        tmdq_csv* none = nullptr;
+        CHECK(tmdq_phased_array_parse(path.c_str(), &none) == int(TMDQ_ERR_NO_ROWS));
+        CHECK(none == nullptr);
+        CHECK(std::string(tmdq_last_error()).find("no row") != std::string::npos);
+    }
+    // A header alone, blank lines and all, has no row to fail on; and the other kind's header is still the wrong kind.
+    const std::string emptyCsv = writeFile(dir.filePath("empty.csv"), csvHeader + "\n\n");
+    const std::string emptyLog = writeFile(dir.filePath("emptylog.csv"), logHeader + "\n");
+    tmdq_csv* none = nullptr;
+    CHECK(tmdq_csv_parse(emptyCsv.c_str(), &none) == int(TMDQ_ERR_PREPARE));
+    CHECK(tmdq_phased_array_parse(emptyLog.c_str(), &none) == int(TMDQ_ERR_PREPARE));
+    CHECK(tmdq_csv_parse(badLog.c_str(), &none) == int(TMDQ_ERR_PREPARE));
+    CHECK(tmdq_phased_array_parse(badTimes.c_str(), &none) == int(TMDQ_ERR_PREPARE));
+}
+
 TEST_CASE("Abi: a CSV is written like the core")
 {
     Scratch dir;

@@ -82,7 +82,9 @@ extern "C" {
 ///      as TMDQ_METRIC_BEP is; the CSV writes and reads the rate) and TMDQ_METRIC_COUNTED_BIT_ERRORS, in a stream's
 ///      series, a CSV's columns and an imported series.
 ///  12  a pattern file says whether it carries Inverted (tmdq_frame_sync_file_info::has_inverted).
-#define TMDQ_ABI_REVISION 12
+///  13  tmdq_csv_parse and tmdq_phased_array_parse return TMDQ_ERR_NO_ROWS for a file with the right header and no
+///      readable row, which was TMDQ_ERR_PREPARE.
+#define TMDQ_ABI_REVISION 13
 
 typedef enum tmdq_status
 {
@@ -94,7 +96,9 @@ typedef enum tmdq_status
     TMDQ_ERR_INTERNAL  = 5,  ///< An exception was caught at the boundary.
     TMDQ_ERR_JOB       = 6,  ///< A stream's (or a calibration's) settings were rejected; tmdq_last_error() says why.
     TMDQ_ERR_STATE     = 7,  ///< The call is not valid yet: a result was asked for while its run is still going.
-    TMDQ_ERR_IO        = 8   ///< A file could not be written.
+    TMDQ_ERR_IO        = 8,  ///< A file could not be written.
+    /// Revision 13: an imported file has the right header and data rows, and none of them could be read.
+    TMDQ_ERR_NO_ROWS   = 9
 } tmdq_status;
 
 /// How a stream is processed (the values of the core's StreamMode).
@@ -759,7 +763,8 @@ TMDQ_API void    tmdq_match_free(tmdq_match* match);   ///< Safe on NULL.
 typedef struct tmdq_csv tmdq_csv;
 
 /// Parses the application's CSV export. @return TMDQ_OK with *@p out set; TMDQ_ERR_BADARG for a NULL;
-/// TMDQ_ERR_PREPARE when the file is unreadable, has the wrong header or holds no parseable sample.
+/// TMDQ_ERR_NO_ROWS when the header is right and none of the data rows gives a sample, or TMDQ_ERR_PREPARE when the
+/// file is unreadable, has the wrong header or has no data row.
 TMDQ_API int32_t tmdq_csv_parse(const char* path_utf8, tmdq_csv** out);
 /// Parses a phased array antenna's SNR log (revision 4, US10.0): "Time, Name, Polarity, Stream 1, ..." with an ISO
 /// 8601 UTC time, three rows a sample (HPol, VPol, Comb). Each stream of each unit is three series, H, V and C:

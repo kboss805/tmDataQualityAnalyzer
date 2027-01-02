@@ -333,6 +333,7 @@ TEST_CASE("Abi: the struct layouts are pinned")
     CHECK(int(TMDQ_OK) == 0);
     CHECK(int(TMDQ_ERR_BADARG) == 1);
     CHECK(int(TMDQ_ERR_PREPARE) == 2);
+    CHECK(int(TMDQ_ERR_NO_ROWS) == 9);
     CHECK(int(TMDQ_ERR_PROCESS) == 3);
     CHECK(int(TMDQ_ERR_NOSAMPLES) == 4);
     CHECK(int(TMDQ_ERR_INTERNAL) == 5);
@@ -361,7 +362,7 @@ TEST_CASE("Abi: the version and revision are reported")
     // 4: a phased array log; 5: DQM/DQE; 6: withdrawn at 9; 7: DQM/DQE's series; 8: Strip DQM/DQE Header; 9: DQE
     // frames read only as PCM Format 1 throughput (tmdq_channel_info and tmdq_strip_channel_report lose a field);
     // 10: the Bit Error Rate mode
-    CHECK(tmdq_abi_revision() == 12);
+    CHECK(tmdq_abi_revision() == 13);
     CHECK(int(TMDQ_ABI_VERSION) == tmdq_abi_version());
     CHECK(int(TMDQ_ABI_REVISION) == tmdq_abi_revision());
     REQUIRE(tmdq_last_error() != nullptr);

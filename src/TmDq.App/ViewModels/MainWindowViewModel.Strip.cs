@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel
         StripResult? result = await RunStripAsync(request);
         if (result is not { Succeeded: true }) return;
         string output = request.Output;
-        Report("Wrote " + Path.GetFileName(output) + ".");
+        Report("Wrote " + Path.GetFileName(output) + ".", LogLevel.Success);
         if (await _stripDialogs.OfferOpenAsync(output)) await OpenPathAsync(output);
     }
 

@@ -375,6 +375,8 @@ by name) is kept as written in `docs/records/user_stories_detailed.md`.
 - [x] It is named for its file in Plot File and Remove Files; a second of the same name is "name (2)".
 - [x] A batch's export adds each of its recordings as one of its own.
 - [x] The format read is the export's: a `Time (DOY:HH:MM:SS.mmm)` column, then one column per series.
+- [x] A file with that header and rows, none of which can be read, is refused as such ("has the right header, but
+  none of its rows could be read"), not as a file of the wrong kind.
 - [x] Columns are told apart by header and given their axis, metric and color.
 - [x] Imported series behave as processed ones in the plot, legends and Customize View, can be exported again, and
   the file joins Recent Files.
@@ -465,8 +467,8 @@ and one value per receive channel)
   and added anyway.
 - [x] A log is never exported as data: Export Data leaves its series out, and is disabled with a reason for a plot of
   logs alone; the image export works as for any plot.
-- [x] A file of neither layout, or this header with no readable time or rows, is refused with an error naming both
-  layouts, and the plot is unchanged.
+- [x] A file of neither layout, or this header with no row, is refused with an error naming both layouts; one with
+  this header and rows of which none can be read says so; the plot is unchanged either way.
 - [x] A malformed or short row, or one of an unknown polarization, is skipped, and the user is told how many.
 
 ### US11.0: View BEP from DQM/DQE-encapsulated PCM streams — Complete
@@ -514,6 +516,7 @@ and one value per receive channel)
 - [x] Every other channel, and every time tag, is kept as recorded.
 - [x] Frame Sync on a stripped channel reads what it reads on the same link recorded without DQE.
 - [x] A canceled run deletes its partial file.
+- [x] Bytes between packets that are no packet are left out, as an analysis steps over them, and the log warns how many.
 - [x] The log gives, per channel, headers cut, how many by spacing alone, and bits copied while unlocked.
 
 ### US12.0: Measure the bit error rate of a PRN stream — Complete
@@ -860,8 +863,8 @@ DQM/DQE stream's series, with `BepAxis` to read a BEP series' axis place, revisi
 (a recording written again without its DQE headers, with progress, log, cancel and a report a channel), revision 8;
 revision 9 took PCM Format 2 out; `StreamMode.BitErrorRate` with `StreamConfig.PrnPattern`, `StreamResult.BitErrorRate`
 and `CountedBitErrors`, revision 10; `MetricType.BitErrorRate` and `CountedBitErrors`, that stream's series, revision 11;
-whether a pattern file has `Inverted`, revision 12,
-which the binding needs). The public types are in
+whether a pattern file has `Inverted`, revision 12;
+`Status.NoRows`, an imported file with the right header and no readable row, revision 13, which the binding needs). The public types are in
 the folder's root and the file formats in `Formats/` (a type to a file); what touches the DLL is in `Interop/`: `Native`
 (the C ABI's P/Invoke declarations) and `NativeStructs` (its structs and the struct ids), `Arena` the native memory for one
 call's arguments (strings, refused with a `TmdqException` when UTF-8 cannot carry them as they are: a lone surrogate or a NUL; a copy of a list, or an array pinned for the library to read in place, `Pin`, which the CSV export's samples are; an array of pointers; a boxed struct; sizes in checked pointer-sized arithmetic), `Text` the strings that cross, `ObserverBridge` the callbacks a native run calls back into (an exception
@@ -1046,7 +1049,9 @@ AOT release never reads: `NativeCore`) and refuses one whose ABI version or revi
     DQM/DQE analysis reads with `dqe`, and Strip DQM/DQE Header writes with both.
 18. **Strip DQM/DQE Header** (`dqestrip`, `abi_strip.cpp`; version 4.0, US11.1) - a recording written again with the
     48-bit DQE headers cut out of the channels asked for, every packet keeping its time tag and every other packet copied
-    as it is. A channel asked for more than once is refused (`repeatedChannelError`, by the ABI and by the strip): its
+    as it is. Bytes between packets that are no packet are left out, found past as an analysis does it
+    (`ch10setup::HeaderWalk`), and the log warns how many; a header with a bad checksum, where an analysis ends its
+    read, still fails the strip, as does junk before the TMATS. A channel asked for more than once is refused (`repeatedChannelError`, by the ABI and by the strip): its
     packets would go to one request only. The first packet must be TMATS: it is written with each stripped channel's
     bit rate scaled by N / (N + 48) (`scaleTmatsBitRate`: the stated rate read as the analysis reads it, a number in
     exponent or decimal form too and nothing after it, and the result rounded to the bit per second; the DQE generator scales it the other way with the same
@@ -1812,7 +1817,9 @@ against nuget.org's advisories. An answer that is missing or does not parse fail
   a failure and the recording as its own output leaving no file, one held for a moment by something else included, and
   a file that would not open left alone; a file of the output's name kept until the strip is whole, no file removed
   but the strip's own, a channel that stops part-way failing at the queue's limit, a TMATS ending in a million
-  semicolons read once, and a throw on the strip's thread ending the strip. Through the ABI: the thread, the lines a
+  semicolons read once, and a throw on the strip's thread ending the strip; bytes between packets left out, the output
+  that of the clean recording, counted and warned of, and a bad header checksum still refused; a secondary header
+  refused on a stripped channel and copied on any other. Through the ABI: the thread, the lines a
   channel and the reports, every argument the dialog could get wrong refused, and a failure leaving no file.
 - **DQM/DQE analysis** (`test_dqeanalysis`) - in-memory streams with answers known beforehand (one DQM throughout, half
   the blocks missed reading 0.25, a missed header costing its own block, the part block a recording starts in and the

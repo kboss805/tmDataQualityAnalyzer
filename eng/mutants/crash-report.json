@@ -212,6 +212,14 @@
       "new": "frames.Append(\"  \").Append('.')",
       "expect": "caught",
       "note": "a frame names its method without the type that declares it"
+    },
+    {
+      "id": "C-T1",
+      "file": "src/TmDq.App/CrashHandling.cs",
+      "old": "AppInfo.Title + \" hit an unexpected error",
+      "new": "\"tmDataQualityAnalyzer hit an unexpected error",
+      "expect": "caught",
+      "note": "the crash box names the file, not the product its title names"
     }
   ]
 }

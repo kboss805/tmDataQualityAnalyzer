@@ -22,6 +22,7 @@
 #include <utility>
 
 #include "ch10packetwriter.h"
+#include "ch10setup.h"
 #include "constants.h"
 #include "exceptionboundary.h"
 #include "processingevents.h"
@@ -691,12 +692,37 @@ void writeOrThrow(std::ofstream& out, std::span<const std::uint8_t> bytes)
     checkWritten(out);
 }
 
+/// Where the next packet begins at or after @p at, found as an analysis finds it (ch10setup::HeaderWalk): @p size, the
+/// file's length, when there is none; @p at itself when an analysis would not search from there either (a header with a
+/// bad checksum ends its read); nothing on a cancel.
+std::optional<std::uint64_t> nextPacket(ch10setup::HeaderWalk& walk, std::uint64_t at, std::uint64_t size,
+                                        const std::atomic<bool>& cancel)
+{
+    walk.seek(at);
+    Irig106::SuI106Ch10Header header{};
+    switch (walk.next(header, &cancel))
+    {
+    case ch10setup::NextHeader::Ok:
+        return walk.position() - header.ulPacketLen;
+    case ch10setup::NextHeader::End:
+        return size;
+    case ch10setup::NextHeader::Canceled:
+        return std::nullopt;
+    case ch10setup::NextHeader::BadChecksum:
+        return at;
+    case ch10setup::NextHeader::ReadError:
+    case ch10setup::NextHeader::TooFar:   // only with a limit, which none is given here
+        break;
+    }
+    throw std::runtime_error("the recording could not be read");
+}
+
 /// The strip itself, into @p out, which is open on @p work; throws on failure. False on a cancel. When the first TMATS
 /// changes length the recording is copied into a second file: @p work is then that one, and every file made is in
 /// @p made.
 bool stripInto(const Request& request, std::vector<ChannelReport>& reports, const std::atomic<bool>& cancel,
                const std::function<void(int)>& progress, std::ofstream& out, std::filesystem::path& work,
-               std::vector<std::filesystem::path>& made)
+               std::vector<std::filesystem::path>& made, std::uint64_t& skipped)
 {
     std::ifstream in(request.input, std::ios::binary);
     if (!in)
@@ -759,9 +785,35 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
 
     std::uintmax_t done = packet.size();
     int lastPercent = -1;
+    ch10setup::HeaderWalk walk;   // opened only where a packet is not where it should be
     while (true)
     {
-        const ch10write::PacketRead read = ch10write::readPacket(in, packet, parsed);
+        ch10write::PacketRead read;
+        try
+        {
+            read = ch10write::readPacket(in, packet, parsed);
+        }
+        catch (const ch10write::NoPacketHeader& lost)
+        {
+            if (!walk.open(request.input))
+            {
+                throw std::runtime_error("the recording would not open");
+            }
+            const std::optional<std::uint64_t> next = nextPacket(walk, lost.at, total, cancel);
+            if (!next)
+            {
+                return false;
+            }
+            if (*next == lost.at)
+            {
+                throw;
+            }
+            skipped += *next - lost.at;
+            done += *next - lost.at;
+            in.clear();
+            in.seekg(static_cast<std::streamoff>(*next));
+            continue;
+        }
         if (read == ch10write::PacketRead::End)
         {
             break;
@@ -885,8 +937,9 @@ bool stripInto(const Request& request, std::vector<ChannelReport>& reports, cons
 } // namespace
 
 bool strip(const Request& request, std::vector<ChannelReport>& reports, std::string& error,
-           const std::atomic<bool>& cancel, const std::function<void(int)>& progress)
+           const std::atomic<bool>& cancel, const std::function<void(int)>& progress, std::uint64_t* skippedBytes)
 {
+    std::uint64_t skipped = 0;
     error.clear();
     bool ok = false;
     try
@@ -920,7 +973,7 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
         std::ofstream out(work, std::ios::binary | std::ios::trunc);
         checkOpened(out);
         made.push_back(work);
-        ok = stripInto(request, reports, cancel, progress, out, work, made);
+        ok = stripInto(request, reports, cancel, progress, out, work, made, skipped);
         // Closed here and checked, not left to the destructor: a TMATS written again over the first is flushed by
         // the close, and a close that fails is a recording that is not whole.
         if (ok && out.is_open())
@@ -941,6 +994,10 @@ bool strip(const Request& request, std::vector<ChannelReport>& reports, std::str
     for (const std::filesystem::path& file : made)
     {
         removeOwnFile(file);
+    }
+    if (skippedBytes != nullptr)
+    {
+        *skippedBytes = skipped;
     }
     return ok;
 }
@@ -995,9 +1052,10 @@ void Stripper::start(Request request, std::shared_ptr<ProcessingEvents> events)
         containExceptions(
             [&]() {
                 std::string error;
+                std::uint64_t skipped = 0;
                 ok = strip(request, m_reports, error, m_cancel, [&](int percent) {
                     events->progressUpdated(percent);
-                });
+                }, &skipped);
                 m_error       = error;
                 m_was_canceled = !ok && m_cancel;
                 m_succeeded   = ok;
@@ -1006,6 +1064,12 @@ void Stripper::start(Request request, std::shared_ptr<ProcessingEvents> events)
                     for (const ChannelReport& r : m_reports)
                     {
                         events->logMessage(reportLine(r));
+                    }
+                    if (skipped > 0)
+                    {
+                        events->logMessage(std::format("WARNING: {} byte(s) between packets were not a packet and were "
+                                                       "left out of the stripped recording: the recording is damaged "
+                                                       "there.", skipped));
                     }
                     const std::u8string path = request.output.u8string();
                     events->logMessage("Wrote " + std::string(path.begin(), path.end()) + ".");

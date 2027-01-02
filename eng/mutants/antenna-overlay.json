@@ -135,8 +135,8 @@
     {
       "id": "O17",
       "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
-      "old": ", add: joins) == CsvLoad.Loaded",
-      "new": ") == CsvLoad.Loaded",
+      "old": ", add: joins);",
+      "new": ");",
       "args": ["-stopOnFail", "-class", "TmDq.App.Tests.PhasedArrayImportTests", "-class", "TmDq.App.Tests.ExportImportTests"],
       "expect": "caught",
       "note": "an exported CSV is asked to replace what the main window kept"

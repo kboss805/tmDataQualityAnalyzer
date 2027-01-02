@@ -481,6 +481,51 @@
       "args": ["-tc=Abi: a strip freed while it runs*"],
       "expect": "caught",
       "note": "a strip freed while it runs is waited for, not canceled: it finishes and leaves its file"
+    },
+    {
+      "id": "S59",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        return walk.position() - header.ulPacketLen;\n",
+      "new": "        return size;\n",
+      "args": ["-tc=Strip: bytes between packets*"],
+      "expect": "caught",
+      "note": "junk between packets takes the rest of the recording with it"
+    },
+    {
+      "id": "S60",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "    case ch10setup::NextHeader::BadChecksum:\n        return at;\n",
+      "new": "    case ch10setup::NextHeader::BadChecksum:\n        return size;\n",
+      "args": ["-tc=Strip: bytes between packets*"],
+      "expect": "caught",
+      "note": "a header with a bad checksum, where an analysis stops, searched past to the end"
+    },
+    {
+      "id": "S61",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "            skipped += *next - lost.at;\n",
+      "new": "            skipped += 0;\n",
+      "args": ["-tc=Strip: bytes between packets*"],
+      "expect": "caught",
+      "note": "what was left out not counted, and so not said"
+    },
+    {
+      "id": "S62",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "                    if (skipped > 0)\n",
+      "new": "                    if (skipped == 0)\n",
+      "args": ["-tc=Strip: bytes between packets*"],
+      "expect": "caught",
+      "note": "no warning for the bytes left out"
+    },
+    {
+      "id": "S63",
+      "file": "src/core/src/dqestrip.cpp",
+      "old": "        if (pcm && (parsed.header.flags & ch10write::kFlagSecondaryHeader) != 0)\n",
+      "new": "        if (pcm && (parsed.header.flags & ch10write::kFlagSecondaryHeader) != 0 && it == wanted.end())\n",
+      "args": ["-tc=Strip: a secondary header*"],
+      "expect": "caught",
+      "note": "the refusal is gone, and the writer's own error takes its place"
     }
   ]
 }

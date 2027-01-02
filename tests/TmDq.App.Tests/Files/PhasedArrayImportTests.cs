@@ -103,6 +103,23 @@ public sealed class PhasedArrayImportTests
         Assert.DoesNotContain(neither, vm.RecentFiles);
     }
 
+    [Theory]
+    [InlineData("Time (DOY:HH:MM:SS.mmm),Ch5 Lock (%)\r\n1/1/2027 12:00,5\r\n")]
+    [InlineData("Time, Name, Polarity, Stream 1\r\n1/1/2027 12:00,SCU1,HPol,1.0\r\n")]
+    public async Task AFileWithTheRightHeaderAndNoReadableRowIsSaidSo(string text)
+    {
+        string path = TempFiles.NewPath("norows", ".csv");
+        File.WriteAllText(path, text);
+        using var temp = new TempScope(path);
+        var vm = new MainWindowViewModel();
+        await vm.ImportCsvAsync(path);
+        Assert.Equal($"ERROR: '{Path.GetFileName(path)}' has the right header, but none of its rows could be read: " +
+                     "check the times and values. Nothing was imported.", vm.Status);
+        Assert.Equal(LogLevel.Error, vm.StatusLevel);
+        Assert.False(vm.Plot.HasData);
+        Assert.DoesNotContain(path, vm.RecentFiles);
+    }
+
     [Fact]
     public async Task AFileThatIsNotThereOrIsHeldElsewhereIsSaidToBeUnreadableNotOfTheWrongLayout()
     {
