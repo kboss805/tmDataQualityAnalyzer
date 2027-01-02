@@ -22,6 +22,8 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
   close in the middle of a test stays as it was: it is what the test does, or a figure moving on to the next.
 - **The full DQE lab recordings show as skipped when they are not here.** Their three checks passed over the
   committed sample alone with a message; each is now a case over the sample and one over the full recordings.
+- CI's allowance of skipped native tests (`-MaxSkipped`, in `ci.yml` and `eng/ci_local.ps1`) rises by those three cases:
+  5 for Release and Debug, 6 under AddressSanitizer.
 - **Two tests no longer depend on the machine's speed:** a strip freed while it runs has its later reports paced,
   so a slow cancel does not find it finished, and the 500 ms bound on a setup is not held under AddressSanitizer.
 - **An empty test case is gone** (`Constants: PCM num minor frames`).
