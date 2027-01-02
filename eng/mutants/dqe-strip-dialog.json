@@ -100,6 +100,14 @@
       "new": "        OnPropertyChanged(nameof(CanStrip)); OutputLookup = LookForOutputAsync();",
       "expect": "caught",
       "note": "the disk asked at each key typed in a channel's fields"
+    },
+    {
+      "id": "S35",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.Strip.cs",
+      "old": "Path.GetFileName(output) + \".\", LogLevel.Success);",
+      "new": "Path.GetFileName(output) + \".\");",
+      "expect": "caught",
+      "note": "a finished strip's status line is plain information, with no check mark"
     }
   ]
 }

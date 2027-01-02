@@ -46,25 +46,30 @@ internal static class PlotCsv
 
     /// <summary>
     /// The file parsed, with what it turned out to be (US6.3, US10.0): read as this application's own export first,
-    /// then as an antenna's log; null for a file that is neither (or cannot be read). No one is asked: each format's
-    /// reader refuses the other's at its first line (an export's starts <c>Time (DOY:HH:MM:SS.mmm)</c>, a log's
-    /// <c>Time, Name, Polarity</c>), so a log costs the export reader one line.
+    /// then as an antenna's log; null for a file that is neither (or cannot be read), with
+    /// <paramref name="noReadableRow"/> set when it has one's header and no row that can be read. No one is asked: each
+    /// format's reader refuses the other's at its first line (an export's starts <c>Time (DOY:HH:MM:SS.mmm)</c>, a
+    /// log's <c>Time, Name, Polarity</c>), so a log costs the export reader one line.
     /// </summary>
-    public static (CsvData Data, CsvKind Kind)? Parse(string path)
+    public static (CsvData Data, CsvKind Kind)? Parse(string path, out bool noReadableRow)
     {
-        if (TryParse(() => CsvFile.Parse(path)) is { } export) return (export, CsvKind.TelemetryReceivers);
-        if (TryParse(() => CsvFile.ParsePhasedArrayLog(path)) is { } log) return (log, CsvKind.PhasedArrayAntenna);
+        noReadableRow = false;
+        if (TryParse(() => CsvFile.Parse(path), ref noReadableRow) is { } export)
+            return (export, CsvKind.TelemetryReceivers);
+        if (TryParse(() => CsvFile.ParsePhasedArrayLog(path), ref noReadableRow) is { } log)
+            return (log, CsvKind.PhasedArrayAntenna);
         return null;
     }
 
-    private static CsvData? TryParse(System.Func<CsvData> parse)
+    private static CsvData? TryParse(System.Func<CsvData> parse, ref bool noReadableRow)
     {
         try
         {
             return parse();
         }
-        catch (TmdqException)
+        catch (TmdqException e)
         {
+            noReadableRow |= e.Status == Status.NoRows;
             return null;
         }
     }

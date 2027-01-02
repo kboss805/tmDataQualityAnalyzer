@@ -303,6 +303,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
         "(a 'Time (DOY:HH:MM:SS.mmm)' column) nor an AV Phased Array Antenna log " +
         "(the header 'Time, Name, Polarity, Stream 1, ...'), with data rows. Nothing was imported.");
 
+    private static readonly CompositeFormat CsvNoReadableRow = CompositeFormat.Parse(
+        "ERROR: '{0}' has the right header, but none of its rows could be read: check the times and values. " +
+        "Nothing was imported.");
+
     private static readonly CompositeFormat CsvNotReadable = CompositeFormat.Parse(
         "ERROR: '{0}' could not be read: {1} Nothing was imported.");
 
@@ -345,7 +349,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
             bool joins = Plot.HasData;
             if (!joins) ClearRun();
             NativeCore.EnsureLoaded();
-            if (await Plot.LoadCsvAsync(path, SourceLabelFor(name, joins), add: joins) == CsvLoad.Loaded)
+            CsvLoad outcome = await Plot.LoadCsvAsync(path, SourceLabelFor(name, joins), add: joins);
+            if (outcome == CsvLoad.Loaded)
             {
                 _shell.AddRecentFile(path);
                 RememberFolderOf(FileDialog.ImportCsv, path);
@@ -355,7 +360,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IRunHost
             }
             else
             {
-                string error = string.Format(CultureInfo.InvariantCulture, NotARecognizedCsv, name);
+                string error = string.Format(CultureInfo.InvariantCulture,
+                    outcome == CsvLoad.NoReadableRow ? CsvNoReadableRow : NotARecognizedCsv, name);
                 ReportError(error);
             }
         }

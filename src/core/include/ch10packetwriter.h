@@ -22,6 +22,7 @@
 #include <istream>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -88,6 +89,13 @@ struct ParsedHeader
 /// The header at the start of @p bytes, or nothing when there are fewer than 24 bytes, the sync is not EB25, the
 /// header checksum does not match, or the lengths contradict each other (a packet shorter than its header and data).
 [[nodiscard]] std::optional<ParsedHeader> parseHeader(std::span<const std::uint8_t> bytes);
+
+/// What readPacket throws where a header is due and what stands there is not one; @p at is where that is in the file.
+struct NoPacketHeader : std::runtime_error
+{
+    NoPacketHeader(const std::string& what, std::uint64_t where) : std::runtime_error(what), at(where) {}
+    std::uint64_t at;
+};
 
 /// What readPacket found.
 enum class PacketRead

@@ -59,7 +59,7 @@ public sealed partial class PlotViewModel
     /// False, with nothing changed, for a file that is neither kind.</summary>
     public bool LoadCsv(string path, string? sourceLabel = null, bool add = false)
     {
-        if (PlotCsv.Parse(path) is not { } parsed) return false;
+        if (PlotCsv.Parse(path, out _) is not { } parsed) return false;
         ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add, System.IO.Path.GetFileName(path));
         return true;
     }
@@ -74,7 +74,9 @@ public sealed partial class PlotViewModel
         IsLoading = true;
         try
         {
-            if (await Task.Run(() => PlotCsv.Parse(path)) is not { } parsed) return CsvLoad.Failed;
+            bool noReadableRow = false;
+            if (await Task.Run(() => PlotCsv.Parse(path, out noReadableRow)) is not { } parsed)
+                return noReadableRow ? CsvLoad.NoReadableRow : CsvLoad.Failed;
             ShowCsv(parsed.Data, parsed.Kind, sourceLabel, add, System.IO.Path.GetFileName(path));
             return CsvLoad.Loaded;
         }

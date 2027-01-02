@@ -381,6 +381,7 @@ public sealed class BepAxisTests
 
         using Shown b = Show(ber);
         Assert.Equal("BER", b.View.Commands!.LockPercentViewName);
+        Assert.Equal("Show Bit Errors", b.View.ViewModeChip.Content);   // counted, so not "Estimated"
         Assert.Equal(PlotViewModel.BitErrorRateAxisLabel, ber.LeftAxisLabel);
         Assert.Equal(PlotViewModel.BitErrorRateLegendTitle, b.View.FrameSyncLegend.Title);
         Assert.Equal(new[] { LockAxisView.LockPercent, LockAxisView.BitErrors }, ber.AvailableViews);
@@ -444,7 +445,7 @@ public sealed class BepAxisTests
         Assert.Equal(new[] { 1 }, Shown());
         Assert.Equal(7.0 * 1.05, plot.LeftMax, 9);
         Assert.Equal(PlotViewModel.MissedFramesAxisLabel, plot.LeftAxisLabel);
-        Assert.Equal("Show Bit Errors", chip.Content);
+        Assert.Equal("Show Estimated Bit Errors", chip.Content);
 
         s.Key(Avalonia.Input.Key.V);
         Assert.Equal(LockAxisView.BitErrors, plot.LockAxisView);
@@ -466,7 +467,7 @@ public sealed class BepAxisTests
         PlotViewModel plot = DqePlot();
         using Shown s = Show(plot);
         Assert.Equal(new[] { LockAxisView.LockPercent, LockAxisView.BitErrors }, plot.AvailableViews);
-        Assert.Equal("Show Bit Errors", s.View.ViewModeChip.Content);
+        Assert.Equal("Show Estimated Bit Errors", s.View.ViewModeChip.Content);
         plot.ToggleViewMode();
         Assert.Equal(LockAxisView.BitErrors, plot.LockAxisView);
         Assert.Equal(2100.0 * 1.05, plot.LeftMax, 9);

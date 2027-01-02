@@ -264,6 +264,11 @@ int32_t parseIntoCsv(const char* function, const char* path_utf8, tmdq_csv** out
     return tmdq::guarded(function, [&]() -> int32_t {
         auto csv = std::make_unique<tmdq_csv>();
         csv->result = parse(tmdq::pathFromUtf8(path_utf8));
+        if (csv->result.noReadableRow)
+        {
+            return tmdq::fail(TMDQ_ERR_NO_ROWS,
+                              std::string("the file is a ") + fileKind + " with no row that can be read");
+        }
         if (!csv->result.success)
         {
             return tmdq::fail(TMDQ_ERR_PREPARE, std::string("the file is not a readable ") + fileKind +

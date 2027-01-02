@@ -12,4 +12,5 @@ public enum Status
     Job = 6,
     State = 7,
     Io = 8,
+    NoRows = 9,
 }

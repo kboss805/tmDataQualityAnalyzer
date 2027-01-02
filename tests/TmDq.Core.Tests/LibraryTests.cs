@@ -57,7 +57,7 @@ public class LibraryTests
         // Revision 1 has no tmdq_chart_* (revision 2, plan step 4.3a): the chart would fail at its first draw.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 1));
-        Assert.Contains("revision 12", e.Message);
+        Assert.Contains("revision 13", e.Message);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class LibraryTests
         // its first draw of a long series.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 2));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]
@@ -78,8 +78,8 @@ public class LibraryTests
         // first use.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 3));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]
@@ -89,8 +89,8 @@ public class LibraryTests
         // stream would be refused, and the binding would read past the end of what the DLL filled in.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 4));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public class LibraryTests
         // each flag from the field before it.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 8));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]
@@ -111,8 +111,8 @@ public class LibraryTests
         // would plot nothing, and an imported BEP column would be refused as a bad metric.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 6));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public class LibraryTests
         // Revision 10 runs a Bit Error Rate stream and builds no series for it (revision 11): it would plot nothing.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 10));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]
@@ -131,8 +131,18 @@ public class LibraryTests
         // Revision 11 leaves has_inverted 0: a file that says Inverted would be read as saying nothing.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 11));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
+    }
+
+    [Fact]
+    public void ADllThatDoesNotTellAFileWithNoReadableRowApartIsRefused()
+    {
+        // Revision 12 answers Status.Prepare for one: the import would call it a file of the wrong kind.
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(
+            () => Library.CheckVersion("old.dll", 2, 12));
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]
@@ -141,8 +151,8 @@ public class LibraryTests
         // Revision 7 has no tmdq_strip_*: File > Strip DQM/DQE Header would fail on its first call.
         InvalidOperationException e = Assert.Throws<InvalidOperationException>(
             () => Library.CheckVersion("old.dll", 2, 7));
-        Assert.Contains("revision 12", e.Message);
-        Library.CheckVersion("new.dll", 2, 12);
+        Assert.Contains("revision 13", e.Message);
+        Library.CheckVersion("new.dll", 2, 13);
     }
 
     [Fact]

@@ -525,6 +525,9 @@ of it: the app measures the real rate from the time tags, and a rate that never 
 says so). Once the first header is found, every
 block's header is cut where the payload size puts it, whether its sync word was read or not: the timing is kept. A
 payload that is still randomized stays so: check <strong>Derandomize</strong> when you process the copy.</p>
+<p>A damaged recording can hold bytes between its packets that are no packet. As when you process it, they are stepped
+over: the copy leaves them out, and the log warns how many there were. A damaged packet header that stops processing
+stops the strip too.</p>
 
 <h3>Receiver AGC/SNR</h3>
 <p>Receiver words embedded in each frame are averaged per window as raw counts, then converted once
@@ -637,6 +640,8 @@ columns. Hide to make the <em>picture</em> readable, not to filter the <em>data<
   <li>Two kinds of CSV are read: one this application exported, and a log written by an AV Inc. phased array
       antenna's own system (<a href="#import-antenna">below</a>). You do not say which: the application recognizes
       each from its first line, and there is no column-mapping step.</li>
+  <li>A file that cannot be imported changes nothing, and the log says why. If its first line is right but none of
+      its rows can be read, check the times and values: a spreadsheet can rewrite them when it saves the file.</li>
   <li>A file that is neither is rejected with an error in the log, rather than drawn as meaningless
       curves, and the plot is left as it was. For a telemetry CSV that means a missing or
       wrong <code>Time (DOY:HH:MM:SS.mmm)</code> header. Individual malformed rows are skipped, and

@@ -61,7 +61,7 @@
     {
       "id": "I8",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
-      "old": "        if (TryParse(() => CsvFile.ParsePhasedArrayLog(path)) is { } log) return (log, CsvKind.PhasedArrayAntenna);\n",
+      "old": "        if (TryParse(() => CsvFile.ParsePhasedArrayLog(path), ref noReadableRow) is { } log)\n            return (log, CsvKind.PhasedArrayAntenna);\n",
       "new": "",
       "expect": "caught",
       "note": "an antenna log is not recognized"
@@ -77,7 +77,7 @@
     {
       "id": "I10",
       "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
-      "old": "        if (TryParse(() => CsvFile.Parse(path)) is { } export) return (export, CsvKind.TelemetryReceivers);\n",
+      "old": "        if (TryParse(() => CsvFile.Parse(path), ref noReadableRow) is { } export)\n            return (export, CsvKind.TelemetryReceivers);\n",
       "new": "",
       "expect": "caught",
       "note": "this application's own export is not recognized"
@@ -449,6 +449,22 @@
       "new": "bool severalUnits = phasedArray;",
       "expect": "caught",
       "note": "a log of one unit is read as one of several: its stream names do not start with the unit's, and none can be named"
+    },
+    {
+      "id": "I-R1",
+      "file": "src/TmDq.App/ViewModels/Plot/PlotCsv.cs",
+      "old": "noReadableRow |= e.Status == Status.NoRows;",
+      "new": "noReadableRow |= e.Status == Status.Ok;",
+      "expect": "caught",
+      "note": "a file with no readable row is read as one of the wrong kind"
+    },
+    {
+      "id": "I-R2",
+      "file": "src/TmDq.App/ViewModels/MainWindowViewModel.cs",
+      "old": "outcome == CsvLoad.NoReadableRow ?",
+      "new": "outcome == CsvLoad.Dropped ?",
+      "expect": "caught",
+      "note": "the general message is shown for a file with no readable row"
     }
   ]
 }

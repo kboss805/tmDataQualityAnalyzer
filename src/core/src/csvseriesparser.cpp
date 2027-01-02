@@ -172,6 +172,7 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
     double first_time = 0.0;
     int first_day = 0;
     bool has_any_data = false;
+    bool has_rows = false;
     double x_max = 0.0;
     std::string line;
     std::vector<std::string_view> fields;
@@ -181,6 +182,7 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
         {
             continue;
         }
+        has_rows = true;
 
         splitKeepEmpty(line, ',', fields);
         if (fields.size() < static_cast<std::size_t>(param_count) + 1)
@@ -237,6 +239,7 @@ CsvParseResult CsvSeriesParser::parse(const std::filesystem::path& path)
 
     if (!has_any_data)
     {
+        result.noReadableRow = has_rows;
         return result;
     }
 

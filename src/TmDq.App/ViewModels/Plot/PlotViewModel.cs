@@ -511,6 +511,8 @@ public enum CsvLoad
     Loaded,
     /// <summary>Not an exported CSV (or unreadable): nothing changed.</summary>
     Failed,
+    /// <summary>The header is one of the two layouts' and no data row can be read: nothing changed.</summary>
+    NoReadableRow,
     /// <summary>Ignored, because another was being read.</summary>
     Dropped,
 }

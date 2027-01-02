@@ -289,7 +289,9 @@ public class FormatsTests
             if (f[2] == "0")
             {
                 TmdqException e = Assert.Throws<TmdqException>(() => CsvFile.Parse(path));
-                if (e.Status != Status.Prepare || e.Message.Length == 0)
+                // The two whose rows are there and give no sample are told apart from a file of the wrong kind.
+                Status expected = name is "every-cell-bad" or "every-row-bad" ? Status.NoRows : Status.Prepare;
+                if (e.Status != expected || e.Message.Length == 0)
                 {
                     wrong.Add($"{name}: refused with {e.Status} '{e.Message}'");
                 }

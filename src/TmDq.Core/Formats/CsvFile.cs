@@ -48,7 +48,8 @@ public sealed record CsvColumn(MetricType Metric, string Name, int SourceId, IRe
 public static unsafe class CsvFile
 {
     /// <summary>Parses a CSV the application exported.</summary>
-    /// <exception cref="TmdqException"><see cref="Status.Prepare"/> when the file is unreadable, has the wrong header
+    /// <exception cref="TmdqException"><see cref="Status.NoRows"/> when the header is right and no data row can be
+    /// read; <see cref="Status.Prepare"/> when the file is unreadable, has the wrong header
     /// or holds no parseable sample.</exception>
     public static CsvData Parse(string path)
     {
@@ -67,7 +68,8 @@ public static unsafe class CsvFile
     /// <see cref="CsvSeries.ChannelIndex"/> the polarization (0 H, 1 V, 2 C) and
     /// <see cref="CsvSeries.StreamOrder"/> the 1-based unit, all as metric <see cref="MetricType.Snr"/>.
     /// </summary>
-    /// <exception cref="TmdqException"><see cref="Status.Prepare"/> when the file is unreadable, is not such a log or
+    /// <exception cref="TmdqException"><see cref="Status.NoRows"/> when the header is right and no data row can be
+    /// read; <see cref="Status.Prepare"/> when the file is unreadable, is not such a log or
     /// holds no parseable sample.</exception>
     public static CsvData ParsePhasedArrayLog(string path)
     {

@@ -94,7 +94,7 @@ void fuzzToml(const std::filesystem::path& file)
 /// with a NaN in it is not asked for its range: the minimum starts again after one (seriesrange.h), as v2.14.2's did.
 void readImport(tmdq_csv* csv, std::int32_t status)
 {
-    require(status == TMDQ_OK || status == TMDQ_ERR_PREPARE);
+    require(status == TMDQ_OK || status == TMDQ_ERR_PREPARE || status == TMDQ_ERR_NO_ROWS);
     if (status != TMDQ_OK)
     {
         require(csv == nullptr);

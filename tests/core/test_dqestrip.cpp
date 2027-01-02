@@ -701,6 +701,138 @@ TEST_CASE("Strip: a canceled or failed strip leaves no file, and the recording i
     CHECK(fs::exists(copy));
 }
 
+namespace {
+
+/// A listener that keeps the log's lines.
+class KeptLog final : public ProcessingEvents
+{
+public:
+    void logMessage(const std::string& line) override { lines.push_back(line); }
+    void errorOccurred(const std::string&) override {}
+    void processingFinished(bool) override {}
+
+    std::vector<std::string> lines;
+};
+
+} // namespace
+
+TEST_CASE("Strip: bytes between packets that are no packet are left out, and the log says how many")
+{
+    // As an analysis does (ch10setup::HeaderWalk, whose search the strip uses): up to version 4.0.2 it refused the
+    // recording.
+    const std::string original = readBytes(recordingFile("dqe_synthetic.ch10"));
+    std::istringstream in(original);
+    std::vector<std::string> packets;
+    std::vector<std::uint8_t> packet;
+    ch10write::ParsedHeader parsed;
+    while (ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Whole)
+    {
+        packets.emplace_back(packet.begin(), packet.end());
+    }
+    REQUIRE(packets.size() > 10);
+    // Junk after the TMATS, part-way (with the sync pattern's two bytes in it) and after the last packet.
+    const std::string first(100, 'x');
+    const std::string middle = std::string(40, 'x') + "\x25\xEB" + std::string(2000, '\0');
+    const std::string last(300, 'x');
+    std::string damaged;
+    for (std::size_t i = 0; i < packets.size(); ++i)
+    {
+        damaged += i == 1 ? first : i == 7 ? middle : std::string();
+        damaged += packets[i];
+    }
+    damaged += last;
+
+    TempDir dir;
+    dqestrip::Request request;
+    request.input    = recordingFile("dqe_synthetic.ch10");
+    request.output   = dir.path() / "clean.ch10";
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    const auto quiet = [](int) {};
+    REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, quiet), error);
+    const std::string clean = readBytes(request.output);
+
+    request.input  = dir.path() / "damaged.ch10";
+    request.output = dir.path() / "stripped.ch10";
+    writeBytes(request.input, damaged);
+    std::uint64_t skipped = 0;
+    REQUIRE_MESSAGE(dqestrip::strip(request, reports, error, cancel, quiet, &skipped), error);
+    CHECK(readBytes(request.output) == clean);
+    CHECK(skipped == first.size() + middle.size() + last.size());
+
+    // The log says so, as the strip's last line but one.
+    const auto events = std::make_shared<KeptLog>();
+    dqestrip::Stripper stripper;
+    stripper.start(request, events);
+    stripper.wait();
+    REQUIRE(events->lines.size() >= 2);
+    CHECK(events->lines[events->lines.size() - 2] ==
+          "WARNING: " + std::to_string(skipped) + " byte(s) between packets were not a packet and were left "
+          "out of the stripped recording: the recording is damaged there.");
+
+    // A header with a bad checksum is where an analysis stops, and so does the strip.
+    std::string broken = original;
+    broken[packets[0].size() + packets[1].size() + 22] ^= 1;
+    writeBytes(request.input, broken);
+    CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+    CHECK(error == "the recording is damaged at byte " + std::to_string(packets[0].size() + packets[1].size()) +
+                   ": no packet begins there, where one should");
+}
+
+TEST_CASE("Strip: a secondary header is refused on a stripped channel and copied on any other")
+{
+    // The strip rewrites a stripped channel's packets, and its writer writes no secondary header.
+    const std::string original = readBytes(recordingFile("dqe_synthetic.ch10"));
+    TempDir dir;
+    dqestrip::Request request;
+    request.input  = dir.path() / "secondary.ch10";
+    request.output = dir.path() / "stripped.ch10";
+    std::vector<dqestrip::ChannelReport> reports;
+    std::string error;
+    const std::atomic<bool> cancel{false};
+    const auto quiet = [](int) {};
+
+    // The recording with the flag set on the first PCM packet of @p channel, the header checksum made right.
+    const auto flagged = [&original](std::uint16_t channel)
+    {
+        std::istringstream in(original);
+        std::vector<std::uint8_t> packet;
+        ch10write::ParsedHeader parsed;
+        std::string bytes;
+        bool done = false;
+        while (ch10write::readPacket(in, packet, parsed) == ch10write::PacketRead::Whole)
+        {
+            if (!done && parsed.header.channelId == channel &&
+                parsed.header.dataType == ch10write::kDataTypePcmFormat1)
+            {
+                packet[14] |= ch10write::kFlagSecondaryHeader;
+                unsigned sum = 0;
+                for (std::size_t i = 0; i < 22; i += 2)
+                {
+                    sum += packet[i] | (packet[i + 1] << 8);
+                }
+                packet[22] = static_cast<std::uint8_t>(sum);
+                packet[23] = static_cast<std::uint8_t>(sum >> 8);
+                done = true;
+            }
+            bytes.append(packet.begin(), packet.end());
+        }
+        REQUIRE(done);
+        return bytes;
+    };
+
+    writeBytes(request.input, flagged(2));
+    request.channels = {{2, {dqe::kSyncWord, 4096}}};
+    CHECK_FALSE(dqestrip::strip(request, reports, error, cancel, quiet));
+    CHECK(error == "Channel 2: a packet has a secondary header, which the strip does not write");
+    CHECK_FALSE(fs::exists(request.output));
+
+    writeBytes(request.input, flagged(3));
+    CHECK_MESSAGE(dqestrip::strip(request, reports, error, cancel, quiet), error);
+}
+
 TEST_CASE("Strip: a channel asked for twice is refused, and no file is left")
 {
     // The second request took the channel's packets and the first, left with none, had its "no header found" keep the

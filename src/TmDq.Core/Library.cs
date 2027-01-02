@@ -28,7 +28,7 @@ public static unsafe class Library
     // PCM Format 1 throughput (ChannelInfo and StripChannelReport lose what revisions 6 and 8 gave them);
     // 11: the Bit Error Rate mode (10) and its series (MetricType.BitErrorRate and CountedBitErrors); 12: a pattern
     // file says whether it carries Inverted (without it the app would never apply the key)
-    public const int MinimumRevision = 12;
+    public const int MinimumRevision = 13;
 
     private static readonly object s_lock = new();
     private static string? s_path;
