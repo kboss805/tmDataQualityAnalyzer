@@ -49,6 +49,7 @@ public sealed class SeveralStreamsTests
         });
         var chart = new PlotChart { Width = 600, Height = 400, Plot = plot };
         var window = new Window { Content = chart, SizeToContent = SizeToContent.WidthAndHeight };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         Rect area = Frames.InWindow(chart, window);
         Rect plotArea = new Rect(area.X + chart.PlotArea.X, area.Y + chart.PlotArea.Y, chart.PlotArea.Width,
@@ -67,7 +68,6 @@ public sealed class SeveralStreamsTests
                     "the second stream, in the second color, from a quarter in");
         Assert.Equal(0, Frames.Near(fb, Band(y25, 0.02, 0.20), second));    // it starts at 5 s, a quarter of the way
         Assert.Equal(0, Frames.Near(fb, Band(y25, 0.30, 0.95), first));
-        window.Close();
     }
 
     [Fact]

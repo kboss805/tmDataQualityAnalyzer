@@ -1091,6 +1091,7 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
     public void TheConfirmationWindowListsTheFilesAndClosesOnProcessOrCancel()
     {
         var owner = new Window { Width = 400, Height = 300 };
+        using var closing = new Closing(owner);
         owner.Show();
         var vm = new BatchApplyViewModel(new[] { new FileCheck(@"C:\a\one.ch10", true, "") }, @"C:\a",
                                          new FakeTemplateFiles());
@@ -1133,7 +1134,6 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         canceled.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.True(shown.IsCompleted, "the confirmation is still open after Cancel.");
-        owner.Close();
     }
 
     private static ProcessingTemplate Of(params StreamSetup[] rows) =>
@@ -1235,9 +1235,9 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         window.Close();
 
         var plain = new BatchApplyWindow { DataContext = new BatchApplyViewModel(checks, @"C:\a") };
+        using var closing = new Closing(plain);
         Frames.Shown(plain);
         Assert.False(plain.FindControl<TextBlock>("NetworkNote")!.IsVisible);
-        plain.Close();
     }
 
     [Fact]
@@ -1272,19 +1272,20 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
         {
             DataContext = new BatchApplyViewModel(checks, @"C:\a", new FakeTemplateFiles())
         };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         TextBlock[] glyphs = window.GetVisualDescendants().OfType<TextBlock>()
                                    .Where(t => t.Text is "✓" or "✗").ToArray();
         // Fluent's success and critical, in the theme's shade (light here: #0F7B0F and #C42B1C).
         Assert.Equal(new[] { ("✓", Color.Parse("#0F7B0F")), ("✗", Color.Parse("#C42B1C")) },
                      glyphs.Select(t => (t.Text ?? "", ((ISolidColorBrush)t.Foreground!).Color)));
-        window.Close();
     }
 
     [AvaloniaFact]
     public async Task TheChoiceOfRecordingGivesItsIndexOrNothing()
     {
         var owner = new Window { Width = 400, Height = 300 };
+        using var closing = new Closing(owner);
         owner.Show();
         var dialogs = new WindowTemplateDialogs(owner);
         Task<int?> chosen = dialogs.ChooseSourceAsync(new[] { "a (source 0)", "b (source 1)" });
@@ -1306,7 +1307,6 @@ public sealed class TemplateBatchTests : IDisposable, IClassFixture<ShortRecordi
             new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Null(await chosen);
-        owner.Close();
     }
 }
 

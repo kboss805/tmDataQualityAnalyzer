@@ -59,10 +59,10 @@ constexpr std::uint64_t kPayload = 4096;
 constexpr std::uint64_t kBlock   = kPayload + dqe::kHeaderBits;
 constexpr std::uint64_t kReach   = 1'000'000;   ///< Bits: the most the two channels start apart.
 
-/// The committed sample, and the full recordings that are here.
-std::vector<Lab> labs()
+/// The full recordings that are here.
+std::vector<Lab> fullLabs()
 {
-    std::vector<Lab> here{kSample};
+    std::vector<Lab> here;
     for (const Lab& lab : kFull)
     {
         if (fs::exists(repoRoot() / "tests" / "data" / lab.file))
@@ -75,6 +75,13 @@ std::vector<Lab> labs()
         }
     }
     return here;
+}
+
+/// Neither full recording is here: their cases show as skipped, not as passed.
+bool noFullLab()
+{
+    return std::none_of(std::begin(kFull), std::end(kFull),
+                        [](const Lab& lab) { return fs::exists(repoRoot() / "tests" / "data" / lab.file); });
 }
 
 /// A packet's time from the channel's first, in seconds by the recorder's 10 MHz clock.
@@ -241,9 +248,11 @@ Ran runOf(const fs::path& path, int channel, StreamMode mode, int periodIndex)
 
 } // namespace
 
-TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what the recording's headers say")
+namespace {
+
+void checkWindows(const std::vector<Lab>& recordings)
 {
-    for (const Lab& lab : labs())
+    for (const Lab& lab : recordings)
     {
         INFO(std::string(lab.file));
         const ChannelBits s = channelBits(recordingFile(lab.file), kDqe);
@@ -301,11 +310,26 @@ TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what t
     }
 }
 
-TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate")
+} // namespace
+
+TEST_CASE("DQE lab: every window's BEP, and the estimated bit errors, are what the recording's headers say")
+{
+    checkWindows({kSample});
+}
+
+TEST_CASE("DQE lab full recordings: every window's BEP, and the estimated bit errors, are what the headers say"
+          * doctest::skip(noFullLab()))
+{
+    checkWindows(fullLabs());
+}
+
+namespace {
+
+void checkBitErrorRate(const std::vector<Lab>& recordings)
 {
     // The payload is PRN15, so its bit errors can be counted. Blocks are gathered by the decade of the BEP their DQM
     // gives; in a decade with enough errors to count, the rate counted is held to the mean BEP the headers gave.
-    for (const Lab& lab : labs())
+    for (const Lab& lab : recordings)
     {
         INFO(std::string(lab.file));
         const ChannelBits s = channelBits(recordingFile(lab.file), kDqe);
@@ -355,10 +379,24 @@ TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate")
     }
 }
 
-TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit for bit, and Frame Sync reads the "
-          "same")
+} // namespace
+
+TEST_CASE("DQE lab: the receiver's BEP is the payload's own bit error rate")
 {
-    for (const Lab& lab : labs())
+    checkBitErrorRate({kSample});
+}
+
+TEST_CASE("DQE lab full recordings: the receiver's BEP is the payload's own bit error rate"
+          * doctest::skip(noFullLab()))
+{
+    checkBitErrorRate(fullLabs());
+}
+
+namespace {
+
+void checkStripped(const std::vector<Lab>& recordings)
+{
+    for (const Lab& lab : recordings)
     {
         INFO(std::string(lab.file));
         const fs::path path = recordingFile(lab.file);
@@ -423,4 +461,18 @@ TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit
             CHECK_MESSAGE(std::abs(a.result.lockPercent[k] - b.result.lockPercent[k]) < 2.0, "second " << k);
         }
     }
+}
+
+} // namespace
+
+TEST_CASE("DQE lab: the stripped DQE channel is the plain channel beside it, bit for bit, and Frame Sync reads the "
+          "same")
+{
+    checkStripped({kSample});
+}
+
+TEST_CASE("DQE lab full recordings: the stripped DQE channel is the plain channel beside it, and reads the same"
+          * doctest::skip(noFullLab()))
+{
+    checkStripped(fullLabs());
 }

@@ -1128,7 +1128,7 @@ differed by a second or more over an evening, so a before and after is only wort
   settings files are read with; and a header to each class, struct or enum of the core, none of them in a subfolder, so a
   header is included by its bare name),
   sources in `src/`, the ABI in `abi/`; the doctest suite in `tests/core/`. A new core or ABI source goes in
-  `tmdq_native.props`, which both native projects import with the compiler switches they share (so the native tests
+  `tmdq_native.props`, which the native projects import with the compiler switches they share (so the native tests
   compile the very sources the DLL is made of); `NativeProjectTests` fails until it is listed. Headers are not listed:
   MSBuild needs only the sources (it tracks what each includes), and clangd reads `compile_flags.txt`.
 - **.NET**: `src/TmDq.Core` (the binding) and `src/TmDq.App`, each with a `.Tests` project of the same name
@@ -1233,7 +1233,7 @@ Everything builds from `tmdq.sln`, which VS Code opens by default; `.claude/CLAU
 
 - **`tmdq_core.dll`**: `eng\build_core_dll.ps1 [-Configuration Debug|Release]` (MSBuild over
   `src/core/tmdq_core.vcxproj`, into `out/<config>/`), then fails on any compiler warning or on an import
-  outside a short allow-list. Both native projects compile at warning level 4 with every warning an error
+  outside a short allow-list. The native projects compile at warning level 4 with every warning an error
   (`TreatWarningAsError`), so a build from an IDE is gated as the script is; the vendored irig106 headers are external
   (`ExternalIncludePath`, no warnings from them) and its `.c` files compile with warnings off.
 - **The .NET projects**: built by the test scripts; `Directory.Build.props` and `Directory.Build.targets` at the root import
@@ -1604,7 +1604,11 @@ Three suites, each run by its own script; the baselines are in `.claude/CLAUDE.m
   read and written again is the same bytes), `chart` (the plot's geometry: the envelope looked up in an index is the one
   walked, ticks are finite, in order and inside the range) and `clock` (the stamps of any day and time: always the
   shape, every field in its range, and the time that was asked for). An exception the C ABI caught (`TMDQ_ERR_INTERNAL`)
-  is a finding in `run`, `csv` and `phasedarray`. **A recording's settings are the input's own last bytes**
+  is a finding in `run`, `csv` and `phasedarray`. Five targets also hand their file to the **C ABI**, whose checks,
+  handles and views the core's reader does not reach: `toml` (the frame-sync pattern, receiver parameters and step
+  file readers), `ch10` (`tmdq_file_open`), `csvexport` (`tmdq_csv_write`, which must write the bytes the core's
+  writer wrote), `calibration` (`tmdq_calibration_start`) and `dqestrip` (`tmdq_strip_start`).
+  **A recording's settings are the input's own last bytes**
   (`takeSettings`, `fuzz_support.h`): 64 bytes and the word `TMDQ`, cut off before the recording is read; `run`,
   `dqestrip` and `calibration` take them, and an input without them runs with the settings the target always had.
   `tests/fuzz/dictionaries/<target>.dict` gives libFuzzer the words of a format (TMATS codes, TOML keys, CSV headers). A
@@ -1764,7 +1768,7 @@ against nuget.org's advisories. An answer that is missing or does not parse fail
 
 **The native core** (`tests/core`, one `test_<suite>.cpp` each):
 
-- **Chapter10Reader and ChannelData** (`test_chapter10reader`) - the five committed recordings' channel ids, names and
+- **Chapter10Reader and ChannelData** (`test_chapter10reader`) - five committed recordings' channel ids, names and
   TMATS data rates; every way a load fails, with its message; and edited copies of `step_cal` for what the recordings do
   not reach (the enabled flag, the type codes, the name priority, a non-ASCII name, a second time channel).
 - **ch10setup and tmatswalk** (`test_ch10setup`, `test_tmatswalk`) - each setup step given a file that fails it (a file

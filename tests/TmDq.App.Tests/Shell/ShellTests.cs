@@ -65,6 +65,7 @@ public sealed class ShellTests : IDisposable
     public void TheTitleBarIsTheApplicationsOwnAndTellsWindowsWhatEachPartIs()
     {
         (MainWindow window, _) = ShowMain();
+        using var closing = new Closing(window);
         Assert.True(window.ExtendClientAreaToDecorationsHint);
         // a resizable frame, no drawn title bar
         Assert.Equal(WindowDecorations.BorderOnly, window.WindowDecorations);
@@ -121,7 +122,6 @@ public sealed class ShellTests : IDisposable
                        Assert.InRange(center.Y, 12.0, 14.0);
                    });
         Assert.Same(window.MainMenu, window.MenuButton.Flyout);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -172,6 +172,7 @@ public sealed class ShellTests : IDisposable
         var picker = new FakeRecordingPicker();
         (MainWindow window, MainWindowViewModel vm) =
             ShowMain(new MainWindowViewModel(new MainWindowServices { Picker = picker, Help = help }));
+        using var closing = new Closing(window);
         Menus.Open(window);
         // File, Import/Export, Settings, Help: each opens its own list; there is no Exit (the window's close button
         // is it).
@@ -226,7 +227,6 @@ public sealed class ShellTests : IDisposable
         // Open is the view model's.
         Entry(window, "File", "Open...").Command!.Execute(null);
         Assert.Equal(1, picker.Asked);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -235,6 +235,7 @@ public sealed class ShellTests : IDisposable
         var store = new PreferencesStore(new Preferences());
         (MainWindow window, MainWindowViewModel vm) =
             ShowMain(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
+        using var closing = new Closing(window);
         Menus.Open(window);
         MenuItem light = Entry(window, "Settings", "Light Theme"), dark = Entry(window, "Settings", "Dark Theme");
         // Two radio entries (a check mark on one), bound to the view model's commands, not one entry that says where
@@ -258,20 +259,19 @@ public sealed class ShellTests : IDisposable
         // Choosing the one in use changes nothing.
         dark.Command.Execute(null);
         Assert.Equal((false, true), (light.IsChecked, dark.IsChecked));
-        window.Close();
     }
 
     [AvaloniaFact]
     public void TheMenuIsDeclaredOnceAndOpensTheSameItemsEachTime()
     {
         (MainWindow window, _) = ShowMain();
+        using var closing = new Closing(window);
         // The same items each time it opens: bound, not built.
         List<object?> first = Menus.Open(window).Items.ToList();
         window.MainMenu.Hide();
         Assert.Equal(4, first.Count);
         Assert.Equal(first, Menus.Open(window).Items.ToList());
         window.MainMenu.Hide();
-        window.Close();
     }
 
     [Fact]
@@ -307,6 +307,7 @@ public sealed class ShellTests : IDisposable
         // Two files remembered: each by its name, newest first, and the menu follows a change while it is open.
         store.Update(p => p with { RecentFiles = new[] { @"C:\data\flight 2.ch10", @"D:\out\export.csv" } });
         (window, vm) = ShowMain(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
+        using var closing = new Closing(window);
         recent = Find(Find(Menus.Open(window).Items, "File").Items, "Recent Files");
         Assert.Equal(new[] { "flight 2.ch10", "export.csv", "-", "Clear Recent Files" }, Menus.Headers(recent));
         IReadOnlyList<object?> entries = Menus.Entries(recent);
@@ -319,7 +320,6 @@ public sealed class ShellTests : IDisposable
         clear.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { MainWindowViewModel.NoRecentFiles }, Menus.Headers(recent));
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -328,6 +328,7 @@ public sealed class ShellTests : IDisposable
         var picker = new FakeRecordingPicker();
         (MainWindow window, MainWindowViewModel vm) =
             ShowMain(new MainWindowViewModel(new MainWindowServices { Picker = picker }));
+        using var closing = new Closing(window);
         window.KeyPress(Key.O, RawInputModifiers.Control, PhysicalKey.O, "o");
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, picker.Asked);
@@ -335,7 +336,6 @@ public sealed class ShellTests : IDisposable
         Assert.False(vm.SidebarVisible);
         window.KeyPress(Key.B, RawInputModifiers.Control, PhysicalKey.B, "b");
         Assert.True(vm.SidebarVisible);
-        window.Close();
     }
 
     // ---- the sidebar ---------------------------------------------------------------------------------------------
@@ -346,6 +346,7 @@ public sealed class ShellTests : IDisposable
         var store = new PreferencesStore(new Preferences { SidebarVisible = false });
         (MainWindow window, MainWindowViewModel vm) =
             ShowMain(new MainWindowViewModel(new MainWindowServices { Preferences = store }));
+        using var closing = new Closing(window);
         Border log = window.FindControl<Border>("LogPanel")!;
         Assert.Equal((0.0, 0.0, false),
                      (window.Body.ColumnDefinitions[0].Width.Value, window.Body.ColumnDefinitions[1].Width.Value,
@@ -389,7 +390,6 @@ public sealed class ShellTests : IDisposable
         window.DataContext = hidden;
         hidden.SidebarVisible = true;
         Assert.Equal(300, window.Body.ColumnDefinitions[0].Width.Value);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -400,6 +400,7 @@ public sealed class ShellTests : IDisposable
             vm.Log.Add(
                 "[CH 13 CH-01 PRN 15 5M] 67191764 bytes processed, 16369 syncs found, 16331 frames extracted " + i);
         (MainWindow window, _) = ShowMain(vm);
+        using var closing = new Closing(window);
         ColumnDefinition column = window.Body.ColumnDefinitions[0];
         Border log = window.FindControl<Border>("LogPanel")!;
         SelectableTextBlock text = log.GetVisualDescendants().OfType<SelectableTextBlock>().Single();
@@ -447,7 +448,6 @@ public sealed class ShellTests : IDisposable
         vm.SidebarVisible = true;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((MainWindow.LogMinWidth, 700.0), (column.MinWidth, column.ActualWidth));
-        window.Close();
     }
 
     [AvaloniaTheory]
@@ -457,6 +457,7 @@ public sealed class ShellTests : IDisposable
     {
         using var themeScope = ThemeScope.Apply(dark);
         (MainWindow window, _) = ShowMain();
+        using var closing = new Closing(window);
         GridSplitter splitter = window.Splitter;
         Border line = splitter.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Line");
         Color hairline = Token("DividerStrokeColorDefaultBrush", window),
@@ -493,7 +494,6 @@ public sealed class ShellTests : IDisposable
         window.MouseMove(new Point(lineX + 200, y), RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((1.0, hairline), (line.Bounds.Width, ((ISolidColorBrush)line.Background!).Color));
-        window.Close();
     }
 
     [AvaloniaTheory]
@@ -503,6 +503,7 @@ public sealed class ShellTests : IDisposable
     {
         using var themeScope = ThemeScope.Apply(dark);
         (MainWindow window, MainWindowViewModel vm) = ShowMain();
+        using var closing = new Closing(window);
         Color chrome = Token("SolidBackgroundFillColorBaseBrush", window),
               content = Token("LayerFillColorDefaultBrush", window),
               hairline = Token("DividerStrokeColorDefaultBrush", window);
@@ -547,7 +548,6 @@ public sealed class ShellTests : IDisposable
         Assert.Equal((body.Left, body.Right),
                      (Frames.InWindow(window.PlotPanel, window).Left,
                       Frames.InWindow(window.PlotPanel, window).Right));
-        window.Close();
     }
 
     [AvaloniaTheory]
@@ -568,6 +568,7 @@ public sealed class ShellTests : IDisposable
                 Margin = new Thickness(20), Spacing = 10, Children = { input, secondary, primary, box }
             },
         };
+        using var closing = new Closing(window);
         Frames.Shown(window);
 
         // Drawn, not only looked up: a pixel inside each control's padding, clear of its text and its border.
@@ -602,7 +603,6 @@ public sealed class ShellTests : IDisposable
                          : new[] { "#3B3B3B", "#005FB8", "#005FB8", "#FFFFFF", "#CECECE", "#FFFFFF", "#FFFFFF",
                                    "#F8F8F8" },
                      found);
-        window.Close();
     }
 
     [AvaloniaTheory]
@@ -667,6 +667,7 @@ public sealed class ShellTests : IDisposable
     {
         (MainWindow window, MainWindowViewModel vm) =
             ShowMain(new MainWindowViewModel(new MainWindowServices { Configurator = FakeConfigurator.Canceled() }));
+        using var closing = new Closing(window);
         var at = new Point(600, 300);
         DragDropEffects offered = DragDropEffects.Move;
         window.AddHandler(DragDrop.DragOverEvent, (_, e) => offered = e.DragEffects, RoutingStrategies.Bubble,
@@ -738,7 +739,6 @@ public sealed class ShellTests : IDisposable
         Assert.Equal(DragDropEffects.None, offered);
         window.DragDrop(at, RawDragEventType.Drop, await Files(window, Repo.Prn), DragDropEffects.Copy,
                         RawInputModifiers.None);
-        window.Close();
     }
 
     // ---- the themes ----------------------------------------------------------------------------------------------
@@ -748,6 +748,7 @@ public sealed class ShellTests : IDisposable
     {
         NativeCore.EnsureLoaded();   // the plot's series are made through the core
         (MainWindow window, MainWindowViewModel vm) = ShowMain();
+        using var closing = new Closing(window);
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
         vm.Plot.SetXViewByUser(0.2, 0.8);   // a chip to see
         Dispatcher.UIThread.RunJobs();
@@ -790,7 +791,6 @@ public sealed class ShellTests : IDisposable
             Assert.All(view.FrameSyncLegend.Rows, r => Assert.Equal(palette.LegendText,
                 ((ISolidColorBrush)((Panel)r).Children.OfType<TextBlock>().Single().Foreground!).Color));
         }
-        window.Close();
     }
 
     [Fact]
@@ -892,6 +892,7 @@ public sealed class ShellTests : IDisposable
         var box = new CheckBox { Content = "c" };
         var menu = new MenuFlyoutPresenter { Items = { new MenuItem { Header = "item" } } };
         var window = new Window { Content = new StackPanel { Children = { text, button, input, combo, box, menu } } };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         Assert.Equal(13.0, window.FontSize);
         Assert.All(new Control[] { text, button, input, combo, box, (Control)menu.Items[0]! },
@@ -900,7 +901,6 @@ public sealed class ShellTests : IDisposable
                                       c is TextBlock t
                                           ? t.FontSize
                                           : ((Avalonia.Controls.Primitives.TemplatedControl)c).FontSize)));
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -985,6 +985,7 @@ public sealed class ShellTests : IDisposable
         // label are overlays; the chart's and the log's text are captions, the loading label's a body. The numbers in
         // code are the tokens'.
         (MainWindow window, MainWindowViewModel vm) = ShowMain();
+        using var closing = new Closing(window);
         vm.Plot.SetSeries(new[] { PlotFixtures.Lock(0, "a", 1, 0, new[] { 0.0, 1.0 }, new[] { 50.0, 60.0 }) });
         vm.Plot.SetXViewByUser(0.2, 0.8);
         Dispatcher.UIThread.RunJobs();
@@ -1001,7 +1002,6 @@ public sealed class ShellTests : IDisposable
                            .Single().FontSize);
         Assert.Equal(Double("BodyTextBlockFontSize"),
                      view.LoadingLabel.GetVisualDescendants().OfType<TextBlock>().Single().FontSize);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -1118,6 +1118,7 @@ public sealed class ShellTests : IDisposable
         Assert.Contains("Version " + AppInfo.Version, WindowHelpActions.AboutText);
         Assert.Contains("IRIG 106 Chapter 10 PCM recordings", WindowHelpActions.AboutText);
         (MainWindow window, _) = ShowMain();
+        using var closing = new Closing(window);
         var help = new WindowHelpActions(window);
         Task about = help.ShowAboutAsync();
         Dispatcher.UIThread.RunJobs();
@@ -1137,6 +1138,5 @@ public sealed class ShellTests : IDisposable
         failed.Close();
         Dispatcher.UIThread.RunJobs();
         await manual;
-        window.Close();
     }
 }

@@ -12,6 +12,32 @@ recorded here; and the parity review and soak records moved from `docs/dotnet-mi
 
 ### Unreleased
 
+**Test gaps and drift from the same review** (2027-01-01). Nothing here changes what the application does.
+
+- **The C ABI is fuzzed over the files the core's readers were:** the frame-sync pattern, receiver parameters and
+  step files, a recording opened, CSV export (the same bytes as the core's writer), calibration extraction and
+  the strip.
+- **Test windows close when an assertion fails.** 97 trailing `Close()` calls are `using var closing = new
+  Closing(window)` now, so a failing test no longer leaves its window open in the shared headless application. A
+  close in the middle of a test stays as it was: it is what the test does, or a figure moving on to the next.
+- **The full DQE lab recordings show as skipped when they are not here.** Their three checks passed over the
+  committed sample alone with a message; each is now a case over the sample and one over the full recordings.
+- CI's allowance of skipped native tests (`-MaxSkipped`, in `ci.yml` and `eng/ci_local.ps1`) rises by those three cases:
+  5 for Release and Debug, 6 under AddressSanitizer.
+- **Two tests no longer depend on the machine's speed:** a strip freed while it runs has its later reports paced,
+  so a slow cancel does not find it finished, and the 500 ms bound on a setup is not held under AddressSanitizer.
+- **An empty test case is gone** (`Constants: PCM num minor frames`).
+- **Drift:** the ZIP's size in `build_package.ps1`, the locked-mode claim in `Directory.Build.props`, "two native
+  projects" (the fuzzer is a third), "the five committed recordings" (there are seven), comments that called every
+  series that is not a receiver's "frame-sync", and the cleanup skill's package check. `run_soak.ps1` and
+  `fuzz.ps1` clear their environment variables when they fail too.
+
+Checked: the native suite, plain and under AddressSanitizer, the managed and app suites, and every fuzz target's
+seeds; `toml`, `csvexport`, `ch10`, `calibration` and `dqestrip` fuzzed for 120 s each. A new
+mutant, `dqe-strip` S58 (a strip freed while it runs is not canceled), is caught by the paced test.
+Baselines: native 742 (1 skipped; 5 without the full lab recordings), ASan 741 (2 skipped): the empty case gone
+and three new. Managed and app as they were.
+
 **Six defects in the core, from a whole-tree review** (2026-12-31; each read in the code, then shown by a test written
 before its fix, except where said).
 

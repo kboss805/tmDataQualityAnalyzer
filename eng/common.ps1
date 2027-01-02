@@ -71,7 +71,7 @@ function Test-VsVersionInRange([string]$Version, [string]$Range) {
 }
 
 # Throws unless this shell's Visual Studio environment (VisualStudioVersion, which vcvars and every developer prompt
-# set) is inside the pinned range. Both native projects build with $(DefaultPlatformToolset), the toolset of whichever
+# set) is inside the pinned range. Every native project builds with $(DefaultPlatformToolset), the toolset of whichever
 # Visual Studio runs msbuild, so a Visual Studio 2026 prompt would otherwise build with MSVC 14.5x and leave two
 # compilers' objects in one tree, without a word.
 function Assert-PinnedVisualStudio {

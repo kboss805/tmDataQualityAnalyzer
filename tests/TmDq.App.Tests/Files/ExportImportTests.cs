@@ -194,6 +194,7 @@ public sealed class ExportImportTests
     {
         PlotViewModel plot = LowLine();
         (PlotView view, Window window) = Show(plot);
+        using var closing = new Closing(window);
         using SKBitmap first = await PngOf(view);
         Assert.Equal((600, 400), (first.Width, first.Height));
         Rect topRight = LegendBox(view.SnrLegend);
@@ -215,7 +216,6 @@ public sealed class ExportImportTests
         Dispatcher.UIThread.RunJobs();
         using SKBitmap hidden = await PngOf(view);
         Assert.Equal(0, Near(hidden, LegendBox(view.SnrLegend), LineColor));
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -232,6 +232,7 @@ public sealed class ExportImportTests
         plot.RecolorSeries(0, LineColor);
         plot.RecolorSeries(1, blue);
         (PlotView view, Window window) = Show(plot);
+        using var closing = new Closing(window);
         using SKBitmap image = await PngOf(view);
         Rect framesync = LegendBox(view.FrameSyncLegend), snr = LegendBox(view.SnrLegend);
         Assert.True(framesync.Right < snr.Left, "the legends meet");
@@ -240,7 +241,6 @@ public sealed class ExportImportTests
         // Each legend holds only its own metric's swatch.
         Assert.Equal(0, Near(image, framesync, LineColor));
         Assert.Equal(0, Near(image, snr, blue));
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -261,6 +261,7 @@ public sealed class ExportImportTests
         plot.SetSeriesVisibleQuiet(1, false); plot.CommitAppearance();
         plot.LegendVisible = false;
         (PlotView view, Window window) = Show(plot);
+        using var closing = new Closing(window);
         Rect Row(double value) => new(0, view.Chart.RightToPixel(value) - 3, 600, 6);
 
         using SKBitmap whole = await PngOf(view);
@@ -281,7 +282,6 @@ public sealed class ExportImportTests
         Dispatcher.UIThread.RunJobs();
         using SKBitmap both = await PngOf(view);
         Assert.True(Near(both, Row(50), red) > 100);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -299,25 +299,25 @@ public sealed class ExportImportTests
             PlotFixtures.Make(3, "d", MetricType.Snr, 40, 0, xs, ys, receiver: 1, channel: 0, source: 1),
         });
         (PlotView view, Window window) = Show(plot);
+        using var closing = new Closing(window);
         plot.SetVisibleSource(1);
         using SKBitmap atOnce = await PngOf(view);
         Dispatcher.UIThread.RunJobs();
         using SKBitmap settled = await PngOf(view);
         Assert.Equal(settled.Bytes, atOnce.Bytes);
-        window.Close();
     }
 
     [AvaloniaFact]
     public async Task TheCursorsCrosshairIsNotExported()
     {
         (PlotView view, Window window) = Show(LowLine());
+        using var closing = new Closing(window);
         using SKBitmap before = await PngOf(view);
         window.MouseMove(Frames.InWindow(view, window).TopLeft + new Point(200, 150), RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.True(view.Chart.CrosshairVisible);
         using SKBitmap during = await PngOf(view);
         Assert.Equal(before.Bytes, during.Bytes);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -834,6 +834,7 @@ public sealed class ExportImportTests
         var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles(),
                                      exists: _ => true);
         var window = new ExportWindow { DataContext = vm };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         TextBlock note = window.FindControl<TextBlock>("ReplaceNote")!;
         Button export = window.FindControl<Button>("ExportButton")!;
@@ -843,7 +844,6 @@ public sealed class ExportImportTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal((true, vm.ReplaceNote, "Replace"), (note.IsVisible, note.Text, (string?)export.Content));
         Assert.True(note.Bounds.Height > 0 && window.Bounds.Height > before, "the window did not make room for it");
-        window.Close();
     }
 
     [Fact]
@@ -1417,6 +1417,7 @@ public sealed class ExportImportTests
     {
         var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles());
         var window = new ExportWindow { DataContext = vm };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         Assert.Equal("Export", window.Title);
         Assert.Equal((560.0, false), (window.Width, window.CanResize));
@@ -1454,7 +1455,6 @@ public sealed class ExportImportTests
         Assert.False(export.IsEffectivelyEnabled);
         TextBlock pathNote = window.FindControl<TextBlock>("PathNote")!;
         Assert.Equal((true, vm.PathNote), (pathNote.IsVisible, pathNote.Text));
-        window.Close();
     }
 
     [Fact]
@@ -1490,16 +1490,17 @@ public sealed class ExportImportTests
         {
             DataContext = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt", new FakeFiles())
         };
+        using var closing = new Closing(normal);
         Frames.Shown(normal);
         Assert.True(normal.FindControl<CheckBox>("DataBox")!.IsEnabled);
         Assert.False(normal.FindControl<TextBlock>("DataUnavailableNote")!.IsVisible);
-        normal.Close();
     }
 
     [AvaloniaFact]
     public void TheExportDialogClosesOnExportAndOnCancel()
     {
         var owner = new Window { Width = 400, Height = 300 };
+        using var closing = new Closing(owner);
         owner.Show();
         var dialog = new WindowExportDialog(owner);
         var vm = new ExportViewModel(@"C:\f\a.png", @"C:\f\a.csv", @"C:\f\a_log.txt");
@@ -1520,7 +1521,6 @@ public sealed class ExportImportTests
         Dispatcher.UIThread.RunJobs();
         Assert.True(shown.IsCompleted, "the Export dialog is still open after Cancel.");
         Assert.False(canceled.Accepted);
-        owner.Close();
     }
 
     [AvaloniaFact]
@@ -1530,6 +1530,7 @@ public sealed class ExportImportTests
         using var temp = new TempScope(path);
         var plot = new PlotViewModel();
         (PlotView view, Window window) = Show(plot);
+        using var closing = new Closing(window);
         Assert.False(view.LoadingLabel.IsVisible);
         // Shown as the read starts; the read's end cannot reach the UI thread until its jobs run.
         Task<CsvLoad> load = plot.LoadCsvAsync(path);
@@ -1543,6 +1544,5 @@ public sealed class ExportImportTests
         Assert.Equal(CsvLoad.Loaded, await load);
         Dispatcher.UIThread.RunJobs();
         Assert.False(view.LoadingLabel.IsVisible);
-        window.Close();
     }
 }

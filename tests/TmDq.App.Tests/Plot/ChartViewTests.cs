@@ -1161,6 +1161,7 @@ public sealed class ChartViewTests
         {
             Content = new StackPanel { Children = { view, box } }, SizeToContent = SizeToContent.WidthAndHeight
         };
+        using var closing = new Closing(window);
         window.Show();
         box.Focus();
         Dispatcher.UIThread.RunJobs();
@@ -1175,7 +1176,6 @@ public sealed class ChartViewTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("Lock", box.Text);
         Assert.True(plot.LegendVisible);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -1188,6 +1188,7 @@ public sealed class ChartViewTests
         {
             Content = new StackPanel { Children = { view, box } }, SizeToContent = SizeToContent.WidthAndHeight
         };
+        using var closing = new Closing(window);
         window.Show();
         box.Focus();
         Dispatcher.UIThread.RunJobs();
@@ -1197,6 +1198,5 @@ public sealed class ChartViewTests
         window.KeyPress(Key.L, RawInputModifiers.None, PhysicalKey.None, null);
         Dispatcher.UIThread.RunJobs();
         Assert.False(plot.LegendVisible);
-        window.Close();
     }
 }

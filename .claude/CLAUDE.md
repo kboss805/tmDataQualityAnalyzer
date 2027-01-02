@@ -29,11 +29,12 @@ themselves). Use the **PowerShell** tool.
 - **Native core tests (doctest):** `powershell -ExecutionPolicy Bypass -File eng\test_native.ps1
   [-Configuration Debug|Release] [-Rebuild] [-NoBuild] [<doctest args>]` builds `tests/core`
   (MSBuild; the framework is the single header in `third_party/doctest`) with **zero warnings and imports only the allow-list**, then runs it.
-  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **740 test cases** (1 skipped: the
-  benchmark below; 2 without the full lab recordings, the Bit Error Rate case over them). **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's
-  `native-asan` job, Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
-  **739 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine;
-  3 skipped without the full lab recordings).
+  Run it **filtered** while iterating: `-tc="TomlDocument*"`. Green baseline **742 test cases** (1 skipped: the
+  benchmark below; 5 without the full lab recordings, the Bit Error Rate case and the three DQE cases over them).
+  **`-Sanitize`** builds and runs it under **AddressSanitizer** (into `out\<cfg>-asan`; CI's `native-asan` job,
+  Release): an out-of-bounds access or a use after free stops the run at its line. Its baseline is
+  **741 passed, 2 skipped** (the TMATS memory-growth case means nothing under ASan's quarantine;
+  6 skipped without the full lab recordings).
   The suites read `tests/data` (committed recordings) and `tests/fixtures`; in a
   worktree, junction `tests/data` to the main checkout's or the full-recording tests have nothing to read.
   **The throughput guard:** the heavy PRN benchmark ("PipelineRunner throughput", `test_pipelinerunner.cpp`) is

@@ -423,6 +423,7 @@ public sealed class CalibrationChannelTests
     {
         var vm = Dialog(StepCalBase(), Channels(1, new[] { 1, 2 }, 26, 27), new RecordingRunner());
         var window = new ExtractCalibrationWindow { DataContext = vm };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         ComboBox pcm = window.FindControl<ComboBox>("CalPcmChannel")!,
                  time = window.FindControl<ComboBox>("CalTimeChannel")!;
@@ -441,6 +442,5 @@ public sealed class CalibrationChannelTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, vm.CalPcmIndex);
         Assert.Equal(27, vm.PcmChannelId);
-        window.Close();
     }
 }

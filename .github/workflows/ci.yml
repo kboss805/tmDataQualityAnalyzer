@@ -137,7 +137,7 @@ jobs:
           # The core's own tests: doctest, built by MSBuild. The script requires zero compiler
           # warnings and only allowed imports, then runs them.
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -MaxSkipped 2
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -MaxSkipped 5
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed" }
 
       - name: Build logs (on failure)
@@ -384,7 +384,7 @@ jobs:
           # The same script and suite as the Release step above, with the Debug runtime: assertions, no optimizer. The
           # script loads Visual Studio 2022's tools itself (eng\env.ps1) and refuses any other.
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Debug -MaxSkipped 2
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Debug -MaxSkipped 5
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed (Debug)" }
 
       - name: Build logs (on failure)
@@ -417,7 +417,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize -MaxSkipped 3
+          powershell -ExecutionPolicy Bypass -File eng\test_native.ps1 -Configuration Release -Sanitize -MaxSkipped 6
           if ($LASTEXITCODE -ne 0) { throw "the native tests failed (AddressSanitizer)" }
 
       - name: Build logs (on failure)

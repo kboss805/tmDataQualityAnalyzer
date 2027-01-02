@@ -54,10 +54,6 @@ TEST_CASE("Constants: PCM common word len")
     CHECK(PCMConstants::kCommonWordLen == 16);
 }
 
-TEST_CASE("Constants: PCM num minor frames")
-{
-}
-
 TEST_CASE("Constants: PCM channel type identifiers")
 {
     CHECK(is(PCMConstants::kChannelTypeTime, "TIMEIN"));

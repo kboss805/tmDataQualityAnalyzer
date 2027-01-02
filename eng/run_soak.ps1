@@ -95,53 +95,58 @@ function Get-RunRecording($node) {
 }
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
-$env:TMDQ_SOAK_OUT = $Out
-$failed = @()
-$skipped = @()
-$ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
-foreach ($name in $names) {
-    if ($SkipMissing) {
-        $run = $runs | Where-Object { $_.name -eq $name } | Select-Object -First 1
-        # A batch's alias names a recording under another name (SoakTests makes it as a hard link): check that one.
-        $aliases = $run.aliases
-        $missing = @(Get-RunRecording $run |
-            ForEach-Object { if ($aliases -and $aliases.PSObject.Properties[$_]) { $aliases.$_ } else { $_ } } |
-            Sort-Object -Unique |
-            Where-Object { -not (Test-Path -LiteralPath (Join-Path (Join-Path $root 'tests\data') $_)) })
-        if ($missing.Count -gt 0) {
-            Write-Host ('{0,-32} {1}' -f $name, 'MISSING') -ForegroundColor Yellow
-            $missing | ForEach-Object { Write-Host "    not on this machine: tests\data\$_" }
-            $skipped += $name
-            continue
+try {
+    $env:TMDQ_SOAK_OUT = $Out
+    $failed = @()
+    $skipped = @()
+    $ErrorActionPreference = 'Continue'   # 5.1 turns native stderr into a terminating error
+    foreach ($name in $names) {
+        if ($SkipMissing) {
+            $run = $runs | Where-Object { $_.name -eq $name } | Select-Object -First 1
+            # A batch's alias names a recording under another name (SoakTests makes it as a hard link): check that one.
+            $aliases = $run.aliases
+            $missing = @(Get-RunRecording $run |
+                ForEach-Object { if ($aliases -and $aliases.PSObject.Properties[$_]) { $aliases.$_ } else { $_ } } |
+                Sort-Object -Unique |
+                Where-Object { -not (Test-Path -LiteralPath (Join-Path (Join-Path $root 'tests\data') $_)) })
+            if ($missing.Count -gt 0) {
+                Write-Host ('{0,-32} {1}' -f $name, 'MISSING') -ForegroundColor Yellow
+                $missing | ForEach-Object { Write-Host "    not on this machine: tests\data\$_" }
+                $skipped += $name
+                continue
+            }
+        }
+        $env:TMDQ_SOAK_ONLY = $name
+        # The run writes result.json before it compares: one left by an earlier run must not stand in for this one.
+        $result = Join-Path (Join-Path $Out $name) 'result.json'
+        Remove-Item $result -Force -ErrorAction SilentlyContinue
+        $output = & $exe -explicit only -class TmDq.App.Tests.SoakTests 2>&1
+        $code = $LASTEXITCODE
+        $seconds = ''; $peak = ''
+        $ran = Test-Path $result
+        if ($ran) {
+            $r = Get-Content $result -Raw | ConvertFrom-Json
+            $seconds = '{0,7:F1} s' -f [double]$r.seconds
+            $peak = '{0,7:F0} MB' -f [double]$r.peakWorkingSetMb
+        }
+        # Exit 0 with no result is a run that did not happen (a renamed class, a filter that matched nothing),
+        # not a pass.
+        if ($code -eq 0 -and -not $ran) { $code = 1 }
+        $verdict = if ($code -eq 0) { 'same' } elseif (-not $ran) { 'NOT RUN' } else { 'DIFFERENT' }
+        Write-Host ('{0,-32} {1,-9} {2} {3}' -f $name, $verdict, $seconds, $peak)
+        if ($code -ne 0) {
+            $failed += $name
+            $output |
+                Where-Object { "$_" -match ('\[FAIL\]|bytes, SHA-256|holds no|not on this machine|Exception|' +
+                                          ', row \d+|' +
+                                              'did not export what') } |
+                Select-Object -First 6 | ForEach-Object { Write-Host "    $_" }
         }
     }
-    $env:TMDQ_SOAK_ONLY = $name
-    # The run writes result.json before it compares: one left by an earlier run must not stand in for this one.
-    $result = Join-Path (Join-Path $Out $name) 'result.json'
-    Remove-Item $result -Force -ErrorAction SilentlyContinue
-    $output = & $exe -explicit only -class TmDq.App.Tests.SoakTests 2>&1
-    $code = $LASTEXITCODE
-    $seconds = ''; $peak = ''
-    $ran = Test-Path $result
-    if ($ran) {
-        $r = Get-Content $result -Raw | ConvertFrom-Json
-        $seconds = '{0,7:F1} s' -f [double]$r.seconds
-        $peak = '{0,7:F0} MB' -f [double]$r.peakWorkingSetMb
-    }
-    # Exit 0 with no result is a run that did not happen (a renamed class, a filter that matched nothing), not a pass.
-    if ($code -eq 0 -and -not $ran) { $code = 1 }
-    $verdict = if ($code -eq 0) { 'same' } elseif (-not $ran) { 'NOT RUN' } else { 'DIFFERENT' }
-    Write-Host ('{0,-32} {1,-9} {2} {3}' -f $name, $verdict, $seconds, $peak)
-    if ($code -ne 0) {
-        $failed += $name
-        $output |
-            Where-Object { "$_" -match ('\[FAIL\]|bytes, SHA-256|holds no|not on this machine|Exception|, row \d+|' +
-                                          'did not export what') } |
-            Select-Object -First 6 | ForEach-Object { Write-Host "    $_" }
-    }
+} finally {
+    Remove-Item Env:TMDQ_SOAK_ONLY, Env:TMDQ_SOAK_OUT -ErrorAction SilentlyContinue
+    if ($setDllVariable) { Remove-Item Env:TMDQ_CORE_DLL -ErrorAction SilentlyContinue }   # not the caller's session
 }
-Remove-Item Env:TMDQ_SOAK_ONLY, Env:TMDQ_SOAK_OUT -ErrorAction SilentlyContinue
-if ($setDllVariable) { Remove-Item Env:TMDQ_CORE_DLL -ErrorAction SilentlyContinue }   # not the caller's session
 
 Write-Host "Output: $Out"
 if ($skipped.Count -gt 0) {

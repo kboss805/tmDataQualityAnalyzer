@@ -44,9 +44,10 @@
     under the same version would be taken as it came.
 
     A restore whose package does not hash to the lock file's value fails (NU1403), everywhere. LOCKED MODE goes
-    further and refuses to change the lock file at all (NU1004): CI sets it (GitHub's runners set CI=true) and the
-    package script passes it, so neither can resolve anything the lock file does not name. On a developer's machine
-    a restore after a version change rewrites the lock files, and the change is in the pull request to be read.
+    further and refuses to change the lock file at all (NU1004): CI sets it (GitHub's runners set CI=true), so CI
+    cannot resolve anything the lock file does not name (the release publish is checked instead, below). On a
+    developer's machine a restore after a version change rewrites the lock files, and the change is in the pull
+    request to be read.
 
     RuntimeIdentifiers (plural: it changes what is restored, not what is built) puts win-x64 in the lock files, so
     they name the packages' native assets the published application carries.

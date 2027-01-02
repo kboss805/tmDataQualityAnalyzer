@@ -492,6 +492,7 @@ public sealed class PlotDraftTests
         PlotViewModel plot = Dense();
         plot.SetXViewByUser(300, 500);
         (PlotView view, Window window) = ShowView(plot);
+        using var closing = new Closing(window);
         (double, double) before = (plot.XViewMin, plot.XViewMax);
 
         // Held: the key repeats, each repeat a step.
@@ -513,7 +514,6 @@ public sealed class PlotDraftTests
         Paint(window);
         Assert.False(view.Chart.DraftShown);
         Assert.Equal(2, view.Chart.DraftLayerRenders);
-        window.Close();
     }
 
     [AvaloniaTheory]
@@ -525,6 +525,7 @@ public sealed class PlotDraftTests
         // Home, Zoom Back and Reset View jump once: they are not gestures, and a draft would only add a paint.
         PlotViewModel plot = Dense();
         (PlotView view, Window window) = ShowView(plot);
+        using var closing = new Closing(window);
         plot.ApplyBandZoom(300, 500);   // something for Back and Home to undo
         Paint(window);
         window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
@@ -532,7 +533,6 @@ public sealed class PlotDraftTests
         Assert.Equal((0.0, plot.XMax), (plot.XViewMin, plot.XViewMax));
         Assert.False(view.Chart.DraftShown);
         Assert.Equal(0, view.Chart.DraftLayerRenders);
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -541,6 +541,7 @@ public sealed class PlotDraftTests
         // With nothing plotted the pan keys do nothing. Held while data arrives, they must not leave the plot drafting.
         var plot = new PlotViewModel();
         (PlotView view, Window window) = ShowView(plot);
+        using var closing = new Closing(window);
         view.Chart.DraftThresholdMs = -1;   // an empty chart is heavy enough to draft, if anything asks
         window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.None, null);
         Paint(window);
@@ -548,7 +549,6 @@ public sealed class PlotDraftTests
         Paint(window);
         Assert.False(view.Chart.DraftShown);
         Assert.Equal(0, view.Chart.DraftLayerRenders);
-        window.Close();
     }
 
     [AvaloniaFact]

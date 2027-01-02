@@ -784,6 +784,7 @@ public sealed class CalibrationDialogTests : IDisposable
     public void ExtractCalibrationAndItsReportSitOverTheSetupDialogThatOpenedThem()
     {
         var owner = new Window { Width = 400, Height = 300 };
+        using var closing = new Closing(owner);
         owner.Show();
         var dialogs = new WindowStreamDialogs(owner);
         var setupVm = new StreamSetupViewModel(StepCalRow(), null, Repo.Root, null, 1, true, dialogs);
@@ -809,7 +810,6 @@ public sealed class CalibrationDialogTests : IDisposable
         setupVm.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.True(editing.IsCompleted, "the setup dialog is still open.");
-        owner.Close();
     }
 
     [AvaloniaFact]
@@ -817,6 +817,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, new FakeCalFiles());
         var window = new ExtractCalibrationWindow { DataContext = vm };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         Assert.Equal("Extract Calibration", window.Title);
         Assert.Equal("default.toml", window.FindControl<TextBlock>("StepName")!.Text);
@@ -839,7 +840,6 @@ public sealed class CalibrationDialogTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(12m, vm.ClipEnd);
         Assert.Equal("12", vm.ClipEndText);   // what is typed is not reformatted under the cursor
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -847,6 +847,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null, new FakeCalFiles());
         var window = new ExtractCalibrationWindow { DataContext = vm };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         TextBlock problems = window.FindControl<TextBlock>("ClipProblems")!;
         window.FindControl<TextBox>("ClipStart")!.Text = "soon";
@@ -865,7 +866,6 @@ public sealed class CalibrationDialogTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.False(problems.IsVisible);
         Assert.Equal((1.5m, 2m), (vm.ClipStart, vm.ClipEnd));
-        window.Close();
     }
 
     [AvaloniaFact]
@@ -873,6 +873,7 @@ public sealed class CalibrationDialogTests : IDisposable
     {
         var vm = new StreamSetupViewModel(StepCalRow(), null, Repo.Root, null, 1, true, new FakeStreamDialogs());
         var window = new StreamSetupWindow { DataContext = vm };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         Button apply = window.FindControl<Button>("ApplyCal")!;
         Assert.Equal("Apply Calibration", apply.Content);
@@ -903,13 +904,13 @@ public sealed class CalibrationDialogTests : IDisposable
         window = new StreamSetupWindow { DataContext = lockStream };
         Frames.Shown(window);
         Assert.False(window.FindControl<Button>("ApplyCal")!.IsEffectivelyVisible);   // Receiver SNR only
-        window.Close();
     }
 
     [AvaloniaFact]
     public void ExtractCalibrationAndItsReportSitOverTheSetupDialogAndClose()
     {
         var owner = new Window { Width = 400, Height = 300 };
+        using var closing = new Closing(owner);
         owner.Show();
         var dialogs = new WindowStreamDialogs(owner);
         var vm = new ExtractCalibrationViewModel(StepCalBase(), Repo.Root, null);
@@ -930,6 +931,5 @@ public sealed class CalibrationDialogTests : IDisposable
         box.OkButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.True(report.IsCompleted, "the report is still open.");
-        owner.Close();
     }
 }

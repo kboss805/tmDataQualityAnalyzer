@@ -910,7 +910,7 @@ TMDQ_API int32_t tmdq_time_base_advance(tmdq_time_base* base, int32_t has_earlie
 
 /* --- imported CSV streams --------------------------------------------------------------- */
 
-/// Gives each frame-sync series of an imported CSV the order of its stream (from the SNR series of the same label
+/// Gives each imported series but SNR's the order of its stream (from the SNR series of the same label
 /// in the same source, else a fresh order above every one in the file). SNR series are left as they are. Only
 /// stream_order is written. @p series is @p count pointers to structs that carry their own struct_size.
 /// @return TMDQ_OK; TMDQ_ERR_BADARG for a negative count, a NULL array with a positive count, a NULL or short

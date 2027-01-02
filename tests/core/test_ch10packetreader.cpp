@@ -1448,7 +1448,11 @@ TEST_CASE("Ch10PacketReader: a P record whose word length is negative sets up at
     REQUIRE_MESSAGE(r.prepare(path, fx.time_id, list, error), error);
     const auto took = std::chrono::steady_clock::now() - start;
     // A setup of step_cal takes milliseconds; the library's loop alone takes over a second unoptimized or not.
-    CHECK(took < std::chrono::milliseconds(500));
+    // Not under AddressSanitizer, where a correct setup's time is not its own (the other runs hold it).
+    if (!kAddressSanitizer)
+    {
+        CHECK(took < std::chrono::milliseconds(500));
+    }
     Drain drain(q);
     r.run();
     drain.join();

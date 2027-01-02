@@ -111,6 +111,7 @@ public class DialogAnatomyTests
             Content = DialogFooter.Compose(new TextBlock { Text = "Body" }, ok),
             SizeToContent = SizeToContent.WidthAndHeight
         };
+        using var closing = new Closing(window);
         Frames.Shown(window);
         Assert.Equal(96.0, width);
         Assert.Equal(96.0, ok.MinWidth);
@@ -118,7 +119,6 @@ public class DialogAnatomyTests
         window.Resources["ContentDialogButtonMinWidth"] = 150.0;   // a window that asks for wider buttons gets them
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(150.0, ok.MinWidth);
-        window.Close();
     }
 
     [AvaloniaFact]

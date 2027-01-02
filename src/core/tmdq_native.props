@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  What the two native projects share: tmdq_core.vcxproj (the DLL) and tests\core\tmdq_core_tests.vcxproj (its doctest
-  suite) both import it, right after Microsoft.Cpp.props, so the core, the C ABI and irig106 are compiled with the same
-  switches in both, and both compile the same list of sources. A new core or ABI source goes in this file, nowhere
-  else; NativeProjectTests (tests/TmDq.Core.Tests) holds the list to the files on disk.
+  What the three native projects share: tmdq_core.vcxproj (the DLL), tests\core\tmdq_core_tests.vcxproj (its doctest
+  suite) and tests\fuzz\tmdq_fuzz.vcxproj (the fuzzer) all import it, right after Microsoft.Cpp.props, so the core, the
+  C ABI and irig106 are compiled with the same switches in each, and each compiles the same list of sources. A new core
+  or ABI source goes in this file, nowhere else; NativeProjectTests (tests/TmDq.Core.Tests) holds the
+  list to the files on disk.
 
   Compiler switches: C++20, /utf-8, /permissive-, warning level 4 with warnings as errors (the irig106 headers external,
   audit A1 and T7), and UNICODE. The vendored irig106 C library is compiled with warnings off. Nothing is linked beyond

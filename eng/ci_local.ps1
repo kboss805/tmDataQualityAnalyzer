@@ -90,15 +90,15 @@ function Invoke-CiStep([string]$Name, [string]$Script, [string]$Arguments = '') 
 # CI's steps, in CI's order and with CI's arguments (.github\workflows\ci.yml).
 Invoke-CiStep 'Release consistency (version literals)' 'eng\check_release_consistency.ps1'
 Invoke-CiStep 'PowerShell scripts (PSScriptAnalyzer)' 'eng\check_scripts.ps1'
-Invoke-CiStep 'Native tests (doctest)' 'eng\test_native.ps1' '-Configuration Release -MaxSkipped 2'
+Invoke-CiStep 'Native tests (doctest)' 'eng\test_native.ps1' '-Configuration Release -MaxSkipped 5'
 Invoke-CiStep 'Build native core, Debug' 'eng\build_core_dll.ps1' '-Configuration Debug'
 Invoke-CiStep 'Build native core, Release' 'eng\build_core_dll.ps1' '-Configuration Release'
 Invoke-CiStep 'Managed tests (TmDq.Core)' 'eng\test_dotnet.ps1' '-Configuration Release -MaxSkipped 1'
 Invoke-CiStep 'App tests (Avalonia, headless)' 'eng\test_app.ps1' '-Configuration Release -MaxSkipped 2'
 Invoke-CiStep 'Export comparison, committed recordings' 'eng\run_soak.ps1' '-NoBuild -Committed'
 Invoke-CiStep 'Native AOT analysis' 'eng\check_aot.ps1'
-Invoke-CiStep 'Native tests (doctest), Debug' 'eng\test_native.ps1' '-Configuration Debug -MaxSkipped 2'
-Invoke-CiStep 'Native tests, AddressSanitizer' 'eng\test_native.ps1' '-Configuration Release -Sanitize -MaxSkipped 3'
+Invoke-CiStep 'Native tests (doctest), Debug' 'eng\test_native.ps1' '-Configuration Debug -MaxSkipped 5'
+Invoke-CiStep 'Native tests, AddressSanitizer' 'eng\test_native.ps1' '-Configuration Release -Sanitize -MaxSkipped 6'
 Invoke-CiStep 'Fuzz the readers (their seeds, once each)' 'eng\fuzz.ps1' '-Replay'
 
 Write-Host ''

@@ -287,6 +287,7 @@ public sealed class OpenToChartTests
     public async Task TheChartDrawsTheSeriesOnceItIsProcessed()
     {
         (MainWindow window, MainWindowViewModel vm) = Frames.ShowMain();
+        using var closing = new Closing(window);
         PlotChart chart = window.FindControl<PlotView>("PlotView")!.Chart;
         Assert.Same(vm.Plot, chart.Plot);
         Rect area = Frames.InWindow(chart, window);
@@ -322,7 +323,6 @@ public sealed class OpenToChartTests
         // long.
         Assert.Equal(0, before);
         Assert.True(after > 500, $"only {after} pixels of the plot were drawn");
-        window.Close();
     }
 
     [Fact]
